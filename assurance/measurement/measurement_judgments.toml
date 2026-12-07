@@ -35641,6 +35641,54 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_cheap"
+measurement_digest = "9b016765ba2937aee1183b855c7c11968a9a7acede75da5bdb36adb75af5a8e0"
+measurement_receipt = "d5b400b5d8c67e35f6cc978629ac87b59cf50760c72309c2b60dfee3d91c5ce0"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "27b6c491dc044e0aab3f7962925ea8bb08b0b60e21a91b572da930a534ffe62a", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "6c90fa1286cf1c2bed710a0f78a0a5876c919cef0c1b67bd427b4b3ca2040a73"
+measurement_receipt = "a1d78435744fad6355561442f67b61ddc6f281c6eae91019f9e9f67a284e5a99"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "493a8f990f3f2e9ee0457ea43eedcb7695cb0e45597197f5dd1667a372c465f8", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_full"
+measurement_digest = "6af1860b01d7bca3a8eb251f68b94b209f4bf15170ee58f74f4fd2f9a99cfb9d"
+measurement_receipt = "f4f61225727fb655d22f37f5ca2c1fc4be0baadadab3ad7b4b3fe51df3d97d92"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "2b47c487e829b265b03f7251c82414327552455091d64959ee1a1b5022d9838d", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_full.v2_structure_accepted"
+measurement_digest = "1cd013d293f3380e7c7e3e200297c9eb5f3b928f545b5d71472efc7b4f3ff9a8"
+measurement_receipt = "6fee8dfff93951aa055a9398627af4c0e13ba692908ac21e114761446602e778"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "89a6f248fac9a05478e73776ea9c5b85ca1612b9aa73f5270409efe672d5eafc", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_none"
+measurement_digest = "f3e154e44651850cee0b463b868aec4cb6dea92c2243007cc100310f4f538723"
+measurement_receipt = "d55f22b32932accd94f15ad743d7b4ca7c886aab7752be128cde3054a4167617"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "d508a5d4deda36bd02be19ec3b728a867fc028206674254cb06d74964db1cea2", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_none.v2_structure_accepted"
+measurement_digest = "26de971a42134eb9691d5f7aca052d2ba018a4c8e8fe663d049c5df9afba47a6"
+measurement_receipt = "fc580f60ba40e9c2e47bfd2a4a3d208c2c1a7ef53b2f3efc828ebe5ac493172f"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "548ea8d790f3763cdb773e9f3ec38b045ab58b290e6d78347458cfee9c4dca25", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.intervention_response.temporal_pag.bayesian.none.l95.bayesian_intervention_response_temporal_pag_given.v2_validation_cheap"
 measurement_digest = "d8d51fe484b69044e9af62c9c53b234d52f3b6a7fc4d0e6fae68dcf6ae07affc"
 measurement_receipt = "96fe2527529eb39e826c26126f693e13980a14586286ca213c7f7f7e5a5f5a7a"
@@ -35734,6 +35782,54 @@ chain = [
   { from_fingerprint = "0326fa5be4d62ad18ce74fcfd1eddf8a339065ec13fe5930a62494072a6e2265", to_fingerprint = "1324b492d023d25ec1406518502ec10b31163ffffcb52c8bb2730aafa9eb2d48", reason = "Reviewed the recorded estimator and frozen measurement schedule after the 3.1.0 performance changes. Repeated Gaussian inputs, transport weights and shared factorizations retain their original draws, fit operations and accumulation order. The record keeps its original owner, decision thresholds, seeds and risk slot. Coverage-assay repairs and changed reported quantities are reviewed separately.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "1324b492d023d25ec1406518502ec10b31163ffffcb52c8bb2730aafa9eb2d48", to_fingerprint = "e1502c5dce562ac3ea8ad3f332d9cc314be712412b635f46e0b0141589b14428", reason = "Only the prepared frequency-weighted change-refit path changed: under its existing serial, unbounded, all-Gaussian and matching-seed guard it reuses the same seeded normal inputs; otherwise it falls back to the original path. Its independent fresh and prepared implementations have identical full debug results and total/contribution IEEE bits for varied weights, with explicit cache and seed-fallback tests. The measurement record, scientific claim, generator, scoring and original receipt are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "e1502c5dce562ac3ea8ad3f332d9cc314be712412b635f46e0b0141589b14428", to_fingerprint = "c323582559ed222577dcbe0b0894e48a19bbcf3a7a8d262e2911f6b559bf9246", reason = "The prior measurement was current at the immediately preceding release commit. The only scientific test change conditions two previously unearned DiD assays on the existing fitted-overlap admission rule; the eight existing DiD assay bodies and their common scoring paths are unchanged. The other changes only resolve evidence-tracing lints and refresh the fixed-label audit; the gate family and risk allocation are unchanged. No measured computation or claim changed, and the original signed measurement receipt is retained.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_cheap"
+measurement_digest = "ab21a3bc5251c8f97a03c6a1401f9930cb92ac4c797dfe0365de6492299dd4ad"
+measurement_receipt = "3fed68231f2bef2fb99c32383afc0234a7f72d137c7dacc97bdbb58ac2f119d7"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "b0c7035931bfb09d47638606d3b37923fb6f18c8ca9a295c94f8174101400722", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "3bcfc42d2689f427738b6d85c63607c6ab7588cb5ec0a52a6be71ec50fbdb901"
+measurement_receipt = "5b0dcb02d02d2a1c84199a11e762c27f61479a458743787b6c8aa1a6c466f2c0"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "311ac146f5aad1f37a847db766802dc89031e09944146688cab3fae59a18421c", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_full"
+measurement_digest = "b5192cc972a37554c19ecf35e957dedfe2d3bb4c3c603b1df2eddc8179f61646"
+measurement_receipt = "59c9b3154b734ee7c8f93e1333e1478dd8c0d3f056c598563ba1fdf84defd18b"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "ebc5b8c4871140e568748f71abb1e50d30893bbf0329a780b43101106724c7a7", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_full.v2_structure_accepted"
+measurement_digest = "1f59068523087e3bfc860ef959cc26dcb691b9e1acc1c4915ba57a33458be303"
+measurement_receipt = "d80d9c96c01a51fd53b38158e5dbc3b34bd721c68624427bacb1ca376c3b12c4"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "093911bdf0a29a672c3ff9e5bbcddd177468ff60abd82bcd8d9aae5bca07f857", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_none"
+measurement_digest = "f816a14dc748f57ea4665f78721638455f60c41c35a424d62a56ab500310cf40"
+measurement_receipt = "dc939d04644e0733c8a26ede80dc0468bb747aed6ab512c1319273e6ca3be4b2"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "2b92d3a6db55c689e841d25a7073b7ccd4f6f55bc2cee65750a76c164911a85b", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_none.v2_structure_accepted"
+measurement_digest = "49cfbce740e816b1b31a402f8cde145ad1899605504683cedd71027fdcae3f58"
+measurement_receipt = "9f65f8f606d0ba5cfb1c4b4599f184dc29c4ddc031d618528df3fe1f67f077c1"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "89c22a89826b8022aead77b06147a7e61c08b279e291a1e0348babedaba3cd49", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -35875,6 +35971,54 @@ chain = [
   { from_fingerprint = "c92f588c13189bb883d760e9ec105bbb949a2ccba66d312f37b6863fc0a5e071", to_fingerprint = "5df9d8dbc4a40faa6151e780a1dbda8cbae8aec9509687f84dc7dd1f826d9ee8", reason = "Reviewed the recorded estimator and frozen measurement schedule after the 3.1.0 performance changes. Repeated Gaussian inputs, transport weights and shared factorizations retain their original draws, fit operations and accumulation order. The record keeps its original owner, decision thresholds, seeds and risk slot. Coverage-assay repairs and changed reported quantities are reviewed separately.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "5df9d8dbc4a40faa6151e780a1dbda8cbae8aec9509687f84dc7dd1f826d9ee8", to_fingerprint = "610059b2334d29bf819b0341daf167e575232cf85c74e0da05861f03a163722b", reason = "Only the prepared frequency-weighted change-refit path changed: under its existing serial, unbounded, all-Gaussian and matching-seed guard it reuses the same seeded normal inputs; otherwise it falls back to the original path. Its independent fresh and prepared implementations have identical full debug results and total/contribution IEEE bits for varied weights, with explicit cache and seed-fallback tests. The measurement record, scientific claim, generator, scoring and original receipt are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "610059b2334d29bf819b0341daf167e575232cf85c74e0da05861f03a163722b", to_fingerprint = "589b47254c249f15616ccdd6850feaf087ef0e3facf40f1e9c7b59ef3253bae6", reason = "The prior measurement was current at the immediately preceding release commit. The only scientific test change conditions two previously unearned DiD assays on the existing fitted-overlap admission rule; the eight existing DiD assay bodies and their common scoring paths are unchanged. The other changes only resolve evidence-tracing lints and refresh the fixed-label audit; the gate family and risk allocation are unchanged. No measured computation or claim changed, and the original signed measurement receipt is retained.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_cheap"
+measurement_digest = "d23c8c69a990e979ae10a0f1e1581ba059e03ef661d986691b6d83dda2b7d5d2"
+measurement_receipt = "316ca26376abb126166e57e360dd100ac126cd594ab6759f0b8ea73a720618d1"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "51ad5bed17bad9cb6221c895e98ed1e23cf5a3be485874ca24a51656c2e1c04f", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "17b7e2350700a31228e82d1516870bd47a0a3c241537e9102a94d02e90117c75"
+measurement_receipt = "0ff30100f4c03274a541680c8d678da67cce3cd64eb8553e284c3807fb9a2052"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "7db5b76f7f470dc2663868adbe581bf7b07fe07cbdcfbde28c5365bcfec8b249", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_full"
+measurement_digest = "8435ed5e4baa16da6101999a80be95f14fbcce702ec79b32a034a4912c968fb0"
+measurement_receipt = "66911da9b04354d64c8d3138848135a605a9a21c1c9b1d95176a7ab06004f736"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "524378b4051142e12a05363c291fd1b69d4769fe4905011c553a2e143b41892c", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_full.v2_structure_accepted"
+measurement_digest = "6b7f8576109c20df578e19248f4be171ea45dc38063d3ef97673ee36ccacfd30"
+measurement_receipt = "d15ab7938eb5554475918b7bc5982a009134bb3ef87741aa1b63016783c4f446"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "18aad51b632b6c865e521cfad22de785e73b4b3b8235a56d6d6d70c848ab2ef0", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_none"
+measurement_digest = "5a402e10a51f19bf41517712f1e84e821b34211abad8fd9092e7777bc5a4b218"
+measurement_receipt = "8617ba724506fe9484a7a2c3634cd363b8777f3739830002cd67f96e44dc06a9"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "a3350507e1f15000f7a8350888b328b6fc917235e57c4660e8a97824f5eeeb5d", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_none.v2_structure_accepted"
+measurement_digest = "ce862954b1949a1d792206fc134cbdb1afc9e0142b710ab53632df3f6e079ab1"
+measurement_receipt = "37e34adf099e79d141860480d47a46619193096312af777883cafa327267c53a"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "ada6d8d9991843a94a40ef349d190e5d32467949f2918870d31fe5d8f2c1a739", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -36128,6 +36272,54 @@ chain = [
   { from_fingerprint = "e2254d5958a8f3387144047bf60c54f10627c78b9229a5073e957cfa7fd1f534", to_fingerprint = "9313777b6bac8e358c8e0e1656d4ae470387674798674addbe6af4afe859a800", reason = "Reviewed the recorded estimator and frozen measurement schedule after the 3.1.0 performance changes. Repeated Gaussian inputs, transport weights and shared factorizations retain their original draws, fit operations and accumulation order. The record keeps its original owner, decision thresholds, seeds and risk slot. Coverage-assay repairs and changed reported quantities are reviewed separately.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "9313777b6bac8e358c8e0e1656d4ae470387674798674addbe6af4afe859a800", to_fingerprint = "91b7dd84aa7ac34a1d4c04972ac9757a763321c3a5cd569288414584cdf83c50", reason = "Only the prepared frequency-weighted change-refit path changed: under its existing serial, unbounded, all-Gaussian and matching-seed guard it reuses the same seeded normal inputs; otherwise it falls back to the original path. Its independent fresh and prepared implementations have identical full debug results and total/contribution IEEE bits for varied weights, with explicit cache and seed-fallback tests. The measurement record, scientific claim, generator, scoring and original receipt are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "91b7dd84aa7ac34a1d4c04972ac9757a763321c3a5cd569288414584cdf83c50", to_fingerprint = "749d0aaf8b712a62c85c651e97f1c4dae5facbf0a4dd0ff32b84e45c0e34b027", reason = "The prior measurement was current at the immediately preceding release commit. The only scientific test change conditions two previously unearned DiD assays on the existing fitted-overlap admission rule; the eight existing DiD assay bodies and their common scoring paths are unchanged. The other changes only resolve evidence-tracing lints and refresh the fixed-label audit; the gate family and risk allocation are unchanged. No measured computation or claim changed, and the original signed measurement receipt is retained.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_cheap"
+measurement_digest = "81428c8b44f97b1956515d9bf309d491c6528e43efebc88dd53a4ccaf12d250e"
+measurement_receipt = "a75aa9eaf813945aabd704e931dcc69ae5979cad48ec7995aed73cb0efea62de"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "bac10fd3dd6980b202951496c433fff4359c7652d0b099b7bca9f915371c6a7f", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "bb16f3f6f7450b4c6aa1053b2cbd654780bd3920e0f6434b4653d6fd860cd2c1"
+measurement_receipt = "e99eb45f66d3c44c7ba0d88df6384695c9c6c1b1b477f8263c027c9413ac102c"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "a1e1c62bdbcb2a1bb8356809059e9c64ede1b70326e60d524d87b71c0c0659a8", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_full"
+measurement_digest = "4be3b7be3a43cad9a9f050075706f22b8c849d7a835aaa94b087428607802ab7"
+measurement_receipt = "137e3eb19842721cd7344374220d4fe0ddd70f6cd4cead0a17dd8ecfabfb8471"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "c1ffdd3ba46f6d12c1e3f9c5112ca60e60c4a556fb5ac14eacc73687859506a5", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_full.v2_structure_accepted"
+measurement_digest = "d46a7afde487080707a3bdace5b3f70408b1ce77b72788d2e63dd50bd67dcb48"
+measurement_receipt = "63946b7f0122765197f194e4902c656339a0e2ea08640c09f7044fc4130fac0e"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "32f6bcc1f430f02aa7b334424572ac1979830a0b14a751d2d47a70d7a4541d30", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_none"
+measurement_digest = "35398ea7b483a3b96adc6dfad5f5a941d7ad948e328eea3d9c0920288fde456c"
+measurement_receipt = "83a605a0f1bddfe96ebd0b0fed382840e845400901442a1d078ba1337d835c3d"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "d69d5e0b8c6536001a7be287eb843df3e0cf13d2c10e031a219deeb6962bdce8", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_none.v2_structure_accepted"
+measurement_digest = "dac64b161d01fb0924d38258f666f68b18911870d8997936cf61ae7e94afa8b4"
+measurement_receipt = "aaac14df20e4fecba90ecb909d97328f40d19b56bb59db06bf48ffe087f5f7c5"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "151c9a80a6a80d2ecf1b3aa916aa4ff346d4e03c8ef4b6bc6a1af57d6ab8dfd8", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -51143,6 +51335,22 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.pooled_effect.no_graph.frequentist.hksj_t.l95.historical_hksj_candidate_covers_the_strong_heterogeneity_mean.v2_validation_not_applicable.fifteen_studies"
+measurement_digest = "c76d1fe08af7f1c871f36e905e84b932f5437237d5b8d49f6c3356e41d144d92"
+measurement_receipt = "050e19150ea702a31203b35ef0bed11829a88203ebd71fff134ce4d88869ed44"
+chain = [
+  { from_fingerprint = "8a251fede0d1927876339ac3e07b9091424daf7e227c12d1f925dc1374e293ba", to_fingerprint = "1c7162ed9c1be889f7ef691c1dbd168e02136682fcd456436e0b9f8233bf2720", reason = "The evidence-ledger pooling implementation, historical HKSJ assay and its scoring source are unchanged; the unrelated computation and bookkeeping changes do not alter this construction. The family has the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pooled_effect.no_graph.frequentist.hksj_t.l95.historical_hksj_candidate_covers_the_strong_heterogeneity_mean.v2_validation_not_applicable.five_studies"
+measurement_digest = "1446837c28c915101bedff3ac7077f74d9c9b94e70a94ab3d81e4e1b26cb6115"
+measurement_receipt = "3060489ec5df96bf0d3f3f976e3905376d08a0f448bba6e85a6953c5e98e5217"
+chain = [
+  { from_fingerprint = "8a251fede0d1927876339ac3e07b9091424daf7e227c12d1f925dc1374e293ba", to_fingerprint = "6240abc7263b8ff583f4b1ac580e168ba5406932e50a21bb94ad5cd358eb3b85", reason = "The evidence-ledger pooling implementation, historical HKSJ assay and its scoring source are unchanged; the unrelated computation and bookkeeping changes do not alter this construction. The family has the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_fifteen_studies.v2_validation_not_applicable"
 measurement_digest = "832db8ac455cdb3aff0c2bd8d55ab9e1fa5d4cf3798e78a5b346e3a35ed13fa3"
 measurement_receipt = "217d5b280c1c19222a034b39505953330ac647e51ccad9ef2ad3f7ab8e0020bf"
@@ -51797,6 +52005,54 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_cheap"
+measurement_digest = "63410e8fad5320cbc3644b689b795af531202364d02316a8650da4ec8c17371a"
+measurement_receipt = "09d5c0a7aeb7c44262695c366f73acbe6efeb874e9ec4a4a0b8889f5c21dfde0"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "1b06226b6d3b5b052ca556feae58c5871c738e77d11a30a9a9fac8a1a9a64d6a", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "3c01656cd487d3e0d3a4c5aaf038d8e07fa3ea539ffb6946ac0b20b6fec4ff79"
+measurement_receipt = "b18c8b430e934cab0f53649617b094bb6cba2253483e9b0b73ac0bcd735d0f50"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "b2918b000546c96a67b0dc3beab136dddb09fe5895d29d38266cd31b89e3017d", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_full"
+measurement_digest = "d4d07d25ee08ac970f0acd428f6a264e767da42991c916b8ddef78db41a6e56b"
+measurement_receipt = "e6e98ba3f5121db2b9b1235f2f61b213bc7122a1de5257a316c0f10db7e3844c"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "4637c8ad425a0e4bc315df6f8415a2bacd8cf44783601a426caa64865a0f9999", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_full.v2_structure_accepted"
+measurement_digest = "d41796acf0411a0238f21e2ccce25075460053ab60802b795159a46b6a6854f9"
+measurement_receipt = "eeedb8d0ccf3e025e34db5c2d925d03409d8842001ee701a4542db378571c6d4"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "4d01b2fe6e7e3a67155948c4ebd2c722d85dbcda22e21f1964ef5eadfc419840", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_none"
+measurement_digest = "df269a9607050fc60a341187fd6cbb43a14abae2b9085d168b63e41516d3b5f2"
+measurement_receipt = "4f49f148a49fad94573cffab1a1cd28a878804642dc43c5b395044ff2ba18cce"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "ca75bb9bf54510a8c6b49796eb1d8754275556cfe619b7bc61a7eb837a0cfa23", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_none.v2_structure_accepted"
+measurement_digest = "705bdce3fc06a1379d84aff041524cfc4e43e7c4698112cb5d2785961e03e37e"
+measurement_receipt = "3d025838e342832d2205ade4188ce04e9799c6855d17856e102fbfc32126b2b3"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "1bfe6c86880cce20a6c3e334eea908835773f79f729e06524e4425c7a4d49729", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.pulse_effect.temporal_cpdag.bayesian.none.l95.pulse_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_cheap"
 measurement_digest = "9b0afe30a7c45dc9a79943d75b19db7a053c32326775e3e58630d4d4ad353670"
 measurement_receipt = "bcb73833a5b086466f6d82baab66503df342c3215c2bad3970e1d616a1c58ecc"
@@ -51960,6 +52216,54 @@ chain = [
   { from_fingerprint = "cab88ee7e09f6b489f519020dd4fbb8758f5797e4910c656f050f57085337a81", to_fingerprint = "a328e1dc515a85cf1826229870f7296feeed7a4ac6f97d629b289f7a7a887697", reason = "Reviewed the recorded estimator and frozen measurement schedule after the 3.1.0 performance changes. Repeated Gaussian inputs, transport weights and shared factorizations retain their original draws, fit operations and accumulation order. The record keeps its original owner, decision thresholds, seeds and risk slot. Coverage-assay repairs and changed reported quantities are reviewed separately.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "a328e1dc515a85cf1826229870f7296feeed7a4ac6f97d629b289f7a7a887697", to_fingerprint = "f4495889d9f2e2407895be19bc64c4315baab014349ad5cbef503c9beff07be5", reason = "Only the prepared frequency-weighted change-refit path changed: under its existing serial, unbounded, all-Gaussian and matching-seed guard it reuses the same seeded normal inputs; otherwise it falls back to the original path. Its independent fresh and prepared implementations have identical full debug results and total/contribution IEEE bits for varied weights, with explicit cache and seed-fallback tests. The measurement record, scientific claim, generator, scoring and original receipt are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "f4495889d9f2e2407895be19bc64c4315baab014349ad5cbef503c9beff07be5", to_fingerprint = "eb7e1cc611e4c40120d5743acb75b0ced84277ca7d411d872c0a3a17b9f2c1b0", reason = "The prior measurement was current at the immediately preceding release commit. The only scientific test change conditions two previously unearned DiD assays on the existing fitted-overlap admission rule; the eight existing DiD assay bodies and their common scoring paths are unchanged. The other changes only resolve evidence-tracing lints and refresh the fixed-label audit; the gate family and risk allocation are unchanged. No measured computation or claim changed, and the original signed measurement receipt is retained.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_cheap"
+measurement_digest = "21e9e19292c0af7198ca54b27ad418b78f029b40c82813560a7ac6e5453b8823"
+measurement_receipt = "0921ae6b98328b287a6de47986c71a52d72495c1f19ab84a4bcf7932857526a3"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "b661d3861661fcc55091bf93e78bc98d2598b7f5f07eacbc3b50e7edba42d09b", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "c1aec66b88daf7ed61fda0ae51f8850674d7a41b48464e49d0e9db264c597a83"
+measurement_receipt = "c44695ddabaee8c5f40db53f3bae723c45ce450518ad6263e4f7973d4983a0a0"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "21483843db29da6adea3f8251b515311204451227ae37c3df2e97d8cd66ea43a", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_full"
+measurement_digest = "3b43b8f826873aacfac55a41e93324d512169acce7feecfc1385a80470e440a3"
+measurement_receipt = "9dfc5f06dd7ebf43696e656fb6b03447911e65733bc9d98eb05121b623036450"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "2cf75009b3ff7c79c89f89e6cbe3ae17bc1a6e6287b63d0ff45c28db98c71e91", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_full.v2_structure_accepted"
+measurement_digest = "39b0ace7249ca98d3f312fc2d3e7098c771cfc628845f04f09b02faaf0329a4b"
+measurement_receipt = "c2aceb980784ece398b29483334eec25711c311a7de761e8c4604f14d2d423fe"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "47a88b9ce1d7a305566a631ae986d0d195087c77c1834ce238cda7d2de822638", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_none"
+measurement_digest = "7017f194b2526a020509e4029dcbdbd2fe2673992761304a3fb2127636571be2"
+measurement_receipt = "d314674debda155c7155ec8a685ff782a3048a20d54355a294ed59e725c28c0b"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "4f2fa2ab749e5b94e7f777bf1b0309c4d848823d2b49057e4cdd7a0070479abc", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_pulse_effect_cpdag_bayesian.v2_validation_none.v2_structure_accepted"
+measurement_digest = "2e8bf2414761d81918f530e205c2d516892aeec0c31118c6081d6da950e1bc00"
+measurement_receipt = "2678aeee339f7b1434949577f8897b32d16296a4ce2943b9ef0404a64481d415"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "5f838dd9073767d060e88df4d0df0a2e5b0198d7eb579d8a1720d54077d3dcb1", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -54166,6 +54470,54 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_cheap"
+measurement_digest = "bb23c74b14a97f8f2d651f60cc34e849b6ff2a9aba9a9051e23b36712c650633"
+measurement_receipt = "7e24ba56238a0ba0b3becd444c905d28c82bb65cf6ff3fea0ff86998efdd8a51"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "b76d8fdf78c70fa531e6970e8e26fd9f71c670f95ea7c5eaa234d8ab18ad1d49", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "8fdecaf2e7182a5a23a8faeab57f42209ca14ab64d0c63df17ca8690096c891d"
+measurement_receipt = "2c2616d551d1e4eed8f9de74341bbe3a22d6baadbc105fd9a6dc62313308444b"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "2326c8cb1bfd86616bfbb58978aab5503d09ad8c4835730c4370835ca9a116a1", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_full"
+measurement_digest = "6dbe881584f78fb8baed32cbd73021ff62e2a032d3ed3dce9a55b484b98e24c2"
+measurement_receipt = "5e08ff350102591d429b7a8299f6c67279901de63f9047caf82a01bde692f263"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "cb1b9b13c9d4f39205e2156ac06839844977221b130f7693adaf3c27c50d1470", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_full.v2_structure_accepted"
+measurement_digest = "e4cdcb53cdf43469bc5913f4ceeafe90692a033d678655c08b19c99b78b16bd3"
+measurement_receipt = "6199c48c787e143299018019d7dc5d389a96bcd7ac9150480ded5e8af041a56d"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "2f129bba71bc21652960135be65d39ff1a3e4aa614a1c5246712dcba5f91b9ba", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_none"
+measurement_digest = "1f19b14541dd4eb34470b5b0f7661acc2846afa44726d0f73fc46ec3f67c6d8f"
+measurement_receipt = "905a1b5a24037448cdc51281a2220e156b2446a61f81a38fb56f701a29dcc49e"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "1a1a1c61e78cfd992c88d297dc118af321249afc3757bdf5ddd2e308afa59c6c", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_pag.bayesian.none.l95.panel_pulse_effect_pag_bayesian.v2_validation_none.v2_structure_accepted"
+measurement_digest = "c0df60b605d46242d53a72a9770ba5473b180676a51b9ae58d2ba3358f4db1f9"
+measurement_receipt = "4e2ab34f5de998743972435e887bcf052f602d57c503086fcca49781b0364e2b"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "87717be9f4e2b1ea4b20c3e61a99bded6ec0a35a31bd2091089b5671afc2e801", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.pulse_effect.temporal_pag.bayesian.none.l95.pulse_effect_temporal_pag_bayesian_given_coverage.v2_validation_cheap"
 measurement_digest = "9014fa12f0a9c962ce32589144cb104b5766c6a7ec802f766fddc6928e7151b3"
 measurement_receipt = "ff8c6620bae989c0f6f10c6f86829c6d28089b911c0976a68a8f387b200bd767"
@@ -54314,6 +54666,54 @@ chain = [
   { from_fingerprint = "3751b8caeee1164fb8fa65655f8bcbb44d8900a727e1f077335a1c46469f88cd", to_fingerprint = "b2aec05f1d6465fdfda2e52426e14824bee311b33d4106b4dbc79f33ee8cb9be", reason = "Reviewed the recorded estimator and frozen measurement schedule after the 3.1.0 performance changes. Repeated Gaussian inputs, transport weights and shared factorizations retain their original draws, fit operations and accumulation order. The record keeps its original owner, decision thresholds, seeds and risk slot. Coverage-assay repairs and changed reported quantities are reviewed separately.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "b2aec05f1d6465fdfda2e52426e14824bee311b33d4106b4dbc79f33ee8cb9be", to_fingerprint = "668193244e02f61fb1b2f1b2b567dcc95b5cb505b4308cf08d1c17dcf4120285", reason = "Only the prepared frequency-weighted change-refit path changed: under its existing serial, unbounded, all-Gaussian and matching-seed guard it reuses the same seeded normal inputs; otherwise it falls back to the original path. Its independent fresh and prepared implementations have identical full debug results and total/contribution IEEE bits for varied weights, with explicit cache and seed-fallback tests. The measurement record, scientific claim, generator, scoring and original receipt are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "668193244e02f61fb1b2f1b2b567dcc95b5cb505b4308cf08d1c17dcf4120285", to_fingerprint = "917d0b842a292c335ecdd487cc9a564901f111bbb2ca96f4fda810b45839f115", reason = "The prior measurement was current at the immediately preceding release commit. The only scientific test change conditions two previously unearned DiD assays on the existing fitted-overlap admission rule; the eight existing DiD assay bodies and their common scoring paths are unchanged. The other changes only resolve evidence-tracing lints and refresh the fixed-label audit; the gate family and risk allocation are unchanged. No measured computation or claim changed, and the original signed measurement receipt is retained.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_cheap"
+measurement_digest = "05b0ea876e451d3e40c81b69cfe7081ad0a9dff40d8eabb358e309bbb56b5c2c"
+measurement_receipt = "41d60928209ce9e0f96f0b79013c78f9b4d02c27501704024f37f70af2bc2be3"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "edd0bcc3a3a17fe5c52c6ce0cf5de02929657901e3bac0a48e5470befb8bf4fe", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "823f52889efb9ee3fc77826264156d27710bbe48aaaa0d630e62066869112e22"
+measurement_receipt = "b9adbfd841b9eb1fcb2d78a67764be71e759e819ca8fb45b1a00ff8f15ee7b20"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "38c09c026d181412d930e8143819535c8a5df2fc0f1e8ebb36435fc01fb30be6", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_full"
+measurement_digest = "fef1840867e3fa8a1c2479ef91c4b245de33117df0d672fdc51628dff58b88a4"
+measurement_receipt = "b0db34a6b928faf2bd553c50ffc5017af2839d5c8f19d8dfdc82953fda8c7687"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "b3249a365fb54bead1edd46fc1a442d233c24908d37dc759e34174a3f1802466", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_full.v2_structure_accepted"
+measurement_digest = "394fa5877624ac7ca2c05c852e37713f1f2ad4c22113a0aa7a441a55a6b529d5"
+measurement_receipt = "aa3e8e7b6cda4db620426ac4d5e1b7b74b6872c5fbb9a49564ba42e678e968c1"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "0d1cbab1fed2ff1d8319a682435445fd120615116e96040a3ea957020ea70b41", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_none"
+measurement_digest = "55372731018ff132a2cdaa3cece500c54a974debad4b8c5b7c2c0e8f54137e7d"
+measurement_receipt = "046ec7a8a4809b3254b1a0122e7954c08f0fe39c9c6e0b91f2a2798c8f48f02c"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "9439c086b04916ba9419e175defca70d815572994d425f84c5328b2e8a632841", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_pulse_effect_pag_bayesian.v2_validation_none.v2_structure_accepted"
+measurement_digest = "f37dc87acb90941697dd289bc2404ba47e557caa96ad0571034dc805396f64de"
+measurement_receipt = "8b1ef4bcb164e71cbcb42ef3094bd7f5eeb649bd624bf5051fa886b10605a80a"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "38358ee2784a2aeb86b4a0cb107dd326f5c62a31e15b7792c4d51200de89cd5f", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -60718,6 +61118,102 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.dose_0"
+measurement_digest = "b2c8d7f781a42fda4ce38f5dc617e1dfc7b3ca85d309e18c1bda523160b4a4ae"
+measurement_receipt = "efbf1f2f297d5daaaa2785e968c51766db4456c6605bf04fecc1407b88c0a841"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "0494942b9addc82f2427fbd6cba6e26c8d446b759e76c155f04daf7eefa1c77d", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.dose_1"
+measurement_digest = "bd44fd3c47a5289e473427da1fa9a7787d44b7a50d33678ffb5a449548e0b4d6"
+measurement_receipt = "baf01e367d9b536252fa6e10c31b1f57e9478fd1113aa04950b7d44d36b6b848"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "d92d1f098de8f04d53079a05429fd4cbe2f9ad31404cb8c4dcdc14de5832c188", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted.dose_0"
+measurement_digest = "e7845c736dded696ab65a6f3f64d13ed05c386206c9473d36c7290647e4f3635"
+measurement_receipt = "3949fe97151ff4a98eedaae5080e4a3055ab0aaada2244abe987f519a7d29abc"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "0983cedf3f9ebcf32dd2b7b45c59cee763c02b2ec827a3ac770930688ea2c5ad", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted.dose_1"
+measurement_digest = "9276a37d25e841535b2ea6f9e9698e80a40494145b732e3f66fb60436925a902"
+measurement_receipt = "96a6d35570280f1574febee041440e6559b91a94439198f47a5242826f684314"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "cf7145ea35da00077dbc0163eb7bc2b91e039a595fd9586f7b67114ab1cb75e2", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.dose_0"
+measurement_digest = "1ef50afab5d9c2f587dc3c3d281134755d759330cad13c9591416ef7e379a911"
+measurement_receipt = "356e326958a32fad3c4a5b3927441ed7fad7420a9928b2d5bc2f0dd73f3e1bf4"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "204c1daf2f2833a75f0e6f447fb40673834f65584b4cb458bd46e54e305a9f3b", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.dose_1"
+measurement_digest = "2567a7eb45fd511292962e572041c0e551f30b4f7f2fda1e7112fbddb0c385bd"
+measurement_receipt = "39b383a3142afaec698e1f17b6c3fa97d4209bd7c8380064e97a41a61a88f3f8"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "70eb50c00cb7fa1f818a7e13899feaaf97f15aa776d66c5b3d6771eb062d606e", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_0"
+measurement_digest = "b59e9d52b44c6f663cb0d78c66094caee9cec7a9fe611bbd3d7cd8b4a1008735"
+measurement_receipt = "308a73b412c3df788beb572da8c1f9c75c979e3e2cd0da763f9b5d5e14da13b5"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "c00b0ddc9733f8ee316a8bb47e57d83e94e78aae75aaca394324ef8cbf555271", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_1"
+measurement_digest = "6f3741af42dffc41a3bf596d55974500f5985991c84e3634810147a437cc5b66"
+measurement_receipt = "bd345ca3fca419978f8a7fa284fd4cad1ff3f077a514e53a9828d86383567806"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "adae703526cf4287cd6952ba3324e51902e6036540084f38e20a970bdd7f8ab4", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.dose_0"
+measurement_digest = "b9a8992b079a4407f544cd4a95d19996404875fdb9c5acbba7b535ed0a4f0efd"
+measurement_receipt = "05da8c0417a06cf7df497ea600966b26a8f57caf98826e1aa607d1dfae22827d"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "e03ccd80e454f185ba62e18891c498cc9dbea4405caeb5e437f72e4846054a24", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.dose_1"
+measurement_digest = "f66aa5b4176b594fae870701b9436f0bc6ad4c9037cb0b62270e67d884a81480"
+measurement_receipt = "ab010fa7b912bbce82da185a7cb4f837bfb97bd857a2fa7aa0e6016b636b7f50"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "e8053cbc805e3a1f57fd9f521dedff5175348f7a8bdcb3dce9fc0981b4b28977", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted.dose_0"
+measurement_digest = "29c677a9d890778f5cd32a9f4fe70458dc6ebd5b7e4f6349d961ca0f18955060"
+measurement_receipt = "a81044a38e4460728bedbca1d5791017f482b7084f79c598537f43cd7f8b90ea"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "524628de4ab7019d2a729fc923d3dbabeef9c0b18a1e6b355cbf8c1ad294decd", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted.dose_1"
+measurement_digest = "342ef5149a846e78de42db4f51ba0c6ff9b567b05c9d471f6e4617fa9eb44a41"
+measurement_receipt = "51ebf3b6adcf054cf69eb4d62fa1dc07a4b52ec840301dff8a7da92cb44d0de6"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "40fddcf1226124a170ef222bf782c335b48ef96c9e72e5a49c136823cdf638d0", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_given.v2_validation_cheap.a_0"
 measurement_digest = "1816def932627eeea3da3939c67cf054e45fe543ccaf1b431e12331d7b4a6112"
 measurement_receipt = "4427f184d3e17b30722fee97f3168b62095e3b9336c78fc6cea46bb9ff580949"
@@ -60991,6 +61487,102 @@ chain = [
   { from_fingerprint = "7009979287d665e5e7debbf76f1f9a51bd1c6bc78d5a134b798dd7e1717d73d8", to_fingerprint = "29b7bed03886031f52192e3f5b5d64a265542dcc7c0f88f33c50401cfcf955db", reason = "Reviewed the recorded estimator and frozen measurement schedule after the 3.1.0 performance changes. Repeated Gaussian inputs, transport weights and shared factorizations retain their original draws, fit operations and accumulation order. The record keeps its original owner, decision thresholds, seeds and risk slot. Coverage-assay repairs and changed reported quantities are reviewed separately.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "29b7bed03886031f52192e3f5b5d64a265542dcc7c0f88f33c50401cfcf955db", to_fingerprint = "e23e20d8fcc2fb57706c6712a184294f6193571497266bd0faa41d3dd3cf7f5a", reason = "Only the prepared frequency-weighted change-refit path changed: under its existing serial, unbounded, all-Gaussian and matching-seed guard it reuses the same seeded normal inputs; otherwise it falls back to the original path. Its independent fresh and prepared implementations have identical full debug results and total/contribution IEEE bits for varied weights, with explicit cache and seed-fallback tests. The measurement record, scientific claim, generator, scoring and original receipt are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "e23e20d8fcc2fb57706c6712a184294f6193571497266bd0faa41d3dd3cf7f5a", to_fingerprint = "7fe8a43484d7974ebb49c1ed6846b380f6e7407c66e5b5238c753863d593ffbc", reason = "The prior measurement was current at the immediately preceding release commit. The only scientific test change conditions two previously unearned DiD assays on the existing fitted-overlap admission rule; the eight existing DiD assay bodies and their common scoring paths are unchanged. The other changes only resolve evidence-tracing lints and refresh the fixed-label audit; the gate family and risk allocation are unchanged. No measured computation or claim changed, and the original signed measurement receipt is retained.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.dose_0"
+measurement_digest = "698de94dbc0d36367a9bab1ab49336eec4afa8b27bc06bfb9a98632ffaf7f432"
+measurement_receipt = "d08a45db6275b34876852d7dcf19c3892df1558eb9ffc238a7f0aee541c31af2"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "912a683399e0c20cfdf9ffd49e66169bbf8c486819f1b2c14225f88541dcfc05", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.dose_1"
+measurement_digest = "61278f981d198727055f411cacd1ee2398bf5e4601b7ad6524c1a17cb9cb4280"
+measurement_receipt = "d06cca1a4762a24007a880f5bc01ea66ccc58082aa1b9ac33e712f580abc3835"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "e4fd0e51e757e51bc18f706cb108a4efb485324633ffa333404d0cee0fff3362", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted.dose_0"
+measurement_digest = "b84ff0bb2006e790bbe8ac8ea37c84075f69e438d238e400513ef196fcdb2b6d"
+measurement_receipt = "89d887db22992b5d25967a4ca952a7bf1c8305c7b4b88927d9dfbaf014c21dca"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "95ac9c583a0eb95c16b1c10a2a8bf0555bd355c4fc0152854f1f9969b452c8c2", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted.dose_1"
+measurement_digest = "887afad3c3a3d97c1568b16e8ad11e7f5ed9b4c92af18426a460ec8b61738177"
+measurement_receipt = "d9659654c0372df3af440fa58d60c4cd701f00c9ba0be45c41a935ee53bb077f"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "3e49e1e03ac9cfb05e959ba63ee4bc79539d91a99384a7d64c34bd461b85ad71", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.dose_0"
+measurement_digest = "363ae37fe571c44479e8c8ff330eefe6763ff907e87c4e0c75511592345ce0ca"
+measurement_receipt = "ed878aa8b9d7555ae5d683d0936d8a744db811362301d1eb620fc57605a57ee8"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "1a1d4527a479d97f258d98b329833a09bc8a0f2fd3d434422bbb6e1bcc2a1dc4", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.dose_1"
+measurement_digest = "f68347e110ca3d17045248b91648ddc8a7738329c20fe2e32efd8eab329002a8"
+measurement_receipt = "811f0c2ca0dd98eda49d62f81d40d38168cc96b0e8beaf3717d518cbb449b197"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "8f95c4224ddca16fe6b0454bea321a59b63a7cbf83456d6175e473f6d2aea24a", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_0"
+measurement_digest = "55eb338a44b3eedfaff8d0e53815d7e481c090b02969d2152b6f4538530e049b"
+measurement_receipt = "5cff002e5d133424f13e540c609b937a420950aa383fb8bf48d93643fb502e96"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "9ee520fb2667c615ab5895384a7f6166e9d85c900a3bdc7c7559f9fd0dea5a45", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_1"
+measurement_digest = "ce9f7233e40da94098c1291520a537764df03dcaeb43c21096834c7724460e29"
+measurement_receipt = "9d583d89b56d0c78b2e3e68a0dade846fcab8ae3d2a8e82dfaef680b769f1e8a"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "f74d3de762109096dd9a0b45c79c0fb6c4b30ce9ca4b35a386cd527f3b5b0cbc", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.dose_0"
+measurement_digest = "9d2da217fbe3fc4a463ee66d16a1f2dd6506a7b0941fdfe5dffb5f4521ef56e4"
+measurement_receipt = "7242604824be8a8a49b5c10a8732681c9712f7587539464e946268917da7f208"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "47a661f92169e68d5d6869a94ec224e781971208d999e785ad67faa6e8167f8c", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.dose_1"
+measurement_digest = "1d1fb8b3f2b2479737255dfbbd3916fca95afac8ab4c0912e40e3db032aeb5f1"
+measurement_receipt = "90179df0ce577872346f8a99698ba6c44e3e89f0b0495309bc3b37751e67fbe8"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "27b132ee03b6c219a89c8e6416ca69f237ced1d678969f96f683c789e2f0c8df", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted.dose_0"
+measurement_digest = "aaa5c253db36fa8fc8a73dbe8b23057debd14cc02105837b3b2621aed3613aeb"
+measurement_receipt = "0545d0460f078660c69fa64b85e9a6568fb41333e3ef821e1ce5018f1cea5126"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "5243dda82c9aca17e7f88ddc817aff05d6072dda90869a8f0fdfcb38691ef217", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted.dose_1"
+measurement_digest = "ff6680180df939bb6fb4cd758f77001ad045df61da1e87873b444afde97501a1"
+measurement_receipt = "27cea0db273369da8e9e962fbc42439cceeceac4ce82e54fdb112d5c6111e99e"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "5032504781cc23cf398a6fd8654c7e270402e2a86abe34d12c07f9930fd5f790", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -69385,6 +69977,14 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.semi_elasticity.dag.frequentist.analytic_se.l90.semi_elasticity_log_outcome_frequentist_nominal_90_coverage.v2_validation_none"
+measurement_digest = "47d50f7867aa4e8e5a73bfe050707bc4b418c66e55c82790d5d796b3e40a2947"
+measurement_receipt = "cf864b4a4444e870c502bb930bf71755d8bd2614cb2f65272f00215534098b12"
+chain = [
+  { from_fingerprint = "699443c948037b5c38149df2e657338993e134797e6c193df40e8fe8f920a886", to_fingerprint = "ade8d402a1c5dce67392108db7b85b6193bb721864bcdc975ae413dbf64baaf0", reason = "The original frequentist point-derivative and semi-elasticity assay, derivative computation and local-polynomial interval are unchanged. Later weighted GAM factorization reuse concerns weighted posterior refits, not this unweighted frequentist construction; the retained numerical optimizations preserve the computation. The family has the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.semi_elasticity.dag.frequentist.analytic_se.l90.semi_elasticity_log_treatment_frequentist_nominal_90_coverage.v2_validation_none"
 measurement_digest = "529e9d90abf97be9327ab536d24b62a291d420bd7663cdd0dacaed087c2fcb51"
 measurement_receipt = "56dee7e126f956470d7ce36450753b3541a698925a9500d2949febe740aa491c"
@@ -69477,6 +70077,14 @@ chain = [
   { from_fingerprint = "2c8b5725ad44331c7b8430ea51b88f680f9e6f701897b8b5fb2ff88ba5254293", to_fingerprint = "f5e962b0bc8a95e6e5a7145a7dcce581efb283c04f099bc95b0f7e52378dfcfe", reason = "Reviewed the recorded estimator and frozen measurement schedule after the 3.1.0 performance changes. Repeated Gaussian inputs, transport weights and shared factorizations retain their original draws, fit operations and accumulation order. The record keeps its original owner, decision thresholds, seeds and risk slot. Coverage-assay repairs and changed reported quantities are reviewed separately.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "f5e962b0bc8a95e6e5a7145a7dcce581efb283c04f099bc95b0f7e52378dfcfe", to_fingerprint = "fa9e7124c19e45aa097ac7983880ff549d4627170f14099edd22e918030bcc3d", reason = "Only the prepared frequency-weighted change-refit path changed: under its existing serial, unbounded, all-Gaussian and matching-seed guard it reuses the same seeded normal inputs; otherwise it falls back to the original path. Its independent fresh and prepared implementations have identical full debug results and total/contribution IEEE bits for varied weights, with explicit cache and seed-fallback tests. The measurement record, scientific claim, generator, scoring and original receipt are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "fa9e7124c19e45aa097ac7983880ff549d4627170f14099edd22e918030bcc3d", to_fingerprint = "a3fb5820d6e195577055d504ea5612066384ef8064e71d1444408615dfd696d1", reason = "The prior measurement was current at the immediately preceding release commit. The only scientific test change conditions two previously unearned DiD assays on the existing fitted-overlap admission rule; the eight existing DiD assay bodies and their common scoring paths are unchanged. The other changes only resolve evidence-tracing lints and refresh the fixed-label audit; the gate family and risk allocation are unchanged. No measured computation or claim changed, and the original signed measurement receipt is retained.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.semi_elasticity.dag.frequentist.analytic_se.l95.semi_elasticity_log_outcome_frequentist_nominal_90_coverage.v2_validation_none"
+measurement_digest = "227d3a7202bfe11fbc7127912420e945c6e5d2b7bb8b9e880857ad48d1f08bf8"
+measurement_receipt = "028572f1d83864f58a2abfaa50ba44f8ecdb3f62b0dcb29c5b3acff3645bd00d"
+chain = [
+  { from_fingerprint = "699443c948037b5c38149df2e657338993e134797e6c193df40e8fe8f920a886", to_fingerprint = "fbc1804168848ba348ad69be67224c4a08c8b9ee56cd6331a915a73d18131f83", reason = "The original frequentist point-derivative and semi-elasticity assay, derivative computation and local-polynomial interval are unchanged. Later weighted GAM factorization reuse concerns weighted posterior refits, not this unweighted frequentist construction; the retained numerical optimizations preserve the computation. The family has the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -72789,6 +73397,54 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_cheap"
+measurement_digest = "1be4f68d911659984c91c3862c533f06d117d3f0c9ce221c9e087c54bd15c8a8"
+measurement_receipt = "fc8dc0c2898f5cdb2cd56ea22586991b5452e452df742e9a9a0db52b6bf7e24b"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "7fdeb4f2ae6f7673ad21f67acb09900b23ef0ad6a80620df1c0dd49847e9acbb", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "bc70f029e8786b1f9e4ebf2201a118e4873687236eae1bd67a8e1b11e4ca55df"
+measurement_receipt = "8bf131da5bab0e24f888606506d06c04a014dc82af01a37ff1a8525ddb0f1d35"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "435f8340529822f3ad3c9ac9bdb47edc8cda0589770cab07ac9b9811038825c5", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_full"
+measurement_digest = "b098bc971d07e0b297ab8a802fdd7b258d72c4d5d8f81014528ad185e921f782"
+measurement_receipt = "e1437541a72b5131b141b708374910e8e0b438c31d6563d20c71247258a45f3b"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "34f54a1a935308d45016758cb6158e121309257ebf26da7d96cf683011f7af1b", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_full.v2_structure_accepted"
+measurement_digest = "f18b5b1c71aee4868c0368e37a560be05a9ed2b789c1109c15e02cefdbe7f60d"
+measurement_receipt = "7d4697881004a5b66f2602898bb01d6643dc1c3944844a9b3def5bf11309ffa8"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "d7f9fd8e15d1419dfe52f1aeff2816faa7f454a228fa1a12edfacdfa62653279", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_none"
+measurement_digest = "153ad61d2c60ff57d10b38b438ea89ae420196c8162a36223f6a47f5412ffa2e"
+measurement_receipt = "8fd47c64b10299b6dc2e5550e3eccf5e0bc1a39154a65daf8f1e6b79dc2bca54"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "3a0acb4b33a9f2756b7415b5b888ff870453a9c235bba35e0a988e1e9fdeab85", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_none.v2_structure_accepted"
+measurement_digest = "4b491d1a78f6dd4b69c8d159b657ce60c90e7a4e065388b02008c7d51110aebc"
+measurement_receipt = "6961d73f42f004706961d691651e66196d55b305d0ad22cac3a91da28de62133"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "487787b646c23ff26c3486eacf8b0129f80a5a83b22d8735fd7b2f065cd02693", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.sustained_effect.temporal_cpdag.bayesian.none.l95.sustained_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_cheap"
 measurement_digest = "be5e2ea7a7d5d5dae599f85c45b5f5f7f717a5c3c00ccd03c083c9c5a79f64ea"
 measurement_receipt = "285fb9b95aee5eec03a34e0b4bc3c3d2fca131dbbe9883436d0c906e9e6b346d"
@@ -72897,6 +73553,54 @@ chain = [
   { from_fingerprint = "8164819ae44705ccafd346c1a95a3a3bed2134231b05c28861c87ffce54e08a5", to_fingerprint = "add5bb27e03ac9bede92d738d427919c8b00ee67b1557c1e49d12996d4a8c6ae", reason = "Reviewed the recorded estimator and frozen measurement schedule after the 3.1.0 performance changes. Repeated Gaussian inputs, transport weights and shared factorizations retain their original draws, fit operations and accumulation order. The record keeps its original owner, decision thresholds, seeds and risk slot. Coverage-assay repairs and changed reported quantities are reviewed separately.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "add5bb27e03ac9bede92d738d427919c8b00ee67b1557c1e49d12996d4a8c6ae", to_fingerprint = "4abea58d2025d4b3db12bcbcbe46bb8112159efc0d258409682f1f6f2c65cb08", reason = "Only the prepared frequency-weighted change-refit path changed: under its existing serial, unbounded, all-Gaussian and matching-seed guard it reuses the same seeded normal inputs; otherwise it falls back to the original path. Its independent fresh and prepared implementations have identical full debug results and total/contribution IEEE bits for varied weights, with explicit cache and seed-fallback tests. The measurement record, scientific claim, generator, scoring and original receipt are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "4abea58d2025d4b3db12bcbcbe46bb8112159efc0d258409682f1f6f2c65cb08", to_fingerprint = "d6972a1a13fea1ac982acfc95426902d7143ce22f77bfc9c2d6fc0858a29761a", reason = "The prior measurement was current at the immediately preceding release commit. The only scientific test change conditions two previously unearned DiD assays on the existing fitted-overlap admission rule; the eight existing DiD assay bodies and their common scoring paths are unchanged. The other changes only resolve evidence-tracing lints and refresh the fixed-label audit; the gate family and risk allocation are unchanged. No measured computation or claim changed, and the original signed measurement receipt is retained.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_cheap"
+measurement_digest = "42e408db2f9831aa91d91ae7337133228a588cc8c2c5e3570c87ea8b065fc12d"
+measurement_receipt = "36784ddeeab25c1661ed82a153333fe6c040a7de25fcd87c95e07f4fa789d4d7"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "0b189f9bb36dbc32e7d150a8478683a7bd1ec8857f04e71543a03bd4e9962e74", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "36311c689cbd5fc7984ec4a49db437831fe224b96288859e911d482095680a48"
+measurement_receipt = "23e62c279bb6a4b02ec9b4b04f0b7a0195195a48bc5a06906ce09bf123cb9470"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "10efb7fa79b3fe9bdd0c643b72f4472e7803af0cb4ba29c123396117bdfc8f38", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_full"
+measurement_digest = "50f0a6958806199b1635b1f1543d98db10091fdde2e9a0aa1370d4a63bc58364"
+measurement_receipt = "89244f8d659ca975f1f0af2bd026cb96eac857aa648948151cf6a440f2eaba71"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "c4ab3209548d0fa6256f7ea985c933626493515ca849c9d9d6f9770014156841", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_full.v2_structure_accepted"
+measurement_digest = "257e0df57db0a511de487233bf45bf1794c31489a4002781940060c6f515cadb"
+measurement_receipt = "5cd402c200ad1ba0584d1f525e886780757f95076d08b99daf2fa438480fe9ae"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "b02d9324ff7b0881cf7f1338383cf84673b088d13f53c5ab2fcbfed95b5c7832", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_none"
+measurement_digest = "159a3d5881db022556e54303345b1cf89e966f0be7e434d5ac615659fc410828"
+measurement_receipt = "750b17c403834243eb63cec32d3149d19fd72399ccb9eadd466e622e76f5d439"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "b7b9abbd2a0e24fa07edc571ae51b0ff7c7aa42efbb90328bf64d0c537d2ffcf", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.panel_sustained_effect_cpdag_bayesian.v2_validation_none.v2_structure_accepted"
+measurement_digest = "91ff498e17763a14d452f23680dd39160daced3e7341519f551ce50e88023543"
+measurement_receipt = "35c8a4f272e9dedba1c9db2f05968873dc995e448ee175d4294afd83f4599185"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "fb0d27b6ea23f51249d9cf740526b6b32382b0542e3572c677466b5a8324c7a8", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
@@ -75073,6 +75777,54 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_cheap"
+measurement_digest = "fb80f5c2d4038279f9e5fbd12fe3b4ba06d1e6edc1cf9a25d200583c59a4a6dd"
+measurement_receipt = "cd896eddae63ad2c1fb90654251b8ceb38574e9a98739bfa16c3e9e4b8e594d8"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "3b110df8f9872ed32b8b2e049fd585699ba4dbaf1459d0c6c78613521214ac36", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "060b74219c7a5f387e63c676d9b6f56e34bbd30a48b8b6efaeab2b4b771496b1"
+measurement_receipt = "04bb7c1a1fd862239be192e9f2f364623d9447b62526080a3de646e1364722f9"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "1a8b534aed00b3e1706a4bfe0859d3669eef2f062852cf38fb31d3e7a0f356b6", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_full"
+measurement_digest = "5a6a7afc0b89e3727abf18f99342f305780241e416366e85ff6b11dfe8f5fc95"
+measurement_receipt = "25daf00ba087728c660f52b97fcf9d65af9abbbc00ca83f1bf4bde2e5199378f"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "b20ed0cb11036154a2a92f3a4c4c513ae89ae4870681da884634bb8f5890298a", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_full.v2_structure_accepted"
+measurement_digest = "959fe10d25e172147d0f14302349b983260347713252925d84df55163f25b436"
+measurement_receipt = "b799c4d4387d469bdc86bc008b200d36852ecfd184beea56cff54de17e8d6517"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "659fe0bf1993cd312a12237af51f9ffa2a73656993cca51eef24b34a46344f4c", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_none"
+measurement_digest = "12cfbbd177ed12af310993f9f3a80dd369e2db8fcd2c093dcfd193cb61e6573f"
+measurement_receipt = "fcb93c67d5ef9ce9288a76607ce7e34c79eb157fe0b543fc54a43238b6668a20"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "250ed2b67ffb9d4c708b41eca197eb2a3225db2a55cea80bcc1b388d1c25cb44", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_pag.bayesian.none.l95.panel_sustained_effect_pag_bayesian.v2_validation_none.v2_structure_accepted"
+measurement_digest = "ba788d84f0313712416a2114636bc9ebb3bb62d4e0f6a944f5604363daf25017"
+measurement_receipt = "be52865541e15e8698deeccdeb5b184c567e7695a8bbd5e1144fdd2db6870015"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "f925952adce9c49be18c9621f309b6c2e51dc001ef91c0bfa67a46c3f8b136bf", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.sustained_effect.temporal_pag.bayesian.none.l95.sustained_effect_temporal_pag_bayesian_given_coverage.v2_validation_cheap"
 measurement_digest = "3ca130171b024fe5033d1cc865b661aab3bf6001e7fd23376ea87bcf58a9a743"
 measurement_receipt = "4c41af5adc93e07482dce0b1bb12563ad05ed0629cb05a443adf5d434936ac7c"
@@ -75216,6 +75968,54 @@ chain = [
   { from_fingerprint = "db81c1744d77d9984b7bdca1e88f30db26918b5175c9a37f415bdfe1f2b2d894", to_fingerprint = "6f51c15fa7472f1b8c97ef58753115760a63335ae31d877a1eff8022aadff3f9", reason = "Reviewed the recorded estimator and frozen measurement schedule after the 3.1.0 performance changes. Repeated Gaussian inputs, transport weights and shared factorizations retain their original draws, fit operations and accumulation order. The record keeps its original owner, decision thresholds, seeds and risk slot. Coverage-assay repairs and changed reported quantities are reviewed separately.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "6f51c15fa7472f1b8c97ef58753115760a63335ae31d877a1eff8022aadff3f9", to_fingerprint = "8b39cd586b1da407e11190f81b2c6df15b440ab490b8c14b70e6ca3646b861fa", reason = "Only the prepared frequency-weighted change-refit path changed: under its existing serial, unbounded, all-Gaussian and matching-seed guard it reuses the same seeded normal inputs; otherwise it falls back to the original path. Its independent fresh and prepared implementations have identical full debug results and total/contribution IEEE bits for varied weights, with explicit cache and seed-fallback tests. The measurement record, scientific claim, generator, scoring and original receipt are preserved.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
   { from_fingerprint = "8b39cd586b1da407e11190f81b2c6df15b440ab490b8c14b70e6ca3646b861fa", to_fingerprint = "971387a42b7caf5a1d727824f26f3018ac629cfc00f98ea8ea756f6533082915", reason = "The prior measurement was current at the immediately preceding release commit. The only scientific test change conditions two previously unearned DiD assays on the existing fitted-overlap admission rule; the eight existing DiD assay bodies and their common scoring paths are unchanged. The other changes only resolve evidence-tracing lints and refresh the fixed-label audit; the gate family and risk allocation are unchanged. No measured computation or claim changed, and the original signed measurement receipt is retained.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_cheap"
+measurement_digest = "35c54968ff8d2844ab1bac729f1b70af10a1dc43939ac2f3108f79610d5238cf"
+measurement_receipt = "0499ecd2bd49d8587796515ea427445415dba9deb2be34d169b85bc65db8a15d"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "65ed02570708cf78a482a0915556a26561078dc14cca4306477f726aa4593f96", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_cheap.v2_structure_accepted"
+measurement_digest = "59d4ca113e79a7f754b90acbba35144e99d73b5870db07f4a5adf1616af7245a"
+measurement_receipt = "6b9b3b5ac4e4841b62230dacb3e5473d7691b4fffed5939e5b1e22a216e75383"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "e6de05eafbce97e55a1d49ebb24f3ddb0b1286f77985e06cc8ce2064c92ee1e9", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_full"
+measurement_digest = "fb1f623cab4bf5a8a2488d0146e67d1d7a62798d571573d5f1f64a1f52a50df4"
+measurement_receipt = "0220025697fee6ef1a79321e502794e7beb251934fe047f64590da667bdf2c5d"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "35874a119e94d64310b6527952cd932e56f3f92e45c269283445eed9dddf23a8", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_full.v2_structure_accepted"
+measurement_digest = "aaac49cdd006aba5f99f503312d9c116b79d8484ad2dac9a12d79f49bac7cd4d"
+measurement_receipt = "cb9685d6f4667d6a2e37ba866fe93c5b819ff470e35c0ea2106cc06368f7be25"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "d97610f7767257ff17aad1f3c0c3b91908da32fad9d318bbbeced7bf719dc0fc", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_none"
+measurement_digest = "3db220b66c4e761d993b0718d1c145a5c97d45389a0842a8fcc4f40aa993422e"
+measurement_receipt = "72f178e963b7a6bfe8846957341a4175ab05341aba0c870cf512d22a8976d264"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "4d4ae60d657636730bcfa0f109e5eeae2f2d15e82ef391c6ef7a060e390e7f08", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.panel_sustained_effect_pag_bayesian.v2_validation_none.v2_structure_accepted"
+measurement_digest = "f657fa56afe2f58828a1e5b4561993afb3a80a340f4cc1869d81fc78d734e7ae"
+measurement_receipt = "2de92f8306c779580c51f82c7ba200721317ba3be4c98f4c2030b82d02ba5158"
+chain = [
+  { from_fingerprint = "cd562c6131125e537cff227b7d0d0c776d9420e5900b335f6a47ea20188060d0", to_fingerprint = "caedfb907001f12a1ec2377b96f9e007ad0b0c5f4ab35909b61803daa2e3cc55", reason = "The original panel study and its scoring source are unchanged. Response assays use a single horizon and between-unit analytic interval; pulse and sustained assays score a single-step temporal effect and its own effect posterior. The later joint-horizon response-surface quantile correction is outside these constructions. Panel execution and discovery are unchanged. Retained seeded refit optimizations preserve the computation; the family uses the same risk allocation and look schedule.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
 ]
 
 [[judgment]]
