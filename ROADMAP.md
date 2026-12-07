@@ -185,8 +185,9 @@ Exercise the existing Python host contract in two processes with an independentl
 retained artifact expectation. Start with a completed identification refusal and its
 evidence plan, then accept the matching study delivery and recompute the decision.
 Check that a later evidence withdrawal prevents current reuse even when the stored
-artifact still replays. Use the existing ledger and typed outcomes, and add an adapter
-only where the handoff loses an input or a reason code.
+artifact still replays. Connect proposal and arrived-decision lineage to the existing
+ledger so Python callers can check scientific standing against the current revision.
+Preserve typed outcomes and reasons across the handoff.
 [Embedding](docs/guides/build/embedding.md) · [Saved studies](docs/guides/saved-studies.md)
 
 Check `Execution` and `aio` on the same route. A host should be able to distinguish

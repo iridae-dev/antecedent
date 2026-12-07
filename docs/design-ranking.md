@@ -477,6 +477,14 @@ For an experiment with independently assigned fixed treatment, declare
 asserts that design property; the reserved assignment declaration travels in the candidate
 and does not itself prove a study was conducted.
 
+Retain an expected identity separately when passing artifacts to another worker. A worker can
+verify the historical result against that identity and the original inputs. Current use also
+requires checking the evidence revision at publication or reuse. The evidence ledger tracks
+standing for combinations registered in it and refuses stale syntheses. The proposal and
+arrived-decision APIs currently leave that registration to the caller. The
+[cross-worker roadmap](../ROADMAP.md#run-a-scientific-workflow-across-worker-boundaries)
+covers connecting those results to the ledger.
+
 **Candidate templates.** `repair.candidate_templates(contract)` restates the verified
 obligations as unfinished studies. The kind, population, hard interventions, measured
 variables, joint measurement and expected evidence come from the obligations; an
