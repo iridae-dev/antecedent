@@ -61,7 +61,13 @@ from .execution import Execution
 
 if TYPE_CHECKING:
     from .decision import Contract
-    from .proposal_arrival import AdaptiveArrivedStudy, ArrivalDecision, ArrivedStudy, LongitudinalArrivedStudy
+    from .proposal_arrival import (
+        AdaptiveArrivedStudy,
+        AdaptiveChoiceArrivedStudy,
+        ArrivalDecision,
+        ArrivedStudy,
+        LongitudinalArrivedStudy,
+    )
 
 EvidenceKindName = Literal["available", "manipulable", "proposed"]
 
@@ -614,7 +620,10 @@ class ProposalBundle:
     def recompute_decision(
         self,
         candidate_id: str,
-        study: ArrivedStudy | AdaptiveArrivedStudy | LongitudinalArrivedStudy,
+        study: ArrivedStudy
+        | AdaptiveArrivedStudy
+        | AdaptiveChoiceArrivedStudy
+        | LongitudinalArrivedStudy,
         decision: Contract,
         *,
         failure: repair.HedgeContract | None = None,
@@ -628,13 +637,17 @@ class ProposalBundle:
         The retained ranking must bind the decision state to the static active-minus-control
         outcome mean contrast. Both arms are evaluated from the same delivered count tables.
         An adaptive trial delivers its retained participant artifact and follows
-        the protocol bound to the candidate. A loaded bundle needs the original
+        the protocol bound to the candidate. An adaptive choice experiment delivers its task
+        and response log, which is authenticated against the declared design space, selection
+        rule and stopping rule before the posterior is replayed. A loaded bundle needs the original
         producer artifacts and independently retained proposal identity for
         adaptive replay.
         """
         from .proposal_arrival import (
             AdaptiveArrivedStudy,
+            AdaptiveChoiceArrivedStudy,
             LongitudinalArrivedStudy,
+            _recompute_adaptive_choice_decision,
             _recompute_adaptive_decision,
             _recompute_longitudinal_decision,
             _recompute_decision,
@@ -649,6 +662,13 @@ class ProposalBundle:
             if expected_proposal is None and self._repair_artifact is None:
                 raise CausalValueError("longitudinal replay requires the retained proposal identity")
             return _recompute_longitudinal_decision(
+                candidate_id, study, decision, original_repair, original_ranking,
+                self.identity if expected_proposal is None else expected_proposal, execution,
+            )
+        if isinstance(study, AdaptiveChoiceArrivedStudy):
+            if expected_proposal is None and self._repair_artifact is None:
+                raise CausalValueError("adaptive choice replay requires the retained proposal identity")
+            return _recompute_adaptive_choice_decision(
                 candidate_id, study, decision, original_repair, original_ranking,
                 self.identity if expected_proposal is None else expected_proposal, execution,
             )

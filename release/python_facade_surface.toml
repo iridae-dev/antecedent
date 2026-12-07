@@ -6736,3 +6736,9 @@ rust = "antecedent::analysis::longitudinal_arrival_adapter::replay_longitudinal_
 kind = "fn"
 status = "bound"
 python = "antecedent.arrival_ledger.register_arrival_decision"
+
+[[entry]]
+rust = "antecedent::analysis::adaptive_choice_arrival::replay_adaptive_choice_observation_ids_expecting"
+kind = "fn"
+status = "bound"
+python = "antecedent.arrival_ledger.register_arrival_decision"

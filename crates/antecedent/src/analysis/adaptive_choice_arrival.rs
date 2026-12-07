@@ -1,0 +1,959 @@
+//! Producer-side authentication and replay of an adaptive choice experiment.
+//!
+//! The plan declares the design space (profiles of attribute levels and the choice sets a
+//! participant may be shown), the task-selection rule, the stopping rule, the participant
+//! namespace and the finite prior. The delivered log lists, for each participant in enrolment
+//! order, the task shown at each position, the profile chosen and, when the rule randomizes, the
+//! selection probabilities of every task that could have been shown.
+//!
+//! Authentication re-executes the declared rule on the recorded history before each row, so a
+//! task shown on information that is not in the log is refused rather than trusted. Because
+//! selection depends only on earlier recorded rows, the selection terms of the likelihood do not
+//! involve the preference weights and cancel in the posterior; the choice likelihood is the one
+//! of a fixed design, evaluated on the realized tasks. Responses follow a Luce choice model over
+//! profile weights supported on a declared finite simplex grid, so the posterior is an exact
+//! enumeration. Participant rows, their snapshot and the draw of a randomized task are
+//! caller-attested; the log is authenticated against its declaration, not against the world.
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+use antecedent_contract::{QuantityRole, ScientificQuantity};
+use antecedent_core::execution::AdmissionLease;
+use antecedent_core::{CanonicalWriter, ExecutionContext};
+use antecedent_design::proposal_receipt::{ArrivalRepresentation, ArrivalRequirement};
+use antecedent_io::distribution_artifact::{
+    DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
+    DistributionProvenance, DistributionTrust, DrawAlignment,
+};
+use antecedent_io::quantity_wire::{DistributionMeaningWire, ScientificQuantityWire};
+use antecedent_io::{RetainedArtifactIdentity, bind_retained_artifact};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+/// Largest delivered log.
+pub const MAX_CHOICE_LOG_BYTES: usize = 16 * 1024 * 1024;
+const MAX_PROFILES: usize = 8;
+const MAX_ATTRIBUTES: usize = 16;
+const MAX_TASKS: usize = 256;
+const MAX_TASKS_PER_PARTICIPANT: u32 = 64;
+const MAX_PARTICIPANTS: u32 = 100_000;
+const MAX_RESOLUTION: u32 = 4096;
+const MAX_GRID_POINTS: u128 = 200_000;
+const MAX_TEXT: usize = 1024;
+const PROBABILITY_TOLERANCE: f64 = 1e-9;
+const TIE_TOLERANCE: f64 = 1e-12;
+
+/// One alternative of the design space, named by its level on every attribute.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChoiceProfile {
+    /// Stable profile identity.
+    pub id: String,
+    /// One level label per declared attribute.
+    pub levels: Vec<String>,
+}
+
+/// How the next task is chosen from the tasks a participant has not yet seen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChoiceSelectionKind {
+    /// The task presented least often so far, ties to the lowest task index.
+    Balanced,
+    /// The task whose profiles have the closest smoothed win rates so far, ties to the lowest
+    /// task index. This depends on all earlier recorded responses.
+    ContestedFirst,
+}
+
+/// Declared selection rule: a deterministic choice among admissible tasks, mixed with a uniform
+/// exploration share.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChoiceSelectionRule {
+    /// Which task the deterministic part picks.
+    pub kind: ChoiceSelectionKind,
+    /// Probability of drawing uniformly from the admissible tasks instead; zero is deterministic.
+    pub exploration: f64,
+}
+
+/// Stopping evaluated after each declared look, in completed participants.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChoiceStopping {
+    /// Strictly increasing participant counts; the last is the enrolment cap.
+    pub looks: Vec<u32>,
+    /// Stop at a look when the best profile's smoothed win rate exceeds the second best by at
+    /// least this margin. Absent means the study always runs to the last look.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leader_margin: Option<f64>,
+}
+
+/// Dirichlet-shaped prior mass on the finite grid of profile weights.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChoiceGridPrior {
+    /// Grid denominator: weights are `k / resolution` for positive integers `k` summing to it.
+    pub resolution: u32,
+    /// One positive Dirichlet shape per profile; the prior mass of a grid point is proportional
+    /// to the Dirichlet density at it.
+    pub concentration: Vec<f64>,
+}
+
+/// Everything fixed before the first participant is enrolled.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdaptiveChoicePlan {
+    /// Human label of the experiment.
+    pub label: String,
+    /// Population the respondents are drawn from; the decision quantities name it.
+    pub population: String,
+    /// Ledger namespace of the response observation identities.
+    pub participant_namespace: String,
+    /// Attribute names.
+    pub attributes: Vec<String>,
+    /// Distinct profiles of attribute levels.
+    pub profiles: Vec<ChoiceProfile>,
+    /// The design space: each task is an ascending set of at least two profile indices.
+    pub tasks: Vec<Vec<u32>>,
+    /// Tasks every participant answers, each task at most once per participant.
+    pub tasks_per_participant: u32,
+    /// The adaptive task-selection rule.
+    pub selection: ChoiceSelectionRule,
+    /// The declared stopping procedure.
+    pub stopping: ChoiceStopping,
+    /// Prior over the profile weights.
+    pub prior: ChoiceGridPrior,
+    /// Posterior-mean weight of each profile, in profile order.
+    pub quantities: Vec<ScientificQuantityWire>,
+}
+
+/// Recorded selection probability of one task that could have been shown.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ChoiceSelectionEntry {
+    pub task: u32,
+    pub probability: f64,
+}
+
+/// One presented task and the response to it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ChoiceLogRow {
+    pub participant: String,
+    pub position: u32,
+    pub task: u32,
+    pub chosen: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection: Option<Vec<ChoiceSelectionEntry>>,
+}
+
+/// The delivered participants in enrolment order and every task they answered.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AdaptiveChoiceLog {
+    pub participants: Vec<String>,
+    pub rows: Vec<ChoiceLogRow>,
+}
+
+/// Refusal while replaying a delivered log.
+pub(crate) enum AdaptiveChoiceReplayError {
+    Artifact(String),
+    Resource,
+    Cancelled,
+}
+
+impl From<String> for AdaptiveChoiceReplayError {
+    fn from(error: String) -> Self {
+        Self::Artifact(error)
+    }
+}
+
+impl From<&str> for AdaptiveChoiceReplayError {
+    fn from(error: &str) -> Self {
+        Self::Artifact(error.into())
+    }
+}
+
+fn refuse(code: &str, detail: &str) -> String {
+    format!("adaptive_choice.{code}: {detail}")
+}
+
+fn nonempty(text: &str) -> bool {
+    !text.trim().is_empty() && text.len() <= MAX_TEXT
+}
+
+/// Number of strictly positive compositions of `total` into `parts`, `C(total - 1, parts - 1)`.
+fn composition_count(total: u32, parts: usize) -> Option<u128> {
+    let n = u128::from(total.checked_sub(1)?);
+    let k = u128::try_from(parts.checked_sub(1)?).ok()?;
+    if k > n {
+        return Some(0);
+    }
+    let mut value: u128 = 1;
+    for i in 1..=k {
+        value = value.checked_mul(n - k + i)? / i;
+    }
+    Some(value)
+}
+
+impl AdaptiveChoicePlan {
+    /// Exact pre-data identity of the declaration.
+    ///
+    /// # Errors
+    /// An invalid declaration.
+    pub fn identity(&self) -> Result<String, String> {
+        self.coordinates()?;
+        let bytes = antecedent_io::to_cbor(self).map_err(|e| e.to_string())?;
+        Ok(CanonicalWriter::new("antecedent.adaptive_choice_arrival.plan.v1")
+            .bytes(&bytes)
+            .finish_hex())
+    }
+
+    /// Last declared look: the enrolment cap and the planned sample count.
+    pub(crate) fn participant_cap(&self) -> u32 {
+        self.stopping.looks.last().copied().unwrap_or(0)
+    }
+
+    /// Validate the declaration and return its ordered decision coordinates.
+    fn coordinates(&self) -> Result<Vec<ScientificQuantity>, String> {
+        let bad = |detail: &str| Err(refuse("invalid_plan", detail));
+        if !nonempty(&self.label)
+            || !nonempty(&self.population)
+            || !nonempty(&self.participant_namespace)
+        {
+            return bad("label, population and participant namespace are required");
+        }
+        let attributes: BTreeSet<_> = self.attributes.iter().collect();
+        if self.attributes.is_empty()
+            || self.attributes.len() > MAX_ATTRIBUTES
+            || attributes.len() != self.attributes.len()
+            || self.attributes.iter().any(|name| !nonempty(name))
+        {
+            return bad("attributes must be distinct and nonempty");
+        }
+        let profile_count = self.profiles.len();
+        if !(2..=MAX_PROFILES).contains(&profile_count) {
+            return bad("a design space needs between two and eight profiles");
+        }
+        let ids: BTreeSet<_> = self.profiles.iter().map(|p| &p.id).collect();
+        let levels: BTreeSet<_> = self.profiles.iter().map(|p| &p.levels).collect();
+        if ids.len() != profile_count
+            || levels.len() != profile_count
+            || self.profiles.iter().any(|profile| {
+                !nonempty(&profile.id)
+                    || profile.levels.len() != self.attributes.len()
+                    || profile.levels.iter().any(|level| !nonempty(level))
+            })
+        {
+            return bad("profiles need distinct ids, distinct levels and one level per attribute");
+        }
+        if self.tasks.is_empty() || self.tasks.len() > MAX_TASKS {
+            return bad("the design space needs between one and 256 tasks");
+        }
+        let distinct: BTreeSet<_> = self.tasks.iter().collect();
+        if distinct.len() != self.tasks.len()
+            || self.tasks.iter().any(|task| {
+                task.len() < 2
+                    || task.windows(2).any(|pair| pair[0] >= pair[1])
+                    || task.iter().any(|&p| p as usize >= profile_count)
+            })
+        {
+            return bad("each task is a distinct ascending set of two or more declared profiles");
+        }
+        if self.tasks_per_participant == 0
+            || self.tasks_per_participant > MAX_TASKS_PER_PARTICIPANT
+            || self.tasks_per_participant as usize > self.tasks.len()
+        {
+            return bad("tasks per participant must be positive and at most the design space");
+        }
+        let exploration = self.selection.exploration;
+        if !exploration.is_finite() || !(0.0..1.0).contains(&exploration) {
+            return bad("exploration must be in [0, 1)");
+        }
+        let looks = &self.stopping.looks;
+        if looks.is_empty()
+            || looks[0] == 0
+            || looks.windows(2).any(|pair| pair[0] >= pair[1])
+            || looks.last().is_some_and(|&last| last > MAX_PARTICIPANTS)
+            || self
+                .stopping
+                .leader_margin
+                .is_some_and(|margin| !margin.is_finite() || margin <= 0.0 || margin > 1.0)
+        {
+            return bad("looks must increase from one and any leader margin must be in (0, 1]");
+        }
+        let prior = &self.prior;
+        if prior.concentration.len() != profile_count
+            || prior.concentration.iter().any(|a| !a.is_finite() || *a <= 0.0 || *a > 1000.0)
+            || prior.resolution < profile_count as u32
+            || prior.resolution > MAX_RESOLUTION
+        {
+            return bad(
+                "prior needs one positive concentration per profile and a grid that can hold them",
+            );
+        }
+        if composition_count(prior.resolution, profile_count)
+            .is_none_or(|count| count == 0 || count > MAX_GRID_POINTS)
+        {
+            return bad("the weight grid exceeds its support bound");
+        }
+        let quantities = self
+            .quantities
+            .iter()
+            .cloned()
+            .map(ScientificQuantity::try_from)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| e.to_string())?;
+        if quantities.len() != profile_count {
+            return bad("one posterior-mean coordinate is required per profile");
+        }
+        for (q, profile) in quantities.iter().zip(&self.profiles) {
+            q.validate().map_err(|e| format!("invalid quantity: {e:?}"))?;
+            if q.role != QuantityRole::Outcome
+                || q.population_id != self.population
+                || q.regime_id != format!("profile:{}", profile.id)
+                || q.functional_id != "mean"
+                || q.units != "probability"
+                || q.horizon != 0
+                || q.transform_id != "identity"
+                || !q.conditioning.is_empty()
+            {
+                return bad("coordinate does not name its profile's posterior-mean choice weight");
+            }
+        }
+        Ok(quantities)
+    }
+}
+
+/// Choice and exposure tallies of every earlier row, the only inputs to the declared rule.
+struct History {
+    shown: Vec<u64>,
+    wins: Vec<u64>,
+    presented: Vec<u64>,
+}
+
+impl History {
+    fn new(profiles: usize, tasks: usize) -> Self {
+        Self { shown: vec![0; profiles], wins: vec![0; profiles], presented: vec![0; tasks] }
+    }
+
+    fn record(&mut self, task_index: usize, task: &[u32], chosen: u32) {
+        self.presented[task_index] += 1;
+        for &profile in task {
+            self.shown[profile as usize] += 1;
+        }
+        self.wins[chosen as usize] += 1;
+    }
+
+    fn rate(&self, profile: usize) -> f64 {
+        (self.wins[profile] as f64 + 1.0) / (self.shown[profile] as f64 + 2.0)
+    }
+
+    fn spread(&self, task: &[u32]) -> f64 {
+        let rates = task.iter().map(|&p| self.rate(p as usize));
+        let high = rates.clone().fold(f64::NEG_INFINITY, f64::max);
+        let low = rates.fold(f64::INFINITY, f64::min);
+        high - low
+    }
+
+    /// Whether the declared margin between the two best shown profiles has been reached.
+    fn leader_margin_reached(&self, margin: f64) -> bool {
+        let mut rates: Vec<f64> =
+            (0..self.shown.len()).filter(|&p| self.shown[p] > 0).map(|p| self.rate(p)).collect();
+        rates.sort_by(|a, b| b.total_cmp(a));
+        rates.len() >= 2 && rates[0] - rates[1] >= margin - TIE_TOLERANCE
+    }
+}
+
+/// Probability of each admissible task under the declared rule given the recorded history.
+fn selection_distribution(
+    plan: &AdaptiveChoicePlan,
+    history: &History,
+    admissible: &[usize],
+) -> Vec<f64> {
+    let mut greedy = 0usize;
+    let mut best = f64::INFINITY;
+    for (position, &task) in admissible.iter().enumerate() {
+        let score = match plan.selection.kind {
+            ChoiceSelectionKind::Balanced => history.presented[task] as f64,
+            ChoiceSelectionKind::ContestedFirst => history.spread(&plan.tasks[task]),
+        };
+        if score < best - TIE_TOLERANCE {
+            best = score;
+            greedy = position;
+        }
+    }
+    let exploration = plan.selection.exploration;
+    let share = exploration / admissible.len() as f64;
+    (0..admissible.len())
+        .map(|position| share + if position == greedy { 1.0 - exploration } else { 0.0 })
+        .collect()
+}
+
+/// Compare a recorded selection with the rule's own distribution.
+fn check_selection(
+    plan: &AdaptiveChoicePlan,
+    admissible: &[usize],
+    computed: &[f64],
+    row: &ChoiceLogRow,
+) -> Result<(), String> {
+    let support: Vec<usize> =
+        (0..admissible.len()).filter(|&position| computed[position] > 0.0).collect();
+    match &row.selection {
+        None if plan.selection.exploration > 0.0 => {
+            return Err(refuse(
+                "selection_record_missing",
+                "a randomized rule needs the recorded selection probabilities of every row",
+            ));
+        }
+        None => {}
+        Some(entries) => {
+            let total: f64 = entries.iter().map(|entry| entry.probability).sum();
+            if entries
+                .iter()
+                .any(|entry| !entry.probability.is_finite() || entry.probability <= 0.0)
+                || !total.is_finite()
+                || (total - 1.0).abs() > PROBABILITY_TOLERANCE
+            {
+                return Err(refuse(
+                    "selection_not_normalized",
+                    "recorded selection probabilities must be positive and sum to one",
+                ));
+            }
+            if entries.len() != support.len()
+                || entries.iter().zip(&support).any(|(entry, &position)| {
+                    entry.task as usize != admissible[position]
+                        || (entry.probability - computed[position]).abs() > PROBABILITY_TOLERANCE
+                })
+            {
+                return Err(refuse(
+                    "selection_differs_from_rule",
+                    "recorded selection probabilities differ from the declared rule on the recorded history",
+                ));
+            }
+        }
+    }
+    let shown = row.task as usize;
+    if !support.iter().any(|&position| admissible[position] == shown) {
+        return Err(refuse(
+            "selection_differs_from_rule",
+            "the presented task is not one the declared rule can select on the recorded history; selection depends on information that is not recorded",
+        ));
+    }
+    Ok(())
+}
+
+/// A log that follows its declaration, reduced to the sufficient counts for the likelihood.
+pub(crate) struct AuthenticatedChoiceLog {
+    pub participants: Vec<String>,
+    pub observation_keys: Vec<String>,
+    /// Times each profile was chosen, by task.
+    pub counts: Vec<Vec<u64>>,
+}
+
+fn authenticate(
+    plan: &AdaptiveChoicePlan,
+    log: &AdaptiveChoiceLog,
+) -> Result<AuthenticatedChoiceLog, String> {
+    plan.coordinates()?;
+    let participants = &log.participants;
+    let enrolled = participants.len();
+    let roster: BTreeSet<&String> = participants.iter().collect();
+    if enrolled == 0
+        || roster.len() != enrolled
+        || participants.iter().any(|id| id.is_empty() || id.len() > 256)
+    {
+        return Err(refuse("participants", "participant identities must be unique and nonempty"));
+    }
+    let looks = &plan.stopping.looks;
+    let enrolled_count = u32::try_from(enrolled).unwrap_or(u32::MAX);
+    if !looks.contains(&enrolled_count) {
+        return Err(refuse(
+            "stop_not_at_look",
+            "the delivered participant count is not one of the declared looks",
+        ));
+    }
+    let per = plan.tasks_per_participant as usize;
+    if log.rows.len() > enrolled * per {
+        return Err(refuse(
+            "unmatched_rows",
+            "the log has more rows than its participants answered tasks",
+        ));
+    }
+    if log.rows.len() < enrolled * per {
+        return Err(refuse(
+            "unmatched_rows",
+            "a participant has fewer rows than the declared tasks per participant",
+        ));
+    }
+    let mut history = History::new(plan.profiles.len(), plan.tasks.len());
+    let mut counts = vec![vec![0u64; plan.profiles.len()]; plan.tasks.len()];
+    let mut keys = Vec::with_capacity(log.rows.len());
+    let mut stopped = false;
+    for (index, participant) in participants.iter().enumerate() {
+        let mut seen = BTreeSet::new();
+        for position in 0..per {
+            let row = &log.rows[index * per + position];
+            if !roster.contains(&row.participant) {
+                return Err(refuse(
+                    "unmatched_rows",
+                    "a row names a participant who is not enrolled",
+                ));
+            }
+            if &row.participant != participant || row.position as usize != position {
+                return Err(refuse(
+                    "duplicate_or_misordered_rows",
+                    "rows must follow enrolment order with consecutive positions and no repeats",
+                ));
+            }
+            let task = row.task as usize;
+            if task >= plan.tasks.len() || seen.contains(&task) {
+                return Err(refuse(
+                    "inadmissible_task",
+                    "the presented task is outside the design space or repeats one this participant answered",
+                ));
+            }
+            if !plan.tasks[task].contains(&row.chosen) {
+                return Err(refuse(
+                    "inadmissible_response",
+                    "the chosen profile was not in the presented task",
+                ));
+            }
+            let admissible: Vec<usize> =
+                (0..plan.tasks.len()).filter(|candidate| !seen.contains(candidate)).collect();
+            let computed = selection_distribution(plan, &history, &admissible);
+            check_selection(plan, &admissible, &computed, row)?;
+            seen.insert(task);
+            history.record(task, &plan.tasks[task], row.chosen);
+            counts[task][row.chosen as usize] += 1;
+            keys.push(format!("{}#{}", row.participant, row.position));
+        }
+        let completed = u32::try_from(index + 1).unwrap_or(u32::MAX);
+        if looks.contains(&completed)
+            && plan.stopping.leader_margin.is_some_and(|m| history.leader_margin_reached(m))
+        {
+            if index + 1 < enrolled {
+                return Err(refuse(
+                    "late_stop",
+                    "enrolment continued after the declared stopping rule was met",
+                ));
+            }
+            stopped = true;
+        }
+    }
+    if !stopped && enrolled_count != plan.participant_cap() {
+        return Err(refuse(
+            "early_stop",
+            "enrolment stopped before the declared stopping rule was met or the cap was reached",
+        ));
+    }
+    let distinct: BTreeSet<&String> = keys.iter().collect();
+    if distinct.len() != keys.len() {
+        return Err(refuse("duplicate_or_misordered_rows", "observation identities repeat"));
+    }
+    Ok(AuthenticatedChoiceLog {
+        participants: participants.clone(),
+        observation_keys: keys,
+        counts,
+    })
+}
+
+fn parse_log(bytes: &[u8]) -> Result<AdaptiveChoiceLog, String> {
+    if bytes.len() > MAX_CHOICE_LOG_BYTES {
+        return Err(refuse("log_too_large", "the delivered log exceeds its byte bound"));
+    }
+    serde_json::from_slice(bytes).map_err(|e| refuse("invalid_log", &e.to_string()))
+}
+
+/// Replay a retained log and return its ledger observation identities, one per response row.
+///
+/// # Errors
+/// A changed byte identity or a log that does not follow the declared plan.
+pub fn replay_adaptive_choice_observation_ids_expecting(
+    bytes: &[u8],
+    retained: &RetainedArtifactIdentity,
+    plan: &AdaptiveChoicePlan,
+    ctx: &ExecutionContext,
+) -> Result<Vec<String>, String> {
+    if ctx.cancellation.is_cancelled() {
+        return Err("adaptive choice replay was cancelled".into());
+    }
+    bind_retained_artifact(bytes, retained).map_err(|e| e.to_string())?;
+    let authenticated = authenticate(plan, &parse_log(bytes)?)?;
+    Ok(authenticated
+        .observation_keys
+        .iter()
+        .map(|key| {
+            super::evidence_ledger::ObservationId::from_key(
+                &plan.participant_namespace,
+                key.as_bytes(),
+            )
+            .to_hex()
+        })
+        .collect())
+}
+
+/// Posterior over the finite weight grid.
+struct GridPosterior {
+    points: Vec<f64>,
+    weights: Vec<f64>,
+    means: Vec<f64>,
+}
+
+fn for_each_composition(
+    total: u32,
+    parts: usize,
+    current: &mut Vec<u32>,
+    visit: &mut dyn FnMut(&[u32]),
+) {
+    let remaining_parts = parts - current.len();
+    let remaining = total - current.iter().sum::<u32>();
+    if remaining_parts == 1 {
+        current.push(remaining);
+        visit(current);
+        current.pop();
+        return;
+    }
+    for value in 1..=remaining - (remaining_parts as u32 - 1) {
+        current.push(value);
+        for_each_composition(total, parts, current, &mut *visit);
+        current.pop();
+    }
+}
+
+/// Exact enumeration of the Luce likelihood on the grid. Selection probabilities are absent
+/// from the likelihood: they depend on recorded history only and cancel in the posterior.
+fn grid_posterior(
+    plan: &AdaptiveChoicePlan,
+    counts: &[Vec<u64>],
+    ctx: &ExecutionContext,
+) -> Result<GridPosterior, AdaptiveChoiceReplayError> {
+    let profiles = plan.profiles.len();
+    let resolution = plan.prior.resolution;
+    let mut compositions: Vec<u32> = Vec::new();
+    for_each_composition(resolution, profiles, &mut Vec::new(), &mut |parts| {
+        compositions.extend_from_slice(parts);
+    });
+    let n_points = compositions.len() / profiles;
+    let mut points = Vec::with_capacity(compositions.len());
+    let mut log_mass = Vec::with_capacity(n_points);
+    let denominator = f64::from(resolution);
+    for (index, parts) in compositions.chunks(profiles).enumerate() {
+        if index % 1024 == 0 && ctx.cancellation.is_cancelled() {
+            return Err(AdaptiveChoiceReplayError::Cancelled);
+        }
+        let weights: Vec<f64> = parts.iter().map(|&k| f64::from(k) / denominator).collect();
+        let mut log_p: f64 =
+            weights.iter().zip(&plan.prior.concentration).map(|(w, a)| (a - 1.0) * w.ln()).sum();
+        for (task, chosen) in plan.tasks.iter().zip(counts) {
+            let total: u64 = chosen.iter().sum();
+            if total == 0 {
+                continue;
+            }
+            let pool: f64 = task.iter().map(|&p| weights[p as usize]).sum();
+            log_p -= total as f64 * pool.ln();
+            for &p in task {
+                log_p += chosen[p as usize] as f64 * weights[p as usize].ln();
+            }
+        }
+        points.extend_from_slice(&weights);
+        log_mass.push(log_p);
+    }
+    let peak = log_mass.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let mut weights: Vec<f64> = log_mass.iter().map(|value| (value - peak).exp()).collect();
+    let total: f64 = weights.iter().sum();
+    if !total.is_finite() || total <= 0.0 {
+        return Err("choice posterior has no finite mass".into());
+    }
+    for weight in &mut weights {
+        *weight /= total;
+    }
+    let mut means = vec![0.0; profiles];
+    for (weight, point) in weights.iter().zip(points.chunks(profiles)) {
+        for (mean, value) in means.iter_mut().zip(point) {
+            *mean += weight * value;
+        }
+    }
+    Ok(GridPosterior { points, weights, means })
+}
+
+/// The authenticated, replayed choice posterior and the carriers built from it.
+pub(crate) struct ReplayedChoiceArrival {
+    pub means: Vec<f64>,
+    pub quantities: Vec<ScientificQuantity>,
+    pub snapshot: String,
+    pub participants: u32,
+    pub law: Option<DistributionArtifact>,
+    pub lease: Option<Arc<AdmissionLease>>,
+}
+
+/// Bind the retained bytes, authenticate the log against the proposal-bound plan and replay the
+/// exact grid posterior.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the replay keeps each independent expectation and its execution context explicit"
+)]
+pub(crate) fn replay_adaptive_choice_arrival(
+    bytes: &[u8],
+    retained: &RetainedArtifactIdentity,
+    plan: &AdaptiveChoicePlan,
+    requirement: &ArrivalRequirement,
+    planned_sample_count: u64,
+    causal_contract_id: &str,
+    ctx: &ExecutionContext,
+) -> Result<ReplayedChoiceArrival, AdaptiveChoiceReplayError> {
+    let quantities = plan.coordinates()?;
+    let plan_identity = plan.identity()?;
+    let expected = requirement.coordinates().map_err(str::to_owned)?;
+    if requirement.protocol_identity != plan_identity
+        || !matches!(
+            requirement.representation,
+            ArrivalRepresentation::Mean | ArrivalRepresentation::JointDraws
+        )
+        || expected.len() != quantities.len()
+        || expected.iter().zip(&quantities).any(|(a, b)| a.require_same_coordinate(b).is_err())
+        || planned_sample_count != u64::from(plan.participant_cap())
+    {
+        return Err("adaptive choice plan differs from the proposal protocol".into());
+    }
+    bind_retained_artifact(bytes, retained).map_err(|e| e.to_string())?;
+    let log = parse_log(bytes)?;
+    let authenticated = authenticate(plan, &log)?;
+    let participants = u32::try_from(authenticated.participants.len()).unwrap_or(u32::MAX);
+    requirement
+        .check_sample_count(planned_sample_count, u64::from(participants))
+        .map_err(str::to_owned)?;
+    let points = composition_count(plan.prior.resolution, plan.profiles.len()).unwrap_or(0);
+    let bytes_needed = u64::try_from(points)
+        .unwrap_or(u64::MAX)
+        .saturating_mul(4 * (plan.profiles.len() as u64 + 2) * 8);
+    let lease = ctx.acquire_admission(0, bytes_needed).map_err(|_| {
+        if ctx.cancellation.is_cancelled() {
+            AdaptiveChoiceReplayError::Cancelled
+        } else {
+            AdaptiveChoiceReplayError::Resource
+        }
+    })?;
+    let posterior = grid_posterior(plan, &authenticated.counts, ctx)?;
+    let snapshot = CanonicalWriter::new("antecedent.adaptive_choice_arrival.snapshot.v1")
+        .text(&plan_identity)
+        .text(&retained.to_hex())
+        .finish_hex();
+    let law = if requirement.representation == ArrivalRepresentation::JointDraws {
+        let identity = DistributionIdentity::new(
+            DistributionMeaningWire::CausalFunctionalPosterior,
+            &quantities,
+            DrawAlignment::Joint,
+            DistributionProvenance {
+                source_id: retained.to_hex(),
+                provider_id: plan_identity.clone(),
+                rng_id: "none:adaptive_choice_luce_grid_enumeration_v1".into(),
+                snapshot_id: snapshot.clone(),
+                causal_contract_id: causal_contract_id.into(),
+            },
+        )
+        .map_err(|e| e.to_string())?;
+        let n = posterior.weights.len();
+        Some(
+            DistributionArtifact::new(
+                DistributionMetadata {
+                    version: 1,
+                    identity,
+                    axes: ["draw".into(), "quantity".into()],
+                    shape: [n, quantities.len()],
+                    weights: Some(posterior.weights.clone()),
+                    supported: Some(vec![true; quantities.len()]),
+                    calibration: DistributionCalibration::NotMeasured,
+                    trust: DistributionTrust::NativeSupported,
+                    legacy_posterior: None,
+                    legacy_bindings: None,
+                },
+                posterior.points,
+            )
+            .map_err(|e| e.to_string())?,
+        )
+    } else {
+        None
+    };
+    Ok(ReplayedChoiceArrival {
+        means: posterior.means,
+        quantities,
+        snapshot,
+        participants,
+        lease: law.as_ref().map(|_| Arc::new(lease)),
+        law,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn quantity(profile: &str) -> ScientificQuantityWire {
+        ScientificQuantityWire::from(&ScientificQuantity {
+            variable_id: "choice_weight".into(),
+            variable_name: "choice_weight".into(),
+            role: QuantityRole::Outcome,
+            units: "probability".into(),
+            population_id: "respondents".into(),
+            regime_id: format!("profile:{profile}"),
+            horizon: 0,
+            functional_id: "mean".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        })
+    }
+
+    fn plan(exploration: f64, margin: Option<f64>) -> AdaptiveChoicePlan {
+        AdaptiveChoicePlan {
+            label: "pricing".into(),
+            population: "respondents".into(),
+            participant_namespace: "responses".into(),
+            attributes: vec!["price".into()],
+            profiles: ["a", "b", "c"]
+                .iter()
+                .enumerate()
+                .map(|(i, id)| ChoiceProfile { id: (*id).into(), levels: vec![format!("l{i}")] })
+                .collect(),
+            tasks: vec![vec![0, 1], vec![1, 2], vec![0, 2]],
+            tasks_per_participant: 2,
+            selection: ChoiceSelectionRule {
+                kind: ChoiceSelectionKind::ContestedFirst,
+                exploration,
+            },
+            stopping: ChoiceStopping { looks: vec![1, 2, 3], leader_margin: margin },
+            prior: ChoiceGridPrior { resolution: 6, concentration: vec![1.0; 3] },
+            quantities: ["a", "b", "c"].iter().map(|id| quantity(id)).collect(),
+        }
+    }
+
+    /// Build the log the declared rule produces when each participant picks the lowest profile
+    /// of the shown task.
+    fn follow_rule(plan: &AdaptiveChoicePlan, participants: usize) -> AdaptiveChoiceLog {
+        let mut history = History::new(plan.profiles.len(), plan.tasks.len());
+        let mut rows = Vec::new();
+        let mut names = Vec::new();
+        for index in 0..participants {
+            let name = format!("p{index}");
+            let mut seen = BTreeSet::new();
+            for position in 0..plan.tasks_per_participant {
+                let admissible: Vec<usize> =
+                    (0..plan.tasks.len()).filter(|t| !seen.contains(t)).collect();
+                let probabilities = selection_distribution(plan, &history, &admissible);
+                let best = probabilities
+                    .iter()
+                    .enumerate()
+                    .max_by(|a, b| a.1.total_cmp(b.1).then(b.0.cmp(&a.0)))
+                    .map(|(i, _)| i)
+                    .unwrap();
+                let task = admissible[best];
+                let chosen = plan.tasks[task][0];
+                let selection = (plan.selection.exploration > 0.0).then(|| {
+                    admissible
+                        .iter()
+                        .zip(&probabilities)
+                        .map(|(&t, &p)| ChoiceSelectionEntry { task: t as u32, probability: p })
+                        .collect()
+                });
+                rows.push(ChoiceLogRow {
+                    participant: name.clone(),
+                    position,
+                    task: task as u32,
+                    chosen,
+                    selection,
+                });
+                history.record(task, &plan.tasks[task], chosen);
+                seen.insert(task);
+            }
+            names.push(name);
+        }
+        AdaptiveChoiceLog { participants: names, rows }
+    }
+
+    #[test]
+    fn rule_followed_log_authenticates_and_refusals_are_typed() {
+        let plan = plan(0.2, None);
+        let mut log = follow_rule(&plan, 3);
+        assert!(authenticate(&plan, &log).is_ok());
+
+        let mut missing = log.clone();
+        missing.rows[1].selection = None;
+        assert!(authenticate(&plan, &missing).unwrap_err().contains("selection_record_missing"));
+
+        let mut unnormalized = log.clone();
+        unnormalized.rows[0].selection.as_mut().unwrap()[0].probability += 0.1;
+        assert!(
+            authenticate(&plan, &unnormalized).unwrap_err().contains("selection_not_normalized")
+        );
+
+        let mut outside = log.clone();
+        outside.rows[0].task = 9;
+        assert!(authenticate(&plan, &outside).unwrap_err().contains("inadmissible_task"));
+
+        let mut repeated = log.clone();
+        repeated.rows[1].task = repeated.rows[0].task;
+        assert!(authenticate(&plan, &repeated).unwrap_err().contains("inadmissible_task"));
+
+        let mut duplicate = log.clone();
+        duplicate.rows[1] = duplicate.rows[0].clone();
+        assert!(authenticate(&plan, &duplicate).unwrap_err().contains("duplicate_or_misordered"));
+
+        let mut stranger = log.clone();
+        stranger.rows[0].participant = "ghost".into();
+        assert!(authenticate(&plan, &stranger).unwrap_err().contains("unmatched_rows"));
+
+        log.rows.pop();
+        assert!(authenticate(&plan, &log).unwrap_err().contains("unmatched_rows"));
+
+        let early = follow_rule(&plan, 2);
+        assert!(authenticate(&plan, &early).unwrap_err().contains("early_stop"));
+    }
+
+    #[test]
+    fn unrecorded_dependence_and_stopping_are_refused() {
+        let deterministic = plan(0.0, None);
+        let mut log = follow_rule(&deterministic, 3);
+        assert!(authenticate(&deterministic, &log).is_ok());
+        // A deterministic rule has one admissible selection; any other task used information
+        // that the recorded history does not contain.
+        let other = (0..3u32).find(|t| *t != log.rows[0].task && *t != log.rows[1].task).unwrap();
+        log.rows[1].task = other;
+        log.rows[1].chosen = deterministic.tasks[other as usize][0];
+        assert!(authenticate(&deterministic, &log).unwrap_err().contains("selection_differs"));
+
+        let stopping = plan(0.2, Some(0.01));
+        // The margin is reached at the first look, so one participant may stop and three may not.
+        assert!(authenticate(&stopping, &follow_rule(&stopping, 1)).is_ok());
+        let long = follow_rule(&stopping, 3);
+        assert!(authenticate(&stopping, &long).unwrap_err().contains("late_stop"));
+    }
+
+    #[test]
+    fn grid_posterior_matches_direct_enumeration() {
+        let plan = AdaptiveChoicePlan {
+            tasks: vec![vec![0, 1], vec![1, 2]],
+            tasks_per_participant: 2,
+            ..plan(0.0, None)
+        };
+        // Two answers: profile 0 over 1 in the first task, profile 2 over 1 in the second.
+        let counts = vec![vec![1, 0, 0], vec![0, 0, 1]];
+        let ctx = ExecutionContext::production_default(0);
+        let posterior = grid_posterior(&plan, &counts, &ctx).ok().unwrap();
+        let mut mass = Vec::new();
+        let mut points = Vec::new();
+        for a in 1..=4u32 {
+            for b in 1..=(5 - a) {
+                let c = 6 - a - b;
+                let w = [f64::from(a) / 6.0, f64::from(b) / 6.0, f64::from(c) / 6.0];
+                mass.push(w[0] / (w[0] + w[1]) * w[2] / (w[1] + w[2]));
+                points.push(w);
+            }
+        }
+        let total: f64 = mass.iter().sum();
+        assert_eq!(posterior.weights.len(), mass.len());
+        for (weight, expected) in posterior.weights.iter().zip(&mass) {
+            assert!((weight - expected / total).abs() < 1e-12);
+        }
+        let mean0: f64 = points.iter().zip(&mass).map(|(w, m)| w[0] * m / total).sum();
+        assert!((posterior.means[0] - mean0).abs() < 1e-12);
+    }
+}

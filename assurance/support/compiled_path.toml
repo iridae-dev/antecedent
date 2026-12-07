@@ -6460,3 +6460,15 @@ path = "antecedent::analysis::longitudinal_arrival_adapter::replay_longitudinal_
 source = "crates/antecedent/src/analysis/longitudinal_arrival_adapter.rs"
 disposition = "consumer"
 witness = "replay_native_joint_design_execution(bytes, ctx, DesignArtifactLimits::default())"
+
+[[rust_result]]
+path = "antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt::produce_adaptive_choice_expecting"
+source = "crates/antecedent/src/analysis/checked_arrival_decision.rs"
+disposition = "consumer"
+witness = "let evidence = checked_adaptive_choice_arrival(request, expected_proposal, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::adaptive_choice_arrival::replay_adaptive_choice_observation_ids_expecting"
+source = "crates/antecedent/src/analysis/adaptive_choice_arrival.rs"
+disposition = "consumer"
+witness = "let authenticated = authenticate(plan, &parse_log(bytes)?)?;"
