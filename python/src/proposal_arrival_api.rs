@@ -554,9 +554,6 @@ fn checked_adaptive_proposal_arrival_decision(
 
 #[pyfunction]
 fn adaptive_choice_plan_identity(plan_json: &str) -> PyResult<String> {
-    if plan_json.len() > 256 * 1024 {
-        return Err(crate::CausalResourceError::new_err("choice plan exceeds bounds"));
-    }
     let plan: antecedent::analysis::adaptive_choice_arrival::AdaptiveChoicePlan =
         serde_json::from_str(plan_json).map_err(invalid)?;
     plan.identity().map_err(value_err)
@@ -570,15 +567,16 @@ fn replay_adaptive_choice_observation_ids(
     plan_json: &str,
     seed: u64,
 ) -> PyResult<Vec<String>> {
-    if plan_json.len() > 256 * 1024 || artifact.len() > MAX_ARRIVAL_BYTES {
-        return Err(crate::CausalResourceError::new_err("choice log exceeds bounds"));
-    }
+    let ctx = crate::execution_api::context(seed);
     let plan: antecedent::analysis::adaptive_choice_arrival::AdaptiveChoicePlan =
         serde_json::from_str(plan_json).map_err(invalid)?;
     let retained = antecedent::io::RetainedArtifactIdentity::from_hex(retained_id)
         .map_err(|e| value_err(e.to_string()))?;
+    let copy_hold = ctx
+        .acquire_admission(0, artifact.len() as u64)
+        .map_err(|e| crate::CausalResourceError::new_err(e.to_string()))?;
     let bytes = artifact.to_vec();
-    let ctx = crate::execution_api::context(seed);
+    drop(copy_hold);
     detach_catch(py, move || {
         antecedent::analysis::adaptive_choice_arrival::replay_adaptive_choice_observation_ids_expecting(
             &bytes, &retained, &plan, &ctx,
@@ -609,12 +607,14 @@ fn checked_adaptive_choice_proposal_arrival_decision(
         plan: antecedent::analysis::adaptive_choice_arrival::AdaptiveChoicePlan,
         retained_artifact_identity: String,
     }
-    if [repair.len(), ranking.len(), contract_json.len()].into_iter().any(|n| n > 8 * 1024 * 1024)
-        || artifact.len() > antecedent::analysis::adaptive_choice_arrival::MAX_CHOICE_LOG_BYTES
-        || delivery_json.len() > 512 * 1024
-    {
-        return Err(crate::CausalResourceError::new_err("checked arrival input exceeds bounds"));
-    }
+    // The inputs are copied below; reserve those bytes from the execution's budget first.
+    let ctx = crate::execution_api::context(seed);
+    let copy_bytes = [repair.len(), ranking.len(), artifact.len()]
+        .into_iter()
+        .fold(0u64, |total, n| total.saturating_add(n as u64));
+    let copy_hold = ctx
+        .acquire_admission(0, copy_bytes)
+        .map_err(|e| crate::CausalResourceError::new_err(e.to_string()))?;
     let (names, repair_artifact) = crate::transport_common::unframe_named_artifact(
         crate::repair_api::REPAIR_PREFIX,
         repair,
@@ -634,8 +634,8 @@ fn checked_adaptive_choice_proposal_arrival_decision(
         artifact: artifact.to_vec(),
         retained_artifact_identity: delivery.retained_artifact_identity,
     };
+    drop(copy_hold);
     let proposal = proposal.to_owned();
-    let ctx = crate::execution_api::context(seed);
     detach_catch(py, move || {
         let (receipt, result, source) =
             CheckedArrivalDecisionReceipt::produce_adaptive_choice_expecting(

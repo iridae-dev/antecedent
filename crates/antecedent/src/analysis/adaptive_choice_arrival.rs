@@ -34,16 +34,11 @@ use std::sync::Arc;
 use crate::analysis::supplied_terminal::{FamilyPublication, enter_family, rendered_question};
 use crate::planner::lowered::ProgramCell;
 
-/// Largest delivered log.
-pub const MAX_CHOICE_LOG_BYTES: usize = 16 * 1024 * 1024;
-const MAX_PROFILES: usize = 8;
-const MAX_ATTRIBUTES: usize = 16;
-const MAX_TASKS: usize = 256;
-const MAX_TASKS_PER_PARTICIPANT: u32 = 64;
-const MAX_PARTICIPANTS: u32 = 100_000;
-const MAX_RESOLUTION: u32 = 4096;
-const MAX_GRID_POINTS: u128 = 200_000;
-const MAX_TEXT: usize = 1024;
+/// Bytes of parsed log held per byte of delivered log: an accounting estimate charged against
+/// the execution's admission budget, not a bound on the log.
+const PARSED_LOG_EXPANSION: u128 = 8;
+/// Estimated bytes held per replayed row (its observation key and the row bookkeeping).
+const ROW_BYTES: u128 = 128;
 const PROBABILITY_TOLERANCE: f64 = 1e-9;
 const TIE_TOLERANCE: f64 = 1e-12;
 
@@ -192,7 +187,7 @@ fn render_error(error: AdaptiveChoiceReplayError) -> String {
     match error {
         AdaptiveChoiceReplayError::Artifact(error) => error,
         AdaptiveChoiceReplayError::Resource => {
-            refuse(detail_id::RESOURCE, "the posterior exceeds the memory limit")
+            refuse(detail_id::RESOURCE, "the replay exceeds the execution resource limits")
         }
         AdaptiveChoiceReplayError::Cancelled => {
             refuse(detail_id::CANCELLED, "the replay was cancelled")
@@ -201,7 +196,7 @@ fn render_error(error: AdaptiveChoiceReplayError) -> String {
 }
 
 fn nonempty(text: &str) -> bool {
-    !text.trim().is_empty() && text.len() <= MAX_TEXT
+    !text.trim().is_empty()
 }
 
 /// Number of strictly positive compositions of `total` into `parts`, `C(total - 1, parts - 1)`.
@@ -251,15 +246,15 @@ impl AdaptiveChoicePlan {
         }
         let attributes: BTreeSet<_> = self.attributes.iter().collect();
         if self.attributes.is_empty()
-            || self.attributes.len() > MAX_ATTRIBUTES
             || attributes.len() != self.attributes.len()
             || self.attributes.iter().any(|name| !nonempty(name))
         {
             return bad("attributes must be distinct and nonempty");
         }
         let profile_count = self.profiles.len();
-        if !(2..=MAX_PROFILES).contains(&profile_count) {
-            return bad("a design space needs between two and eight profiles");
+        // A choice needs at least two alternatives.
+        if profile_count < 2 {
+            return bad("a design space needs at least two profiles");
         }
         let ids: BTreeSet<_> = self.profiles.iter().map(|p| &p.id).collect();
         let levels: BTreeSet<_> = self.profiles.iter().map(|p| &p.levels).collect();
@@ -273,8 +268,8 @@ impl AdaptiveChoicePlan {
         {
             return bad("profiles need distinct ids, distinct levels and one level per attribute");
         }
-        if self.tasks.is_empty() || self.tasks.len() > MAX_TASKS {
-            return bad("the design space needs between one and 256 tasks");
+        if self.tasks.is_empty() {
+            return bad("the design space needs at least one task");
         }
         let distinct: BTreeSet<_> = self.tasks.iter().collect();
         if distinct.len() != self.tasks.len()
@@ -286,9 +281,7 @@ impl AdaptiveChoicePlan {
         {
             return bad("each task is a distinct ascending set of two or more declared profiles");
         }
-        if self.tasks_per_participant == 0
-            || self.tasks_per_participant > MAX_TASKS_PER_PARTICIPANT
-            || self.tasks_per_participant as usize > self.tasks.len()
+        if self.tasks_per_participant == 0 || self.tasks_per_participant as usize > self.tasks.len()
         {
             return bad("tasks per participant must be positive and at most the design space");
         }
@@ -300,7 +293,6 @@ impl AdaptiveChoicePlan {
         if looks.is_empty()
             || looks[0] == 0
             || looks.windows(2).any(|pair| pair[0] >= pair[1])
-            || looks.last().is_some_and(|&last| last > MAX_PARTICIPANTS)
             || self
                 .stopping
                 .leader_margin
@@ -312,16 +304,15 @@ impl AdaptiveChoicePlan {
         if prior.concentration.len() != profile_count
             || prior.concentration.iter().any(|a| !a.is_finite() || *a <= 0.0 || *a > 1000.0)
             || (prior.resolution as usize) < profile_count
-            || prior.resolution > MAX_RESOLUTION
         {
             return bad(
                 "prior needs one positive concentration per profile and a grid that can hold them",
             );
         }
-        if composition_count(prior.resolution, profile_count)
-            .is_none_or(|count| count == 0 || count > MAX_GRID_POINTS)
-        {
-            return bad("the weight grid exceeds its support bound");
+        // The grid size is charged against the execution's resources when the posterior is
+        // enumerated; here it only has to be representable and nonempty.
+        if composition_count(prior.resolution, profile_count).is_none_or(|count| count == 0) {
+            return bad("the weight grid size is not representable");
         }
         let quantities = self
             .quantities
@@ -491,10 +482,7 @@ fn authenticate(
     let participants = &log.participants;
     let enrolled = participants.len();
     let roster: BTreeSet<&String> = participants.iter().collect();
-    if enrolled == 0
-        || roster.len() != enrolled
-        || participants.iter().any(|id| id.is_empty() || id.len() > 256)
-    {
+    if enrolled == 0 || roster.len() != enrolled || participants.iter().any(String::is_empty) {
         return Err(refused(
             detail_id::PARTICIPANTS,
             "participant identities must be unique and nonempty",
@@ -509,18 +497,34 @@ fn authenticate(
         ));
     }
     let per = plan.tasks_per_participant as usize;
-    if log.rows.len() > enrolled * per {
+    let expected_rows = (enrolled as u128) * (per as u128);
+    if (log.rows.len() as u128) > expected_rows {
         return Err(refused(
             detail_id::UNMATCHED_ROWS,
             "the log has more rows than its participants answered tasks",
         ));
     }
-    if log.rows.len() < enrolled * per {
+    if (log.rows.len() as u128) < expected_rows {
         return Err(refused(
             detail_id::UNMATCHED_ROWS,
             "a participant has fewer rows than the declared tasks per participant",
         ));
     }
+    // Replay re-executes the rule on every row over every task of the design space; charge that
+    // work and the replay's own tallies before they are allocated.
+    let rows = log.rows.len() as u128;
+    let tasks = plan.tasks.len() as u128;
+    let profiles = plan.profiles.len() as u128;
+    let per_row = tasks.saturating_mul(profiles.saturating_add(2));
+    charge_work(ctx, rows.saturating_mul(per_row).checked_add(tasks.saturating_mul(profiles)))?;
+    let _replay_hold = admit(
+        ctx,
+        tasks
+            .saturating_mul(profiles)
+            .saturating_mul(16)
+            .saturating_add(rows.saturating_mul(ROW_BYTES)),
+        AdaptiveChoiceReplayError::Resource,
+    )?;
     let mut history = History::new(plan.profiles.len(), plan.tasks.len());
     let mut counts = vec![vec![0u64; plan.profiles.len()]; plan.tasks.len()];
     let mut keys = Vec::with_capacity(log.rows.len());
@@ -599,11 +603,51 @@ fn authenticate(
     })
 }
 
-fn parse_log(bytes: &[u8]) -> Result<AdaptiveChoiceLog, String> {
-    if bytes.len() > MAX_CHOICE_LOG_BYTES {
-        return Err(refuse(detail_id::LOG_TOO_LARGE, "the delivered log exceeds its byte bound"));
+/// Refuse when the work implied by declared sizes exceeds the execution's composition work
+/// ceiling; `None` is a count that does not fit the checked arithmetic.
+fn charge_work(
+    ctx: &ExecutionContext,
+    work: Option<u128>,
+) -> Result<(), AdaptiveChoiceReplayError> {
+    match work {
+        Some(work) if work <= u128::from(ctx.composition_work_limit()) => Ok(()),
+        _ => Err(AdaptiveChoiceReplayError::Resource),
     }
-    serde_json::from_slice(bytes).map_err(|e| refuse(detail_id::INVALID_LOG, &e.to_string()))
+}
+
+/// Reserve `bytes` against the execution's admission budget before they are allocated.
+/// `exhausted` is the refusal when the reservation does not fit.
+fn admit(
+    ctx: &ExecutionContext,
+    bytes: u128,
+    exhausted: AdaptiveChoiceReplayError,
+) -> Result<AdmissionLease, AdaptiveChoiceReplayError> {
+    let Ok(bytes) = u64::try_from(bytes) else {
+        return Err(exhausted);
+    };
+    ctx.acquire_admission(0, bytes).map_err(|_| {
+        if ctx.cancellation.is_cancelled() {
+            AdaptiveChoiceReplayError::Cancelled
+        } else {
+            exhausted
+        }
+    })
+}
+
+/// Parse the delivered log under a reservation for its parsed form, held until the caller
+/// drops the returned lease.
+fn parse_log(
+    bytes: &[u8],
+    ctx: &ExecutionContext,
+) -> Result<(AdaptiveChoiceLog, AdmissionLease), AdaptiveChoiceReplayError> {
+    let lease = admit(
+        ctx,
+        (bytes.len() as u128).saturating_mul(PARSED_LOG_EXPANSION),
+        refused(detail_id::LOG_TOO_LARGE, "the delivered log exceeds the execution memory budget"),
+    )?;
+    let log = serde_json::from_slice(bytes)
+        .map_err(|e| refused(detail_id::INVALID_LOG, &e.to_string()))?;
+    Ok((log, lease))
 }
 
 /// Replay a retained log and return its ledger observation identities, one per response row.
@@ -620,7 +664,10 @@ pub fn replay_adaptive_choice_observation_ids_expecting(
         return Err(refuse(detail_id::CANCELLED, "the replay was cancelled"));
     }
     bind_retained_artifact(bytes, retained).map_err(|e| e.to_string())?;
-    let authenticated = authenticate(plan, &parse_log(bytes)?, ctx).map_err(render_error)?;
+    let authenticated = {
+        let (log, _hold) = parse_log(bytes, ctx).map_err(render_error)?;
+        authenticate(plan, &log, ctx).map_err(render_error)?
+    };
     Ok(authenticated
         .observation_keys
         .iter()
@@ -641,27 +688,42 @@ struct GridPosterior {
     means: Vec<f64>,
 }
 
-fn for_each_composition(
-    total: u32,
-    parts: usize,
-    current: &mut Vec<u32>,
-    visit: &mut dyn FnMut(&[u32]),
-) {
-    let remaining_parts = parts - current.len();
-    let remaining = total - current.iter().sum::<u32>();
-    if remaining_parts == 1 {
-        current.push(remaining);
-        visit(current);
-        current.pop();
-        return;
+/// Visit every strictly positive composition of `total` into `parts` in lexicographic order.
+/// Iterative, so the part count never deepens the call stack. Requires `1 <= parts <= total`.
+fn for_each_composition(total: u32, parts: usize, visit: &mut dyn FnMut(&[u32])) {
+    let free = parts - 1;
+    let mut current = vec![1u32; free];
+    let mut sum = free as u64;
+    let mut row = vec![0u32; parts];
+    loop {
+        row[..free].copy_from_slice(&current);
+        row[free] = total - u32::try_from(sum).expect("a partial sum never exceeds the total");
+        visit(&row);
+        let mut index = free;
+        loop {
+            if index == 0 {
+                return;
+            }
+            index -= 1;
+            let tail: u64 = current[index + 1..].iter().map(|&value| u64::from(value)).sum();
+            let reset = (free - index - 1) as u64;
+            let next_sum = sum - tail + reset + 1;
+            if next_sum < u64::from(total) {
+                current[index] += 1;
+                for later in &mut current[index + 1..] {
+                    *later = 1;
+                }
+                sum = next_sum;
+                break;
+            }
+        }
     }
-    let spare = u32::try_from(remaining_parts - 1)
-        .expect("the composition part count is bounded by the declared profile count");
-    for value in 1..=remaining - spare {
-        current.push(value);
-        for_each_composition(total, parts, current, &mut *visit);
-        current.pop();
-    }
+}
+
+/// Grid points of the declared prior, refused when the count is not representable.
+fn grid_point_count(plan: &AdaptiveChoicePlan) -> Result<u128, AdaptiveChoiceReplayError> {
+    composition_count(plan.prior.resolution, plan.profiles.len())
+        .ok_or(AdaptiveChoiceReplayError::Resource)
 }
 
 /// Exact enumeration of the Luce likelihood on the grid. Selection probabilities are absent
@@ -673,8 +735,14 @@ fn grid_posterior(
 ) -> Result<GridPosterior, AdaptiveChoiceReplayError> {
     let profiles = plan.profiles.len();
     let resolution = plan.prior.resolution;
+    // Every grid point is enumerated once and scored against every task of the design space.
+    let points = grid_point_count(plan)?;
+    charge_work(
+        ctx,
+        points.checked_mul((profiles as u128).saturating_mul(plan.tasks.len() as u128 + 3)),
+    )?;
     let mut compositions: Vec<u32> = Vec::new();
-    for_each_composition(resolution, profiles, &mut Vec::new(), &mut |parts| {
+    for_each_composition(resolution, profiles, &mut |parts| {
         compositions.extend_from_slice(parts);
     });
     let n_points = compositions.len() / profiles;
@@ -754,21 +822,18 @@ fn run_posterior(
     sample_check: &dyn Fn(u32) -> Result<(), String>,
 ) -> Result<PosteriorRun, AdaptiveChoiceReplayError> {
     bind_retained_artifact(bytes, retained).map_err(|e| e.to_string())?;
-    let log = parse_log(bytes)?;
-    let authenticated = authenticate(plan, &log, ctx)?;
+    let authenticated = {
+        let (log, _hold) = parse_log(bytes, ctx)?;
+        authenticate(plan, &log, ctx)?
+    };
     let participants = u32::try_from(authenticated.participants.len()).unwrap_or(u32::MAX);
     sample_check(participants)?;
-    let points = composition_count(plan.prior.resolution, plan.profiles.len()).unwrap_or(0);
-    let bytes_needed = u64::try_from(points)
-        .unwrap_or(u64::MAX)
-        .saturating_mul(4 * (plan.profiles.len() as u64 + 2) * 8);
-    let lease = ctx.acquire_admission(0, bytes_needed).map_err(|_| {
-        if ctx.cancellation.is_cancelled() {
-            AdaptiveChoiceReplayError::Cancelled
-        } else {
-            AdaptiveChoiceReplayError::Resource
-        }
-    })?;
+    let points = grid_point_count(plan)?;
+    let lease = admit(
+        ctx,
+        points.saturating_mul(4 * (plan.profiles.len() as u128 + 2) * 8),
+        AdaptiveChoiceReplayError::Resource,
+    )?;
     let posterior = grid_posterior(plan, &authenticated.counts, ctx)?;
     Ok(PosteriorRun { posterior, participants, lease })
 }
@@ -1109,6 +1174,38 @@ mod tests {
         assert!(joint.law.is_some());
         for (a, b) in mean.means.iter().zip(&joint.means) {
             assert!((a - b).abs() < 1e-12);
+        }
+    }
+
+    #[test]
+    fn work_beyond_the_execution_ceiling_refuses_as_a_resource_limit() {
+        let plan = plan(0.0, None);
+        let log = follow_rule(&plan, 3);
+        let small = ExecutionContext::production_default(0).with_composition_work_limit(1);
+        let refusal =
+            authenticate(&plan, &log, &small).map_err(render_error).err().expect("refused");
+        assert!(refusal.contains(detail_id::RESOURCE), "{refusal}");
+        let counts = vec![vec![0u64; 3]; plan.tasks.len()];
+        assert!(matches!(
+            grid_posterior(&plan, &counts, &small),
+            Err(AdaptiveChoiceReplayError::Resource)
+        ));
+        // The same declaration is accepted once the context authorizes the work.
+        let roomy = ExecutionContext::production_default(0).with_composition_work_limit(1 << 40);
+        assert!(authenticate(&plan, &log, &roomy).is_ok());
+    }
+
+    #[test]
+    fn iterative_composition_enumeration_matches_the_count() {
+        for (total, parts) in [(3u32, 3usize), (6, 3), (7, 4), (5, 2)] {
+            let mut seen = Vec::new();
+            for_each_composition(total, parts, &mut |row| seen.push(row.to_vec()));
+            assert_eq!(seen.len() as u128, composition_count(total, parts).unwrap());
+            assert!(
+                seen.iter()
+                    .all(|row| row.iter().all(|&v| v >= 1) && row.iter().sum::<u32>() == total)
+            );
+            assert!(seen.windows(2).all(|pair| pair[0] < pair[1]));
         }
     }
 

@@ -649,15 +649,9 @@ fn checked_adaptive_choice_arrival(
     if ctx.cancellation.is_cancelled() {
         return Err(CheckedArrivalError::Cancelled);
     }
-    let limits = super::proposal_arrival::ArrivalLimits::default();
-    if request.repair_artifact.len() > limits.max_source_artifact_bytes
-        || request.ranking_artifact.len() > limits.max_source_artifact_bytes
-        || request.artifact.len() > super::adaptive_choice_arrival::MAX_CHOICE_LOG_BYTES
-    {
-        return Err(CheckedArrivalError::Resource);
-    }
-    let inputs =
-        request.repair_artifact.len() + request.ranking_artifact.len() + request.artifact.len();
+    // The delivered log is reserved when it is parsed; only the two source artifacts are
+    // charged here.
+    let inputs = request.repair_artifact.len() + request.ranking_artifact.len();
     let quote = (inputs as u64).saturating_mul(8).saturating_add(64 * 1024);
     let lease = Arc::new(ctx.acquire_admission(0, quote).map_err(|_| {
         if ctx.cancellation.is_cancelled() {
