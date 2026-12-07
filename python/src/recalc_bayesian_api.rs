@@ -303,5 +303,6 @@ impl PyBayesianSession {
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyBayesianSession>()?;
     crate::recalc_joint_bayesian_api::register(module)?;
+    crate::recalc_update_api::register(module)?;
     Ok(())
 }

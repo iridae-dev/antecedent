@@ -514,6 +514,7 @@ _LAZY_MODULES: tuple[str, ...] = (
     "recalc_external",
     "recalc_static",
     "recalc_temporal",
+    "recalc_update",
     "recovery_chain",
     "release_migration",
     "repair",
@@ -618,6 +619,7 @@ if _TYPE_CHECKING:
     from . import recalc_external as recalc_external
     from . import recalc_static as recalc_static
     from . import recalc_temporal as recalc_temporal
+    from . import recalc_update as recalc_update
     from . import recovery_chain as recovery_chain
     from . import release_migration as release_migration
     from . import repair as repair

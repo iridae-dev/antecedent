@@ -1,0 +1,47 @@
+feature_id = "state.likelihood_update"
+implementation_crate = "antecedent-state"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "HierarchicalNormalState keeps per-group counts and sums with the retained observations and evaluates the posterior through antecedent_stats::synthesis::hierarchical_normal_borrowing; it adds no second implementation of that evaluation.",
+  "ReweightedGlmState keeps draws, the log prior-over-proposal term and the log weights, and refuses an update whose effective sample size falls below the declared fraction.",
+  "Both states refuse reused observation identities, a changed specification digest and a changed evidence lineage with a typed UpdateRefusal and leave the state unchanged.",
+]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent-state/src/hierarchical_update.rs", "crates/antecedent-state/src/reweighted_update.rs"]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "derivation"
+rationale = "Sufficient-statistic accumulation and weight multiplication over retained draws, each compared in the module tests with a rebuild from the retained observations."
+no_independent_algorithm = "The posterior evaluation is the existing normal-normal borrowing; the GLM likelihood terms are the Bernoulli-logit and Poisson-log kernels; the update contract is the refresh contract of the other retained summaries."
+covered_by = ["state.conjugate_refresh", "structural.synthesis_borrowing"]
+derivation = "The group sums are additive over disjoint observations, so the sums after an update equal the sums rebuilt from every retained observation in absorption order. The log weight of a draw is the sum of a data-independent term and the log likelihood of every absorbed observation, so adding observations adds their log likelihood to every log weight, equal to the log weight rebuilt from all retained observations."
+record_sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-state/src/hierarchical_update.rs"
+items = ["struct HierarchicalNormalState", "struct HierarchicalNormalSpec"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-state/src/reweighted_update.rs"
+items = ["struct ReweightedGlmState", "struct ReweightedGlmSpec", "struct GaussianProposal"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent-state/src/hierarchical_update.rs"
+items = ["fn an_update_equals_the_batch_over_both_sets_of_observations", "fn premise_breaks_are_typed_and_leave_the_state_unchanged"]
+sha256 = "0"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent-state/src/reweighted_update.rs"
+items = ["fn the_updated_weights_equal_the_batch_weights_at_the_same_draws", "fn premise_breaks_and_degeneracy_are_typed_and_leave_the_state_unchanged"]
+sha256 = "0"

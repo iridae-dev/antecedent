@@ -218,6 +218,7 @@ mod recalc_joint_bayesian_api;
 mod recalc_standing_api;
 mod recalc_static_api;
 mod recalc_temporal_api;
+mod recalc_update_api;
 mod recipe_logistic_api;
 mod recovery_api;
 mod recovery_chain_api;

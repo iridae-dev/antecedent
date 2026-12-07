@@ -6736,3 +6736,15 @@ rust = "antecedent::analysis::longitudinal_arrival_adapter::replay_longitudinal_
 kind = "fn"
 status = "bound"
 python = "antecedent.arrival_ledger.register_arrival_decision"
+
+[[entry]]
+rust = "antecedent::analysis::recalc_update::execute_update_with_receipt"
+kind = "fn"
+status = "bound"
+python = "native:python/src/recalc_update_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::recalc_update::UpdateSession"
+kind = "type"
+status = "bound"
+python = "antecedent.recalc_update.UpdateSession"

@@ -6460,3 +6460,15 @@ path = "antecedent::analysis::longitudinal_arrival_adapter::replay_longitudinal_
 source = "crates/antecedent/src/analysis/longitudinal_arrival_adapter.rs"
 disposition = "consumer"
 witness = "replay_native_joint_design_execution(bytes, ctx, DesignArtifactLimits::default())"
+
+[[rust_result]]
+path = "antecedent::analysis::recalc_update::execute_update_with_receipt"
+source = "crates/antecedent/src/analysis/recalc_update.rs"
+disposition = "forwarded"
+witness = "retained.update(&spec, &request.lineage, &request.observations)?"
+
+[[rust_result]]
+path = "antecedent::analysis::recalc_update::UpdateSession::check_against_batch"
+source = "crates/antecedent/src/analysis/recalc_update.rs"
+disposition = "consumer"
+witness = "state.update(lineage, spec, &rows)"

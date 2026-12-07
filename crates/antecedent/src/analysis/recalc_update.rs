@@ -928,3 +928,159 @@ mod tests {
         ));
     }
 }
+
+#[cfg(test)]
+mod glm_tests {
+    use super::*;
+
+    const INTERCEPT: f64 = 0.4;
+    const SLOPE: f64 = 1.1;
+
+    fn logistic_rows(from: u64, to: u64) -> (Vec<u64>, Vec<Vec<f64>>, Vec<f64>) {
+        let (mut ids, mut design, mut outcomes) = (Vec::new(), Vec::new(), Vec::new());
+        for i in from..to {
+            // A fixed low-discrepancy sequence for the covariate and the outcome draw.
+            let x = ((i * 37) % 101) as f64 / 50.0 - 1.0;
+            let u = ((i * 7919 + 13) % 1000) as f64 / 1000.0;
+            let p = 1.0 / (1.0 + (-(INTERCEPT + SLOPE * x)).exp());
+            ids.push(i);
+            design.push(vec![1.0, x]);
+            outcomes.push(f64::from(u < p));
+        }
+        (ids, design, outcomes)
+    }
+
+    fn glm_request(step: UpdateStep, from: u64, to: u64, min_ess_fraction: f64) -> UpdateRequest {
+        let (ids, design, outcomes) = logistic_rows(from, to);
+        UpdateRequest {
+            model: UpdateModel::ReweightedGlm {
+                family: UpdateGlmFamily::Logistic,
+                prior_mean: vec![0.0, 0.0],
+                prior_variance: vec![4.0, 4.0],
+                n_draws: 4000,
+                min_ess_fraction,
+                target: 1,
+            },
+            lineage: "trial".into(),
+            step,
+            observations: UpdateObservations::Glm { ids, design, outcomes },
+            summary: PosteriorSummarySpec::default(),
+            utility: UtilitySpec { benefit_per_unit: 1.0, cost: 0.0 },
+        }
+    }
+
+    /// Posterior mean of the slope by exact enumeration over a fine grid.
+    fn grid_slope_mean(n: u64) -> f64 {
+        let (_, design, outcomes) = logistic_rows(0, n);
+        let (mut total, mut weighted) = (0.0, 0.0);
+        let steps = 240;
+        for a in 0..=steps {
+            let b0 = -6.0 + 12.0 * f64::from(a) / f64::from(steps);
+            for b in 0..=steps {
+                let b1 = -6.0 + 12.0 * f64::from(b) / f64::from(steps);
+                let mut log_density = -0.5 * (b0 * b0 + b1 * b1) / 4.0;
+                for (row, y) in design.iter().zip(&outcomes) {
+                    let eta = b0 * row[0] + b1 * row[1];
+                    log_density += y * eta - (1.0 + eta.exp()).ln();
+                }
+                let w = log_density.exp();
+                total += w;
+                weighted += w * b1;
+            }
+        }
+        weighted / total
+    }
+
+    #[test]
+    fn a_reweighted_update_matches_batch_weights_and_exact_enumeration() {
+        let ctx = antecedent_core::ExecutionContext::for_tests(11);
+        let mut session = UpdateSession::new();
+        let started = execute_update_with_receipt(
+            &mut session,
+            &glm_request(UpdateStep::Start, 0, 40, 0.05),
+            &ctx,
+        )
+        .unwrap();
+        assert_eq!(started.receipt.totals().identifications, 1);
+        let updated = execute_update_with_receipt(
+            &mut session,
+            &glm_request(UpdateStep::Append, 40, 60, 0.05),
+            &ctx,
+        )
+        .unwrap();
+        assert_eq!(updated.receipt.totals().identifications, 0);
+        assert_eq!(updated.work.observations_absorbed, 20);
+        assert_eq!(updated.work.observations_total, 60);
+        assert!(!updated.work.refit);
+        // Exact at the retained draws: the weights equal the batch weights over all 60 rows.
+        session.check_against_batch().unwrap();
+        // Within Monte Carlo error of the exact posterior over all 60 rows.
+        let UpdateLaw::WeightedDraws { mean, effective_sample_size, .. } = updated.law else {
+            panic!("a GLM update summarizes weighted draws");
+        };
+        assert!((mean - grid_slope_mean(60)).abs() < 0.08, "{mean} vs {}", grid_slope_mean(60));
+        assert!(effective_sample_size > 200.0);
+    }
+
+    #[test]
+    fn degenerate_reweighting_requires_a_refit_and_leaves_the_state() {
+        let ctx = antecedent_core::ExecutionContext::for_tests(11);
+        let mut session = UpdateSession::new();
+        execute_update_with_receipt(&mut session, &glm_request(UpdateStep::Start, 0, 6, 0.3), &ctx)
+            .unwrap();
+        let before = session.observation_ids().unwrap();
+        let refused = execute_update_with_receipt(
+            &mut session,
+            &glm_request(UpdateStep::Append, 6, 400, 0.3),
+            &ctx,
+        );
+        assert!(matches!(
+            refused,
+            Err(RecalcRunError::Request(RecalcRequestCode::UpdateRequiresRefit))
+        ));
+        assert_eq!(session.observation_ids().unwrap(), before);
+    }
+
+    #[test]
+    fn premise_breaks_are_typed_for_a_glm_state() {
+        let ctx = antecedent_core::ExecutionContext::for_tests(11);
+        let mut session = UpdateSession::new();
+        let append = glm_request(UpdateStep::Append, 40, 50, 0.05);
+        assert!(matches!(
+            execute_update_with_receipt(&mut session, &append, &ctx),
+            Err(RecalcRunError::Request(RecalcRequestCode::UpdateNoRetainedState))
+        ));
+        execute_update_with_receipt(
+            &mut session,
+            &glm_request(UpdateStep::Start, 0, 40, 0.05),
+            &ctx,
+        )
+        .unwrap();
+        let reused = glm_request(UpdateStep::Append, 30, 50, 0.05);
+        assert!(matches!(
+            execute_update_with_receipt(&mut session, &reused, &ctx),
+            Err(RecalcRunError::Request(RecalcRequestCode::UpdateObservationsReused))
+        ));
+        let mut relineaged = glm_request(UpdateStep::Append, 40, 50, 0.05);
+        relineaged.lineage = "other".into();
+        assert!(matches!(
+            execute_update_with_receipt(&mut session, &relineaged, &ctx),
+            Err(RecalcRunError::Request(RecalcRequestCode::UpdateLineageChanged))
+        ));
+        let mut respecified = glm_request(UpdateStep::Append, 40, 50, 0.05);
+        if let UpdateModel::ReweightedGlm { prior_variance, .. } = &mut respecified.model {
+            *prior_variance = vec![9.0, 9.0];
+        }
+        assert!(matches!(
+            execute_update_with_receipt(&mut session, &respecified, &ctx),
+            Err(RecalcRunError::Request(RecalcRequestCode::UpdateSpecificationChanged))
+        ));
+        // The refused calls left the retained state; the original append still succeeds.
+        execute_update_with_receipt(
+            &mut session,
+            &glm_request(UpdateStep::Append, 40, 50, 0.05),
+            &ctx,
+        )
+        .unwrap();
+    }
+}
