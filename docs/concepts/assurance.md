@@ -16,7 +16,7 @@ These are different kinds of evidence. They do not combine into a single "valida
 
 **Supported combinations.** A combination of question, structure or design, evidence, inference and estimator is supported when it has provenance and an independent scientific check that currently passes; otherwise a release build refuses it with `not_supported` and names the missing evidence. The [support matrix](../support-matrix.md) lists them, and [support lookup](../support-lookup.md) finds the row for your request. The support status of the route that actually ran stays on the result.
 
-**Calibration.** A calibration record states the uncertainty construction, the tested setting, sample sizes, coverage and Monte Carlo error. A result's calibration status depends on a matching record that still applies to the executing code. CI checks that recorded measurements still match the code; it does not rerun every simulation on every change. See [uncertainty](uncertainty.md#reading-calibration-status).
+**Measurement and calibration.** Measurement records describe how a published product performed on synthetic data. For an interval, a calibration record states the uncertainty construction, tested setting, sample sizes, coverage and Monte Carlo error. A result's calibration status depends on a matching record that still applies to the executing code. A release build refuses a producing unit when its required measurement is missing or flagged; what a current measurement reports, including below-nominal coverage or use outside its measured scope, is an annotation. CI checks evidence currency without rerunning every simulation on every change. See [uncertainty](uncertainty.md#reading-calibration-status).
 
 ## Claim vocabulary
 
@@ -32,7 +32,7 @@ Three propositions stay separate.
 | Supported route | A specific question, structure, evidence, inference and estimator route has provenance and an independent scientific check that currently passes, so it runs | The real-world causal assumptions are true |
 | Scientific validity | The assumptions are appropriate for the real situation | Something software can establish from a successful call |
 
-Supported does not mean measured. For each supported row the support matrix states whether a coverage record is cited, whether the estimator has no coverage measurement, or whether the row reports no interval.
+Scientific support and measurement are distinct: support is determined by verification, while release standing also requires current measurement for a unit that publishes a scientific product. The support matrix describes the measurement evidence associated with each row.
 
 ## What assurance does not cover
 
