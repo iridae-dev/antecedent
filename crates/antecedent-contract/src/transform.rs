@@ -143,6 +143,16 @@ pub enum TransformIntent {
     ChangePhysicalPolicy,
     /// Average an unweighted CPDAG/PAG class into a probability-weighted mixture.
     AverageUnweightedClass,
+    /// Refit a mechanism on new or replaced evidence under the same coordinate.
+    RefitMechanism,
+    /// Specialize a mechanism to another context (population, regime or horizon).
+    SpecializeMechanism,
+    /// Revise the structure of a mechanism (parents, conditioning, shared causes).
+    ReviseMechanismStructure,
+    /// Supersede a mechanism version by another version.
+    SupersedeMechanism,
+    /// Retire a mechanism version.
+    RetireMechanism,
 }
 
 impl TransformIntent {
@@ -160,6 +170,11 @@ impl TransformIntent {
             Self::ChangePrior => "change_prior",
             Self::ChangePhysicalPolicy => "change_physical_policy",
             Self::AverageUnweightedClass => "average_unweighted_class",
+            Self::RefitMechanism => "refit_mechanism",
+            Self::SpecializeMechanism => "specialize_mechanism",
+            Self::ReviseMechanismStructure => "revise_mechanism_structure",
+            Self::SupersedeMechanism => "supersede_mechanism",
+            Self::RetireMechanism => "retire_mechanism",
         }
     }
 }
@@ -384,7 +399,7 @@ pub fn intent_effects(intent: TransformIntent) -> Arc<[LayerEffect]> {
             LayerEffect::new(Program, [Invalidates]),
             LayerEffect::new(Results, [Invalidates]),
         ],
-        TransformIntent::ChangePrior => vec![
+        TransformIntent::ChangePrior | TransformIntent::RefitMechanism => vec![
             LayerEffect::new(Target, [Preserves]),
             LayerEffect::new(Identification, [Preserves]),
             LayerEffect::new(Program, [Preserves]),
@@ -402,6 +417,27 @@ pub fn intent_effects(intent: TransformIntent) -> Arc<[LayerEffect]> {
             LayerEffect::new(Identification, [TransformEffect::Refused, Preserves]),
             LayerEffect::new(Program, [TransformEffect::Refused]),
             LayerEffect::new(Results, [TransformEffect::Refused]),
+        ],
+        TransformIntent::SpecializeMechanism => vec![
+            LayerEffect::new(Target, [Preserves]),
+            LayerEffect::new(Identification, [RequiresReidentification]),
+            LayerEffect::new(Program, [Invalidates]),
+            LayerEffect::new(Inference, [Invalidates, RequiresReestimation]),
+            LayerEffect::new(Results, [Invalidates]),
+        ],
+        TransformIntent::ReviseMechanismStructure | TransformIntent::SupersedeMechanism => vec![
+            LayerEffect::new(Target, [Preserves]),
+            LayerEffect::new(Identification, [RequiresReidentification, Invalidates]),
+            LayerEffect::new(Program, [Invalidates]),
+            LayerEffect::new(Inference, [Invalidates, RequiresReestimation]),
+            LayerEffect::new(Results, [Invalidates]),
+        ],
+        TransformIntent::RetireMechanism => vec![
+            LayerEffect::new(Target, [Preserves]),
+            LayerEffect::new(Identification, [Invalidates]),
+            LayerEffect::new(Program, [Invalidates]),
+            LayerEffect::new(Inference, [Invalidates]),
+            LayerEffect::new(Results, [Invalidates]),
         ],
     };
     Arc::from(layers)

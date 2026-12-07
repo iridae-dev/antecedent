@@ -60,6 +60,8 @@ pub enum NodeKind {
     TargetPopulation,
     /// Any other reported claim.
     Claim,
+    /// One version of a mechanism in a revision lineage.
+    MechanismRevision,
 }
 
 named_variants! {
@@ -76,6 +78,7 @@ named_variants! {
         SelectionDiagram => "selection_diagram",
         TargetPopulation => "target_population",
         Claim => "claim",
+        MechanismRevision => "mechanism_revision",
     }
 }
 
