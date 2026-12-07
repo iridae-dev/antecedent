@@ -369,15 +369,18 @@ pub(crate) fn verify_temporal_panel_binding(
                 if !baseline_safe {
                     return Err(CausalError::Compile { message: "fitted longitudinal baseline must be observed before the first decision".into() });
                 }
+                let observation_history = query.observation_history.as_deref().unwrap_or(&[]);
                 if outcome_name != declaration["outcome"].as_str()
                     || binding["periods"].as_u64() != u64::try_from(query.periods).ok()
                     || binding["history_digest"].as_str() != Some(digest.as_str())
-                    || query.outcome_observed.iter().any(|observed| !observed)
-                    || query.censoring_probabilities.iter().any(|probability| *probability != 1.0)
-                    || query
-                        .observation_history
-                        .as_ref()
-                        .is_some_and(|history| history.iter().any(|observed| !observed))
+                    || !antecedent_io::temporal_observation_binding_matches(
+                        binding,
+                        query.periods,
+                        &subjects,
+                        &query.censoring_probabilities,
+                        &query.outcome_observed,
+                        observation_history,
+                    )
                 {
                     return Err(CausalError::Compile {
                         message: "longitudinal histories do not match temporal panel preparation"
@@ -385,12 +388,76 @@ pub(crate) fn verify_temporal_panel_binding(
                     });
                 }
             }
-            antecedent_core::CausalQuery::SequentialContrast(_)
-            | antecedent_core::CausalQuery::HistoryMatch(_)
+            antecedent_core::CausalQuery::Survival(query) => {
+                let name = |id: antecedent_core::VariableId| {
+                    data.schema().get(id).ok().map(|variable| &*variable.name)
+                };
+                let matches = match (name(query.duration), name(query.event), name(query.treatment))
+                {
+                    (Some(duration), Some(event), Some(treatment)) => {
+                        antecedent_io::temporal_survival_binding_matches(
+                            &declaration,
+                            duration,
+                            event,
+                            treatment,
+                            query.tau,
+                            query.delayed_entry.is_some()
+                                || query.known_censoring.is_some()
+                                || query.stratified_censoring.is_some(),
+                        )
+                    }
+                    _ => false,
+                };
+                if !matches {
+                    return Err(CausalError::Compile {
+                        message: "survival columns do not match temporal panel preparation or \
+                                  its declared follow-up cutoff"
+                            .into(),
+                    });
+                }
+            }
+            antecedent_core::CausalQuery::SequentialContrast(query) => {
+                let name = |id: antecedent_core::VariableId| {
+                    data.schema().get(id).ok().map(|variable| &*variable.name)
+                };
+                let names = |ids: &[antecedent_core::VariableId]| {
+                    ids.iter().map(|id| name(*id)).collect::<Option<Vec<_>>>()
+                };
+                let matches = match (
+                    name(query.outcome),
+                    name(query.first_treatment),
+                    name(query.second_treatment),
+                    names(&query.baseline),
+                    names(&query.intermediate),
+                ) {
+                    (
+                        Some(outcome),
+                        Some(first),
+                        Some(second),
+                        Some(baseline),
+                        Some(intermediate),
+                    ) => antecedent_io::temporal_sequential_binding_matches(
+                        &declaration,
+                        outcome,
+                        first,
+                        second,
+                        &baseline,
+                        &intermediate,
+                    ),
+                    _ => false,
+                };
+                if !matches {
+                    return Err(CausalError::Compile {
+                        message: "sequential contrast columns do not match temporal panel \
+                                  preparation"
+                            .into(),
+                    });
+                }
+            }
+            antecedent_core::CausalQuery::HistoryMatch(_)
             | antecedent_core::CausalQuery::TemporalEffect(_)
             | antecedent_core::CausalQuery::TemporalDesign(_)
             | antecedent_core::CausalQuery::PanelDid(_)
-            | antecedent_core::CausalQuery::Survival(_)
             | antecedent_core::CausalQuery::SyntheticControl(_) => {
                 return Err(CausalError::Compile { message: "temporal panel preparation cannot bind independently supplied longitudinal histories".into() });
             }

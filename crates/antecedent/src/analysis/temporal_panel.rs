@@ -4,6 +4,9 @@
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod incomplete;
+pub use incomplete::{bind_projection, longitudinal_histories, projection_columns};
+
 fn text<'a>(v: &'a Value, field: &str) -> Result<&'a str, String> {
     v.get(field)
         .and_then(Value::as_str)
@@ -22,6 +25,35 @@ fn finite(v: &Value) -> bool {
     v.as_f64().is_some_and(f64::is_finite)
 }
 
+/// A declared nominal grid for irregular decision times and outcome windows.
+type PeriodGrid = (Vec<i64>, Vec<i64>, u64);
+
+fn period_grid(grid: &Value) -> Result<PeriodGrid, String> {
+    let list = |field: &str| -> Result<Vec<i64>, String> {
+        grid.get(field)
+            .and_then(Value::as_array)
+            .ok_or_else(|| format!("period_grid {field} must be a list"))?
+            .iter()
+            .map(|v| v.as_i64().ok_or_else(|| format!("period_grid {field} must hold integers")))
+            .collect()
+    };
+    let decisions = list("decision_times")?;
+    let ends = list("outcome_ends")?;
+    let tolerance = u64::try_from(integer(grid, "tolerance")?)
+        .map_err(|_| "period_grid tolerance must be nonnegative".to_owned())?;
+    if decisions.is_empty()
+        || decisions.len() > 128
+        || decisions.len() != ends.len()
+        || decisions.windows(2).any(|pair| pair[0] >= pair[1])
+        || decisions.iter().zip(&ends).any(|(decision, end)| end <= decision)
+    {
+        return Err(
+            "period_grid must give increasing decision times with later outcome ends".into()
+        );
+    }
+    Ok((decisions, ends, tolerance))
+}
+
 /// Check and canonically arrange a finite event declaration. The returned identity is
 /// derived from the complete checked declaration; no scientific inference is performed.
 /// # Errors
@@ -33,6 +65,8 @@ pub fn prepare(request: &Value) -> Result<Value, String> {
     if cutoff < origin {
         return Err("cutoff must not precede time_origin".into());
     }
+    let grid_declaration = request.get("period_grid").filter(|grid| !grid.is_null());
+    let grid = grid_declaration.map(period_grid).transpose()?;
     let opportunities =
         request.get("opportunities").and_then(Value::as_array).ok_or("invalid opportunities")?;
     let events = request.get("events").and_then(Value::as_array).ok_or("invalid events")?;
@@ -54,6 +88,30 @@ pub fn prepare(request: &Value) -> Result<Value, String> {
         {
             return Err("invalid opportunity period, eligibility or window".into());
         }
+        if let Some((decisions, ends, tolerance)) = &grid {
+            let index = usize::try_from(period).map_err(|_| "invalid period")?;
+            if !decisions.get(index).zip(ends.get(index)).is_some_and(|(nominal, nominal_end)| {
+                decision.abs_diff(*nominal) <= *tolerance
+                    && end.abs_diff(*nominal_end) <= *tolerance
+            }) {
+                return Err("opportunity lies outside the declared period_grid".into());
+            }
+        }
+        let determined = match input.get("eligibility_determined_at").filter(|v| !v.is_null()) {
+            None => None,
+            Some(value) => {
+                let time = value
+                    .as_i64()
+                    .ok_or("eligibility_determined_at must be a signed 64-bit integer")?;
+                if time < origin || time > decision {
+                    return Err(
+                        "eligibility must be determined within the declared origin and no later than decision_time"
+                            .into(),
+                    );
+                }
+                Some(time)
+            }
+        };
         let alternatives =
             input.get("alternatives").and_then(Value::as_array).ok_or("invalid alternatives")?;
         if alternatives.is_empty()
@@ -88,7 +146,13 @@ pub fn prepare(request: &Value) -> Result<Value, String> {
                     .into(),
             );
         }
-        if keys.insert((unit.clone(), period), json!({"unit_id":unit,"period":period,"decision_time":decision,"outcome_end":end,"eligible":eligible,"alternatives":choices})).is_some() { return Err("duplicate unit-period opportunity".into()); }
+        let mut opportunity = json!({"unit_id":unit,"period":period,"decision_time":decision,"outcome_end":end,"eligible":eligible,"alternatives":choices});
+        if let Some(time) = determined {
+            opportunity["eligibility_determined_at"] = json!(time);
+        }
+        if keys.insert((unit.clone(), period), opportunity).is_some() {
+            return Err("duplicate unit-period opportunity".into());
+        }
     }
     let mut last = BTreeMap::<String, i64>::new();
     for ((unit, _), o) in &keys {
@@ -162,6 +226,18 @@ pub fn prepare(request: &Value) -> Result<Value, String> {
                     return Err("covariate must be finite and observed before decision_time".into());
                 }
             }
+            "retention" => {
+                if !name.is_empty()
+                    || time != decision
+                    || p.is_some()
+                    || !value.as_f64().is_some_and(|v| v.is_finite() && v > 0.0 && v <= 1.0)
+                {
+                    return Err(
+                        "retention must be a probability in (0, 1] declared at decision_time"
+                            .into(),
+                    );
+                }
+            }
             "delivery" | "outcome" | "censor" => {
                 if time <= decision || time > end || p.is_some() {
                     return Err("event is outside its observation window".into());
@@ -205,6 +281,7 @@ pub fn prepare(request: &Value) -> Result<Value, String> {
         let assignment = lookup("assignment");
         let delivery = lookup("delivery");
         let censor = lookup("censor");
+        let retention = lookup("retention");
         if delivery.is_some() && assignment.is_none() {
             return Err("delivery requires a prior assignment".into());
         }
@@ -228,61 +305,81 @@ pub fn prepare(request: &Value) -> Result<Value, String> {
             .get(&(unit.clone(), *period, "covariate".into()))
             .cloned()
             .unwrap_or_default();
-        rows.push(json!({"opportunity":o,"assignment":assignment.map(|e|e["value"].clone()),"probability_one":assignment.and_then(|e|e.get("probability_one")).cloned(),"delivery":delivery.map(|e|e["value"].clone()),"outcomes":outcomes.iter().map(|(n,v,_)|(n,v)).collect::<Vec<_>>(),"covariates":covariates.iter().map(|(n,v,_)|(n,v)).collect::<Vec<_>>(),"censored":censor.is_some(),"window_complete":integer(o,"outcome_end")? <= cutoff}));
+        rows.push(json!({"opportunity":o,"assignment":assignment.map(|e|e["value"].clone()),"probability_one":assignment.and_then(|e|e.get("probability_one")).cloned(),"delivery":delivery.map(|e|e["value"].clone()),"outcomes":outcomes.iter().map(|(n,v,_)|(n,v)).collect::<Vec<_>>(),"covariates":covariates.iter().map(|(n,v,_)|(n,v)).collect::<Vec<_>>(),"censored":censor.is_some(),"window_complete":integer(o,"outcome_end")? <= cutoff,"retention":retention.map(|e|e["value"].clone())}));
     }
-    let canonical = json!({"version":1,"source_snapshot":source,"time_origin":origin,"cutoff":cutoff,"opportunities":keys.values().collect::<Vec<_>>(),"events":cells.values().collect::<Vec<_>>()});
+    let mut canonical = json!({"version":1,"source_snapshot":source,"time_origin":origin,"cutoff":cutoff,"opportunities":keys.values().collect::<Vec<_>>(),"events":cells.values().collect::<Vec<_>>()});
+    if let Some(grid) = grid_declaration {
+        canonical["period_grid"] = grid.clone();
+    }
     let identity =
         antecedent_core::blake3_hex(&serde_json::to_vec(&canonical).map_err(|e| e.to_string())?);
-    Ok(json!({"identity":identity,"rows":rows,"events":cells.values().collect::<Vec<_>>() }))
+    Ok(
+        json!({"identity":identity,"rows":rows,"events":cells.values().collect::<Vec<_>>(),"period_grid":grid_declaration.cloned()}),
+    )
 }
 
-/// Derive a binary complete-history binding from already checked prepared rows.
+/// Derive the subject-major history binding of a checked prepared panel: the
+/// digests of the realized actions and assignment probabilities, and of the
+/// declared observation process (probability of remaining observed and whether
+/// each terminal outcome was observed).
 /// # Errors
-/// The selected panel is unbalanced, incomplete, censored, or nonbinary.
-pub fn longitudinal_binding(prepared: &Value, last_period: i64) -> Result<Value, String> {
-    let rows = prepared["rows"].as_array().ok_or("invalid prepared rows")?;
+/// Unbalanced, irregular, undeclared-censoring or nonbinary histories.
+pub fn longitudinal_binding(
+    prepared: &Value,
+    last_period: i64,
+    outcome: &str,
+) -> Result<Value, String> {
     let periods = usize::try_from(last_period.checked_add(1).ok_or("period overflow")?)
         .map_err(|_| "invalid period")?;
-    if periods == 0 {
-        return Err("invalid period".into());
+    let histories = incomplete::histories(prepared, outcome, true)?;
+    if histories.periods != periods {
+        return Err("longitudinal histories do not span the requested periods".into());
     }
-    let eligible: Vec<_> =
-        rows.iter().filter(|row| row["opportunity"]["eligible"] == true).collect();
-    if eligible.is_empty() || eligible.len() % periods != 0 {
-        return Err("longitudinal inputs require complete balanced histories".into());
+    histories.binding()
+}
+
+/// Covariates, among `covariates`, observed before the first decision of every
+/// selected unit. The first decision spans all of a unit's eligible periods.
+fn baseline_before_first_decision(
+    prepared: &Value,
+    selected: &[&Value],
+    covariates: &[String],
+    period: i64,
+) -> Result<Vec<String>, String> {
+    let rows = prepared["rows"].as_array().ok_or("invalid prepared rows")?;
+    let mut first_decisions = BTreeMap::<String, i64>::new();
+    for row in rows.iter().filter(|row| row["opportunity"]["eligible"] == true) {
+        let unit = row["opportunity"]["unit_id"].as_str().ok_or("invalid prepared unit")?;
+        let time =
+            row["opportunity"]["decision_time"].as_i64().ok_or("invalid prepared decision")?;
+        first_decisions
+            .entry(unit.to_owned())
+            .and_modify(|first| *first = (*first).min(time))
+            .or_insert(time);
     }
-    let mut subjects = Vec::new();
-    let mut actions = Vec::with_capacity(eligible.len());
-    let mut probabilities = Vec::with_capacity(eligible.len());
-    for chunk in eligible.chunks(periods) {
-        let unit = chunk[0]["opportunity"]["unit_id"].as_str().ok_or("invalid unit")?;
-        subjects.push(unit.to_owned());
-        for (index, row) in chunk.iter().enumerate() {
-            if row["opportunity"]["unit_id"].as_str() != Some(unit)
-                || row["opportunity"]["period"].as_u64() != u64::try_from(index).ok()
-                || row["censored"] != false
-            {
-                return Err(
-                    "longitudinal inputs require complete balanced uncensored histories".into()
-                );
-            }
-            actions.push(match row["assignment"].as_i64() {
-                Some(0) => false,
-                Some(1) => true,
-                _ => return Err("longitudinal inputs require binary integer assignments".into()),
-            });
-            probabilities.push(
-                row["probability_one"]
-                    .as_f64()
-                    .filter(|p| p.is_finite())
-                    .ok_or("longitudinal inputs require known assignment probabilities")?,
-            );
+    let mut covariate_times = BTreeMap::<(String, String), i64>::new();
+    for event in prepared["events"].as_array().ok_or("invalid prepared events")? {
+        if event["kind"] == "covariate" && event["period"].as_i64() == Some(period) {
+            let unit = event["unit_id"].as_str().ok_or("invalid event unit")?;
+            let name = event["name"].as_str().ok_or("invalid event name")?;
+            let time = event["time"].as_i64().ok_or("invalid event time")?;
+            covariate_times.insert((unit.to_owned(), name.to_owned()), time);
         }
     }
-    let digest =
-        antecedent_io::longitudinal_history_digest(periods, &subjects, &actions, &probabilities)
-            .map_err(|e| e.to_string())?;
-    Ok(json!({"periods": periods,"history_digest":digest}))
+    Ok(covariates
+        .iter()
+        .filter(|name| {
+            selected.iter().all(|row| {
+                row["opportunity"]["unit_id"].as_str().is_some_and(|unit| {
+                    first_decisions
+                        .get(unit)
+                        .zip(covariate_times.get(&(unit.to_owned(), (*name).clone())))
+                        .is_some_and(|(first, observed)| observed < first)
+                })
+            })
+        })
+        .cloned()
+        .collect())
 }
 
 /// Bind a native checked event preparation to exactly the selected numeric table.
@@ -342,43 +439,20 @@ pub fn bind_numeric_projection(
             }
         }
     }
-    let longitudinal = longitudinal_binding(&prepared, period).ok();
+    let longitudinal = longitudinal_binding(&prepared, period, outcome).ok();
     // Baselines must precede the first decision of each subject, not just the
     // decision for the projected period.
-    let mut first_decisions = BTreeMap::<String, i64>::new();
-    for row in rows.iter().filter(|row| row["opportunity"]["eligible"] == true) {
-        let unit = row["opportunity"]["unit_id"].as_str().ok_or("invalid prepared unit")?;
-        let time =
-            row["opportunity"]["decision_time"].as_i64().ok_or("invalid prepared decision")?;
-        first_decisions
-            .entry(unit.to_owned())
-            .and_modify(|first| *first = (*first).min(time))
-            .or_insert(time);
-    }
-    let mut covariate_times = BTreeMap::<(String, String), i64>::new();
-    for event in prepared["events"].as_array().ok_or("invalid prepared events")? {
-        if event["kind"] == "covariate" && event["period"].as_i64() == Some(period) {
-            let unit = event["unit_id"].as_str().ok_or("invalid event unit")?;
-            let name = event["name"].as_str().ok_or("invalid event name")?;
-            let time = event["time"].as_i64().ok_or("invalid event time")?;
-            covariate_times.insert((unit.to_owned(), name.to_owned()), time);
-        }
-    }
-    let baseline_safe: Vec<_> = covariates
-        .iter()
-        .filter(|name| {
-            selected.iter().all(|row| {
-                row["opportunity"]["unit_id"].as_str().is_some_and(|unit| {
-                    first_decisions
-                        .get(unit)
-                        .zip(covariate_times.get(&(unit.to_owned(), (*name).clone())))
-                        .is_some_and(|(first, observed)| observed < first)
-                })
-            })
-        })
-        .cloned()
-        .collect();
+    let baseline_safe = baseline_before_first_decision(&prepared, &selected, covariates, period)?;
     let declaration = json!({"kind":"temporal_panel.v1", "time_origin":raw["time_origin"], "cutoff":raw["cutoff"], "period":period, "outcome":outcome, "covariates":covariates, "baseline_before_first_decision":baseline_safe, "longitudinal":longitudinal});
+    lineage(raw, &prepared, &declaration)
+}
+
+/// The retained source and preparation identity of a checked declaration.
+fn lineage(
+    raw: &Value,
+    prepared: &Value,
+    declaration: &Value,
+) -> Result<antecedent_data::preparation_lineage::PreparationLineage, String> {
     Ok(antecedent_data::preparation_lineage::PreparationLineage {
         source_snapshot: raw["source_snapshot"].as_str().ok_or("source snapshot missing")?.into(),
         declaration: Some(declaration.to_string().into()),

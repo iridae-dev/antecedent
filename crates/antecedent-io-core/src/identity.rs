@@ -125,7 +125,9 @@ pub use snapshot::{
     DataSnapshotIdentityWire, ImputationSpecWire, InterferenceSnapshotWire, LinearFitMomentsWire,
     MissingPolicyWire, NestedCounterfactualFitWire, ObservationIdentityWire,
     ParticipantBindingWire, PreparationLineageWire, data_snapshot_digest,
-    longitudinal_history_digest, observation_identity_wire,
+    longitudinal_history_digest, longitudinal_observation_digest, observation_identity_wire,
+    temporal_observation_binding_matches, temporal_sequential_binding_matches,
+    temporal_survival_binding_matches,
 };
 
 mod labels;
