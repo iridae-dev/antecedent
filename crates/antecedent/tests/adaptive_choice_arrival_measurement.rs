@@ -79,7 +79,7 @@ fn returned() -> Vec<f64> {
 }
 
 #[doc = "antecedent-measurement-group 2691 once"]
-#[doc = "antecedent-measurement-assay capability:design_based.adaptive_choice_arrival adaptive_choice_arrival.1 cov.adaptive_choice_arrival.not_applicable.frequentist.none.l95.posterior_matches_hand_enumeration.v2_validation_not_applicable.profile_weights"]
+#[doc = "antecedent-measurement-assay capability:design_based.adaptive_choice_arrival adaptive_choice_arrival.1 cov.adaptive_choice_arrival.not_applicable.bayesian.none.l95.posterior_matches_hand_enumeration.v2_validation_not_applicable.profile_weights"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn posterior_matches_hand_enumeration() {
@@ -97,12 +97,12 @@ fn posterior_matches_hand_enumeration() {
         graph_class: "NotApplicable".into(),
         structure: "fixed".into(),
         modality: "tabular".into(),
-        inference: "Frequentist".into(),
+        inference: "Bayesian".into(),
         estimator: String::new(),
         interval_method: "none".into(),
         se_kind: String::new(),
         dependence: "iid".into(),
-        posterior: String::new(),
+        posterior: "luce_grid_enumeration_v1".into(),
         functional: String::new(),
         identification: "point".into(),
         reported_level: LEVEL,

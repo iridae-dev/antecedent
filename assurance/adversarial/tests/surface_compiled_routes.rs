@@ -4,12 +4,18 @@
 
 #![cfg_attr(not(test), no_main)]
 
+use antecedent::analysis::adaptive_arrival_adapter::{AlignedArms, aligned_arrival_posterior};
+use antecedent::analysis::adaptive_choice_arrival::{
+    AdaptiveChoicePlan, ChoiceGridPrior, ChoiceProfile, ChoiceSelectionKind, ChoiceSelectionRule,
+    ChoiceStopping, adaptive_choice_posterior,
+};
 use antecedent::analysis::adaptive_participant_procedure::ParticipantProcedure;
 use antecedent::analysis::recalc_bayesian::PosteriorSummarySpec;
 use antecedent::analysis::recalc_joint_bayesian::{JointBayesianRequest, JointBayesianSession};
 use antecedent::analysis::recalc_receipt::UtilitySpec;
 use antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest;
 use antecedent::analysis::sample_split_analysis::SplitRule;
+use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::{
     ContinuousDomain, ExecutionContext, GridSpec, ResponseFunctional, ResponseQuery,
     TransportQuery, VariableId,
@@ -22,8 +28,11 @@ use antecedent_estimate::joint_bayesian_transport::{
     VaryingBlock,
 };
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
+use antecedent_io::RetainedArtifactIdentity;
+use antecedent_io::quantity_wire::ScientificQuantityWire;
 use antecedent_stats::adaptive_inference::{
     AnytimeSettings, ArmPrior, BetaPrior, BorrowingPlan, DecisionRules, ParticipantDeclaration,
+    ParticipantSpec,
 };
 
 fn participant(malformed: bool, seed: u64) {
@@ -53,6 +62,88 @@ fn participant(malformed: bool, seed: u64) {
     } else {
         assert!(observed.expect("bounded valid run").run.complete);
     }
+}
+
+fn adaptive_choice_log(malformed: bool, seed: u64) {
+    let quantity = |profile: &str| {
+        ScientificQuantityWire::from(&ScientificQuantity {
+            variable_id: "choice_weight".into(),
+            variable_name: "choice_weight".into(),
+            role: QuantityRole::Outcome,
+            units: "probability".into(),
+            population_id: "respondents".into(),
+            regime_id: format!("profile:{profile}"),
+            horizon: 0,
+            functional_id: "mean".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        })
+    };
+    let plan = AdaptiveChoicePlan {
+        label: "pricing".into(),
+        population: "respondents".into(),
+        participant_namespace: "responses".into(),
+        attributes: vec!["price".into()],
+        profiles: vec![
+            ChoiceProfile { id: "a".into(), levels: vec!["low".into()] },
+            ChoiceProfile { id: "b".into(), levels: vec!["high".into()] },
+        ],
+        tasks: vec![vec![0, 1]],
+        tasks_per_participant: 1,
+        selection: ChoiceSelectionRule { kind: ChoiceSelectionKind::Balanced, exploration: 0.0 },
+        stopping: ChoiceStopping { looks: vec![2], leader_margin: None },
+        prior: ChoiceGridPrior { resolution: 4, concentration: vec![1.0, 1.0] },
+        quantities: vec![quantity("a"), quantity("b")],
+    };
+    // The malformed log presents a task the declaration never offered.
+    let task = if malformed { 7 } else { 0 };
+    let chosen = u32::from(seed & 1 == 1);
+    let log = format!(
+        r#"{{"participants":["p0","p1"],"rows":[{{"participant":"p0","position":0,"task":{task},"chosen":0}},{{"participant":"p1","position":0,"task":0,"chosen":{chosen}}}]}}"#
+    );
+    let bytes = log.into_bytes();
+    let retained = RetainedArtifactIdentity::of_bytes(&bytes);
+    let result =
+        adaptive_choice_posterior(&bytes, &retained, &plan, &ExecutionContext::production(seed, 1));
+    if malformed {
+        assert!(result.is_err(), "an inadmissible task must be refused");
+    } else {
+        let posterior = result.expect("a rule-following log authenticates");
+        assert!((posterior.weights.iter().sum::<f64>() - 1.0).abs() < 1e-9);
+    }
+}
+
+fn aligned_arms(malformed: bool, seed: u64) {
+    let spec = ParticipantSpec::new(ParticipantDeclaration {
+        arms: 2,
+        responses: Some(2),
+        correlation: Some(0.0),
+        correlation_prior: None,
+        borrowing: Some(BorrowingPlan::uniform(2, BetaPrior::UNIFORM)),
+        enrolment: Some(vec![2, 2]),
+        lag_looks: 0,
+        min_exploration: Some(0.1),
+        decisions: Some(DecisionRules {
+            loss_threshold: 1e-12,
+            futility: None,
+            participant_cap: None,
+        }),
+        anytime: Some(AnytimeSettings { alpha: 0.05, tuning_samples: 100.0 }),
+    })
+    .expect("complete declaration");
+    // A participant cannot succeed more often than the responses it gave.
+    let top = if malformed { 3 } else { 2 };
+    let outcomes = [(0, 1), (0, 2), (1, top), (1, 1)];
+    let arms = AlignedArms {
+        active: 1,
+        control: 0,
+        coordinates: 3,
+        with_arm_rates: true,
+        with_contrast: true,
+    };
+    let result =
+        aligned_arrival_posterior(&spec, &outcomes, arms, &ExecutionContext::production(seed, 1));
+    assert_eq!(result.is_err(), malformed);
 }
 
 fn learned_regimes(malformed: bool, seed: u64) {
@@ -864,6 +955,18 @@ mod ranking {
     }
 }
 
+#[test]
+fn compiled_adaptive_choice_posterior_refuses_an_inadmissible_task() {
+    adaptive_choice_log(false, 12);
+    adaptive_choice_log(true, 12);
+}
+
+#[test]
+fn compiled_aligned_arrival_posterior_refuses_more_successes_than_responses() {
+    aligned_arms(false, 14);
+    aligned_arms(true, 14);
+}
+
 #[cfg(test)]
 #[test]
 fn compiled_rankers_do_not_invent_missing_designs_or_verified_studies() {
@@ -875,7 +978,7 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
     let Some((&lane, payload)) = data.split_first() else { return };
     let seed = payload.iter().take(8).fold(0_u64, |acc, byte| (acc << 8) | u64::from(*byte));
     let unusual = payload.first().is_some_and(|byte| byte & 1 != 0);
-    match lane % 10 {
+    match lane % 12 {
         0 => participant(unusual, seed),
         1 => learned_regimes(unusual, seed),
         2 => split_discovery(unusual, seed),
@@ -886,6 +989,8 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
         7 => measured_structure(unusual, seed),
         8 => statistical::estimate_statistical_retained(unusual, seed),
         9 => ranking::rank_unverified(seed),
+        10 => adaptive_choice_log(unusual, seed),
+        11 => aligned_arms(unusual, seed),
         _ => unreachable!(),
     }
 });

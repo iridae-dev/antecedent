@@ -72,7 +72,7 @@ fn returned() -> Vec<f64> {
 }
 
 #[doc = "antecedent-measurement-group 2692 once"]
-#[doc = "antecedent-measurement-assay capability:design_based.aligned_arrival_posterior aligned_arrival_posterior.1 cov.aligned_arrival_posterior.not_applicable.frequentist.none.l95.arm_rates_match_beta_moments.v2_validation_not_applicable.arm_rate_means"]
+#[doc = "antecedent-measurement-assay capability:design_based.aligned_arrival_posterior aligned_arrival_posterior.1 cov.aligned_arrival_posterior.not_applicable.bayesian.none.l95.arm_rates_match_beta_moments.v2_validation_not_applicable.arm_rate_means"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn arm_rates_match_beta_moments() {
@@ -90,12 +90,12 @@ fn arm_rates_match_beta_moments() {
         graph_class: "NotApplicable".into(),
         structure: "fixed".into(),
         modality: "tabular".into(),
-        inference: "Frequentist".into(),
+        inference: "Bayesian".into(),
         estimator: String::new(),
         interval_method: "none".into(),
         se_kind: String::new(),
         dependence: "iid".into(),
-        posterior: String::new(),
+        posterior: "beta_midpoint_quadrature_v1".into(),
         functional: String::new(),
         identification: "point".into(),
         reported_level: LEVEL,

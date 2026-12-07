@@ -732,6 +732,7 @@ fn run_posterior(
     Ok(PosteriorRun { posterior, participants, lease })
 }
 
+#[doc(hidden)]
 /// The exact posterior mean weight of each profile and the aligned grid rows it averages.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AdaptiveChoicePosterior {
@@ -745,6 +746,7 @@ pub struct AdaptiveChoicePosterior {
     pub participants: u32,
 }
 
+#[doc(hidden)]
 /// Authenticate a retained task and response log against its declared plan and return the
 /// exact posterior over the declared weight grid, entered as one compiled program.
 ///

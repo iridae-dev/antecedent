@@ -6305,3 +6305,15 @@ id = "surface.compiled_rankers_do_not_invent_missing_designs_or_verified_studies
 kind = "invalid"
 runner = "rust"
 test = "compiled_rankers_do_not_invent_missing_designs_or_verified_studies"
+
+[[cases]]
+id = "surface.compiled_adaptive_choice_posterior_refuses_an_inadmissible_task"
+kind = "invalid"
+runner = "rust"
+test = "compiled_adaptive_choice_posterior_refuses_an_inadmissible_task"
+
+[[cases]]
+id = "surface.compiled_aligned_arrival_posterior_refuses_more_successes_than_responses"
+kind = "invalid"
+runner = "rust"
+test = "compiled_aligned_arrival_posterior_refuses_more_successes_than_responses"

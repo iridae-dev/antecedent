@@ -99,6 +99,7 @@ pub(crate) struct ReplayedAdaptiveArrival {
     pub posterior: Option<AdaptiveArrivalPosterior>,
 }
 
+#[doc(hidden)]
 /// Decision-facing row support and the resources retained with it.
 pub struct AdaptiveArrivalPosterior {
     /// Row-major draws, one value per declared coordinate in each row.
@@ -111,6 +112,7 @@ pub struct AdaptiveArrivalPosterior {
     pub lease: Option<std::sync::Arc<antecedent_core::execution::AdmissionLease>>,
 }
 
+#[doc(hidden)]
 /// Refusal while replaying an adaptive participant source.
 pub enum AdaptiveReplayError {
     /// A source, protocol or numerical refusal.
@@ -133,6 +135,7 @@ impl From<&str> for AdaptiveReplayError {
     }
 }
 
+#[doc(hidden)]
 /// The arms and coordinates an aligned posterior is read for.
 pub struct AlignedArms {
     /// Active arm index.
@@ -177,6 +180,13 @@ pub fn aligned_arrival_posterior(
     .map(|(_, publication)| publication)
     .map_err(|refusal| AdaptiveReplayError::Artifact(refusal.message().to_string()))?;
     publication.finish((|| -> Result<AdaptiveArrivalPosterior, AdaptiveReplayError> {
+        let arm_count = spec.priors().len();
+        if arms.active >= arm_count || arms.control >= arm_count || arms.active == arms.control {
+            return Err("the aligned arms must be two distinct declared arms".into());
+        }
+        if outcomes.iter().any(|&(arm, n)| arm >= arm_count || n > spec.responses()) {
+            return Err("an outcome row names an undeclared arm or exceeds its responses".into());
+        }
         let append_row = |rows: &mut Vec<f64>, a: f64, c: f64| {
             if arms.with_arm_rates {
                 rows.extend([a, c]);
