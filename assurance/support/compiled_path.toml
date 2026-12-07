@@ -6563,26 +6563,3 @@ source = "crates/antecedent/src/analysis/mechanism_revision.rs"
 disposition = "prepared"
 witness = "rebuild(&self.base, &current, &self.inputs, ctx)?"
 
-[[rust_result]]
-path = "antecedent::analysis::mechanism_revision::StackedDecisionPrior::from_structures"
-source = "crates/antecedent/src/analysis/mechanism_revision/voi.rs"
-disposition = "prepared"
-witness = "Ok(Self { labels, weights, draws_per_structure: m, states: states.concat() })"
-
-[[rust_result]]
-path = "antecedent::analysis::mechanism_revision::StackedDecisionPrior::model_loglik"
-source = "crates/antecedent/src/analysis/mechanism_revision/voi.rs"
-disposition = "consumer"
-witness = "let flat = self.log_likelihoods(signal, statistic, n)?;"
-
-[[rust_result]]
-path = "antecedent::analysis::mechanism_revision::StackedDecisionPrior::predictive_log_likelihood"
-source = "crates/antecedent/src/analysis/mechanism_revision/voi.rs"
-disposition = "consumer"
-witness = "Ok(flat.chunks(self.draws_per_structure).map(log_mean_exp).collect())"
-
-[[rust_result]]
-path = "antecedent::analysis::mechanism_revision::StackedDecisionPrior::structure_probabilities_after"
-source = "crates/antecedent/src/analysis/mechanism_revision/voi.rs"
-disposition = "consumer"
-witness = "let predictive = self.predictive_log_likelihood(signal, statistic, n, ctx)?;"
