@@ -15131,6 +15131,30 @@ chain = [
 ]
 
 [[judgment]]
+record_id = "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_graph_posterior"
+measurement_digest = "d4d8870fb38c5422886d81b0ffcfcc5803266e0e24ac09e480bbcdcc3b072a12"
+measurement_receipt = "ec3c20c9c475c14ffd0c9d72459446b54f489bbdda582aa2c53645282655c2b5"
+chain = [
+  { from_fingerprint = "edad1d2d0d6b319b0019e2db6c0c9819f5bc5d98265272adb79e73cc56e201ea", to_fingerprint = "f231f461ec278d7836b0648ab2c4972e71d409ae7912d73f422973eb58625282", reason = "The exact static-attribution assay, its scoring helpers, attribution implementations and execution path are unchanged since the three completed grids. Later edits only adjust separate measurement assays, evidence-tracing lint and generated support bookkeeping; the measurement family allocation and look schedule are unchanged. The executed receipt and original scientific claim are retained.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_full.v2_structure_graph_posterior"
+measurement_digest = "d735dcdecf2679a48b9b242685f61248dc471d73f436256413e9c801a7fd22f2"
+measurement_receipt = "d5e26b5e3c05b0260f8c0cf8c99158cf3372d58d21aabecc05dc8b3d6e8c23ce"
+chain = [
+  { from_fingerprint = "edad1d2d0d6b319b0019e2db6c0c9819f5bc5d98265272adb79e73cc56e201ea", to_fingerprint = "55278bdc57c49ea9c8829fda95e872207d3e875a15fb7e55ab3be128834a831d", reason = "The exact static-attribution assay, its scoring helpers, attribution implementations and execution path are unchanged since the three completed grids. Later edits only adjust separate measurement assays, evidence-tracing lint and generated support bookkeeping; the measurement family allocation and look schedule are unchanged. The executed receipt and original scientific claim are retained.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
+record_id = "cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_graph_posterior"
+measurement_digest = "c79483236e0a1599b896814b3eee570a1ac9b9a5db7ee20325eb51910ec8e8c1"
+measurement_receipt = "ab4dfd6309395479263d869605784a5a0f84428079a358ba6158cfc53b6ea4be"
+chain = [
+  { from_fingerprint = "edad1d2d0d6b319b0019e2db6c0c9819f5bc5d98265272adb79e73cc56e201ea", to_fingerprint = "501223f6bc5221505bfb07c065554667b15f5259dc6bcc0bea8f27007297acd8", reason = "The exact static-attribution assay, its scoring helpers, attribution implementations and execution path are unchanged since the three completed grids. Later edits only adjust separate measurement assays, evidence-tracing lint and generated support bookkeeping; the measurement family allocation and look schedule are unchanged. The executed receipt and original scientific claim are retained.", author = "Charles Hinshaw <charles.hinshaw@iridae.com>" },
+]
+
+[[judgment]]
 record_id = "cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"
 measurement_digest = "4c55b6d86b809771b6ef18d81ec642821724ad4a2fc7c7ba8bee2a09ec53ef77"
 measurement_receipt = "c9de257dc9e114fec7f2cdbb895144a2d3af13525469b33a248102d0c7ddc181"
