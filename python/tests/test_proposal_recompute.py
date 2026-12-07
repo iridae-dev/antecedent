@@ -5,7 +5,7 @@ from dataclasses import replace
 import pytest
 from antecedent import Admg, decision, design, propagation_chain, proposals, repair
 from antecedent.artifacts import artifact_identity
-from antecedent.errors import CausalValueError
+from antecedent.errors import CausalUnsupportedError, CausalValueError
 from antecedent.outcomes import require_success
 from antecedent.proposal_arrival import consume_arrival
 
@@ -42,16 +42,18 @@ def test_fixed_trial_recomputes_the_original_point_decision():
     # The prospective model approximates the future contrast as Gaussian.
     # Arrival still evaluates the two actual binary count tables.
     provider = design.GaussianMeanSignal(noise_variance=1.0)
+    ranked_candidate = design.Candidate(
+        identifier,
+        candidate.sample_size,
+        provider,
+        cost=candidate.cost,
+        cost_unit=candidate.cost_unit,
+    )
+    wrong_horizon = replace(signal, state=replace(effect, horizon=14))
+    with pytest.raises(CausalUnsupportedError, match="signal state"):
+        design.rank_designs([ranked_candidate], decision=prospective, signal=wrong_horizon)
     ranked = design.rank_designs(
-        [
-            design.Candidate(
-                identifier,
-                candidate.sample_size,
-                provider,
-                cost=candidate.cost,
-                cost_unit=candidate.cost_unit,
-            )
-        ],
+        [ranked_candidate],
         decision=prospective,
         signal=signal,
     )
