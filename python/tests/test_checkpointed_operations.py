@@ -6,6 +6,7 @@ fixed-sampler nested-Markov posterior); a checkpoint carries computation state o
 
 import dataclasses
 import json
+import struct
 import subprocess
 import sys
 
@@ -13,7 +14,6 @@ import antecedent
 import pytest
 from antecedent import compiled_study
 from antecedent.execution import CheckpointRefusal
-from antecedent.errors import CausalCancelledError
 from antecedent.graph import Admg
 from antecedent.transport import advanced as transport
 from antecedent.transport._advanced_producers import (
@@ -121,7 +121,10 @@ def test_covariance_tampered_or_incompatible_state_is_refused():
         resume_covariance(tampered)
     assert caught.value.detail.startswith("unit_checkpoint.")
     other = transport.scenario_shared_covariance(
-        table(), scenarios(), replicates=REPLICATES + 1, work=5,
+        table(),
+        scenarios(),
+        replicates=REPLICATES + 1,
+        work=5,
         execution=antecedent.Execution(seed=SEED),
     )
     with pytest.raises(CheckpointRefusal) as caught:
@@ -132,20 +135,34 @@ def test_covariance_tampered_or_incompatible_state_is_refused():
 def test_covariance_cancellation_before_publication_publishes_nothing():
     token = antecedent.CancellationToken()
     token.cancel()
-    with pytest.raises((CausalCancelledError, CheckpointRefusal)):
+    with pytest.raises(transport.ScenarioCovarianceRefusal) as ordinary:
         covariance_start(execution=antecedent.Execution(seed=SEED, cancel=token))
+    assert ordinary.value.reason_code == "cancelled_no_claim"
     state = covariance_start(work=10)
-    with pytest.raises((CausalCancelledError, CheckpointRefusal)):
+    with pytest.raises(CheckpointRefusal) as bounded:
         resume_covariance(state, execution=antecedent.Execution(seed=SEED, cancel=token))
+    assert bounded.value.detail == "unit_checkpoint.cancelled"
+    assert state.completed == 10
 
 
 def test_exact_enumeration_has_no_unit_boundary_and_is_refused():
     with pytest.raises(CheckpointRefusal) as caught:
         transport.scenario_shared_covariance(
-            table(), scenarios(), method="exact_enumeration", work=1,
+            table(),
+            scenarios(),
+            method="exact_enumeration",
+            work=1,
             execution=antecedent.Execution(seed=SEED),
         )
     assert caught.value.detail == "unit_checkpoint.not_eligible"
+
+
+def test_exact_enumeration_runs_whole_without_work_or_checkpoint():
+    whole = transport.scenario_shared_covariance(
+        table(), scenarios(), method="exact_enumeration", execution=antecedent.Execution(seed=SEED)
+    )
+    assert whole.method == "exact_enumeration"
+    assert whole.replicates_used == whole.replicates_total
 
 
 def test_work_must_be_positive():
@@ -171,18 +188,86 @@ def test_posterior_duplicate_delivery_and_tamper():
         posterior(checkpoint=tampered)
 
 
-def test_progress_and_stages_are_reported_with_exact_counts():
-    fractions, stages = [], []
+def _progress(run):
+    seen = []
     execution = antecedent.Execution(
-        seed=SEED,
-        on_progress=lambda fraction, stage: fractions.append((fraction, stage)),
-        on_stage=lambda name, payload: stages.append((name, payload)),
+        seed=SEED, on_progress=lambda fraction, stage: seen.append((fraction, stage))
     )
-    resume_covariance(covariance_start(work=10), execution=execution)
-    assert fractions[-1] == (1.0, "reduce")
-    names = [name for name, _ in stages]
-    assert names == ["checkpoint_restore", "replicates", "reduce"]
-    assert stages[1][1]["completed"] == stages[1][1]["total"] == REPLICATES
+    run(execution)
+    return seen
+
+
+def _only(seen, *stages):
+    return [(fraction, stage) for fraction, stage in seen if stage in stages]
+
+
+def test_progress_reports_exact_unit_counts_for_all_three_operations():
+    seen = _only(
+        _progress(lambda ex: resume_covariance(covariance_start(work=10), execution=ex)),
+        "replicates",
+        "reduce",
+    )
+    assert seen[0] == (10 / REPLICATES, "replicates")
+    assert [f for f, _ in seen[:-1]] == [(10 + k) / REPLICATES for k in range(REPLICATES - 9)]
+    assert seen[-2:] == [(1.0, "replicates"), (1.0, "reduce")]
+
+    seen = _only(
+        _progress(lambda ex: posterior(checkpoint=posterior_start(work=2), execution=ex)),
+        "chains",
+        "reduce",
+    )
+    assert seen == [(0.5, "chains"), (0.75, "chains"), (1.0, "chains"), (1.0, "reduce")]
+
+    from antecedent import sequential_evaluation as se
+
+    from test_sequential_evaluation import POLICIES, det, model
+
+    problem = model()
+    policy = det("progress", POLICIES["inspect_then_act"][0])
+    request = {"seed": 31, "rollouts": 8}
+    first = se.rollout(problem, policy, work=3, **request)
+    seen = _only(
+        _progress(
+            lambda ex: se.rollout(problem, policy, checkpoint=first, execution=ex, **request)
+        ),
+        "rollouts",
+        "reduce",
+    )
+    assert [f for f, _ in seen[:-1]] == [(3 + k) / 8 for k in range(6)]
+    assert seen[-1] == (1.0, "reduce")
+
+
+def _held_estimates(state):
+    """The replicate estimates a covariance checkpoint holds, read from its documented layout:
+    a 48-byte header, then unit, length and a tag byte with one little-endian f64 per scenario."""
+    data, rows, at = state.data, {}, 48
+    for _ in range(int.from_bytes(data[40:48], "little")):
+        unit = int.from_bytes(data[at : at + 8], "little")
+        length = int.from_bytes(data[at + 8 : at + 16], "little")
+        payload = data[at + 16 : at + 16 + length]
+        assert payload[0] == 1
+        rows[unit] = struct.unpack("<2d", payload[1:])
+        at += 16 + length
+    return rows
+
+
+def test_resumed_covariance_equals_a_hand_reduction_of_the_held_replicates():
+    almost = covariance_start(work=REPLICATES - 1)
+    rows = _held_estimates(almost)
+    assert sorted(rows) == list(range(REPLICATES - 1))
+    done = resume_covariance(almost)
+    # The last replicate's estimates follow from the published means; the hand rows are then
+    # every replicate the covariance was reduced from.
+    last = tuple(
+        REPLICATES * done.means[j] - sum(row[j] for row in rows.values()) for j in range(2)
+    )
+    held = [*rows.values(), last]
+    mean = [sum(row[j] for row in held) / REPLICATES for j in range(2)]
+    for i in range(2):
+        assert done.means[i] == pytest.approx(mean[i], abs=1e-12)
+        for j in range(2):
+            hand = sum((row[i] - mean[i]) * (row[j] - mean[j]) for row in held) / (REPLICATES - 1)
+            assert done.covariance[i][j] == pytest.approx(hand, rel=1e-9, abs=1e-12)
 
 
 def test_saved_checkpoint_reopens_under_retained_identity_and_rejects_others():
@@ -190,7 +275,7 @@ def test_saved_checkpoint_reopens_under_retained_identity_and_rejects_others():
     reopened = compiled_study.open_checkpoint(saved.data, saved.expected_identity)
     assert reopened.completed == 12
     same(resume_covariance(reopened), direct_covariance())
-    with pytest.raises(Exception):
+    with pytest.raises(antecedent.errors.CausalError):
         compiled_study.open_checkpoint(saved.data, "0" * len(saved.expected_identity))
 
 

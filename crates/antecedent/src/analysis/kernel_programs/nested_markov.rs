@@ -334,6 +334,7 @@ const CHAIN_ELIGIBILITY: CheckpointEligibility = CheckpointEligibility {
 };
 
 /// A bounded step of a checkpointed nested-Markov posterior with its measured scalars.
+#[doc(hidden)]
 #[derive(Clone, Debug)]
 #[allow(
     clippy::large_enum_variant,
@@ -347,6 +348,7 @@ pub enum MeasuredPosteriorStep {
 }
 
 /// A bounded step of a checkpointed nested-Markov posterior.
+#[doc(hidden)]
 #[derive(Clone, Debug)]
 #[allow(
     clippy::large_enum_variant,
@@ -416,9 +418,10 @@ impl CompiledNestedMarkovPosterior {
         CHAIN_ELIGIBILITY
     }
 
-    /// Run at most `work` chains not yet held, resuming the retained `deliveries`, and either
-    /// return the state of the chains completed or, when every chain is held, reduce them in
-    /// chain order and publish the posterior candidate [`Self::fit`] publishes.
+    /// Run at most `work` chains not yet held (every chain not yet held when `work` is `None`),
+    /// resuming the retained `deliveries`, and either return the state of the chains completed
+    /// or, when every chain is held, reduce them in chain order and publish the posterior
+    /// candidate [`Self::fit`] publishes.
     /// `implementation` identifies the executable that produced the state. Deliveries of one
     /// chain contribute once.
     ///
@@ -429,7 +432,7 @@ impl CompiledNestedMarkovPosterior {
     /// before publication, and the refusals of [`Self::fit`].
     pub fn advance(
         &self,
-        work: u64,
+        work: Option<u64>,
         implementation: &[u8; 32],
         deliveries: &[RetainedUnits<'_>],
         ctx: &ExecutionContext,
@@ -451,7 +454,7 @@ impl CompiledNestedMarkovPosterior {
     /// As [`Self::advance`], and the refusals of [`Self::measure`]'s authorization.
     pub fn advance_measured(
         &self,
-        work: u64,
+        work: Option<u64>,
         implementation: &[u8; 32],
         deliveries: &[RetainedUnits<'_>],
         ctx: &ExecutionContext,
@@ -474,7 +477,7 @@ impl CompiledNestedMarkovPosterior {
 
     fn advance_units(
         &self,
-        work: u64,
+        work: Option<u64>,
         implementation: &[u8; 32],
         deliveries: &[RetainedUnits<'_>],
         ctx: &ExecutionContext,
@@ -508,7 +511,7 @@ impl CompiledNestedMarkovPosterior {
         let payload_bytes = 8 + sampler.draws * OUTPUTS * 8;
         let mut state = unit_checkpoint::restore(binding, deliveries, payload_bytes)?;
         eligibility.report_units(ctx, state.completed(), total);
-        for unit in state.pending(work) {
+        for unit in unit_checkpoint::runnable(&state, work) {
             unit_checkpoint::check_cancelled(ctx)?;
             let chain = usize::try_from(unit).unwrap_or(usize::MAX);
             let draws = nested_markov_bayesian::fit_chain(
@@ -706,10 +709,10 @@ mod checkpoint_tests {
         let ctx = ExecutionContext::for_tests(0);
         let compiled = compiled(&ctx);
         let direct = compiled.fit(&ctx).unwrap();
-        let first = pending(compiled.advance(1, &IMPLEMENTATION, &[], &ctx).unwrap());
+        let first = pending(compiled.advance(Some(1), &IMPLEMENTATION, &[], &ctx).unwrap());
         assert_eq!((first.completed, first.total), (1, 4));
         let held = [(first.bytes.as_slice(), first.identity.as_str())];
-        let second = pending(compiled.advance(2, &IMPLEMENTATION, &held, &ctx).unwrap());
+        let second = pending(compiled.advance(Some(2), &IMPLEMENTATION, &held, &ctx).unwrap());
         assert_eq!(second.completed, 3);
         // Chain 0 is delivered again beside the later state: it contributes once.
         let held = [
@@ -717,7 +720,7 @@ mod checkpoint_tests {
             (first.bytes.as_slice(), first.identity.as_str()),
         ];
         let PosteriorStep::Complete(resumed) =
-            compiled.advance(4, &IMPLEMENTATION, &held, &ctx).unwrap()
+            compiled.advance(Some(4), &IMPLEMENTATION, &held, &ctx).unwrap()
         else {
             panic!("every chain is held");
         };
@@ -725,17 +728,56 @@ mod checkpoint_tests {
         assert_eq!(resumed.posterior, direct.posterior);
     }
 
+    /// The reference runs each chain straight through the sampler and reduces the chains in
+    /// chain order, with no checkpoint, program or step between the chains and the reduction.
+    #[test]
+    fn resumed_posterior_equals_the_chains_fitted_directly() {
+        let ctx = ExecutionContext::for_tests(0);
+        let compiled = compiled(&ctx);
+        let sampler = Options { seed: 817, ..Options::default() };
+        let counts = [1_u64; 16];
+        let chains = (0..sampler.chains)
+            .map(|chain| {
+                nested_markov_bayesian::fit_chain(
+                    &counts,
+                    &Prior::default(),
+                    &sampler,
+                    chain,
+                    sampler.max_proposals,
+                    &ctx,
+                )
+                .unwrap()
+            })
+            .collect::<Vec<_>>();
+        let reference = nested_markov_bayesian::assemble(chains, &sampler, &ctx).unwrap();
+        let first = pending(compiled.advance(Some(3), &IMPLEMENTATION, &[], &ctx).unwrap());
+        let held = [(first.bytes.as_slice(), first.identity.as_str())];
+        let PosteriorStep::Complete(resumed) =
+            compiled.advance(None, &IMPLEMENTATION, &held, &ctx).unwrap()
+        else {
+            panic!("every chain is held");
+        };
+        assert_eq!(resumed.posterior, reference);
+        let PosteriorStep::Complete(whole) =
+            compiled.advance(None, &IMPLEMENTATION, &[], &ctx).unwrap()
+        else {
+            panic!("no limit runs every chain");
+        };
+        assert_eq!(whole.posterior, reference);
+    }
+
     #[test]
     fn resumed_measured_scalars_equal_the_uninterrupted_measured_scalars() {
         let ctx = ExecutionContext::for_tests(0);
         let compiled = compiled(&ctx);
         let (_, direct) = compiled.measure(&ctx).unwrap();
-        let first =
-            pending_measured(compiled.advance_measured(2, &IMPLEMENTATION, &[], &ctx).unwrap());
+        let first = pending_measured(
+            compiled.advance_measured(Some(2), &IMPLEMENTATION, &[], &ctx).unwrap(),
+        );
         assert_eq!((first.completed, first.total), (2, 4));
         let held = [(first.bytes.as_slice(), first.identity.as_str())];
         let MeasuredPosteriorStep::Complete(_, resumed) =
-            compiled.advance_measured(4, &IMPLEMENTATION, &held, &ctx).unwrap()
+            compiled.advance_measured(Some(4), &IMPLEMENTATION, &held, &ctx).unwrap()
         else {
             panic!("every chain is held");
         };
@@ -753,18 +795,18 @@ mod checkpoint_tests {
     fn tampered_state_and_cancellation_before_publication_are_refused() {
         let ctx = ExecutionContext::for_tests(0);
         let compiled = compiled(&ctx);
-        let first = pending(compiled.advance(1, &IMPLEMENTATION, &[], &ctx).unwrap());
+        let first = pending(compiled.advance(Some(1), &IMPLEMENTATION, &[], &ctx).unwrap());
         let mut edited = first.bytes.clone();
         *edited.last_mut().unwrap() ^= 1;
         let held = [(edited.as_slice(), first.identity.as_str())];
-        let error = compiled.advance(1, &IMPLEMENTATION, &held, &ctx).unwrap_err();
+        let error = compiled.advance(Some(1), &IMPLEMENTATION, &held, &ctx).unwrap_err();
         assert!(detail(&error).starts_with("unit_checkpoint.binding_mismatch"), "{error:?}");
         let held = [(first.bytes.as_slice(), first.identity.as_str())];
-        let error = compiled.advance(1, &[1; 32], &held, &ctx).unwrap_err();
+        let error = compiled.advance(Some(1), &[1; 32], &held, &ctx).unwrap_err();
         assert!(detail(&error).starts_with("unit_checkpoint.binding_mismatch"), "{error:?}");
         let cancelled = ExecutionContext::for_tests(0);
         cancelled.cancellation.cancel();
-        let error = compiled.advance(3, &IMPLEMENTATION, &held, &cancelled).unwrap_err();
+        let error = compiled.advance(Some(3), &IMPLEMENTATION, &held, &cancelled).unwrap_err();
         assert!(detail(&error).starts_with("unit_checkpoint.cancelled"), "{error:?}");
     }
 
@@ -790,7 +832,7 @@ mod checkpoint_tests {
     fn adversarial_resealed_forged_chain_payloads_are_refused_typed() {
         let ctx = ExecutionContext::for_tests(0);
         let compiled = compiled(&ctx);
-        let first = pending(compiled.advance(1, &IMPLEMENTATION, &[], &ctx).unwrap());
+        let first = pending(compiled.advance(Some(1), &IMPLEMENTATION, &[], &ctx).unwrap());
         let draws = Options::default().draws;
         let mut base = 0_u64.to_le_bytes().to_vec();
         for _ in 0..draws {
@@ -816,9 +858,10 @@ mod checkpoint_tests {
         for payload in forged {
             let (bytes, identity) = resealed(&first.bytes, &vec![payload; 4]);
             let held = [(bytes.as_slice(), identity.as_str())];
-            let error = compiled.advance(1, &IMPLEMENTATION, &held, &ctx).unwrap_err();
+            let error = compiled.advance(Some(1), &IMPLEMENTATION, &held, &ctx).unwrap_err();
             assert!(detail(&error).starts_with("unit_checkpoint.malformed"), "{error:?}");
-            let error = compiled.advance_measured(1, &IMPLEMENTATION, &held, &ctx).unwrap_err();
+            let error =
+                compiled.advance_measured(Some(1), &IMPLEMENTATION, &held, &ctx).unwrap_err();
             assert!(detail(&error).starts_with("unit_checkpoint.malformed"), "{error:?}");
         }
     }

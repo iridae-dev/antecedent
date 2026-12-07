@@ -20,19 +20,25 @@
 
 use antecedent_contract::DataClassification;
 use antecedent_contract::evidence_ledger::EvidenceLedger;
+use antecedent_core::execution::{
+    CheckpointBinding, CheckpointEligibility, DETAIL_NOT_ELIGIBLE, ReductionGuarantee,
+    StreamGuarantee, WorkUnitGuarantee,
+};
 use antecedent_core::{CanonicalWriter, ExecutionContext, NotSupported};
 use antecedent_design::sequential_evaluation::{
     ActionSpec, ActionSupport, ComparisonReport, ComparisonSpec, ContingentPolicy,
     EvaluationLimits, FiniteSequentialModel, HistoryStep, LoggedStep, LoggedTrajectory,
-    ObservationChannel, OffPolicyEstimate, PolicyEvaluation, PolicySpec, RolloutAdvance,
-    RolloutConfig, RolloutEstimate, SequentialEvaluationError, SequentialRequest, SequentialResult,
+    ObservationChannel, OffPolicyEstimate, PolicyEvaluation, PolicySpec, RolloutConfig,
+    RolloutEstimate, STREAM_SCHEME, SequentialEvaluationError, SequentialRequest, SequentialResult,
     StoppingBoundary, VoiCheck, VoiRequest, advance_rollout_policy, compare_policies,
-    evaluate_off_policy, evaluate_policy, rollout_policy, value_of_collecting_evidence,
+    evaluate_off_policy, evaluate_policy, reduce_rollout_policy, rollout_policy,
+    value_of_collecting_evidence,
 };
 use antecedent_design::sequential_evaluation_artifact::{
     OffPolicyInput, SequentialEvaluationArtifact,
 };
 
+use super::unit_checkpoint::{self, PendingUnits, RetainedUnits};
 use super::{KernelProgram, KernelProgramShape, KernelRealization};
 use crate::analysis::Study;
 use crate::analysis::supplied_identity::{Canonical, Declaration};
@@ -547,32 +553,59 @@ pub struct CompiledPolicyRollout {
     program: KernelProgram<RolloutProgram>,
 }
 
-const CHECKPOINT_TAG: &str = "antecedent.execution.ordered_checkpoint.v1";
-const CHECKPOINT_HEADER_BYTES: usize = 32;
+/// The rollout's work, streams and reduction: rollout `i` draws from the streams keyed
+/// `(seed, i, time, role)` alone and the estimate reduces the totals in rollout order.
+const ROLLOUT_ELIGIBILITY: CheckpointEligibility = CheckpointEligibility {
+    operation: "policy_rollout_streams",
+    work_unit: "one rollout stream",
+    units: WorkUnitGuarantee::Indexed,
+    streams: StreamGuarantee::PerUnit,
+    reduction: ReductionGuarantee::OriginalUnitOrder,
+    stages: &["checkpoint_restore", "rollouts", "reduce"],
+};
 
-/// A bounded policy rollout either returns a portable checkpoint or its final estimate.
+/// A bounded policy rollout either returns the state of the rollouts completed or its final
+/// estimate.
+#[doc(hidden)]
 #[derive(Clone, Debug)]
-pub enum PolicyRolloutStep {
-    /// Opaque checkpoint bytes and the identity to retain independently of those bytes.
-    Pending {
-        /// Portable computation state. The state carries no scientific claim.
-        bytes: Vec<u8>,
-        /// Content digest under the checkpoint format's identity domain.
-        identity: String,
-        /// Number of completed rollout streams.
-        completed: usize,
-    },
-    /// Every declared rollout contributed in stream order.
+pub enum RolloutStep {
+    /// Rollouts remain. The state carries computation and no estimate.
+    Pending(PendingUnits),
+    /// Every rollout contributed in rollout order.
     Complete(RolloutEstimate),
 }
 
-fn checkpoint_error(message: &str) -> SequentialEvaluationError {
-    SequentialEvaluationError {
-        code: "invalid_argument",
-        detail: "sequential_evaluation.identity_mismatch".to_owned(),
-        message: message.to_owned(),
-        remedy: "resume the checkpoint using its retained identity and original program",
-    }
+/// A checkpoint refusal of the unit mechanism as a sequential-evaluation refusal, under the
+/// registered `unit_checkpoint.*` detail its message names.
+fn checkpoint_refusal(error: antecedent_io::IoError) -> SequentialEvaluationError {
+    let (code, message) = match error {
+        antecedent_io::IoError::Refused { code, message } => (code, message),
+        other => ("invalid_argument", other.to_string()),
+    };
+    let detail = message.split_once(": ").map_or("", |(detail, _)| detail).to_owned();
+    let remedy = if detail == DETAIL_NOT_ELIGIBLE {
+        "checkpoint an operation whose work divides into indexed units"
+    } else {
+        "resume the retained checkpoint of the same declared rollout under its retained identity"
+    };
+    SequentialEvaluationError { code, detail, message, remedy }
+}
+
+fn rollout_payload(total: f64) -> Vec<u8> {
+    total.to_bits().to_le_bytes().to_vec()
+}
+
+fn rollout_total(payload: &[u8]) -> Result<f64, SequentialEvaluationError> {
+    let total = <[u8; 8]>::try_from(payload).map(|bytes| f64::from_bits(u64::from_le_bytes(bytes)));
+    total.ok().filter(|total| total.is_finite()).ok_or_else(|| {
+        checkpoint_refusal(antecedent_io::IoError::Refused {
+            code: "invalid_argument",
+            message: format!(
+                "{}: a rollout payload is not one finite total",
+                antecedent_core::execution::DETAIL_MALFORMED
+            ),
+        })
+    })
 }
 
 impl Study {
@@ -624,81 +657,113 @@ impl CompiledPolicyRollout {
         publication.finish(rollout_policy(&input.model, &input.policy, input.config, ctx))
     }
 
-    /// Execute at most `work` streams of the compiled rollout, resuming a retained prefix.
-    /// `implementation` identifies the executable that produced the checkpoint.
-    /// # Errors
-    /// The route is unsupported, the checkpoint fails its independently retained identity,
-    /// the program or executable has changed, the byte budget refuses, or execution fails.
+    /// The checkpoint guarantees of the compiled rollout.
+    #[must_use]
+    pub const fn checkpoint_eligibility(&self) -> CheckpointEligibility {
+        ROLLOUT_ELIGIBILITY
+    }
+
+    /// Run at most `work` rollout streams not yet held (every stream not yet held when `work`
+    /// is `None`), resuming the retained `deliveries`, and either return the state of the
+    /// rollouts completed or, when every rollout is held, reduce them in rollout order and
+    /// publish the estimate [`Self::evaluate`] publishes. `implementation` identifies the
+    /// executable that produced the state. Deliveries of one rollout contribute once.
     ///
-    /// # Panics
-    /// Does not panic for a checkpoint that passed the header, length and identity checks;
-    /// the slicing and eight-byte chunk conversions rely on those checks.
+    /// # Errors
+    ///
+    /// The support refusal, no work, state that is not the retained state of this program,
+    /// input and implementation, two payloads of one rollout, the byte budget, cancellation
+    /// before publication, and every refusal of [`Self::evaluate`].
     pub fn advance(
         &self,
-        work: u64,
+        work: Option<u64>,
         implementation: &[u8; 32],
-        checkpoint: Option<(&[u8], &str)>,
+        deliveries: &[RetainedUnits<'_>],
         ctx: &ExecutionContext,
-    ) -> SequentialResult<PolicyRolloutStep> {
+    ) -> SequentialResult<RolloutStep> {
         let publication = self.program.gate(ctx).map_err(|refusal| evaluation_refusal(&refusal))?;
-        let program = self.plan_view().identity();
-        let binding = CanonicalWriter::new(CHECKPOINT_TAG)
-            .bytes(program.as_bytes())
-            .bytes(implementation)
-            .finish();
-        let input = self.program.input();
-        let prefix_limit =
-            input.config.rollouts.min(antecedent_design::sequential_evaluation::MAX_ROLLOUTS);
-        let max_len = CHECKPOINT_HEADER_BYTES as u64 + prefix_limit * 8;
-        let prefix = if let Some((bytes, expected)) = checkpoint {
-            if bytes.len() as u64 > max_len
-                || bytes.get(..CHECKPOINT_HEADER_BYTES) != Some(binding.as_slice())
-                || bytes.len() % 8 != 0
-                || CanonicalWriter::digest_bytes_hex(CHECKPOINT_TAG, bytes) != expected
-            {
-                return Err(checkpoint_error("the checkpoint does not match the retained rollout"));
-            }
-            &bytes[CHECKPOINT_HEADER_BYTES..]
-        } else {
-            &[]
-        };
-        let next = (prefix.len() as u64 / 8).saturating_add(work).min(prefix_limit);
-        let bytes = next.saturating_mul(16).saturating_add(CHECKPOINT_HEADER_BYTES as u64);
-        let _memory =
-            ctx.acquire_admission(1, bytes).map_err(|error| SequentialEvaluationError {
-                code: "execution_resource_limit",
-                detail: "sequential_evaluation.limit_exceeded".to_owned(),
-                message: error.to_string(),
-                remedy: "increase execution memory or reduce the rollout size",
-            })?;
-        if let Some(progress) = &ctx.progress {
-            progress
-                .report(prefix.len() as f64 / 8.0 / input.config.rollouts.max(1) as f64, "rollout");
-        }
-        let utilities = prefix
-            .chunks_exact(8)
-            .map(|chunk| f64::from_bits(u64::from_le_bytes(chunk.try_into().expect("eight bytes"))))
-            .collect();
-        let step =
-            advance_rollout_policy(&input.model, &input.policy, input.config, utilities, work, ctx)
-                .map(|step| match step {
-                    RolloutAdvance::Pending(utilities) => {
-                        let completed = utilities.len();
-                        let mut bytes = Vec::with_capacity(CHECKPOINT_HEADER_BYTES + completed * 8);
-                        bytes.extend_from_slice(&binding);
-                        for value in utilities {
-                            bytes.extend_from_slice(&value.to_bits().to_le_bytes());
-                        }
-                        let identity = CanonicalWriter::digest_bytes_hex(CHECKPOINT_TAG, &bytes);
-                        PolicyRolloutStep::Pending { bytes, identity, completed }
-                    }
-                    RolloutAdvance::Complete(result) => PolicyRolloutStep::Complete(result),
-                });
-        if matches!(step, Ok(PolicyRolloutStep::Pending { .. })) {
+        let step = self.advance_units(work, implementation, deliveries, ctx);
+        if matches!(step, Ok(RolloutStep::Pending(_))) {
             publication.finish_without_product(step)
         } else {
             publication.finish(step)
         }
+    }
+
+    fn advance_units(
+        &self,
+        work: Option<u64>,
+        implementation: &[u8; 32],
+        deliveries: &[RetainedUnits<'_>],
+        ctx: &ExecutionContext,
+    ) -> SequentialResult<RolloutStep> {
+        let eligibility = ROLLOUT_ELIGIBILITY;
+        unit_checkpoint::admit(&eligibility, work).map_err(checkpoint_refusal)?;
+        unit_checkpoint::check_cancelled(ctx).map_err(checkpoint_refusal)?;
+        let input = self.program.input();
+        // The kernel validates the model, the policy and the rollout count once, here and in
+        // the reduction, so a declaration it refuses is refused the same way on every path.
+        advance_rollout_policy(&input.model, &input.policy, input.config, &[], ctx, |_, _| Ok(()))?;
+        let total = input.config.rollouts;
+        let per_unit = 8_u64 + 16;
+        let resident = total.saturating_mul(per_unit.saturating_mul(2) + 8).saturating_add(65_536);
+        let _admitted =
+            ctx.acquire_admission(0, resident).map_err(|error| SequentialEvaluationError {
+                code: "execution_resource_limit",
+                detail: antecedent_core::reason_details::unit_checkpoint::RESOURCE_LIMIT.to_owned(),
+                message: format!(
+                    "{}: {error}",
+                    antecedent_core::reason_details::unit_checkpoint::RESOURCE_LIMIT
+                ),
+                remedy: "increase execution memory or reduce the rollout size",
+            })?;
+        let program = self.plan_view().identity();
+        let binding = CheckpointBinding::new(
+            eligibility.operation,
+            program.as_bytes(),
+            &rollout_bytes(input),
+            implementation,
+            STREAM_SCHEME,
+            total,
+        );
+        let mut state =
+            unit_checkpoint::restore(binding, deliveries, 8).map_err(checkpoint_refusal)?;
+        eligibility.report_units(ctx, state.completed(), total);
+        let run = unit_checkpoint::runnable(&state, work);
+        let unfinished = |error: SequentialEvaluationError| {
+            if ctx.cancellation.is_cancelled() {
+                checkpoint_refusal(unit_checkpoint::cancelled())
+            } else {
+                error
+            }
+        };
+        advance_rollout_policy(
+            &input.model,
+            &input.policy,
+            input.config,
+            &run,
+            ctx,
+            |unit, value| {
+                unit_checkpoint::check_cancelled(ctx).map_err(checkpoint_refusal)?;
+                state
+                    .record(unit, rollout_payload(value))
+                    .map_err(|refused| checkpoint_refusal(unit_checkpoint::refusal(&refused)))?;
+                eligibility.report_units(ctx, state.completed(), total);
+                Ok(())
+            },
+        )
+        .map_err(unfinished)?;
+        unit_checkpoint::check_cancelled(ctx).map_err(checkpoint_refusal)?;
+        let Some(payloads) = state.ordered_payloads() else {
+            return Ok(RolloutStep::Pending(PendingUnits::of(&state)));
+        };
+        let utilities = payloads.into_iter().map(rollout_total).collect::<Result<Vec<_>, _>>()?;
+        let estimate =
+            reduce_rollout_policy(&input.model, &input.policy, input.config, utilities, ctx)
+                .map_err(unfinished)?;
+        unit_checkpoint::check_cancelled(ctx).map_err(checkpoint_refusal)?;
+        eligibility.report_reduced(ctx);
+        Ok(RolloutStep::Complete(estimate))
     }
 }
 

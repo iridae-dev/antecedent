@@ -3063,15 +3063,15 @@ fn the_resumed_shared_row_bootstrap_covariance_equals_the_uninterrupted_run_bit_
     let Some(direct) = published(UNIT, compiled.covariance(&ctx)) else {
         return;
     };
-    let step = |work: u64, held: &[(&[u8], &str)]| {
+    let step = |work: Option<u64>, held: &[(&[u8], &str)]| {
         published(UNIT, compiled.advance(work, &IMPLEMENTATION, held, &ctx))
     };
-    let Some(CovarianceStep::Pending(first)) = step(15, &[]) else {
+    let Some(CovarianceStep::Pending(first)) = step(Some(15), &[]) else {
         return;
     };
     assert_eq!((first.completed, first.total), (15, 40));
     let held = [(first.bytes.as_slice(), first.identity.as_str())];
-    let Some(CovarianceStep::Pending(second)) = step(15, &held) else {
+    let Some(CovarianceStep::Pending(second)) = step(Some(15), &held) else {
         panic!("30 of 40 replicates are held");
     };
     assert_eq!(second.completed, 30);
@@ -3080,7 +3080,7 @@ fn the_resumed_shared_row_bootstrap_covariance_equals_the_uninterrupted_run_bit_
         (first.bytes.as_slice(), first.identity.as_str()),
         (second.bytes.as_slice(), second.identity.as_str()),
     ];
-    let Some(CovarianceStep::Complete(resumed)) = step(15, &held) else {
+    let Some(CovarianceStep::Complete(resumed)) = step(None, &held) else {
         panic!("every replicate is held");
     };
     let bits = |values: &[f64]| values.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
@@ -3088,4 +3088,42 @@ fn the_resumed_shared_row_bootstrap_covariance_equals_the_uninterrupted_run_bit_
     assert_eq!(bits(&resumed.means), bits(&direct.means));
     assert_eq!(resumed.replicate_digest, direct.replicate_digest);
     assert_eq!(resumed.replicates_total, direct.replicates_total);
+
+    // The hand reduction: the replicate estimates a stopped state holds, read from its bytes
+    // by the documented layout (header of digest, total and count, then unit, length and a
+    // tag byte with one little-endian f64 per scenario), reduced by the textbook mean and
+    // divisor R - 1 covariance. A state holding 39 replicates, plus the last replicate
+    // recovered from the published mean, are the 40 replicates the covariance came from.
+    let Some(CovarianceStep::Pending(almost)) = step(Some(39), &[]) else {
+        panic!("39 of 40 replicates are held");
+    };
+    let word = |at: usize| {
+        usize::try_from(u64::from_le_bytes(almost.bytes[at..at + 8].try_into().unwrap())).unwrap()
+    };
+    let mut rows: Vec<[f64; 2]> = Vec::new();
+    let mut at = 48;
+    for _ in 0..word(40) {
+        let length = word(at + 8);
+        let payload = &almost.bytes[at + 16..at + 16 + length];
+        assert_eq!(payload[0], 1);
+        let value = |k: usize| f64::from_bits(u64::from_le_bytes(payload[1 + 8 * k..9 + 8 * k].try_into().unwrap()));
+        rows.push([value(0), value(1)]);
+        at += 16 + length;
+    }
+    assert_eq!(rows.len(), 39);
+    let last = [0, 1].map(|j| 40.0 * direct.means[j] - rows.iter().map(|row| row[j]).sum::<f64>());
+    rows.push(last);
+    let mean = |j: usize| rows.iter().map(|row| row[j]).sum::<f64>() / 40.0;
+    for i in 0..2 {
+        assert!((mean(i) - direct.means[i]).abs() < 1e-12);
+        for j in 0..2 {
+            let hand: f64 =
+                rows.iter().map(|row| (row[i] - mean(i)) * (row[j] - mean(j))).sum::<f64>() / 39.0;
+            assert!(
+                (hand - resumed.entry(i, j)).abs() <= 1e-12 * (1.0 + hand.abs()),
+                "entry ({i}, {j}): hand {hand}, published {}",
+                resumed.entry(i, j)
+            );
+        }
+    }
 }

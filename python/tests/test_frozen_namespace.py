@@ -41,6 +41,8 @@ _EXPECTED_ALL = {
     "rebind",
     "reconfigure",
     "Execution",
+    "Checkpoint",
+    "CheckpointRefusal",
     "ResourceLimits",
     "TemporalMaterializationLimits",
     "RandomizationTestLimits",

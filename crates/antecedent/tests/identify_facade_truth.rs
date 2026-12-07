@@ -350,7 +350,7 @@ fn the_resumed_nested_markov_posterior_equals_the_uninterrupted_run_bit_for_bit(
         return;
     };
     let Ok(MeasuredPosteriorStep::Pending(first)) =
-        compiled.advance_measured(2, &IMPLEMENTATION, &[], &ctx)
+        compiled.advance_measured(Some(2), &IMPLEMENTATION, &[], &ctx)
     else {
         panic!("two of four chains are held");
     };
@@ -360,10 +360,30 @@ fn the_resumed_nested_markov_posterior_equals_the_uninterrupted_run_bit_for_bit(
         (first.bytes.as_slice(), first.identity.as_str()),
     ];
     let Ok(MeasuredPosteriorStep::Complete(artifact, resumed)) =
-        compiled.advance_measured(4, &IMPLEMENTATION, &held, &ctx)
+        compiled.advance_measured(None, &IMPLEMENTATION, &held, &ctx)
     else {
         panic!("every chain is held");
     };
     assert_eq!(artifact.export().unwrap(), direct_artifact.export().unwrap());
     assert_eq!(format!("{resumed:?}"), format!("{direct:?}"));
+
+    // The reference runs each chain straight through the sampler on the observed counts and
+    // reduces the chains in chain order, with no program, checkpoint or step in between.
+    let sampler = Options { seed: 817, ..Options::default() };
+    let chains = (0..sampler.chains)
+        .map(|chain| {
+            antecedent_learn::nested_markov_bayesian::fit_chain(
+                &[1_u64; 16],
+                &Prior::default(),
+                &sampler,
+                chain,
+                sampler.max_proposals,
+                &ctx,
+            )
+            .unwrap()
+        })
+        .collect::<Vec<_>>();
+    let reference =
+        antecedent_learn::nested_markov_bayesian::assemble(chains, &sampler, &ctx).unwrap();
+    assert_eq!(artifact.posterior, reference);
 }

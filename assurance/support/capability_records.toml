@@ -34102,7 +34102,6 @@ refusals = [
   { detail = "recalc.update_requires_refit" },
   { detail = "recalc.update_specification_changed" },
   { detail = "recalc.update_too_few_groups" },
-  { detail = "recalc.update_too_many_groups" },
 ]
 
 [[record.inference_outputs]]

@@ -101,7 +101,7 @@ In Rust, `PreparedStudy::save_compiled_study(&result, &context, source_uri)` ret
 
 ## Checkpoint an expensive operation and finish it elsewhere
 
-`scenario_shared_covariance` (one unit per bootstrap replicate) and `binary_nested_markov` (one unit per sampler chain) take `work` and `checkpoint`. Each unit draws from its own `(seed, unit)` stream and the units reduce in index order, so an interrupted and resumed call publishes exactly the uninterrupted result. Exact enumeration, shared random streams and completion-order reductions have no unit boundary and refuse with `unit_checkpoint.not_eligible`.
+`scenario_shared_covariance` (one unit per bootstrap replicate), `binary_nested_markov` (one unit per sampler chain) and `sequential_evaluation.rollout` (one unit per rollout stream) take `work` and `checkpoint`. Each unit draws from its own stream and the units reduce in index order, so an interrupted and resumed call publishes exactly the uninterrupted result. The call without `work` is the same step asked for every unit not yet held. Exact enumeration, shared random streams and completion-order reductions have no unit boundary: exact enumeration runs whole when neither `work` nor `checkpoint` is given, and refuses either with `unit_checkpoint.not_eligible`.
 
 ```python
 from antecedent import compiled_study
@@ -116,7 +116,7 @@ state = compiled_study.open_checkpoint(saved.data, saved.expected_identity)
 result = transport.scenario_shared_covariance(table, scenarios, replicates=2000, checkpoint=state)
 ```
 
-`checkpoint` also takes a sequence of checkpoints, such as the state of several workers: a unit held twice with the same payload counts once and a unit held with two payloads is refused. State bound to another declaration, input, native build or stream scheme, or whose bytes differ from the retained identity, is refused with `unit_checkpoint.binding_mismatch`. A `Checkpoint` (`antecedent.execution.Checkpoint`) holds computation state and no claim standing. Progress reports completed and total units through `Execution(on_progress=...)`, and the stages `checkpoint_restore`, `replicates` or `chains`, and `reduce` arrive through `on_stage` and `aio` with exact counts.
+`checkpoint` also takes a sequence of checkpoints, such as the state of several workers: a unit held twice with the same payload counts once and a unit held with two payloads is refused. State bound to another declaration, input, native build or stream scheme, or whose bytes differ from the retained identity, is refused with `unit_checkpoint.binding_mismatch`. A `Checkpoint` (`antecedent.execution.Checkpoint`) holds computation state and no claim standing. Progress reports completed and total units through `Execution(on_progress=...)` and `aio`, from inside the unit loop of every operation: the fraction is completed over total units under the stage `replicates`, `chains` or `rollouts`, and `reduce` reports completion of the reduction. `Checkpoint.stages` names them.
 
 ## What the compiled-study file contains
 

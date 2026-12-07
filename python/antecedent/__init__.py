@@ -257,6 +257,8 @@ from .drift import staleness
 from .errors import CausalError, ReviewRequired
 from .execution import (
     CachePolicy,
+    Checkpoint,
+    CheckpointRefusal,
     Execution,
     RandomizationTestLimits,
     ResourceLimits,
@@ -301,6 +303,8 @@ __all__ = [
     "DataDiagnostics",
     "diagnose_data",
     "Execution",
+    "Checkpoint",
+    "CheckpointRefusal",
     "ResourceLimits",
     "TemporalMaterializationLimits",
     "RandomizationTestLimits",

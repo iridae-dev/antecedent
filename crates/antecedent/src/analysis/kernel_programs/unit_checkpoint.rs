@@ -1,9 +1,9 @@
 //! Shared mechanics of compiled operations that checkpoint independent work units.
 //!
 //! A compiled family that declares a [`CheckpointEligibility`] runs a bounded number of its
-//! units per step. A step either returns the retained state of the units completed so far, which
-//! carries computation state and no claim, or, when every unit is held, reduces them in unit
-//! order and publishes the family's result. This module holds what the families share: the
+//! units per step, or every unit not yet held when no limit is given. A step either returns the
+//! retained state of the units completed so far, which carries computation state and no claim,
+//! or, when every unit is held, reduces them in unit order and publishes the family's result. This module holds what the families share: the
 //! typed refusals, the merge of delivered state and the pending-state record.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -16,6 +16,7 @@ use antecedent_core::execution::{
 use antecedent_io::IoError;
 
 /// Retained state of an unfinished checkpointed operation. It holds no result.
+#[doc(hidden)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PendingUnits {
     /// Opaque checkpoint bytes.
@@ -36,6 +37,7 @@ impl PendingUnits {
 }
 
 /// Retained checkpoint state: its bytes and the identity retained apart from them.
+#[doc(hidden)]
 pub type RetainedUnits<'a> = (&'a [u8], &'a str);
 
 /// A checkpoint refusal as an artifact refusal, named by its registered detail.
@@ -64,16 +66,23 @@ pub(crate) fn check_cancelled(ctx: &ExecutionContext) -> Result<(), IoError> {
     if ctx.cancellation.is_cancelled() { Err(cancelled()) } else { Ok(()) }
 }
 
-/// Admit `eligibility` and the request for `work` units.
-pub(crate) fn admit(eligibility: &CheckpointEligibility, work: u64) -> Result<(), IoError> {
+/// Admit `eligibility` and the request for `work` units. `None` asks for every unit not yet
+/// held.
+pub(crate) fn admit(eligibility: &CheckpointEligibility, work: Option<u64>) -> Result<(), IoError> {
     eligibility.admit().map_err(|r| refusal(&r))?;
-    if work == 0 {
+    if work == Some(0) {
         return Err(refusal(&CheckpointRefusal {
             detail: DETAIL_INVALID_WORK,
             message: "a step needs at least one unit of work".to_owned(),
         }));
     }
     Ok(())
+}
+
+/// The units one step runs: the first `work` units not yet held, or every unit not yet held
+/// when `work` is `None`.
+pub(crate) fn runnable(state: &UnitCheckpoint, work: Option<u64>) -> Vec<u64> {
+    state.pending(work.unwrap_or(u64::MAX))
 }
 
 /// The union of every delivered checkpoint of the operation bound by `binding`: units held by

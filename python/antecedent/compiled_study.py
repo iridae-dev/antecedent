@@ -148,6 +148,7 @@ def save_checkpoint(checkpoint: Checkpoint) -> WrittenStudy:
             "completed": checkpoint.completed,
             "total": checkpoint.total,
             "work_unit": checkpoint.work_unit,
+            "stages": list(checkpoint.stages),
             "declaration": hashlib.sha256(checkpoint.declaration).hexdigest(),
         }
     )
@@ -181,7 +182,7 @@ def open_checkpoint(data: bytes, expected_identity: str) -> Checkpoint:
         )
     info = json.loads(invariant[len(_checkpoint._INVARIANT_MAGIC) :])
     declaration = bodies["operation_declaration"]
-    if info["operation"] not in _checkpoint._STAGES or (
+    if info["operation"] not in _checkpoint.OPERATIONS or (
         hashlib.sha256(declaration).hexdigest() != info["declaration"]
     ):
         raise _checkpoint._refusal(
@@ -194,6 +195,6 @@ def open_checkpoint(data: bytes, expected_identity: str) -> Checkpoint:
         completed=info["completed"],
         total=info["total"],
         work_unit=info["work_unit"],
-        stages=_checkpoint._STAGES[info["operation"]],
+        stages=tuple(info["stages"]),
         declaration=bytes(declaration),
     )

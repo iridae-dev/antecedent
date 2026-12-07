@@ -361,7 +361,6 @@ fn state_error(error: StateError) -> RecalcRunError {
             UpdateRefusal::RequiresRefit { .. } => RecalcRequestCode::UpdateRequiresRefit,
             UpdateRefusal::LikelihoodNotFinite => RecalcRequestCode::UpdateLikelihoodNotFinite,
             UpdateRefusal::TooFewGroups { .. } => RecalcRequestCode::UpdateTooFewGroups,
-            UpdateRefusal::TooManyGroups { .. } => RecalcRequestCode::UpdateTooManyGroups,
             UpdateRefusal::Cancelled => RecalcRequestCode::Cancelled,
             _ => RecalcRequestCode::UpdateInvalidObservations,
         }),

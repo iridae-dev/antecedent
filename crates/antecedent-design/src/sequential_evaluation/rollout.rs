@@ -100,15 +100,6 @@ pub struct RolloutEstimate {
     pub inference: &'static str,
 }
 
-/// A bounded advance of an ordered rollout computation.
-#[derive(Clone, Debug, PartialEq)]
-pub enum RolloutAdvance {
-    /// Completed utility prefix in semantic stream order, with no published estimate.
-    Pending(Vec<f64>),
-    /// Every declared work unit has contributed to the estimate.
-    Complete(RolloutEstimate),
-}
-
 /// Index of the interval of cumulative probability containing `u`.
 fn pick(probabilities: &[f64], u: f64) -> usize {
     let mut cumulative = 0.0;
@@ -285,49 +276,7 @@ impl Rollout<'_> {
     }
 }
 
-/// Simulate a fixed policy on common random streams.
-///
-/// Two calls with the same seed and rollout count but different policies
-/// share every stream identity, so their estimates are coupled. The standard
-/// error is an uncalibrated Monte Carlo diagnostic of the mean over rollouts.
-///
-/// # Errors
-/// A malformed model or policy; a reachable history without a decision; an
-/// unsupported action; a resource budget exceeded; a rollout count outside
-/// `1..=MAX_ROLLOUTS`; or cancellation.
-#[allow(clippy::cast_possible_truncation, reason = "the rollout count is at most MAX_ROLLOUTS")]
-pub fn rollout_policy(
-    model: &FiniteSequentialModel,
-    policy: &ContingentPolicy,
-    config: RolloutConfig,
-    ctx: &ExecutionContext,
-) -> SequentialResult<RolloutEstimate> {
-    let RolloutAdvance::Complete(result) =
-        advance_rollout_policy(model, policy, config, Vec::new(), config.rollouts, ctx)?
-    else {
-        unreachable!("an uninterrupted rollout has enough work for its entire range");
-    };
-    Ok(result)
-}
-
-/// Advance a rollout from a utility prefix checked by its compiled caller.
-///
-/// This kernel takes no artifact authority. Its caller must bind the supplied prefix to
-/// the same compiled program and independently retained checkpoint before reuse.
-/// # Errors
-/// As for [`rollout_policy`], plus an invalid prefix or work limit.
-#[doc(hidden)]
-#[allow(clippy::cast_possible_truncation, reason = "the rollout count is at most MAX_ROLLOUTS")]
-pub fn advance_rollout_policy(
-    model: &FiniteSequentialModel,
-    policy: &ContingentPolicy,
-    config: RolloutConfig,
-    mut utilities: Vec<f64>,
-    work: u64,
-    ctx: &ExecutionContext,
-) -> SequentialResult<RolloutAdvance> {
-    let compiled = model.compile()?;
-    policy.validate()?;
+fn check_config(config: RolloutConfig) -> SequentialResult<()> {
     if config.rollouts == 0 {
         return Err(refusal!(
             "invalid_argument",
@@ -339,32 +288,130 @@ pub fn advance_rollout_policy(
     if config.rollouts > MAX_ROLLOUTS {
         return Err(limit_exceeded("the number of rollouts", MAX_ROLLOUTS));
     }
-    let start = utilities.len() as u64;
-    if start >= config.rollouts || work == 0 || utilities.iter().any(|value| !value.is_finite()) {
+    Ok(())
+}
+
+/// Simulate each rollout of `units`, in the order given, on its own stream, and hand each
+/// finished rollout's index and total to `finished`. A rollout's total depends on the model,
+/// the policy, the seed and its index alone.
+fn simulate_units(
+    compiled: &Compiled,
+    policy: &ContingentPolicy,
+    config: RolloutConfig,
+    units: impl Iterator<Item = u64>,
+    ctx: &ExecutionContext,
+    mut finished: impl FnMut(u64, f64) -> SequentialResult<()>,
+) -> SequentialResult<()> {
+    for (position, index) in units.enumerate() {
+        if position % 1024 == 0 && ctx.cancellation.is_cancelled() {
+            return Err(cancelled());
+        }
+        if index >= config.rollouts {
+            return Err(refusal!(
+                "invalid_argument",
+                "sequential_evaluation.rollouts",
+                "a rollout index lies outside the declared rollouts",
+                "request only rollouts the configuration declares",
+            ));
+        }
+        finished(index, Rollout { compiled, policy, seed: config.seed, index }.simulate()?)?;
+    }
+    if ctx.cancellation.is_cancelled() {
+        return Err(cancelled());
+    }
+    Ok(())
+}
+
+/// Simulate a fixed policy on common random streams.
+///
+/// Two calls with the same seed and rollout count but different policies
+/// share every stream identity, so their estimates are coupled. The standard
+/// error is an uncalibrated Monte Carlo diagnostic of the mean over rollouts.
+///
+/// # Errors
+/// A malformed model or policy; a reachable history without a decision; an
+/// unsupported action; a resource budget exceeded; a rollout count outside
+/// `1..=MAX_ROLLOUTS`; or cancellation.
+pub fn rollout_policy(
+    model: &FiniteSequentialModel,
+    policy: &ContingentPolicy,
+    config: RolloutConfig,
+    ctx: &ExecutionContext,
+) -> SequentialResult<RolloutEstimate> {
+    let compiled = model.compile()?;
+    policy.validate()?;
+    check_config(config)?;
+    if ctx.cancellation.is_cancelled() {
+        return Err(cancelled());
+    }
+    let mut utilities = Vec::with_capacity(usize::try_from(config.rollouts).unwrap_or(0));
+    simulate_units(&compiled, policy, config, 0..config.rollouts, ctx, |_, total| {
+        utilities.push(total);
+        Ok(())
+    })?;
+    reduce(&compiled, policy, config, utilities, ctx)
+}
+
+/// Simulate the rollouts `units`, in the order given, and hand each finished rollout's index
+/// and total utility to `finished`.
+///
+/// This kernel takes no artifact authority. Its compiled caller addresses the rollouts it has
+/// not yet retained and binds what it retains to the compiled program, the input and the
+/// executable.
+///
+/// # Errors
+/// As for [`rollout_policy`], plus a rollout index outside the configuration, and whatever
+/// `finished` refuses.
+#[doc(hidden)]
+pub fn advance_rollout_policy(
+    model: &FiniteSequentialModel,
+    policy: &ContingentPolicy,
+    config: RolloutConfig,
+    units: &[u64],
+    ctx: &ExecutionContext,
+    finished: impl FnMut(u64, f64) -> SequentialResult<()>,
+) -> SequentialResult<()> {
+    let compiled = model.compile()?;
+    policy.validate()?;
+    check_config(config)?;
+    simulate_units(&compiled, policy, config, units.iter().copied(), ctx, finished)
+}
+
+/// Reduce the totals of every declared rollout, in rollout order, to the estimate
+/// [`rollout_policy`] publishes.
+///
+/// # Errors
+/// As for [`rollout_policy`], plus totals that are not one finite value per declared rollout.
+#[doc(hidden)]
+pub fn reduce_rollout_policy(
+    model: &FiniteSequentialModel,
+    policy: &ContingentPolicy,
+    config: RolloutConfig,
+    utilities: Vec<f64>,
+    ctx: &ExecutionContext,
+) -> SequentialResult<RolloutEstimate> {
+    let compiled = model.compile()?;
+    policy.validate()?;
+    check_config(config)?;
+    reduce(&compiled, policy, config, utilities, ctx)
+}
+
+#[allow(clippy::cast_precision_loss, reason = "the rollout count is at most MAX_ROLLOUTS")]
+fn reduce(
+    compiled: &Compiled,
+    policy: &ContingentPolicy,
+    config: RolloutConfig,
+    utilities: Vec<f64>,
+    ctx: &ExecutionContext,
+) -> SequentialResult<RolloutEstimate> {
+    if utilities.len() as u64 != config.rollouts || utilities.iter().any(|value| !value.is_finite())
+    {
         return Err(refusal!(
             "invalid_argument",
             "sequential_evaluation.rollouts",
-            "the checkpoint prefix or work limit is invalid",
-            "resume from a compatible unfinished rollout and request positive work",
+            "the rollout totals are not one finite value per declared rollout",
+            "reduce every declared rollout, each with a finite total",
         ));
-    }
-    if ctx.cancellation.is_cancelled() {
-        return Err(cancelled());
-    }
-    let end = start.saturating_add(work).min(config.rollouts);
-    utilities.reserve_exact((end - start) as usize);
-    for index in start..end {
-        if index % 1024 == 0 && ctx.cancellation.is_cancelled() {
-            return Err(cancelled());
-        }
-        let total = Rollout { compiled: &compiled, policy, seed: config.seed, index }.simulate()?;
-        utilities.push(total);
-    }
-    if ctx.cancellation.is_cancelled() {
-        return Err(cancelled());
-    }
-    if end < config.rollouts {
-        return Ok(RolloutAdvance::Pending(utilities));
     }
     let mut mean = 0.0;
     let mut sum_squares = 0.0;
@@ -385,7 +432,7 @@ pub fn advance_rollout_policy(
     if ctx.cancellation.is_cancelled() {
         return Err(cancelled());
     }
-    Ok(RolloutAdvance::Complete(RolloutEstimate {
+    Ok(RolloutEstimate {
         utilities,
         mean,
         monte_carlo_standard_error: standard_error,
@@ -397,5 +444,5 @@ pub fn advance_rollout_policy(
         policy_identity: policy.identity_hex(),
         model_identity: compiled.identity.clone(),
         inference: SEQUENTIAL_EVALUATION_INFERENCE,
-    }))
+    })
 }

@@ -3112,14 +3112,14 @@ tests = [
 generated = ["implementation", "justification"]
 inputs = [
     "A compiled rollout declaration",
-    "A checked prefix of completed streams",
-    "A bounded count of subsequent streams",
+    "The indices of the streams the caller has not yet retained",
+    "A hand-off receiving each finished stream's index and total",
 ]
-output = "Unfinished calculation state or a completed rollout diagnostic."
+output = "The total utility of each requested stream, handed to the caller in the order requested."
 premises = [
-    { premise = "The retained prefix belongs to the original lowered program and implementing build.", unchecked = "Only the public compiled caller has the retained expectation and checks it before invoking this worker kernel." },
+    { premise = "The retained streams belong to the original lowered program, input and implementing build.", unchecked = "Only the public compiled caller has the retained expectation and checks it before invoking this worker kernel." },
 ]
-transformation = "Advance only the indices after the retained prefix, then reduce in original index order when the declared range is complete. Cancellation refuses publication."
+transformation = "Simulate only the requested indices, each on the stream keyed by its own index; the compiled caller records each total under its index and reduces in original index order when every declared index is held. Cancellation refuses publication."
 justification = [
     { record = "execution.ordered_checkpoint_prefix", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.OrderedCheckpoint.advance_preserves_order", "Antecedent.OrderedCheckpoint.suffix_disjoint", "Antecedent.OrderedCheckpoint.completion_has_full_range"], model_assumptions = ["the Lean 4 kernel", "the correspondence between natural-number ranges and the bounded Rust stream indexes"] },
     { kind = "test", test = "unit:crates/antecedent/tests/compiled_twins_sequential_evaluation.rs::compiled_rollout_checkpoint_resumes_exactly_once_per_stream" },

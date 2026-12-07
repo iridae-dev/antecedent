@@ -6028,12 +6028,6 @@ def consume_cpdag_scenarios_artifact(
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> tuple[str | None, str | None]: ...
-def scenario_shared_covariance_stage(
-    spec_json: str,
-    *,
-    memory_bytes: int | None = None,
-    cancel: CancellationToken | None = None,
-) -> tuple[ScenarioCovarianceRun | None, str | None]: ...
 def consume_scenario_covariance_artifact(
     artifact: bytes,
     *,
@@ -9824,20 +9818,6 @@ def nested_markov_fisher_measured(
     memory_limit_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> NativeMeasuredInference: ...
-def nested_markov_posterior_measured(
-    variables: list[str],
-    directed: list[tuple[int, int]],
-    bidirected: list[tuple[int, int]],
-    regimes: list[tuple[list[int] | None, list[int], list[float]]],
-    max_iterations: int,
-    tolerance: float,
-    alpha: list[float],
-    beta: list[float],
-    seed: int,
-    *,
-    memory_limit_bytes: int | None = None,
-    cancel: CancellationToken | None = None,
-) -> NativeMeasuredInference: ...
 def temporal_dependent_interval_compiled(
     snapshot_id: str,
     units: list[tuple[int, list[tuple[int, int, int, int, int, float]]]] | None,
@@ -11648,25 +11628,16 @@ def sequential_off_policy(
     *,
     cancel: CancellationToken | None = None,
 ) -> tuple[str | None, str | None]: ...
-def sequential_rollout(
-    model_json: str,
-    policy_json: str,
-    seed: int,
-    rollouts: int,
-    *,
-    cancel: CancellationToken | None = None,
-) -> tuple[str | None, str | None]: ...
 def sequential_rollout_step(
     model_json: str,
     policy_json: str,
     seed: int,
     rollouts: int,
-    work: int,
+    work: int | None,
     implementation: tuple[int, ...],
     *,
-    checkpoint: bytes | None = None,
-    retained: str | None = None,
-) -> tuple[str | None, bytes | None, str | None]: ...
+    deliveries: list[tuple[bytes, str]] | None = None,
+) -> tuple[str | None, bytes | None, str | None, str | None]: ...
 def sequential_action_setting(
     family: str, parameter: str, units: str, bounds: tuple[float, float], value: float
 ) -> tuple[str | None, str | None]: ...
@@ -15189,7 +15160,7 @@ class UpdateSessionHandle:
 
 def scenario_covariance_step(
     spec_json: str,
-    work: int,
+    work: int | None,
     implementation: tuple[int, ...],
     *,
     deliveries: list[tuple[bytes, str]] | None = None,
@@ -15204,7 +15175,7 @@ def nested_markov_posterior_step(
     alpha: list[float],
     beta: list[float],
     seed: int,
-    work: int,
+    work: int | None,
     implementation: tuple[int, ...],
     *,
     deliveries: list[tuple[bytes, str]] | None = None,

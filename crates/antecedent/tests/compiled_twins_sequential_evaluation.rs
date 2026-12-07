@@ -292,22 +292,27 @@ fn compiled_rollout_matches_rollout_policy() {
 
 #[test]
 fn compiled_rollout_checkpoint_resumes_exactly_once_per_stream() {
-    use antecedent::analysis::kernel_programs::sequential_evaluation::PolicyRolloutStep;
+    use antecedent::analysis::kernel_programs::sequential_evaluation::RolloutStep;
+    use antecedent::analysis::kernel_programs::unit_checkpoint::PendingUnits;
+
+    fn pending(step: RolloutStep) -> PendingUnits {
+        match step {
+            RolloutStep::Pending(pending) => pending,
+            RolloutStep::Complete(_) => panic!("a bounded advance yields a checkpoint"),
+        }
+    }
 
     let execution = ctx();
     let config = RolloutConfig { seed: 11, rollouts: 8 };
     let first = Study::compile_rollout_policy(model(), ship(), config, &execution).unwrap();
     let implementation = [7; 32];
-    let PolicyRolloutStep::Pending { bytes, identity, completed: 3 } =
-        first.advance(3, &implementation, None, &execution).unwrap()
-    else {
-        panic!("a bounded advance yields a checkpoint");
-    };
+    let held = pending(first.advance(Some(3), &implementation, &[], &execution).unwrap());
+    assert_eq!((held.completed, held.total), (3, 8));
     let second = Study::compile_rollout_policy(model(), ship(), config, &execution).unwrap();
-    let checkpoint = Some((bytes.as_slice(), identity.as_str()));
+    let delivered = [(held.bytes.as_slice(), held.identity.as_str())];
 
     // The compiled operation holds its admission until cancellation is observed.
-    // The previously published prefix remains usable after the failed advance.
+    // The previously published state remains usable after the failed advance.
     {
         use antecedent_core::execution::{AdmissionPool, CancellationToken, ProgressSink};
         use std::sync::Arc;
@@ -320,7 +325,7 @@ fn compiled_rollout_checkpoint_resumes_exactly_once_per_stream() {
         }
         impl ProgressSink for CancelWithLease {
             fn report(&self, _fraction: f64, stage: &str) {
-                if stage == "rollout" {
+                if stage == "rollouts" {
                     self.observed.store(self.pool.available().bytes(), Ordering::SeqCst);
                     self.token.cancel();
                 }
@@ -335,33 +340,51 @@ fn compiled_rollout_checkpoint_resumes_exactly_once_per_stream() {
             token: cancelling.cancellation.clone(),
             observed: Arc::clone(&observed),
         }));
-        let error = second.advance(2, &implementation, checkpoint, &cancelling).unwrap_err();
+        let error = second.advance(Some(2), &implementation, &delivered, &cancelling).unwrap_err();
         assert_eq!(error.code, "cancelled_no_claim");
+        assert_eq!(error.detail, "unit_checkpoint.cancelled");
         assert!(observed.load(Ordering::SeqCst) < available);
         assert_eq!(pool.available().bytes(), available);
     }
 
-    assert!(second.advance(2, &[8; 32], checkpoint, &execution).is_err());
-    let mut tampered = bytes.clone();
+    let other_build = second.advance(Some(2), &[8; 32], &delivered, &execution).unwrap_err();
+    assert_eq!(other_build.detail, "unit_checkpoint.binding_mismatch");
+    let mut tampered = held.bytes.clone();
     *tampered.last_mut().unwrap() ^= 1;
-    assert!(second.advance(2, &implementation, Some((&tampered, &identity)), &execution).is_err());
-    let PolicyRolloutStep::Pending { bytes: next, identity: next_id, completed: 5 } =
-        second.advance(2, &implementation, checkpoint, &execution).unwrap()
-    else {
-        panic!("only two subsequent streams were requested");
-    };
-    let PolicyRolloutStep::Pending { bytes: retry, identity: retry_id, .. } =
-        second.advance(2, &implementation, checkpoint, &execution).unwrap()
-    else {
-        panic!("a duplicate delivery performs the same work range");
-    };
-    assert_eq!((next.as_slice(), next_id.as_str()), (retry.as_slice(), retry_id.as_str()));
-    let PolicyRolloutStep::Complete(resumed) =
-        second.advance(10, &implementation, Some((&next, &next_id)), &execution).unwrap()
+    let edited = [(tampered.as_slice(), held.identity.as_str())];
+    let forged = second.advance(Some(2), &implementation, &edited, &execution).unwrap_err();
+    assert_eq!(forged.detail, "unit_checkpoint.binding_mismatch");
+    let next = pending(second.advance(Some(2), &implementation, &delivered, &execution).unwrap());
+    assert_eq!(next.completed, 5);
+    let retry = pending(second.advance(Some(2), &implementation, &delivered, &execution).unwrap());
+    assert_eq!(next, retry, "a duplicate delivery performs the same work range");
+    // Two workers' states merge: the first state is delivered beside the later one.
+    let both = [
+        (next.bytes.as_slice(), next.identity.as_str()),
+        (held.bytes.as_slice(), held.identity.as_str()),
+    ];
+    let RolloutStep::Complete(resumed) =
+        second.advance(None, &implementation, &both, &execution).unwrap()
     else {
         panic!("the remaining streams have been computed");
     };
     assert_eq!(resumed, first.evaluate(&execution).unwrap());
+    let no_work = second.advance(Some(0), &implementation, &[], &execution).unwrap_err();
+    assert_eq!(no_work.detail, "unit_checkpoint.invalid_work");
+}
+
+#[test]
+fn compiled_rollout_with_no_limit_runs_every_stream() {
+    use antecedent::analysis::kernel_programs::sequential_evaluation::RolloutStep;
+
+    let execution = ctx();
+    let config = RolloutConfig { seed: 11, rollouts: 8 };
+    let compiled = Study::compile_rollout_policy(model(), ship(), config, &execution).unwrap();
+    let RolloutStep::Complete(whole) = compiled.advance(None, &[7; 32], &[], &execution).unwrap()
+    else {
+        panic!("no limit runs every stream");
+    };
+    assert_eq!(whole, compiled.evaluate(&execution).unwrap());
 }
 
 #[test]

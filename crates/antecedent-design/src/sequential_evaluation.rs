@@ -108,8 +108,8 @@ pub use offpolicy::{
 pub use policy::{ContingentPolicy, HistoryKey, HistoryStep, PolicySpec};
 pub use reliability::{bootstrap_decision_draws, rollout_decision_draws};
 pub use rollout::{
-    RolloutAdvance, RolloutConfig, RolloutEstimate, STREAM_SCHEME, StreamRole,
-    advance_rollout_policy, rollout_policy, stream_uniform,
+    RolloutConfig, RolloutEstimate, STREAM_SCHEME, StreamRole, advance_rollout_policy,
+    reduce_rollout_policy, rollout_policy, stream_uniform,
 };
 
 /// Version word written into every sequential-evaluation identity. Bump only

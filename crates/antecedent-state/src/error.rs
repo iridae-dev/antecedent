@@ -96,10 +96,4 @@ pub enum UpdateRefusal {
         /// Groups the state holds.
         groups: usize,
     },
-    /// The observations name more groups than the state admits.
-    #[error("the observations name more than {limit} groups")]
-    TooManyGroups {
-        /// Largest number of groups a state keeps.
-        limit: usize,
-    },
 }

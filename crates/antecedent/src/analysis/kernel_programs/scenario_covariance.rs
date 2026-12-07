@@ -160,6 +160,7 @@ impl CompiledScenarioCovariance {
 }
 
 /// A bounded step of a checkpointed bootstrap covariance.
+#[doc(hidden)]
 #[derive(Clone, Debug)]
 #[allow(
     clippy::large_enum_variant,
@@ -221,21 +222,23 @@ impl CompiledScenarioCovariance {
         }
     }
 
-    /// Run at most `work` bootstrap replicates not yet held, resuming the retained
-    /// `deliveries`, and either return the state of the replicates completed or, when every
-    /// replicate is held, reduce them in replicate order and publish the covariance
-    /// [`Self::covariance`] publishes. `implementation` identifies the executable that produced
-    /// the state. Deliveries of one replicate contribute once.
+    /// Run at most `work` bootstrap replicates not yet held (every replicate not yet held when
+    /// `work` is `None`), resuming the retained `deliveries`, and either return the state of
+    /// the replicates completed or, when every replicate is held, reduce them in replicate
+    /// order and publish the covariance [`Self::covariance`] publishes. `implementation`
+    /// identifies the executable that produced the state. Deliveries of one replicate
+    /// contribute once. A method with no replicate units runs whole when no limit and no
+    /// state is given.
     ///
     /// # Errors
     ///
-    /// The support refusal, a method with no replicate units (`unit_checkpoint.not_eligible`),
-    /// no work, state that is not the retained state of this program, input and implementation,
-    /// two payloads of one replicate, cancellation before publication, and the refusals of
-    /// [`Self::covariance`].
+    /// The support refusal, a method with no replicate units asked to resume or to run a
+    /// bounded step (`unit_checkpoint.not_eligible`), no work, state that is not the retained
+    /// state of this program, input and implementation, two payloads of one replicate,
+    /// cancellation before publication, and the refusals of [`Self::covariance`].
     pub fn advance(
         &self,
-        work: u64,
+        work: Option<u64>,
         implementation: &[u8; 32],
         deliveries: &[RetainedUnits<'_>],
         ctx: &ExecutionContext,
@@ -251,22 +254,26 @@ impl CompiledScenarioCovariance {
 
     fn advance_units(
         &self,
-        work: u64,
+        work: Option<u64>,
         implementation: &[u8; 32],
         deliveries: &[RetainedUnits<'_>],
         ctx: &ExecutionContext,
     ) -> Result<CovarianceStep, IoError> {
         let eligibility = self.checkpoint_eligibility();
-        unit_checkpoint::admit(&eligibility, work)?;
-        unit_checkpoint::check_cancelled(ctx)?;
         let spec = self.program.input();
         let CovarianceMethodWire::SharedRowBootstrap { replicates, seed, max_failure_fraction } =
             &spec.method
         else {
+            if work.is_none() && deliveries.is_empty() {
+                unit_checkpoint::check_cancelled(ctx)?;
+                return spec.compute(ctx).map(CovarianceStep::Complete);
+            }
             return Err(unit_checkpoint::refusal(
                 &eligibility.admit().expect_err("a method with no units is not admitted"),
             ));
         };
+        unit_checkpoint::admit(&eligibility, work)?;
+        unit_checkpoint::check_cancelled(ctx)?;
         let estimators = spec.estimators()?;
         let units = BootstrapUnits::new(
             &estimators,
@@ -301,7 +308,7 @@ impl CompiledScenarioCovariance {
         let mut state = unit_checkpoint::restore(binding, deliveries, payload_bytes)?;
         eligibility.report_units(ctx, state.completed(), total);
         let mut counts = Vec::new();
-        for unit in state.pending(work) {
+        for unit in unit_checkpoint::runnable(&state, work) {
             unit_checkpoint::check_cancelled(ctx)?;
             let index = usize::try_from(unit).unwrap_or(usize::MAX);
             let outcome = units.evaluate(index, &mut counts);
@@ -462,14 +469,14 @@ mod checkpoint_tests {
         let ctx = ExecutionContext::for_tests(1);
         let compiled = Study::compile_scenario_covariance(spec(bootstrap()), &ctx).unwrap();
         let direct = compiled.covariance(&ctx).unwrap();
-        let first = pending(compiled.advance(15, &IMPLEMENTATION, &[], &ctx).unwrap());
+        let first = pending(compiled.advance(Some(15), &IMPLEMENTATION, &[], &ctx).unwrap());
         assert_eq!((first.completed, first.total), (15, 40));
         let held = [(first.bytes.as_slice(), first.identity.as_str())];
-        let second = pending(compiled.advance(15, &IMPLEMENTATION, &held, &ctx).unwrap());
+        let second = pending(compiled.advance(Some(15), &IMPLEMENTATION, &held, &ctx).unwrap());
         assert_eq!(second.completed, 30);
         let held = [(second.bytes.as_slice(), second.identity.as_str())];
         let CovarianceStep::Complete(resumed) =
-            compiled.advance(15, &IMPLEMENTATION, &held, &ctx).unwrap()
+            compiled.advance(Some(15), &IMPLEMENTATION, &held, &ctx).unwrap()
         else {
             panic!("every replicate is held");
         };
@@ -479,26 +486,114 @@ mod checkpoint_tests {
         assert_eq!(resumed.replicate_digest, direct.replicate_digest);
     }
 
+    /// The estimate rows a retained state holds, read from its bytes by the documented layout
+    /// (header of digest, total and count, then unit, length and payload per unit; a payload is
+    /// a tag byte and one little-endian `f64` per scenario).
+    fn held_rows(bytes: &[u8], width: usize) -> Vec<Vec<f64>> {
+        let word = |at: usize| {
+            usize::try_from(u64::from_le_bytes(bytes[at..at + 8].try_into().unwrap())).unwrap()
+        };
+        let mut at = 48;
+        let mut rows = Vec::new();
+        for _ in 0..word(40) {
+            let length = word(at + 8);
+            let payload = &bytes[at + 16..at + 16 + length];
+            assert_eq!(payload[0], 1, "every replicate of this table has an estimate");
+            rows.push(
+                payload[1..]
+                    .chunks_exact(8)
+                    .map(|c| f64::from_bits(u64::from_le_bytes(c.try_into().unwrap())))
+                    .collect::<Vec<_>>(),
+            );
+            assert_eq!(rows[rows.len() - 1].len(), width);
+            at += 16 + length;
+        }
+        rows
+    }
+
+    /// The hand reducer: the mean and the divisor-`R - 1` sample covariance of the replicate
+    /// rows, computed with no part of the reduction the program uses. The last replicate's
+    /// row is recovered from the published mean, so the hand rows are the replicates the
+    /// published covariance was reduced from.
+    #[test]
+    fn resumed_covariance_equals_a_hand_reduction_of_the_held_replicates() {
+        let ctx = ExecutionContext::for_tests(1);
+        let compiled = Study::compile_scenario_covariance(spec(bootstrap()), &ctx).unwrap();
+        let first = pending(compiled.advance(Some(39), &IMPLEMENTATION, &[], &ctx).unwrap());
+        let mut rows = held_rows(&first.bytes, 2);
+        assert_eq!(rows.len(), 39);
+        let held = [(first.bytes.as_slice(), first.identity.as_str())];
+        let CovarianceStep::Complete(resumed) =
+            compiled.advance(None, &IMPLEMENTATION, &held, &ctx).unwrap()
+        else {
+            panic!("every replicate is held");
+        };
+        let last: Vec<f64> = (0..2)
+            .map(|j| 40.0 * resumed.means[j] - rows.iter().map(|row| row[j]).sum::<f64>())
+            .collect();
+        rows.push(last);
+        let count = rows.len() as f64;
+        let mean = |j: usize| rows.iter().map(|row| row[j]).sum::<f64>() / count;
+        for i in 0..2 {
+            assert!((mean(i) - resumed.means[i]).abs() < 1e-12);
+            for j in 0..2 {
+                let hand =
+                    rows.iter().map(|row| (row[i] - mean(i)) * (row[j] - mean(j))).sum::<f64>()
+                        / (count - 1.0);
+                assert!(
+                    (hand - resumed.entry(i, j)).abs() <= 1e-12 * (1.0 + hand.abs()),
+                    "entry ({i}, {j}): hand {hand}, published {}",
+                    resumed.entry(i, j)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn no_limit_runs_every_replicate_and_an_undivided_method_runs_whole() {
+        let ctx = ExecutionContext::for_tests(1);
+        let compiled = Study::compile_scenario_covariance(spec(bootstrap()), &ctx).unwrap();
+        let direct = compiled.covariance(&ctx).unwrap();
+        let CovarianceStep::Complete(whole) =
+            compiled.advance(None, &IMPLEMENTATION, &[], &ctx).unwrap()
+        else {
+            panic!("no limit runs every replicate");
+        };
+        assert_eq!(whole, direct);
+        let exact = CovarianceMethodWire::ExactEnumeration {
+            max_compositions: 10_000,
+            max_failure_mass: 0.0,
+        };
+        let compiled = Study::compile_scenario_covariance(spec(exact), &ctx).unwrap();
+        let direct = compiled.covariance(&ctx).unwrap();
+        let CovarianceStep::Complete(whole) =
+            compiled.advance(None, &IMPLEMENTATION, &[], &ctx).unwrap()
+        else {
+            panic!("an undivided method runs whole");
+        };
+        assert_eq!(whole, direct);
+    }
+
     #[test]
     fn a_duplicate_delivery_contributes_once() {
         let ctx = ExecutionContext::for_tests(1);
         let compiled = Study::compile_scenario_covariance(spec(bootstrap()), &ctx).unwrap();
         let direct = compiled.covariance(&ctx).unwrap();
-        let first = pending(compiled.advance(25, &IMPLEMENTATION, &[], &ctx).unwrap());
-        let early = pending(compiled.advance(10, &IMPLEMENTATION, &[], &ctx).unwrap());
+        let first = pending(compiled.advance(Some(25), &IMPLEMENTATION, &[], &ctx).unwrap());
+        let early = pending(compiled.advance(Some(10), &IMPLEMENTATION, &[], &ctx).unwrap());
         let held = [
             (first.bytes.as_slice(), first.identity.as_str()),
             (early.bytes.as_slice(), early.identity.as_str()),
             (first.bytes.as_slice(), first.identity.as_str()),
         ];
         let CovarianceStep::Complete(merged) =
-            compiled.advance(40, &IMPLEMENTATION, &held, &ctx).unwrap()
+            compiled.advance(Some(40), &IMPLEMENTATION, &held, &ctx).unwrap()
         else {
             panic!("every replicate is held");
         };
         assert_eq!(merged, direct);
-        let again = pending(compiled.advance(5, &IMPLEMENTATION, &held[..1], &ctx).unwrap());
-        let repeat = pending(compiled.advance(5, &IMPLEMENTATION, &held[..1], &ctx).unwrap());
+        let again = pending(compiled.advance(Some(5), &IMPLEMENTATION, &held[..1], &ctx).unwrap());
+        let repeat = pending(compiled.advance(Some(5), &IMPLEMENTATION, &held[..1], &ctx).unwrap());
         assert_eq!(again, repeat, "resuming the same state twice changes nothing");
         assert_eq!(again.completed, 30);
     }
@@ -507,14 +602,14 @@ mod checkpoint_tests {
     fn tampered_or_incompatible_state_is_refused() {
         let ctx = ExecutionContext::for_tests(1);
         let compiled = Study::compile_scenario_covariance(spec(bootstrap()), &ctx).unwrap();
-        let first = pending(compiled.advance(10, &IMPLEMENTATION, &[], &ctx).unwrap());
+        let first = pending(compiled.advance(Some(10), &IMPLEMENTATION, &[], &ctx).unwrap());
         let mut edited = first.bytes.clone();
         *edited.last_mut().unwrap() ^= 1;
         let held = [(edited.as_slice(), first.identity.as_str())];
-        let error = compiled.advance(5, &IMPLEMENTATION, &held, &ctx).unwrap_err();
+        let error = compiled.advance(Some(5), &IMPLEMENTATION, &held, &ctx).unwrap_err();
         assert!(detail(&error).starts_with("unit_checkpoint.binding_mismatch"), "{error:?}");
         let held = [(first.bytes.as_slice(), first.identity.as_str())];
-        let error = compiled.advance(5, &[6; 32], &held, &ctx).unwrap_err();
+        let error = compiled.advance(Some(5), &[6; 32], &held, &ctx).unwrap_err();
         assert!(detail(&error).starts_with("unit_checkpoint.binding_mismatch"), "{error:?}");
         let other = CovarianceMethodWire::SharedRowBootstrap {
             replicates: 40,
@@ -522,9 +617,9 @@ mod checkpoint_tests {
             max_failure_fraction: 0.0,
         };
         let other = Study::compile_scenario_covariance(spec(other), &ctx).unwrap();
-        let error = other.advance(5, &IMPLEMENTATION, &held, &ctx).unwrap_err();
+        let error = other.advance(Some(5), &IMPLEMENTATION, &held, &ctx).unwrap_err();
         assert!(detail(&error).starts_with("unit_checkpoint.binding_mismatch"), "{error:?}");
-        let error = compiled.advance(0, &IMPLEMENTATION, &[], &ctx).unwrap_err();
+        let error = compiled.advance(Some(0), &IMPLEMENTATION, &[], &ctx).unwrap_err();
         assert!(detail(&error).starts_with("unit_checkpoint.invalid_work"), "{error:?}");
     }
 
@@ -532,13 +627,13 @@ mod checkpoint_tests {
     fn cancellation_before_publication_publishes_nothing() {
         let ctx = ExecutionContext::for_tests(1);
         let compiled = Study::compile_scenario_covariance(spec(bootstrap()), &ctx).unwrap();
-        let first = pending(compiled.advance(10, &IMPLEMENTATION, &[], &ctx).unwrap());
+        let first = pending(compiled.advance(Some(10), &IMPLEMENTATION, &[], &ctx).unwrap());
         let cancelled = ExecutionContext::for_tests(1);
         cancelled.cancellation.cancel();
         let held = [(first.bytes.as_slice(), first.identity.as_str())];
-        let error = compiled.advance(30, &IMPLEMENTATION, &held, &cancelled).unwrap_err();
+        let error = compiled.advance(Some(30), &IMPLEMENTATION, &held, &cancelled).unwrap_err();
         assert!(detail(&error).starts_with("unit_checkpoint.cancelled"), "{error:?}");
-        let resumed = compiled.advance(30, &IMPLEMENTATION, &held, &ctx).unwrap();
+        let resumed = compiled.advance(Some(30), &IMPLEMENTATION, &held, &ctx).unwrap();
         assert!(matches!(resumed, CovarianceStep::Complete(_)));
     }
 
@@ -550,7 +645,7 @@ mod checkpoint_tests {
             max_failure_mass: 0.0,
         };
         let compiled = Study::compile_scenario_covariance(spec(exact), &ctx).unwrap();
-        let error = compiled.advance(1, &IMPLEMENTATION, &[], &ctx).unwrap_err();
+        let error = compiled.advance(Some(1), &IMPLEMENTATION, &[], &ctx).unwrap_err();
         assert!(detail(&error).starts_with("unit_checkpoint.not_eligible"), "{error:?}");
     }
 
@@ -576,7 +671,7 @@ mod checkpoint_tests {
     fn adversarial_resealed_forged_replicate_payloads_are_refused_typed() {
         let ctx = ExecutionContext::for_tests(1);
         let compiled = Study::compile_scenario_covariance(spec(bootstrap()), &ctx).unwrap();
-        let first = pending(compiled.advance(1, &IMPLEMENTATION, &[], &ctx).unwrap());
+        let first = pending(compiled.advance(Some(1), &IMPLEMENTATION, &[], &ctx).unwrap());
         let row = |tag: u8, values: &[f64]| {
             let mut payload = vec![tag];
             for value in values {
@@ -596,7 +691,7 @@ mod checkpoint_tests {
         for payload in forged {
             let (bytes, identity) = resealed(&first.bytes, &vec![payload; 40]);
             let held = [(bytes.as_slice(), identity.as_str())];
-            let error = compiled.advance(1, &IMPLEMENTATION, &held, &ctx).unwrap_err();
+            let error = compiled.advance(Some(1), &IMPLEMENTATION, &held, &ctx).unwrap_err();
             assert!(detail(&error).starts_with("unit_checkpoint.malformed"), "{error:?}");
         }
     }

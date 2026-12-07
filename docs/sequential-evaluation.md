@@ -159,34 +159,34 @@ an uncalibrated Monte Carlo standard error.
 
 ### Resume a rollout across processes
 
-`rollout_step` uses the compiled rollout with an explicit work limit. A pending
-step returns `RolloutCheckpoint`, with an opaque byte body, its separate content
-identity, and a completed-stream count. Store the bytes and keep the identity
-in separate trusted metadata. Resume with the same model, policy, seed, total
-rollout count, and native build. The current support gate is checked again on
-every step. Work can be retried from the same checkpoint without accumulating a
-duplicate contribution because the prefix determines the next stream index.
+`rollout` takes `work` and `checkpoint` like every compiled operation made of independent
+units (see [Saved studies](guides/saved-studies.md)): one unit is one rollout stream, keyed
+`(seed, rollout, time, role)`, and the estimate reduces the streams in index order. With
+`work`, a pending step returns an `antecedent.execution.Checkpoint`, with an opaque byte body,
+its separate content identity, and completed and total stream counts; `compiled_study.save_checkpoint`
+stores it and `open_checkpoint` reopens it under the retained identity. Resume with the same
+model, policy, seed, total rollout count, and native build. The current support gate is
+checked again on every step. A stream held twice contributes once, so work can be retried
+from the same checkpoint, and states from several workers merge.
 
 ```python
-pending = se.rollout_step(model, policy, seed=7, rollouts=1000, work=400)
-assert isinstance(pending, se.RolloutCheckpoint)
-result = se.rollout_step(
-    model, policy, seed=7, rollouts=1000, work=600,
-    checkpoint=pending.data, retained_identity=pending.identity,
-)
+pending = se.rollout(model, policy, seed=7, rollouts=1000, work=400)
+assert isinstance(pending, antecedent.Checkpoint)
+result = se.rollout(model, policy, seed=7, rollouts=1000, checkpoint=pending)
 assert isinstance(result, se.RolloutEstimate)
 ```
 
 An unfinished checkpoint carries no estimate. The final reduction uses original
-stream order and agrees with the uninterrupted rollout. A cancelled step returns
+stream order and agrees with the uninterrupted rollout; the call without `work` is the
+same step asked for every stream not yet held. A cancelled step returns
 no result. A host can retain the previously completed checkpoint and resume on a
 new worker. Execution guards the bounded native compute; storage and atomic
 checkpoint replacement are host responsibilities.
 
-For asynchronous workers, `await aio.run(se.rollout_step, ..., execution=execution)`
+For asynchronous workers, `await aio.run(se.rollout, ..., work=n, execution=execution)`
 uses a child cancellation token and the same admission pool as `execution`. The
-`rollout` progress observation occurs after native admission; it reports the
-retained prefix fraction and does not publish a checkpoint or estimate. When a
+`rollouts` progress observation occurs after native admission and after each stream; it
+reports the completed fraction and does not publish a checkpoint or estimate. When a
 started worker is cancelled, `aio.run` waits for it to leave native execution
 before returning cancellation. The native step refuses with `cancelled_no_claim`
 and releases its admission lease; no partial step is published. A different
