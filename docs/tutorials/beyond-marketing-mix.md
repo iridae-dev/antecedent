@@ -2,7 +2,7 @@
 
 A retailer can spend six units a week on advertising. Should it split the money evenly across search, social and video, or concentrate on two channels? The retailer cares about revenue in week 24 and has the option to spend nothing if the expected gain is too small.
 
-You’ll use weekly data from four simulated markets to choose a proposal, then use a geographic experiment to revise its predicted gain. The same estimate goes into two decisions. Is the proposal worth its cost? Is another experiment worth paying for?
+You will use weekly data from four simulated markets to compare spending proposals, then use a geographic experiment to update the predicted gain. Finally, you will ask two separate questions: is the proposal worth its cost, and would another experiment be worth paying for?
 
 Run `python examples/python/beyond_marketing_mix.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/beyond_marketing_mix.ipynb). See the [complete example](#the-complete-example).
 

@@ -2,7 +2,7 @@
 
 In January, a subscription service estimates that customers who use the product more are less likely to cancel. In April, the same analysis gives a much smaller effect. Did engagement become less valuable, or did something change which customers were using the product?
 
-You’ll investigate the change using two simulated customer cohorts. The simulation lets you check when an apparent change in the effect is actually a change in who is being compared.
+You will investigate two simulated customer cohorts, checking the original graph, comparing alternative explanations and asking which new evidence could identify the effect. Because the mechanism is simulated, you can see when an apparent change in the effect is really a change in who is being compared.
 
 Run `python examples/python/when_assumptions_change.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/when_assumptions_change.ipynb). See the [complete example](#the-complete-example).
 
@@ -143,7 +143,7 @@ refused.refusal.code    # "effect_not_identified"
 
 The refusal is the answer under that reading: with a hidden cause of both engagement and cancellation, no adjustment over the measured columns recovers the effect.
 
-The second graph passes the check but gives −0.61. We know from the simulation that the true effect is −0.8 and that the failing integration influences both variables. With real data, you would need evidence from outside this table to distinguish a direct relationship from a hidden common cause.
+The second graph is not rejected by the check, but its estimate is −0.61. The simulation tells us that the true effect is −0.8 and that the failing integration influences both variables. With real data, a graph check alone would not distinguish that hidden cause from a direct relationship; you would need evidence beyond this table.
 
 The readings are put to the question one at a time here. `GraphPosterior.from_graphs` can hold several complete graphs with weights and report the mass on which an effect is not identified, but its atoms cannot carry a directed and a bidirected edge on the same pair, which is exactly what the third reading declares between engagement and cancellation. That reading has to be asked as its own graph.
 

@@ -2,11 +2,9 @@
 
 Suppose A raises B and B, in turn, raises A. When you see a high value of A, what value of B should you expect? How much would B change if you held A one unit higher? What if you gave A a one-unit push and let the feedback continue?
 
-Two linear equations are enough to work out all three answers by hand. You’ll then ask Antecedent for each answer and examine a second loop in which an intervention leaves the equations with no solution.
+You will solve a two-equation example by hand, then ask Antecedent for each answer. A second loop shows why the system must sometimes refuse an intervention: fixing a variable can leave the remaining equations without a solution.
 
 Run `python examples/python/feedback_three_questions.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/feedback_three_questions.ipynb). See the [complete example](#the-complete-example).
-
-You can check the calculations by solving two linear equations by substitution.
 
 ## Declare the system
 

@@ -2,7 +2,7 @@
 
 How much did a job-training programme change participants’ earnings? One way to estimate the effect is to find people who did not receive training but had similar employment histories. That comparison becomes difficult when the two groups earned very different amounts before training even began.
 
-The National Supported Work (NSW) participants had very low earnings before the programme. Most people in the comparison survey, the Panel Study of Income Dynamics (PSID), earned more. You’ll see what happens when you limit the weights given to unusual cases, then when you restrict the analysis to people with comparable histories.
+Participants in the National Supported Work (NSW) programme had very low earnings before training; most people in the Panel Study of Income Dynamics (PSID) comparison group earned more. You will see why Antecedent refuses the initial weighting analysis, then compare two explicit responses: limiting extreme weights and restricting the analysis to people with comparable histories. The latter changes the population the answer describes.
 
 Run `python examples/python/when_overlap_fails.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/when_overlap_fails.ipynb). See the [complete example](#the-complete-example).
 
@@ -113,7 +113,7 @@ Trimming changes who the estimate describes. Among participants whose scores fal
 
 ## How far the answer moves is itself the finding
 
-From clipped weighting to trimmed AIPW, the estimates span about $2,465. Two things change across that range. Trimming restricts the population, and switching to AIPW changes the estimator within that population. Report which people each estimate describes and how many rows trimming excluded.
+The clipped weighting and trimmed AIPW estimates differ by about $2,465. That gap does not isolate a single cause: trimming changes the population, and switching to AIPW changes the estimator. Report both the population each result describes and the fraction excluded by trimming.
 
 ## The last remedy: a design that produces both treatments
 

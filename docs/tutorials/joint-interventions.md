@@ -2,11 +2,11 @@
 
 A marketing team is considering 24 weeks of advertising in two channels. How much higher would the average outcome be in the final week if the team spent four units on each channel every week, compared with spending nothing?
 
-You’ll fit both spending schedules to data from four simulated markets. Because the same model predicts both outcomes, its errors can cancel when you subtract one prediction from the other.
+You will fit one response model to four simulated markets, then use it to predict both spending schedules. Because the predictions share a fit, their uncertainties are related. Keeping that covariance matters when you subtract one prediction from the other.
 
 Run `python examples/python/joint_intervention_program.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/joint_intervention_program.ipynb). See the [complete example](#the-complete-example).
 
-The uncertainty calculation uses the variance and covariance of the two predicted outcomes.
+The comparison uses both predictions' variances and their covariance; treating them as unrelated would answer a different uncertainty question.
 
 ## The task
 

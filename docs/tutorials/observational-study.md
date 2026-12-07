@@ -1,6 +1,8 @@
 # Estimate an effect from observational data
 
-How much weight would the same smokers have gained if they had all quit, compared with continuing to smoke? A US survey followed smokers from the 1970s into the 1980s. They chose whether to quit, so a simple comparison mixes the effect of quitting with differences between the people who made each choice.
+How much weight would a group of smokers have gained if everyone quit, compared with if everyone continued smoking? A US survey followed smokers from the 1970s into the 1980s, but quitting was their choice. A simple comparison therefore mixes any effect of quitting with differences between the people who made each choice.
+
+You will state the causal question, declare an adjustment graph, handle missing outcomes and inspect the resulting estimate. The example can use the verified survey data or an explicitly identified synthetic stand-in with a known effect.
 
 Run `python examples/python/observational_study.py`, or open the [notebook](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/observational_study.ipynb). See the [complete example](#the-complete-example).
 
@@ -91,7 +93,7 @@ effect = result.answer.value
 lo, hi = effect - 2.576 * se, effect + 2.576 * se
 ```
 
-On the survey data, the estimated average effect is a gain of 3.44 kg, with a bootstrap standard error of about 0.52 kg. Before adjustment the groups differed by 2.54 kg. The interval describes sampling uncertainty under the stated assumptions about confounding and missing outcomes.
+On the survey data, the estimated average effect is a gain of 3.44 kg, with a bootstrap standard error of about 0.52 kg. Before adjustment the groups differed by 2.54 kg. The interval describes sampling uncertainty under the stated assumptions about confounding and missing outcomes; it does not measure uncertainty about whether those assumptions are true.
 
 Read the overlap diagnostics before the number. The smallest estimated propensity (`est.overlap_propensity_min`) is about 0.05 and the effective sample size (`est.overlap_ess`) is about 1,013 of 1,566 rows, so weights are moderate and no row stands in for a large share of the sample. The example asserts that the smallest propensity is above 0.01. That is the contrast with [the NSW comparison](when-overlap-fails.md), where propensities reach the boundary and Antecedent refuses without a declared overlap policy. Here the data cover both groups.
 

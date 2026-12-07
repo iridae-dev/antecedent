@@ -1,10 +1,10 @@
 # When outside events interrupt a launch
 
-You’re launching a website. When a news outlet mentions it, more people visit. Others may pick up the story while traffic is still high. Should you pay to limit traffic during the first four hours?
+A website launch may draw a burst of visitors after a news mention—and one mention can trigger others. Should you pay to limit traffic during the first four hours?
 
-The script simulates both choices against the same sequence of announcements. You’ll compare their peak loads, then ask whether checking for announcements before you decide is worth the cost.
+You will fit an event model, compare the two launch actions under the same simulated announcements, and ask whether watching for an announcement before deciding is worth its cost. The example generates its own data; its answer depends on the declared traffic and event models.
 
-Save the [complete example](#the-complete-example) as `event_driven_launch.py` and run `python event_driven_launch.py` with Antecedent installed. It generates its own data.
+Run `python examples/python/event_driven_launch.py` with Antecedent installed. See the [complete example](#the-complete-example).
 
 ## Forecast the next four hours
 

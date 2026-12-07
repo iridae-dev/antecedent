@@ -1,16 +1,8 @@
 # Choose an email frequency when the cost of an unsubscribe is a range
 
-The meeting goes the same way every quarter. Growth wants a fourth marketing email. Retention
-has the unsubscribe chart. Finance will not put one number on a lost subscriber, and will not
-let the argument proceed without one. The holdout already in the archive compared silence
-with the cadence you send today. It never assigned the frequency in the middle, which is
-where the margin flattens and the list starts to leave.
+How often should a retailer email its subscribers? More messages may bring in more margin, but they can also prompt people to unsubscribe. The team cannot agree on one value for a lost subscriber, so choosing a frequency requires showing how the answer depends on that value.
 
-Two emails in a month still add margin. The fourth adds less of it, and costs more
-subscribers. If a lost subscriber is worth 5 euros, the fourth email earns its place. If they
-are worth 80, it does not. This page runs that argument on a simulated list whose answers are
-known, so you can watch the estimate recover them, watch the choice turn at a price you can
-check by hand, and see how the same argument continues once that price is on the table.
+This tutorial uses a simulated experiment with known outcomes. You will estimate the effects of three email frequencies, compare them across a range of subscriber values, and find where the preferred frequency changes. You will also see why an earlier holdout that did not assign the middle frequency cannot answer every question about it.
 
 Run `python examples/python/email_frequency.py`. See the
 [complete example](#the-complete-example).
