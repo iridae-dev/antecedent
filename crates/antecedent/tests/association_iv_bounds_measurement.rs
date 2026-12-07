@@ -90,6 +90,50 @@ fn reported_as(prepared: &PreparedStudy, result: &StudyResult, scored: &Scored<'
     };
     let scope =
         ScopeFacts { replicates_ok: scored.replicates, posterior_draws: scored.draws, ..scope };
+    // These graphless results identify the actual output through the executed
+    // unit rather than the generic calibration contract. Match that unit's
+    // complete route to the exact returned interval, or to the explicitly
+    // declared normal-reference interval of its returned standard error.
+    let route = match (
+        construction.query.as_str(),
+        construction.modality.as_str(),
+        scored.interval_method,
+        scored.se_kind,
+    ) {
+        ("Association", "tabular", "analytic_se", "sandwich_leverage_student") => Some(
+            "association:cross_section_linear_slope:sandwich_leverage_student:slope_standard_error_95_normal_reference_interval",
+        ),
+        ("Association", "tabular", "studentized_spread", "bootstrap_row") => {
+            Some("association:cross_section_linear_slope:bootstrap_row:slope_95_studentized_spread")
+        }
+        ("Association", "tabular", "posterior_equal_tailed", "") => Some(
+            "association:cross_section_linear_slope:conjugate_normal_inverse_gamma:slope_95_posterior_equal_tailed_interval",
+        ),
+        ("Association", "series", "analytic_se", "sandwich_newey_west") => Some(
+            "association:series_linear_slope:sandwich_newey_west:slope_standard_error_95_normal_reference_interval",
+        ),
+        ("Association", "series", "fixed_b_percentile_spread", "bootstrap_circular_block") => Some(
+            "association:series_linear_slope:bootstrap_circular_block:slope_95_fixed_b_percentile_spread",
+        ),
+        ("Association", "series", "posterior_equal_tailed", "") => Some(
+            "association:series_linear_slope:bayesian_bootstrap:slope_95_posterior_equal_tailed_interval",
+        ),
+        ("IvBounds", "tabular", "imbens_manski_row_bootstrap", "") => Some(
+            "iv_bounds:binary_instrument:imbens_manski_row_bootstrap:identified_set_endpoints_95_imbens_manski_interval",
+        ),
+        ("IvBounds", "tabular", "posterior_endpoint_quantiles", "") => Some(
+            "iv_bounds:binary_instrument:posterior_endpoint_quantiles:identified_set_endpoints_95_posterior_quantiles",
+        ),
+        _ => None,
+    };
+    let publisher = common::measurement_bind::graphless_publisher(result);
+    if route.is_some_and(|route| {
+        publisher.as_deref() == Some(format!("graphless\t{route}").as_str())
+            && (scored.published_bounds
+                || route.ends_with("slope_standard_error_95_normal_reference_interval"))
+    }) {
+        return (Construction { unit: publisher, ..construction }, scope, "not_applicable");
+    }
     keep_exact_publisher(
         &reported,
         (construction, scope, "not_applicable"),
