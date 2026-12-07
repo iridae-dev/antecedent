@@ -255,3 +255,66 @@ Each code is described with its remedies in [refusal codes](../reference/refusal
 - [Estimate a treatment effect on time to an event](designs/survival-outcomes.md) for static randomized survival.
 - [Analyze a randomized or factorial experiment](designs/randomized-experiments.md) for single-decision designs.
 - [Plan power and sample size](power-and-sample-size.md) for switchback and sequential plans.
+
+## Prepare timestamped observations
+
+`antecedent.temporal_panel.prepare_panel` arranges a bounded set of timestamped
+records before any analysis. Declare each unit-period's eligibility, available
+integer or string actions of a consistent type, decision instant and outcome window;
+attach uniquely identified assignment, delivery, pretreatment covariate, named outcome
+and censoring events. All times use the same caller-declared integer scale and the snapshot has an inclusive
+cutoff. Assignments occur at the decision instant, covariates strictly before it,
+and delivery and outcomes strictly after it within the declared window. Events
+after the cutoff, ambiguous duplicates and a delivery tied with an outcome are
+refused. An absent assignment, absent delivery and an absent outcome remain
+unknown; a recorded failed delivery is `False`, distinct from the assigned action. A delivery event requires a prior assignment; it may describe
+any action. For each named outcome, `row.outcome_status(name)` distinguishes observed,
+censored, pending and unobserved values. `pending` means only that the declared
+window remains open; it does not predict whether an event will arrive. No causal
+claim is created.
+
+```python
+from antecedent.temporal_panel import Event, Opportunity, prepare_panel
+from antecedent.regimes import LongitudinalRegime
+
+opportunities = [Opportunity(u, 0, 10, 20, True, (0, 1)) for u in ("a", "b")]
+events = [
+    Event("ax", "a", 0, 9, "covariate", 2.0, "baseline"),
+    Event("aa", "a", 0, 10, "assignment", 1, probability_one=0.5),
+    Event("ad", "a", 0, 11, "delivery", False),
+    Event("ay", "a", 0, 20, "outcome", 4.0, "response"),
+    Event("bx", "b", 0, 9, "covariate", 1.0, "baseline"),
+    Event("ba", "b", 0, 10, "assignment", 0, probability_one=0.5),
+    Event("by", "b", 0, 20, "outcome", 2.0, "response"),
+]
+panel = prepare_panel(opportunities, events, source_snapshot="snapshot-1", time_origin=0, cutoff=20)
+
+# Ordinary tabular study input: assignment, response and pretreatment baseline.
+columns = panel.study_columns(0, "response", covariates=("baseline",))
+
+# The same records as complete histories for a declared longitudinal query.
+inputs = panel.longitudinal_inputs("response")
+query = LongitudinalRegime(
+    outcome="response", treatment_history=inputs.treatment_history,
+    actions=[True], treatment_probabilities=inputs.treatment_probabilities,
+    subject_ids=inputs.subject_ids,
+)
+```
+
+`columns` can be passed to an ordinary study with its own graph, query and
+assumptions; `query` can be passed to `antecedent.analyze` with
+`{"response": inputs.outcomes}`. The tabular adapter selects units eligible in the
+requested period and refuses missing selected values; the longitudinal adapter
+requires complete balanced eligible histories. Neither fills missing values. The
+recorded probability is the caller's conditional probability of action 1; it is
+required only for the longitudinal adapter, and the adapter does not establish that
+it was the actual randomization probability. The longitudinal adapter accepts only
+0/1 integer assignments because that is the existing consumer's input; preparation
+itself accepts categorical actions. Categorical
+assignments remain labels in tabular output, so a downstream numeric treatment query
+needs an explicit scientific coding. The resulting assignments describe intended
+actions, not delivery. A host should choose the estimand and account for delivery
+failure before interpreting a downstream result. `panel.identity` binds the
+canonical declaration, raw event identities and values, source snapshot, origin
+and cutoff; it authenticates none of them. The retained `panel.rows` and
+`panel.events` can be inspected before choosing a downstream query.

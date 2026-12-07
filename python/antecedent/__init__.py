@@ -32,7 +32,7 @@ Narrower modules imported eagerly, reachable but deliberately outside ``__all__`
 ``accepted_graph``, ``artifacts``, ``counterfactual``, ``data_diagnostics``, ``decision``,
 ``derived``, ``estimators``, ``external``, ``handoff``, ``ids``, ``inference``, ``interference``,
 ``intervention``, ``learners``, ``matched``, ``model``, ``observation``, ``population``,
-``prediction``, ``query``, ``results``, and ``transport``.
+``prediction``, ``query``, ``results``, ``temporal_panel``, and ``transport``.
 
 The stage modules listed in ``_LAZY_MODULES`` are loaded on first attribute access (``antecedent.recalc_cell`` imports
 the module then, so ``import antecedent`` pays nothing for them) and are listed by
@@ -223,6 +223,7 @@ from . import population as population
 from . import prediction as prediction
 from . import query as query
 from . import results as results
+from . import temporal_panel as temporal_panel
 from . import transport as transport
 from ._native import (
     Admg,

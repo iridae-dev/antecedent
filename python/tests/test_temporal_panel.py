@@ -1,0 +1,191 @@
+"""Bounded preparation preserves event identity, timing and missingness."""
+
+from dataclasses import replace
+
+import pytest
+from antecedent.errors import CausalValueError
+from antecedent.temporal_panel import Event, Opportunity, prepare_panel
+
+
+def fixture():
+    opportunities = [Opportunity(u, 0, 10, 20, True, (0, 1)) for u in ("a", "b")]
+    events = [
+        Event("a-x", "a", 0, 9, "covariate", 2.0, "x"),
+        Event("a-a", "a", 0, 10, "assignment", 1, probability_one=0.5),
+        Event("a-d", "a", 0, 11, "delivery", False),
+        Event("a-y", "a", 0, 20, "outcome", 4.0, "y"),
+        Event("b-x", "b", 0, 9, "covariate", 1.0, "x"),
+        Event("b-a", "b", 0, 10, "assignment", 0, probability_one=0.5),
+        Event("b-y", "b", 0, 20, "outcome", 2.0, "y"),
+    ]
+    return opportunities, events
+
+
+def prepare(opportunities, events, **kwargs):
+    return prepare_panel(
+        opportunities, events, source_snapshot="snapshot-1", time_origin=0, cutoff=20, **kwargs
+    )
+
+
+def test_composable_rows_and_complete_query_inputs_preserve_assignment_and_failed_delivery():
+    opportunities, events = fixture()
+    panel = prepare(opportunities, events)
+    assert panel.rows[0].assignment == 1 and panel.rows[0].delivery is False
+    assert panel.rows[1].assignment == 0 and panel.rows[1].delivery is None
+    assert panel.study_columns(0, "y", covariates=("x",)) == {
+        "assignment": (1.0, 0.0),
+        "y": (4.0, 2.0),
+        "x": (2.0, 1.0),
+    }
+    inputs = panel.longitudinal_inputs("y")
+    assert inputs.subject_ids == ("a", "b")
+    assert inputs.treatment_history == ((1,), (0,))
+    assert inputs.treatment_probabilities == ((0.5,), (0.5,))
+    assert inputs.outcomes == (4.0, 2.0)
+    from antecedent.regimes import LongitudinalRegime
+
+    query = LongitudinalRegime(
+        outcome="y",
+        treatment_history=inputs.treatment_history,
+        actions=[True],
+        treatment_probabilities=inputs.treatment_probabilities,
+        subject_ids=inputs.subject_ids,
+    )
+    assert tuple(query.subject_ids) == inputs.subject_ids
+    import antecedent as ant
+    from antecedent.outcomes import require_success
+
+    result = require_success(ant.analyze({"y": inputs.outcomes}, query=query))
+    assert result.longitudinal_regime.value == pytest.approx(4.0)
+    assert len(panel.events) == len(events)
+
+
+def test_identity_is_order_invariant_and_binds_all_source_details():
+    opportunities, events = fixture()
+    panel = prepare(opportunities, events)
+    assert prepare(opportunities[::-1], events[::-1]).identity == panel.identity
+    assert (
+        prepare(opportunities, [replace(events[0], event_id="new"), *events[1:]]).identity
+        != panel.identity
+    )
+    assert (
+        prepare_panel(
+            opportunities, events, source_snapshot="other", time_origin=0, cutoff=20
+        ).identity
+        != panel.identity
+    )
+    assert (
+        prepare_panel(
+            opportunities, events, source_snapshot="snapshot-1", time_origin=0, cutoff=21
+        ).identity
+        != panel.identity
+    )
+
+
+def test_missingness_remains_visible_and_never_implicitly_filtered():
+    opportunities, events = fixture()
+    panel = prepare(opportunities, [event for event in events if event.event_id != "b-y"])
+    assert panel.rows[1].outcomes == ()
+    with pytest.raises(CausalValueError, match="unobserved"):
+        panel.longitudinal_inputs("y")
+    with pytest.raises(CausalValueError, match="all be observed"):
+        panel.study_columns(0, "y", covariates=("x",))
+
+
+@pytest.mark.parametrize(
+    "mutation, message",
+    [
+        (lambda e: e + [e[0]], "duplicate event identity"),
+        (lambda e: e + [replace(e[0], event_id="other")], "duplicate events"),
+        (lambda e: [replace(e[0], time=10), *e[1:]], "before decision"),
+        (lambda e: [*e[:-1], replace(e[-1], time=21)], "cutoff"),
+        (lambda e: [*e[:2], replace(e[2], time=20), *e[3:]], "cannot tie"),
+        (lambda e: [*e[:2], replace(e[2], unit_id="b"), *e[3:5], *e[6:]], "prior assignment"),
+    ],
+)
+def test_refuses_ambiguous_or_leaking_events(mutation, message):
+    opportunities, events = fixture()
+    with pytest.raises(CausalValueError, match=message):
+        prepare(opportunities, mutation(events))
+
+
+def test_rejects_repeated_opportunities_and_inconsistent_probability():
+    opportunities, events = fixture()
+    with pytest.raises(CausalValueError, match="duplicate unit-period"):
+        prepare([*opportunities, opportunities[0]], events)
+    with pytest.raises(CausalValueError, match="probability conflicts"):
+        prepare([replace(opportunities[0], alternatives=(1,)), opportunities[1]], events)
+
+
+def test_deterministic_actions_remain_preparable_without_claiming_positivity():
+    opportunities, events = fixture()
+    opportunities[0] = replace(opportunities[0], alternatives=(1,))
+    events[1] = replace(events[1], probability_one=1.0)
+    panel = prepare(opportunities, events)
+    assert panel.rows[0].probability_one == 1.0
+    assert panel.study_columns(0, "y")["assignment"] == (1.0, 0.0)
+
+
+def test_observational_columns_do_not_require_known_assignment_probabilities():
+    opportunities, events = fixture()
+    events[1] = replace(events[1], probability_one=None)
+    panel = prepare(opportunities, events)
+    assert panel.study_columns(0, "y")["y"] == (4.0, 2.0)
+    with pytest.raises(CausalValueError, match="known probabilities"):
+        panel.longitudinal_inputs("y")
+
+
+def test_bounds_and_temporal_declaration_refuse_invalid_requests(monkeypatch):
+    import antecedent.temporal_panel as tp
+
+    opportunities, events = fixture()
+    monkeypatch.setattr(tp, "MAX_OPPORTUNITIES", 1)
+    with pytest.raises(CausalValueError, match="bounds exceeded"):
+        prepare(opportunities, events)
+    with pytest.raises(CausalValueError, match="cutoff must not precede"):
+        prepare_panel(opportunities[:1], (), source_snapshot="s", time_origin=5, cutoff=4)
+
+
+def test_categorical_assignment_and_delivery_are_not_binary_or_action_one():
+    opportunities, events = fixture()
+    opportunities = [replace(o, alternatives=("none", "email", "sms")) for o in opportunities]
+    events[1] = replace(events[1], value="email", probability_one=None)
+    events[2] = replace(events[2], value=True)
+    events[5] = replace(events[5], value="none", probability_one=None)
+    panel = prepare(opportunities, events)
+    assert panel.rows[0].assignment == "email" and panel.rows[0].delivery is True
+    assert panel.study_columns(0, "y")["assignment"] == ("email", "none")
+    with pytest.raises(CausalValueError, match="binary integer"):
+        panel.longitudinal_inputs("y")
+    mixed = [opportunities[0], replace(opportunities[1], alternatives=(0, 1))]
+    with pytest.raises(CausalValueError, match="same action type"):
+        prepare(mixed, events)
+    with pytest.raises(CausalValueError, match="integer or string"):
+        prepare([replace(opportunities[0], alternatives=(True,)), opportunities[1]], events)
+
+
+def test_censoring_pending_and_unobserved_are_distinct():
+    opportunities, events = fixture()
+    events = [e for e in events if e.kind != "outcome"]
+    censored = Event("a-c", "a", 0, 12, "censor", True)
+    opportunities[1] = replace(opportunities[1], outcome_end=30)
+    panel = prepare(opportunities, [*events, censored])
+    assert panel.rows[0].outcome_status("y") == "censored"
+    assert panel.rows[1].outcome_status("y") == "pending"
+    later = prepare_panel(
+        opportunities, [*events, censored], source_snapshot="snapshot-1", time_origin=0, cutoff=30
+    )
+    assert later.rows[1].outcome_status("y") == "unobserved"
+    with pytest.raises(CausalValueError, match="at or after censoring"):
+        prepare(opportunities, [*events, censored, Event("a-y", "a", 0, 12, "outcome", 1, "y")])
+
+
+def test_period_projection_uses_period_specific_eligibility():
+    opportunities, events = fixture()
+    opportunities.append(Opportunity("c", 1, 25, 30, True, (0, 1)))
+    panel = prepare_panel(
+        opportunities, events, source_snapshot="snapshot-1", time_origin=0, cutoff=25
+    )
+    assert panel.study_columns(0, "y")["y"] == (4.0, 2.0)
+    with pytest.raises(CausalValueError, match="contiguous periods"):
+        panel.longitudinal_inputs("y")
