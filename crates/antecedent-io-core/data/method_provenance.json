@@ -12624,7 +12624,7 @@
    ],
    "digest": "90a8b9058662ea31c5538f1b7414a1f06e37a487499b4fb0cb3395319b32b8e6",
    "id": "planning.design_constrained_continuous_signal",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -16238,7 +16238,7 @@
    ],
    "digest": "6b8f267c680d267946d7c0c9da900f43a36225e3be5fb790ec3c566345681e56",
    "id": "propagation_chain.recalculation_selective",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
