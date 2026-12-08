@@ -114,7 +114,7 @@ fn adaptive_choice_log(malformed: bool, seed: u64) {
     let result =
         adaptive_choice_posterior(&bytes, &retained, &plan, &ExecutionContext::production(seed, 1));
     if malformed {
-        let refused = result.err().expect("an inadmissible task must be refused");
+        let refused = result.expect_err("an inadmissible task must be refused");
         assert_eq!(
             refused.detail(),
             antecedent_core::reason_details::adaptive_choice::INADMISSIBLE_TASK
@@ -136,7 +136,7 @@ fn adaptive_choice_late_stop(late: bool, seed: u64) {
     let result =
         adaptive_choice_posterior(bytes, &retained, &plan, &ExecutionContext::production(seed, 1));
     if late {
-        let refused = result.err().expect("enrolment past the stopping look must be refused");
+        let refused = result.expect_err("enrolment past the stopping look must be refused");
         assert_eq!(refused.detail(), antecedent_core::reason_details::adaptive_choice::LATE_STOP);
     } else {
         let posterior = result.expect("the cap is reached without the rule firing");

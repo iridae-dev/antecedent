@@ -458,8 +458,7 @@ fn s8_temporal_mediation_surface_and_window_selection_refuse_invalid_queries() {
     treated.target_population = TargetPopulation::Treated;
     let error = estimator
         .window_selection(&data, &estimand, &treated, &[], &ctx())
-        .err()
-        .expect("a sub-population target");
+        .expect_err("a sub-population target");
     assert!(matches!(error, EstimationError::TargetPopulation), "{error:?}");
 
     let repeated = IdentifiedEstimand::temporal_mediation(
@@ -469,8 +468,7 @@ fn s8_temporal_mediation_surface_and_window_selection_refuse_invalid_queries() {
     );
     let error = estimator
         .window_selection(&data, &repeated, &query, &[], &ctx())
-        .err()
-        .expect("a repeated mediator");
+        .expect_err("a repeated mediator");
     assert!(matches!(error, EstimationError::Unsupported { .. }), "{error:?}");
 
     // Control: a complete series has its intact windows, and the surface is total = direct +
@@ -711,8 +709,7 @@ fn s8_mechanism_registry_and_path_decomposition_refuse_inconsistent_requests() {
 
     let error = registry
         .assign_and_fit_polled(&compiled, &data, SelectionPolicy::BestScore, &|| true)
-        .err()
-        .expect("a polled stop");
+        .expect_err("a polled stop");
     assert!(matches!(error, ModelError::Cancelled), "{error:?}");
 
     let unknown = SelectionOptions {
@@ -721,8 +718,7 @@ fn s8_mechanism_registry_and_path_decomposition_refuse_inconsistent_requests() {
     };
     let error = registry
         .assign_and_fit_with(&compiled, &data, SelectionPolicy::BestScore, &unknown)
-        .err()
-        .expect("a constraint on a variable outside the model");
+        .expect_err("a constraint on a variable outside the model");
     assert!(
         matches!(&error, ModelError::InvalidSelection { message }
             if message.contains("is not in the model")),
@@ -737,8 +733,7 @@ fn s8_mechanism_registry_and_path_decomposition_refuse_inconsistent_requests() {
     };
     let error = registry
         .assign_and_fit_with(&compiled, &data, SelectionPolicy::BestScore, &twice)
-        .err()
-        .expect("two constraints on one variable");
+        .expect_err("two constraints on one variable");
     assert!(
         matches!(&error, ModelError::InvalidSelection { message }
             if message.contains("has more than one constraint")),
@@ -753,16 +748,14 @@ fn s8_mechanism_registry_and_path_decomposition_refuse_inconsistent_requests() {
     let model = compiled.with_mechanisms(store);
 
     let error = antecedent::gcm::path_decompose(&model, &[v(0)], v(9), 10, 8, &ctx())
-        .err()
-        .expect("an outcome outside the model");
+        .expect_err("an outcome outside the model");
     assert!(
         matches!(&error, AttributionError::MissingVariable { kind, id }
             if *kind == "outcome" && *id == v(9)),
         "{error:?}"
     );
     let error = antecedent::gcm::path_decompose(&model, &[v(0), v(1)], v(2), 10, 8, &ctx())
-        .err()
-        .expect("one source is an ancestor of the other");
+        .expect_err("one source is an ancestor of the other");
     assert!(matches!(error, AttributionError::Unsupported { .. }), "{error:?}");
 
     // Control: x -> m -> y with slopes 2 and 3 has the single path product 6.
@@ -793,8 +786,7 @@ fn s8_intrinsic_influence_with_temporal_runs_refuses_invalid_declarations() {
         None,
         &ctx(),
     )
-    .err()
-    .expect("no noise independence declaration");
+    .expect_err("no noise independence declaration");
     assert!(
         error.to_string().contains(
             antecedent_core::reason_details::intrinsic_influence::NOISE_INDEPENDENCE_UNDECLARED
@@ -813,8 +805,7 @@ fn s8_intrinsic_influence_with_temporal_runs_refuses_invalid_declarations() {
         None,
         &ctx(),
     )
-    .err()
-    .expect("a single replicate batch");
+    .expect_err("a single replicate batch");
     let rendered = error.to_string();
     assert!(
         rendered.contains(antecedent_core::reason_details::intrinsic_influence::INVALID_SETTINGS),
@@ -834,8 +825,7 @@ fn s8_intrinsic_influence_with_temporal_runs_refuses_invalid_declarations() {
         None,
         &ctx(),
     )
-    .err()
-    .expect("temporal runs with a row bootstrap");
+    .expect_err("temporal runs with a row bootstrap");
     assert!(
         matches!(&error, AttributionError::InvalidInput { message }
             if *message == "temporal runs require a temporal block refit law"),
@@ -1067,23 +1057,22 @@ fn s8_per_population_discovery_refuses_pooled_or_unlabelled_populations() {
     };
 
     let one = [PopulationRows { population: "north", data: &north }];
-    let error = driver.run(&discovery_contract(), &one, &ctx).err().expect("one population");
+    let error = driver.run(&discovery_contract(), &one, &ctx).expect_err("one population");
     assert_eq!(error.code(), Some("invalid_argument"));
     assert_eq!(error.detail(), Some(detail::POPULATIONS_MISSING));
 
     let error = driver
         .run(&discovery_contract(), &rows("north", "north"), &ctx)
-        .err()
-        .expect("a repeated label");
+        .expect_err("a repeated label");
     assert_eq!(error.detail(), Some(detail::POPULATION_REPEATED));
 
     let error =
-        driver.run(&discovery_contract(), &rows("north", "  "), &ctx).err().expect("a blank label");
+        driver.run(&discovery_contract(), &rows("north", "  "), &ctx).expect_err("a blank label");
     assert_eq!(error.detail(), Some(detail::POPULATION_MISSING));
 
     let mut pooled = discovery_contract();
     pooled.additional_populations.push("extra".to_owned());
-    let error = driver.run(&pooled, &rows("north", "south"), &ctx).err().expect("a pooled search");
+    let error = driver.run(&pooled, &rows("north", "south"), &ctx).expect_err("a pooled search");
     assert_eq!(error.code(), Some("route_not_supported"));
     assert_eq!(error.detail(), Some(detail::POOLED_POPULATION_SEARCH));
 
@@ -1091,7 +1080,7 @@ fn s8_per_population_discovery_refuses_pooled_or_unlabelled_populations() {
         PopulationRows { population: "north", data: &north },
         PopulationRows { population: "relabelled", data: &north },
     ];
-    let error = driver.run(&discovery_contract(), &duplicated, &ctx).err().expect("identical rows");
+    let error = driver.run(&discovery_contract(), &duplicated, &ctx).expect_err("identical rows");
     assert_eq!(error.detail(), Some(detail::POOLED_POPULATION_DATA));
 
     // Nothing was retained by any refused request.
@@ -1140,7 +1129,7 @@ fn s8_classical_transport_identification_refuses_malformed_queries() {
         antecedent::identify::identify_classical_transport(&diagram, query, limits, &ctx())
     };
     let invalid_query = |query: &ClassicalTransportQuery, expected: &str| {
-        let error = run(query).err().expect("a malformed query");
+        let error = run(query).expect_err("a malformed query");
         assert!(
             matches!(&error, IdentificationError::InvalidInput { message }
                 if message.starts_with("transport.invalid_query") && message.contains(expected)),
@@ -1153,7 +1142,7 @@ fn s8_classical_transport_identification_refuses_malformed_queries() {
     invalid_query(&transport_query(&[1], &[0], "", "target"), "invalid classical");
     invalid_query(&transport_query(&[1], &[0, 0], "source", "target"), "duplicate");
     invalid_query(&transport_query(&[1], &[1], "source", "target"), "overlap");
-    let error = run(&transport_query(&[9], &[0], "source", "target")).err().expect("unknown id");
+    let error = run(&transport_query(&[9], &[0], "source", "target")).expect_err("unknown id");
     assert!(matches!(error, IdentificationError::UnknownVariable { .. }), "{error:?}");
 
     // Control: with no confounding and no selection, P(y | do(x)) is identified.

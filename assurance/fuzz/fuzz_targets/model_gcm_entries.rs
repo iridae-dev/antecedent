@@ -101,12 +101,12 @@ impl<'a> Reader<'a> {
 
     /// A well-behaved value in `[-2, 2]`, occasionally a wild one.
     fn coef(&mut self) -> f64 {
-        if self.byte() % 16 == 0 { self.wild() } else { 4.0 * self.unit() - 2.0 }
+        if self.byte().is_multiple_of(16) { self.wild() } else { 4.0 * self.unit() - 2.0 }
     }
 
     /// A positive scale in `[0.2, 2.2]`, occasionally a wild one.
     fn scale(&mut self) -> f64 {
-        if self.byte() % 16 == 0 { self.wild() } else { 0.2 + 2.0 * self.unit() }
+        if self.byte().is_multiple_of(16) { self.wild() } else { 0.2 + 2.0 * self.unit() }
     }
 
     fn count(&mut self, max: usize) -> usize {
@@ -152,7 +152,8 @@ fn chain_columns(r: &mut Reader, n_cols: usize, rows: usize) -> Vec<Vec<f64>> {
     for _ in 0..n_cols {
         let col: Vec<f64> = (0..rows)
             .map(|i| {
-                let noise = if r.byte() % 32 == 0 { r.wild() } else { 2.0 * r.unit() - 1.0 };
+                let noise =
+                    if r.byte().is_multiple_of(32) { r.wild() } else { 2.0 * r.unit() - 1.0 };
                 match cols.last() {
                     Some(prev) => 0.8 * prev.get(i).copied().unwrap_or(0.0) + 0.5 * noise,
                     None => noise,
@@ -261,7 +262,7 @@ fn cross_world(r: &mut Reader) {
     let all = [(var(0), var(1)), (var(0), var(2)), (var(1), var(2))];
     let chosen: Vec<(VariableId, VariableId)> = all.iter().copied().filter(|_| r.flag()).collect();
     let control = r.unit();
-    let active = if r.byte() % 8 == 0 { r.wild() } else { 1.0 + r.unit() };
+    let active = if r.byte().is_multiple_of(8) { r.wild() } else { 1.0 + r.unit() };
     let Ok(query) = CrossWorldQuery::path_specific(var(0), var(2), control, active, &all, &chosen)
     else {
         return;
@@ -329,7 +330,7 @@ fn local_cyclic(r: &mut Reader) {
     let n = 2 + r.count(1);
     let mut mechanisms: Vec<Box<dyn LocalCyclicMechanism>> = Vec::new();
     for i in 0..n {
-        let read = if r.byte() % 16 == 0 { r.count(n) } else { (i + 1) % n };
+        let read = if r.byte().is_multiple_of(16) { r.count(n) } else { (i + 1) % n };
         mechanisms.push(Box::new(Smooth {
             id: format!("m{i}"),
             reads: vec![read],
@@ -538,7 +539,7 @@ fn model_spec(numbers: &ChainNumbers) -> ComposedModelSpec {
 fn contrast_of(r: &mut Reader, levels: usize) -> DiscreteContrast {
     let high = r.count(levels);
     let low = r.count(levels);
-    let weight = if r.byte() % 16 == 0 { r.wild() } else { 1.0 };
+    let weight = if r.byte().is_multiple_of(16) { r.wild() } else { 1.0 };
     DiscreteContrast {
         outcome: "Y".into(),
         arms: vec![

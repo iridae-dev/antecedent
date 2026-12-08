@@ -1132,18 +1132,16 @@ fn s4_preference_compatible_set_refuses_a_negative_tolerance() {
     // Control: the default options learn the set of one decider.
     let compiled: CompiledPreferenceCompatibleSet =
         compile_compatible_set(rate_model(), choice_records(), SetLearningOptions::default(), &ctx)
-            .ok()
             .expect("the records compile");
-    let learned = compiled.execute(&ctx).ok().expect("the default options are valid");
+    let learned = compiled.execute(&ctx).expect("the default options are valid");
     assert_eq!(learned.per_decider.len(), 1);
 
     // A negative tolerance is not slack; the kernel refuses it when the program runs.
     let hostile = SetLearningOptions { tolerance: -1.0, ..SetLearningOptions::default() };
     let compiled: CompiledPreferenceCompatibleSet =
         compile_compatible_set(rate_model(), choice_records(), hostile, &ctx)
-            .ok()
             .expect("options are checked when the program runs");
-    let refused = compiled.execute(&ctx).err().expect("a negative tolerance is refused");
+    let refused = compiled.execute(&ctx).expect_err("a negative tolerance is refused");
     assert!(matches!(
         refused,
         TerminalError::Kernel(SetLearningError::ToleranceNegative { tolerance }) if tolerance == -1.0
@@ -1160,19 +1158,18 @@ fn s4_preference_choice_model_refuses_an_out_of_range_level() {
     let ctx = ExecutionContext::for_tests(23);
     let compile = |options: ChoiceModelOptions| -> CompiledPreferenceChoiceModel {
         compile_choice_model(rate_model(), choice_records(), options, &ctx)
-            .ok()
             .expect("options are checked when the program runs")
     };
 
     // A level of 1.5 is not strictly between 0 and 1, and no draw is no measure to estimate.
     let level = compile(ChoiceModelOptions { level: 1.5, ..ChoiceModelOptions::default() });
-    let refused = level.execute(&ctx).err().expect("the level is refused");
+    let refused = level.execute(&ctx).expect_err("the level is refused");
     assert!(matches!(
         refused.kernel(),
         Some(ChoiceModelError::LevelInvalid { level }) if *level == 1.5
     ));
     let draws = compile(ChoiceModelOptions { n_draws: 0, ..ChoiceModelOptions::default() });
-    let refused = draws.execute(&ctx).err().expect("zero draws are refused");
+    let refused = draws.execute(&ctx).expect_err("zero draws are refused");
     assert!(matches!(refused.kernel(), Some(ChoiceModelError::DrawsMissing)));
 
     // Control: the default options pass the option checks and the records are fitted.
@@ -1295,12 +1292,11 @@ fn s4_tradeoff_certified_law_decision_refuses_a_grid_of_means() {
         tradeoff_means(),
         &ctx,
     )
-    .ok()
     .expect("the contract compiles");
     let CompiledTradeoffDecision::Exact(program) = exact else {
         panic!("an affine expectation is answered by the exact route");
     };
-    let evaluation = program.execute(&ctx).ok().expect("the exact route reads means");
+    let evaluation = program.execute(&ctx).expect("the exact route reads means");
     assert_eq!(evaluation.route(), PreferenceRoute::Exact);
 
     // A quantile is not affine: the certified route needs the joint draws, and a grid of means
@@ -1312,13 +1308,12 @@ fn s4_tradeoff_certified_law_decision_refuses_a_grid_of_means() {
         tradeoff_means(),
         &ctx,
     )
-    .ok()
     .expect("the contract compiles");
     let CompiledTradeoffDecision::Certified(program) = certified else {
         panic!("a quantile is answered by the certified route");
     };
     let program: CompiledTradeoffCertifiedLawDecision = program;
-    let refused = program.execute(&ctx).err().expect("a grid of means is refused");
+    let refused = program.execute(&ctx).expect_err("a grid of means is refused");
     assert!(matches!(
         refused,
         TerminalError::Kernel(PreferenceEvaluationError::JointDrawsRequired { reason })
@@ -1354,7 +1349,6 @@ fn s4_tradeoff_structural_decision_refuses_repeated_claim_identities() {
             SuppliedClaimSet::FiniteScenarios(ids.iter().map(|id| claim(id)).collect()),
             &ctx,
         )
-        .ok()
         .expect("the contract compiles")
     };
 
@@ -1368,7 +1362,7 @@ fn s4_tradeoff_structural_decision_refuses_repeated_claim_identities() {
 
     // Two scenarios under one identity are refused when the program runs.
     let repeated = compile(&["s1", "s1"]);
-    let refused = repeated.execute(&ctx).err().expect("a repeated identity is refused");
+    let refused = repeated.execute(&ctx).expect_err("a repeated identity is refused");
     assert!(matches!(
         refused,
         TerminalError::Kernel(TradeoffStructuralError::Adapter(AdapterError::InvalidClaims(

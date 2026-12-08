@@ -12,7 +12,7 @@
 use std::sync::Arc;
 
 use antecedent_core::{
-    AverageEffectQuery, CausalQuery, InterventionalDistributionQuery, Intervention, Lag,
+    AverageEffectQuery, CausalQuery, Intervention, InterventionalDistributionQuery, Lag,
     MediationContrast, MediationQuery, PathSpecificEffectQuery, ResponseFunctional, ResponseQuery,
     TemporalEffectQuery, TransportQuery, Value, VariableId,
 };
@@ -96,7 +96,7 @@ fn admg(r: &mut Reader<'_>) -> (u32, Admg) {
     let (n, edges) = pairs(r);
     let mut graph = Admg::with_variables(n);
     for (a, b) in edges {
-        let _ = if r.byte() % 3 == 0 {
+        let _ = if r.byte().is_multiple_of(3) {
             graph.insert_bidirected(node(a), node(b))
         } else {
             graph.insert_directed(node(a), node(b))
@@ -105,13 +105,15 @@ fn admg(r: &mut Reader<'_>) -> (u32, Admg) {
     (n, graph)
 }
 
+type LaggedGraph = (Vec<(u32, u32)>, Vec<(usize, usize)>);
+
 /// Lagged nodes `(variable, lag)` for `n` variables and up to two lags, and the edges between them.
-fn lagged_edges(r: &mut Reader<'_>, n: u32) -> (Vec<(u32, u32)>, Vec<(usize, usize)>) {
-    let nodes: Vec<(u32, u32)> = (0..n).flat_map(|v| (0..=r.below(3)).map(move |lag| (v, lag))).collect();
+fn lagged_edges(r: &mut Reader<'_>, n: u32) -> LaggedGraph {
+    let nodes: Vec<(u32, u32)> =
+        (0..n).flat_map(|v| (0..=r.below(3)).map(move |lag| (v, lag))).collect();
     let count = nodes.len() as u32;
-    let edges = (0..r.below(12))
-        .map(|_| (r.below(count) as usize, r.below(count) as usize))
-        .collect();
+    let edges =
+        (0..r.below(12)).map(|_| (r.below(count) as usize, r.below(count) as usize)).collect();
     (nodes, edges)
 }
 
@@ -161,8 +163,9 @@ fn average(r: &mut Reader<'_>, n: u32) -> AverageEffectQuery {
 
 fn response(r: &mut Reader<'_>, n: u32) -> ResponseQuery {
     let outcome = var(r.below(n));
-    let interventions: Vec<Intervention> =
-        (0..1 + r.below(2)).map(|_| Intervention::set(var(r.below(n)), Value::f64(r.level()))).collect();
+    let interventions: Vec<Intervention> = (0..1 + r.below(2))
+        .map(|_| Intervention::set(var(r.below(n)), Value::f64(r.level())))
+        .collect();
     ResponseQuery::new(ResponseFunctional::InterventionResponse {
         outcome,
         interventions: Arc::from(interventions),
@@ -171,7 +174,10 @@ fn response(r: &mut Reader<'_>, n: u32) -> ResponseQuery {
 
 fn class_query(r: &mut Reader<'_>, n: u32) -> CausalQuery {
     if r.flag() {
-        CausalQuery::path_specific(PathSpecificEffectQuery::binary(var(r.below(n)), var(r.below(n))))
+        CausalQuery::path_specific(PathSpecificEffectQuery::binary(
+            var(r.below(n)),
+            var(r.below(n)),
+        ))
     } else {
         CausalQuery::distribution(InterventionalDistributionQuery::new(
             var(r.below(n)),
@@ -236,7 +242,8 @@ fuzz_target!(|data: &[u8]| {
         }
         6 => {
             let n = 2 + r.below(3);
-            let graph = antecedent_graph::TemporalCpdag::from_temporal_dag(&temporal_dag(&mut r, n));
+            let graph =
+                antecedent_graph::TemporalCpdag::from_temporal_dag(&temporal_dag(&mut r, n));
             let _ = id.identify_temporal_cpdag_envelope(&graph, &temporal_effect(&mut r, n));
         }
         7 => {
@@ -296,7 +303,8 @@ fuzz_target!(|data: &[u8]| {
                 _ => MediationContrast::Total,
             };
             let mediators: Vec<VariableId> = (0..r.below(3)).map(|_| var(r.below(n))).collect();
-            let query = MediationQuery::binary(effect.treatment, effect.outcome, mediators, contrast);
+            let query =
+                MediationQuery::binary(effect.treatment, effect.outcome, mediators, contrast);
             if let Ok(window) = temporal_pag_mediation_window(&graph, &effect, &query, n) {
                 let _ = id.identify_temporal_pag_path_specific_envelope(&graph, &window);
             }

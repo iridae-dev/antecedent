@@ -395,15 +395,13 @@ fn s2_external_claim_artifact_refuses_oversized_and_unreadable_bytes() {
 
     // An integer is not claim metadata.
     let failure = describe_artifact(NodeKind::ExternalClaim, &claim_shaped)
-        .err()
-        .expect("metadata that is not a claim is refused");
+        .expect_err("metadata that is not a claim is refused");
     assert_eq!(failure.stage, BundleStage::SwappedEvidence);
 
     // One byte over the bound is refused before it is read.
     let oversized = vec![0_u8; MAX_EXTERNAL_CLAIM_ARTIFACT_BYTES + 1];
     let failure = describe_artifact(NodeKind::ExternalClaim, &oversized)
-        .err()
-        .expect("an oversized artifact is refused");
+        .expect_err("an oversized artifact is refused");
     assert_eq!(failure.stage, BundleStage::Oversized);
 }
 
@@ -879,8 +877,7 @@ fn s2_tradeoff_decision_artifact_refuses_a_cancelled_context() {
         options,
         &cancelled,
     )
-    .err()
-    .expect("a cancelled token is refused");
+    .expect_err("a cancelled token is refused");
     assert!(matches!(refused, PreferenceArtifactError::Evaluation(_)), "{refused:?}");
     assert_eq!(refused.to_refusal().code, "cancelled_no_claim");
 }

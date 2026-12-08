@@ -500,9 +500,9 @@ fn z_transport_components(which: u8, r: &mut Reader<'_>, ctx: &ExecutionContext)
         });
         let catalog = EvidenceCatalog::try_new(environments, regimes, bindings, None).ok()?;
         let functional = bind_z_transport_catalog(&diagram, &query, &proof, &catalog).ok()?;
-        let pw = f64::from(r.u8().max(1).min(254)) / 255.0;
-        let px = f64::from(r.u8().max(1).min(254)) / 255.0;
-        let py = f64::from(r.u8().max(1).min(254)) / 255.0;
+        let pw = f64::from(r.u8().clamp(1, 254)) / 255.0;
+        let px = f64::from(r.u8().clamp(1, 254)) / 255.0;
+        let py = f64::from(r.u8().clamp(1, 254)) / 255.0;
         let mut probabilities = Vec::with_capacity(8);
         for wv in [false, true] {
             for xv in [false, true] {
@@ -548,7 +548,7 @@ fn z_transport_components(which: u8, r: &mut Reader<'_>, ctx: &ExecutionContext)
         return;
     };
     let max_atoms = r.len(64);
-    if which % 2 == 0 {
+    if which.is_multiple_of(2) {
         let _ = CompiledZTransport::estimate_independent_components(&left, &right, max_atoms, ctx);
         let _ = antecedent::PreparedZTransport::estimate_independent_components(
             left.prepared(),

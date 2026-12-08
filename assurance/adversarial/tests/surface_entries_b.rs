@@ -831,7 +831,7 @@ fn pooled_differential_transport_refuses_requests_outside_its_stated_domain() {
     assert!(corrected.interval.0 <= corrected.interval.1);
     assert_eq!(corrected.calibration, "not_measured");
 
-    assert!(run(&[first.clone()], 30, 100, 1000).is_err(), "one source");
+    assert!(run(std::slice::from_ref(&first), 30, 100, 1000).is_err(), "one source");
     assert!(run(&[first.clone(), first.clone()], 30, 100, 1000).is_err(), "a repeated source");
     let labelled = format!(
         "{:?}",

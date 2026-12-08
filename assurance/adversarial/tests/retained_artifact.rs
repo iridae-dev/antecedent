@@ -64,38 +64,42 @@ type LoaderPair = (
 );
 
 fn loaders() -> Vec<LoaderPair> {
-    let mut loaders: Vec<LoaderPair> = Vec::new();
-    loaders.push((
-        "load_analysis_result",
-        |bytes| outcome(load_analysis_result(bytes)),
-        |bytes, retained| outcome(load_analysis_result_expecting(bytes, retained)),
-    ));
-    loaders.push((
-        "decode_causal_posterior_bytes",
-        |bytes| outcome(decode_causal_posterior_bytes(bytes)),
-        |bytes, retained| outcome(decode_causal_posterior_bytes_expecting(bytes, retained)),
-    ));
-    loaders.push((
-        "decode_prior_source_meta",
-        |bytes| outcome(decode_prior_source_meta(bytes)),
-        |bytes, retained| outcome(decode_prior_source_meta_expecting(bytes, retained)),
-    ));
-    loaders.push((
-        "StalenessBaselineWire::consume",
-        |bytes| outcome(StalenessBaselineWire::consume(bytes)),
-        |bytes, retained| outcome(StalenessBaselineWire::consume_expecting(bytes, retained)),
-    ));
-    loaders.push((
-        "TemporalRecalcArtifactWire::decode",
-        |bytes| outcome(TemporalRecalcArtifactWire::decode(bytes)),
-        |bytes, retained| outcome(TemporalRecalcArtifactWire::decode_expecting(bytes, retained)),
-    ));
-    loaders.push((
-        "CounterfactualIdArtifactWire::decode",
-        |bytes| outcome(CounterfactualIdArtifactWire::decode(bytes)),
-        |bytes, retained| outcome(CounterfactualIdArtifactWire::decode_expecting(bytes, retained)),
-    ));
-    loaders
+    vec![
+        (
+            "load_analysis_result",
+            |bytes| outcome(load_analysis_result(bytes)),
+            |bytes, retained| outcome(load_analysis_result_expecting(bytes, retained)),
+        ),
+        (
+            "decode_causal_posterior_bytes",
+            |bytes| outcome(decode_causal_posterior_bytes(bytes)),
+            |bytes, retained| outcome(decode_causal_posterior_bytes_expecting(bytes, retained)),
+        ),
+        (
+            "decode_prior_source_meta",
+            |bytes| outcome(decode_prior_source_meta(bytes)),
+            |bytes, retained| outcome(decode_prior_source_meta_expecting(bytes, retained)),
+        ),
+        (
+            "StalenessBaselineWire::consume",
+            |bytes| outcome(StalenessBaselineWire::consume(bytes)),
+            |bytes, retained| outcome(StalenessBaselineWire::consume_expecting(bytes, retained)),
+        ),
+        (
+            "TemporalRecalcArtifactWire::decode",
+            |bytes| outcome(TemporalRecalcArtifactWire::decode(bytes)),
+            |bytes, retained| {
+                outcome(TemporalRecalcArtifactWire::decode_expecting(bytes, retained))
+            },
+        ),
+        (
+            "CounterfactualIdArtifactWire::decode",
+            |bytes| outcome(CounterfactualIdArtifactWire::decode(bytes)),
+            |bytes, retained| {
+                outcome(CounterfactualIdArtifactWire::decode_expecting(bytes, retained))
+            },
+        ),
+    ]
 }
 
 proptest! {

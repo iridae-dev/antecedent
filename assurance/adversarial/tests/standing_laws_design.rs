@@ -60,7 +60,7 @@ fn quantity(regime: usize, functional: &str) -> ScientificQuantity {
         role: QuantityRole::Outcome,
         units: "units".into(),
         population_id: "target".into(),
-        regime_id: format!("do(a={regime})").into(),
+        regime_id: format!("do(a={regime})"),
         horizon: 0,
         functional_id: functional.into(),
         conditioning: vec![],

@@ -162,7 +162,7 @@ fn s6_pooled_differential_transport_refuses_requests_outside_its_stated_domain()
     assert!(corrected.interval.0 <= corrected.interval.1);
     assert_eq!(corrected.calibration, "not_measured");
 
-    let one_source = refusal_of(run(&[first.clone()], 30, 100, 1000), "one source");
+    let one_source = refusal_of(run(std::slice::from_ref(&first), 30, 100, 1000), "one source");
     assert_eq!(
         coded(&one_source),
         ("differential_error_not_pooled", Some("measurement_pooled.too_few_sources".to_owned()))

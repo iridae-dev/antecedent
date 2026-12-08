@@ -293,7 +293,7 @@ fn s3_adaptive_policy_search_execute_refuses_zero_horizon_unobserved_feature_and
 
     // A source with no steps cannot simulate any policy.
     let flat = Source { horizon: 0, heldout: HeldOutDesign::IndependentDraws, observed: None };
-    let refused = search.execute(&flat, &context).err().expect("a zero horizon is refused");
+    let refused = search.execute(&flat, &context).expect_err("a zero horizon is refused");
     assert!(matches!(refused, AdaptivePolicySearchError::Invalid(_)), "{refused:?}");
 
     // A source that observes variable 0 is searched, so the refusal below is the unobserved
@@ -311,7 +311,7 @@ fn s3_adaptive_policy_search_execute_refuses_zero_horizon_unobserved_feature_and
         heldout: HeldOutDesign::IndependentDraws,
         observed: Some(vec![VariableId::from_raw(1)]),
     };
-    let refused = search.execute(&blind, &context).err().expect("an unobserved feature is refused");
+    let refused = search.execute(&blind, &context).expect_err("an unobserved feature is refused");
     assert!(
         matches!(refused, AdaptivePolicySearchError::UnobservedFeature { variable: 0 }),
         "{refused:?}"
@@ -320,7 +320,7 @@ fn s3_adaptive_policy_search_execute_refuses_zero_horizon_unobserved_feature_and
     // A cancelled context returns no partial result.
     let cancelled = ctx();
     cancelled.cancellation.cancel();
-    let refused = search.execute(&good, &cancelled).err().expect("a cancelled context stops");
+    let refused = search.execute(&good, &cancelled).expect_err("a cancelled context stops");
     assert!(matches!(refused, AdaptivePolicySearchError::Cancelled), "{refused:?}");
 }
 
@@ -334,7 +334,7 @@ fn s3_supported_input_decision_execute_refuses_empty_and_repeated_inputs() {
     let good: CompiledSupportedInputDecision = compile_supported_input_decision(
         two_action_contract(),
         vec![native_input("native")],
-        policy.clone(),
+        policy,
         &context,
     )
     .expect("the valid declaration compiles");
@@ -344,9 +344,9 @@ fn s3_supported_input_decision_execute_refuses_empty_and_repeated_inputs() {
     assert!((decision.outcomes[1].expected_utility - 3.0).abs() < 1e-12);
 
     let empty: CompiledSupportedInputDecision =
-        compile_supported_input_decision(two_action_contract(), vec![], policy.clone(), &context)
+        compile_supported_input_decision(two_action_contract(), vec![], policy, &context)
             .expect("the declaration compiles; the kernel refuses it");
-    let refused = empty.execute(&context).err().expect("no input is refused");
+    let refused = empty.execute(&context).expect_err("no input is refused");
     assert!(
         matches!(refused.kernel(), Some(BoundaryError::InvalidInput("at least one input"))),
         "{refused:?}"
@@ -359,7 +359,7 @@ fn s3_supported_input_decision_execute_refuses_empty_and_repeated_inputs() {
         &context,
     )
     .expect("the declaration compiles; the kernel refuses it");
-    let refused = twice.execute(&context).err().expect("a repeated input id is refused");
+    let refused = twice.execute(&context).expect_err("a repeated input id is refused");
     assert!(
         matches!(refused.kernel(), Some(BoundaryError::InvalidInput("duplicate input id"))),
         "{refused:?}"
@@ -617,7 +617,7 @@ fn s3_decision_draws_ranking_refuses_malformed_draws_and_marginal_only_carriers(
     assert_eq!(report.best_by_expected_utility, "A");
 
     let refused_slot = |draws: &DecisionDraws, request: &RankingRequest| {
-        slot_of(&rank(draws, request, &context).err().expect("the hostile draws are refused"))
+        slot_of(&rank(draws, request, &context).expect_err("the hostile draws are refused"))
     };
     let mut none = draws_of(40);
     none.candidates.clear();
@@ -647,7 +647,7 @@ fn s3_decision_draws_ranking_refuses_malformed_draws_and_marginal_only_carriers(
     let structural: ProducerCarrier = rollout_carrier(RolloutNoise::StructuralExogenous);
     assert!(structural.rank(&default, &context).is_ok());
     let keyed: ProducerCarrier = rollout_carrier(RolloutNoise::ImplementationKeyed);
-    let refused = keyed.rank(&default, &context).err().expect("a marginal-only carrier refuses");
+    let refused = keyed.rank(&default, &context).expect_err("a marginal-only carrier refuses");
     assert_eq!(
         refused,
         ReliabilityError::JointLawRequired {
@@ -678,8 +678,7 @@ fn s3_decision_reliability_derivation_refuses_a_level_outside_its_range_and_marg
             &IntervalRequest::marginal(level),
             &context,
         )
-        .err()
-        .expect("a level outside [0.5, 0.9999] is refused");
+        .expect_err("a level outside [0.5, 0.9999] is refused");
         assert_eq!(refusal.code, "invalid_argument");
         assert_eq!(refusal.detail, "decision_reliability.invalid_input");
     }
@@ -690,21 +689,18 @@ fn s3_decision_reliability_derivation_refuses_a_level_outside_its_range_and_marg
     assert!(prepared.derive_uncertainty(&good, &context).is_ok());
     let refusal = prepared
         .derive_uncertainty(&IntervalRequest::marginal(0.1), &context)
-        .err()
-        .expect("a level outside the range is refused");
+        .expect_err("a level outside the range is refused");
     assert_eq!(refusal.detail, "decision_reliability.invalid_input");
 
     // A ranking request over implementation-keyed shared noise needs a joint law it lacks.
     let keyed = rollout_carrier(RolloutNoise::ImplementationKeyed);
     let refusal = derive_producer_uncertainty(&keyed, None, &request, &good, &context)
-        .err()
-        .expect("a marginal-only carrier refuses a ranking request");
+        .expect_err("a marginal-only carrier refuses a ranking request");
     assert_eq!(refusal.code, "joint_law_required");
     assert_eq!(refusal.detail, "decision_reliability.joint_law_required");
     let refused = keyed
         .derive_uncertainty(None, &request, &good, &context)
-        .err()
-        .expect("the carrier refuses the same request");
+        .expect_err("the carrier refuses the same request");
     assert!(matches!(refused, ReliabilityError::JointLawRequired { .. }), "{refused:?}");
     // Without the ranking request the same carrier is not refused for a missing joint law.
     let plain = ReliabilityRequest::expected_utility();
@@ -730,8 +726,7 @@ fn s3_decision_reliability_assessment_refuses_short_non_finite_and_malformed_inp
 
     let slot = |values: &[f64], dependence, functional: &Functional| {
         sampled_decision_estimate(values, None, dependence, plan, functional, &context)
-            .err()
-            .expect("the hostile series is refused")
+            .expect_err("the hostile series is refused")
     };
     let short = slot(&[1.0, 2.0, 3.0], independent, &mean);
     assert_eq!(slot_of(&short), "draw_count");
@@ -770,7 +765,7 @@ fn s3_decision_reliability_assessment_refuses_short_non_finite_and_malformed_inp
         curse(&[estimate(0.1)], 2, f64::INFINITY),
     ] {
         assert_eq!(
-            slot_of(&refused.err().expect("the hostile input is refused")),
+            slot_of(&refused.expect_err("the hostile input is refused")),
             "winners_curse_input"
         );
     }
@@ -820,7 +815,7 @@ fn s3_design_ranking_refuses_no_candidates_empty_posterior_and_an_empty_batch_sc
         .expect("the valid control is ranked");
     assert_eq!(ranking.ranked.len(), 1);
 
-    let none = ranker.rank(&objective, &[], &eval, &context).err().expect("no candidates");
+    let none = ranker.rank(&objective, &[], &eval, &context).expect_err("no candidates");
     assert!(matches!(none, DesignError::EmptyCandidates), "{none:?}");
 
     let hollow = WeightedGraphSamples {
@@ -833,16 +828,14 @@ fn s3_design_ranking_refuses_no_candidates_empty_posterior_and_an_empty_batch_sc
     };
     let refused = ranker
         .rank(&objective, &[measure(1, 0)], &eval_over(&hollow), &context)
-        .err()
-        .expect("an empty posterior ensemble");
+        .expect_err("an empty posterior ensemble");
     assert!(matches!(refused, DesignError::EmptyPosterior), "{refused:?}");
 
     for config in [rank_config(0, 1), rank_config(4, 0)] {
         let refused = DesignRanker::new()
             .with_config(config)
             .rank(&objective, &[measure(1, 0)], &eval, &context)
-            .err()
-            .expect("a schedule that draws nothing");
+            .expect_err("a schedule that draws nothing");
         assert!(matches!(refused, DesignError::Config(_)), "{refused:?}");
     }
 }
@@ -939,7 +932,8 @@ fn s3_design_ranking_engine_rows_refuse_unnormalized_posteriors_and_inconsistent
     };
     let nan = vec![vec![f64::NAN, 0.25], vec![0.25, 0.75]];
     let negative = vec![vec![1.25, -0.25], vec![0.25, 0.75]];
-    let cases: Vec<(&str, &str, [f64; 2], [f64; 2], Option<Vec<f64>>, Vec<Vec<f64>>)> = vec![
+    type RankingCase<'a> = (&'a str, &'a str, [f64; 2], [f64; 2], Option<Vec<f64>>, Vec<Vec<f64>>);
+    let cases: Vec<RankingCase<'_>> = vec![
         (
             "a posterior that does not sum to one",
             "incoherent",
@@ -1286,8 +1280,7 @@ fn s3_finite_action_inverse_refuses_unsupported_queries_hostile_targets_and_acti
     let classify =
         |query: &OutcomeQuery, forward: &ForwardEvaluation, grid: &[ActionSpec], tolerance: f64| {
             classify_inverse_outcome(query, forward, grid, None, tolerance, cancel)
-                .err()
-                .expect("the hostile input is refused")
+                .expect_err("the hostile input is refused")
         };
     let chance = classify(
         &OutcomeQuery::ChanceConstraint { threshold: 3.0, probability: 0.9 },
@@ -1340,8 +1333,7 @@ fn s3_finite_action_inverse_refuses_unsupported_queries_hostile_targets_and_acti
         0.0,
         &stopped.cancellation,
     )
-    .err()
-    .expect("a cancelled enumeration reports no verdict");
+    .expect_err("a cancelled enumeration reports no verdict");
     assert_eq!(refused.detail, antecedent_core::reason_details::inverse::CANCELLED);
 }
 
@@ -1426,8 +1418,7 @@ fn s3_identification_repair_checks_regimes_against_the_declared_population_and_c
         [var(T), var(Y)],
         &[],
     )
-    .err()
-    .expect("a treatment that is its own outcome is refused");
+    .expect_err("a treatment that is its own outcome is refused");
     assert_eq!(same.code, "invalid_argument");
 }
 
@@ -1558,7 +1549,7 @@ fn s3_integrated_schedule_decision_execute_refuses_a_cancelled_context() {
 
     let stopped = ctx();
     stopped.cancellation.cancel();
-    let refused = prepared.execute(&stopped).err().expect("a cancelled context stops");
+    let refused = prepared.execute(&stopped).expect_err("a cancelled context stops");
     assert_eq!(refused, ScheduleDecisionError::Cancelled);
 }
 
@@ -1610,28 +1601,24 @@ fn s3_native_cohort_fit_refuses_ragged_short_and_non_finite_columns() {
 
     // One treatment value short of the outcome column.
     let ragged = fit_cohort_effect(&outcome, &treatment[1..], &columns, &response, &modifiers)
-        .err()
-        .expect("ragged columns are refused");
+        .expect_err("ragged columns are refused");
     assert!(
         unsupported_text(&ragged).contains("column lengths or declarations differ"),
         "{ragged:?}"
     );
     // A feature column with no declared quantity.
     let undeclared = fit_cohort_effect(&outcome, &treatment, &columns, &response, &[])
-        .err()
-        .expect("an undeclared feature is refused");
+        .expect_err("an undeclared feature is refused");
     assert!(unsupported_text(&undeclared).contains("column lengths or declarations differ"));
     // Four rows cannot support the four design columns of one feature.
     let short_columns: [&[f64]; 1] = [&feature[..4]];
     let short =
         fit_cohort_effect(&outcome[..4], &treatment[..4], &short_columns, &response, &modifiers)
-            .err()
-            .expect("too few rows are refused");
+            .expect_err("too few rows are refused");
     assert!(unsupported_text(&short).contains("more rows than design columns"), "{short:?}");
     let mut hostile = outcome;
     hostile[5] = f64::NAN;
     let non_finite = fit_cohort_effect(&hostile, &treatment, &columns, &response, &modifiers)
-        .err()
-        .expect("a non-finite outcome is refused");
+        .expect_err("a non-finite outcome is refused");
     assert!(unsupported_text(&non_finite).contains("non-finite input value"), "{non_finite:?}");
 }

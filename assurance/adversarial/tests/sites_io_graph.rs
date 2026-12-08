@@ -148,10 +148,12 @@ builder!(temporal_cpdag, TemporalCpdag, lag0, |g: &mut TemporalCpdag, a, b, kind
     if kind == 1 { g.insert_directed(a, b) } else { g.insert_undirected(a, b) }
 });
 
+type EdgeSpec = (usize, usize, u8);
+
 /// Laws of one graph class: the wire is independent of node and edge insertion order, and
 /// injective on the labelled graph. `directed_only` keeps only kind-1 edges (DAG classes).
 fn graph_laws<W: PartialEq + std::fmt::Debug>(
-    (graph, order, shuffled_edges): &(Graph, Vec<usize>, Vec<(usize, usize, u8)>),
+    (graph, order, shuffled_edges): &(Graph, Vec<usize>, Vec<EdgeSpec>),
     other: &Graph,
     symmetric: Option<u8>,
     directed_only: bool,

@@ -125,7 +125,7 @@ fuzz_target!(|data: &[u8]| {
     let cells = n / periods * periods;
     let treatment = flags(rest, cells);
     let observed = flags(&rest[rest.len().min(2)..], cells);
-    let probabilities: Vec<f64> = (0..cells).map(|i| at(i)).collect();
+    let probabilities: Vec<f64> = (0..cells).map(&at).collect();
     let histories = SubjectHistories {
         treatment: &treatment,
         treatment_probability: &probabilities,
@@ -187,7 +187,7 @@ fuzz_target!(|data: &[u8]| {
         regimes: vec![RegimeCounts {
             regime: Regime::Observational,
             levels: vec![2; 4],
-            cells: (0..16).map(|i| at(i)).collect(),
+            cells: (0..16).map(&at).collect(),
         }],
     };
     let _ = binary_cells(&input);

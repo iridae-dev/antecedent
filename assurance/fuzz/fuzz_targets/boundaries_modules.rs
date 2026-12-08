@@ -400,7 +400,7 @@ fn joint_panel_imputation(r: &mut Reader) {
     let request = panel_fixture::request(&data, false, PanelInference::Frequentist { draws });
     let model =
         if r.flag() { ImputationModel::ChainedEquations } else { ImputationModel::JointNormal };
-    let assumption = if r.byte() % 8 == 0 {
+    let assumption = if r.byte().is_multiple_of(8) {
         MissingnessAssumption::MissingNotAtRandom
     } else {
         MissingnessAssumption::MissingAtRandom
@@ -446,7 +446,7 @@ impl Smooth {
             gain: 2.0 * r.unit(),
             scale: r.unit() - 0.5,
             offset: r.unit() - 0.5,
-            derivatives: r.byte() % 8 != 0,
+            derivatives: !r.byte().is_multiple_of(8),
         })
     }
 }
@@ -481,7 +481,7 @@ fn local_cyclic(r: &mut Reader) {
     let mechanisms: Vec<DeclaredCyclicMechanism> = (0..n)
         .map(|i| DeclaredCyclicMechanism {
             id: ids[i].to_owned(),
-            reads: vec![if r.byte() % 16 == 0 { r.count(n) } else { (i + 1) % n }],
+            reads: vec![if r.byte().is_multiple_of(16) { r.count(n) } else { (i + 1) % n }],
             callback: Smooth::declared(ids[i], r),
         })
         .collect();
@@ -539,7 +539,8 @@ fn transported_path_specific(r: &mut Reader) {
     let (outcome_a, outcome_m, outcome_z) = (3.0 * r.unit(), 4.0 * r.unit(), 2.0 * r.unit());
     let (source_weights, target_weights) = (weights(r, 3), weights(r, 2));
     let (treated, control) = (1.0 + r.unit(), r.unit());
-    let premises = (r.byte() % 5 != 0, r.byte() % 5 != 0, r.byte() % 5 != 0);
+    let premises =
+        (!r.byte().is_multiple_of(5), !r.byte().is_multiple_of(5), !r.byte().is_multiple_of(5));
     let request = TransportedCounterfactualRequestWire {
         model: ModelWire {
             treatment: "a".into(),

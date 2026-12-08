@@ -134,12 +134,12 @@ impl<'a> Reader<'a> {
 
     /// Mostly a finite value in `[-4, 4]`, sometimes a wild one.
     fn val(&mut self) -> f64 {
-        if self.byte() % 8 == 0 { self.wild() } else { 8.0 * self.unit() - 4.0 }
+        if self.byte().is_multiple_of(8) { self.wild() } else { 8.0 * self.unit() - 4.0 }
     }
 
     /// Mostly a finite utility in `[0, 10]`, sometimes a wild one.
     fn util(&mut self) -> f64 {
-        if self.byte() % 16 == 0 { self.wild() } else { 10.0 * self.unit() }
+        if self.byte().is_multiple_of(16) { self.wild() } else { 10.0 * self.unit() }
     }
 
     fn count(&mut self, max: usize) -> usize {
@@ -1464,7 +1464,7 @@ fn design_ranking_composition(r: &mut Reader) {
     // Mostly probabilities, sometimes the non-finite, negative and out-of-range values a
     // hostile engine would send.
     fn cell(r: &mut Reader) -> f64 {
-        if r.byte() % 4 == 0 { r.wild() } else { r.unit() }
+        if r.byte().is_multiple_of(4) { r.wild() } else { r.unit() }
     }
     let mass = cell(r);
     let rows = 1 + r.count(3);

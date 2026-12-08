@@ -14,7 +14,7 @@ fuzz_target!(|data: &[u8]| {
         if chunk.is_empty() {
             continue;
         }
-        let a = VariableId::from_raw(u32::from(chunk.get(0).copied().unwrap_or(0) % 8));
+        let a = VariableId::from_raw(u32::from(chunk.first().copied().unwrap_or(0) % 8));
         let b = VariableId::from_raw(u32::from(chunk.get(1).copied().unwrap_or(1) % 8));
         let vars = arena.intern_var_set([a, b]);
         let empty = arena.empty_var_set();
@@ -31,7 +31,8 @@ fuzz_target!(|data: &[u8]| {
             1 => arena.intern(ExprNode::IntegralOut { variables: empty, expr: dist }),
             2 => {
                 let vars_a = arena.intern_var_set([a]);
-                let other = arena.intern_distribution(vars_a, empty, empty_do, DomainRef::Observational);
+                let other =
+                    arena.intern_distribution(vars_a, empty, empty_do, DomainRef::Observational);
                 arena.intern(ExprNode::Ratio { numerator: dist, denominator: other })
             }
             _ => {
@@ -41,14 +42,13 @@ fuzz_target!(|data: &[u8]| {
         };
         last = Some(id);
     }
-    if let Some(id) = last {
-        if let Ok(simplified) = arena.simplify(id) {
-            let _ = arena.compile(simplified);
-            let again = arena
-                .simplify(simplified)
-                .expect("simplifying a simplified expression must succeed");
-            assert_eq!(simplified, again);
-        }
+    if let Some(id) = last
+        && let Ok(simplified) = arena.simplify(id)
+    {
+        let _ = arena.compile(simplified);
+        let again =
+            arena.simplify(simplified).expect("simplifying a simplified expression must succeed");
+        assert_eq!(simplified, again);
     }
     if let Ok(s) = std::str::from_utf8(data) {
         let slice = if s.len() > 256 { &s[..256] } else { s };

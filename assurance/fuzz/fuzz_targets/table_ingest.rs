@@ -24,7 +24,7 @@ fn columns(data: &[u8], n_cols: usize, rows: usize) -> Vec<Vec<f64>> {
     (0..n_cols).map(|_| (0..rows).map(|_| values.next().unwrap_or(0.0)).collect()).collect()
 }
 
-fn named<'a>(cols: &'a [Vec<f64>]) -> Vec<(String, &'a [f64])> {
+fn named(cols: &[Vec<f64>]) -> Vec<(String, &[f64])> {
     cols.iter().enumerate().map(|(i, c)| (format!("v{i}"), c.as_slice())).collect()
 }
 

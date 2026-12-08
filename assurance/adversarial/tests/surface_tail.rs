@@ -1015,7 +1015,13 @@ fn msm_weight_periods_are_refused_before_any_weight_model_is_fit() {
     };
     let valid: Vec<f64> = (0..rows).map(|i| f64::from(i % 2)).collect();
     let fit = |periods: &[MsmWeightPeriod], replicates| {
-        msm_parameter_fit_refitting_weights(&outcome, &[exposure.clone()], periods, replicates, 7)
+        msm_parameter_fit_refitting_weights(
+            &outcome,
+            std::slice::from_ref(&exposure),
+            periods,
+            replicates,
+            7,
+        )
     };
     let few = fit(&[period(valid.clone())], 98).err().map(|error| format!("{error:?}"));
     let few = few.expect("fewer than 99 replicates is refused");
@@ -1973,7 +1979,7 @@ fn a_schedule_decision_over_other_evidence_or_program_is_refused_and_the_retaine
     }
 
     // The terminal of this target over another target sample's evidence node.
-    let changed = schedule_bundle(&vec![true; 40]);
+    let changed = schedule_bundle(&[true; 40]);
     let changed_target = embedded(changed.bundle.nodes(), "target");
     assert_ne!(changed.bundle.identity(), identity);
     let swapped_node = changed

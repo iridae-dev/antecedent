@@ -331,7 +331,7 @@ fn adaptive_design_contract(r: &mut Reader) {
     if cells.is_empty() {
         return;
     }
-    let cell = cells[usize::from(r.byte()) % cells.len()].clone();
+    let cell = cells[usize::from(r.byte()) % cells.len()];
     let units = r.count(24);
     let declaration = AdaptiveDesignDeclaration {
         label: "design".into(),
@@ -400,11 +400,10 @@ fn mnar_fixed_shift(r: &mut Reader) {
         SamplingPremise::IndependentRandomizedArms,
         shift,
         rows,
-    ) {
-        if let Ok(prepared) = Study::prepare_mnar_fixed_shift(source, &ctx) {
-            let _ = PreparedMnarFixedShift::plan_view(&prepared);
-            let _ = PreparedMnarFixedShift::source(&prepared);
-        }
+    ) && let Ok(prepared) = Study::prepare_mnar_fixed_shift(source, &ctx)
+    {
+        let _ = PreparedMnarFixedShift::plan_view(&prepared);
+        let _ = PreparedMnarFixedShift::source(&prepared);
     }
 }
 

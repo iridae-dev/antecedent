@@ -143,8 +143,7 @@ fn s7_propagate_refuses_a_duplicated_input_identity() {
     close(claim.value("variance").expect("variance"), 1.61, 1e-12);
 
     let refusal = joint_law_propagation::propagate(&contrast_request("x"), wire, &ctx())
-        .err()
-        .expect("one input named twice");
+        .expect_err("one input named twice");
     assert_eq!(refusal.code(), "invalid_argument");
     assert_eq!(
         refusal.details(),
@@ -201,8 +200,7 @@ fn s7_decide_chain_recovery_refuses_a_variable_declared_in_two_roles() {
 
     let error =
         recovery_chain::decide_chain_recovery(&chain_graph(false, &[]), &chain_query(0), &ctx())
-            .err()
-            .expect("a variable in two roles");
+            .expect_err("a variable in two roles");
     assert_eq!(error.detail, ChainRecoveryDetail::InvalidQuery);
 }
 
@@ -227,7 +225,7 @@ fn s7_evaluate_chain_recovery_refuses_a_cell_without_mass() {
 
     let empty =
         ChainPatternLaw::new([[0.0, 0.1], [0.1, 0.1]], [0.1, 0.1], [0.05, 0.05], 0.4).unwrap();
-    let error = recovery_chain::evaluate_chain_recovery(&plan, &empty).err().expect("no mass");
+    let error = recovery_chain::evaluate_chain_recovery(&plan, &empty).expect_err("no mass");
     assert_eq!(error.detail, ChainRecoveryDetail::Positivity);
 }
 
@@ -251,7 +249,7 @@ fn s7_recovery_chain_refuses_to_recover_a_nonrecoverable_decision() {
         &ctx(),
     )
     .expect("the nonrecoverable chain still decides with a verified witness");
-    let error = censored.recover(observed).err().expect("a nonrecoverable decision");
+    let error = censored.recover(observed).expect_err("a nonrecoverable decision");
     assert_eq!(error.detail, ChainRecoveryDetail::NonrecoverableWitness);
 }
 
@@ -276,8 +274,7 @@ fn s7_rank_studies_refuses_a_zero_posterior_shape() {
     assert_eq!(ranked_with_context.len(), 2);
 
     let error = choice_ranking::rank_studies(&[2.0, 0.0], &values, &candidates, 3)
-        .err()
-        .expect("a zero shape");
+        .expect_err("a zero shape");
     assert!(matches!(
         &error,
         ChoiceEvsiError::Invalid(message)
@@ -285,8 +282,7 @@ fn s7_rank_studies_refuses_a_zero_posterior_shape() {
     ));
     let error =
         choice_ranking::rank_studies_with_context(&[2.0, 0.0], &values, &candidates, 3, &ctx())
-            .err()
-            .expect("a zero shape");
+            .expect_err("a zero shape");
     assert!(matches!(error, ChoiceEvsiError::Invalid(_)));
 }
 
@@ -342,16 +338,14 @@ fn s7_evaluate_export_refuses_a_query_outside_the_declared_support() {
 
     let outside = ExportQuery::new().with_number("x", 11.0);
     let error = compact_export::evaluate_export(&export, &outside, Some(&context))
-        .err()
-        .expect("outside the support");
+        .expect_err("outside the support");
     assert!(matches!(
         &error,
         CausalError::Compile { message }
             if message.contains(antecedent_core::reason_details::compact_export::OUT_OF_SUPPORT)
     ));
     let typed = compact_export::evaluate_export_with_refusal(&export, &outside, Some(&context))
-        .err()
-        .expect("outside the support");
+        .expect_err("outside the support");
     assert_eq!(typed.detail, antecedent_core::reason_details::compact_export::OUT_OF_SUPPORT);
     assert_eq!(typed.subject, "x");
     let control = compact_export::evaluate_export_with_refusal(
@@ -418,7 +412,7 @@ fn s7_counterfactual_id_evaluate_refuses_a_law_over_other_variables() {
     let total: f64 = effect.outcome_distribution.iter().map(|(_, p)| p).sum();
     close(total, 1.0, 1e-12);
 
-    let error = prepared.evaluate(&uniform_law(&[2, 3]), &ctx()).err().expect("two axes of three");
+    let error = prepared.evaluate(&uniform_law(&[2, 3]), &ctx()).expect_err("two axes of three");
     assert!(
         matches!(&error, CausalError::Compile { message } if message.contains("the law has 2 axes"))
     );
@@ -471,8 +465,7 @@ fn s7_evaluate_cross_world_effect_refuses_a_requested_interval() {
     };
     let error =
         cross_world::evaluate_cross_world_effect(mediation_dag(), &data, &query, interval, &ctx())
-            .err()
-            .expect("an interval is not a point claim");
+            .expect_err("an interval is not a point claim");
     assert!(matches!(
         &error,
         CausalError::Unsupported { message }
@@ -577,7 +570,7 @@ fn s7_discretize_refuses_a_plan_without_a_level_count() {
     let mut partial = plan.clone();
     partial.levels.remove("M");
     let refusal: DiscretizationRefusal =
-        prepared.discretize(&partial, &ctx()).err().expect("a missing level count");
+        prepared.discretize(&partial, &ctx()).expect_err("a missing level count");
     assert_eq!(refusal.detail(), antecedent_model::discretized_scm::DETAIL_LEVELS_UNDECLARED);
 }
 
@@ -699,7 +692,7 @@ fn s7_marked_fit_refuses_an_invalid_scope_and_a_cancelled_context() {
     let fit: PreparedMarkedFit =
         Study::prepare_marked_fit(marked_history(), spec(0.9), &ctx()).expect("the control");
     assert!(fit.execute(&ctx()).is_ok(), "the stepped history fits");
-    let error = fit.execute(&cancelled()).err().expect("cancelled");
+    let error = fit.execute(&cancelled()).expect_err("cancelled");
     assert!(is_cancelled(&error));
 
     let error =
@@ -746,8 +739,7 @@ fn s7_identification_failure_obligations_refuse_an_identified_result() {
     );
     let error =
         repair::identification_failure_obligations(&identified, &graph, &observed, "pop", None)
-            .err()
-            .expect("nothing to repair");
+            .expect_err("nothing to repair");
     assert_eq!(error.detail, antecedent_core::reason_details::identification_repair::NOT_A_FAILURE);
     assert_eq!(error.code, "invalid_argument");
 }
@@ -769,14 +761,14 @@ fn cluster_plan(icc: f64) -> PlanningRequest {
 fn s7_plan_experiment_refuses_an_intraclass_correlation_above_one() {
     planning::plan_experiment(&cluster_plan(0.05), &ctx()).expect("the control plans");
     let error =
-        planning::plan_experiment(&cluster_plan(2.0), &ctx()).err().expect("an impossible design");
+        planning::plan_experiment(&cluster_plan(2.0), &ctx()).expect_err("an impossible design");
     assert!(
         matches!(&error, CausalError::Compile { message } if message.contains("ICC in [0, 1)"))
     );
 
     let plan: PlanningPlan = planning::compile_planning(&cluster_plan(0.05), &ctx()).unwrap();
     assert!(plan.execute(&ctx()).is_ok());
-    let error = plan.execute(&cancelled()).err().expect("cancelled");
+    let error = plan.execute(&cancelled()).expect_err("cancelled");
     assert!(matches!(error, CausalError::Cancelled { stage: "planning" }));
 }
 
@@ -806,7 +798,7 @@ fn s7_arrow_strengths_refuse_a_child_without_noise_variance() {
     close(strengths[0].variance_contribution, 4.0, 1e-12);
     close(strengths[0].coefficient, 2.0, 0.0);
 
-    let error = gcm::arrow_strengths(&two_node_model(0.0)).err().expect("a noise-free child");
+    let error = gcm::arrow_strengths(&two_node_model(0.0)).expect_err("a noise-free child");
     assert!(matches!(
         error,
         AttributionError::InvalidInput {
@@ -865,8 +857,7 @@ fn s7_graph_falsification_refuses_a_level_outside_the_unit_interval() {
 
     let error =
         gcm::evaluate_graph(&chain_dag(), &chain_table(), &falsification_config(1.5), &context)
-            .err()
-            .expect("a level above one");
+            .expect_err("a level above one");
     assert!(matches!(
         &error,
         CausalError::Model(antecedent_model::ModelError::Unsupported { message })
@@ -897,8 +888,7 @@ fn s7_graph_falsification_refuses_a_level_outside_the_unit_interval() {
     assert_eq!(report.n_implications, direct.n_implications);
     let refused = prepared
         .falsify_graph(&falsification_config(1.5), &context)
-        .err()
-        .expect("a level above one is refused");
+        .expect_err("a level above one is refused");
     assert!(
         matches!(&refused, CausalError::Model(antecedent_model::ModelError::Unsupported { message })
             if message.contains(antecedent_core::reason_details::graph_falsification::INVALID_LEVEL)),
@@ -939,9 +929,8 @@ fn s7_graph_imputation_point_is_measured_only_for_a_valid_declaration() {
     let context = ExecutionContext::for_tests(19);
     let plan =
         CompiledGraphImputation::compile(imputation_table(), &imputation_spec(0.5), &context)
-            .ok()
             .expect("the control compiles");
-    let point: GraphImputationPoint = plan.execute(&context).ok().expect("the control executes");
+    let point: GraphImputationPoint = plan.execute(&context).expect("the control executes");
     assert!(point.measured().is_ok());
 
     let Err(error) =
@@ -1044,8 +1033,7 @@ fn s7_horizon_composition_interval_refuses_a_nonlinear_operation() {
         &[-1.0, 1.0],
         PropagationOperation::NonlinearFunctional,
     )
-    .err()
-    .expect("a nonlinear composition");
+    .expect_err("a nonlinear composition");
     assert_eq!(refusal.code, "option_not_applicable");
     assert_eq!(
         refusal.detail,
@@ -1090,12 +1078,10 @@ fn discrepancy_request(alpha: f64) -> mechanism_discrepancy::MechanismDiscrepanc
 #[test]
 fn s7_published_mechanism_discrepancy_refuses_a_level_above_one() {
     mechanism_discrepancy::published_mechanism_discrepancy(&discrepancy_request(0.05), &ctx())
-        .ok()
         .expect("the control is answered");
     let error =
         mechanism_discrepancy::published_mechanism_discrepancy(&discrepancy_request(1.5), &ctx())
-            .err()
-            .expect("a level above one");
+            .expect_err("a level above one");
     let refusal = mechanism_discrepancy::MechanismDiscrepancyRefusal::from_artifact_error(&error);
     assert_eq!(refusal.code, "invalid_argument");
     assert_eq!(
@@ -1127,8 +1113,7 @@ fn s7_published_msm_ate_bounds_refuse_a_parameter_below_one() {
     close(point.upper, 0.4875, 1e-12);
 
     let error = msm_sensitivity::published_msm_ate_bounds(&strata, 0.5, &ctx())
-        .err()
-        .expect("Lambda below one");
+        .expect_err("Lambda below one");
     assert_eq!(error.code, "invalid_argument");
     assert_eq!(error.detail, antecedent_core::reason_details::msm_sensitivity::LAMBDA_BELOW_ONE);
 }
@@ -1205,8 +1190,7 @@ fn s7_temporal_dependent_interval_candidate_refuses_a_retired_construction() {
         &config(IntervalMethod::Percentile),
         &ExecutionContext::for_tests(901),
     )
-    .err()
-    .expect("a retired construction");
+    .expect_err("a retired construction");
     assert!(matches!(
         &error,
         IoError::Refused { code: "route_not_supported", message }
@@ -1274,9 +1258,8 @@ fn s7_adaptive_choice_posterior_refuses_an_invalid_plan_and_foreign_bytes() {
     let retained = RetainedArtifactIdentity::of_bytes(&bytes);
     let context = ExecutionContext::for_tests(3);
 
-    let control =
-        adaptive_choice_posterior(&bytes, &retained, &arrival_choice_plan(), &context)
-            .expect("the control plan replays its own log");
+    let control = adaptive_choice_posterior(&bytes, &retained, &arrival_choice_plan(), &context)
+        .expect("the control plan replays its own log");
     assert_eq!(control.participants, 3);
 
     let mut single = arrival_choice_plan();
@@ -1416,12 +1399,14 @@ fn s7_execute_update_with_receipt_refuses_a_malformed_request() {
         values: vec![2.0, 0.0],
     };
     let context = ExecutionContext::for_tests(3);
-    let code_of = |req: &UpdateRequest| {
-        match execute_update_with_receipt(&mut UpdateSession::new(), req, &context) {
-            Err(RecalcRunError::Request(code)) => Some(code),
-            Err(_) => None,
-            Ok(_) => None,
-        }
+    let code_of = |req: &UpdateRequest| match execute_update_with_receipt(
+        &mut UpdateSession::new(),
+        req,
+        &context,
+    ) {
+        Err(RecalcRunError::Request(code)) => Some(code),
+        Err(_) => None,
+        Ok(_) => None,
     };
 
     assert!(
@@ -1434,10 +1419,7 @@ fn s7_execute_update_with_receipt_refuses_a_malformed_request() {
     );
     let empty = code_of(&request("", grouped(vec![0, 1]))).expect("an empty lineage");
     assert_eq!(empty, RecalcRequestCode::UpdateInvalidModel);
-    assert_eq!(
-        empty.as_str(),
-        antecedent_core::reason_details::recalc::UPDATE_INVALID_MODEL
-    );
+    assert_eq!(empty.as_str(), antecedent_core::reason_details::recalc::UPDATE_INVALID_MODEL);
     let ragged = code_of(&request("cohort", grouped(vec![0]))).expect("ragged columns");
     assert_eq!(ragged, RecalcRequestCode::UpdateInvalidObservations);
     assert_eq!(

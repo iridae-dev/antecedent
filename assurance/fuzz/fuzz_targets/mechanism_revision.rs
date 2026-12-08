@@ -231,10 +231,10 @@ fn joint_pooling(r: &mut Reader) {
     let (within_parent, within_child) = (covariance(r), covariance(r));
     let mut with_law = |population: &str, artifact: &str, rows, within: &[f64]| {
         let mut input = outcome(population, r.float(), r.float(), 1.0, artifact, rows);
-        if let Some(law) = input.uncertainty.as_mut() {
-            if within.len() == 4 {
-                law.covariance = within.to_vec();
-            }
+        if let Some(law) = input.uncertainty.as_mut()
+            && within.len() == 4
+        {
+            law.covariance = within.to_vec();
         }
         input
     };
@@ -385,7 +385,7 @@ fn stacking(r: &mut Reader) {
     let Some(current) = s.session.version_of("Y") else {
         return;
     };
-    let Ok(first) = s.session.composition().map(Clone::clone) else {
+    let Ok(first) = s.session.composition().cloned() else {
         return;
     };
     let Ok(second) = s.session.composition_with(&[alt], &ctx) else {

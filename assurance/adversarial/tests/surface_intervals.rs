@@ -17,10 +17,11 @@
     clippy::cast_sign_loss,
     clippy::float_cmp,
     clippy::too_many_lines,
-    reason = "small fixtures with exact counts; bits and constants are compared exactly"
+    clippy::needless_range_loop,
+    reason = "small fixtures with exact counts; bits and constants are compared exactly; index loops mirror the cell-table laws"
 )]
 
-#[allow(dead_code, unused, reason = "shared fixture generator, each binary uses a subset")]
+#[allow(unused, reason = "shared fixture generator, each binary uses a subset")]
 #[path = "../../../crates/antecedent/tests/common/sparse_scm.rs"]
 mod sparse_scm;
 
@@ -1291,7 +1292,7 @@ fn a_compiled_parent_set_effect_measures_its_source_and_refuses_padded_or_cut_so
 
 // -- sampled observation recovery -----------------------------------------------------------------
 
-#[allow(dead_code, unused, reason = "shared fixture, each binary uses a subset")]
+#[allow(unused, reason = "shared fixture, each binary uses a subset")]
 #[path = "../../../crates/antecedent-estimate/tests/support/recovery_scm.rs"]
 mod recovery_scm;
 
@@ -1483,7 +1484,7 @@ const M10: [[[[i64; 2]; 2]; 2]; 2] =
     [[[[3, 4], [4, 6]], [[3, 5], [5, 7]]], [[[4, 3], [7, 6]], [[6, 3], [5, 7]]]];
 
 fn unit_rows(unit: usize) -> Vec<(u32, u32, u32, u32, f64)> {
-    let shift: i64 = if unit % 2 == 0 { 2 } else { -2 };
+    let shift: i64 = if unit.is_multiple_of(2) { 2 } else { -2 };
     let mut rows = Vec::new();
     for s0 in 0..2_usize {
         for a1 in 0..2_usize {
@@ -1576,7 +1577,6 @@ fn a_temporal_interval_artifact_measures_only_against_its_retained_seal() {
         &limits,
         &context,
     )
-    .err()
-    .expect("a resealed edit of the seed must be refused");
+    .expect_err("a resealed edit of the seed must be refused");
     assert!(matches!(refused, IoError::Convert(_)), "{refused:?}");
 }

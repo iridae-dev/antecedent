@@ -990,15 +990,15 @@ fn s5_external_feedback_fit_refuses_empty_rows_and_an_invalid_policy() {
     );
     refuse(
         "a zero score tolerance",
-        fit(&rows, { external_cyclic_fit::ExternalFitPolicy { score_tolerance: 0.0, ..default } }),
+        fit(&rows, external_cyclic_fit::ExternalFitPolicy { score_tolerance: 0.0, ..default }),
     );
     refuse(
         "a difference step above one hundredth",
-        fit(&rows, { external_cyclic_fit::ExternalFitPolicy { difference_step: 0.5, ..default } }),
+        fit(&rows, external_cyclic_fit::ExternalFitPolicy { difference_step: 0.5, ..default }),
     );
     refuse(
         "no iterations",
-        fit(&rows, { external_cyclic_fit::ExternalFitPolicy { max_iterations: 0, ..default } }),
+        fit(&rows, external_cyclic_fit::ExternalFitPolicy { max_iterations: 0, ..default }),
     );
     refuse(
         "too many iterations",

@@ -2,6 +2,7 @@
 //! planner lowerings (second half). The first byte selects one boundary; the remainder is
 //! decoded as the artifact, JSON request or bounded fields that boundary consumes.
 #![no_main]
+#![allow(deprecated, reason = "the direct entries are the surfaces under test")]
 
 use antecedent::Study;
 use antecedent::analysis::consume_learned_continuous_artifact;
@@ -203,10 +204,10 @@ fuzz_target!(|data: &[u8]| {
             }
         }
         7 => {
-            if let Ok(spec) = serde_json::from_slice::<CovarianceSpec>(r.rest()) {
-                if let Ok(compiled) = Study::compile_scenario_covariance(spec, &ctx) {
-                    let _ = compiled.plan_view();
-                }
+            if let Ok(spec) = serde_json::from_slice::<CovarianceSpec>(r.rest())
+                && let Ok(compiled) = Study::compile_scenario_covariance(spec, &ctx)
+            {
+                let _ = compiled.plan_view();
             }
         }
         8 => {

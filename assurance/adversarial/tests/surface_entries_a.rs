@@ -918,8 +918,7 @@ fn a_batch_retarget_family_is_refused_when_its_declaration_does_not_describe_the
         CompletedBatch::retarget(&completed, &with(vec![claim("up", &up), short], vec![]), &ctx),
     );
     assert!(partial.claims[0].outcome.is_ok());
-    let misaligned =
-        partial.claims[1].outcome.as_ref().err().expect("weights aligned with the rows");
+    let misaligned = partial.claims[1].outcome.as_ref().expect_err("weights aligned with the rows");
     assert_eq!(misaligned.detail.as_deref(), Some(batch_retarget::INCOMPATIBLE_TARGET));
     assert!(
         misaligned.message.contains(&format!("declares {} weights", down.len() - 1)),
@@ -1134,8 +1133,7 @@ fn a_cohort_source_is_refused_when_it_does_not_match_its_model() {
         ),
     );
     let extra = CohortDecisionSource::build(&model, &two_features, "mmHg", &options, &ctx)
-        .err()
-        .expect("a cohort with an extra feature is refused");
+        .expect_err("a cohort with an extra feature is refused");
     assert_eq!(extra.detail, cohort_decision::FEATURE_SCHEMA_MISMATCH);
     assert_eq!(extra.subject, "w", "the refusal names the feature the model does not have");
     let outside = cohort("target", &[-1.0, 1.5, 2.0], &[0.2, 0.3, 0.5]);

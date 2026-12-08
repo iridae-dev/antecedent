@@ -3,6 +3,7 @@
 //! evaluates the handle. The first byte picks the family.
 #![no_main]
 #![allow(deprecated, reason = "the direct entries are the surfaces under test")]
+#![allow(clippy::needless_range_loop, reason = "index loops mirror the probability-table laws")]
 
 #[path = "../../../examples/rust/joint_panel_fixture.rs"]
 mod panel_fixture;

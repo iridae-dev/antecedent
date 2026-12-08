@@ -738,8 +738,7 @@ fn nested_markov_pilot(r: &mut Reader) {
             cells,
         }],
     };
-    let mut options = FitOptions::default();
-    options.max_iterations = 1 + r.count(300);
+    let options = FitOptions { max_iterations: 1 + r.count(300), ..FitOptions::default() };
     let _ = antecedent::estimate::nested_markov_binary::published_nested_markov_pilot(
         &input, &options, &ctx,
     );
@@ -930,7 +929,7 @@ fn z_diagram() -> Option<SelectionDiagram> {
 }
 
 fn z_query(r: &mut Reader) -> ZTransportQuery {
-    let treatment = if r.byte() % 4 == 0 { pick_var(r) } else { var(2) };
+    let treatment = if r.byte().is_multiple_of(4) { pick_var(r) } else { var(2) };
     ZTransportQuery {
         outcomes: Arc::from([var(3)]),
         treatments: Arc::from([treatment]),
@@ -1207,10 +1206,10 @@ fn scenario_set(r: &mut Reader) {
         return;
     };
     let _ = PreparedScenarioSet::evaluate(&prepared, &ctx);
-    if let Some(fresh) = scenario_laws(r) {
-        if let Ok(refreshed) = PreparedScenarioSet::refresh(&prepared, fresh, &ctx) {
-            let _ = PreparedScenarioSet::evaluate(&refreshed, &ctx);
-        }
+    if let Some(fresh) = scenario_laws(r)
+        && let Ok(refreshed) = PreparedScenarioSet::refresh(&prepared, fresh, &ctx)
+    {
+        let _ = PreparedScenarioSet::evaluate(&refreshed, &ctx);
     }
 }
 

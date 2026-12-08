@@ -2,6 +2,7 @@
 //! selects one boundary; the remainder drives the declaration, graph, identity or wire it
 //! builds or decodes.
 #![no_main]
+#![allow(deprecated, reason = "the direct entries are the surfaces under test")]
 
 use std::collections::BTreeMap;
 
@@ -271,7 +272,7 @@ fn canonical_stream(r: &mut Reader) {
     for _ in 0..r.byte() % 6 {
         match r.byte() % 5 {
             0 => {
-                let _ = VariableId::from_raw(u32::from(r.byte())).encode(&mut writer);
+                VariableId::from_raw(u32::from(r.byte())).encode(&mut writer);
             }
             1 => {
                 let words: Vec<u64> = (0..r.byte() % 5).map(|_| u64::from(r.byte())).collect();
@@ -326,7 +327,7 @@ fn mechanisms(r: &mut Reader) -> Vec<(ModelMechanism, MechanismStatus)> {
                 2 => ModelMechanism::Observation { action },
                 _ => ModelMechanism::Utility,
             };
-            let status = if r.byte() % 2 == 0 {
+            let status = if r.byte().is_multiple_of(2) {
                 MechanismStatus::Invariant
             } else {
                 MechanismStatus::Shifted
@@ -382,8 +383,11 @@ fn bound_identity(r: &mut Reader) {
     let mut bound = BoundIdentity::claim(r.digest());
     bound.slot = slot;
     let _ = facet_digest(&bound);
-    let expected =
-        if r.byte() % 2 == 0 { Some(ExpectedIdentity::artifact(r.digest())) } else { None };
+    let expected = if r.byte().is_multiple_of(2) {
+        Some(ExpectedIdentity::artifact(r.digest()))
+    } else {
+        None
+    };
     let _ = bind(required, &bound, expected.as_ref());
 }
 
@@ -408,7 +412,7 @@ fn graph_identity(r: &mut Reader) {
         .map(|_| (u32::from(r.byte()) % span, u32::from(r.byte()) % span))
         .collect();
     for &pair in &pairs {
-        let _ = canonical_pair(&position, pair, r.byte() % 2 == 0);
+        let _ = canonical_pair(&position, pair, r.byte().is_multiple_of(2));
     }
     let mut scratch = vec![(0, 0); pairs.len()];
     let mut sorted = vec![(0, 0); pairs.len()];

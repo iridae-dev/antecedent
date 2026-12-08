@@ -118,7 +118,11 @@ impl Reader<'_> {
 
     /// A modest finite value, occasionally replaced by a wild one.
     fn value(&mut self) -> f64 {
-        if self.byte() % 16 == 0 { self.wild() } else { f64::from(self.byte()) / 32.0 - 4.0 }
+        if self.byte().is_multiple_of(16) {
+            self.wild()
+        } else {
+            f64::from(self.byte()) / 32.0 - 4.0
+        }
     }
 
     fn count(&mut self, max: usize) -> usize {
@@ -380,14 +384,14 @@ fn choice_ranking_entries(r: &mut Reader) {
     let ctx = ctx();
     let options = 2 + r.count(1);
     let alpha: Vec<f64> = (0..options)
-        .map(|_| if r.byte() % 8 == 0 { r.wild() } else { 0.1 + 5.0 * r.unit() })
+        .map(|_| if r.byte().is_multiple_of(8) { r.wild() } else { 0.1 + 5.0 * r.unit() })
         .collect();
     let values: Vec<f64> = (0..options).map(|_| r.value()).collect();
     let candidates: Vec<StudyCandidate> = (0..1 + r.count(1))
         .map(|i| StudyCandidate {
             label: format!("study{i}"),
             observations: r.small(7),
-            cost: if r.byte() % 8 == 0 { r.wild() } else { r.unit() },
+            cost: if r.byte().is_multiple_of(8) { r.wild() } else { r.unit() },
         })
         .collect();
     let seed = u64::from(r.byte());
@@ -528,7 +532,7 @@ fn event_update(r: &mut Reader) {
 fn event_offspring(r: &mut Reader) {
     let ctx = ctx();
     let parameters = hawkes_parameters(r);
-    let horizon = if r.byte() % 8 == 0 { r.wild() } else { 0.1 + 5.0 * r.unit() };
+    let horizon = if r.byte().is_multiple_of(8) { r.wild() } else { 0.1 + 5.0 * r.unit() };
     let source = r.count(1);
     if let Ok(prepared) = Study::prepare_excitation_offspring(parameters, source, horizon, &ctx) {
         let _ = PreparedExcitationOffspring::execute(&prepared, &ctx);
@@ -672,7 +676,7 @@ fn categorical_candidate(r: &mut Reader) {
     for label in &declared {
         for _ in 0..MIN_LEVEL_ROWS + r.count(4) {
             levels.push(label.clone());
-            outcome.push(if r.byte() % 32 == 0 { r.wild() } else { r.unit() * 4.0 - 2.0 });
+            outcome.push(if r.byte().is_multiple_of(32) { r.wild() } else { r.unit() * 4.0 - 2.0 });
         }
     }
     let rows = outcome.len();
@@ -787,8 +791,8 @@ fn inverse_outcome(r: &mut Reader) {
         claim_id: Some("claim-1".into()),
         program_id: None,
         data_snapshot_id: None,
-        mean_response: r.byte() % 8 != 0,
-        point_identified: r.byte() % 8 != 0,
+        mean_response: !r.byte().is_multiple_of(8),
+        point_identified: !r.byte().is_multiple_of(8),
         dimension: 1,
         points: vec![vec![0.0], vec![1.0], vec![2.0]],
         mean: vec![r.value(), r.value(), r.value()],

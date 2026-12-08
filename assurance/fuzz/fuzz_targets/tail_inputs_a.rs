@@ -53,6 +53,7 @@ use antecedent_design::{
     DecisionConstraint, DecisionProblem, DesignError, Utility, evaluate_decision,
 };
 use antecedent_discovery::selective::DiscoveredStructure;
+use antecedent_estimate::SamplingWeights;
 use antecedent_estimate::measurement::ExposureMeasurement;
 use antecedent_estimate::policy_value::{BinaryPolicyDesign, evaluate_policy_value_scores};
 use antecedent_estimate::temporal_dependent_interval::{DependentIntervalConfig, IntervalMethod};
@@ -73,7 +74,6 @@ use antecedent_io_core::distribution_artifact::{
 };
 use antecedent_io_core::quantity_wire::DistributionMeaningWire;
 use antecedent_model::compose::{Domain, TabularRow};
-use antecedent_estimate::SamplingWeights;
 use antecedent_prob::{
     BetaHyperparameters, BetaSource, GammaHyperparameters, GammaSource, WeightedTarget,
     compose_beta_power_priors,
@@ -302,10 +302,10 @@ fn exposure_outcome_counts(r: &mut Reader) {
 
 fn forecast_assessment(r: &mut Reader) {
     let ctx = ExecutionContext::production_default(0);
-    if let Ok(request) = serde_json::from_slice::<ForecastAssessmentRequest>(r.rest()) {
-        if let Ok(prepared) = Study::prepare_event_assessment(request, &ctx) {
-            let _ = PreparedForecastAssessment::plan_view(&prepared);
-        }
+    if let Ok(request) = serde_json::from_slice::<ForecastAssessmentRequest>(r.rest())
+        && let Ok(prepared) = Study::prepare_event_assessment(request, &ctx)
+    {
+        let _ = PreparedForecastAssessment::plan_view(&prepared);
     }
 }
 

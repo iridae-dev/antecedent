@@ -122,7 +122,7 @@ impl<'a> Reader<'a> {
 
     /// A value in `[-4, 4]`, non-finite only rarely.
     fn value(&mut self) -> f64 {
-        if self.byte() % 40 == 0 { self.wild() } else { self.unit() * 8.0 - 4.0 }
+        if self.byte().is_multiple_of(40) { self.wild() } else { self.unit() * 8.0 - 4.0 }
     }
 
     fn wilds(&mut self, n: usize) -> Vec<f64> {
@@ -618,7 +618,7 @@ fn sampled_counterfactual_transport(r: &mut Reader) {
 // ---------------------------------------------------------------------------------------------
 
 fn patient_surrogate(r: &mut Reader) {
-    let premise = |r: &mut Reader| r.byte() % 8 != 0;
+    let premise = |r: &mut Reader| !r.byte().is_multiple_of(8);
     let design = PatientSurrogateDesign {
         trial_id: format!("trial{}", r.byte() % 3),
         population: "adults".into(),
@@ -644,7 +644,7 @@ fn patient_surrogate(r: &mut Reader) {
         let n = r.count(12);
         let patients = (0..n)
             .map(|i| ObservedSurrogatePatient {
-                id: format!("patient{}", if r.byte() % 16 == 0 { 0 } else { i }),
+                id: format!("patient{}", if r.byte().is_multiple_of(16) { 0 } else { i }),
                 treated: r.flag(),
                 surrogate: r.flag(),
                 outcome: r.flag(),
@@ -855,7 +855,11 @@ fn sampled_observation_recovery(r: &mut Reader) {
         })
         .collect();
     let input = SampledObservationInput {
-        snapshot_id: if r.byte() % 16 == 0 { "other".into() } else { "snap-observed".into() },
+        snapshot_id: if r.byte().is_multiple_of(16) {
+            "other".into()
+        } else {
+            "snap-observed".into()
+        },
         rows,
     };
     let config = SampledRecoveryConfig::new(2 + r.count(20), r.seed());
@@ -935,7 +939,13 @@ fn temporal_fixed_population(r: &mut Reader) {
                 unit: unit.clone(),
                 history: format!("hist-{unit}"),
                 times: [0, 1],
-                values: [l0, a[0], l1, a[1], if r.byte() % 32 == 0 { r.wild() } else { y }],
+                values: [
+                    l0,
+                    a[0],
+                    l1,
+                    a[1],
+                    if r.byte().is_multiple_of(32) { r.wild() } else { y },
+                ],
             }
         })
         .collect();

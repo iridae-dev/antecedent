@@ -738,7 +738,8 @@ fn validate_fit_inputs_that_cannot_be_analysed_are_refused() {
         "finite values"
     ));
     assert!(
-        validate::linear_adjustment_fit(outcome, treatment, &[treatment.clone()]).is_err(),
+        validate::linear_adjustment_fit(outcome, treatment, std::slice::from_ref(treatment))
+            .is_err(),
         "a covariate equal to the treatment leaves a rank-deficient design"
     );
 

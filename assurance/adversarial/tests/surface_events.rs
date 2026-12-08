@@ -276,7 +276,7 @@ fn accepted_excitation(alpha: f64) -> AcceptedExcitation {
     reading.target = 1;
     reading.horizon = 1.0;
     reading.conditional_direct = alpha * (1.0 - (-1.0_f64).exp());
-    Study::prepare_excitation_question(reading, subject(alpha), bridge(), &release_graph(), &ctx)
+    Study::prepare_excitation_question(reading, subject(alpha), bridge(), release_graph(), &ctx)
         .expect("the question compiles")
         .execute(&ctx)
         .expect("the bridge accepts an agreed reading of the declared kernel")
@@ -917,7 +917,7 @@ fn scenario_invariance_refuses_a_report_that_does_not_describe_the_prepared_set(
     assert_eq!(listed.status(), "identified");
 
     let other = StudyBuilder::scenario_invariance(direct.prepared(), &on_z_report, &ctx);
-    let error = other.err().expect("a report of another scenario set");
+    let error = other.expect_err("a report of another scenario set");
     assert!(format!("{error:?}").contains("does not describe"), "{error:?}");
 
     let mut truncated = direct_report.clone();
@@ -1269,7 +1269,7 @@ fn temporal_refusal(
     executor: &mut TemporalExecutor,
     request: &TemporalCounterfactualRequestWire,
 ) -> (String, String) {
-    let error = execute(executor, request).err().expect("a request the executor refuses");
+    let error = execute(executor, request).expect_err("a request the executor refuses");
     let wire = error.refusal().expect("a typed refusal");
     (wire.code, wire.detail)
 }

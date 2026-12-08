@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use antecedent::analysis::EvidenceSearch;
+use antecedent::analysis::PreparedScientificBridge;
 use antecedent::analysis::api::transport_trial_to_weighted_target;
 use antecedent::analysis::claim_decision_programs::SuppliedClaimSet;
 use antecedent::analysis::compiled_discovered_temporal_transport::{
@@ -60,7 +61,6 @@ use antecedent::{
     EstimatorId, PreparedBatch, RefuteSuite, RetargetClaim, RetargetContrast, StructureProvenance,
     Study, StudyBuilder, WeightedTargetDeclaration,
 };
-use antecedent::analysis::PreparedScientificBridge;
 use antecedent_contract::bridge::{
     AssumptionKind, BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping,
     BridgeScope, BridgeSource, QuantityClass, SourceMappingDependence, TrialEffectPair,
@@ -72,10 +72,10 @@ use antecedent_contract::{
 };
 use antecedent_core::{
     AverageEffectQuery, CausalSchemaBuilder, ContinuousDomain, ContractIdentities,
-    DistributionAvailability,
-    EvidenceCatalog, EvidenceKind, EvidenceRegime, ExecutionContext, GridSpec, RegimeId,
-    RegimeKind, ResponseFunctional, ResponseQuery, SearchLimits, SemanticDigest,
-    SmoothedDoseTransportQuery, SmoothingKernel, TransportQuery, Value, VariableDomain, VariableId,
+    DistributionAvailability, EvidenceCatalog, EvidenceKind, EvidenceRegime, ExecutionContext,
+    GridSpec, RegimeId, RegimeKind, ResponseFunctional, ResponseQuery, SearchLimits,
+    SemanticDigest, SmoothedDoseTransportQuery, SmoothingKernel, TransportQuery, Value,
+    VariableDomain, VariableId,
 };
 use antecedent_data::{TabularData, TimeSeriesData};
 use antecedent_design::decision_adapters::{ClaimProbability, SuppliedClaim};
@@ -216,7 +216,7 @@ fn transportable() -> TransportIdentification {
 
 /// The identification a run picks: certified, or a missing-evidence record the entries refuse.
 fn identification(r: &mut Reader) -> TransportIdentification {
-    if r.byte() % 4 == 0 {
+    if r.byte().is_multiple_of(4) {
         TransportIdentification::MissingEvidence(MissingEvidenceCertificate {
             reason: Arc::from("fuzz.missing"),
             missing: Arc::from([var(7)]),
@@ -1212,7 +1212,8 @@ fn transported_path_specific(r: &mut Reader) {
     };
     let (source_weights, target_weights) = (weights(r, 3), weights(r, 2));
     let (treated, control) = (1.0 + r.unit(), r.unit());
-    let premises = (r.byte() % 5 != 0, r.byte() % 5 != 0, r.byte() % 5 != 0);
+    let premises =
+        (!r.byte().is_multiple_of(5), !r.byte().is_multiple_of(5), !r.byte().is_multiple_of(5));
 
     let request = TransportedCounterfactualRequestWire {
         model: ModelWire {
@@ -1407,7 +1408,7 @@ fn mechanism_transport(r: &mut Reader) {
             gaussian_mechanism("x", "source", source_x, &[], "y"),
             gaussian_mechanism("y", "source", outcome_intercept, &[("x", slope)], "x"),
         ],
-        target_mechanisms: if r.byte() % 4 == 0 {
+        target_mechanisms: if r.byte().is_multiple_of(4) {
             vec![]
         } else {
             vec![gaussian_mechanism("x", "target", target_x, &[], "y")]
@@ -1652,7 +1653,6 @@ fn bridge_derivation(r: &mut Reader, contract: &BridgeContract) {
         return;
     };
     let digest = |byte: u8| SemanticDigest::from_bytes([byte; 32]);
-    let unavailable = || SlotAvailability::unavailable("fixture");
     let claim = ClaimEnvelope::new(
         digest(r.byte()),
         ContractIdentities::new(
@@ -1667,7 +1667,12 @@ fn bridge_derivation(r: &mut Reader, contract: &BridgeContract) {
         ClaimKind::Point,
         Some(4.0 * r.unit() - 2.0),
         Some(Arc::from("mmol_per_l")),
-        ReasoningView::new(unavailable(), unavailable(), unavailable(), unavailable()),
+        ReasoningView::new(
+            SlotAvailability::unavailable("fixture"),
+            SlotAvailability::unavailable("fixture"),
+            SlotAvailability::unavailable("fixture"),
+            SlotAvailability::unavailable("fixture"),
+        ),
         ClaimDomains::new(
             DomainStatus::Identified,
             DomainStatus::Supported,
@@ -1848,7 +1853,8 @@ mod statistical_entries {
         }
         let stale: String = r.0.iter().take(16).map(|byte| char::from(byte & 0x7f)).collect();
         let _ = study.estimate_checked(&stale, &ctx);
-        let grid: Vec<Assignment> = (0..r.count(4)).map(|_| request(i64::from(r.byte() % 3))).collect();
+        let grid: Vec<Assignment> =
+            (0..r.count(4)).map(|_| request(i64::from(r.byte() % 3))).collect();
         let _ = study.estimate_grid(&grid, &ctx);
         let _ = study.refresh(
             StatisticalTransportInput {

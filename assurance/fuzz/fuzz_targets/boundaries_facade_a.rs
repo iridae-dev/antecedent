@@ -119,7 +119,7 @@ fn graph_identification(r: &mut Reader, ctx: &ExecutionContext) {
     for _ in 0..r.byte() % 8 {
         let from = DenseNodeId::from_raw(u32::from(r.byte()) % nodes);
         let to = DenseNodeId::from_raw(u32::from(r.byte()) % nodes);
-        if r.byte() % 4 == 0 {
+        if r.byte().is_multiple_of(4) {
             let _ = graph.insert_bidirected(from, to);
         } else {
             let _ = graph.insert_directed(from, to);
@@ -178,7 +178,7 @@ fn joint_panel_records(r: &mut Reader) {
     let _ = antecedent::analysis::joint_panel::JointPanelWorldSupport {
         world: ScientificWorldId::from_raw(u32::from(r.byte())),
         matched_groups: (0..r.byte() % 3).map(|_| r.text()).collect(),
-        identified: r.byte() % 2 == 0,
+        identified: r.byte().is_multiple_of(2),
         reason: r.text(),
     };
 }
@@ -197,13 +197,13 @@ fuzz_target!(|data: &[u8]| {
         1 => {}
         2 => {}
         3 => {
-            if let Ok(wire) = serde_json::from_slice::<CountFittedIntervalArtifactWire>(r.rest()) {
-                if let Ok(observation) = CountFittedObservation::from_source(wire) {
-                    let level = f64::from(r.byte()) / 255.0;
-                    if let Ok(compiled) = Study::compile_count_fitted_interval(observation, level) {
-                        let _ = compiled.plan_view();
-                        let _ = compiled.execute(&ctx);
-                    }
+            if let Ok(wire) = serde_json::from_slice::<CountFittedIntervalArtifactWire>(r.rest())
+                && let Ok(observation) = CountFittedObservation::from_source(wire)
+            {
+                let level = f64::from(r.byte()) / 255.0;
+                if let Ok(compiled) = Study::compile_count_fitted_interval(observation, level) {
+                    let _ = compiled.plan_view();
+                    let _ = compiled.execute(&ctx);
                 }
             }
         }
