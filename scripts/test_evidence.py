@@ -56,9 +56,10 @@ import _rust_source as _rust
 from _repo import REPO_ROOT as ROOT
 from _repo import cargo_target_feature_args, load_toml
 from _repo import test_target as cargo_test_target
-from _source_cache import source_cache
+from _source_cache import sorted_glob, source_cache
 from detail_constants import resolve_rust
 from evidence_kinds import KNOWN_TRUTH_KINDS, fixture_kind_problems
+from _repo import parse_toml
 
 PARSE_MARKERS = re.compile(
     r"serde_json::from_str|serde_json::from_slice|from_str::<|json\.loads|"
@@ -282,8 +283,13 @@ def _is_cfg_test(attrs: list[str]) -> bool:
     return any(re.sub(r"\s+", "", a) == "#[cfg(test)]" for a in attrs)
 
 
-def _declared_modules(path: Path, boundary: Path | None = None) -> list[tuple[Path, bool]]:
-    """(module file, declared test-only) for every enabled `mod name;` in `path`."""
+@source_cache
+def _module_declarations(path: Path) -> tuple[tuple[str, str | None, bool, bool], ...]:
+    """(name, `#[path]` literal, test-only, inside an inline module) per enabled `mod name;`.
+
+    A pure function of the file's text, so it is cached with the source; whether the
+    declared files exist is checked live by `_declared_modules`.
+    """
     masked = source_masked(path)
     blocks = module_items(masked)
     out = []
@@ -297,17 +303,27 @@ def _declared_modules(path: Path, boundary: Path | None = None) -> list[tuple[Pa
         if any(_disabling_cfg(b.attrs) for b in around):
             continue
         test_only = _is_cfg_test(attrs) or any(_is_cfg_test(b.attrs) for b in around)
-        declared_path = _rust_path_attribute(attrs)
+        out.append((m.group(1), _rust_path_attribute(attrs), test_only, bool(around)))
+    return tuple(out)
+
+
+def _declared_modules(path: Path, boundary: Path | None = None) -> list[tuple[Path, bool]]:
+    """(module file, declared test-only) for every enabled `mod name;` in `path`."""
+    out = []
+    limit = None
+    for name, declared_path, test_only, nested in _module_declarations(path):
         if declared_path is not None:
             # For this reader, honor `#[path]` only on a declaration at file
             # scope. Nested module path bases depend on Rust's inline-module
             # directory rules; guessing from `path.parent` could attest a file
             # the compiler did not include.
-            if around:
+            if nested:
                 continue
             candidate = (path.parent / declared_path).resolve()
+            if limit is None:
+                limit = (boundary or ROOT).resolve()
             try:
-                candidate.relative_to((boundary or ROOT).resolve())
+                candidate.relative_to(limit)
             except ValueError:
                 continue
             if candidate.is_file():
@@ -317,7 +333,7 @@ def _declared_modules(path: Path, boundary: Path | None = None) -> list[tuple[Pa
             base = path.parent
         else:
             base = path.with_suffix("")
-        for cand in (base / f"{m.group(1)}.rs", base / m.group(1) / "mod.rs"):
+        for cand in (base / f"{name}.rs", base / name / "mod.rs"):
             if cand.is_file():
                 out.append((cand.resolve(), test_only))
                 break
@@ -366,6 +382,29 @@ def target_files(root_file: Path, boundary: Path | None = None) -> tuple[Path, .
 
 
 @source_cache
+def _test_target_owners(manifest: Path, listing: tuple[str, ...]) -> dict[Path, tuple[Path, str]]:
+    """Each file compiled into one of a crate's test targets -> (target root file, target name).
+
+    The first target in manifest order, then auto-discovered files in name order, that
+    compiles a file owns it. `listing` is the current `tests/*.rs` file names, so a file
+    added or removed between calls changes the key rather than a stale entry.
+    """
+    crate_dir = manifest.parent
+    cargo = parse_toml(_read(manifest))
+    entries = list(cargo.get("test", []))
+    if cargo.get("package", {}).get("autotests", True):
+        explicit = {e.get("path", f"tests/{e['name']}.rs") for e in entries}
+        entries += [{"name": name[:-3], "path": f"tests/{name}"}
+                    for name in listing if f"tests/{name}" not in explicit]
+    owners: dict[Path, tuple[Path, str]] = {}
+    for entry in entries:
+        root_file = crate_dir / entry.get("path", f"tests/{entry['name']}.rs")
+        for member in target_modules(root_file.resolve()):
+            owners.setdefault(member, (root_file, entry["name"]))
+    return owners
+
+
+@source_cache
 def target_root(path: Path) -> tuple[Path, str, list[str]] | None:
     """(crate root file, crate name, cargo target args) for a Rust source file."""
     path = path.resolve()
@@ -384,7 +423,7 @@ def target_root(path: Path) -> tuple[Path, str, list[str]] | None:
             return None
     if rel[0] == "python" and len(rel) >= 3 and rel[1] == "src":
         crate_dir = ROOT / "python"
-        manifest = tomllib.loads(_read(crate_dir / "Cargo.toml"))
+        manifest = parse_toml(_read(crate_dir / "Cargo.toml"))
         return crate_dir / "src/lib.rs", manifest["package"]["name"], ["--lib"]
     if len(rel) < 4 or rel[0] != "crates":
         return None
@@ -394,21 +433,14 @@ def target_root(path: Path) -> tuple[Path, str, list[str]] | None:
     m = re.search(r'^name\s*=\s*"([^"]+)"', manifest, re.M)
     crate = m.group(1) if m else crate
     if rel[2] == "tests":
-        tests_dir = crate_dir / "tests"
-        cargo = tomllib.loads(manifest)
-        entries = list(cargo.get("test", []))
-        if cargo.get("package", {}).get("autotests", True):
-            explicit = {e.get("path", f"tests/{e['name']}.rs") for e in entries}
-            entries += [{"name": p.stem, "path": f"tests/{p.name}"}
-                        for p in sorted(tests_dir.glob("*.rs"))
-                        if f"tests/{p.name}" not in explicit]
-        for entry in entries:
-            root_file = crate_dir / entry.get("path", f"tests/{entry['name']}.rs")
-            if path in target_files(root_file.resolve()):
-                target = ["--test", entry["name"]]
-                target.extend(cargo_target_feature_args(crate_dir / "Cargo.toml", target))
-                return root_file, crate, target
-        return None
+        listing = tuple(p.name for p in sorted_glob(crate_dir / "tests", "*.rs"))
+        owner = _test_target_owners(crate_dir / "Cargo.toml", listing).get(path)
+        if owner is None:
+            return None
+        root_file, name = owner
+        target = ["--test", name]
+        target.extend(cargo_target_feature_args(crate_dir / "Cargo.toml", target))
+        return root_file, crate, target
     if rel[2] == "src":
         lib = crate_dir / "src" / "lib.rs"
         if lib.is_file():
@@ -1237,12 +1269,12 @@ def _rust_index(root_file: Path) -> dict[str, list[tuple[Path, RustItem]]]:
         parts = root[0].relative_to(ROOT).parts
         manifest = (ROOT / "python/Cargo.toml" if parts[0] == "python"
                     else ROOT / "crates" / parts[1] / "Cargo.toml")
-        data = tomllib.loads(_read(manifest))
+        data = parse_toml(_read(manifest))
         dependency = data.get("dev-dependencies", {}).get("antecedent-test-support", {})
         base = manifest.parent
         if isinstance(dependency, dict) and dependency.get("workspace"):
             dependency = (
-                tomllib.loads(_read(ROOT / "Cargo.toml"))
+                parse_toml(_read(ROOT / "Cargo.toml"))
                 .get("workspace", {})
                 .get("dependencies", {})
                 .get("antecedent-test-support", {})

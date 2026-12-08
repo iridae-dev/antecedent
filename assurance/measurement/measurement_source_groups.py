@@ -36,6 +36,7 @@ from functools import cache
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote, unquote
 
+from _repo import parse_toml
 from test_evidence import (
     _FEATURE_ONLY_CFG, _FN, _attrs_before, _cfg_features, _match_bracket, mask_rust,
     rust_file_attrs,
@@ -518,7 +519,7 @@ def source_groups(root: Path, sha: str | None = None) -> dict[int, dict]:
         if len(parts) != 4 or parts[0] != "crates" or parts[2] != "tests":
             raise ValueError(f"{path}: source-declared groups require a direct integration test file")
         cargo_path = "/".join((*parts[:2], "Cargo.toml"))
-        cargo = tomllib.loads(read_source(root, cargo_path, sha).decode())
+        cargo = parse_toml(read_source(root, cargo_path, sha).decode())
         filename = parts[-1]
         implicit = PurePosixPath(filename).stem
         entries = cargo.get("test", ())

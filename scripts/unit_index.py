@@ -49,6 +49,7 @@ from collections import defaultdict
 from functools import cache
 from pathlib import Path
 
+from _source_cache import frozen_sources
 import derived_outputs
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -855,7 +856,8 @@ def main() -> int:
     if sys.argv[1:]:
         print("usage: python3 scripts/unit_index.py", file=sys.stderr)
         return 2
-    text = render(build())
+    with frozen_sources():
+        text = render(build())
     OUT.write_text(text, encoding="utf-8")
     data = json.loads(text)
     measured = sum(1 for u in data["units"] if u["measurement"])
