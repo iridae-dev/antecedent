@@ -126,7 +126,7 @@ struct OptionsWire {
     require_derivation_reuse: bool,
     /// The identification derivation retained for the session's current composition, with the
     /// target it was derived for.
-    derivation: Option<(ScientificTarget, CompiledIdentificationProduct)>,
+    derivation: Option<(ScientificTarget, CompiledIdentificationProduct, String)>,
 }
 
 impl OptionsWire {
@@ -157,7 +157,7 @@ impl OptionsWire {
             memberships: self.memberships.clone(),
             ledger,
             derivation: self.derivation.as_ref().zip(derived_for).map(
-                |((target, product), derived_for)| RetainedDerivation {
+                |((target, product, _), derived_for)| RetainedDerivation {
                     product,
                     target,
                     derived_for,
@@ -170,7 +170,9 @@ impl OptionsWire {
 
 /// A retained derivation: `{"target": <scientific target wire>, "product": <compiled
 /// identification wire>}`, both as the library writes them.
-fn parse_derivation(value: &Json) -> PyResult<(ScientificTarget, CompiledIdentificationProduct)> {
+fn parse_derivation(
+    value: &Json,
+) -> PyResult<(ScientificTarget, CompiledIdentificationProduct, String)> {
     let map = object(value, "derivation")?;
     let target: ScientificTargetWire = serde_json::from_value(member(map, "target")?.clone())
         .map_err(|e| crate::value_err(format!("derivation target: {e}")))?;
@@ -182,7 +184,8 @@ fn parse_derivation(value: &Json) -> PyResult<(ScientificTarget, CompiledIdentif
     let product = product
         .to_domain(&target)
         .map_err(|e| crate::value_err(format!("derivation product: {e}")))?;
-    Ok((target, product))
+    let premises = text(map, "premises")?;
+    Ok((target, product, premises))
 }
 
 fn parse_context(text_json: &str) -> PyResult<RevisionContext> {
@@ -547,6 +550,11 @@ impl MechanismRevisionSessionHandle {
         let ledger = ledger.map(|handle| handle.session().clone());
         let (working, outcome) = crate::detach_catch(py, move || {
             let ctx = execution_context(0, None, cancel);
+            if let Some((_, _, premises)) = &options.derivation {
+                if let Err(refusal) = working.require_derivation_current(premises) {
+                    return Ok((working, Err(refusal)));
+                }
+            }
             let derived_for = working.composition().ok().cloned();
             let options = options.options(ledger.as_ref(), derived_for.as_ref());
             let outcome = revision(&mut working, &options, &ctx);
@@ -591,6 +599,29 @@ impl MechanismRevisionSessionHandle {
             Ok(done) => (Some(PreparedCompositionHandle { inner: done.clone() }), None),
             Err(refusal) => refused(&refusal),
         }
+    }
+
+    /// The identification of the effect of `treatment` on `outcome` under the declared graph of
+    /// the current composition, as the wire forms a later revision is judged against.
+    #[pyo3(signature = (treatment, outcome, *, cancel=None))]
+    fn retained_derivation_json(
+        &self,
+        py: Python<'_>,
+        treatment: String,
+        outcome: String,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Refused<String>> {
+        let session = self.inner.clone();
+        let outcome = crate::detach_catch(py, move || {
+            let ctx = execution_context(0, None, cancel);
+            Ok(session
+                .retained_derivation(&treatment, &outcome, &ctx)
+                .and_then(|derived| derived.to_wire_json()))
+        })?;
+        Ok(match outcome {
+            Ok(text) => (Some(text), None),
+            Err(refusal) => refused(&refusal),
+        })
     }
 
     /// The composition with the mechanism of each listed version in place of the current one

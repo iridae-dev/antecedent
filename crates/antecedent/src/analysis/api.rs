@@ -127,9 +127,9 @@ pub use super::{CpdagEvaluation, EmpiricalScenarioInput, EvidenceSearch, Sequenc
 pub use super::{
     DecisionArm, DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView,
     JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec, MechanismPoolingRequest,
-    MechanismRevisionExport, MechanismRevisionReport, MechanismRevisionSession, PooledMechanismSet,
-    PoolingMemberSpec, ProposalKind, ProposalReport, ProposedChange, ProposedMechanism,
-    RetainedDerivation, RevisionOptions, RevisionProposal, RevisionProposalId,
+    MechanismRevisionExport, MechanismRevisionReport, MechanismRevisionSession, OwnedDerivation,
+    PooledMechanismSet, PoolingMemberSpec, ProposalKind, ProposalReport, ProposedChange,
+    ProposedMechanism, RetainedDerivation, RevisionOptions, RevisionProposal, RevisionProposalId,
     RevisionVerification, StackCandidate, StackValidation, StackedMechanismComposition,
     StackingConfig, consume_mechanism_revision_artifact,
 };

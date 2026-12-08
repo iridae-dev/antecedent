@@ -182,3 +182,44 @@ def test_a_retained_derivation_must_name_its_target_and_product():
         mr._derivation({"target": {}})
     wire = mr._derivation({"target": {"a": 1}, "product": {"b": 2}})
     assert wire == {"target": {"a": 1}, "product": {"b": 2}}
+
+
+def test_a_retained_derivation_is_reused_by_a_refit_and_not_by_a_new_parent():
+    world = World()
+    derivation = world.session.identify("X", "Y")
+    assert isinstance(derivation, mr.Derivation) and derivation.identified
+
+    # A refit keeps every premise of the identification, so the derivation is reused: asking for
+    # reuse succeeds.
+    refit = world.session.refit(
+        [
+            mc.MechanismRefit.declared_linear(
+                "Y",
+                intercept=0.0,
+                sigma=1.0,
+                coefficients={"X": 0.9},
+                artifact_id="fit:Y:refit",
+                evidence_id=world.fit,
+            )
+        ],
+        derivation=derivation,
+        require_derivation_reuse=True,
+        ledger=world.ledger,
+    )
+    assert refit.derivation_reusable
+
+    # The derivation was made for premises the refit left as they were, so it is current. An
+    # added parent changes the premises of the identification: reuse is refused, naming why.
+    report = world.session.propose_from_discovery(
+        discovered(), sources=[world.discovery], ledger=world.ledger
+    )
+    with pytest.raises(mr.MechanismRevisionRefusal) as caught:
+        world.session.accept_proposal(
+            report.proposals[0],
+            [linear("Y", world.fit, {"X": 1.0, "Z": 1.0}, "fit:Y:2")],
+            memberships=[mr.EvidenceMembership("fit", [world.fit])],
+            derivation=derivation,
+            require_derivation_reuse=True,
+            ledger=world.ledger,
+        )
+    assert caught.value.details

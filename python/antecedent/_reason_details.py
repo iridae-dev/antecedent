@@ -2107,6 +2107,7 @@ class mechanism_revision:  # noqa: N801
     CLAIM_NOT_VALID: Final = "mechanism_revision.claim_not_valid"
     CLAIM_ROUTE_UNFOUNDED: Final = "mechanism_revision.claim_route_unfounded"
     DECISION_UNSATISFIED: Final = "mechanism_revision.decision_unsatisfied"
+    DERIVATION_NOT_CURRENT: Final = "mechanism_revision.derivation_not_current"
     DERIVATION_TARGET_INVALID: Final = "mechanism_revision.derivation_target_invalid"
     EVIDENCE_NOT_IN_LEDGER: Final = "mechanism_revision.evidence_not_in_ledger"
     INTERVAL_SELECTION_DEPENDENT: Final = "mechanism_revision.interval_selection_dependent"
@@ -5940,6 +5941,7 @@ ALL: Final[tuple[str, ...]] = (
     "mechanism_revision.claim_not_valid",
     "mechanism_revision.claim_route_unfounded",
     "mechanism_revision.decision_unsatisfied",
+    "mechanism_revision.derivation_not_current",
     "mechanism_revision.derivation_target_invalid",
     "mechanism_revision.evidence_not_in_ledger",
     "mechanism_revision.interval_selection_dependent",
@@ -9360,6 +9362,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
         "decision_contract_unsatisfied",
         "invalid_argument",
     ),
+    "mechanism_revision.derivation_not_current": ("claim_revalidation_required",),
     "mechanism_revision.derivation_target_invalid": ("claim_revalidation_required",),
     "mechanism_revision.evidence_not_in_ledger": ("invalid_argument",),
     "mechanism_revision.interval_selection_dependent": ("route_not_supported",),

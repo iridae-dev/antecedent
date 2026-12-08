@@ -20212,3 +20212,9 @@ id = "mechanism_revision.evidence_not_in_ledger"
 family = "mechanism_revision"
 codes = ["invalid_argument"]
 meaning = "A mechanism declares an evidence identity that is not a source of the ledger the revision is checked against; a source the ledger does not hold reaches no claim and cannot be withdrawn."
+
+[[detail]]
+id = "mechanism_revision.derivation_not_current"
+family = "mechanism_revision"
+codes = ["claim_revalidation_required"]
+meaning = "A retained identification derivation was made for other premises than the composition a revision starts from; its reuse cannot be judged, so the effect is identified again."

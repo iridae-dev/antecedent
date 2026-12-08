@@ -187,7 +187,11 @@ is the evidence recorded for its version (its Fit sources and the source its dec
 names); a member that names other sources is refused, and the sources of every member enter the
 pooling artifact and the `Fit` membership of the versions declared from the pooled mechanisms
 (`PooledMechanismSet::fit_evidence`), whose artifact identity commits to the admission that
-names them.
+names them. The pooled version's own `evidence_id` stays the single ledger source of the member it
+stands for, since an identity names one source; the sources of all members reach the pooled
+versions through that membership and the admission, not through that identifier. For a joint
+pooling the evidence of a member is the recorded evidence of every version the member pools, and
+sources a caller names that differ from it are refused.
 
 ### Dependent claims
 
@@ -251,7 +255,9 @@ alternative differs from what it is compared with. The Fit role of a revision is
 the source its declaration names as evidence; a revision whose Fit memberships omit that
 source is refused. Checked against a ledger, the evidence a declaration names is a source of
 that ledger, or the revision is refused: an identity the ledger does not hold reaches no claim
-and cannot be withdrawn. A discovery's proposal sources are ledger sources: the rows it read,
+and cannot be withdrawn. A retained identification derivation is made from the declared graph of the session's
+composition and is judged against the premises of that composition; a derivation made for other
+premises than the composition a revision starts from is refused as not current. A discovery's proposal sources are ledger sources: the rows it read,
 or a graph source derived from them (`discovered_graph_source`), whose standing is the lineage
 closure of the ledger.
 

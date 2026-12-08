@@ -93,6 +93,7 @@ __all__ = [
     "ClaimStanding",
     "ConsumedRevision",
     "DecisionState",
+    "Derivation",
     "EvidenceMembership",
     "FiniteStackedDistribution",
     "Lineage",
@@ -190,25 +191,51 @@ def _memberships(memberships: Sequence[EvidenceMembership]) -> list[dict[str, An
     return [m.to_wire() for m in listed]
 
 
-def _derivation(derivation: Mapping[str, Any] | None) -> dict[str, Any] | None:
+@dataclass(frozen=True)
+class Derivation:
+    """The identification of an effect under the declared graph of a session's mechanisms,
+    retained so a later revision is judged against its own premises.
+
+    Obtain one from :meth:`MechanismRevisionSession.identify` and pass it as ``derivation=`` to a
+    revision. ``identified`` says whether the declared graph identifies the effect. A revision
+    that leaves the premises of the identification as they were (a refit) keeps the derivation
+    reusable; one that changes them (a parent added, a context changed) reports what must be
+    identified again, or refuses under ``require_derivation_reuse=True``. A derivation made for
+    other premises than the session's current ones is refused as not current.
+    """
+
+    treatment: str
+    outcome: str
+    identified: bool
+    _wire: Mapping[str, Any]
+
+    def to_wire(self) -> dict[str, Any]:
+        return {key: self._wire[key] for key in ("target", "product", "premises")}
+
+
+def _derivation(derivation: Derivation | Mapping[str, Any] | None) -> dict[str, Any] | None:
     if derivation is None:
         return None
+    if isinstance(derivation, Derivation):
+        return derivation.to_wire()
     if (
         not isinstance(derivation, Mapping)
-        or set(derivation) != {"target", "product"}
+        or not {"target", "product"} <= set(derivation)
         or not all(isinstance(derivation[key], Mapping) for key in ("target", "product"))
     ):
         raise CausalTypeError(
-            "derivation must map 'target' and 'product' to the scientific target and compiled "
-            "identification wire forms the library wrote"
+            "derivation must be a Derivation from MechanismRevisionSession.identify"
         )
-    return {"target": dict(derivation["target"]), "product": dict(derivation["product"])}
+    wire = {"target": dict(derivation["target"]), "product": dict(derivation["product"])}
+    if "premises" in derivation:
+        wire["premises"] = str(derivation["premises"])
+    return wire
 
 
 def _options(
     memberships: Sequence[EvidenceMembership],
     require_derivation_reuse: bool,
-    derivation: Mapping[str, Any] | None = None,
+    derivation: Derivation | Mapping[str, Any] | None = None,
 ) -> str:
     wire: dict[str, Any] = {
         "memberships": _memberships(memberships),
@@ -1956,9 +1983,9 @@ class MechanismRevisionSession:
     they are checked against; without one, only undeclared sharing between the declared sources
     themselves is caught) and ``require_derivation_reuse`` (refuse the revision instead of
     reporting that the identification derivation must be repeated). ``derivation`` is the
-    identification derivation retained for the session's current mechanisms, a mapping of
-    ``"target"`` and ``"product"`` to the scientific target and compiled identification forms the
-    library wrote; with it a revision is judged against that derivation's own premises.
+    identification derivation retained for the session's current mechanisms,
+    a :class:`Derivation` from :meth:`MechanismRevisionSession.identify`; with it a revision is
+    judged against that derivation's own premises.
     """
 
     __slots__ = ("_handle",)
@@ -1989,6 +2016,25 @@ class MechanismRevisionSession:
         """The composition of the live mechanisms of the target context, carrying the lineage."""
         return _prepared(_unwrap(self._handle.composition()))
 
+    def identify(
+        self, treatment: str, outcome: str, *, execution: Execution | None = None
+    ) -> Derivation:
+        """Identify the average effect of ``treatment`` on ``outcome`` under the declared graph of
+        the current mechanisms, retained for later revisions (``derivation=``)."""
+        execution = resolve_execution(execution)
+        wire = json.loads(
+            _unwrap(
+                self._handle.retained_derivation_json(
+                    _name(treatment, "treatment"),
+                    _name(outcome, "outcome"),
+                    cancel=execution.cancel,
+                )
+            )
+        )
+        return Derivation(
+            treatment=treatment, outcome=outcome, identified=bool(wire["identified"]), _wire=wire
+        )
+
     def composition_with(
         self, versions: Sequence[str], *, execution: Execution | None = None
     ) -> PreparedMechanismComposition:
@@ -2010,7 +2056,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
-        derivation: Mapping[str, Any] | None = None,
+        derivation: Derivation | Mapping[str, Any] | None = None,
         ledger: Any = None,
         execution: Execution | None = None,
     ) -> RevisionReport:
@@ -2042,7 +2088,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
-        derivation: Mapping[str, Any] | None = None,
+        derivation: Derivation | Mapping[str, Any] | None = None,
         ledger: Any = None,
     ) -> RevisionReport:
         """A version of the mechanism of ``variable`` for another population or regime.
@@ -2070,7 +2116,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
-        derivation: Mapping[str, Any] | None = None,
+        derivation: Derivation | Mapping[str, Any] | None = None,
         ledger: Any = None,
     ) -> RevisionReport:
         """A second live version of the mechanism of ``variable``, kept beside the current one.
@@ -2096,7 +2142,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
-        derivation: Mapping[str, Any] | None = None,
+        derivation: Derivation | Mapping[str, Any] | None = None,
         ledger: Any = None,
         execution: Execution | None = None,
     ) -> RevisionReport:
@@ -2121,7 +2167,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
-        derivation: Mapping[str, Any] | None = None,
+        derivation: Derivation | Mapping[str, Any] | None = None,
         ledger: Any = None,
         execution: Execution | None = None,
     ) -> RevisionReport:
@@ -2145,7 +2191,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
-        derivation: Mapping[str, Any] | None = None,
+        derivation: Derivation | Mapping[str, Any] | None = None,
         ledger: Any = None,
     ) -> RevisionReport:
         """Retire the live version ``target``."""
@@ -2297,7 +2343,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
-        derivation: Mapping[str, Any] | None = None,
+        derivation: Derivation | Mapping[str, Any] | None = None,
         ledger: Any,
         execution: Execution | None = None,
     ) -> RevisionReport:

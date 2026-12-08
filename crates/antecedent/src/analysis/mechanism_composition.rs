@@ -785,6 +785,28 @@ impl PreparedMechanismComposition {
         super::mechanism_revision::bind_identity(self.plan.identity_hex(), self.lineage_binding)
     }
 
+    /// Digest of the premises of the composition (target context, admissions, and each
+    /// mechanism's context, output and parent coordinates and shared latent causes): equal for
+    /// compositions an identification derivation can be reused between.
+    #[must_use]
+    pub fn premises_digest_hex(&self) -> String {
+        antecedent_contract::mechanism_revision::MechanismPremises::from_plan(self.plan())
+            .digest()
+            .to_hex()
+    }
+
+    pub(crate) fn variable_names(&self) -> Vec<String> {
+        let mut names: Vec<String> = self
+            .request
+            .mechanisms
+            .iter()
+            .map(|m| m.declaration.output.variable_id.clone())
+            .collect();
+        names.sort_unstable();
+        names.dedup();
+        names
+    }
+
     /// The declared structure of the composition as an accepted graph over its variables in
     /// canonical (sorted) order: a DAG of its edges, or an ADMG when mechanisms declare shared
     /// latent causes (each shared cause is a bidirected edge between its mechanisms).

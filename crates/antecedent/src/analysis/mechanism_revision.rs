@@ -366,6 +366,61 @@ pub struct RetainedDerivation<'a> {
     pub derived_for: &'a PreparedMechanismComposition,
 }
 
+/// An identification derivation with the target and composition it was made for, owned so it
+/// outlives the session it was read from.
+#[derive(Clone, Debug)]
+pub struct OwnedDerivation {
+    /// The compiled identification product.
+    pub product: CompiledIdentificationProduct,
+    /// The scientific target it was derived for.
+    pub target: ScientificTarget,
+    /// The composition it was derived for.
+    pub derived_for: PreparedMechanismComposition,
+    /// The digest of that composition's premises.
+    pub premises_hex: String,
+}
+
+impl OwnedDerivation {
+    /// The derivation as JSON: the scientific target and the compiled identification in their
+    /// wire forms, the digest of the premises it was made for, and whether the effect is
+    /// identified.
+    ///
+    /// # Errors
+    /// A target or product that cannot be encoded.
+    pub fn to_wire_json(&self) -> Result<String, Refusal> {
+        let wire = |why: String| unsupported(why);
+        let target = antecedent_io_core::scientific_target_wire::ScientificTargetWire::from_domain(
+            &self.target,
+        )
+        .map_err(|e| wire(e.to_string()))?;
+        let product =
+            antecedent_io_core::compiled_identification_wire::CompiledIdentificationWire::from_domain(
+                &self.product,
+                &self.target,
+            )
+            .map_err(|e| wire(e.to_string()))?;
+        let identified =
+            self.product.outcome() == antecedent_identify::IdentificationOutcome::Identified;
+        serde_json::to_string(&serde_json::json!({
+            "target": target,
+            "product": product,
+            "premises": self.premises_hex,
+            "identified": identified,
+        }))
+        .map_err(|e| wire(e.to_string()))
+    }
+
+    /// The derivation as options retain it.
+    #[must_use]
+    pub const fn retained(&self) -> RetainedDerivation<'_> {
+        RetainedDerivation {
+            product: &self.product,
+            target: &self.target,
+            derived_for: &self.derived_for,
+        }
+    }
+}
+
 /// What a revision is checked against.
 #[derive(Clone, Debug, Default)]
 pub struct RevisionOptions<'a> {
@@ -712,6 +767,81 @@ impl MechanismRevisionSession {
     /// A mechanism of the composition was retired and not replaced.
     pub fn composition(&self) -> Result<&PreparedMechanismComposition, Refusal> {
         self.composition.as_ref().ok_or_else(|| unbound("composition"))
+    }
+
+    /// Refuse a derivation retained for premises other than the session's current ones: the
+    /// composition it was made for is no longer the one a revision starts from, so its reuse
+    /// cannot be judged and it is derived again.
+    ///
+    /// # Errors
+    /// A derivation whose premises digest differs from the current composition's.
+    pub fn require_derivation_current(&self, premises_hex: &str) -> Result<(), Refusal> {
+        if self.composition()?.premises_digest_hex() == premises_hex {
+            return Ok(());
+        }
+        Err(refusal_of(
+            antecedent_core::reason_code!("claim_revalidation_required"),
+            "revise",
+            antecedent_core::reason_details::mechanism_revision::DERIVATION_NOT_CURRENT,
+            premises_hex.to_owned(),
+        ))
+    }
+
+    /// The identification of the average effect of `treatment` on `outcome` under the declared
+    /// graph of the session's composition, retained as a derivation: the product and the target
+    /// it was made for, with the composition it was made for. A later revision is judged
+    /// against the premises of that composition.
+    ///
+    /// # Errors
+    /// A variable the composition does not hold, a declared graph that does not identify the
+    /// effect, a target that cannot be built, or cancellation.
+    pub fn retained_derivation(
+        &self,
+        treatment: &str,
+        outcome: &str,
+        ctx: &ExecutionContext,
+    ) -> Result<OwnedDerivation, Refusal> {
+        check_cancelled(ctx)?;
+        let composition = self.composition()?;
+        let graph = composition.accepted_graph()?;
+        let names = composition.variable_names();
+        let id = |name: &str| {
+            names
+                .iter()
+                .position(|n| n == name)
+                .and_then(|i| u32::try_from(i).ok())
+                .map(antecedent_core::VariableId::from_raw)
+                .ok_or_else(|| unbound(name))
+        };
+        let query = antecedent_core::AverageEffectQuery::binary_ate(id(treatment)?, id(outcome)?);
+        let units = self
+            .inputs
+            .values()
+            .find(|i| i.declaration.output.variable_id == outcome)
+            .map_or_else(|| "unspecified".to_owned(), |i| i.declaration.output.units.clone());
+        let invalid = |why: String| unsupported(why);
+        let target =
+            crate::planner::linear_gaussian_scientific_problem_in_units(&query, false, &units)
+                .map_err(|e| invalid(e.to_string()))?;
+        let identification = crate::identify_api::identify_study_within(
+            &graph,
+            &antecedent_core::CausalQuery::AverageEffect(query),
+            None,
+            crate::support::StructureSource::Explicit,
+            ctx,
+        )
+        .map_err(|e| invalid(e.to_string()))?;
+        let crate::Identification::Point { result, .. } = &identification else {
+            return Err(invalid("the declared graph is not a single graph".to_owned()));
+        };
+        let product = super::compiled_linear::retain_from_structure(result, &target)
+            .map_err(|e| invalid(e.to_string()))?;
+        Ok(OwnedDerivation {
+            product,
+            target,
+            premises_hex: composition.premises_digest_hex(),
+            derived_for: composition.clone(),
+        })
     }
 
     /// The version that stands for `variable` in the target composition.
