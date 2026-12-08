@@ -100,7 +100,7 @@ def audit_logs(
         stamps = set(re.findall(r"^measurement-measured-at ([0-9a-f]{40})$", text, re.MULTILINE))
         if stamps != {sha}:
             raise ValueError(f"{log.name}: decision source SHA differs from frozen measurement")
-        stem = log.name.removesuffix(".log").removesuffix(".recheck")
+        stem = log.name.removesuffix(".log").removesuffix(".recheck").removesuffix(".interim")
         match = re.fullmatch(r"(.+)\.p([012])", stem)
         group, point = (match[1], int(match[2])) if match else (stem, 1)
         if group not in groups:
@@ -296,7 +296,7 @@ def validate_ledger(row: dict, expected_config: dict, roster: list[dict] | None 
         if entry["record_id"] != "":
             raise ValueError("recordless ledger contains a record-backed decision")
         if (
-            entry["log"] not in {stem + ".log", stem + ".recheck.log"}
+            entry["log"] not in {stem + ".log", stem + ".interim.log", stem + ".recheck.log"}
             or entry["grid_point"] != point
             or entry["measured_at"] != row["measurement_sha"]
         ):

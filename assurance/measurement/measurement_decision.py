@@ -23,7 +23,6 @@ import math
 import re
 from typing import Any
 
-ID = "suite_coverage_fwer.v1"
 ENV = "ANTECEDENT_MEASUREMENT_DECISION_CONFIG"
 LEGACY_DOMAIN = "release_2_4_1_validation_v1"
 HC3_DOMAIN = "release_2_4_1_weighted_hc3_validation_v1"
@@ -39,11 +38,44 @@ DOMAINS = frozenset(
 ALPHA = 0.05
 GRID_POINTS = 3
 CELL_CAP = 256
-LOOKS = (
+# The protocol a new frozen family is built under, and the retained protocol every earlier
+# family, record and ledger still names. Each protocol is a complete look table of total
+# weight 1: a cell spends at most `ALPHA * (sum of its looks' weights) / cells`, and the
+# family at most ALPHA by Boole's inequality.
+RETAINED_ID = "suite_coverage_fwer.v1"
+RETAINED_LOOKS = (
     {"planned_replicates": 400, "weight": 0.5},
     {"planned_replicates": 2000, "weight": 0.25},
     {"planned_replicates": 20000, "weight": 0.25},
 )
+ID = "suite_coverage_fwer.v2"
+# The 400 and 2000 cutoffs equal the retained protocol's; the intermediate look's weight is
+# taken from the 20000 reserve.
+LOOKS = (
+    {"planned_replicates": 400, "weight": 0.5},
+    {"planned_replicates": 1000, "weight": 0.125},
+    {"planned_replicates": 2000, "weight": 0.25},
+    {"planned_replicates": 20000, "weight": 0.125},
+)
+PROTOCOLS = {RETAINED_ID: RETAINED_LOOKS, ID: LOOKS}
+
+
+def looks_of(protocol: Any) -> tuple[dict, ...]:
+    """The registered look table of a protocol id."""
+    if not isinstance(protocol, str) or protocol not in PROTOCOLS:
+        raise ValueError("unknown coverage decision protocol or family risk")
+    return PROTOCOLS[protocol]
+
+
+def interim_looks(config: dict, first: int, final: int) -> list[int]:
+    """The registered looks strictly between a first pass and its final recheck."""
+    return sorted(
+        look["planned_replicates"]
+        for look in looks_of(config["id"])
+        if first < look["planned_replicates"] < final
+    )
+
+
 CONFIG_FIELDS = frozenset(
     {
         "validation_domain",
@@ -91,7 +123,8 @@ def validate_config(config: dict) -> dict:
     ):
         raise ValueError("unknown prospective validation domain")
     if (
-        config["id"] != ID
+        not isinstance(config["id"], str)
+        or config["id"] not in PROTOCOLS
         or isinstance(config["family_alpha"], bool)
         or config["family_alpha"] != ALPHA
     ):
@@ -116,7 +149,7 @@ def validate_config(config: dict) -> dict:
         or config["family_cells"] > 2**32 - 1
     ):
         raise ValueError("invalid complete-family cell budget")
-    if config["looks"] != list(LOOKS) or any(
+    if config["looks"] != list(PROTOCOLS[config["id"]]) or any(
         not _integer(look.get("planned_replicates")) or isinstance(look.get("weight"), bool)
         for look in config["looks"]
         if isinstance(look, dict)
@@ -126,19 +159,22 @@ def validate_config(config: dict) -> dict:
 
 
 def config_for_manifest(manifest: dict) -> dict:
+    """The config of a frozen family, under the protocol the manifest itself names."""
+    protocol = manifest.get("decision_protocol", ID)
+    looks = looks_of(protocol)
     groups = manifest.get("groups")
     if not isinstance(groups, list) or not groups:
         raise ValueError("a complete frozen gate roster is required")
     config = {
         "validation_domain": manifest.get("validation_domain", DOMAIN),
-        "id": ID,
+        "id": protocol,
         "family_digest": digest(manifest),
         "family_alpha": ALPHA,
         "family_groups": len(groups),
         "family_grid_points": GRID_POINTS,
         "family_cells": len(groups) * GRID_POINTS * CELL_CAP,
         "cell_cap_per_group": CELL_CAP,
-        "looks": [dict(look) for look in LOOKS],
+        "looks": [dict(look) for look in looks],
     }
     return validate_config(config)
 
@@ -202,7 +238,7 @@ def evaluate(
     if not _integer(planned_replicates):
         raise ValueError("attempt budget must be an integer")
     look = next(
-        (look for look in LOOKS if look["planned_replicates"] == planned_replicates),
+        (look for look in PROTOCOLS[config["id"]] if look["planned_replicates"] == planned_replicates),
         None,
     )
     if look is None:

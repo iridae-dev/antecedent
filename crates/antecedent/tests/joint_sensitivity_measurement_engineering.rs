@@ -235,6 +235,10 @@ fn the_one_sided_role_accepts_over_coverage_and_refuses_a_shortfall() {
     // A short run under the level by more than the recheck margin is rechecked.
     assert!(needs_one_sided_recheck(400, level, level - 0.025));
     assert!(!needs_one_sided_recheck(2000, level, level - 0.025));
+    // The intermediate look decides a rate within the margin and extends one outside it.
+    assert!(needs_one_sided_recheck(1000, level, level - 0.025));
+    assert!(!needs_one_sided_recheck(1000, level, level - 0.015));
+    assert!(!needs_one_sided_recheck(1000, level, 1.0));
     assert_eq!(CoverageSide::Upper.as_str(), "upper");
     assert_eq!(CoverageSide::Lower.as_str(), "lower");
 }
@@ -272,13 +276,13 @@ fn assert_one_sided_accepts_the_over_coverage_of_a_conservative_interval() {
     tally.assert_one_sided(CoverageSide::Upper, UPPER_TARGET);
 }
 
-/// A shortfall (900 of 1000, below the precision floor) fails the one-sided
-/// assertion.
+/// A shortfall (1800 of 2000, below the precision floor) fails the one-sided
+/// assertion at the last look; the 1000-replicate look would extend it instead.
 #[test]
 #[should_panic(expected = "one-sided (upper) coverage=0.900")]
 fn assert_one_sided_refuses_a_shortfall() {
     gated(|| {
-        synthetic_one_sided_tally("synthetic_one_sided_shortfall", 1000, 900)
+        synthetic_one_sided_tally("synthetic_one_sided_shortfall", 2000, 1800)
             .assert_one_sided(CoverageSide::Upper, UPPER_TARGET);
     });
 }

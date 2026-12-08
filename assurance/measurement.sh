@@ -13,7 +13,7 @@
 #   2. build those groups' test binaries in one Nix derivation and run them through
 #      the shared evidence runner (assurance/measurement/measurement_runner.py), in parallel,
 #      one job per sample-size grid point of a record-emitting group, including
-#      the 2000-replicate recheck of each point; logs land in
+#      the 1000- and 2000-replicate rechecks of each point; logs land in
 #      target/measurement-records/ (`<group>.p<k>.log`), where the collector
 #      reads them;
 #   3. collect them with scripts/collect_coverage_records.py, which merges each

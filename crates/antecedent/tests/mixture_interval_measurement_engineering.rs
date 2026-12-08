@@ -230,6 +230,15 @@ fn calibration_rule_band_recheck_and_precision_floor() {
     assert!((precision_floor(RECHECK_N_SIM, 0.95).unwrap() - 0.9403).abs() < 1e-3);
     assert!(precision_floor(PRECISION_N_SIM, 0.9).is_some());
     assert!(!needs_recheck(RECHECK_N_SIM, 0.9, 0.8));
+    // The intermediate look still asks for a recheck beyond the margin, on either side, and
+    // decides a rate within it; its floor and ceiling are those of 1000 replicates.
+    assert!(
+        needs_recheck(PRECISION_N_SIM, 0.9, 0.875) && needs_recheck(PRECISION_N_SIM, 0.9, 0.925)
+    );
+    assert!(
+        !needs_recheck(PRECISION_N_SIM, 0.9, 0.885) && !needs_recheck(PRECISION_N_SIM, 0.9, 0.915)
+    );
+    assert!((precision_floor(PRECISION_N_SIM, 0.95).unwrap() - 0.9362).abs() < 1e-3);
     // The floor is inside the two-sided band at the recheck count.
     let (lo, _) = coverage_band(RECHECK_N_SIM, 0.9);
     assert!(floor > lo);

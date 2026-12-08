@@ -1,8 +1,8 @@
 use super::*;
 
-fn config() -> Config {
+fn config_of(id: &str, looks: &[(u32, f64)]) -> Config {
     Config {
-        id: ID.into(),
+        id: id.into(),
         family_digest: "a".repeat(64),
         validation_domain: VALIDATION_DOMAIN.into(),
         family_alpha: 0.05,
@@ -10,12 +10,55 @@ fn config() -> Config {
         family_grid_points: 3,
         family_cells: 700 * 768,
         cell_cap_per_group: 256,
-        looks: vec![
-            Look { planned_replicates: 400, weight: 0.5 },
-            Look { planned_replicates: 2000, weight: 0.25 },
-            Look { planned_replicates: 20000, weight: 0.25 },
-        ],
+        looks: looks
+            .iter()
+            .map(|&(planned_replicates, weight)| Look { planned_replicates, weight })
+            .collect(),
     }
+}
+
+/// A family under the retained protocol, whose records and ledgers stay valid.
+fn config() -> Config {
+    config_of(RETAINED_ID, &RETAINED_LOOKS)
+}
+
+fn current() -> Config {
+    config_of(ID, &LOOKS)
+}
+
+#[test]
+fn each_protocol_registers_its_own_looks_and_spends_total_weight_one() {
+    for (id, looks) in [(RETAINED_ID, &RETAINED_LOOKS[..]), (ID, &LOOKS[..])] {
+        assert!(config_of(id, looks).validate().is_ok());
+        let total: f64 = looks.iter().map(|&(_, weight)| weight).sum();
+        assert_eq!(total.to_bits(), 1.0_f64.to_bits());
+    }
+    assert_ne!(ID, RETAINED_ID);
+    // A protocol cannot carry the other's look table, and an unknown id fails closed.
+    assert!(config_of(ID, &RETAINED_LOOKS).validate().is_err());
+    assert!(config_of(RETAINED_ID, &LOOKS).validate().is_err());
+    assert!(config_of("suite_coverage_fwer.v3", &LOOKS).validate().is_err());
+}
+
+#[test]
+fn the_intermediate_look_is_registered_by_the_current_protocol_only() {
+    let d = current().evaluate(1000, 1000, 950, 0.95, false).unwrap();
+    assert_eq!(d.planned_replicates, 1000);
+    assert_eq!(d.look_weight.to_bits(), 0.125_f64.to_bits());
+    assert!(d.compatible);
+    assert!(current().evaluate(1000, 1000, 935, 0.95, false).unwrap().compatible);
+    assert!(!current().evaluate(1000, 1000, 800, 0.95, false).unwrap().compatible);
+    assert!(current().evaluate(1000, 1000, 990, 0.95, true).unwrap().compatible);
+    assert!(config().evaluate(1000, 1000, 950, 0.95, false).is_err());
+    // The 400 and 2000 cutoffs equal the retained protocol's; the 20000 reserve gave up the rest.
+    for n in [400, 2000] {
+        let old = config().evaluate(n, n, n * 19 / 20, 0.95, false).unwrap();
+        let new = current().evaluate(n, n, n * 19 / 20, 0.95, false).unwrap();
+        assert_eq!(old.look_weight.to_bits(), new.look_weight.to_bits());
+    }
+    let late = |c: &Config| c.evaluate(20000, 20000, 19000, 0.95, false).unwrap().look_weight;
+    assert_eq!(late(&config()).to_bits(), 0.25_f64.to_bits());
+    assert_eq!(late(&current()).to_bits(), 0.125_f64.to_bits());
 }
 
 #[test]

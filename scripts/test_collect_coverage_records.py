@@ -1270,6 +1270,120 @@ class GateProtocolTest(unittest.TestCase):
             )
 
 
+class InterimLookCollectionTest(unittest.TestCase):
+    """A job's looks are `<stem>.log`, an optional `<stem>.interim.log` and `<stem>.recheck.log`."""
+
+    def config(self):
+        return collector.coverage_decision.config_for_manifest({"groups": [{"label": "one"}]})
+
+    def record(self, test, planned, covered):
+        value = collector.coverage_decision.evaluate(
+            self.config(), planned, planned, covered, 0.95, False
+        )
+        return {
+            **_point(1, covered / planned, "gated", replicates=planned, bound_replicates=planned,
+                     decision_protocol=value),
+            "id": f"cov.{test}.v2_validation_none",
+            "test": f"crates/x/tests/s.rs::{test}",
+        }
+
+    def write(self, directory, name, records, rechecked=(), asks=()):
+        text = "".join(f"measurement-recheck-test {t}\n" for t in asks) + (
+            "measurement-recheck please\n" if asks else ""
+        )
+        text += "".join("measurement-record " + json.dumps(r) + "\n" for r in records)
+        text += "".join(f"measurement-rechecked-test {t}\n" for t in rechecked)
+        path = Path(directory) / name
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def test_the_successor_of_each_look(self):
+        names = {"g.p1.log", "g.p1.interim.log", "g.p1.recheck.log"}
+        self.assertEqual(collector.successor_log("g.p1.log", names), "g.p1.interim.log")
+        self.assertEqual(collector.successor_log("g.p1.interim.log", names), "g.p1.recheck.log")
+        self.assertIsNone(collector.successor_log("g.p1.recheck.log", names))
+        self.assertEqual(collector.successor_log("g.p1.log", {"g.p1.log", "g.p1.recheck.log"}), "g.p1.recheck.log")
+        self.assertIsNone(collector.successor_log("g.p1.log", {"g.p1.log"}))
+        self.assertEqual(
+            collector.successor_log("g.p1.confirm.log", {"g.p1.confirm.log", "g.p1.confirm.recheck.log"}),
+            "g.p1.confirm.recheck.log",
+        )
+        self.assertEqual(collector.measurement_log_group(Path("g.p1.interim.log")), "g")
+        self.assertEqual(collector.measurement_log_group(Path("g.p1.recheck.log")), "g")
+
+    def test_a_point_decided_at_the_interim_look_is_collected_at_1000_replicates(self):
+        with tempfile.TemporaryDirectory() as directory:
+            first = self.write(directory, "g.p1.log", [self.record("a", 400, 370)], asks=["a"])
+            decided = self.write(directory, "g.p1.recheck.log", [self.record("a", 1000, 944)], rechecked=["a"])
+            out = collector.record_lines([first, decided])
+        point = out["cov.a.v2_validation_none"][1]
+        self.assertEqual(point["replicates"], 1000)
+        self.assertEqual(point["decision_protocol"]["planned_replicates"], 1000)
+        self.assertEqual(point["decision_protocol"]["look_weight"], 0.125)
+        self.assertEqual(point["decision_protocol"]["id"], collector.coverage_decision.ID)
+
+    def test_each_test_is_collected_from_the_last_look_that_ran_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            first = self.write(
+                directory, "g.p1.log",
+                [self.record("a", 400, 370), self.record("b", 400, 371), self.record("c", 400, 380)],
+                asks=["a", "b"])
+            interim = self.write(
+                directory, "g.p1.interim.log",
+                [self.record("a", 1000, 925), self.record("b", 1000, 944)], rechecked=["a", "b"], asks=["a"])
+            final = self.write(directory, "g.p1.recheck.log", [self.record("a", 2000, 1890)], rechecked=["a"])
+            out = collector.record_lines([final, interim, first])
+        planned = {rid.split(".")[1]: points[1]["decision_protocol"]["planned_replicates"]
+                   for rid, points in out.items()}
+        self.assertEqual(planned, {"a": 2000, "b": 1000, "c": 400})
+        # A job whose interim look reran the whole group leaves nothing of the first pass.
+        with tempfile.TemporaryDirectory() as directory:
+            first = self.write(directory, "g.p1.log", [self.record("a", 400, 370)], asks=["a"])
+            interim = self.write(directory, "g.p1.interim.log", [self.record("a", 1000, 925)], asks=["a"])
+            final = self.write(directory, "g.p1.recheck.log", [self.record("a", 2000, 1890)])
+            out = collector.record_lines([first, interim, final])
+        self.assertEqual(out["cov.a.v2_validation_none"][1]["decision_protocol"]["planned_replicates"], 2000)
+
+    def test_a_point_that_asked_for_a_recheck_needs_the_next_look_in_the_collection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            sha = "a" * 40
+            stamp = f"test result: ok. 1 passed; 0 failed;\nmeasurement-measured-at {sha}\n"
+            def log(name, asks=False):
+                path = Path(directory) / name
+                path.write_text(("measurement-recheck please\n" if asks else "") + stamp, encoding="utf-8")
+                return path
+            first, interim, final = log("g.p1.log", True), log("g.p1.interim.log", True), log("g.p1.recheck.log")
+            with patch.object(collector.coverage_decision_logs, "audit_logs", return_value={}):
+                collector.check_logs([first, interim, final], sha)
+                with self.assertRaisesRegex(SystemExit, "g.p1.interim.log: requested recheck is missing"):
+                    collector.check_logs([first, interim], sha)
+                with self.assertRaisesRegex(SystemExit, "g.p1.log: requested recheck is missing"):
+                    collector.check_logs([first], sha)
+
+    def test_the_gate_ledger_row_of_a_recordless_group_lists_every_look_in_order(self):
+        sha = "a" * 40
+        config = self.config()
+        with tempfile.TemporaryDirectory() as directory:
+            def log(name, context=""):
+                path = Path(directory) / name
+                path.write_text(
+                    f"test result: ok. 1 passed; 0 failed;\nmeasurement-measured-at {sha}\n{context}",
+                    encoding="utf-8")
+                return path
+            context = "measurement-decision-context " + collector.coverage_decision.canonical_json(config) + "\n"
+            logs = [log("g.p1.log", context), log("g.p1.interim.log"), log("g.p1.recheck.log")]
+            row = lambda covered: {  # noqa: E731
+                "test": "t", "name": "n", "nominal": 0.95, "record_id": None, "grid_point": 1,
+                "measured_at": sha, "decision_protocol": {"covered": covered}}
+            decisions = {"g.p1.log": [row(370)], "g.p1.interim.log": [row(925)], "g.p1.recheck.log": [row(1890)]}
+            with patch.object(collector.coverage_decision_logs, "audit_logs", return_value=decisions):
+                rows = collector.gate_ledger(logs, sha)
+        self.assertEqual(list(rows), ["g.p1"])
+        self.assertEqual([entry["log"] for entry in rows["g.p1"]["coverage_decisions"]],
+                         ["g.p1.log", "g.p1.interim.log", "g.p1.recheck.log"])
+        self.assertEqual(rows["g.p1"]["decision_protocol"], config)
+
+
 class FamilyDecisionRecordTest(unittest.TestCase):
     def config(self):
         return collector.coverage_decision.config_for_manifest({"groups": [{"label": "one"}]})

@@ -261,6 +261,234 @@ class MeasureTests(MeasureFixture):
         self.assertEqual((result["status"], result["rechecked"], run.call_count), (0, False, 1))
 
 
+ASK = "measurement-recheck please\nmeasurement-recheck-test {test}\n"
+PASSED = "test result: ok. 1 passed; 0 failed\n"
+
+
+class InterimLookTests(MeasureFixture):
+    """A protocol that registers a look between the first pass and the final recheck."""
+
+    def run_measure(self, outputs, g=None, **kw):
+        """Run `measure` over scripted outputs; returns the result and each call's (args, env)."""
+        calls = []
+        scripted = iter(outputs)
+
+        def fake(binary, args, *, cwd, env, tools, merge_output):
+            calls.append((args, env))
+            tallies = env.get("ANTECEDENT_MEASUREMENT_TALLY_OUT")
+            if tallies:
+                Path(tallies).write_text('{"key":"k","at":%s}\n' % env["ANTECEDENT_MEASUREMENT_NSIM"],
+                                         encoding="utf-8")
+            return 0, next(scripted), {"src.rs": {(len(calls), 1)}}, None
+
+        with patch("evidence_capture.instrumented_run", fake):
+            result = cr.measure(self.spec(g or group(tests=None), interim_nsim=1000, **kw))
+        return result, calls
+
+    def test_a_job_back_within_tolerance_at_the_interim_look_is_decided_there(self):
+        result, calls = self.run_measure([ASK.format(test="t") + PASSED, PASSED])
+        self.assertEqual((result["status"], result["rechecked"], result["decided_nsim"]), (0, True, 1000))
+        self.assertEqual([c[1]["ANTECEDENT_MEASUREMENT_NSIM"] for c in calls], ["400", "1000"])
+        interim = calls[1][1]
+        self.assertEqual(interim["ANTECEDENT_MEASUREMENT_REPLICATE_START"], "400")
+        self.assertEqual(interim["ANTECEDENT_MEASUREMENT_PRIOR_TALLIES"], str(self.dir / "suite_one.p1.tallies.jsonl"))
+        # The interim look is the verdict the collector takes, under the recheck's names.
+        self.assertTrue((self.dir / "suite_one.p1.recheck.log").is_file())
+        self.assertTrue((self.dir / "suite_one.p1.recheck.tallies.jsonl").is_file())
+        for name in ("interim.log", "interim.tallies.jsonl", "interim-pass.json"):
+            self.assertFalse((self.dir / f"suite_one.p1.{name}").exists(), name)
+        text = (self.dir / "suite_one.p1.recheck.log").read_text(encoding="utf-8")
+        self.assertIn("measurement-rechecked-test t\n", text)
+        self.assertTrue(text.endswith(f"measurement-measured-at {'a' * 40}\nmeasurement-decision-context {{}}\n"))
+
+    def test_a_job_still_asking_at_the_interim_look_extends_it_to_the_final_look(self):
+        result, calls = self.run_measure(
+            [ASK.format(test="t") + PASSED, ASK.format(test="t") + PASSED, PASSED])
+        self.assertEqual((result["status"], result["decided_nsim"]), (0, 2000))
+        self.assertEqual([c[1]["ANTECEDENT_MEASUREMENT_NSIM"] for c in calls], ["400", "1000", "2000"])
+        final = calls[2][1]
+        self.assertEqual(final["ANTECEDENT_MEASUREMENT_REPLICATE_START"], "1000")
+        self.assertEqual(final["ANTECEDENT_MEASUREMENT_PRIOR_TALLIES"],
+                         str(self.dir / "suite_one.p1.interim.tallies.jsonl"))
+        self.assertEqual(final["ANTECEDENT_MEASUREMENT_TALLY_OUT"], str(self.dir / "suite_one.p1.recheck.tallies.jsonl"))
+        # The interim raw decisions stay beside the final look's, both stamped.
+        interim = (self.dir / "suite_one.p1.interim.log").read_text(encoding="utf-8")
+        self.assertIn("measurement-recheck please", interim)
+        self.assertIn(f"measurement-measured-at {'a' * 40}", interim)
+        self.assertNotIn("measurement-recheck please", (self.dir / "suite_one.p1.recheck.log").read_text(encoding="utf-8"))
+
+    def test_each_look_reruns_only_the_tests_the_look_before_it_asked_about(self):
+        two = group(tests=("a", "b", "c"))
+        first = "measurement-recheck x\nmeasurement-recheck-test a\nmeasurement-recheck-test b\n" + PASSED
+        second = "measurement-recheck x\nmeasurement-recheck-test b\n" + PASSED
+        result, calls = self.run_measure([first, second, PASSED], g=two)
+        self.assertEqual(result["decided_nsim"], 2000)
+        self.assertEqual(calls[1][0][:3], ["a", "b", "--exact"])
+        self.assertEqual(calls[2][0][:2], ["b", "--exact"])
+        self.assertIn("measurement-rechecked-test a\n", (self.dir / "suite_one.p1.interim.log").read_text(encoding="utf-8"))
+        self.assertNotIn("measurement-rechecked-test a\n", (self.dir / "suite_one.p1.recheck.log").read_text(encoding="utf-8"))
+
+    def test_a_whole_run_group_rechecks_directly_at_the_final_look(self):
+        result, calls = self.run_measure([ASK.format(test="t") + PASSED, PASSED], g=group(whole=True))
+        self.assertEqual((result["status"], result["decided_nsim"]), (0, 2000))
+        self.assertEqual([c[1]["ANTECEDENT_MEASUREMENT_NSIM"] for c in calls], ["400", "2000"])
+        self.assertNotIn("ANTECEDENT_MEASUREMENT_REPLICATE_START", calls[1][1])
+        self.assertFalse((self.dir / "suite_one.p1.interim.log").exists())
+
+    def test_a_test_whose_records_need_the_final_look_rechecks_directly_at_it(self):
+        name = "bayesian_synthetic_control_posterior_interval_forty_donors"
+        g = group(tests=(name,), label=f"graphless_wider_range_measurement: {name}")
+        result, calls = self.run_measure([ASK.format(test=name) + PASSED, PASSED], g=g)
+        self.assertEqual(result["decided_nsim"], 2000)
+        self.assertEqual([c[1]["ANTECEDENT_MEASUREMENT_NSIM"] for c in calls], ["400", "2000"])
+        self.assertEqual(calls[1][1]["ANTECEDENT_MEASUREMENT_REPLICATE_START"], "400")
+
+    def test_a_sharded_job_shards_each_extension_from_the_look_before_it(self):
+        from measurement_shards import END_ENV, PRIOR_ENV, START_ENV, TALLY_ENV
+
+        tally = '{"key":"same interval","record":{"validation":"cheap"}}\n'
+        tally += '{"key":"same interval","record":{"validation":"full"}}\n'
+        looks = []
+
+        def fake(binary, args, *, cwd, env, tools, merge_output):
+            Path(env[TALLY_ENV]).write_text(tally, encoding="utf-8")
+            result = "test result: ok. 1 passed; 0 failed\n"
+            if END_ENV in env:
+                return 0, result, {}, None
+            looks.append((env["ANTECEDENT_MEASUREMENT_NSIM"], START_ENV in env, PRIOR_ENV in env))
+            return 0, ("measurement-recheck please\n" if len(looks) < 3 else "") + result, {}, None
+
+        with patch("evidence_capture.instrumented_run", fake):
+            result = cr.measure(self.spec(group(), shards=2, interim_nsim=1000))
+        # Duplicate tally keys cannot be merged, so every look reruns whole, in order, to the end.
+        self.assertEqual((result["status"], result["decided_nsim"]), (0, 2000))
+        self.assertEqual([look[0] for look in looks], ["400", "1000", "2000"])
+        self.assertTrue(all(not start and not prior for _, start, prior in looks))
+
+    def test_an_interim_failure_is_the_verdict_and_does_not_extend(self):
+        calls = []
+        outputs = iter([ASK.format(test="t") + PASSED, "test result: FAILED. 0 passed; 1 failed\n"])
+
+        def fake(binary, args, *, cwd, env, tools, merge_output):
+            calls.append(env["ANTECEDENT_MEASUREMENT_NSIM"])
+            return 1 if len(calls) == 2 else 0, next(outputs), {}, None
+
+        with patch("evidence_capture.instrumented_run", fake):
+            result = cr.measure(self.spec(group(tests=None), interim_nsim=1000))
+        self.assertEqual(result["status"], 1)
+        self.assertEqual(calls, ["400", "1000"])
+        self.assertIn("FAILED", (self.dir / "suite_one.p1.recheck.log").read_text(encoding="utf-8"))
+
+    def test_the_interim_look_is_used_only_between_the_first_pass_and_the_final_look(self):
+        spec = self.spec(group(), interim_nsim=1000)
+        self.assertEqual(cr._interim_look(spec, group()), 1000)
+        self.assertEqual(cr._interim_look({**spec, "first_nsim": 1000}, group()), 0)
+        self.assertEqual(cr._interim_look({**spec, "first_nsim": 2000}, group()), 0)
+        self.assertEqual(cr._interim_look({**spec, "recheck_nsim": 1000}, group()), 0)
+        self.assertEqual(cr._interim_look({**spec, "interim_nsim": 0}, group()), 0)
+        self.assertEqual(cr._interim_look(spec, group(whole=True)), 0)
+
+    def test_no_interim_look_rechecks_exactly_as_before(self):
+        outputs = iter([ASK.format(test="t") + PASSED, PASSED])
+        seen = []
+
+        def fake(binary, args, *, cwd, env, tools, merge_output):
+            seen.append(env["ANTECEDENT_MEASUREMENT_NSIM"])
+            return 0, next(outputs), {}, None
+
+        with patch("evidence_capture.instrumented_run", fake):
+            result = cr.measure(self.spec(group(tests=None)))
+        self.assertEqual((seen, result["decided_nsim"]), (["400", "2000"], 2000))
+
+
+class InterimResumeTests(MeasureFixture):
+    def scripted(self, attempts, interrupt_on):
+        def plain(argv, *, cwd, env, text, stdout, stderr):
+            replicates = env["ANTECEDENT_MEASUREMENT_NSIM"]
+            attempts.append(replicates)
+            if len(attempts) == interrupt_on:
+                raise InterruptedError("interrupted")
+            Path(env["ANTECEDENT_MEASUREMENT_TALLY_OUT"]).write_text(f'{{"key":"at {replicates}"}}\n', encoding="utf-8")
+            asks = "measurement-recheck x\n" if replicates in ("400", "1000") else ""
+            return SimpleNamespace(returncode=0, stdout=asks + "test result: ok. 1 passed\n")
+        return plain
+
+    def test_an_interrupted_final_look_resumes_from_the_validated_first_and_interim_looks(self):
+        attempts = []
+        spec = self.spec(group(), release_binary="/bin/release", interim_nsim=1000)
+        slice_result = (0, "test result: ok. 1 passed; 0 failed\n", {}, None)
+        with (patch("subprocess.run", self.scripted(attempts, interrupt_on=3)),
+              patch("evidence_capture.instrumented_run", return_value=slice_result)):
+            with self.assertRaises(InterruptedError):
+                cr.measure(spec)
+            self.assertEqual(attempts, ["400", "1000", "2000"])
+            log, interim = self.dir / "suite_one.p1.log", self.dir / "suite_one.p1.interim.log"
+            first_bytes, interim_bytes = log.read_bytes(), interim.read_bytes()
+            self.assertTrue((self.dir / "suite_one.p1.interim-pass.json").is_file())
+            result = cr.measure(spec)
+            self.assertEqual((result["status"], result["decided_nsim"]), (0, 2000))
+            self.assertEqual(attempts, ["400", "1000", "2000", "2000"])  # only the final look reran
+            self.assertEqual((log.read_bytes(), interim.read_bytes()), (first_bytes, interim_bytes))
+
+            # A damaged interim look is rerun, from the intact first pass.
+            (self.dir / "suite_one.p1.interim.tallies.jsonl").write_text("damaged", encoding="utf-8")
+            self.assertEqual(cr.measure(spec)["status"], 0)
+            self.assertEqual(attempts[-2:], ["1000", "2000"])
+            # A damaged first pass reruns every look.
+            (self.dir / "suite_one.p1.tallies.jsonl").write_text("damaged", encoding="utf-8")
+            self.assertEqual(cr.measure(spec)["status"], 0)
+            self.assertEqual(attempts[-3:], ["400", "1000", "2000"])
+
+    def test_a_recovered_published_result_checks_whichever_look_decided(self):
+        test = "exact_test"
+        assays = (("capability:a", "result", "record"),)
+        measured = replace(group(tests=(test,)), assays=assays)
+        spec = self.spec(measured, release_binary="/bin/release", resume_publications=True, interim_nsim=1000)
+        stem = Path(spec["stem"])
+        def publish():
+            stem.with_suffix(".p1.publication.json").write_text(json.dumps({
+                "sha": spec["sha"], "binary": spec["release_binary"], "test": test,
+                "assays": [list(assay) for assay in assays],
+            }), encoding="utf-8")
+
+        def write_log(suffix, replicates, asks=False):
+            decision = {"measured_at": spec["sha"], "test": test, "grid_point": 1,
+                        "decision_protocol": {"planned_replicates": replicates}}
+            stem.with_suffix(suffix).write_text(
+                ("measurement-recheck requested\n" if asks else "")
+                + f"measurement-decision {json.dumps(decision)}\ntest result: ok. 1 passed; 0 failed\n"
+                f"measurement-measured-at {spec['sha']}\nmeasurement-decision-context {{}}\n",
+                encoding="utf-8",
+            )
+
+        def scenario(recheck, interim=None):
+            # A rescoring removes the logs it replaces, so each scenario writes its own.
+            for suffix in (".p1.log", ".p1.interim.log", ".p1.recheck.log"):
+                stem.with_suffix(suffix).unlink(missing_ok=True)
+            publish()
+            write_log(".p1.log", 400, asks=True)
+            if interim is not None:
+                write_log(".p1.interim.log", *interim)
+            write_log(".p1.recheck.log", *recheck)
+
+        with (patch.object(cr, "source_assay_problem", return_value=None),
+              patch.object(cr, "capture_regions", return_value=({"src.rs": {(7, 1)}}, None)),
+              patch("subprocess.run", side_effect=RuntimeError("new simulation"))):
+            scenario((1000,))  # decided at the interim look
+            self.assertTrue(cr.measure(spec)["recovered"])
+            scenario((1000, True))  # asked again but never extended
+            with self.assertRaisesRegex(RuntimeError, "new simulation"):
+                cr.measure(spec)
+            scenario((2000,))  # extended, but the interim look it extended is gone
+            with self.assertRaisesRegex(RuntimeError, "new simulation"):
+                cr.measure(spec)
+            scenario((2000,), interim=(1000,))  # the interim look did not ask again
+            with self.assertRaisesRegex(RuntimeError, "new simulation"):
+                cr.measure(spec)
+            scenario((2000,), interim=(1000, True))
+            self.assertTrue(cr.measure(spec)["recovered"])
+
+
 class ReleaseMeasureTests(MeasureFixture):
     def test_a_published_recheck_recovers_without_rescoring(self):
         test = "exact_test"

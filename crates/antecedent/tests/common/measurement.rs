@@ -13,19 +13,27 @@
 //! 400-replicate band most of the time. Two further rules make a pass mean
 //! something:
 //!
-//! * **Recheck.** At fewer than [`PRECISION_N_SIM`] replicates, a cell whose
+//! * **Recheck.** At fewer than [`RECHECK_N_SIM`] replicates, a cell whose
 //!   coverage falls more than [`RECHECK_SHORTFALL`] (2 points) away from the
 //!   level in either direction while still inside the band passes the band
 //!   but prints a `measurement-recheck` line. That includes
 //!   [`CoverageTally::emit`] for `reported_level` (0.95) records.
-//!   `assurance/measurement.sh` re-runs such a group at
-//!   [`RECHECK_N_SIM`] replicates and takes that run's verdict.
+//!   `assurance/measurement.sh` re-runs such a group at the next registered
+//!   look and takes that run's verdict: a run at [`DEFAULT_N_SIM`] replicates
+//!   extends to [`INTERIM_N_SIM`], and a run at [`INTERIM_N_SIM`] that still
+//!   prints a recheck extends to [`RECHECK_N_SIM`]. The deferral applies at
+//!   [`INTERIM_N_SIM`] before the precision floor and ceiling below do.
 //! * **Precision floor and ceiling.** At [`PRECISION_N_SIM`] replicates or
 //!   more, coverage must lie in `[level − 2·MCSE, level + 2·MCSE]`: at 2000
-//!   replicates and a 95% level that is about `[0.940, 0.960]`. A cell that
-//!   measures 2–4 points off at 400 replicates therefore fails once it is
-//!   measured precisely; a cell whose true coverage is the level fails a
-//!   one-sided bound about 2% of the time.
+//!   replicates and a 95% level that is about `[0.940, 0.960]`, and at 1000
+//!   about `[0.936, 0.964]`. A cell that measures 2–4 points off at 400
+//!   replicates therefore fails once it is measured precisely; a cell whose
+//!   true coverage is the level fails a one-sided bound about 2% of the time.
+//!   The bounds are unchanged by the intermediate look: a rate within
+//!   [`RECHECK_SHORTFALL`] of the level at [`INTERIM_N_SIM`] replicates is judged
+//!   against the floor and ceiling of 1000 replicates (or, under a family
+//!   decision, the exact decision of that look), and a rate further away is not
+//!   judged there but extended.
 //!
 //! "Nominal" in a test name means the cell passes both: the band at the
 //! gate's replicate count and, when rechecked, the precision floor. Designs
@@ -76,7 +84,7 @@
 //! `ANTECEDENT_MEASUREMENT_NSIM` overrides the replicate count; the band
 //! widens automatically with fewer replicates, and the precision floor applies
 //! whenever the count reaches [`PRECISION_N_SIM`]. The gate script uses the
-//! default of 400 and rechecks at 2000. Independent seeds run across
+//! default of 400 and rechecks at 1000, then at 2000. Independent seeds run across
 //! [`map_replicates`] workers (`std::thread::scope` + `available_parallelism`);
 //! each seed still builds a serial [`antecedent_core::ExecutionContext::for_tests`]
 //! study. Same seed, same interval. The old 1.6 h / overnight figures were
@@ -90,9 +98,9 @@
 //! worker count, so the cap changes no printed line.
 //!
 //! **Recheck by extension.** Replicate `k`'s outcome is a deterministic
-//! function of `k`, so a recheck at [`RECHECK_N_SIM`] need not recompute the
-//! first run's replicates. Three variables make the gate's recheck extend the
-//! first run instead of restarting it:
+//! function of `k`, so a recheck at [`INTERIM_N_SIM`] or [`RECHECK_N_SIM`] need not
+//! recompute the previous look's replicates. Three variables make the gate's
+//! recheck extend the previous look instead of restarting it:
 //!
 //! * [`TALLY_OUT_ENV`] (`ANTECEDENT_MEASUREMENT_TALLY_OUT=<path>`): every
 //!   emitting tally appends its raw state (counts, length sum, bound scope,
@@ -102,7 +110,7 @@
 //!   [`map_replicates`] evaluates replicates `k..n` instead of `0..n`, and
 //!   marks the test thread as extending.
 //! * [`PRIOR_TALLIES_ENV`] (`ANTECEDENT_MEASUREMENT_PRIOR_TALLIES=<path>`):
-//!   the first run's tally file. On an extending thread, each tally seeds
+//!   the previous look's tally file. On an extending thread, each tally seeds
 //!   itself from its prior state at its first `record` / `skip` / `bind`
 //!   (before the extension's replicates are folded in, so the length sum is
 //!   added in the same order as a fresh run's), and the band, recheck rule and
@@ -163,14 +171,18 @@ pub const REPORTED_LEVEL: f64 = 0.95;
 /// Default replicate count for coverage tests.
 pub const DEFAULT_N_SIM: u32 = 400;
 
-/// Replicate count the gate script re-runs a `measurement-recheck` group at.
+/// Replicate count the gate script re-runs a `measurement-recheck` group at last.
 pub const RECHECK_N_SIM: u32 = 2000;
+
+/// Replicate count of the registered look between [`DEFAULT_N_SIM`] and [`RECHECK_N_SIM`]: a
+/// first run's recheck extends to it, and is decided there unless it asks again.
+pub const INTERIM_N_SIM: u32 = 1000;
 
 /// Replicate count from which the precision floor and ceiling apply.
 pub const PRECISION_N_SIM: u32 = 1000;
 
 /// Absolute shortfall from the level (in coverage points) that asks for a
-/// recheck at fewer than [`PRECISION_N_SIM`] replicates, on either side.
+/// recheck at fewer than [`RECHECK_N_SIM`] replicates, on either side.
 pub const RECHECK_SHORTFALL: f64 = 0.02;
 
 /// Maximum refusal rate a run may show (1%), judged as the Monte Carlo estimate it is: the
@@ -800,11 +812,10 @@ fn skips_within_cap(count: u32, total: u32) -> bool {
 
 /// Whether a rate at `n_sim` replicates asks for a recheck: more than
 /// [`RECHECK_SHORTFALL`] from the level in either direction at fewer than
-/// [`PRECISION_N_SIM`] replicates.
+/// [`RECHECK_N_SIM`] replicates (the first run and the [`INTERIM_N_SIM`] look).
 #[must_use]
 pub fn needs_recheck(n_sim: u32, level: f64, rate: f64) -> bool {
-    n_sim < PRECISION_N_SIM
-        && (rate < level - RECHECK_SHORTFALL || rate > level + RECHECK_SHORTFALL)
+    n_sim < RECHECK_N_SIM && (rate < level - RECHECK_SHORTFALL || rate > level + RECHECK_SHORTFALL)
 }
 
 /// Whether `rate` passes the two-sided band and, from [`PRECISION_N_SIM`],
@@ -863,11 +874,11 @@ pub fn passes_one_sided(n_sim: u32, level: f64, rate: f64) -> bool {
 }
 
 /// Whether a one-sided rate asks for a recheck: more than
-/// [`RECHECK_SHORTFALL`] BELOW the level at fewer than [`PRECISION_N_SIM`]
+/// [`RECHECK_SHORTFALL`] BELOW the level at fewer than [`RECHECK_N_SIM`]
 /// replicates (over-coverage never does).
 #[must_use]
 pub fn needs_one_sided_recheck(n_sim: u32, level: f64, rate: f64) -> bool {
-    n_sim < PRECISION_N_SIM && rate < level - RECHECK_SHORTFALL
+    n_sim < RECHECK_N_SIM && rate < level - RECHECK_SHORTFALL
 }
 
 /// Provenance of a record-keyed tally: which test measured it, on which data
@@ -1317,8 +1328,8 @@ impl CoverageTally {
         let side = if rate < self.level { "below" } else { "above" };
         eprintln!(
             "measurement-recheck {}: coverage={rate:.3} is more than {RECHECK_SHORTFALL:.2} \
-             {side} {:.2} at {attempts} replicates; re-run at \
-             ANTECEDENT_MEASUREMENT_NSIM={RECHECK_N_SIM}",
+             {side} {:.2} at {attempts} replicates; re-run at a later registered look, \
+             up to ANTECEDENT_MEASUREMENT_NSIM={RECHECK_N_SIM}",
             self.name, self.level
         );
         if let Some(test) = std::thread::current().name() {
@@ -1421,7 +1432,7 @@ impl CoverageTally {
     /// [`Self::emit`] applies the same precision floor, ceiling and recheck
     /// rule as [`Self::assert`]: a miss marks the record a boundary, and a
     /// shortfall/overshoot near the level prints `measurement-recheck` so the
-    /// gate remeasures at [`RECHECK_N_SIM`].
+    /// gate remeasures at the next registered look.
     #[must_use]
     pub fn unasserted(mut self) -> Self {
         if let Some(record) = self.record.as_mut() {
@@ -1579,7 +1590,7 @@ impl CoverageTally {
     /// Applies the same band, floor, ceiling and recheck rule as
     /// [`Self::assert`]. A miss is recorded as a boundary (the cargo test
     /// still passes); a rate more than [`RECHECK_SHORTFALL`] from the level
-    /// below [`PRECISION_N_SIM`] prints `measurement-recheck` so the gate
+    /// below [`RECHECK_N_SIM`] prints `measurement-recheck` so the gate
     /// remeasures.
     /// Persist this tally's raw state for extension without gating or printing
     /// a `calibration` line: for a tally that is only ever [`Self::record`]ed
@@ -1633,15 +1644,15 @@ impl CoverageTally {
         }
         if let Some(decision) = self.family_decision(false) {
             self.log_family_decision(&decision);
-            let unresolved = n_sim() == DEFAULT_N_SIM && needs_recheck(attempts, self.level, rate);
+            let unresolved = n_sim() < RECHECK_N_SIM && needs_recheck(attempts, self.level, rate);
             self.emit_record(!decision.compatible || unresolved, "reported_level");
             return;
         }
         // A short run more than RECHECK_SHORTFALL under the level is unresolved until
-        // the recheck at RECHECK_N_SIM supersedes it; until then it is a boundary,
+        // the recheck at a later look supersedes it; until then it is a boundary,
         // never a nominal pass.
         let unresolved_shortfall =
-            attempts < PRECISION_N_SIM && rate < self.level - RECHECK_SHORTFALL;
+            attempts < RECHECK_N_SIM && rate < self.level - RECHECK_SHORTFALL;
         self.emit_record(!self.passes_nominal() || unresolved_shortfall, "reported_level");
     }
 
@@ -2037,9 +2048,10 @@ impl CoverageTally {
     ///
     /// The two-sided band `level ± 3·MCSE` always applies. From
     /// [`PRECISION_N_SIM`] replicates the floor `level − 2·MCSE` and ceiling
-    /// `level + 2·MCSE` apply as well; below that count a rate more than
-    /// [`RECHECK_SHORTFALL`] from the level in either direction passes but
-    /// prints a `measurement-recheck` line for the gate script to act on.
+    /// `level + 2·MCSE` apply as well; below [`RECHECK_N_SIM`] replicates a rate
+    /// more than [`RECHECK_SHORTFALL`] from the level in either direction passes
+    /// but prints a `measurement-recheck` line for the gate script to act on,
+    /// before the floor and ceiling are applied.
     ///
     /// # Panics
     ///
@@ -2064,7 +2076,7 @@ impl CoverageTally {
             self.log_family_decision(&decision);
             // Retain the original inexpensive first-look screen. This is an
             // extension request, not evidence of a nominal coverage failure.
-            if n_sim() == DEFAULT_N_SIM && needs_recheck(self.attempts(), self.level, self.rate()) {
+            if n_sim() < RECHECK_N_SIM && needs_recheck(self.attempts(), self.level, self.rate()) {
                 self.print_recheck(self.attempts(), self.rate());
                 self.emit_record(false, "gated");
                 return;
@@ -2095,14 +2107,14 @@ impl CoverageTally {
             attempts,
             self.skipped
         );
-        // Below the precision layer (no floor/ceiling yet), a rate that warrants a
-        // recheck defers its pass/fail to the RECHECK_N_SIM re-run rather than
-        // hard-failing the wide first-pass band: the gate re-measures on the
-        // `measurement-recheck` line, and the precision floor/ceiling at that
-        // count is authoritative. Without this, a heavy-tailed design whose
-        // first-pass draw lands just outside the band panics before the recheck
-        // it needs can fire.
-        if floor.is_none() && needs_recheck(attempts, self.level, rate) {
+        // Below the final look, a rate that warrants a recheck defers its pass/fail to
+        // the next look rather than hard-failing the wide first-pass band (or, at the
+        // intermediate look, the floor and ceiling of 1000 replicates): the gate
+        // re-measures on the `measurement-recheck` line, and the precision
+        // floor/ceiling at the look that decides is authoritative. Without this, a
+        // heavy-tailed design whose first-pass draw lands just outside the band panics
+        // before the recheck it needs can fire.
+        if needs_recheck(attempts, self.level, rate) {
             self.print_recheck(attempts, rate);
             self.emit_record(false, "gated");
             return;
@@ -2207,7 +2219,7 @@ impl CoverageTally {
     /// bound of a set (the truth recorded per replicate) at least at the
     /// level: the acceptance is [`passes_one_sided`], a floor with no upper
     /// band and no ceiling, so over-coverage passes. Below
-    /// [`PRECISION_N_SIM`] a shortfall of more than [`RECHECK_SHORTFALL`]
+    /// [`RECHECK_N_SIM`] a shortfall of more than [`RECHECK_SHORTFALL`]
     /// prints `measurement-recheck` and defers to the gate's recheck, as
     /// [`Self::assert`] does; over-coverage never rechecks. A pass records
     /// boundary `false`, like a gated record; the coverage is scored as
@@ -2244,7 +2256,7 @@ impl CoverageTally {
         self.check_skips();
         if let Some(decision) = self.family_decision(true) {
             self.log_family_decision(&decision);
-            if n_sim() == DEFAULT_N_SIM && needs_one_sided_recheck(attempts, self.level, rate) {
+            if n_sim() < RECHECK_N_SIM && needs_one_sided_recheck(attempts, self.level, rate) {
                 self.print_recheck(attempts, rate);
                 self.emit_record_as(false, "one_sided", one_sided);
                 return;
@@ -2340,7 +2352,7 @@ impl CoverageTally {
         self.check_skips();
         if let Some(decision) = self.family_decision(true) {
             self.log_family_decision(&decision);
-            if n_sim() == DEFAULT_N_SIM && needs_one_sided_recheck(attempts, self.level, rate) {
+            if n_sim() < RECHECK_N_SIM && needs_one_sided_recheck(attempts, self.level, rate) {
                 self.print_recheck(attempts, rate);
                 return;
             }
@@ -2411,7 +2423,7 @@ impl CoverageTally {
         self.check_skips();
         if let Some(decision) = self.family_decision(true) {
             self.log_family_decision(&decision);
-            if n_sim() == DEFAULT_N_SIM && needs_one_sided_recheck(attempts, self.level, rate) {
+            if n_sim() < RECHECK_N_SIM && needs_one_sided_recheck(attempts, self.level, rate) {
                 self.print_recheck(attempts, rate);
                 self.emit_record_as(false, "conservative_point", None);
                 return;

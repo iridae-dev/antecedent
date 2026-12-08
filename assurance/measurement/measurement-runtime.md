@@ -7,6 +7,19 @@ precision rechecks can take a large share of the simulation time. Grid jobs are
 units of execution cost, not independent statistical tests: a job can emit
 several levels or share the same simulated outcomes.
 
+A job that asks for a recheck at 400 replicates first extends to 1000, the intermediate look
+of the frozen protocol. If no cell is still more than two points from its nominal level (below it,
+for a one-sided role) the job is decided there, so a point that passes at 1000 replicates is
+recorded at 1000 replicates. Otherwise it extends again to 2000 and is decided there. Each look
+computes only the replicates the previous look did not: a first run's tallies are the next look's
+prior, and each validated look is checkpointed (`<job>.first-pass.json`, `<job>.interim-pass.json`),
+so an interrupted job resumes at the look that did not finish. A decided interim look is published
+as `<job>.recheck.log`; an interim look that asked again stays as `<job>.interim.log` beside the
+final `<job>.recheck.log`, and the collector and the decision audit read all of them. A `whole`
+group pools across its replicates and cannot be extended, so it rechecks directly at 2000 with one
+whole run. So do the records whose own requirement is 2000 attempted replicates. The planner books
+each look only for the points that reached it, from the previous measurement's registry.
+
 A few long grid jobs, such as the largest practitioner linear-adjustment
 bootstrap grid points, set the wall time of a run. The runner therefore starts
 the longest jobs first, ordered by their most recent recorded wall times and

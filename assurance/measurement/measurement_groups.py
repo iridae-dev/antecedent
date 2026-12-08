@@ -28,9 +28,12 @@ Each job's `map_replicates` gets `floor(cores / jobs)` worker threads (at least 
 (`ANTECEDENT_MEASUREMENT_THREADS`), so `--jobs` jobs share the machine instead
 of each taking all of it; the default is one job per core, one thread each.
 The gate's recheck extends a first run (it computes only the replicates the
-first run did not), so the plan books it at
-`(RECHECK_NSIM - NSIM) / NSIM` of the first run, weighted by the share of
-each suite's grid points the last measurement rechecked.
+first run did not), so the plan books it at `(RECHECK_NSIM - NSIM) / NSIM` of the
+first run, weighted by the share of each suite's grid points the last measurement
+rechecked. A protocol that registers a look between the two (`interim_nsim`) splits
+that extension: every rechecked point pays `(interim - NSIM) / NSIM`, and only a point
+still outside its tolerance there pays `(RECHECK_NSIM - interim) / NSIM` more; the
+recheck rate (`recheck_rates`) states the share of the whole extension that results.
 
 `assurance/measurement.sh` is the one command a developer runs: it
 refuses a dirty tree, runs `run`, collects the records and prints the
@@ -104,6 +107,32 @@ CORES = os.cpu_count() or 1
 # crates/antecedent/tests/common/measurement.rs), unless the gate is told otherwise.
 FIRST_NSIM = int(os.environ.get("ANTECEDENT_MEASUREMENT_NSIM", "400"))
 RECHECK_NSIM = int(os.environ.get("ANTECEDENT_MEASUREMENT_RECHECK_NSIM", "2000"))
+
+def interim_nsim(context: str | None = None) -> int:
+    """The registered look between the first pass and the final recheck under the frozen
+    family's protocol, or 0 when it registers none (or no family is frozen yet).
+
+    `context` is the decision context JSON a run carries; without it the tree's frozen
+    manifest decides. A protocol registers at most one such look: the runner extends a job
+    through at most one interim look."""
+    import json
+
+    import measurement_decision as decision
+
+    try:
+        if context:
+            config = json.loads(context)
+        else:
+            import measurement_family as family
+
+            config = family.current_config(ROOT)
+        between = decision.interim_looks(config, FIRST_NSIM, RECHECK_NSIM)
+    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError):
+        return 0
+    if len(between) > 1:
+        raise SystemExit("a protocol may register at most one look between a first pass and its recheck")
+    return between[0] if between else 0
+
 
 # Groups whose 2000-replicate recheck, when it fires, has run for hours on its
 # own on an M-series laptop: the recheck of
@@ -866,19 +895,39 @@ def estimate(group: Group, timings: dict[str, float]) -> tuple[float | None, str
 
 
 def recheck_rates() -> dict[str, float]:
-    """Share of each suite's grid points that the last measurement rechecked
-    (a registry grid entry at RECHECK_NSIM replicates or more), by test file
-    stem. A suite with no record has rate 0."""
+    """Share of the full first-to-final extension each suite's grid points are expected to
+    run, by test file stem, from the last measurement's registry. A suite with no record
+    has rate 0.
+
+    A point whose registry entry scored more than FIRST_NSIM replicates was rechecked
+    (skips only lower a count below its planned look). With an interim look, a point that
+    scored more than the midpoint of the interim and final looks ran the final extension
+    too; one below it was decided at the interim look and paid only that part. The
+    shares are weighted by the cost of each part, so `rate * (RECHECK_NSIM - FIRST_NSIM) /
+    FIRST_NSIM` is the expected recheck cost in first runs."""
     if not REGISTRY.is_file():
         return {}
+    interim = interim_nsim()
+    final_from = (interim + RECHECK_NSIM) / 2 if interim else FIRST_NSIM
     counts: dict[str, list[int]] = {}
     for rec in load_toml(REGISTRY).get("record", []):
         stem = Path(str(rec["test"]).rpartition("::")[0]).stem
-        tally = counts.setdefault(stem, [0, 0])
+        tally = counts.setdefault(stem, [0, 0, 0])
         for point in rec.get("grid", []):
-            tally[1] += 1
-            tally[0] += int(int(point["replicates"]) >= RECHECK_NSIM)
-    return {stem: hit / total for stem, (hit, total) in counts.items() if total}
+            replicates = int(point["replicates"])
+            tally[2] += 1
+            tally[0] += int(replicates > FIRST_NSIM)
+            tally[1] += int(replicates > final_from)
+    span = RECHECK_NSIM - FIRST_NSIM
+    out = {}
+    for stem, (rechecked, final, total) in counts.items():
+        if not total:
+            continue
+        if interim and span > 0:
+            out[stem] = (rechecked * (interim - FIRST_NSIM) + final * (RECHECK_NSIM - interim)) / (span * total)
+        else:
+            out[stem] = rechecked / total
+    return out
 
 
 def _clock(seconds: float) -> str:
@@ -905,6 +954,7 @@ def print_plan(selection: Selection, groups: list[Group], jobs: int) -> None:
     # A recheck extends the first run from FIRST_NSIM to RECHECK_NSIM replicates,
     # so it costs (RECHECK_NSIM - FIRST_NSIM) / FIRST_NSIM of the first run.
     recheck_factor = (RECHECK_NSIM - FIRST_NSIM) / FIRST_NSIM if FIRST_NSIM < 2000 else 0.0
+    interim = interim_nsim()
     for g in selection.groups:
         seconds, source = estimate(g, timings)
         if seconds is None:
@@ -941,7 +991,8 @@ def print_plan(selection: Selection, groups: list[Group], jobs: int) -> None:
         f"expected recheck overhead: about {_clock(recheck_extra)} more (each suite's share of "
         f"grid points rechecked in the last measurement, from {REGISTRY.relative_to(ROOT)}, "
         f"times {recheck_factor:g}x its first run: a recheck extends {FIRST_NSIM} to "
-        f"{RECHECK_NSIM} replicates instead of restarting)."
+        + (f"{interim} replicates and, if still outside tolerance there, to " if interim else "")
+        + f"{RECHECK_NSIM} replicates instead of restarting)."
     )
     print(
         f"wall-clock projection: about {_clock(max(work + recheck_extra, longest_wall))}: total work "
@@ -1371,11 +1422,12 @@ def formal_decision_environment(groups: list[Group] | None = None) -> dict[str, 
         raise SystemExit(
             "fresh-seed confirmation has no allocated risk in suite coverage protocol v1"
         )
-    if FIRST_NSIM not in {look["planned_replicates"] for look in decision.LOOKS}:
-        raise SystemExit(
-            "suite coverage protocol requires a registered 400, 2000 or 20000 attempt look"
-        )
     config = family.current_config(ROOT)
+    if FIRST_NSIM not in {look["planned_replicates"] for look in decision.looks_of(config["id"])}:
+        raise SystemExit(
+            "suite coverage protocol requires a first pass at a registered attempt look "
+            f"({', '.join(str(look['planned_replicates']) for look in decision.looks_of(config['id']))})"
+        )
     if groups is not None:
         family.validate_measurement_selection(config, [group.label for group in groups])
     return {decision.ENV: decision.canonical_json(config)}
@@ -1553,14 +1605,16 @@ def run(selection: Selection, total: int, jobs: int, shard: bool = False,
                 verdict += " (recovered scoring result)"
             print(f"[{_clock(time.monotonic() - started)}] {len(done)}/{len(tasks)} group {task.group.index}: "
                   f"{verdict} in {_clock(result['seconds'])}"
-                  + (f" (rechecked at {RECHECK_NSIM} replicates)" if result["rechecked"] else "")
+                  + (f" (rechecked, decided at {result.get('decided_nsim', RECHECK_NSIM)} replicates)"
+                     if result["rechecked"] else "")
                   + f": {label}", flush=True)
 
     print(f"building and running {len(tasks)} grid job(s), {jobs} at a time with {threads} thread(s) each; "
           f"first-pass replicates={FIRST_NSIM}", flush=True)
     # A task starts only when its threads or shards fit the cores the running ones leave.
+    interim = interim_nsim(context)
     execute(ROOT, tasks, env=_measurement_env(), log_dir=LOG_DIR, jobs=jobs, first_nsim=FIRST_NSIM,
-            recheck_nsim=RECHECK_NSIM, decision_context=decision_env.get(decision.ENV), on_done=finished,
+            recheck_nsim=RECHECK_NSIM, interim_nsim=interim, decision_context=decision_env.get(decision.ENV), on_done=finished,
             budget=SimulationBudget(CORES), groups=specs, capture_first=capture_first,
             resume_publications=resume_publications)
     print(f"measured {len(groups)} group(s) as {len(tasks)} grid job(s) in {_clock(time.monotonic() - started)}")

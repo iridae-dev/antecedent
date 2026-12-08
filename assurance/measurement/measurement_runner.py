@@ -20,19 +20,28 @@ executed regions because those checks do not read them and preflight earns no re
 
 The first pass runs `first_nsim` replicates. When it passes, ran at least one test,
 is not a smoke run, ran fewer than `recheck_nsim` replicates and printed
-`measurement-recheck`, the recheck extends it to `recheck_nsim`: the harness computes
-only the replicates the first pass did not and folds them onto its tallies
+`measurement-recheck`, the recheck extends it: the harness computes only the replicates
+the previous look did not and folds them onto its tallies
 (crates/antecedent/tests/common/measurement.rs), so the recheck's lines equal a fresh
-run's. A group with multiple tests rechecks only the tests that asked, when their
-names are available, and writes them in `measurement-rechecked-test` lines.
+run's. When the frozen protocol registers a look between the two (`interim_nsim`), the
+recheck first extends the first pass to that look. A job that is no longer asking for a
+recheck there is decided at that look: its log and tallies are published as
+`<stem>.recheck.log` and `<stem>.recheck.tallies.jsonl`, the verdict the collector takes.
+A job that still asks extends the interim look to `recheck_nsim`; the interim look is then
+kept as `<stem>.interim.log` and `<stem>.interim.tallies.jsonl`, so its raw decisions stay
+auditable beside the final look's. A group with multiple tests rechecks only the tests that
+asked, when their names are available, and writes them in `measurement-rechecked-test`
+lines; each look reruns only the tests the look before it asked about.
 A `whole` group pools across its replicates and
 cannot be extended or sharded; its recheck is one whole run at `recheck_nsim` on the same
-seeds. The recheck keeps the worker count the scheduler reserved for the job
+seeds, with no interim look: the interim run would be another whole run that its recheck
+could not reuse. The recheck keeps the worker count the scheduler reserved for the job
 (`recheck_threads`): the core budget still holds that reservation until the job
 returns, so the recheck does not take cores the budget did not admit. A long job is
 widened before it starts, and a sharded job already occupies one core per shard.
-An extendable release run checkpoints its validated first pass before the recheck.
-An interrupted recheck can then resume without rerunning the first replicate range.
+An extendable release run checkpoints each validated look before extending it
+(`<stem>.first-pass.json`, `<stem>.interim-pass.json`). An interrupted recheck can then
+resume without rerunning the replicate ranges of the validated looks.
 """
 from __future__ import annotations
 
@@ -73,6 +82,15 @@ SLICE_NSIM = 16
 FIXED_BUDGET_TARGETS = frozenset(
     {"adaptive_whole_procedure_measurement", "treatment_inference_measurement"}
 )
+
+
+# Tests whose records the collector accepts only from 2000 attempted replicates
+# (`panel_prediction_problem` in scripts/collect_coverage_records.py): a look between the first
+# pass and the final recheck could not decide them, so they recheck directly at the final look.
+FINAL_LOOK_ONLY_TESTS = frozenset({
+    "bayesian_synthetic_control_posterior_interval_forty_donors",
+    "bayesian_synthetic_control_predictive_path_average_interval_forty_donors",
+})
 
 
 @dataclass(frozen=True)
@@ -368,7 +386,7 @@ def _first_pass_checkpoint(identity: str, log: Path, tallies: Path) -> dict:
 
 
 def _published_result(spec: dict, group: GroupSpec, publication: Path, log: Path,
-                      recheck_log: Path) -> bool | None:
+                      recheck_log: Path, interim_log: Path | None = None) -> bool | None:
     """Recover a successful scoring process whose coordinator lost its verdict.
 
     The witness is written only after the release test checked the actual producer.
@@ -399,6 +417,7 @@ def _published_result(spec: dict, group: GroupSpec, publication: Path, log: Path
             raise ValueError("unmatched measurement look")
         return output
 
+    interim = _interim_look(spec, group)
     try:
         if json.loads(publication.read_text(encoding="utf-8")) != {
             "sha": spec["sha"], "binary": release, "test": group.tests[0],
@@ -407,11 +426,33 @@ def _published_result(spec: dict, group: GroupSpec, publication: Path, log: Path
             return None
         output = checked_output(log, spec["first_nsim"])
         if spec["first_nsim"] < spec["recheck_nsim"] and _RECHECK.search(output):
-            checked_output(recheck_log, spec["recheck_nsim"])
+            if not interim:
+                checked_output(recheck_log, spec["recheck_nsim"])
+                return True
+            try:
+                checked_output(recheck_log, spec["recheck_nsim"])
+            except ValueError:
+                # Decided at the interim look: the published recheck is that look, and asks for nothing.
+                return True if not _RECHECK.search(checked_output(recheck_log, interim)) else None
+            # Extended to the final look: the interim look it extended is kept and asked again.
+            if interim_log is None or not _RECHECK.search(checked_output(interim_log, interim)):
+                return None
             return True
         return False if not recheck_log.exists() else None
     except (OSError, KeyError, TypeError, ValueError):
         return None
+
+
+def _interim_look(spec: dict, group: GroupSpec) -> int:
+    """The registered look between a job's first pass and its final recheck, or 0 for none.
+
+    A `whole` group pools across its replicates, so each of its looks is a whole run that the
+    next cannot extend; it rechecks directly at the final look."""
+    interim = int(spec.get("interim_nsim") or 0)
+    if (group.whole or group.label.partition(": ")[2] in FINAL_LOOK_ONLY_TESTS
+            or not spec["first_nsim"] < interim < spec["recheck_nsim"]):
+        return 0
+    return interim
 
 
 def measure(spec: dict) -> dict:
@@ -456,8 +497,13 @@ def measure(spec: dict) -> dict:
     checkpoint = stem.with_name(stem.name + ".first-pass.json")
     recheck_log = stem.with_name(stem.name + ".recheck.log")
     recheck_tallies = stem.with_name(stem.name + ".recheck.tallies.jsonl")
+    # The interim look, kept only while a job extends it to the final look.
+    interim = _interim_look(spec, group)
+    interim_log = stem.with_name(stem.name + ".interim.log")
+    interim_tallies = stem.with_name(stem.name + ".interim.tallies.jsonl")
+    interim_checkpoint = stem.with_name(stem.name + ".interim-pass.json")
     if spec.get("resume_publications"):
-        rechecked = _published_result(spec, group, publication, log, recheck_log)
+        rechecked = _published_result(spec, group, publication, log, recheck_log, interim_log)
         if rechecked is not None:
             regions, problem = capture_regions(spec)
             return {"status": int(problem is not None), "rechecked": rechecked,
@@ -478,13 +524,13 @@ def measure(spec: dict) -> dict:
             lines.append(f"measurement-decision-context {spec['decision_context']}\n")
         path.write_text("".join(lines), encoding="utf-8", newline="\n")
 
-    def run_look(args, env, tally_out, directory, prior=None):
+    def run_look(args, env, tally_out, directory, prior=None, start=0):
         try:
             if prior is not None:
                 load_states(prior)
             if shards > 1 and not group.whole:
                 result = sharded_extension(
-                    measured_run, args, env, start=first if prior is not None else 0,
+                    measured_run, args, env, start=start if prior is not None else 0,
                     end=int(env["ANTECEDENT_MEASUREMENT_NSIM"]), shards=shards, prior=prior,
                     tally_out=tally_out, work_dir=directory,
                 )
@@ -518,6 +564,10 @@ def measure(spec: dict) -> dict:
             reuse = json.loads(checkpoint.read_text(encoding="utf-8")) == _first_pass_checkpoint(identity, log, tallies)
         except (OSError, ValueError):
             pass
+    if not reuse:
+        # Every later look extends this first pass, so none of them outlives it.
+        for stale in (interim_log, interim_tallies, interim_checkpoint):
+            stale.unlink(missing_ok=True)
     if reuse:
         status, output, regions, problem = 0, log.read_text(encoding="utf-8"), {}, None
     else:
@@ -541,43 +591,102 @@ def measure(spec: dict) -> dict:
         stamp(log, output)
     coverage = [regions]
     rechecked = False
-    if (status == 0 and not spec["smoke"] and first < spec["recheck_nsim"] and _RECHECK.search(output)):
+    decided_nsim = first
+    asks = status == 0 and not spec["smoke"] and first < spec["recheck_nsim"] and bool(_RECHECK.search(output))
+    if not asks:
+        for stale in (interim_log, interim_tallies, interim_checkpoint):
+            stale.unlink(missing_ok=True)
+    if asks:
         rechecked = True
         if resumable and not reuse and tallies.is_file():
             temporary = checkpoint.with_suffix(".tmp")
             temporary.write_text(json.dumps(_first_pass_checkpoint(identity, log, tallies)), encoding="utf-8")
             temporary.replace(checkpoint)
-        requested = set(_RECHECK_TEST.findall(output))
-        tests = sorted(requested) if (
-            group.tests is None or len(group.tests) > 1 and requested.issubset(group.tests)
-        ) else []
         threads = int(base_env.get("ANTECEDENT_MEASUREMENT_THREADS", "1"))
         # A `whole` group pools across its replicates and cannot be extended: its recheck
         # is one whole run at the recheck count, on the same seeds.
         whole = group.whole
-        env = {**base_env, "ANTECEDENT_MEASUREMENT_NSIM": str(spec["recheck_nsim"]),
-               "ANTECEDENT_MEASUREMENT_THREADS": str(recheck_threads(threads)),
-               "ANTECEDENT_MEASUREMENT_TALLY_OUT": str(recheck_tallies)}
-        if not whole:
-            env["ANTECEDENT_MEASUREMENT_REPLICATE_START"] = str(first)
-            env["ANTECEDENT_MEASUREMENT_PRIOR_TALLIES"] = str(tallies)
-        status, output, regions, problem = run_look(
-            libtest_args(group, tests), env, recheck_tallies, shards_dir / "recheck",
-            prior=tallies if not whole else None,
-        )
-        if status == 0 and passed_tests(output) < 1:
-            problems.append(f"no test ran for this group (renamed or filtered away): {recheck_log}")
-            status = 1
-        if status == 0 and regions is None:
-            problems.append(f"the coverage of {recheck_log} could not be read: {problem}")
-            status = 1
-        if mismatch := source_assay_problem(group, output, spec["point"]):
-            problems.append(f"{group.label}: {mismatch}")
-            output = _without_assay_records(log_lines(output))
-            status = 1
-        output += "".join(f"measurement-rechecked-test {t}\n" for t in tests)
-        stamp(recheck_log, output)
-        coverage.append(regions)
+
+        def extend(planned: int, begin: int, prior: Path, request: str, out_log: Path,
+                   out_tallies: Path, directory: Path, may_reuse: bool = False):
+            """Extend the look before this one (`begin` replicates, tallies `prior`, whose
+            output `request` asked for it) to `planned`: status, output, regions, tests."""
+            requested = set(_RECHECK_TEST.findall(request))
+            tests = sorted(requested) if (
+                group.tests is None or len(group.tests) > 1 and requested.issubset(group.tests)
+            ) else []
+            stage_env = {**base_env, "ANTECEDENT_MEASUREMENT_NSIM": str(planned),
+                         "ANTECEDENT_MEASUREMENT_THREADS": str(recheck_threads(threads)),
+                         "ANTECEDENT_MEASUREMENT_TALLY_OUT": str(out_tallies)}
+            if not whole:
+                stage_env["ANTECEDENT_MEASUREMENT_REPLICATE_START"] = str(begin)
+                stage_env["ANTECEDENT_MEASUREMENT_PRIOR_TALLIES"] = str(prior)
+            stage_args = libtest_args(group, tests)
+            if may_reuse and resumable:
+                stage_identity = _shard_identity(
+                    [release, spec["cwd"], spec["sha"], spec.get("decision_context") or "", *stage_args],
+                    {k: v for k, v in stage_env.items() if k != "ANTECEDENT_MEASUREMENT_THREADS"},
+                    (begin, planned),
+                )
+                try:
+                    kept = json.loads(interim_checkpoint.read_text(encoding="utf-8")) == _first_pass_checkpoint(
+                        stage_identity, out_log, out_tallies)
+                except (OSError, ValueError):
+                    kept = False
+                if kept:
+                    return 0, out_log.read_text(encoding="utf-8"), {}, tests, stage_identity
+            else:
+                stage_identity = ""
+            out_log.unlink(missing_ok=True)
+            out_tallies.unlink(missing_ok=True)
+            stage_status, stage_output, stage_regions, stage_problem = run_look(
+                stage_args, stage_env, out_tallies, directory,
+                prior=prior if not whole else None, start=begin,
+            )
+            if stage_status == 0 and passed_tests(stage_output) < 1:
+                problems.append(f"no test ran for this group (renamed or filtered away): {out_log}")
+                stage_status = 1
+            if stage_status == 0 and stage_regions is None:
+                problems.append(f"the coverage of {out_log} could not be read: {stage_problem}")
+                stage_status = 1
+            if mismatch := source_assay_problem(group, stage_output, spec["point"]):
+                problems.append(f"{group.label}: {mismatch}")
+                stage_output = _without_assay_records(log_lines(stage_output))
+                stage_status = 1
+            stage_output += "".join(f"measurement-rechecked-test {t}\n" for t in tests)
+            stamp(out_log, stage_output)
+            return stage_status, stage_output, stage_regions, tests, stage_identity
+
+        begin, prior, request = first, tallies, output
+        decided = False
+        if interim:
+            status, output, regions, _, stage_identity = extend(
+                interim, begin, prior, request, interim_log, interim_tallies, shards_dir / "interim",
+                may_reuse=True)
+            coverage.append(regions)
+            decided_nsim = interim
+            if status == 0 and _RECHECK.search(output):
+                # Still asking: the final look extends this one, which stays beside it.
+                if resumable and interim_tallies.is_file() and stage_identity:
+                    temporary = interim_checkpoint.with_suffix(".tmp")
+                    temporary.write_text(
+                        json.dumps(_first_pass_checkpoint(stage_identity, interim_log, interim_tallies)),
+                        encoding="utf-8")
+                    temporary.replace(interim_checkpoint)
+                begin, prior, request = interim, interim_tallies, output
+            else:
+                # Decided here (or failed here): this look is the verdict the collector takes.
+                interim_log.replace(recheck_log)
+                if interim_tallies.is_file():
+                    interim_tallies.replace(recheck_tallies)
+                interim_checkpoint.unlink(missing_ok=True)
+                decided = True
+        if not decided:
+            status, output, regions, _, _ = extend(
+                spec["recheck_nsim"], begin, prior, request, recheck_log, recheck_tallies,
+                shards_dir / "recheck")
+            coverage.append(regions)
+            decided_nsim = spec["recheck_nsim"]
     if release is not None and status == 0 and not spec.get("preflight", False):
         # The measurement ran uninstrumented: a smoke slice of the same test, one thread, on
         # the instrumented binary says which code it runs. Its logs and tallies are discarded,
@@ -593,7 +702,7 @@ def measure(spec: dict) -> dict:
             "sha": spec["sha"], "binary": release, "test": group.tests[0],
             "assays": [list(assay) for assay in group.assays],
         }), encoding="utf-8")
-    return {"status": status, "rechecked": rechecked, "problems": problems,
+    return {"status": status, "rechecked": rechecked, "decided_nsim": decided_nsim, "problems": problems,
             "coverage": merge_coverage(*coverage)}
 
 
@@ -757,7 +866,8 @@ def build_target_selection(
 
 
 def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path, jobs: int,
-            first_nsim: int, recheck_nsim: int, acceptance_nsim: int = 2000, smoke: bool = False,
+            first_nsim: int, recheck_nsim: int, interim_nsim: int = 0, acceptance_nsim: int = 2000,
+            smoke: bool = False,
             confirm: bool = False, decision_context: str | None = None, on_done=None,
             release: bool = True, budget=None, groups: list[GroupSpec] | None = None,
             preflight: bool = False, capture_first: bool = False, resume_publications: bool = False) -> dict:
@@ -851,7 +961,8 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
             "cwd": str(root / "crates" / task.group.package),
             "env": {**base, "ANTECEDENT_MEASUREMENT_THREADS": str(task.threads)},
             "tools": {name: str(output / "bin" / name) for name in ("llvm-profdata", "llvm-cov")},
-            "first_nsim": nsim, "recheck_nsim": recheck_nsim, "smoke": smoke, "sha": sha,
+            "first_nsim": nsim, "recheck_nsim": recheck_nsim, "interim_nsim": interim_nsim,
+            "smoke": smoke, "sha": sha,
             "decision_context": decision_context, "shards": task.shards, "preflight": preflight,
             "resume_publications": resume_publications,
         }
@@ -963,7 +1074,7 @@ def record_runs(log_dir: Path) -> dict[str, set[str]]:
     import json
     runs: dict[str, set[str]] = {}
     for log in log_dir.glob("*.log"):
-        stem = log.name.removesuffix(".log").removesuffix(".recheck")
+        stem = log.name.removesuffix(".log").removesuffix(".recheck").removesuffix(".interim")
         for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
             if line.startswith("measurement-record "):
                 runs.setdefault(str(json.loads(line.split(" ", 1)[1])["id"]), set()).add(stem)

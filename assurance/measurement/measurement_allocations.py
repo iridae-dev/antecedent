@@ -56,7 +56,7 @@ def validate(receipt: dict, groups: list[dict], domain: str | None = None) -> No
         "family_cells": 581376,
         "cell_cap_per_group": 256,
         "family_alpha": 0.05,
-        "looks": [dict(x) for x in decision.LOOKS],
+        "looks": [dict(x) for x in decision.RETAINED_LOOKS],
     }
     if (
         receipt.get("original_family") != expected_family
@@ -114,7 +114,7 @@ def validate(receipt: dict, groups: list[dict], domain: str | None = None) -> No
         extension != PAG_EXTENSION or confidence_set != PAG_CONFIDENCE_SET_EXTENSION
     ):
         raise ValueError("PAG confidence-set domain requires all cumulative slot allocations")
-    # Each slot reserves the original look weights (.5+.25+.25=1), not a new alpha.
+    # Each slot reserves the original (retained protocol) look weights (.5+.25+.25=1), not a new alpha.
     # Two distinct slots per grid are below the original 256-cell allowance.
     if len({row["slot"] for row in rows}) != len(rows) or len(rows) > 256:
         raise ValueError("cumulative hypothesis slot cap exceeded")

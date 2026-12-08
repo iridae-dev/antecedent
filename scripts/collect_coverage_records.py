@@ -40,9 +40,14 @@ line and its log is dropped with a notice, so that point is unconfirmed.
 
 A grid point that was rechecked at more replicates writes
 `<group>.p<k>.recheck.log`; its lines replace that point's first run, because
-the recheck's verdict is the one the gate takes. When the gate re-ran only some
-of a group's tests (a whole-file group; the log names them in
-`measurement-rechecked-test` lines), only those tests' records are replaced.
+the recheck's verdict is the one the gate takes. A protocol with an interim look
+decides a point there when the recheck has nothing more to ask: that look is then
+the `.recheck.log`. A point still outside tolerance at the interim look keeps it as
+`<group>.p<k>.interim.log`, and the `.recheck.log` extends it; the interim look
+replaces the first run's lines and the final look replaces the interim's. When the
+gate re-ran only some of a group's tests (a whole-file group; the log names them in
+`measurement-rechecked-test` lines), only those tests' records are replaced; a
+test's records come from the last look that ran it.
 
 Every record measured at HEAD is written with `fingerprint`: the dependency
 fingerprint of its `test` target (`scripts/evidence_fingerprint.py`) at the
@@ -452,8 +457,24 @@ def measurement_product(record: dict) -> str:
 
 
 def measurement_log_group(log: Path) -> str:
-    stem = log.name.removesuffix(".log").removesuffix(".recheck").removesuffix(".confirm")
+    stem = (
+        log.name.removesuffix(".log").removesuffix(".recheck").removesuffix(".interim").removesuffix(".confirm")
+    )
     return re.sub(r"\.p[012]$", "", stem)
+
+
+def successor_log(name: str, names) -> str | None:
+    """The log whose look extends the look `name` holds: `<stem>.log` is extended by
+    `<stem>.interim.log` when the job kept an interim look, else by `<stem>.recheck.log`; the
+    interim look is extended by `<stem>.recheck.log`. The final look has no successor."""
+    if name.endswith(".recheck.log"):
+        return None
+    if name.endswith(".interim.log"):
+        successor = name.removesuffix(".interim.log") + ".recheck.log"
+    else:
+        interim = name.removesuffix(".log") + ".interim.log"
+        successor = interim if interim in names else name.removesuffix(".log") + ".recheck.log"
+    return successor if successor in names else None
 
 
 def required_records_at(sha: str) -> dict[str, list[str]]:
@@ -549,14 +570,11 @@ def record_lines(
             missing[group] = {rid: set(range(GRID_POINTS)) for rid in required_records.get(group, ())}
             if not confirmation:
                 missing[group].update(declared_by_group.get(group, {}))
-        recheck = log.name.endswith(".recheck.log")
         superseded: set[str] | None = None
-        if not recheck:
-            partner = by_name.get(log.name.removesuffix(".log") + ".recheck.log")
-            if partner is not None:
-                superseded = rechecked_tests(partner, texts)
-                if superseded is None:
-                    continue  # the whole group was re-run
+        if (partner_name := successor_log(log.name, by_name)) is not None:
+            superseded = rechecked_tests(by_name[partner_name], texts)
+            if superseded is None:
+                continue  # the whole group was re-run
         for payload in study_record_lines(_log_text(log, texts)):
             rid = str(payload["id"])
             group_of.setdefault(rid, group)
@@ -1118,10 +1136,11 @@ def check_logs(logs: list[Path], sha: str, texts: LogTexts | None = None) -> Non
         if not log.name.endswith(".recheck.log"):
             output = _log_text(log, texts)
             if re.search(r"^(?:test \S+ \.\.\. )?measurement-recheck ", output, re.M):
-                partner = log.with_suffix(".recheck.log")
-                if partner not in selected:
+                partner = successor_log(log.name, {path.name for path in selected})
+                if partner is None:
                     problems.append(f"{log.name}: requested recheck is missing from the collection")
                 else:
+                    partner = log.with_name(partner)
                     reran = rechecked_tests(partner, texts)
                     requested = set(re.findall(r"^measurement-recheck-test (\S+)", output, re.M))
                     if reran is not None and requested - reran:
@@ -1162,7 +1181,7 @@ def gate_ledger(logs: list[Path], sha: str, texts: LogTexts | None = None) -> di
         text = _log_text(log, texts)
         if (
             is_confirmation_log(log)
-            or log.name.endswith(".recheck.log")
+            or log.name.endswith((".recheck.log", ".interim.log"))
             or any(line.startswith("measurement-record ") for line in text.splitlines())
         ):
             continue
@@ -1188,7 +1207,8 @@ def gate_ledger(logs: list[Path], sha: str, texts: LogTexts | None = None) -> di
         raw = [
             {"log": name, **row, "record_id": row["record_id"] or ""}
             for name in sorted(
-                (log.name, log.name.removesuffix(".log") + ".recheck.log"),
+                (log.name, log.name.removesuffix(".log") + ".interim.log",
+                 log.name.removesuffix(".log") + ".recheck.log"),
                 key=lambda name: decision_order.get(name, len(decisions)),
             )
             for row in decisions.get(name, [])
@@ -1256,7 +1276,8 @@ def completed_owed_logs(log_dir: Path, sha: str, offset: int) -> list[Path]:
         if not all(path.is_file() for path in first):
             raise SystemExit(f"runner completed {group.label} but its logs are missing")
         logs.extend(first)
-        logs.extend(path for stem in stems if (path := log_dir / f"{stem}.recheck.log").is_file())
+        logs.extend(path for stem in stems for kind in ("interim", "recheck")
+                    if (path := log_dir / f"{stem}.{kind}.log").is_file())
     return sorted(logs)
 
 
@@ -1278,7 +1299,7 @@ def passing_group_logs(logs: list[Path], sha: str, texts: LogTexts | None = None
         }
         if points and points != {0, 1, 2}:
             reasons.append(f"incomplete sample grid: {sorted(points)}")
-        if not any(not log.name.endswith((".recheck.log", ".confirm.log")) for log in members):
+        if not any(not log.name.endswith((".recheck.log", ".interim.log", ".confirm.log")) for log in members):
             reasons.append("no first-pass log")
         try:
             check_logs(members, sha, texts)
@@ -1454,7 +1475,7 @@ def stamp_fingerprints(records: dict[str, dict], sha: str, log_dir: Path = LOG_D
     else:
         runs = {}
         for log in selected_logs:
-            stem = log.name.removesuffix(".log").removesuffix(".recheck")
+            stem = log.name.removesuffix(".log").removesuffix(".recheck").removesuffix(".interim")
             for line in _log_text(log, texts, strict=True).splitlines():
                 if line.startswith("measurement-record "):
                     rid = json.loads(line.partition(" ")[2])["id"]

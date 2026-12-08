@@ -1105,11 +1105,84 @@ class FormalDecisionEnvironmentTest(unittest.TestCase):
             self.assertRaisesRegex(SystemExit, "confirmation"),
         ):
             groups.formal_decision_environment()
+        import measurement_decision as decision
+        import measurement_family as family
+
+        config = decision.config_for_manifest({"groups": [{"label": "one"}]})
         with (
+            patch.object(family, "current_config", return_value=config),
             patch.object(groups, "FIRST_NSIM", 401),
             self.assertRaisesRegex(SystemExit, "registered"),
         ):
             groups.formal_decision_environment()
+
+    def test_a_first_pass_must_be_a_look_of_the_frozen_protocol(self):
+        import measurement_decision as decision
+        import measurement_family as family
+
+        current = decision.config_for_manifest({"groups": [{"label": "one"}]})
+        retained = decision.config_for_manifest(
+            {"decision_protocol": decision.RETAINED_ID, "groups": [{"label": "one"}]})
+        for config, first, ok in ((current, 1000, True), (retained, 1000, False),
+                                  (retained, 400, True), (current, 400, True)):
+            with patch.object(family, "current_config", return_value=config), \
+                    patch.object(groups, "FIRST_NSIM", first):
+                if ok:
+                    groups.formal_decision_environment()
+                else:
+                    with self.assertRaisesRegex(SystemExit, "registered"):
+                        groups.formal_decision_environment()
+
+
+class InterimLookPlanTest(unittest.TestCase):
+    def context(self, protocol):
+        import measurement_decision as decision
+
+        return decision.canonical_json(
+            decision.config_for_manifest({"decision_protocol": protocol, "groups": [{"label": "one"}]}))
+
+    def test_the_interim_look_is_the_protocols_own(self):
+        import measurement_decision as decision
+
+        with patch.object(groups, "FIRST_NSIM", 400), patch.object(groups, "RECHECK_NSIM", 2000):
+            self.assertEqual(groups.interim_nsim(self.context(decision.ID)), 1000)
+            self.assertEqual(groups.interim_nsim(self.context(decision.RETAINED_ID)), 0)
+        with patch.object(groups, "FIRST_NSIM", 1000), patch.object(groups, "RECHECK_NSIM", 2000):
+            self.assertEqual(groups.interim_nsim(self.context(decision.ID)), 0)
+        with patch.object(groups, "FIRST_NSIM", 400), patch.object(groups, "RECHECK_NSIM", 20000):
+            with self.assertRaisesRegex(SystemExit, "at most one"):
+                groups.interim_nsim(self.context(decision.ID))
+        self.assertEqual(groups.interim_nsim("not json"), 0)
+
+    def registry(self, directory, replicates):
+        path = Path(directory) / "records.toml"
+        rows = "".join(
+            f'[[record]]\ntest = "crates/a/tests/suite.rs::t"\n'
+            + "".join(f"[[record.grid]]\nreplicates = {n}\n" for n in grid)
+            for grid in replicates
+        )
+        path.write_text(rows, encoding="utf-8")
+        return path
+
+    def test_the_recheck_rate_books_each_look_only_for_the_points_that_reached_it(self):
+        import tempfile
+
+        import measurement_decision as decision
+
+        grids = [[400, 400, 400], [1000, 400, 400], [2000, 400, 400], [1989, 996, 400]]
+        with tempfile.TemporaryDirectory() as directory:
+            registry = self.registry(directory, grids)
+            with (patch.object(groups, "REGISTRY", registry), patch.object(groups, "FIRST_NSIM", 400),
+                  patch.object(groups, "RECHECK_NSIM", 2000)):
+                with patch.object(groups, "interim_nsim", return_value=1000):
+                    rate = groups.recheck_rates()["suite"]
+                    # 12 points: 4 rechecked at least to 1000 (600 extra replicates each), 2 of them
+                    # to 2000 (1000 more), over the full 1600-replicate extension.
+                    self.assertAlmostEqual(rate, (4 * 600 + 2 * 1000) / (1600 * 12))
+                with patch.object(groups, "interim_nsim", return_value=0):
+                    # Without an interim look every rechecked point paid the whole extension.
+                    self.assertAlmostEqual(groups.recheck_rates()["suite"], 4 / 12)
+        self.assertEqual(decision.interim_looks({"id": decision.ID}, 400, 2000), [1000])
 
 
 if __name__ == "__main__":
