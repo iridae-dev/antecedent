@@ -2865,10 +2865,10 @@ carry = { kind = "judgment", from_commit = "3b2726cce16bf0f0a8eceb88648265ba4a5f
 test = "antecedent::design_composition_replay::a_constrained_continuous_value_is_re_simulated_from_its_seed_and_replicate_count"
 roles = ["verification"]
 passed = true
-commit = "fe9427525699159b112e7360aa47bf110649c089"
+commit = "7ce695ce3f3ee17e951ebcb8a49cb72a4c19cfe0"
 dirty = false
-fingerprint = "396805182d373648a055ae8a42f3b6c22005f2c7c339a0b2623724aff8e6a346"
-recorded_at = "2026-12-08T09:33:00Z"
+fingerprint = "7e3883167311f0aa6626f13849c295e082db0e64052f5402537a8f42d5977a4f"
+recorded_at = "2026-12-08T17:50:07Z"
 dependency_manifest = "pass:verification:antecedent::design_composition_replay::a_constrained_continuous_value_is_re_simulated_from_its_seed_and_replicate_count"
 
 [[record]]
@@ -2897,10 +2897,10 @@ carry = { kind = "judgment", from_commit = "fe9427525699159b112e7360aa47bf110649
 test = "antecedent::design_composition_truth::a_continuous_signal_keeps_the_terminal_constraint_on_every_posterior"
 roles = ["verification"]
 passed = true
-commit = "fe9427525699159b112e7360aa47bf110649c089"
+commit = "7ce695ce3f3ee17e951ebcb8a49cb72a4c19cfe0"
 dirty = false
-fingerprint = "2d382937d1e361121b2d84097612591060b0f6d0f65940c329dd65311c96a102"
-recorded_at = "2026-12-08T09:33:00Z"
+fingerprint = "8dbcbdc709144a86e876b444e1f8b3425f7edcaf6e94e02c0264823ec2e6b6d4"
+recorded_at = "2026-12-08T17:50:07Z"
 dependency_manifest = "pass:verification:antecedent::design_composition_truth::a_continuous_signal_keeps_the_terminal_constraint_on_every_posterior"
 
 [[record]]
@@ -16779,6 +16779,16 @@ dirty = false
 fingerprint = "63cdccdcd6f3ee1d1bdc99c37b21d85a162b3d6ad37e56a3e3670fc57b43633f"
 recorded_at = "2026-12-08T09:30:27Z"
 dependency_manifest = "pass:verification:antecedent::temporal_attribution_block_bootstrap::block_bootstrap_recovers_the_known_mean_shift_with_a_row_block_interval"
+
+[[record]]
+test = "antecedent::temporal_attribution_block_bootstrap::bounded_temporal_anomaly_bootstrap_matches_full_rescoring"
+roles = ["verification"]
+passed = true
+commit = "7ce695ce3f3ee17e951ebcb8a49cb72a4c19cfe0"
+dirty = false
+fingerprint = "660ca9776f91c9e6d263a9e23d97d7e31f8bbb0a9d73ab64051661d208a44f29"
+recorded_at = "2026-12-08T17:50:07Z"
+dependency_manifest = "pass:verification:antecedent::temporal_attribution_block_bootstrap::bounded_temporal_anomaly_bootstrap_matches_full_rescoring"
 
 [[record]]
 test = "antecedent::temporal_class_derivative_known_truth::temporal_class_derivative_refuter_states_known_truth"
