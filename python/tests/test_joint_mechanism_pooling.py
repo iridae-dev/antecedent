@@ -267,7 +267,7 @@ def test_the_cross_covariance_survives_a_composed_contrast_and_is_never_dropped(
     # A variable the pooling does not cover is refused unless it is declared independent.
     with pytest.raises(MechanismRevisionRefusal) as refused:
         pooled.dependence(0, ["M", "Z"])
-    assert refused.value.details == ("mechanism_revision.joint_pooling_representation_unsupported",)
+    assert refused.value.details == (DETAIL.JOINT_POOLING_REPRESENTATION_UNSUPPORTED,)
 
 
 def test_a_joint_pooling_is_refused_for_each_unrepresentable_input():
