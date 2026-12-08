@@ -194,9 +194,11 @@ NORMALIZATION = "raw-bytes-v1"
 # or how, renames it. A manifest of an earlier policy stays current only while that
 # policy is listed here: `compiler-items-v1` bound a superset of what the current
 # policy binds (every function the executed code names, and recipes by their bytes),
-# so what it attests still holds.
-ANALYZER = "compiler-items-v2"
-ANALYZERS = ("compiler-items-v1", ANALYZER)
+# so what it attests still holds. `compiler-items-v2` bound a superset of what the current
+# policy binds as well: item macros that define nothing in the scope rows, other targets'
+# root files in the guard, and a `Cargo.toml` by its bytes.
+ANALYZER = "compiler-items-v3"
+ANALYZERS = ("compiler-items-v1", "compiler-items-v2", ANALYZER)
 FORMAL_ANALYZER = "formal-source-trees-v1"
 HEX = re.compile(r"[0-9a-f]{64}\Z")
 KINDS = ("file", "tree", "env", "membership", "evidence_file", "glob", "build_env",
@@ -408,12 +410,19 @@ def validate(manifest: dict, binding: dict, *, prior: bool = False,
                 and isinstance(entry.get("table"), str) and HEX.fullmatch(entry["table"])
                 and isinstance(entry.get("select"), dict) and isinstance(entry.get("scopes"), list)):
             raise InvalidManifest("invalid item selection")
+        if kind == "rust_items" and "inert" in entry and not (
+                isinstance(entry["inert"], list) and entry["inert"] == sorted(set(entry["inert"]))
+                and all(isinstance(n, str) and n for n in entry["inert"])):
+            raise InvalidManifest("invalid inert macros")
         if kind == "rust_names" and not (isinstance(entry.get("bits"), int) and isinstance(entry.get("filter"), str)):
             raise InvalidManifest("invalid name filter")
         if kind == "rust_guards" and not (
                 isinstance(entry.get("dirs"), list) and isinstance(entry.get("spec"), dict)
                 and isinstance(entry.get("tree"), str) and HEX.fullmatch(entry["tree"])):
             raise InvalidManifest("invalid resolution guards")
+        if kind == "rust_guards" and "own_target" in entry and not (
+                entry["own_target"] is None or isinstance(entry["own_target"], str) and entry["own_target"]):
+            raise InvalidManifest("invalid guard target")
         if kind == "declarations" and not (
                 key == DECLARATIONS and isinstance(entry.get("sources"), list)
                 and all(isinstance(s, str) for s in entry["sources"]) and entry["sources"] == sorted(set(entry["sources"]))):
@@ -428,6 +437,15 @@ def validate(manifest: dict, binding: dict, *, prior: bool = False,
                     or (entry["form"] == "flake-lock") != isinstance(nodes, list)
                     or (nodes is not None and (not nodes or nodes != sorted(set(nodes))
                                                or not all(isinstance(n, str) for n in nodes)))):
+                raise InvalidManifest("invalid build recipe binding")
+            options = entry.get("options")
+            if (entry["form"] == "cargo-manifest") != isinstance(options, dict) or (
+                    options is not None and (not {"selected", "target", "version"} <= set(options) <= {
+                                                 "selected", "target", "version", "target_file", "inert_features"}
+                                             or not isinstance(options["selected"], bool)
+                                             or not isinstance(options["version"], bool)
+                                             or not (options["target"] is None or isinstance(options["target"], str))
+                                             or not isinstance(options.get("inert_features", {}), dict))):
                 raise InvalidManifest("invalid build recipe binding")
         if kind == "build_env" and key not in BUILD_ENV:
             raise InvalidManifest("unknown build environment input")
@@ -802,10 +820,13 @@ class Checker:
         path = self.path(entry["path"])
         if self.input_digest("file", entry["path"]) == entry["raw"] if path.is_file() else False:
             return True
-        key = ("recipe", entry["path"], entry["form"], tuple(entry.get("nodes") or ()))
+        options = entry.get("options")
+        key = ("recipe", entry["path"], entry["form"], tuple(entry.get("nodes") or ()),
+               None if options is None else canonical(options))
         if key not in self.cache:
             try:
-                self.cache[key] = evidence_recipes.digest(entry["form"], path.read_bytes(), nodes=entry.get("nodes"))
+                self.cache[key] = evidence_recipes.digest(entry["form"], path.read_bytes(), nodes=entry.get("nodes"),
+                                                          options=options)
             except (OSError, ValueError):
                 self.cache[key] = digest(b"missing-input")
         return self.cache[key] == entry["digest"]
@@ -1117,8 +1138,8 @@ class Checker:
             elif kind == "declarations":
                 current.append((kind, key, declarations_digest(self.root, entry["sources"])))
             elif kind == "rust_guards":
-                current.append((kind, key, self.items.guard_digest(entry) if project
-                                else guard_tree(self, entry["dirs"])))
+                current.append((kind, key, self.items.guard_digest(entry, lambda: self.items.selected_full(manifest))
+                                if project else guard_tree(self, entry["dirs"])))
             elif kind != "rust_names":
                 current.append((kind, key, self.input_digest(kind, key)))
 
@@ -1164,7 +1185,7 @@ class Checker:
                 if kind == "rust_items":
                     unchanged = self.items.items_current(entry, names)
                 elif kind == "rust_guards":
-                    unchanged = self.items.guards_current(entry)
+                    unchanged = self.items.guards_current(entry, lambda manifest=manifest: self.items.selected_full(manifest))
                 elif kind == "rust_names":
                     unchanged = True
                 elif kind == "declarations":

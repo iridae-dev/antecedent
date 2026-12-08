@@ -741,7 +741,7 @@ class Snapshot:
                 if not checker.items.items_current(i, names):
                     return False
             elif i['kind'] == 'rust_guards':
-                if not checker.items.guards_current(i):
+                if not checker.items.guards_current(i, lambda: checker.items.selected_full(self.manifest)):
                     return False
             elif i['kind'] == 'rust_names':
                 continue
@@ -982,7 +982,10 @@ def select_items(snapshot: Snapshot, directory: Path, coverage: dict[str, set[tu
             selection.keep_whole(path.relative_to(root).as_posix(), 'read as data')
     graph = snapshot.prepared.selection_graph(selection) if callee_bodies and snapshot.prepared else None
     selection.settle(graph)
-    entries, tables = selection.entries(Checker(root), snapshot.crate_dirs, snapshot.scope_dir)
+    from evidence_refine import own_target
+    artifact = (snapshot.nix_build or {}).get('artifact') or {}
+    entries, tables = selection.entries(Checker(root), snapshot.crate_dirs, snapshot.scope_dir,
+                                        own_target(root, snapshot.crate_dirs, artifact))
 
     spans: dict[Path, list[tuple[int, int]] | bool] = {}
     decided: dict[tuple[Path, int], bool] = {}
