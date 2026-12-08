@@ -564,7 +564,7 @@ fn three_candidates_stack_to_the_weights_that_satisfy_the_optimality_conditions(
         near(component.2, 1.0);
     }
     // Three structures are three atoms with the stacking weights as probabilities.
-    let evidence = || bound(&stacked, &[(5.0, 3.0), (1.0, 4.0), (2.0, 2.0)]);
+    let evidence = || bound(stacked, &[(5.0, 3.0), (1.0, 4.0), (2.0, 2.0)]);
     let atoms = stacked.structural_atoms(evidence()).unwrap();
     // An atom is identified by the structure and composition it stands for, never by its label.
     for (index, atom) in atoms.iter().enumerate() {

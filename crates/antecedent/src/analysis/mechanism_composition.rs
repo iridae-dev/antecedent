@@ -1171,10 +1171,8 @@ impl PreparedMechanismComposition {
         }
         if let Some(new) = dependence {
             request.dependence = new;
-        } else {
-            if dependence_describes_estimates(&request.dependence) && !refits.is_empty() {
-                return Err(joint_law_not_for_revised_estimates());
-            }
+        } else if dependence_describes_estimates(&request.dependence) && !refits.is_empty() {
+            return Err(joint_law_not_for_revised_estimates());
         }
         let (plan, spec, executable) = build(&request)?;
         Ok((

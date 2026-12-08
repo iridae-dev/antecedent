@@ -59,7 +59,8 @@ fn table() -> TabularData {
         c.push(v2);
         d.push(v3);
     }
-    TabularData::from_f64_columns([("v0", &a), ("v1", &b), ("v2", &c), ("v3", &d)]).unwrap()
+    TabularData::from_f64_columns([("v0", &a[..]), ("v1", &b[..]), ("v2", &c[..]), ("v3", &d[..])])
+        .unwrap()
 }
 
 fn id(raw: u32) -> VariableId {

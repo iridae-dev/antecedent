@@ -336,6 +336,7 @@ fn tail(mass: f64) -> f64 {
 #[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_assessment decision_reliability.monte_carlo_error.1 cov.monte_carlo_error.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.monte_carlo"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[allow(clippy::too_many_lines)] // one fixture, one comparison per published value
 fn decision_interval_matches_the_fixture() {
     // Even lengths, so the alternating series stays mean-centered. Standard factors
     // of base 100 are 50, 100 and 200; the standard error is 1/sqrt(n - 1).

@@ -59,6 +59,7 @@ pub(crate) fn has_runtime_callback(query: &CausalQuery) -> bool {
 ///
 /// `None` when an input has no canonical encoding (a graph whose identity wire
 /// cannot be built). Such a study never reuses a retained product.
+#[allow(clippy::too_many_lines)] // one pass over every identity-bearing input of the study
 pub(crate) fn retention_key(study: &Study) -> Option<[u8; 32]> {
     if has_runtime_callback(&study.query) {
         return None;

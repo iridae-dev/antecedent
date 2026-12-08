@@ -978,7 +978,10 @@ impl MechanismRevisionSession {
                 .iter()
                 .find(|v| !self.recorded_evidence(**v, ledger).is_subset(&named_set))
                 .or_else(|| versions.first())
-                .map_or_else(String::new, |v| v.to_hex());
+                .map_or_else(
+                    String::new,
+                    antecedent_contract::mechanism_revision::MechanismVersionId::to_hex,
+                );
             return Err(refusal_of(
                 antecedent_core::reason_code!("invalid_argument"),
                 "pool",
@@ -2120,17 +2123,16 @@ impl StackedMechanismComposition {
         }
         let mut atoms = Vec::with_capacity(evidence.len());
         for ((candidate, weight), evidence) in self.candidates.iter().zip(weights).zip(evidence) {
-            if let AtomEvidence::Evaluated(artifact) = &evidence {
-                if artifact.metadata().identity.snapshot_id
+            if let AtomEvidence::Evaluated(artifact) = &evidence
+                && artifact.metadata().identity.snapshot_id
                     != candidate.composition.bound_identity_hex()
-                {
-                    return Err(refusal_of(
-                        antecedent_core::reason_code!("invalid_argument"),
-                        "decide",
-                        antecedent_core::reason_details::mechanism_revision::ATOM_EVIDENCE_UNBOUND,
-                        candidate.label.clone(),
-                    ));
-                }
+            {
+                return Err(refusal_of(
+                    antecedent_core::reason_code!("invalid_argument"),
+                    "decide",
+                    antecedent_core::reason_details::mechanism_revision::ATOM_EVIDENCE_UNBOUND,
+                    candidate.label.clone(),
+                ));
             }
             atoms.push(StructuralAtom {
                 id: candidate.atom_id()?,
@@ -2168,7 +2170,7 @@ impl StackedMechanismComposition {
                     .iter()
                     .map(|arm| {
                         let mut q = outcome.clone();
-                        q.regime_id = arm.regime_id.clone();
+                        q.regime_id.clone_from(&arm.regime_id);
                         q
                     })
                     .collect();

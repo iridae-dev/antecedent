@@ -325,7 +325,7 @@ fn report_json(report: &MechanismRevisionReport) -> Json {
         .map(|outcome| {
             let memberships = outcome.memberships.as_ref().map(|found| membership_wire!(found));
             json!({
-                "version": outcome.version.map(|id| id.to_hex()),
+                "version": outcome.version.map(|v| v.to_hex()),
                 "classes": outcome
                     .classification
                     .classes()
@@ -550,10 +550,10 @@ impl MechanismRevisionSessionHandle {
         let ledger = ledger.map(|handle| handle.session().clone());
         let (working, outcome) = crate::detach_catch(py, move || {
             let ctx = execution_context(0, None, cancel);
-            if let Some((_, _, premises)) = &options.derivation {
-                if let Err(refusal) = working.require_derivation_current(premises) {
-                    return Ok((working, Err(refusal)));
-                }
+            if let Some((_, _, premises)) = &options.derivation
+                && let Err(refusal) = working.require_derivation_current(premises)
+            {
+                return Ok((working, Err(refusal)));
             }
             let derived_for = working.composition().ok().cloned();
             let options = options.options(ledger.as_ref(), derived_for.as_ref());
@@ -978,7 +978,7 @@ fn proposals_json(report: &ProposalReport) -> Json {
                 })),
                 "sources": proposal.sources().iter().map(SourceId::to_hex).collect::<Vec<_>>(),
                 "prior_discovery_passes": proposal.prior_discovery_passes(),
-                "equivalent": proposal.equivalent().iter().map(|id| id.to_hex()).collect::<Vec<_>>(),
+                "equivalent": proposal.equivalent().iter().map(antecedent::RevisionProposalId::to_hex).collect::<Vec<_>>(),
                 "obligations": proposal.obligations().iter().map(|o| json!({
                     "kind": o.as_str(),
                     "variable": o.variable_id(),

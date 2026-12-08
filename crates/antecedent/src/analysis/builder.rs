@@ -1921,6 +1921,37 @@ impl Study {
     }
 }
 
+/// Refuse a session structure that is not the study graph's: every variable of the graph has a
+/// live mechanism with exactly the graph's parents. A graph that is not one directed acyclic
+/// graph over named variables is not compared.
+fn check_mechanism_structure(
+    graph: &crate::accepted::AcceptedGraph,
+    structure: &[super::execute::LiveMechanismStructure],
+) -> Result<(), CausalError> {
+    let (Some(dag), Some(names)) = (graph.as_dag(), graph.variable_names()) else {
+        return Ok(());
+    };
+    for (index, node) in dag.node_ids().enumerate() {
+        let Some(name) = names.get(index) else { return Ok(()) };
+        let mut parents: Vec<String> = dag
+            .parents(node)
+            .iter()
+            .filter_map(|p| names.get(p.as_usize()).map(ToString::to_string))
+            .collect();
+        parents.sort();
+        let agrees =
+            structure.iter().find(|m| m.variable == **name).is_some_and(|m| m.parents == parents);
+        if !agrees {
+            return Err(crate::compile_reason!(
+                "invalid_argument",
+                "the mechanism lineage does not describe the study's graph: `{name}` has no live \
+                 mechanism with the parents the graph gives it"
+            ));
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod estimator_spec_conflict_tests {
     use antecedent_estimate::LinearAdjustmentAte;
@@ -2141,35 +2172,4 @@ mod estimator_spec_conflict_tests {
             crate::analysis::contract_identity::estimator_spec_identity(&plain)
         );
     }
-}
-
-/// Refuse a session structure that is not the study graph's: every variable of the graph has a
-/// live mechanism with exactly the graph's parents. A graph that is not one directed acyclic
-/// graph over named variables is not compared.
-fn check_mechanism_structure(
-    graph: &crate::accepted::AcceptedGraph,
-    structure: &[super::execute::LiveMechanismStructure],
-) -> Result<(), CausalError> {
-    let (Some(dag), Some(names)) = (graph.as_dag(), graph.variable_names()) else {
-        return Ok(());
-    };
-    for (index, node) in dag.node_ids().enumerate() {
-        let Some(name) = names.get(index) else { return Ok(()) };
-        let mut parents: Vec<String> = dag
-            .parents(node)
-            .iter()
-            .filter_map(|p| names.get(p.as_usize()).map(|n| n.to_string()))
-            .collect();
-        parents.sort();
-        let agrees =
-            structure.iter().find(|m| m.variable == **name).is_some_and(|m| m.parents == parents);
-        if !agrees {
-            return Err(crate::compile_reason!(
-                "invalid_argument",
-                "the mechanism lineage does not describe the study's graph: `{name}` has no live \
-                 mechanism with the parents the graph gives it"
-            ));
-        }
-    }
-    Ok(())
 }

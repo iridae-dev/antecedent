@@ -319,7 +319,7 @@ impl MechanismRevisionSession {
                     covariance_id: joint.covariance_id.clone(),
                 };
                 let mut gate_members: Vec<JointPoolingMember> = Vec::new();
-                for (index, spec) in specs.iter().enumerate() {
+                for index in 0..specs.len() {
                     let extra = &joint.members[index];
                     let mut supplied: Vec<JointPoolingCoordinate> = Vec::new();
                     for input in &member_inputs[index] {

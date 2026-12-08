@@ -323,10 +323,13 @@ pub fn check_scope_independence(
             let overlap = if *data == source {
                 Overlap::SharedObservations { shared: 1 }
             } else {
-                ledger
-                    .ledger()
-                    .overlap(source, *data)
-                    .map_err(|error| crate::compile_reason!("invalid_argument", "{error}"))?
+                ledger.ledger().overlap(source, *data).map_err(|error| {
+                    SelectiveDiscoveryError::refused(
+                        antecedent_core::reason_code!("evidence_overlap_unknown"),
+                        detail::KNOWLEDGE_OVERLAP_UNDECIDABLE,
+                        format!("the ledger could not decide the overlap: {error}"),
+                    )
+                })?
             };
             let refusal = match overlap {
                 Overlap::Independent => continue,
@@ -335,7 +338,7 @@ pub fn check_scope_independence(
                     detail::KNOWLEDGE_FROM_SAME_DATA,
                     "derive the fixed statements from observations the search does not read",
                 ),
-                Overlap::Unknown { .. } => SelectiveDiscoveryError::refused(
+                _ => SelectiveDiscoveryError::refused(
                     antecedent_core::reason_code!("evidence_overlap_unknown"),
                     detail::KNOWLEDGE_OVERLAP_UNDECIDABLE,
                     "record the observation identities of both sources in the ledger",

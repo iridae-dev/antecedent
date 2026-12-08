@@ -96,11 +96,11 @@ fn table(
             parent_levels: Vec::new(),
             probabilities: vec![("0".into(), 1.0 - p_one[0]), ("1".into(), p_one[0])],
         }],
-        Some(_) => levels
+        Some(parent_name) => levels
             .iter()
             .zip(p_one)
             .map(|(level, p)| TabularRow {
-                parent_levels: vec![level.clone()],
+                parent_levels: vec![(parent_name.to_owned(), level.clone())],
                 probabilities: vec![("0".into(), 1.0 - p), ("1".into(), *p)],
             })
             .collect(),

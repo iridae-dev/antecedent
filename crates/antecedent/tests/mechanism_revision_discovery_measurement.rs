@@ -9,6 +9,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
+    clippy::doc_markdown,
     clippy::too_many_arguments,
     reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
 )]
@@ -137,13 +138,14 @@ fn proposed_set() -> Vec<f64> {
         _ => 1.0,
     };
     #[allow(clippy::cast_precision_loss, reason = "counts of a handful of items")]
-    vec![
+    let values = vec![
         report.proposals().len() as f64,
         kind,
         proposal.changes()[0].proposed.parents.len() as f64,
         proposal.obligations().len() as f64,
         report.unresolved().len() as f64,
-    ]
+    ];
+    values
 }
 
 #[doc = "antecedent-measurement-group 2719 once"]

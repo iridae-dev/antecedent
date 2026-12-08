@@ -185,6 +185,7 @@ fn request(
 }
 
 /// One replicate's stack of `A` and `B` on interventional validation rows.
+#[allow(clippy::too_many_lines)] // one replicate: simulate, fit every candidate, stack
 fn stacked_replicate(n: usize, seed: u64) -> Option<StackedMechanismComposition> {
     let mut rng = gaussian(seed);
     let (a_x, a_y) = draw(n, &mut rng);
@@ -481,7 +482,7 @@ fn interventional_stack_attains_the_planted_optimal_action() {
         .expect("the decision is formed");
     let a = result.actions[0].weighted_value.expect("a weighted value");
     let b = result.actions[1].weighted_value.expect("a weighted value");
-    let returned = vec![if a > b { 1.0 } else { 0.0 }];
+    let returned: Vec<f64> = vec![if a > b { 1.0 } else { 0.0 }];
     let matched = returned.len() == truth.len()
         && returned.iter().zip(&truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
     assert!(matched, "{returned:?} vs {truth:?}");

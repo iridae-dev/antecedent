@@ -353,6 +353,7 @@ impl MechanismRevisionSession {
         result
     }
 
+    #[allow(clippy::needless_pass_by_value)] // owned inputs are the session's consuming-style API
     fn accept_proposal_in(
         &mut self,
         proposal: &RevisionProposal,

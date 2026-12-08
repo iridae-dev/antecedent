@@ -204,7 +204,7 @@ fn refused_with(
     assert!(refusal.details().contains(&detail), "{:?} lacks {detail}", refusal.details());
 }
 
-fn validation_options<'a>(fx: &'a Fixture, source: SourceId) -> RevisionOptions<'a> {
+fn validation_options(fx: &Fixture, source: SourceId) -> RevisionOptions<'_> {
     RevisionOptions {
         memberships: vec![EvidenceMembership::new(EvidenceRole::Validation, [source])],
         ledger: Some(&fx.ledger),
@@ -499,8 +499,11 @@ fn validation_rows() -> SampleTable {
     let n = 60;
     let x: Vec<f64> = (0..n).map(|i| (f64::from(i) * 0.37).sin() * 2.0).collect();
     let z: Vec<f64> = (0..n).map(|i| (f64::from(i) * 0.91).cos() * 2.0).collect();
-    let m: Vec<f64> = (0..n)
-        .map(|i| 0.4 * x[i as usize] + 0.1 * z[i as usize] + 0.3 * (f64::from(i) * 1.7).sin())
+    let m: Vec<f64> = x
+        .iter()
+        .zip(&z)
+        .zip(0..n)
+        .map(|((x, z), i)| 0.4 * x + 0.1 * z + 0.3 * (f64::from(i) * 1.7).sin())
         .collect();
     SampleTable { variables: vec!["X".into(), "Z".into(), "M".into()], columns: vec![x, z, m] }
 }
@@ -544,7 +547,7 @@ fn through_the_stack(
     let accepted = session
         .accept_proposal(&report.proposals()[0], fitted, &options, &ctx())
         .expect("the fitted numbers are accepted");
-    let composed = session.composition_with(accepted.versions(), &ctx()).unwrap();
+    let composed = session.composition_with(&accepted.versions(), &ctx()).unwrap();
     let stacked = session
         .stack(
             vec![

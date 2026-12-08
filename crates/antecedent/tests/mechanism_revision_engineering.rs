@@ -867,11 +867,11 @@ mod value_of_information {
         sample_size: u64,
         prior_id: &str,
     ) -> DesignRankingRequestWire {
-        rank_wire_under(belief_json(prior), threshold, provider, sample_size, prior_id)
+        rank_wire_under(&belief_json(prior), threshold, provider, sample_size, prior_id)
     }
 
     fn rank_wire_under(
-        belief: serde_json::Value,
+        belief: &serde_json::Value,
         threshold: f64,
         provider: &serde_json::Value,
         sample_size: u64,
@@ -1074,13 +1074,11 @@ mod value_of_information {
         let refusal =
             stacked.decision_prior(&slope_state(), StackedPriorConfig::new(1), &ctx()).unwrap_err();
         assert!(tied_details(&refusal), "{refusal:?}");
-        let disagree =
-            vec![AtomEvidence::Evaluated(law(5.0, 3.0)), AtomEvidence::Evaluated(law(1.0, 4.0))];
+        let disagree = bound(&stacked, &[(5.0, 3.0), (1.0, 4.0)]);
         let refusal = stacked.decide(&contract(), disagree).unwrap_err();
         assert!(tied_details(&refusal), "{refusal:?}");
         // Members that imply the same decision are decided: the split cannot change it.
-        let agree =
-            vec![AtomEvidence::Evaluated(law(5.0, 3.0)), AtomEvidence::Evaluated(law(5.0, 3.0))];
+        let agree = bound(&stacked, &[(5.0, 3.0), (5.0, 3.0)]);
         let result = stacked.decide(&contract(), agree).unwrap();
         assert!(
             matches!(&result.verdict, StructuralVerdict::BayesChoice { action, .. } if action == "A")
@@ -1100,8 +1098,7 @@ mod value_of_information {
 
         let fx = fixture();
         let stacked = stack_slopes(&fx, (1.0, -1.0), None, vec![1.0, -1.0]);
-        let evidence =
-            || vec![AtomEvidence::Evaluated(law(5.0, 3.0)), AtomEvidence::Evaluated(law(1.0, 4.0))];
+        let evidence = || bound(&stacked, &[(5.0, 3.0), (1.0, 4.0)]);
         let scenarios = stacked.structural_scenarios(evidence()).unwrap();
         assert_eq!(scenarios.len(), 2);
         assert!(scenarios.iter().all(|atom| atom.probability.is_none()));
@@ -1188,7 +1185,7 @@ mod value_of_information {
             "identity": prior.identity(),
         });
         let same =
-            evaluate(rank_wire_under(weighted, 0.0, &gaussian(), 4, &prior.identity()), &ctx())
+            evaluate(rank_wire_under(&weighted, 0.0, &gaussian(), 4, &prior.identity()), &ctx())
                 .unwrap();
         assert_eq!(evsi_of(&same).to_bits(), evsi_of(&evaluation).to_bits());
         assert_eq!(evpi_of(&same).to_bits(), evpi_of(&evaluation).to_bits());
@@ -1221,12 +1218,9 @@ mod value_of_information {
     fn a_stack_never_answers_a_contract_that_declared_another_policy_as_a_bayes_choice() {
         let fx = fixture();
         let stacked = stack_slopes(&fx, (1.0, -1.0), None, vec![1.0, -1.0]);
-        for policy in [StructuralPolicy::ReportOnly, StructuralPolicy::MaximinOverStructures] {
+        for policy in [StructuralPolicy::ReportOnly, StructuralPolicy::Maximin] {
             let declared = DecisionContract { structural_policy: policy, ..contract() };
-            let evidence = vec![
-                AtomEvidence::Evaluated(law(5.0, 3.0)),
-                AtomEvidence::Evaluated(law(1.0, 4.0)),
-            ];
+            let evidence = bound(&stacked, &[(5.0, 3.0), (1.0, 4.0)]);
             // Refused, or evaluated under the declared policy; never a Bayes choice over the
             // stacking weights.
             if let Ok(result) = stacked.decide(&declared, evidence) {
@@ -1281,8 +1275,7 @@ mod value_of_information {
         near(belief.structure_weights()[0], 0.3);
         near(belief.structure_weights()[1], 0.7);
         // The declared split reaches the decision: 0.3 * A(5) + 0.7 * A(1) against B.
-        let disagree =
-            vec![AtomEvidence::Evaluated(law(5.0, 3.0)), AtomEvidence::Evaluated(law(1.0, 4.0))];
+        let disagree = bound(&stacked, &[(5.0, 3.0), (1.0, 4.0)]);
         let result = stacked.decide_with_class_measure(&contract(), disagree, &keyed).unwrap();
         near(result.actions[0].weighted_value.unwrap(), 0.3 * 5.0 + 0.7 * 1.0);
         near(result.actions[1].weighted_value.unwrap(), 0.3 * 3.0 + 0.7 * 4.0);
@@ -2053,18 +2046,23 @@ mod discovery_proposals {
 
     #[test]
     fn a_proposal_changes_what_may_later_validate() {
+        fn validate_on_overlap(
+            ledger: &EvidenceLedgerSession,
+            overlapping: SourceId,
+        ) -> RevisionOptions<'_> {
+            RevisionOptions {
+                memberships: vec![EvidenceMembership::new(EvidenceRole::Validation, [overlapping])],
+                ledger: Some(ledger),
+                ..RevisionOptions::default()
+            }
+        }
         let mut w = world();
         let ctx = ExecutionContext::for_tests(5);
         let alternative = |w: &World| mechanism("M", &[("X", 0.4), ("Z", 0.1)], w.fit);
-        let validate_on_overlap = |w: &World| RevisionOptions {
-            memberships: vec![EvidenceMembership::new(EvidenceRole::Validation, [w.overlapping])],
-            ledger: Some(&w.ledger),
-            ..RevisionOptions::default()
-        };
         // Before any proposal the session behaves as it always did: this overlap is not an
         // earlier role of the lineage.
         let input = alternative(&w);
-        let options = validate_on_overlap(&w);
+        let options = validate_on_overlap(&w.ledger, w.overlapping);
         let before = w.session.clone().add_alternative("M", input, &options);
         assert!(before.is_ok(), "{before:?}");
         w.session
@@ -2077,7 +2075,7 @@ mod discovery_proposals {
             )
             .unwrap();
         let input = alternative(&w);
-        let options = validate_on_overlap(&w);
+        let options = validate_on_overlap(&w.ledger, w.overlapping);
         let after = w.session.add_alternative("M", input, &options).unwrap_err();
         assert!(after.details().contains(&reason::PROPOSAL_LINEAGE_OVERLAP));
     }

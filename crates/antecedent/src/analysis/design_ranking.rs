@@ -946,6 +946,7 @@ fn publish_valuations<T, E>(valuations: Vec<FamilyPublication>, result: &Result<
 impl TryFrom<DesignRankingRequestWire> for Prepared {
     type Error = DesignRankingError;
 
+    #[allow(clippy::too_many_lines)] // one field-by-field conversion of the wire request
     fn try_from(wire: DesignRankingRequestWire) -> Result<Self, Self::Error> {
         let DesignRankingRequestWire {
             decision,

@@ -591,7 +591,8 @@ fn scoped_table(rows: usize, seed: u64) -> TabularData {
         c.push(v2);
         d.push(v3);
     }
-    TabularData::from_f64_columns([("v0", &a), ("v1", &b), ("v2", &c), ("v3", &d)]).unwrap()
+    TabularData::from_f64_columns([("v0", &a[..]), ("v1", &b[..]), ("v2", &c[..]), ("v3", &d[..])])
+        .unwrap()
 }
 
 fn scoped_request(seed: u64, max_cond: usize) -> ScopedDiscoveryContract {

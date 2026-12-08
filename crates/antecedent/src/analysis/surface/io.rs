@@ -820,6 +820,10 @@ pub mod scenario_covariance_artifact {
         CovarianceSpec, ScenarioCovarianceArtifactWire, ScenarioCovarianceConsumeLimits,
     };
 }
+/// Items of `antecedent-io::compiled_identification_wire`.
+pub mod compiled_identification_wire {
+    pub use antecedent_io::compiled_identification_wire::CompiledIdentificationWire;
+}
 /// Items of `antecedent-io::scientific_target_wire`.
 pub mod scientific_target_wire {
     pub use antecedent_io::scientific_target_wire::ScientificTargetWire;
