@@ -44,7 +44,7 @@ use serde_json::json;
 
 use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_io_core::mechanism_revision_artifact::{
-    MechanismRevisionArtifactWire, RevisionPayloadWire,
+    MechanismRevisionArtifactWire, RevisionPayloadWire, mechanism_revision_identity,
 };
 use antecedent_model::compose::pooling::{ContinuityHandling, Exchangeability, TauTreatment};
 use antecedent_model::compose::{
@@ -177,6 +177,17 @@ fn independent() -> DependenceInput {
     DependenceInput::IndependentByDesign {
         justification: "estimated from disjoint evidence".into(),
     }
+}
+
+/// Seal the premises digest over an edited artifact, as a hostile producer would.
+fn reseal(wire: &mut MechanismRevisionArtifactWire) {
+    wire.premises_digest = mechanism_revision_identity(
+        &wire.lineage,
+        &wire.lineage_identity,
+        &wire.memberships,
+        &wire.payload,
+    )
+    .unwrap();
 }
 
 fn details(refusal: &antecedent::MechanismCompositionRefusal) -> Vec<&str> {
@@ -625,7 +636,11 @@ fn design_ranking_values_the_pooled_joint_law_as_its_belief() {
         );
         let law = pooled.joint_law(&[0], 5, &ctx()).unwrap();
         let over = decision_over(&law);
-        let chance: Vec<f64> = (0..over.rows.len()).map(|k| 0.2 + 0.15 * k as f64).collect();
+        // The signal reports 1 with probability 0.9 on a row where acting pays (`x_a x_b > 0`)
+        // and 0.1 where it does not, so it is informative about the decision whichever rows the
+        // joint law's stream supplies.
+        let chance: Vec<f64> =
+            over.rows.iter().map(|r| if r[0] * r[1] > 0.0 { 0.9 } else { 0.1 }).collect();
         let provider = finite_signal(&over.rows, &chance);
         let evaluated = evaluate(ranking_request(&over, &provider, 1), &ctx()).unwrap();
         let row = &evaluated.report().candidates[0];
@@ -893,6 +908,8 @@ fn a_sealed_joint_pooling_replays_in_a_fresh_consumer_and_an_altered_covariance_
         consume_mechanism_revision_artifact(&edited, Some(&export.premises_digest), None, &ctx())
             .expect_err("an edited covariance");
     assert!(details(&refusal).contains(&reason::ARTIFACT_PREMISES_MISMATCH));
+    reseal(&mut wire);
+    let edited = wire.export().unwrap();
     let refusal = consume_mechanism_revision_artifact(&edited, None, None, &ctx())
         .expect_err("a resealed covariance");
     assert!(details(&refusal).contains(&reason::ARTIFACT_POOLING_MISMATCH));
@@ -903,6 +920,7 @@ fn a_sealed_joint_pooling_replays_in_a_fresh_consumer_and_an_altered_covariance_
         panic!("a joint pooling payload");
     };
     premises.estimate_bits[0][0] ^= 1;
+    reseal(&mut wire);
     let edited = wire.export().unwrap();
     let refusal = consume_mechanism_revision_artifact(&edited, None, None, &ctx())
         .expect_err("a resealed estimate");
@@ -1105,8 +1123,20 @@ fn the_covariance_survives_a_composed_contrast() {
         mechanism("M", "pop", &[("X", 1.0)], 0.0, Some(diag2(1.0, 2.0)), fx.disjoint[0], "fit:M");
     let y0 =
         mechanism("Y", "pop", &[("M", 0.0)], 0.0, Some(diag2(1.0, 2.0)), fx.disjoint[0], "fit:Y");
+    let cross = CrossCovarianceBlock {
+        first: "M".into(),
+        second: "Y".into(),
+        first_parameters: vec![ParameterTerm::Intercept, ParameterTerm::Coefficient("X".into())],
+        second_parameters: vec![ParameterTerm::Intercept, ParameterTerm::Coefficient("M".into())],
+        values: vec![0.0, 0.0, 0.0, 1.0],
+    };
+    // M and Y are estimated on the same rows, so their dependence is declared, never independent.
     let composition = StudyBuilder::mechanism_composition(
-        composition_request(vec![root, m0, y0], "pop", independent()),
+        composition_request(
+            vec![root, m0, y0],
+            "pop",
+            DependenceInput::CrossCovariance { blocks: vec![cross.clone()] },
+        ),
         &ctx(),
     )
     .unwrap();
@@ -1138,13 +1168,6 @@ fn the_covariance_survives_a_composed_contrast() {
         .versions()[0];
     let child_y =
         session.specialize("Y", context, y1, &RevisionOptions::default()).unwrap().versions()[0];
-    let cross = CrossCovarianceBlock {
-        first: "M".into(),
-        second: "Y".into(),
-        first_parameters: vec![ParameterTerm::Intercept, ParameterTerm::Coefficient("X".into())],
-        second_parameters: vec![ParameterTerm::Intercept, ParameterTerm::Coefficient("M".into())],
-        values: vec![0.0, 0.0, 0.0, 1.0],
-    };
     let member = || JointMemberSpec {
         more_versions: Vec::new(),
         within: JointWithinSpec::Derived {
@@ -1177,7 +1200,14 @@ fn the_covariance_survives_a_composed_contrast() {
     };
     let pooled = session.pool(&request, &fx.ledger, &ctx()).unwrap();
     // The slopes are item 2: pooled (5/6, 1/6) with covariance 22/15 and cross 19/30.
-    let dependence = pooled.dependence_for(0, &["M".to_owned(), "Y".to_owned()], &[]).unwrap();
+    // X is fitted on separate rows, so its independence of the pooled M and Y is declared.
+    let dependence = pooled
+        .dependence_for(
+            0,
+            &["X".to_owned(), "M".to_owned(), "Y".to_owned()],
+            &[("X".to_owned(), vec![ParameterTerm::Intercept])],
+        )
+        .unwrap();
     let inputs = pooled.member_mechanisms(0).unwrap();
     let root = mechanism("X", "pop", &[], 0.0, None, fx.disjoint[4], "fit:X");
     let mut mechanisms = vec![root];
