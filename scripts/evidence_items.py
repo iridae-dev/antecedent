@@ -34,6 +34,7 @@ from __future__ import annotations
 import functools
 import hashlib
 import json
+import posixpath
 import re
 import struct
 from dataclasses import dataclass, field
@@ -41,12 +42,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from derived_outputs import unbound
-from rust_items import File, ParseError, canonical, impl_parts, scope_entries
+from rust_items import (File, ParseError, canonical, const_only_macro, impl_parts, inert_invocation,
+                        invoked_macros, scope_entries)
 
 if TYPE_CHECKING:
     from evidence_reach import Graph
 
 PARTS = ("full", "sig", "head", "inner")
+# A guard entry that does not name its own target reads every Rust file under its directories.
+LEGACY = object()
 _POSITION_MACRO = re.compile(r"\b(?:file|line|column)!\s*[(\[{]")
 
 
@@ -454,8 +458,13 @@ class Selection:
 
     # --- output
 
-    def entries(self, checker, crate_dirs: list[str], scope_dir: str) -> tuple[list[dict], dict[str, bytes]]:
-        """Manifest inputs and the item tables they name (by address)."""
+    def entries(self, checker, crate_dirs: list[str], scope_dir: str,
+                own_target=LEGACY) -> tuple[list[dict], dict[str, bytes]]:
+        """Manifest inputs and the item tables they name (by address).
+
+        `own_target` is the test target the record's binary is built from (`None` for a
+        library's unit tests): the guard then reads only the Rust files that binary compiles
+        (`own_files`). Left out, the guard reads every file under its directories."""
         self.settle()
         tables: dict[str, bytes] = {}
         inputs: list[dict] = []
@@ -463,6 +472,8 @@ class Selection:
             for rel in list(self.parts):
                 self.keep_whole(rel, "executed code observes source positions")
         names = Names.of(self.names)
+        inert_names: set[str] = set()
+        selected: set[tuple[str, str]] = set()
         scope_files: dict[str, list[list]] = {}
         for module_key, traits in sorted(self._scope_closure().items()):
             module = self.inventory.modules.get(module_key)
@@ -499,6 +510,11 @@ class Selection:
             entry = {"kind": "rust_items", "path": rel, "role": "compile",
                      "file": checker.input_digest("file", rel), "table": address,
                      "select": select, "scopes": scope_files.get(rel, [])}
+            entry["inert"] = inert_macro_names(self.root, checker, crate_dirs, [
+                path for chain, _ in entry["scopes"] if (module := file.module(chain)) is not None
+                for path in invoked_macros(file, module)])
+            inert_names.update(entry["inert"])
+            selected.update((rel, table[i]) for i in select.get("full", ()))
             entry["digest"] = items_digest(file, table, entry, names)
             inputs.append(entry)
         for rel, reason in sorted(self.whole.items()):
@@ -511,9 +527,14 @@ class Selection:
         inputs.append({"kind": "rust_names", "path": scope_dir, "role": "selection",
                        **names.entry(), "digest": sha(canonical(names.entry()))})
         spec = self.guard_spec(crate_dirs)
+        # An inert macro's definition is what keeps its invocations out of the scope rows.
+        spec["macros"] = sorted(set(spec["macros"]) | inert_names)
         guard = {"kind": "rust_guards", "path": scope_dir, "role": "selection", "dirs": sorted(crate_dirs),
                  "spec": spec, "tree": guard_tree(checker, crate_dirs)}
-        guard["digest"] = sha(canonical(guard_results(self.root, checker, spec, crate_dirs)))
+        if own_target is not LEGACY:
+            guard["own_target"] = own_target
+        guard["digest"] = sha(canonical(guard_results(self.root, checker, spec, crate_dirs,
+                                                      own_target=own_target, selected=selected)))
         inputs.append(guard)
         return inputs, tables
 
@@ -587,7 +608,7 @@ def items_digest(file: File, table: list[str], entry: dict, names) -> str:
         module = file.module(chain)
         if module is None:
             raise KeyError(f"module {'::'.join(chain)} is gone")
-        rows.append(["scope", chain, traits, scope_entries(file, module, names, traits)])
+        rows.append(["scope", chain, traits, scope_entries(file, module, names, traits, entry.get("inert") or ())])
     return sha(canonical(rows))
 
 
@@ -617,7 +638,7 @@ def guard_tree(checker, dirs: list[str]) -> str:
 
 _FACTS: dict[tuple, dict] = {}
 # Facts are a pure function of a file's bytes: kept across processes, keyed by content.
-_FACTS_VERSION = 1
+_FACTS_VERSION = 2
 _DISK_FACTS: dict[str, dict] | None = None
 _DISK_DIRTY = [False]
 
@@ -659,11 +680,13 @@ def _facts(root: Path, checker, rel: str) -> dict:
         stored = _disk_facts(root).get(digest) if isinstance(digest, str) else None
         if stored is not None:
             facts = {"aliases": set(stored["aliases"]), "unreadable": stored["unreadable"],
+                     "refs": stored["refs"], "mods": stored["mods"], "inert": set(stored["inert"]),
                      **{k: [tuple(x) for x in stored[k]] for k in ("inherent", "impls", "macros")}}
         else:
             facts = _parse_facts(checker.path(rel), digest)  # the file the digest was read from
             if isinstance(digest, str):
-                _disk_facts(root)[digest] = {**facts, "aliases": sorted(facts["aliases"])}
+                _disk_facts(root)[digest] = {**facts, "aliases": sorted(facts["aliases"]),
+                                             "inert": sorted(facts["inert"])}
                 _DISK_DIRTY[0] = True
         _FACTS[key] = facts
     return _FACTS[key]
@@ -672,7 +695,11 @@ def _facts(root: Path, checker, rel: str) -> dict:
 def _parse_facts(path: Path, digest) -> dict:
     text = path.read_text(encoding="utf-8", errors="replace")
     facts = {"aliases": set(re.findall(r"\btype\s+([A-Za-z_][A-Za-z0-9_]*)", text)),
-             "inherent": [], "impls": [], "macros": [], "unreadable": None}
+             # Files this one can pull in: a string naming a Rust file (`#[path]`, `include!`) and
+             # the out-of-line modules it declares, over-approximated from the text.
+             "refs": sorted(set(re.findall(r'"([^"\n\\]*\.rs)"', text))),
+             "mods": sorted(set(re.findall(r"\bmod\s+([A-Za-z_][A-Za-z0-9_]*)\s*;", text))),
+             "inherent": [], "impls": [], "macros": [], "inert": set(), "unreadable": None}
     try:
         file = parse(path)
     except ParseError:
@@ -687,19 +714,59 @@ def _parse_facts(path: Path, digest) -> dict:
                     facts["impls"].append((trait, head, node.locator))
             elif node.kind == "macro_rules":
                 facts["macros"].append((node.name, node.locator, sha(file.part(node, "full").encode())))
+                if const_only_macro(file, node):
+                    facts["inert"].add(node.locator)
     return facts
 
 
-def _guard_index(root: Path, checker, dirs: list[str]) -> dict:
-    """The facts of every Rust file under `dirs`, indexed by name; once per checker and `dirs`,
-    or once per pinned checkout and `dirs` (no Rust file is a run output)."""
+_ROOT_DIRS = ("tests", "benches", "examples")
+
+
+def own_files(root: Path, checker, dirs: list[str], files: list[str], own_target: str | None) -> list[str]:
+    """The Rust files of `files` that the binary of test target `own_target` compiles.
+
+    A top-level file of a crate's `tests/`, `benches/` or `examples/` is the root of a binary of
+    its own; the binary of another target never reads it. It is kept when it is the target's own
+    root (`own_target`, `None` for a library's unit tests) or when a kept file can pull it in: a
+    string that names it (`#[path]`, `include!`) or a `mod` declaring a file of that name."""
+    prefixes = {"" if d in (".", "") else re.escape(d.rstrip("/")) + "/" for d in dirs}
+    pattern = re.compile("(?:%s)(%s)/([^/]+)\\.rs" % ("|".join(sorted(prefixes)), "|".join(_ROOT_DIRS))) if dirs else None
+    roots: dict[str, str | None] = {}
+    for rel in files:
+        m = pattern.fullmatch(rel) if pattern else None
+        if m:
+            roots[rel] = m.group(2) if m.group(1) == "tests" else None
+    kept = [rel for rel in files if rel not in roots]
+    pulled = {rel for rel, stem in roots.items() if own_target is not None and stem == own_target}
+    work = kept + sorted(pulled)
+    seen = set(work)
+    while work:
+        rel = work.pop()
+        facts = _facts(root, checker, rel)
+        folder = posixpath.dirname(rel)
+        named = {posixpath.normpath(posixpath.join(folder, ref)) for ref in facts["refs"]}
+        named |= {posixpath.join(folder, f"{name}.rs") for name in facts["mods"]}
+        for target in sorted(named & roots.keys() - seen):
+            seen.add(target)
+            pulled.add(target)
+            work.append(target)
+    return [rel for rel in files if rel not in roots or rel in pulled]
+
+
+def _guard_index(root: Path, checker, dirs: list[str], own_target=LEGACY) -> dict:
+    """The facts of every Rust file under `dirs` (those the target compiles, when named),
+    indexed by name; once per checker and `dirs`, or once per pinned checkout and `dirs`
+    (no Rust file is a run output)."""
     from evidence_manifests import pin_key
     pin = pin_key(checker.root)
     cache = checker.__dict__.setdefault("_guard_indexes", {}) if pin is None else _PINNED_GUARDS
-    key = tuple(dirs) if pin is None else (pin, tuple(dirs))
+    key = (tuple(dirs), own_target) if pin is None else (pin, tuple(dirs), own_target)
     if key not in cache:
-        index = {"aliases": {}, "unreadable": [], "inherent": {}, "impls": {}, "macros": {}}
-        for rel in _rust_files(checker, dirs):
+        index = {"aliases": {}, "unreadable": [], "inherent": {}, "impls": {}, "macros": {}, "inert": set()}
+        files = _rust_files(checker, dirs)
+        if own_target is not LEGACY:
+            files = own_files(root, checker, dirs, files, own_target)
+        for rel in files:
             facts = _facts(root, checker, rel)
             directory = next((d for d in dirs if rel.startswith(d.rstrip("/") + "/")), ".")
             index["aliases"].setdefault(directory, set()).update(facts["aliases"])
@@ -712,20 +779,73 @@ def _guard_index(root: Path, checker, dirs: list[str]) -> dict:
                 index["impls"].setdefault(trait, []).append((rel, head, locator))
             for name, locator, digest in facts["macros"]:
                 index["macros"].setdefault(name, []).append([rel, locator, digest])
+            index["inert"].update((rel, locator) for locator in facts["inert"])
         index["any_alias"] = set().union(*index["aliases"].values()) if index["aliases"] else set()
         cache[key] = index
         save_facts(root)
     return cache[key]
 
 
-def guard_results(root: Path, checker, spec: dict, dirs: list[str]) -> list:
-    """What each guard keeps: the inherent items, impls and macros it found."""
+def inert_macro_names(root: Path, checker, dirs: list[str], invoked) -> list[str]:
+    """The macros among the invoked paths `invoked` that define nothing nameable, sorted.
+
+    A macro is inert when it is defined under `dirs`, every definition of its name there is
+    const-only (`const_only_macro`), and no file under `dirs` is unreadable. The guard binds
+    those definitions, so a changed or added one is a change to every record that dropped the
+    macro's invocations from its scopes."""
+    index = _guard_index(root, checker, dirs)
+    if index["unreadable"]:
+        return []
+    found = set()
+    for path in invoked:
+        if not inert_invocation(path, {path.split("::")[-1]}):
+            continue
+        name = path.split("::")[-1]
+        definitions = index["macros"].get(name)
+        if definitions and all((rel, locator) in index["inert"] for rel, locator, _ in definitions):
+            found.add(name)
+    return sorted(found)
+
+
+def guard_results(root: Path, checker, spec: dict, dirs: list[str], *, own_target=LEGACY,
+                  selected=None) -> list:
+    """What each guard keeps: the inherent items, impls and macros it found.
+
+    With `own_target` (`None` for a library's unit tests) the guard reads the files that
+    target's binary compiles (`own_files`), and keeps no row for an item the record already
+    binds whole: `selected` holds those `(file, locator)` pairs (a mapping of file to
+    locators is accepted)."""
+    results = _guard_rows(root, checker, spec, dirs, own_target)
+    if own_target is LEGACY or not selected:
+        return results
+    return drop_selected(results, selected)
+
+
+def drop_selected(results: list, selected) -> list:
+    """`results` without the rows of items in `selected`: the item entry binds their text."""
+    if not isinstance(selected, dict):
+        by_file: dict[str, set[str]] = {}
+        for rel, locator in selected:
+            by_file.setdefault(rel, set()).add(locator)
+        selected = by_file
+
+    def keep(row) -> bool:
+        return row[1] not in selected.get(row[0], ())
+    inherent, impls, macros = results
+    if not any(not keep(row) for _, rows in (*inherent, *impls, *macros) for row in rows):
+        return results
+    return [[[key, [row for row in rows if keep(row)]] for key, rows in inherent],
+            [[key, [row for row in rows if keep(row)]] for key, rows in impls],
+            [[key, [row for row in rows if keep(row)]] for key, rows in macros]]
+
+
+def _guard_rows(root: Path, checker, spec: dict, dirs: list[str], own_target=LEGACY) -> list:
     inherent: dict[tuple, list] = {tuple(g): [] for g in spec["inherent"]}
     impls: dict[tuple, list] = {(t, tuple(h), o): [] for t, h, o in spec["impls"]}
     macros: dict[str, list] = {m: [] for m in spec["macros"]}
     if not (inherent or impls or macros):
         return [[], [], []]
-    index = _guard_index(root, checker, dirs)
+    index = _guard_index(root, checker, dirs, own_target)
     aliases, any_alias = index["aliases"], index["any_alias"]
     # An unreadable file may hold anything: every guard keeps its bytes.
     for bucket in (*inherent.values(), *impls.values(), *macros.values()):
@@ -814,15 +934,37 @@ class ItemChecker:
                 self.cache[key] = None
         return self.cache[key]
 
-    def guards_current(self, entry: dict) -> bool:
-        return self.guard_digest(entry) == entry["digest"]
+    def guards_current(self, entry: dict, selected=None) -> bool:
+        return self.guard_digest(entry, selected) == entry["digest"]
 
-    def guard_digest(self, entry: dict) -> str:
+    def selected_full(self, manifest: dict) -> dict[str, set[str]]:
+        """The items a manifest binds whole, by file: its item entries already keep their text."""
+        key = ("selected", id(manifest["inputs"]))
+        held = self.cache.get(key)
+        if held is None or held[0] is not manifest["inputs"]:
+            found: dict[str, set[str]] = {}
+            for entry in manifest["inputs"]:
+                if entry["kind"] == "rust_items" and entry["select"].get("full"):
+                    table = self.table(entry["table"])
+                    found.setdefault(entry["path"], set()).update(table[i] for i in entry["select"]["full"])
+            held = self.cache[key] = (manifest["inputs"], found)
+        return held[1]
+
+    def guard_digest(self, entry: dict, selected=None) -> str:
+        """The digest of what a guard keeps now. `selected` is the manifest's whole items (or a
+        function that gives them), read only when the entry drops those rows."""
         dirs = entry["dirs"]
         if guard_tree(self.checker, dirs) == entry["tree"]:
             return entry["digest"]
-        key = ("guards", entry["digest"], canonical(entry["spec"]), tuple(dirs))
+        own = entry["own_target"] if "own_target" in entry else LEGACY
+        key = ("guards", entry["digest"], canonical(entry["spec"]), tuple(dirs), own)
         if key not in self.cache:
-            results = guard_results(self.checker.root, self.checker, entry["spec"], dirs)
-            self.cache[key] = sha(canonical(results))
-        return self.cache[key]
+            results = guard_results(self.checker.root, self.checker, entry["spec"], dirs, own_target=own)
+            self.cache[key] = results, sha(canonical(results))
+        results, whole = self.cache[key]
+        if own is not LEGACY:
+            chosen = selected() if callable(selected) else selected
+            kept = drop_selected(results, chosen) if chosen else results
+            if kept is not results:
+                return sha(canonical(kept))
+        return whole

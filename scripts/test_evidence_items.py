@@ -28,6 +28,17 @@ pub const SCALE: f64 = 2.0;
 pub fn helper(x: f64) -> f64 { x + 1.0 }
 
 pub fn unused() -> u32 { line!() }
+
+macro_rules! statement {
+    ($e:expr, $s:literal) => {
+        const _: () = {
+            let _ = $e;
+            let _: &str = $s;
+        };
+    };
+}
+statement! { 1u8, "alpha" }
+statement! { 2u8, "beta" }
 """
 EST_SOURCE = """pub struct Mean { pub bias: f64 }
 
@@ -90,6 +101,38 @@ class ParserTests(unittest.TestCase):
         with self.assertRaises(ri.ParseError):
             ri.File("fn f() {\n")
 
+    def macro(self, source: str) -> tuple[ri.File, ri.Node]:
+        file = ri.File(source)
+        return file, next(n for n in file.by_locator.values() if n.kind == "macro_rules")
+
+    def test_a_macro_of_anonymous_constants_is_const_only(self):
+        const_only = ["macro_rules! m { ($e:expr) => { const _: () = { let _ = $e; }; }; }\n",
+                      "macro_rules! m { ($e:expr) => { const _: () = { let _ = $e; }; };\n"
+                      "  ($e:expr, $f:expr) => { const _: () = { let _: u8 = $e; let _: u8 = $f; }; } }\n",
+                      'macro_rules! m { () => { const _: &str = "fn impl"; }; }\n']
+        for source in const_only:
+            with self.subTest(source=source):
+                self.assertTrue(ri.const_only_macro(*self.macro(source)))
+
+    def test_a_macro_that_may_define_a_name_or_an_impl_is_not_const_only(self):
+        others = ["macro_rules! m { ($n:ident) => { pub fn $n() {} }; }\n",
+                  "macro_rules! m { () => { const _: () = { impl X for Y {} }; }; }\n",
+                  "macro_rules! m { () => { const _: () = { fn f() {} }; }; }\n",
+                  "macro_rules! m { () => { const _: () = { other!(); }; }; }\n",
+                  "macro_rules! m { () => { const N: u8 = 1; }; }\n",
+                  "macro_rules! m { () => { const _: () = {}; }; ($n:ident) => { struct $n; }; }\n",
+                  "macro_rules! m { () => { }; }\n",
+                  "macro_rules! m { ($(,)?) => { $( const _: () = {}; )* }; }\n"]
+        for source in others:
+            with self.subTest(source=source):
+                self.assertFalse(ri.const_only_macro(*self.macro(source)))
+
+    def test_only_workspace_paths_name_an_inert_macro(self):
+        for path, inert in (("statement", True), ("crate::support::statement", True), ("self::statement", True),
+                            ("super::statement", True), ("other::statement", False), ("statements", False)):
+            with self.subTest(path=path):
+                self.assertEqual(ri.inert_invocation(path, ("statement",)), inert)
+
 
 class SelectionTests(unittest.TestCase):
     def setUp(self):
@@ -141,11 +184,11 @@ class SelectionTests(unittest.TestCase):
         ]
         return ei.Inventory.read(json.dumps(r) for r in records)
 
-    def earn(self, observes=False, callee_bodies=False):
+    def earn(self, observes=False, callee_bodies=False, own_target=ei.LEGACY):
         selection = ei.Selection(self.root, self.inventory(observes), callee_bodies=callee_bodies)
         for rel, source, needle in ((TEST, TEST_SOURCE, "assert!"), (EST, EST_SOURCE, "self.bias +")):
             selection.execute(rel, source.index(needle))
-        entries, tables = selection.entries(em.Checker(self.root, {}), ["crates/c"], "crates/c")
+        entries, tables = selection.entries(em.Checker(self.root, {}), ["crates/c"], "crates/c", own_target)
         evidence_objects.write(self.root, tables)
         return selection, entries
 
@@ -155,7 +198,8 @@ class SelectionTests(unittest.TestCase):
         for entry in entries:
             if entry["kind"] == "rust_items" and not checker.items.items_current(entry, names):
                 return False
-            if entry["kind"] == "rust_guards" and not checker.items.guards_current(entry):
+            if entry["kind"] == "rust_guards" and not checker.items.guards_current(
+                    entry, lambda: checker.items.selected_full({"inputs": entries})):
                 return False
             if entry["kind"] == "evidence_file" and checker.input_digest("file", entry["path"]) != entry["digest"]:
                 return False
@@ -224,6 +268,92 @@ class SelectionTests(unittest.TestCase):
         ei._PARSED.clear()
         self.assertTrue(self.current(entries))
         self.assertEqual(ei._PARSED, {})
+
+    def entry_of(self, entries, rel):
+        return next(e for e in entries if e["kind"] == "rust_items" and e["path"] == rel)
+
+    def test_item_macros_that_define_nothing_leave_the_scope_row(self):
+        _, entries = self.earn()
+        self.assertEqual(self.entry_of(entries, LIB)["inert"], ["statement"])
+        guard = next(e for e in entries if e["kind"] == "rust_guards")
+        self.assertIn("statement", guard["spec"]["macros"])
+        for old, new in (('"alpha"', '"gamma"'),                                          # a row nobody reads
+                         ('statement! { 2u8, "beta" }', 'statement! { 2u8, "beta" }\nstatement! { 3u8, "new" }')):
+            with self.subTest(new=new):
+                self.edit(LIB, old, new)
+                self.assertTrue(self.current(entries))
+
+    def test_a_changed_definition_of_an_inert_macro_owes_the_record(self):
+        for rel, old, new in (
+            (LIB, "const _: () = {", "fn made() {}\n        const _: () = {"),            # it now defines a name
+            (LIB, "let _ = $e;", "let _ = $e + 1;"),                                    # it now expands differently
+            (EST, "pub struct Mean", "macro_rules! statement { () => { fn x() {} }; }\npub struct Mean"),  # a second one
+        ):
+            with self.subTest(new=new):
+                self.tearDown()
+                self.setUp()
+                _, entries = self.earn()
+                self.edit(rel, old, new)
+                self.assertFalse(self.current(entries))
+
+    def test_a_macro_that_may_define_names_stays_in_the_scope_row(self):
+        self.edit(LIB, "const _: () = {", "fn made() {}\n        const _: () = {")   # no longer const-only
+        _, entries = self.earn()
+        self.assertEqual(self.entry_of(entries, LIB)["inert"], [])
+        self.edit(LIB, '"alpha"', '"gamma"')
+        self.assertFalse(self.current(entries))
+
+    def test_a_macro_defined_twice_is_inert_only_when_every_definition_is(self):
+        self.write("crates/c/src/other.rs", "macro_rules! statement { () => { fn x() {} }; }\n")
+        _, entries = self.earn()
+        self.assertEqual(self.entry_of(entries, LIB)["inert"], [])
+
+    def test_an_unlisted_macro_path_through_another_crate_stays_in_the_row(self):
+        self.edit(LIB, 'statement! { 2u8, "beta" }', 'dep::statement! { 2u8, "beta" }')
+        _, entries = self.earn()
+        self.edit(LIB, '"beta"', '"gamma"')
+        self.assertFalse(self.current(entries))
+
+    def other_target(self):
+        self.write("crates/c/tests/other.rs", "struct Q;\nimpl Q { fn go(&self) {} }\n")
+        self.write("crates/c/tests/inc.rs", "struct R;\n")
+        self.edit(TEST, "#[test]", '#[path = "inc.rs"]\nmod inc;\n\n#[test]')
+
+    def test_the_guard_reads_only_the_files_the_binary_compiles(self):
+        self.other_target()
+        shadow = "impl c::Mean { pub fn fit(&self) -> u8 { 0 } }\n"
+        for own, rel, current in ((ei.LEGACY, "crates/c/tests/other.rs", False),   # every file is read
+                                   ("t", "crates/c/tests/other.rs", True),          # another target's root
+                                   ("t", "crates/c/tests/inc.rs", False),           # a file the root includes
+                                   ("t", "crates/c/src/more.rs", False),            # a source file
+                                   ("other", "crates/c/tests/t.rs", True),          # no other root is read
+                                   (None, "crates/c/tests/other.rs", True)):        # a library's tests read no root
+            with self.subTest(own=own, rel=rel):
+                self.tearDown()
+                self.setUp()
+                self.other_target()
+                _, entries = self.earn(own_target=own)
+                path = self.root / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text((path.read_text() if path.exists() else "") + shadow, encoding="utf-8")
+                em._FILE_DIGESTS.clear()
+                self.assertEqual(self.current(entries), current)
+
+    def test_a_guard_keeps_no_row_for_an_item_the_record_binds_whole(self):
+        rows = [[["fit", "Mean", "crates/c"], [["a.rs", "impl:Mean#0/fn:fit#0"], ["b.rs", "impl:Mean#1/fn:fit#0"]]]]
+        macros = [["m", [["a.rs", "macro_rules:m#0", "d"], ["c.rs", "macro_rules:m#0", "e"]]]]
+        kept = ei.drop_selected([rows, [], macros], {("a.rs", "impl:Mean#0/fn:fit#0"), ("a.rs", "macro_rules:m#0")})
+        self.assertEqual(kept, [[[["fit", "Mean", "crates/c"], [["b.rs", "impl:Mean#1/fn:fit#0"]]]], [],
+                                [["m", [["c.rs", "macro_rules:m#0", "e"]]]]])
+        same = [rows, [], macros]
+        self.assertIs(ei.drop_selected(same, {("z.rs", "x")}), same)
+
+    def test_a_manifest_without_guard_target_reads_as_it_always_did(self):
+        _, entries = self.earn()
+        guard = next(e for e in entries if e["kind"] == "rust_guards")
+        self.assertNotIn("own_target", guard)
+        self.write("crates/c/tests/other.rs", "impl c::Mean { pub fn fit(&self) -> u8 { 0 } }\n")
+        self.assertFalse(self.current(entries))
 
     def test_names_filter_has_no_false_negatives(self):
         names = {f"name{i}" for i in range(500)}

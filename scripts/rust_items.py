@@ -521,16 +521,31 @@ def use_bindings(text: str) -> tuple[frozenset[str], bool]:
     return frozenset(names), glob
 
 
-def scope_entries(file: File, module: Node, names, traits: bool) -> list:
+def inert_invocation(name: str, inert) -> bool:
+    """Whether an item macro invocation named `name` (its path, `::`-joined) is one of the
+    `inert` macros: defined in this workspace and expanding to nothing nameable.
+
+    The path decides which definition it can mean: a bare name, or one rooted at `crate`,
+    `self` or `super`. A path through another crate may name a different macro."""
+    if not inert:
+        return False
+    parts = name.split("::")
+    return parts[-1] in inert and (len(parts) == 1 or parts[0] in ("crate", "self", "super"))
+
+
+def scope_entries(file: File, module: Node, names, traits: bool, inert=()) -> list:
     """What decides how `names` (and, with `traits`, which traits) resolve in `module`.
 
     `names` is any container of identifiers. The entries of a hashable one are kept per file
     and module: every item selected under one name filter resolves in the same scopes.
+    `inert` names item macros (`const_only_macro`) whose invocations define nothing and so
+    are not part of the scope; their definitions are bound by the macro guard instead.
     Callers do not mutate the result.
     """
     cache = file.__dict__.setdefault("_scope_entries", {})
+    inert = tuple(inert)
     try:
-        key = id(module), traits, names
+        key = id(module), traits, names, inert
         found = cache.get(key)
     except TypeError:
         key = found = None
@@ -538,6 +553,8 @@ def scope_entries(file: File, module: Node, names, traits: bool) -> list:
         return found
     entries = []
     for kind, value, bound, fixed in _scope_children(file, module):
+        if kind == "macro" and inert_invocation(file_macro_name(value), inert):
+            continue
         if kind == "use":
             if fixed or traits or any(name in names for name in bound):
                 entries.append(value)
@@ -548,6 +565,80 @@ def scope_entries(file: File, module: Node, names, traits: bool) -> list:
     if key is not None:
         cache[key] = entries
     return entries
+
+
+def file_macro_name(value: list) -> str:
+    """The path of an item macro invocation's scope row (`["macro", normalized text]`)."""
+    m = re.match(r"((?:r#)?[A-Za-z_]\w*(?:::(?:r#)?[A-Za-z_]\w*)*)!", value[1])
+    return m.group(1) if m else ""
+
+
+def invoked_macros(file: File, module: Node) -> set[str]:
+    """The paths of the item macros invoked directly in `module`."""
+    return {file_macro_name(value) for kind, value, _, _ in _scope_children(file, module) if kind == "macro"} - {""}
+
+
+_ITEM_KEYWORD = re.compile(r"\b(?:impl|macro_rules|mod|use|trait|struct|enum|union|type|static|extern|fn|unsafe)\b")
+_MACRO_CALL = re.compile(r"[A-Za-z_]\w*\s*!\s*[(\[{]")
+
+
+def const_only_macro(file: File, node: Node) -> bool:
+    """Whether a `macro_rules!` definition expands only to anonymous constants.
+
+    Every arm's transcriber is a sequence of `const _ ... ;` items whose text holds no item
+    keyword (an `impl` in a constant's block is global, a `fn` or `struct` is not
+    anonymous) and no macro call. An invocation of such a macro defines no name and adds
+    no impl, so no name resolves differently because of it."""
+    s = file.skel
+    m = re.compile(r"\bmacro_rules\s*!\s*(?:r#)?[A-Za-z_]\w*\s*(?=[(\[{])").search(s, node.start, node.end)
+    if m is None:
+        return False
+    open_ = m.end()
+    end = file.close.get(open_)
+    if end is None:
+        return False
+    p = open_ + 1
+    arms = 0
+    while True:
+        p = file._ws(p, end)
+        if p >= end:
+            break
+        if p not in file.close:
+            return False
+        p = file._ws(file.close[p] + 1, end)
+        if not s.startswith("=>", p):
+            return False
+        p = file._ws(p + 2, end)
+        if p not in file.close:
+            return False
+        body = s[p + 1:file.close[p]]
+        if not _const_items(file, p + 1, file.close[p]):
+            return False
+        arms += 1
+        p = file._ws(file.close[p] + 1, end)
+        if p < end and s[p] == ";":
+            p += 1
+    return arms > 0
+
+
+def _const_items(file: File, lo: int, hi: int) -> bool:
+    s = file.skel
+    p = file._ws(lo, hi)
+    if p >= hi:
+        return False
+    while p < hi:
+        if not re.match(r"const\s+_(?![A-Za-z0-9_])", s[p:hi]):
+            return False
+        q = p
+        while q < hi and s[q] != ";":
+            q = file.close[q] + 1 if q in file.close else q + 1
+        if q >= hi:
+            return False
+        text = s[p:q]
+        if _ITEM_KEYWORD.search(text) or _MACRO_CALL.search(text):
+            return False
+        p = file._ws(q + 1, hi)
+    return True
 
 
 def _scope_children(file: File, module: Node) -> list:

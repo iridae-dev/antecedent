@@ -13,6 +13,10 @@ recipe is bound by the content that decides what it builds:
 * `python`: the module's syntax tree without docstrings: every constant, name and
   statement the policy evaluates, not its comments, layout or documentation.
 * `json`: the value, as canonical JSON.
+* `cargo-manifest`: a `Cargo.toml` as the build of one executable reads it
+  (`cargo_projection`): comments, lints, package metadata, workspace membership, the
+  versions of path dependencies and the other targets' declarations are not part of it,
+  nor are the development dependencies of a package whose tests are not built.
 
 What this does not prove: two recipes with different tokens may still build the
 same derivation; telling that needs a Nix evaluation, which a currency check does
@@ -24,8 +28,9 @@ import ast
 import hashlib
 import json
 import re
+import tomllib
 
-FORMS = ("nix", "flake-lock", "python", "json")
+FORMS = ("nix", "flake-lock", "python", "json", "cargo-manifest")
 _LOCK_NODE = re.compile(r"\block\s*\.\s*nodes\s*\.\s*([A-Za-z_][\w-]*)\s*\.\s*locked\b")
 
 
@@ -175,10 +180,133 @@ def _dump(node: object) -> str:
     return repr(node)
 
 
-def digest(form: str, data: bytes, *, nodes: list[str] | None = None) -> str:
+# `[package]` and `[workspace.package]` keys that describe the package to people and registries:
+# no build reads them. `version` is read only through `CARGO_PKG_VERSION` (`CargoOptions.version`).
+_PACKAGE_METADATA = frozenset({
+    "description", "authors", "license", "license-file", "repository", "homepage", "documentation",
+    "readme", "keywords", "categories", "publish", "exclude", "include", "metadata"})
+_DEPENDENCY_TABLES = ("dependencies", "build-dependencies", "dev-dependencies")
+# Cargo's declarations of other executables: the build of one never reads another's.
+_TARGET_TABLES = ("test", "bench", "example")
+
+
+def cargo_options(*, selected: bool, target: str | None, version: bool, target_file: bool = False,
+                  inert_features: dict[str, list[str]] | None = None) -> dict:
+    """The facts a manifest's projection depends on, as a manifest entry records them.
+
+    `selected`: the package's own tests (or library tests) are built, so its
+    `[dev-dependencies]` are read. `target`: the record's own test target. `version`: a bound
+    text reads `CARGO_PKG_*`, so the package version is read. `target_file`: the target's
+    source is `tests/<target>.rs`, which cargo discovers without a declaration. `inert_features`: per
+    dependency, features whose being enabled changes nothing the record binds
+    (`inert_features`); left out when there are none."""
+    options = {"selected": bool(selected), "target": target, "version": bool(version)}
+    if target_file:
+        options["target_file"] = True
+    if inert_features:
+        options["inert_features"] = {name: sorted(features) for name, features in sorted(inert_features.items())}
+    return options
+
+
+def cargo_projection(data: bytes, options: dict) -> dict:
+    """`Cargo.toml` as the build of one executable reads it, as plain data."""
+    import tomllib
+    table = tomllib.loads(data.decode("utf-8"))
+
+    def drop_path_versions(dependencies: object) -> None:
+        if isinstance(dependencies, dict):
+            for spec in dependencies.values():
+                if isinstance(spec, dict) and "path" in spec:
+                    spec.pop("version", None)
+
+    def package(value: object) -> None:
+        if isinstance(value, dict):
+            for key in _PACKAGE_METADATA | (set() if options["version"] else {"version"}):
+                value.pop(key, None)
+
+    inert = options.get("inert_features") or {}
+
+    def drop_inert_features(dependencies: object) -> set[str]:
+        """Remove inert features from the specs; the dependencies that had one."""
+        touched = set()
+        if isinstance(dependencies, dict):
+            for name, spec in dependencies.items():
+                if name in inert and isinstance(spec, dict) and isinstance(spec.get("features"), list):
+                    kept = [f for f in spec["features"] if f not in inert[name]]
+                    if len(kept) != len(spec["features"]):
+                        touched.add(name)
+                    if kept:
+                        spec["features"] = kept
+                    else:
+                        del spec["features"]
+        return touched
+
+    def dependencies(owner: dict, top: bool = False) -> None:
+        for name in _DEPENDENCY_TABLES:
+            if name == "dev-dependencies" and not options["selected"]:
+                owner.pop(name, None)
+            else:
+                drop_path_versions(owner.get(name))
+                touched = drop_inert_features(owner.get(name))
+                if top and name == "dev-dependencies":
+                    # A development dependency left with nothing but the workspace's own entry,
+                    # for a package the normal dependencies already name the same way, adds nothing.
+                    regular = owner.get("dependencies") or {}
+                    for dep in touched:
+                        spec = regular.get(dep)
+                        if owner[name][dep] == {"workspace": True} and isinstance(spec, dict) \
+                                and spec.get("workspace") is True and not spec.get("optional") \
+                                and "default-features" not in spec and "default_features" not in spec:
+                            del owner[name][dep]
+                    if name in owner and not owner[name]:
+                        del owner[name]
+
+    package(table.get("package"))
+    table.pop("lints", None)
+    dependencies(table, top=True)
+    for platform in (table.get("target") or {}).values():
+        if isinstance(platform, dict):
+            dependencies(platform)
+    workspace = table.get("workspace")
+    if isinstance(workspace, dict):
+        for key in ("members", "default-members", "exclude", "metadata", "lints"):
+            workspace.pop(key, None)
+        package(workspace.get("package"))
+        drop_path_versions(workspace.get("dependencies"))
+        drop_inert_features(workspace.get("dependencies"))
+    target = options.get("target")
+    # Autodiscovery only finds targets; a declared test target is the one cargo discovers when
+    # it is declared with the default path (`build_manifest_digest` reads it the same way).
+    auto = (table.get("package") or {}).pop("autotests", True)
+    for name in _TARGET_TABLES:
+        entries = table.pop(name, None)
+        if entries is None:
+            continue
+        if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+            raise ValueError("invalid target declarations")
+        own = [e for e in entries if name == "test" and target is not None and e.get("name") == target]
+        if own:
+            table[name] = own
+    if target is not None and options.get("target_file"):
+        own = table.get("test")
+        if own:
+            own[0].setdefault("path", f"tests/{target}.rs")
+        elif auto:
+            table["test"] = [{"name": target, "path": f"tests/{target}.rs"}]
+    if target is not None and not table.get("test") and table.get("package") is not None \
+            and not (auto and options.get("target_file")):
+        table["package"]["autotests"] = auto
+    return table
+
+
+def digest(form: str, data: bytes, *, nodes: list[str] | None = None, options: dict | None = None) -> str:
     """The digest of a recipe's content in `form`; `ValueError` when it is not of that form."""
     try:
         text = data.decode("utf-8")
+        if form == "cargo-manifest":
+            if not isinstance(options, dict):
+                raise ValueError("no manifest options")
+            return _sha(b"cargo-manifest\0" + _canonical(cargo_projection(data, options)))
         if form == "nix":
             return _sha(b"nix-tokens\0" + _canonical(nix_tokens(text)))
         if form == "flake-lock":
@@ -190,9 +318,17 @@ def digest(form: str, data: bytes, *, nodes: list[str] | None = None) -> str:
             return _sha(b"python-tree\0" + python_tree(text).encode("utf-8"))
         if form == "json":
             return _sha(b"json\0" + _canonical(json.loads(text)))
-    except (UnicodeDecodeError, SyntaxError, KeyError, TypeError, json.JSONDecodeError) as error:
+    except (UnicodeDecodeError, SyntaxError, KeyError, TypeError, json.JSONDecodeError,
+            tomllib.TOMLDecodeError) as error:
         raise ValueError(f"not a {form} recipe: {error}") from error
     raise ValueError(f"unknown recipe form {form!r}")
+
+
+def cargo_entry(path: str, data: bytes, options: dict) -> dict:
+    """The manifest input of a `Cargo.toml` bound as its build reads it; its `raw` digest is the
+    file's bytes, which a build record names. `ValueError` when it is not a manifest."""
+    return {"kind": "build_recipe", "path": path, "role": "external", "form": "cargo-manifest",
+            "raw": _sha(data), "options": dict(options), "digest": digest("cargo-manifest", data, options=options)}
 
 
 def entry(path: str, data: bytes, role: str, *, recipes: list[str] | None = None) -> dict | None:

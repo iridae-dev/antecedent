@@ -83,6 +83,45 @@ measured below nominal, is reported on the result as an annotation. Support is s
 by verification alone. Measurement standing is generated into the build with the rest of a
 unit's standing, so the run-time check reads a constant and never looks a record up.
 
+## What a record binds
+
+A record binds the inputs its executed code depends on, as the current policy
+(`compiler-items-v3`) reads them. Every new earn and every manifest written when a record is
+carried is bound under it. A manifest of an earlier policy is read by the rules it was written
+with until `evidence_rebind.py --write` ports it: the script rewrites only the entries these
+rules change (scope rows of files that invoke a const-only macro, guards, `Cargo.toml`) from
+the commit its Nix build used, and copies every other entry unchanged. Porting rewrites
+manifests only: records, fingerprints and Nix builds are unchanged, and the old digest of an
+entry it rewrites must be reproduced from the commit's bytes first. `--dry-run` reports the
+records the tree flags before and after without writing.
+
+- **Items.** The selected items of a file are bound by their normalized text. A module's
+  scope row lists what decides how the names the record used resolve: matching items and
+  imports, glob imports and item macros, with traits where a method is resolved.
+- **Inert macros.** An item macro whose `macro_rules!` definitions under the guard
+  directories are all const-only (every arm expands to `const _` items holding no item
+  keyword and no macro call) defines no name and adds no impl. Its invocations are not part of
+  the scope row, and its definition is bound by the macro guard, so a changed, added or
+  shadowing definition still flags. The entry lists them in `inert`. A path through another
+  crate is never inert.
+- **Guard.** The resolution guard reads the Rust files the record's binary compiles. The
+  top-level files of a crate's `tests/`, `benches/` and `examples/` are separate binaries and
+  are read only for the record's own test target (`own_target`; `None` for library tests),
+  plus any file a kept file names (`#[path]`, `include!`, `mod`). A guard keeps no row for an
+  item the record binds whole. A guard without `own_target` reads every file and keeps every row.
+- **Manifests.** A `Cargo.toml` is a `build_recipe` of form `cargo-manifest`: `raw` is its
+  bytes and `digest` is its projection as the build of one executable reads it. The
+  projection drops comments, `[lints]`, package metadata, workspace membership, the versions of
+  path dependencies, other targets' declarations, and the development dependencies of a
+  package whose tests are not built. The package version is kept only when a bound text reads
+  `CARGO_PKG_*`. A manifest a bound text reads as data keeps its bytes. A feature of a
+  workspace seam crate (`test-util`) is dropped from dependency specs when it only switches
+  items on (no `not(...)`, `cfg!`, `cfg_attr` or build-script read of it anywhere in the crate,
+  and no bound text names it).
+- **Currency.** A record flagged under the current policy was flagged under the one it was
+  ported from, except for an edit to the definition of an inert macro, which the guard now
+  binds; the other rules only drop inputs that cannot change what the record ran.
+
 ## Carrying a record forward
 
 A flagged record is cleared by the cheapest sufficient step:
