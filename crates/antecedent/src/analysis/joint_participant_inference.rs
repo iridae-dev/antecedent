@@ -876,18 +876,18 @@ fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<Result
             "joint source exceeds memory limit",
         ));
     }
-    let _admission = ctx.acquire_admission(0, quote).map_err(|error| {
-        refuse(
-            antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
-            error.to_string(),
-        )
-    })?;
     if ctx.cancellation.is_cancelled() {
         return Err(refuse(
             antecedent_core::reason_details::joint_participant::CANCELLED,
             "joint source cancelled",
         ));
     }
+    let _admission = ctx.acquire_admission(0, quote).map_err(|error| {
+        refuse(
+            antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED,
+            error.to_string(),
+        )
+    })?;
     let (people, composition) = compose(request)?;
     let terms = participant_terms(request, &shape, &people, ctx)?;
     let values = projected(request, &shape);

@@ -855,7 +855,15 @@ fn engine_rows_request(
         .unwrap()
     };
     let statistics: Vec<f64> = (0..posterior.len()).map(|i| i as f64).collect();
-    serde_json::from_value(serde_json::json!({
+    // JSON has no non-finite number, so a hostile mass travels as a placeholder and is restored
+    // on the parsed request.
+    let hostile = posterior.clone();
+    let posterior: Vec<Vec<f64>> = posterior
+        .into_iter()
+        .map(|row| row.into_iter().map(|mass| if mass.is_finite() { mass } else { 0.0 }).collect())
+        .collect();
+    let mut request: antecedent::analysis::design_ranking::DesignRankingRequestWire =
+        serde_json::from_value(serde_json::json!({
         "decision": {
             "contract_identity": "contract-1",
             "utility_unit": "utility",
@@ -897,7 +905,19 @@ fn engine_rows_request(
         "source_digests": ["digest-a"],
         "rng_seed": 5,
     }))
-    .unwrap()
+    .unwrap();
+    if let antecedent::analysis::design_ranking::ProviderDeclWire::External(external) =
+        &mut request.candidates[0].provider
+    {
+        if let antecedent::analysis::design_ranking::ExternalLawDeclWire::PosteriorRows {
+            posterior: declared,
+            ..
+        } = &mut external.law
+        {
+            *declared = hostile;
+        }
+    }
+    request
 }
 
 #[test]
@@ -1045,7 +1065,19 @@ fn s3_design_ranking_engine_rows_refuse_unnormalized_posteriors_and_inconsistent
         panic!("the engine rows are retained");
     };
     states.swap(0, 1);
-    let mut swapped = control.artifact().clone();
+    // The equal-mass control is symmetric under a swap of its posterior rows, so the swap is
+    // tried on an enumeration whose branch masses differ.
+    let uneven = evaluate(
+        engine_rows_request(
+            rows,
+            [0.5, 0.5],
+            Some(vec![0.8, 0.2]),
+            vec![vec![0.55, 0.45], vec![0.3, 0.7]],
+        ),
+        &context,
+    )
+    .expect("an enumeration with unequal branch masses is ranked");
+    let mut swapped = uneven.artifact().clone();
     let LawWire::PosteriorRows { posterior, .. } = &mut swapped.candidates[0].law else {
         panic!("the engine rows are retained");
     };

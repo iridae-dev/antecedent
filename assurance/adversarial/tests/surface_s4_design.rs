@@ -1767,6 +1767,11 @@ fn dependent_policy_receipt_fixture() -> (Vec<u8>, String) {
         conditioning: vec![],
         transform_id: "identity".into(),
     };
+    let observed = antecedent_contract::ScientificQuantity {
+        variable_id: "observed".into(),
+        variable_name: "observed".into(),
+        ..quantity.clone()
+    };
     let request = Request {
         population: "p".into(),
         outcome_units: "u".into(),
@@ -1782,19 +1787,35 @@ fn dependent_policy_receipt_fixture() -> (Vec<u8>, String) {
         min_cell_units: 1,
         resamples: 20,
         seed: 1,
-        policies: vec![Policy {
-            id: "all".into(),
-            treatment_probability: vec![0.0; 8],
-            quantity: antecedent_io::quantity_wire::ScientificQuantityWire::from(&quantity),
-        }],
+        policies: vec![
+            Policy {
+                id: "all".into(),
+                treatment_probability: vec![0.0; 8],
+                quantity: antecedent_io::quantity_wire::ScientificQuantityWire::from(&quantity),
+            },
+            Policy {
+                id: "observed".into(),
+                treatment_probability: vec![1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0],
+                quantity: antecedent_io::quantity_wire::ScientificQuantityWire::from(&observed),
+            },
+        ],
     };
+    // A decision compares at least two actions: the second policy treats the units the rows treat.
     let contract = DecisionContract {
-        actions: vec![DecisionAction {
-            id: "all".into(),
-            kind: ActionKind::External,
-            inputs: vec![quantity],
-            utility: UtilityExpr::Input(0),
-        }],
+        actions: vec![
+            DecisionAction {
+                id: "all".into(),
+                kind: ActionKind::External,
+                inputs: vec![quantity],
+                utility: UtilityExpr::Input(0),
+            },
+            DecisionAction {
+                id: "observed".into(),
+                kind: ActionKind::External,
+                inputs: vec![observed],
+                utility: UtilityExpr::Input(0),
+            },
+        ],
         utility_units: "u".into(),
         criterion: DecisionCriterion::PosteriorExpectedUtility,
         constraints: vec![],
@@ -1876,8 +1897,9 @@ fn s4_dependent_policy_refuses_a_cluster_larger_than_the_neighbour_bound() {
             quantity: antecedent_io::quantity_wire::ScientificQuantityWire::from(&quantity),
         }],
     };
-    let refused = evaluate(&request, &ExecutionContext::for_tests(0))
-        .err()
-        .expect("a cluster past the neighbour bound must refuse");
+    // The neighbour entries the declaration implies are charged to the execution's work ceiling.
+    let bounded = ExecutionContext::for_tests(0).with_composition_work_limit(1_000);
+    let refused =
+        evaluate(&request, &bounded).err().expect("a cluster past the neighbour bound must refuse");
     assert_eq!(refused.code(), "dependent_policy.invalid_declaration");
 }
