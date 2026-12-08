@@ -441,7 +441,7 @@ class EarnedPublicationTests(Fixture):
 
 
 class CarryForwardTests(Fixture):
-    """Output digests and carry chains (ADR 0031, carrying a pass forward)."""
+    """Output digests and carry chains (carrying a pass forward)."""
 
     TRACE = ("route\tsuite\tm::name\tSomeRoute\tcapability\tsome.unit\n"
              f"output-v2\tsuite\tm::name\t{'b' * 64}\n"

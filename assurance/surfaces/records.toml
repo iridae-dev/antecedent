@@ -1,4 +1,4 @@
-# Fuzz and adversarial records, one per surface element and kind of evidence (ADR 0033).
+# Fuzz and adversarial records, one per surface element and kind of evidence.
 # The surface elements are derived from code (assurance/support/generated/surfaces.toml, by
 # scripts/surfaces.py); which units each reaches is computed on every run and never stored here.
 #

@@ -322,7 +322,7 @@ def software_fixture_claim_problems(claim: dict, fixture: dict) -> list[str]:
     return []
 
 
-# The claims composed from operation statements (ADR 0034) are audited under this registry name.
+# The claims composed from operation statements are audited under this registry name.
 MATRIX_CLAIMS = "operation statements"
 
 

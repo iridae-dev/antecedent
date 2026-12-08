@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The units the compiler lowers, read from the generated unit files (ADR 0032).
+"""The units the compiler lowers, read from the generated unit files.
 
 No list of units is written by hand. The files under `assurance/support/generated/` are written
 by `crates/antecedent/tests/matrix_recipes.rs` and `scripts/generate_compiled_units.py` from the

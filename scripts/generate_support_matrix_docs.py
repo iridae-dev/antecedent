@@ -40,7 +40,7 @@ import derived_outputs
 import external_evidence
 import gate_support
 from _repo import REPO_ROOT as ROOT
-from _repo import load_toml, read_text, source_url
+from _repo import load_toml, read_text
 from render_matrix_admission import render_matrix_admission
 
 OUT = ROOT / derived_outputs.SUPPORT_MATRIX_DOC
@@ -284,7 +284,6 @@ unit index. Do not edit this page by hand.
 
 This page is the public **support**. `docs/capabilities.md` is an inventory
 of what exists in the codebase; it does not support a cell.
-See [ADR 0020]({source_url("adr/0020-support-matrix-and-prepared-workflow.md")}).
 
 The Cartesian product (query × graph class × structure source × inference ×
 validation) is **{cartesian}** cells. That denominator is not a feature count.
@@ -907,7 +906,7 @@ MEASUREMENT_MISSING = {
 
 
 def render_measurement_standing(indexed: dict[tuple[str, str], dict]) -> str:
-    """The measurement standing a build reads at run time (ADR 0031, ADR 0045).
+    """The measurement standing a build reads at run time.
 
     `MEASUREMENT_OWED` lists the units a release build refuses for want of a current
     measurement record: a unit whose published output owes a measurement and has none

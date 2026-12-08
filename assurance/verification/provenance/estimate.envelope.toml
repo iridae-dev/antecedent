@@ -5,7 +5,7 @@ copied_code = false
 copied_comments = false
 copied_tests = false
 
-# No single paper describes this exact construction (see ADR 0013). Two
+# No single paper describes this exact construction. Two
 # distinct ideas are combined here and are cited separately rather than under
 # one over-broad claim:
 #  - Bayesian model averaging motivates categorical model mixing: each

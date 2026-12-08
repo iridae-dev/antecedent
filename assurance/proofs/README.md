@@ -4,9 +4,7 @@ Machine-checked properties of Antecedent operations and the adversarial cases ru
 them. Nothing here is needed to build or use the library. Each property is described by
 an assurance record in [`assurance/proof_records.toml`](../proof_records.toml),
 and the required adversarial cases by
-[`assurance/adversarial/adversarial_campaign.toml`](../adversarial/adversarial_campaign.toml). The choice of
-tools is [ADR 0027](../../adr/0027-rust-verification-route.md).
-
+[`assurance/adversarial/adversarial_campaign.toml`](../adversarial/adversarial_campaign.toml).
 | Directory | What it holds | Checked by |
 | --- | --- | --- |
 | `Antecedent/` | Lean specifications and proofs; Plausible-generated cases (`Generated.lean`) | `lake build` here |
@@ -60,8 +58,7 @@ Each assurance record describes the scope of its claims. For example:
 | Declaration-order encoders | Lean proves the model. The correspondence with `write_ids` and `TransportIdentity::encode` is hand-reviewed and exercised by the generated production cases. |
 | Graph identity helpers | Kani checks the production helpers on three distinct static variable labels below four, with native exhaustive tests for wire assembly. |
 
-The adversarial cases and deliberate defects are recorded per surface element
-([ADR 0033](../../adr/0033-surface-robustness-records.md)): each case and mutation is
+The adversarial cases and deliberate defects are recorded per surface element: each case and mutation is
 attached to the entry points, artifact formats and operation boundaries it reaches, and a
 surface's record is earned by running its own cases and mutations. `earn --all` runs each case
 and each mutation the owed surfaces need once (mutations in disposable worktrees, never the
@@ -82,7 +79,7 @@ python3 scripts/surfaces.py check                                  # what is owe
 Every operation an assurance record lists in `operations` is described once, in
 [`assurance/operation_records.toml`](../operation_records.toml), with the fields
 inputs, output, premises, transformation, justification, implementation, obligations and
-limitations ([ADR 0029](../../adr/0029-operation-records.md)). A record is keyed by the
+limitations. A record is keyed by the
 operation's defining Rust path and attached to its code by `file` and `item`.
 `justification` and `implementation` are generated from the assurance records, identity
 sites, public-API snapshots, compiled-path classification and route registry; the other

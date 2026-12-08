@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""The claim sources of evidence units and how an execution link credits them (ADR 0031, 0032,
-0034).
+"""The claim sources of evidence units and how an execution link credits them.
 
 A unit exists because the compiler lowers it (`derived_units`, the generated unit files). Its
 claim source is that derived row merged with its claim, composed from the statements of the

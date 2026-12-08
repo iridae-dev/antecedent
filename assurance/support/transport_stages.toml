@@ -903,7 +903,7 @@ functional = "the_explicit_two_slice_unrolled_selection_diagram_of_a_lagged_temp
 observation = "catalog_regimes_per_time_slice"
 guarantee = "sound_incomplete"
 reference = "https://arxiv.org/abs/1312.7485v1"
-limits = "Unfolds a lagged TemporalDag template (ADR 0021) into the explicit two-slice selection diagram at horizon 2; invalid roles, indices or baseline effects refuse (invalid_spec). It identifies nothing itself: the unrolled specification is decided by decide_temporal_transport_sequence."
+limits = "Unfolds a lagged TemporalDag template into the explicit two-slice selection diagram at horizon 2; invalid roles, indices or baseline effects refuse (invalid_spec). It identifies nothing itself: the unrolled specification is decided by decide_temporal_transport_sequence."
 
 [[routes]]
 route = "antecedent_io.TemporalSequenceArtifactWire.consume_with_limits"

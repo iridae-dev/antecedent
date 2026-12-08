@@ -1,7 +1,7 @@
 # Identity dictionary. One row per IdentityDomain plus target_weights.
 # docs/api_naming.md renders `naming_row`, `doc_rust`, and `doc_python`
 # between the identity-dictionary markers (scripts/generate_dictionary_tables.py).
-# `covers` restates the layer table of adr/0022-causal-compiler-contract.md
+# `covers` restates the layer table of the causal compiler contract
 # in one line; keep them in step.
 
 [[identity]]

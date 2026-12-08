@@ -2,7 +2,7 @@
 """Refresh live repository-source and Rust API links from the documentation version.
 
 Every published page links repository sources (evidence records, tests,
-examples, ADRs) at the documented release (`_repo.documented_ref`), so a
+examples, design records) at the documented release (`_repo.documented_ref`), so a
 released page keeps naming the files it shipped with. This pass is the one
 place that pins them: it rewrites a `main` or release-tag link to that ref, and
 `scripts/check_doc_links.py` fails a published page that still names another.

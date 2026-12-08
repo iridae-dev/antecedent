@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Closure of the unit index (ADR 0031).
+"""Closure of the unit index.
 
     python3 scripts/gate_evidence_closure.py                 # record closure
     python3 scripts/gate_evidence_closure.py --claims        # publisher claims

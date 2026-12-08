@@ -10,7 +10,7 @@ introduced into production code, each naming the cases that must catch it.
     python3 scripts/adversarial.py run --mutations      # then apply each mutation and rerun
     python3 scripts/adversarial.py run --runners rust   # only the cases of the named runners (CI)
 
-Records are per surface element (ADR 0033): `python3 scripts/surfaces.py earn` runs each case and
+Records are per surface element: `python3 scripts/surfaces.py earn` runs each case and
 each mutation the surfaces it earns need once (`run_campaign`), never in the source checkout, and
 derives each surface's outcome from those runs (`surface_outcome`). Rust mutations run as mutant
 schemata: one copy of the commit holds every one behind a runtime switch, its test binaries are
@@ -32,7 +32,7 @@ The `aeneas` runner retranslates Rust and needs AENEAS_DIR (assurance/proofs/rus
 private identity functions no public crate reaches); the
 `kani` runner needs cargo kani at the pinned version (assurance/proofs/toolchain.toml) and checks one named
 harness per invocation under its timeout; the `python` runner builds the extension into an
-environment that satisfies the package (`requires-python`, ADR 0007). Review digests of Python
+environment that satisfies the package (`requires-python`). Review digests of Python
 items stay bound under `assurance/proofs/python-version`, because `ast.unparse` changes between
 patch releases; these cases call the library and do not hash syntax. The
 `facade` runner runs one named test of the antecedent crate (its unit tests and the standing
@@ -240,7 +240,7 @@ def prepare(root: Path, runner: str, env: dict[str, str] | None = None) -> bool:
         directory = root / "python"
         # An interpreter the package accepts. The patch in assurance/proofs/python-version is
         # the one `ast.unparse` review digests were bound under; it is not a requirement of
-        # these cases or of Antecedent (ADR 0007, python/pyproject.toml requires-python).
+        # these cases or of Antecedent (see python/pyproject.toml requires-python).
         commands = [
             ["uv", "sync", "--locked", "--group", "dev", "--no-install-project"],
             ["uv", "run", "--no-sync", "maturin", "develop", "--locked", "--release", "--skip-install"],
