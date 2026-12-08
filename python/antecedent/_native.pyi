@@ -9572,7 +9572,9 @@ def estimate_proposal_arrival(
 def require_arrival_variable_schema(repair: bytes, graph_names: list[str]) -> None: ...
 def adaptive_arrival_plan_identity(plan_json: str) -> str: ...
 def longitudinal_arrival_plan_identity(plan_json: str) -> str: ...
-def replay_longitudinal_episode_ids(artifact: bytes, retained_id: str, namespace: str, seed: int) -> list[str]: ...
+def replay_longitudinal_episode_ids(
+    artifact: bytes, retained_id: str, namespace: str, seed: int
+) -> list[str]: ...
 def checked_longitudinal_proposal_arrival_decision(
     repair: bytes,
     ranking: bytes,
@@ -10044,9 +10046,10 @@ def dependent_policy_consume(
     seed: int,
     expected_structure: str | None = None,
 ) -> tuple[str, str, JointDistributionArtifact, str]: ...
-
 def joint_participant_decision_produce(
-    request_json: str, contract_json: str, seed: int,
+    request_json: str,
+    contract_json: str,
+    seed: int,
 ) -> tuple[str, str, JointDistributionArtifact, bytes, str]: ...
 def joint_participant_decision_consume(
     receipt: bytes,
@@ -10520,6 +10523,9 @@ def mechanism_composition_fitted_source(
     model: FittedGcm, variable: str
 ) -> tuple[str | None, str | None]: ...
 
+class RevisionProposalsHandle:
+    def json(self) -> str: ...
+
 class RevisionSceneHandle:
     def keys(self) -> list[str]: ...
 
@@ -10600,6 +10606,25 @@ class MechanismRevisionSessionHandle:
         *,
         cancel: CancellationToken | None = None,
     ) -> tuple[StackedMechanismHandle | None, str | None]: ...
+    def propose_from_discovery(
+        self,
+        structure_json: str,
+        sources: list[str],
+        prior_passes: int,
+        ledger: EvidenceLedgerHandle,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[RevisionProposalsHandle | None, str | None]: ...
+    def accept_proposal(
+        self,
+        proposals: RevisionProposalsHandle,
+        index: int,
+        mechanisms_json: list[str],
+        options_json: str,
+        ledger: EvidenceLedgerHandle | None = None,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[str | None, str | None]: ...
     def pool(
         self,
         request_json: str,

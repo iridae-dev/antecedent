@@ -109,9 +109,12 @@ __all__ = [
     "PoolingRequest",
     "PooledMechanisms",
     "PooledTerm",
+    "ProposalReport",
+    "ProposedChange",
     "RevisionContext",
     "RevisionExport",
     "RevisionOutcome",
+    "RevisionProposal",
     "RevisionReport",
     "RevisionScene",
     "RevisionVerification",
@@ -468,6 +471,157 @@ def _report(text: str) -> RevisionReport:
         derivation_reusable=bool(wire["derivation_reusable"]),
         settled=bool(wire["settled"]),
         refusals=tuple(wire["refusals"]),
+    )
+
+
+# --------------------------------------------------------------------------- proposals
+
+
+@dataclass(frozen=True, slots=True)
+class ProposedChange:
+    """One revised mechanism of a proposal.
+
+    ``variable`` is the output, ``from_version`` the live version the proposal departs from,
+    ``parents`` the proposed parent variables in canonical order and ``latent_causes`` the shared
+    latent causes. ``classes`` is what the revision would change and ``obligations`` what it owes
+    before an identification derivation made for the earlier mechanism could be reused.
+    """
+
+    variable: str
+    from_version: str
+    parents: tuple[str, ...]
+    latent_causes: tuple[Mapping[str, Any], ...]
+    classes: tuple[str, ...]
+    requires_reidentification: bool
+    obligations: tuple[Mapping[str, Any], ...]
+    mechanism: Mapping[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class RevisionProposal:
+    """A candidate revision of the live mechanisms found by a discovery. It has no standing.
+
+    ``kind`` is ``added_parent``, ``removed_parent``, ``reversed_orientation`` or
+    ``latent_cause``. ``equivalent`` lists the proposals that orient the same undirected edge, the
+    members of one equivalence class (pick none, one or fit each; the discovery chose none).
+    ``prior_discovery_passes`` counts the passes over these observations before this one: a
+    proposal read after such a pass carries no interval claim. ``context`` is the population the
+    discovery ran in when it is not the lineage's (the proposal is then a specialization).
+
+    A proposal becomes a version only through
+    :meth:`MechanismRevisionSession.accept_proposal`, with mechanisms fitted for it. It earns
+    standing only as a stacking weight on validation rows that no earlier step of the lineage
+    used in any role.
+    """
+
+    id: str
+    kind: str
+    changes: tuple[ProposedChange, ...]
+    context: Mapping[str, str] | None
+    sources: tuple[str, ...]
+    prior_discovery_passes: int
+    equivalent: tuple[str, ...]
+    obligations: tuple[Mapping[str, Any], ...]
+    _index: int = field(repr=False, compare=False, default=0)
+    _handle: Any = field(repr=False, compare=False, default=None)
+
+
+@dataclass(repr=False, frozen=True, slots=True)
+class ProposalReport(ScientificResult):
+    """What a discovered structure proposes about the live mechanisms, and what it leaves open.
+
+    ``proposals`` are in canonical order. ``unchanged`` are the searched variables whose live
+    parents the structure confirms, ``not_searched`` the live variables the search did not cover
+    (nothing is said about their edges) and ``unresolved`` the edges that settle nothing (a
+    circle endpoint, a conflict, an unsettled adjacency, an absence an incomplete search cannot
+    establish), each with its refusal. Nothing is dropped.
+    """
+
+    proposals: tuple[RevisionProposal, ...]
+    unchanged: tuple[str, ...]
+    not_searched: tuple[str, ...]
+    unresolved: tuple[Mapping[str, Any], ...]
+    identity: str
+    _handle: Any = field(repr=False, compare=False, default=None)
+
+
+def _mark_of(mark: str) -> str:
+    if mark not in ("tail", "arrow", "circle", "conflict"):
+        raise CausalValueError(f"unknown edge mark {mark!r}")
+    return mark
+
+
+def _node_wire(node: Any, mark: str) -> dict[str, Any]:
+    return {
+        "variable_id": _name(node.variable, "variable"),
+        "lag": 0 if node.lag is None else int(node.lag),
+        "mark": _mark_of(mark),
+    }
+
+
+def _structure_wire(structure: Any, population_id: str | None) -> dict[str, Any]:
+    """A discovered structure (:class:`~antecedent.selective_discovery.Outcome`) as the neutral
+    form proposals read: the variables searched, the marked edges and the search's flags."""
+    try:
+        nodes = tuple(structure.nodes)
+        edges = tuple(structure.edges)
+        incomplete = bool(structure.search_incomplete)
+        conflict = bool(structure.orientation_conflict)
+    except AttributeError as error:
+        raise CausalTypeError("structure must be a selective_discovery.Outcome") from error
+    return {
+        "variables": sorted({_name(node.variable, "variable") for node in nodes}),
+        "edges": [
+            {
+                "a": _node_wire(edge.a, edge.at_a),
+                "b": _node_wire(edge.b, edge.at_b),
+                "settled": edge.at_a in ("tail", "arrow") and edge.at_b in ("tail", "arrow"),
+            }
+            for edge in edges
+        ],
+        "search_incomplete": incomplete,
+        "orientation_conflict": conflict,
+        "population_id": None if population_id is None else _name(population_id, "population_id"),
+    }
+
+
+def _change_of(wire: Mapping[str, Any]) -> ProposedChange:
+    proposed = wire["proposed"]
+    return ProposedChange(
+        variable=wire["variable_id"],
+        from_version=wire["from"],
+        parents=tuple(p["variable_id"] for p in proposed["parents"]),
+        latent_causes=tuple(proposed["latent_causes"]),
+        classes=tuple(wire["classes"]),
+        requires_reidentification=bool(wire["requires_reidentification"]),
+        obligations=tuple(wire["obligations"]),
+        mechanism=proposed,
+    )
+
+
+def _proposals(handle: Any) -> ProposalReport:
+    wire = json.loads(handle.json())
+    return ProposalReport(
+        proposals=tuple(
+            RevisionProposal(
+                id=p["id"],
+                kind=p["kind"],
+                changes=tuple(_change_of(c) for c in p["changes"]),
+                context=p["context"],
+                sources=tuple(p["sources"]),
+                prior_discovery_passes=int(p["prior_discovery_passes"]),
+                equivalent=tuple(p["equivalent"]),
+                obligations=tuple(p["obligations"]),
+                _index=index,
+                _handle=handle,
+            )
+            for index, p in enumerate(wire["proposals"])
+        ),
+        unchanged=tuple(wire["unchanged"]),
+        not_searched=tuple(wire["not_searched"]),
+        unresolved=tuple(wire["unresolved"]),
+        identity=wire["identity"],
+        _handle=handle,
     )
 
 
@@ -2018,6 +2172,89 @@ class MechanismRevisionSession:
             )
         )
         return _stacked(handle)
+
+    def propose_from_discovery(
+        self,
+        structure: Any,
+        *,
+        sources: Sequence[str],
+        ledger: Any,
+        prior_passes: int = 0,
+        population_id: str | None = None,
+        execution: Execution | None = None,
+    ) -> ProposalReport:
+        """Propose revisions of the live mechanisms from a discovered ``structure``.
+
+        ``structure`` is a :class:`~antecedent.selective_discovery.Outcome` and ``sources`` the
+        evidence-ledger source identities of the data the discovery read. Nothing is accepted:
+        each proposal is a value without standing (see :class:`RevisionProposal`). Evidence the
+        discovery read is recorded as a ``proposal`` role of this session, so no later step of
+        the lineage may validate on it. A discovery that already read these observations (here
+        or before, as ``prior_passes`` declares) is counted on every proposal.
+
+        ``population_id`` names the population of the discovery when it is not the lineage's;
+        proposals are then specializations to it. A structure with a lagged node is refused
+        (``mechanism_revision.proposal_unsupported_lag``): a composition holds no lagged parent.
+
+        Raises:
+            MechanismRevisionRefusal: every defect found.
+        """
+        execution = resolve_execution(execution)
+        listed = [_hex(source, "source") for source in sources]
+        handle = _unwrap(
+            self._handle.propose_from_discovery(
+                _dumps(_structure_wire(structure, population_id)),
+                listed,
+                _count(
+                    prior_passes,
+                    "prior_passes",
+                    minimum=0,
+                    maximum=2**32 - 1,
+                    reason_code="invalid_argument",
+                ),
+                _ledger_handle(ledger, required=True),
+                cancel=execution.cancel,
+            )
+        )
+        return _proposals(handle)
+
+    def accept_proposal(
+        self,
+        proposal: RevisionProposal,
+        mechanisms: Sequence[Mechanism],
+        *,
+        memberships: Sequence[EvidenceMembership] = (),
+        require_derivation_reuse: bool = False,
+        ledger: Any,
+        execution: Execution | None = None,
+    ) -> RevisionReport:
+        """Declare the mechanisms fitted for ``proposal`` as versions of the lineage.
+
+        ``mechanisms`` has one fitted mechanism per change of the proposal, with exactly the
+        output and parent coordinates the proposal names. They enter as alternatives to the live
+        versions (or as specializations, for a proposal made in another population); the proposal's
+        sources are added as its ``proposal`` role, so declare ``reuse`` on the ``fit`` role when
+        the same observations were used to fit. The revision needs re-identification as its
+        classification says. The proposal is accepted whole or not at all.
+
+        Raises:
+            MechanismRevisionRefusal: every defect found.
+        """
+        if not isinstance(proposal, RevisionProposal) or proposal._handle is None:
+            raise CausalTypeError("proposal must be a RevisionProposal of this session")
+        execution = resolve_execution(execution)
+        return _report(
+            _unwrap(
+                self._handle.accept_proposal(
+                    proposal._handle,
+                    proposal._index,
+                    [_dumps(m.to_wire()) for m in mechanisms],
+                    _options(memberships, require_derivation_reuse),
+                    _ledger_handle(ledger, required=True),
+                    cancel=execution.cancel,
+                )
+            )
+        )
 
     def pool(
         self, request: PoolingRequest, *, ledger: Any, execution: Execution | None = None
