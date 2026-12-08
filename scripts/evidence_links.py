@@ -645,8 +645,11 @@ def verification_link(facts: dict, cited: set[str]) -> dict[str, set[str]]:
 
 
 def record_link(facts: dict, rid: str, claimable: set[str], *, facade: bool = True,
-                measured_owner: str | None = None) -> tuple[dict, bool]:
-    """Credit only the returned unit bound by the emitted tally for this record."""
+                measured_owner: str | None = None, current: bool = True) -> tuple[dict, bool]:
+    """Credit only the returned unit bound by the emitted tally for this record.
+
+    A stored record that is not current establishes nothing: it attaches nothing and stays owed.
+    """
     emissions = facts.get("records", {})
     owner = facts.get("record_owners", {}).get(rid)
     if rid not in emissions and owner is None:
@@ -673,9 +676,20 @@ def record_link(facts: dict, rid: str, claimable: set[str], *, facade: bool = Tr
     # A structural smoke trace cannot attach scores from a full assay that did not bind an owner.
     if measured_owner is None:
         return {}, False
+    if not current:
+        return {}, False
     if measured_owner != owner:
         raise ValueError(f"{rid}: measured owner {measured_owner} differs from returned owner {owner}")
     return {"executed": {owner}, "returned": {owner}}, False
+
+
+def stale_measurements() -> set[str]:
+    """Ids of stored measurement records that are not current in this tree."""
+    import measurement_status as ms
+
+    records = ms.load_records()
+    statuses = ms.classify(records, ms.load_attestations(), ms.tree_fingerprints(records))
+    return {rid for rid, status in statuses.items() if status.status != ms.CURRENT}
 
 
 def project(receipts: dict) -> tuple[dict, list[str]]:
@@ -714,6 +728,7 @@ def project(receipts: dict) -> tuple[dict, list[str]]:
     claimable = claimable_units()
     unadmitted = []
     measured = measurement_receipt_links()
+    stale = stale_measurements()
     from collect_coverage_records import measurement_owner
     for row in registry("coverage_records"):
         rid = row["id"]
@@ -741,7 +756,8 @@ def project(receipts: dict) -> tuple[dict, list[str]]:
             try:
                 entry, witnessed = record_link(matches[0], rid, claimable,
                                                facade=crate_of(target) == FACADE,
-                                               measured_owner=measurement_owner(row))
+                                               measured_owner=measurement_owner(row),
+                                               current=rid not in stale)
                 if witnessed:
                     unadmitted.append(rid)
             except ValueError as exc:

@@ -378,6 +378,11 @@ class ReceiptTests(unittest.TestCase):
             links.record_link(receipt(sibling), "r", claimable, measured_owner=sibling)
         with self.assertRaisesRegex(ValueError, "differs from returned owner"):
             links.record_link(receipt(exact), "r", claimable, measured_owner=sibling)
+        # A record that is not current establishes nothing, so the mismatch attaches nothing.
+        self.assertEqual(
+            links.record_link(receipt(exact), "r", claimable, measured_owner=sibling, current=False),
+            ({}, False),
+        )
 
     def test_an_unbound_tally_cannot_inherit_the_test_outputs(self):
         x, y = "capability\tx", "capability\ty"
