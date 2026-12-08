@@ -337,6 +337,51 @@ fn local_smoother(
     Ok(LocalSmoother { weights, value: beta[coordinate], residuals })
 }
 
+/// The kernel-times-inverse-density row weights at `at`: the part of the local smoother's row
+/// weights that does not depend on the cluster weights.
+fn kernel_density_weights(prepared: &Prepared, bandwidth: f64, at: f64) -> Vec<f64> {
+    prepared
+        .dose
+        .iter()
+        .zip(&prepared.inverse_density)
+        .map(|(&d, &inverse)| kernel(d - at, bandwidth) * inverse)
+        .collect()
+}
+
+/// The fitted coordinate of [`local_smoother`] under cluster weights, from the hoisted
+/// [`kernel_density_weights`] at `at`: the same accumulation and solve, without the smoother
+/// weights and residuals a posterior draw never reads.
+fn local_value(
+    prepared: &Prepared,
+    at: f64,
+    derivative: bool,
+    base_weights: &[f64],
+    cluster_weights: &[f64],
+) -> Result<f64, EstimationError> {
+    let mut information = [0.0; 9];
+    let mut moment = [0.0; 3];
+    for p in 0..prepared.dose.len() {
+        let u = prepared.dose[p] - at;
+        let w = base_weights[p] * cluster_weights[prepared.cluster[p]];
+        let x = [1.0, u, u * u];
+        for a in 0..3 {
+            moment[a] += w * x[a] * prepared.outcome[p];
+            for b in 0..3 {
+                information[a * 3 + b] += w * x[a] * x[b];
+            }
+        }
+    }
+    let factor = cholesky(&information, 3).ok_or_else(|| {
+        refuse(
+            antecedent_core::reason_code!("positivity_violated"),
+            "temporal_design.singular_local_fit",
+            &format!("the local quadratic at dose {at} is singular"),
+        )
+    })?;
+    let beta = cholesky_solve(&factor, 3, &moment);
+    Ok(beta[usize::from(derivative)])
+}
+
 #[allow(
     clippy::too_many_arguments,
     reason = "one grid fit: data, bandwidth, grid, coordinate, bias bound, inference and budget"
@@ -400,12 +445,12 @@ fn local_quadratic(
     }
     let smoothing_bias_bound = bound.is_finite().then(|| bias.clone());
     if let Some(draws) = posterior_draws {
+        let base_weights: Vec<Vec<f64>> =
+            grid.iter().map(|&at| kernel_density_weights(prepared, bandwidth, at)).collect();
         let posterior = posterior_by_cluster_weights(g_count, k, draws, ctx, |weights| {
             grid.iter()
-                .map(|&at| {
-                    local_smoother(prepared, bandwidth, at, derivative, Some(weights))
-                        .map(|smoother| smoother.value)
-                })
+                .zip(&base_weights)
+                .map(|(&at, base)| local_value(prepared, at, derivative, base, weights))
                 .collect()
         })
         .map(|mut summary| {
@@ -549,6 +594,30 @@ mod tests {
             curvature_bound: None,
         };
         assert!(fit_dose(input, 0.3, &missing, None, 500, &ctx).is_err());
+    }
+
+    #[test]
+    fn the_value_only_local_fit_matches_the_full_smoother_bit_for_bit() {
+        let (unit, period, dose, density, outcome) = panel(40, 8);
+        let pairs = lagged_pairs(PanelRows { unit: &unit, period: &period }, 0).unwrap();
+        let input = DosePairs {
+            pairs: &pairs,
+            outcome: &outcome,
+            dose: &dose,
+            density: &density,
+            cluster: &unit,
+        };
+        let prepared = prepare(input, 0.3).unwrap();
+        let weights: Vec<f64> =
+            (0..prepared.clusters).map(|g| 0.25 + uniform(g as u64 + 11) * 1.5).collect();
+        for at in [0.5, 1.0, 1.5] {
+            let base = kernel_density_weights(&prepared, 0.3, at);
+            for derivative in [false, true] {
+                let full = local_smoother(&prepared, 0.3, at, derivative, Some(&weights)).unwrap();
+                let value = local_value(&prepared, at, derivative, &base, &weights).unwrap();
+                assert_eq!(full.value.to_bits(), value.to_bits());
+            }
+        }
     }
 
     #[test]
