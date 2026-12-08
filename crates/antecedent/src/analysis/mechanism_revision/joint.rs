@@ -258,14 +258,10 @@ impl MechanismRevisionSession {
                     if spec.version != request.parent.version {
                         self.require_comparable(request.parent.version, spec.version)?;
                     }
-                    member_evidence.push(self.bound_evidence(
-                        spec.version,
-                        &spec.evidence,
-                        ledger,
-                    )?);
                     let versions: Vec<MechanismVersionId> = std::iter::once(spec.version)
                         .chain(extra.more_versions.iter().copied())
                         .collect();
+                    member_evidence.push(self.bound_evidence(&versions, &spec.evidence, ledger)?);
                     let mut inputs = Vec::new();
                     let mut outputs = Vec::new();
                     for version in &versions {

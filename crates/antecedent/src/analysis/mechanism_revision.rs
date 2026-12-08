@@ -799,17 +799,13 @@ impl MechanismRevisionSession {
             .collect()
     }
 
-    /// The fit evidence of a pooling member, from the record of the revision that made the
-    /// version: its `Fit` sources, and its declared evidence identity when that is a source of
-    /// the ledger. A member the session holds no record for takes the sources the caller names.
-    /// Sources the caller names that are not the recorded ones are refused: pooling restates
-    /// nothing the lineage already knows.
-    pub(super) fn bound_evidence(
+    /// The fit evidence recorded for a version: its `Fit` sources, and its declared evidence
+    /// identity when that is a source of the ledger.
+    fn recorded_evidence(
         &self,
         version: MechanismVersionId,
-        named: &[SourceId],
         ledger: &EvidenceLedgerSession,
-    ) -> Result<Vec<SourceId>, Refusal> {
+    ) -> BTreeSet<SourceId> {
         let mut recorded: BTreeSet<SourceId> = self
             .evidence
             .get(&version)
@@ -824,16 +820,37 @@ impl MechanismRevisionSession {
                     .filter(|id| ledger.ledger().source(*id).is_some()),
             );
         }
+        recorded
+    }
+
+    /// The fit evidence of a pooling member, from the record of the revisions that made its
+    /// versions (one version, or every version of a joint member): their recorded sources. A
+    /// member the session holds no record for takes the sources the caller names. Sources the
+    /// caller names that are not the recorded ones are refused, naming the first version whose
+    /// record differs: pooling restates nothing the lineage already knows.
+    pub(super) fn bound_evidence(
+        &self,
+        versions: &[MechanismVersionId],
+        named: &[SourceId],
+        ledger: &EvidenceLedgerSession,
+    ) -> Result<Vec<SourceId>, Refusal> {
+        let recorded: BTreeSet<SourceId> =
+            versions.iter().flat_map(|v| self.recorded_evidence(*v, ledger)).collect();
         if recorded.is_empty() {
             return Ok(named.to_vec());
         }
         let named_set: BTreeSet<SourceId> = named.iter().copied().collect();
         if !named_set.is_empty() && named_set != recorded {
+            let culprit = versions
+                .iter()
+                .find(|v| !self.recorded_evidence(**v, ledger).is_subset(&named_set))
+                .or_else(|| versions.first())
+                .map_or_else(String::new, |v| v.to_hex());
             return Err(refusal_of(
                 antecedent_core::reason_code!("invalid_argument"),
                 "pool",
                 antecedent_core::reason_details::mechanism_revision::POOLING_EVIDENCE_UNBOUND,
-                version.to_hex(),
+                culprit,
             ));
         }
         Ok(recorded.into_iter().collect())
@@ -1436,7 +1453,7 @@ impl MechanismRevisionSession {
             PoolingMember {
                 version: spec.version,
                 output: version.declaration.output.clone(),
-                evidence: self.bound_evidence(spec.version, &spec.evidence, ledger)?,
+                evidence: self.bound_evidence(&[spec.version], &spec.evidence, ledger)?,
             },
             input,
         ))

@@ -1428,6 +1428,50 @@ fn a_joint_pooling_with_an_invalid_covariance_or_shared_evidence_never_pools() {
 }
 
 #[test]
+fn an_extra_version_of_a_joint_member_fitted_on_unnamed_evidence_is_refused() {
+    use antecedent_core::reason_details::mechanism_revision as detail;
+    let fx = fixture();
+    let covariance = [2.0, 1.0, 1.0, 2.0];
+    let (mut session, versions) = joint_session(&fx, &[(0.5, 0.2), (0.9, 0.6)], &covariance);
+    // Another version of the parent's output, fitted on rows the member does not name.
+    let extra = session
+        .add_alternative(
+            "Y",
+            linear(
+                "Y",
+                "pop",
+                0.1,
+                1.0,
+                &[("X", 0.3)],
+                "fit:Y:extra",
+                fx.valid,
+                Some(MechanismUncertainty {
+                    meaning: UncertaintyMeaning::SamplingDistribution,
+                    parameters: vec![
+                        ParameterTerm::Intercept,
+                        ParameterTerm::Coefficient("X".into()),
+                    ],
+                    covariance: covariance.to_vec(),
+                }),
+            ),
+            &RevisionOptions::default(),
+        )
+        .unwrap()
+        .versions()[0];
+    let mut request = joint_request(
+        &fx,
+        &versions,
+        &covariance,
+        JointBetweenSpec::Fixed(vec![2.0, 0.0, 0.0, 2.0]),
+    );
+    if let Some(joint) = request.joint.as_mut() {
+        joint.members[0].more_versions = vec![extra];
+    }
+    let refusal = session.pool(&request, &fx.ledger, &ctx()).expect_err("an unbound extra version");
+    assert!(details(&refusal).contains(&detail::POOLING_EVIDENCE_UNBOUND), "{refusal:?}");
+}
+
+#[test]
 fn a_joint_pooling_artifact_with_an_altered_covariance_is_refused() {
     use antecedent_core::reason_details::mechanism_revision as detail;
     use antecedent_io_core::mechanism_revision_artifact::{
