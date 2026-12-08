@@ -126,6 +126,8 @@ optimum recomputed per draw); the stacked composition reports the point weights 
 draws. This is a stacked predictive mixture, not a posterior model probability; it makes no
 claim about which structure is true.
 
+Stacking weights reuse the numerical machinery of structural weights and never its scientific meaning. A weight is the share of a predictive mixture fitted on validation evidence; it is not a posterior and not a probability that a structure is true. The weight has its own basis, `StructuralWeightBasis::PredictiveStacking` (wire spelling `predictive_stacking`), and every result, payload and sealed artifact that carries a stack's weights names that basis: the structural decision of a stack reports `weight_basis: predictive_stacking`. The stack's structures enter the inverse query and the robust adapters without weights, as scenarios, so a stacking weight is never read as a `posterior_probability` and never profiled as a credible probability; under a decision adapter a `predictive_stacking` basis is a claim without a probability, and a Bayes policy over it is refused. All candidates of a stack share the composition's target population and regime; a candidate composed for another context is refused with `IncompatibleCandidate`, because one validation set scored against compositions of different contexts would read as an exchangeability that stacking does not establish. The fit reports the groups of candidates the validation rows cannot tell apart (equal held-out densities on every scored unit), because the optimum is then not unique and the returned split is only the limit of the iteration from the uniform start. A decision or a belief refuses when the members of such a group disagree on the decision-relevant quantity, since their split would act as an undeclared within-class measure. The remedy is a class measure declared under a named assumption, which replaces the split inside each group and keeps the group's total weight, or interventional validation that separates the candidates. When the members agree, the split cannot change the decision and the stack proceeds.
+
 ### Value of information over stacked structures
 
 The stacked structures are a belief over a decision state, and the existing expected value of
@@ -170,37 +172,78 @@ premise of the admission; a consumer that holds the ledger asks `check_pooling_a
 about the members as they were admitted, so a source moved from one member to another is
 refused and not absorbed into a union. An undeclared exchangeability, a coordinate that differs
 in more than the context, overlapping or undecidable evidence and a retired source are each a
-typed refusal.
+typed refusal. A specialization differs from its parent in the population and regime of the
+same mechanism only: another parent set, other shared latent causes, another conditioning set,
+or another unit, transform or horizon is refused as not comparable. The evidence of each member
+is the evidence recorded for its version (its Fit sources and the source its declaration
+names); a member that names other sources is refused, and the sources of every member enter the
+pooling artifact.
 
 ### Dependent claims
 
-A `MechanismRevisionScene` is a lineage and the claims resting on it. Versions are nodes of a
-new kind, `NodeKind::MechanismRevision`, depending on the ledger source of their evidence; a
-model-conditional claim depends on its versions by model-version dependencies (and by a
-structural-derivation dependency when it carries an identification derivation); a
-graph-identified claim depends on none. The classification rules of the claim graph are not
-changed. A claim is:
+A `MechanismRevisionScene` is a lineage and the claims resting on it. Versions are nodes of
+`NodeKind::MechanismRevision`, depending on every ledger source of their evidence: the source
+their declaration names, and every source of the revision that made them, in any role. A
+model-conditional claim depends on every version it composes, not only on the versions that
+distinguish its candidates, by model-version dependencies, and on the declared structure of
+the composition by a structural-derivation dependency; it carries the identification
+derivation when it has one. A graph-identified claim depends on no version. A claim is:
 
 - `still_valid` when nothing it rests on changed, including every claim on the parent of a
   specialization and every graph-identified claim;
-- `recompute` when a version it rests on was superseded, a source of its evidence was
-  superseded, replaced or updated, or it moved to a refitted version under a derivation the
-  revision does not invalidate;
-- `withdrawn` when a version it rests on was retired, a source of its evidence was withdrawn,
-  or it moved to a version whose classification needs re-identification while it kept the
-  derivation it had.
+- `recompute` when a version it rests on was superseded by a version of the same structure, a
+  source of its evidence was superseded, replaced or updated, or it moved to a refitted version
+  under a derivation the revision does not invalidate;
+- `withdrawn` when a version it rests on was retired, was superseded by a version whose
+  classification needs re-identification (the reason names the classes), a source of its
+  evidence was withdrawn, or it moved to a version whose classification needs
+  re-identification while it kept the derivation it had.
+
+The standing of a source is the ledger's: a source is lost when it or any source in its
+lineage closure (what it was derived from, replaced or merged) is withdrawn, retired or
+superseded. Withdrawing a parent of a derived fit source therefore reaches every claim on the
+versions fitted from it. A claim's route follows the identification that produced it: a
+claim identified by a derivation conditional on fitted mechanisms is model-conditional and
+names the versions it composes, and a claim identified from the graph alone names none; a
+claim whose route disagrees with its identification is refused.
 
 ### The lineage binds model-conditional routes only
 
-The lineage identity enters the identity of a result identified conditional on fitted
-mechanisms (`RevisionRoute::ModelConditional`) and nowhere else. Concretely it enters
-`PreparedMechanismComposition::bound_identity_hex`, the identities of transported
-compositions, and the `retention_key` of model-conditional layers. It does not enter the plan
-identity: a composition without a lineage has a bound identity equal to its plan identity, byte
-for byte, and the plan identity moves only when the plan's own content (mechanisms, artifacts,
-evidence) moves. A result identified from the graph alone (`RevisionRoute::GraphIdentified`)
-has no lineage in any digest, so a revision never moves it, and every digest of a
-graph-identified result stays as it was.
+A result identified conditional on fitted mechanisms (`RevisionRoute::ModelConditional`)
+rests on the structure of its live mechanisms, and a result identified from the graph alone
+(`RevisionRoute::GraphIdentified`) rests on no lineage, so a revision never moves it.
+
+The declared graph of a composition is derived from the versions' parents: swapping a version
+into a composition replaces the declared edges into its variable with the parents of the
+version. A study built from a revision session states the structure of its live mechanisms,
+and the builder refuses a study whose graph disagrees with the parents of a live mechanism.
+The `retention_key` of a model-conditional layer binds the structural identity of the live
+mechanisms (output coordinate, parents, conditioning set and latent causes), not the identity
+of the lineage: a refit that keeps the structure keeps the key, and a structural change moves
+it. The lineage identity enters `PreparedMechanismComposition::bound_identity_hex` and the
+identities of transported compositions. It does not enter the plan identity: a composition
+without a lineage has a bound identity equal to its plan identity, byte for byte.
+
+A revision classified as requiring re-identification obliges the same identification
+obligations wherever it is made, whether declared directly, proposed from a discovery or
+composed by a swap; one classifier decides them. The derivation a revision may reuse is
+judged against the composition the derivation was made for, with that composition's own
+premises, never against the premises of the composition before the revision; an obligation
+raised by a version that does not stand for its variable (an alternative, a specialization,
+a retired or superseded spare) leaves the composition and its derivation as they were.
+
+A composition whose dependence is a joint law or a cross-covariance over the estimates is
+not defined for revised estimates: swapping a version into it, merging or superseding is
+refused (`joint_law_required`), and a new joint law is declared with the revision.
+
+A version declared identical to a version live in its slot is refused as an alternative: an
+alternative differs from what it is compared with. The Fit role of a revision is linked to
+the source its declaration names as evidence; a revision whose Fit memberships omit that
+source is refused.
+
+The lineage-wide evidence guard is always on, from the first revision: every step's roles
+are recorded, are sealed in a stacked artifact with their history, and are replayed on
+consume, so an artifact that carries a validation overlap is refused however it was made.
 
 ### Unresolved issues stay visible
 

@@ -78,10 +78,14 @@ proposal is a canonical digest of its kind, the revised coordinates of every cha
 the sources it came from; sets are order- and repeat-insensitive, so the identity does not depend
 on variable order, edge order or the listing order of the sources.
 
-An orientation hypothesis is per edge. Two undirected edges proposed from one equivalence class
-are separate hypotheses: whether the pair of accepted orientations is a member of the class is
-not checked, and the composition's own refusals (a cycle, a missing producer) apply as they
-always do.
+The orientations of the undirected edges of a discovered structure are one equivalence class,
+and a combination of orientations is a proposal only as a member of that class: a combination is
+a member when its orientations complete the class's pattern without a cycle or a new collider
+(the Markov-equivalence test of the graph crate), enumerated over the pattern's completions. A
+proposal reports whether its orientation is a `Member` of the class, `Outside` it or
+`Undecided` (when the pattern has unsettled, bidirected or circle edges, or the enumeration is
+bounded by the budget), and the equivalent orientations it lists are the members only. The
+composition's own refusals (a cycle, a missing producer) apply as they always do.
 
 A discovered structure that names a variable the lineage holds no live mechanism for is refused,
 as is one whose proposals the session cannot compose. A live variable the structure did not
@@ -117,8 +121,8 @@ because both need a mechanism (noise addition, a bounded number of queries) this
 hold, and a borrowed name for plain reuse would be a silent claim. The honest reuse offered is
 the sample split by rows (`discover_on_split`) and a fresh batch.
 
-The record starts at the first proposal call of a session. A session that never proposes keeps
-the behaviour it had, byte for byte; the within-step check is unchanged in every case. A proposal
+The record starts at the first revision of a session, whether or not it ever proposes; the
+within-step check applies in every case. A proposal
 reports `prior_discovery_passes`: the passes the caller declares plus the earlier proposal calls
 of the session whose sources overlap the new ones (an overlap the ledger cannot decide counts as
 an overlap). A proposal with a prior pass has any downstream interval claim withheld as point-only,
@@ -152,6 +156,8 @@ predictive mixture on the rows retained, and when no candidate generated them no
 claimed (ADR 0047). Interventional rows do not give the stack a posterior over structures, and
 no Bayesian-network score with an intervention mask is added to the graph posteriors; that is a
 separate decision with its own ADR.
+
+Interventional rows separate candidates that observational rows cannot, and only to that extent: candidates that remain indistinguishable on the interventional rows form an indistinguishable group, and a decision or a belief over a group whose members disagree refuses. A stack over interventional validation is a predictive mixture with the weight basis `predictive_stacking`. The regimes of the rows are evidence about the candidates, not a target context; the candidates share one target population and regime. The stacked belief over a decision state keeps its kind through value of information: it is a `StackedStructures` prior (labels, one weight per structure, draws per structure, states), its identity is recomputed from those parts whenever a design ranking is evaluated, sealed or consumed, and altered weights under the stack's own identity are refused. The sealed assumptions name `prior:predictive_stacking_mixture` and never `prior:weighted_draws`. The expected value of sample information is computed on the same weighted draws as for any weighted-draws prior, so the declaration changes what the value is a statement about and not its number.
 
 ### Scoped request and localized search
 
