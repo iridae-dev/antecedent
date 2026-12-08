@@ -10,25 +10,16 @@ Earning applies them to every new manifest (`evidence_earning.select_items`).
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 import tomllib
 from pathlib import Path
 
 
-class Mismatch(RuntimeError):
-    """A manifest whose bytes are not the ones its entry names."""
-
-
 # A bound text that reads the package version (through `CARGO_PKG_*` or a macro that expands to it).
 _VERSION_READ = re.compile(r"CARGO_PKG_|\bcrate_(?:version|authors|description)\s*!")
 # A bound text that reads a manifest as data.
 _MANIFEST_READ = re.compile(r"Cargo\.toml|CARGO_MANIFEST")
-
-
-def _sha(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
 
 
 def own_target(tree: Path, dirs: list[str], artifact: dict):
@@ -178,10 +169,9 @@ def entry_flags(tree: Path, table, parsed, scopes=None):
     return flags
 
 
-def bind_cargo(tree: Path, inputs: list[dict], artifact: dict, table, parsed, scopes=None, *, flags=None,
-               features: dict | None = None, entries: dict | None = None) -> list[dict]:
+def bind_cargo(tree: Path, inputs: list[dict], artifact: dict, table, parsed, scopes=None) -> list[dict]:
     """`inputs` with each `Cargo.toml` bound whole replaced by its projection as the build reads
-    it, computed from `tree`'s bytes (which must be the bound ones; `Mismatch` otherwise).
+    it, computed from `tree`'s bytes.
 
     Which parts of a manifest a build reads depends on the record: the package version only
     when a bound text reads `CARGO_PKG_*`; the development dependencies only of a package whose
@@ -189,12 +179,9 @@ def bind_cargo(tree: Path, inputs: list[dict], artifact: dict, table, parsed, sc
     development dependency enables only when something bound could tell (`inert_feature`). A
     record whose bound text reads a manifest as data keeps the bytes.
 
-    `scopes(entry)` gives an item entry's scope rows, which are bound text as well. `flags`
-    replaces `entry_flags` (a migration over many records of one tree answers it from what it
-    has already read); `features` and `entries` keep what is read from the tree, and the
-    projections, across the records of one tree."""
+    `scopes(entry)` gives an item entry's scope rows, which are bound text as well."""
     from evidence_recipes import cargo_entry, cargo_options
-    flags = flags or entry_flags(tree, table, parsed, scopes)
+    flags = entry_flags(tree, table, parsed, scopes)
     reads_version = reads_manifest = False
     named = []
     for entry in inputs:
@@ -213,31 +200,18 @@ def bind_cargo(tree: Path, inputs: list[dict], artifact: dict, table, parsed, sc
             continue
         path = entry["path"]
         data = (tree / path).read_bytes()
-        if _sha(data) != entry["digest"]:
-            raise Mismatch(f"{path}: the build commit's bytes are not the bound manifest")
         if reads_manifest:
             out.append(entry)
             continue
-        manifest = entries[path, "table"] if entries is not None and (path, "table") in entries else None
-        if manifest is None:
-            manifest = tomllib.loads(data.decode("utf-8"))
-            if entries is not None:
-                entries[path, "table"] = manifest
+        manifest = tomllib.loads(data.decode("utf-8"))
         package = manifest.get("package", {}).get("name")
         target = (artifact.get("target_name")
                   if artifact.get("target_kind") == "test" and package == artifact.get("crate") else None)
-        inert = {name: [f for f in INERT_FEATURES if inert_feature(tree, name, f, mentioned, features)]
+        inert = {name: [f for f in INERT_FEATURES if inert_feature(tree, name, f, mentioned)]
                  for name in _dependency_names(manifest)}
         source = target is not None and (tree / path).parent.joinpath("tests", f"{target}.rs").is_file()
         options = cargo_options(
             selected=package is None or package in built, target=target, version=reads_version, target_file=source,
             inert_features={name: found for name, found in inert.items() if found})
-        key = path, json.dumps(options, sort_keys=True)
-        if entries is None or key not in entries:
-            projected = cargo_entry(path, data, options)
-            if entries is not None:
-                entries[key] = projected
-        else:
-            projected = entries[key]
-        out.append({**projected, "role": entry["role"]})
+        out.append({**cargo_entry(path, data, options), "role": entry["role"]})
     return out

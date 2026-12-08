@@ -314,11 +314,6 @@ class BindingTests(RebindCase):
                 self.edit(rel, old, new)
                 self.assertEqual(sorted(x.split(":", 1)[1] for x in self.flagged(self.manifest)), sorted(expected))
 
-    def test_a_manifest_whose_bytes_are_not_its_entrys_is_refused(self):
-        entries = [{"kind": "evidence_file", "path": CARGO_C, "role": "external", "digest": "0" * 64}]
-        with self.assertRaises(er.Mismatch):
-            er.bind_cargo(self.root, entries, ARTIFACT, self.table, lambda rel: ei.parse(self.root / rel))
-
 
 class VersionReadTests(RebindCase):
     version_read = True
