@@ -397,7 +397,7 @@ impl SupportStructure {
     }
 }
 
-// What each structure-source step states wherever a recipe runs it (ADR 0034).
+// What each structure-source step states wherever a recipe runs it.
 
 crate::support::statement! {
     operation: SupportStructure::Accepted,

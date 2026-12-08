@@ -1,4 +1,4 @@
-//! Temporal dose × horizon response benches (ADR 0021).
+//! Temporal dose × horizon response benches.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

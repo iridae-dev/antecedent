@@ -1,5 +1,5 @@
 //! Whether the Dirichlet posterior mean of an identified contrast is its value on the
-//! posterior-mean law (ADR 0037).
+//! posterior-mean law.
 //!
 //! Under `Dirichlet(counts)` on the cells of the joint, the joint is completely neutral: for any
 //! order of the variables grouped into consecutive blocks, the marginal of the first block and
@@ -257,7 +257,7 @@ fn conditionals(
 
 impl CounterfactualIdDerivation {
     /// Whether the posterior mean of the effect under `Dirichlet(counts)` on the cells is the
-    /// effect on the posterior-mean law, the empirical law (ADR 0037): every conditional the
+    /// effect on the posterior-mean law, the empirical law: every conditional the
     /// terms read is a product of block conditionals of one block order, the conditioning
     /// event `P(X = x')` is a product of block entries that every product of every numerator
     /// holds, and once it is cancelled no product reads two entries of one conditional vector.

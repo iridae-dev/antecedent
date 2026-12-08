@@ -203,7 +203,7 @@ impl AtomGraph {
 }
 
 /// One atom's answer, with whether its published point is the exact posterior mean of its
-/// draws (ADR 0037).
+/// draws.
 struct AtomAnswer {
     result: StudyResult,
     exact_posterior_mean: bool,
@@ -225,7 +225,7 @@ struct AtomRecord {
     graph: Option<AtomGraph>,
     study: Option<super::Study>,
     run: AtomRun,
-    /// The atom's published point is the exact posterior mean of its draws (ADR 0037).
+    /// The atom's published point is the exact posterior mean of its draws.
     exact_posterior_mean: bool,
 }
 
@@ -1104,7 +1104,7 @@ impl super::Study {
                 })
                 .flatten();
             if let Some(pooled) = pooled {
-                // Atoms that publish their exact posterior mean (ADR 0037) give the mixture's
+                // Atoms that publish their exact posterior mean give the mixture's
                 // exact mean, the posterior-weighted sum of their points the mixed estimate
                 // already holds; the pooled draws then give its spread.
                 let exact = fits.iter().all(|(record, _, _)| record.exact_posterior_mean);

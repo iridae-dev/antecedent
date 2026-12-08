@@ -163,7 +163,7 @@ fn reports_match(
 
 impl CheckedMeasuredTemporal {
     /// What the measurement records say about the products of
-    /// `propagation_chain.recalculation_temporal` (ADR 0045).
+    /// `propagation_chain.recalculation_temporal`.
     #[must_use = "the measurement is assembled on each call"]
     pub fn measurement(&self) -> crate::support::Measurement {
         crate::support::capability_measurement(

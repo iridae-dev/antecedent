@@ -365,8 +365,7 @@ impl TrialCompatibleTransportEstimate {
     pub fn publication_unit(&self) -> Option<&'static str> {
         self.publication_unit.map(UnitId::as_str)
     }
-    /// What the measurement records say about the products of the unit this ran under
-    /// (ADR 0045). An estimate retained inside a confidence set has no publisher of its own
+    /// What the measurement records say about the products of the unit this ran under. An estimate retained inside a confidence set has no publisher of its own
     /// and states so; read the set's.
     #[must_use = "the measurement is assembled on each call"]
     pub fn measurement(&self) -> crate::support::Measurement {
@@ -795,8 +794,7 @@ impl TrialCompatibleTransportConfidenceSet {
         "not_bound_to_this_execution"
     }
 
-    /// What the measurement records say about the products of the unit this ran under
-    /// (ADR 0045): whether a whole-procedure record measures the set. An independent replay
+    /// What the measurement records say about the products of the unit this ran under: whether a whole-procedure record measures the set. An independent replay
     /// has no publisher and states so.
     #[must_use = "the measurement is assembled on each call"]
     pub fn measurement(&self) -> crate::support::Measurement {

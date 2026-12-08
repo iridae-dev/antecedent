@@ -661,7 +661,7 @@ fn ensure_validation_none(refute: RefuteSuite) -> Result<(), CausalError> {
 }
 
 /// A class counterfactual's result, with whether its published point is the exact posterior
-/// mean of its draws (ADR 0037).
+/// mean of its draws.
 pub(super) struct ClassCounterfactualAnswer {
     pub(super) result: StudyResult,
     pub(super) exact_posterior_mean: bool,
@@ -681,7 +681,7 @@ impl super::Study {
     }
 
     /// [`Self::execute_counterfactual_class`], with whether the published point is the exact
-    /// posterior mean of its draws (ADR 0037).
+    /// posterior mean of its draws.
     pub(super) fn execute_counterfactual_class_answer(
         &self,
         data: &TabularData,
@@ -1403,7 +1403,7 @@ struct LatentSamplingOutput {
     n_draws: Option<u32>,
     means: Vec<f64>,
     standard_errors: Vec<Option<f64>>,
-    /// Every outcome's published point is its exact posterior mean (ADR 0037).
+    /// Every outcome's published point is its exact posterior mean.
     exact_posterior_mean: bool,
 }
 
@@ -1426,7 +1426,7 @@ fn latent_sampling_uncertainty(
         mixture,
     } = input;
     let width = shape.outcomes.len();
-    // The published point of every outcome is its exact posterior mean (ADR 0037) when the
+    // The published point of every outcome is its exact posterior mean when the
     // route publishes its own uncertainty and every outcome's functional is neutral.
     let exact_posterior_mean =
         publishes_own_uncertainty && !exact.is_empty() && exact.iter().all(|&exact| exact);
@@ -1528,7 +1528,7 @@ fn latent_sampling_uncertainty(
                     message: "counterfactual posterior missing effect column".into(),
                 })?;
                 // A neutral outcome's posterior mean is its pooled value on the empirical
-                // law (ADR 0037), already in `means`; another's is the mean of its draws.
+                // law, already in `means`; another's is the mean of its draws.
                 for (outcome, (mean, standard_error)) in
                     means.iter_mut().zip(standard_errors.iter_mut()).enumerate()
                 {

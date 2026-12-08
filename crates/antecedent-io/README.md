@@ -1,7 +1,6 @@
 # antecedent-io
 
-Versioned artifact containers with BLAKE3 checksums and stable CBOR metadata
-([ADR 0002](https://github.com/iridae-dev/antecedent/blob/v3.0.0/adr/0002-artifact-encoding.md)). The container, wire types, canonical digests
+Versioned artifact containers with BLAKE3 checksums and stable CBOR metadata. The container, wire types, canonical digests
 and estimator-free artifacts live in `antecedent-io-core` and are re-exported here at the same
 paths; this crate adds the artifacts that replay through an estimator or validator.
 

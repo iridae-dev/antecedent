@@ -94,7 +94,7 @@ pub struct CachedTemporalHorizonIdentification {
         Option<antecedent_identify::temporal_admg::AdmittedTemporalAdmgIdentification>,
 }
 
-/// Prepare-time temporal-backdoor identification (ADR 0021).
+/// Prepare-time temporal-backdoor identification.
 ///
 /// For temporal [`CausalQuery::Response`], identification + lag indexer are
 /// frozen once per unique requested horizon. For scalar

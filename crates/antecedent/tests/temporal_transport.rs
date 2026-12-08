@@ -469,7 +469,7 @@ fn a_refresh_that_moves_the_fixed_initial_state_needs_a_new_preparation() {
 #[test]
 fn a_template_route_and_a_three_level_alphabet_round_trip_through_the_artifact() {
     use common::temporal_fixture::{categorical, template};
-    // The specification unrolled from a lagged TemporalDag template (ADR 0021).
+    // The specification unrolled from a lagged TemporalDag template.
     let (source, target) = (template::source(), template::target());
     let prepared = StudyBuilder::temporal_transport_sequence(
         &template::spec(),

@@ -406,8 +406,7 @@ impl GraphImputationPoint {
         Ok(scalar.calibration.clone())
     }
 
-    /// What the measurement records say about the products of the unit this ran under
-    /// (ADR 0045).
+    /// What the measurement records say about the products of the unit this ran under.
     #[must_use = "the measurement is assembled on each call"]
     pub fn measurement(&self) -> crate::support::Measurement {
         crate::support::capability_measurement(

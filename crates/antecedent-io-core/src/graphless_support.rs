@@ -5,7 +5,7 @@
 //! its run-time thresholds. The route table here (`data/graphless_routes.rs`) is generated
 //! from those routes, so artifact verification reads the thresholds the compiler admitted
 //! under, not a hand list. The claim published beside each route (its limitations, the tests
-//! that verify it and the tests that carry it across releases) is composed from the statement beside its row in the compiler (ADR 0034) and
+//! that verify it and the tests that carry it across releases) is composed from the statement beside its row in the compiler and
 //! generated into `support_graphless_data.rs` by `scripts/generate_graphless_support.py`; it
 //! never decides support. The facade's checked execution and artifact verification both decide
 //! through [`GraphlessThresholds::admits`], so the two cannot drift apart.

@@ -482,7 +482,7 @@ pub(super) fn identification_slot_from_prepared(
 /// Project an enumerated class envelope onto the identification slot.
 ///
 /// Weight whose search was capped before it could decide is incomplete search,
-/// not proof of non-identification (ADR 0022). Zero examined mass is the same
+/// not proof of non-identification. Zero examined mass is the same
 /// kind of ignorance: it is never reported as fully unidentified.
 pub(super) fn slot_from_envelope<G>(
     status: IdentificationStatus,

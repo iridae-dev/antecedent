@@ -464,7 +464,7 @@ const UNSEEN: usize = usize::MAX - 1;
 /// share a node. Every simple path is a walk, so an unreachable `y` settles the absence of
 /// a path, and a shortest walk that repeats no node is a shortest path. Only when the
 /// shortest walk repeats a node does an exact search run: iterative deepening over simple
-/// prefixes, each pruned by the shortest walk that avoids the prefix (ADR 0041).
+/// prefixes, each pruned by the shortest walk that avoids the prefix.
 struct TripleSearch<'g> {
     pag: &'g Pag,
     /// Per node, its neighbours with the mark at the node: state `start[v] + i` is `v`
@@ -776,8 +776,7 @@ impl Pag {
     ///
     /// Both questions ask for a simple path whose every interior triple passes a
     /// test local to that triple, so each is answered by [`TripleSearch`]:
-    /// reachability over (predecessor, node) states, then the shortest path itself
-    /// (ADR 0041). `max_paths` and `max_len` bound only the exact search that runs
+    /// reachability over (predecessor, node) states, then the shortest path itself. `max_paths` and `max_len` bound only the exact search that runs
     /// when the shortest qualifying walk repeats a node.
     fn separation_from_marks(
         &self,

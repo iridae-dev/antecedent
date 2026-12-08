@@ -17,7 +17,7 @@ pub use antecedent_data::LaggedColumn;
 pub use antecedent_data::OwnedColumnarStorage;
 /// Row accounting for declared missing-data handling.
 pub use antecedent_data::RowAccounting;
-/// `TableView` trait — public causal table API (ADR 0004).
+/// `TableView` trait — public causal table API.
 pub use antecedent_data::TableView;
 /// Pooled multi-environment lagged frames with space/time dummies (J-PCMCI+).
 pub use antecedent_data::TimeDummyEncoding;
@@ -31,7 +31,7 @@ pub use antecedent_data::recurrent::{
 pub use antecedent_data::{
     BooleanColumn, Float64Column, Int64Column, OwnedColumn, TimestampColumn, ValidityBitmap,
 };
-/// Dictionary categoricals and explicit contrasts (ADR 0003).
+/// Dictionary categoricals and explicit contrasts.
 pub use antecedent_data::{
     CategoricalColumn, CategoryCode, CategoryDomain, CategoryLevel, UnknownCategoryPolicy,
 };

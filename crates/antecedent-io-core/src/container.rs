@@ -482,7 +482,7 @@ pub(crate) fn read_header_and_manifest_with<'r, R: Read>(
     let manifest: ArtifactManifest = crate::convert::from_cbor(&manifest_buf)?;
     // A release build never consumes what a development build sealed.
     manifest.refuse_development()?;
-    // Nor a format whose fuzz or adversarial records are not current (ADR 0033).
+    // Nor a format whose fuzz or adversarial records are not current.
     crate::release_standing::require_format(&manifest)?;
     let total = manifest
         .sections

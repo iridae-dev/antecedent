@@ -1,4 +1,4 @@
-//! Numeric tolerance classes (ADR 0010 / ).
+//! Numeric tolerance classes.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

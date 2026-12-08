@@ -450,8 +450,7 @@ impl NativeJointDesignResult {
         "not_measured"
     }
 
-    /// What the measurement records say about the products of the unit this ran under
-    /// (ADR 0045): the unit its lowered program's route is bound to.
+    /// What the measurement records say about the products of the unit this ran under: the unit its lowered program's route is bound to.
     #[must_use = "the measurement is assembled on each call"]
     pub fn measurement(&self) -> crate::support::Measurement {
         crate::support::route_measurement(self.prepared.program.route())

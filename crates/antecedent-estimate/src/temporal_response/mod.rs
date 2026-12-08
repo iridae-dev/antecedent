@@ -1,4 +1,4 @@
-//! Temporal dose-over-horizon / policy-path response estimation (ADR 0021).
+//! Temporal dose-over-horizon / policy-path response estimation.
 //!
 //! Reuses temporal-backdoor identification and linear g-computation on the
 //! unfolded design. No new identification algorithm.

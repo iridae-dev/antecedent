@@ -617,7 +617,7 @@ pub(super) fn target_error(error: ScientificTargetError) -> CausalError {
 }
 
 // What each capability route this family lowers states. A capability unit's claim is composed
-// from the statements of the routes that run under it (ADR 0034).
+// from the statements of the routes that run under it.
 
 crate::support::statement! {
     operation: crate::planner::PlanRoute::JointLinearResponseWorlds,

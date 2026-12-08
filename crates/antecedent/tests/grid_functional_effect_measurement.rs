@@ -5057,7 +5057,7 @@ const TW_OUTCOME_THRESHOLD: [[usize; 2]; 2] = [[0, 1], [1, 1]];
 /// Base series length of the pulse contrasts (plain and conditional); `grid_n` measures
 /// `n/2, n, 2n`.
 ///
-/// The window template licenses the parent-only plug-in (ADR 0035): every factor of the
+/// The window template licenses the parent-only plug-in: every factor of the
 /// identified functional is read on its variables' window parents, so its rarest conditioning
 /// cell, `(y(t-1), x(t), w(t))`, has probability `1/8` and every cell is present at the
 /// smallest grid point and in every half-sample refit (`window.stretch_50`,
@@ -5285,7 +5285,7 @@ impl TwDesign {
 
     /// The `sqrt(n)`-scale sd of the window plug-in, from the delta method on the 512 cell
     /// masses of the three-period window law with every factor read on its window parents, as
-    /// the estimator does (ADR 0035), summed over the autocovariances of overlapping windows:
+    /// the estimator does, summed over the autocovariances of overlapping windows:
     /// pulse .386, sustained 1.18, the conditional contrasts the same (`w` is independent of
     /// the treatment and the outcome's history, so their influence is the unconditional one);
     /// mediation (the edge g-formula on the 16 cells of one period) .55. Each contrast is

@@ -1061,7 +1061,7 @@ const JOINT_EFFECT_NODE_CONSUME_ROUTE: &str =
 const PREDICTIVE_CONSUME_ROUTE: &str =
     "antecedent.composition.consume_portable_predictive_fit_decision_bundle";
 
-/// The capability unit of the bundle route `cell`, derived from the route (ADR 0032).
+/// The capability unit of the bundle route `cell`, derived from the route.
 pub(crate) fn bundle_unit(cell: ProgramCell) -> UnitId {
     units_generated::unit_of(cell.as_str())
         .expect("every bundle program family runs under a capability unit")

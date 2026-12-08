@@ -1,5 +1,5 @@
-//! The measurement of a result's evidence unit ([`antecedent_io_core::unit_measurement`],
-//! ADR 0045), and the calibration state the deprecated accessors still report
+//! The measurement of a result's evidence unit ([`antecedent_io_core::unit_measurement`]),
+//! and the calibration state the deprecated accessors still report
 //! ([`antecedent_io_core::unit_calibration`]).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

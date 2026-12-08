@@ -1,7 +1,7 @@
 //! Operation statements: what each operation the compiler runs states, written beside it.
 //!
 //! A unit's claim is composed from the statements of the operations its recipe runs, never
-//! written per unit or per route cell (ADR 0034). Only operations state something: an
+//! written per unit or per route cell. Only operations state something: an
 //! estimator ([`crate::EstimatorId`]), an identification step ([`crate::IdentifierId`]), a
 //! structure-source step ([`super::SupportStructure`]: an accepted review or a graph
 //! posterior), a refuter suite ([`crate::RefuteSuite`]), a construction

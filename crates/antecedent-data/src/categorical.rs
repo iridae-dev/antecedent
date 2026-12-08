@@ -1,4 +1,4 @@
-//! Dictionary categoricals and explicit contrasts (ADR 0003).
+//! Dictionary categoricals and explicit contrasts.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

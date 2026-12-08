@@ -594,7 +594,7 @@ pub mod categorical {
     }
 }
 
-/// The lagged-template route (ADR 0021): a `TemporalDag` template unrolled by
+/// The lagged-template route: a `TemporalDag` template unrolled by
 /// `unroll_two_slice` into the two-slice diagram, with a known structural model
 /// enumerated over its unrolled coordinates.
 ///

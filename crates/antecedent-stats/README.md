@@ -1,7 +1,6 @@
 # antecedent-stats
 
-Statistical algorithms and the `faer` dense linear-algebra backend
-([ADR 0001](https://github.com/iridae-dev/antecedent/blob/v3.0.0/adr/0001-linear-algebra-backend.md)): least squares and GLMs, M-estimation,
+Statistical algorithms and the `faer` dense linear-algebra backend: least squares and GLMs, M-estimation,
 conditional-independence tests, FDR control, cluster and covariance estimators, matching
 indexes, survival fits and identified-set utilities.
 

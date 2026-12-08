@@ -88,7 +88,7 @@ impl RefuteSuite {
     }
 }
 
-// What each refuter suite states wherever a recipe runs it (ADR 0034).
+// What each refuter suite states wherever a recipe runs it.
 
 crate::support::statement! {
     operation: RefuteSuite::Cheap,

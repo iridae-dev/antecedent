@@ -955,7 +955,7 @@ fn the_depth_limit_binds_identification_because_history_growth_is_charged_at_the
 fn a_lagged_template_unrolled_through_the_adr_0021_unfolding_executes_end_to_end() {
     use common::temporal_fixture::template;
     // The specification comes from `unroll_two_slice` over a lagged `TemporalDag`
-    // template (the ADR 0021 unfolding), then identifies, prepares and evaluates
+    // template (its finite unfolding), then identifies, prepares and evaluates
     // against the enumerated truth of a known structural model.
     let (source, target) = (template::source(), template::target());
     let data = template::laws(&source, &target);

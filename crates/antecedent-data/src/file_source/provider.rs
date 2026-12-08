@@ -1,6 +1,6 @@
 //! Record-batch providers for Parquet, Arrow IPC files and streams, and Arrow C streams.
 //!
-//! Arrow and Parquet types stay inside this module tree (ADR 0004). A provider
+//! Arrow and Parquet types stay inside this module tree. A provider
 //! yields record batches of the projected columns only: Parquet decodes just
 //! the projected root columns, at most `batch_rows` rows per batch; Arrow IPC
 //! reads the projected columns of each record batch at the size its writer

@@ -1,4 +1,4 @@
-//! The unit an exported analysis result ran under (ADR 0045).
+//! The unit an exported analysis result ran under.
 //!
 //! An `analysis_result` artifact written by the compiler carries the evidence unit its producer
 //! ran under in [`MEASUREMENT_UNIT_SECTION`], so a loaded result reads the same

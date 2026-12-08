@@ -126,7 +126,7 @@ impl FeedbackDeclaration {
     }
 }
 
-/// Temporal attachment for a continuous-response query (ADR 0021).
+/// Temporal attachment for a continuous-response query.
 ///
 /// When present, the query is a temporal cell: dose × horizon surfaces for
 /// [`ResponseFunctional::MeanCurve`], or horizon-indexed intervention responses.
@@ -800,7 +800,7 @@ pub struct ResponseQuery {
     pub observation: ObservationSpec,
     /// Caller-declared observation assumptions. Empty means none.
     pub observation_assumptions: Arc<[ObservationAssumption]>,
-    /// Optional temporal attachment (ADR 0021). `None` = static response cell.
+    /// Optional temporal attachment. `None` = static response cell.
     pub temporal: Option<TemporalResponseSpec>,
     /// Outcome functional (mean or exceedance). Identification is unchanged.
     pub outcome_functional: OutcomeFunctional,

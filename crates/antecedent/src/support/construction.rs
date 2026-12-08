@@ -443,7 +443,7 @@ impl Construction {
 }
 
 // What each construction states. A construction unit's claim is this statement with the
-// statements of the cell it runs on (ADR 0034).
+// statements of the cell it runs on.
 
 crate::support::statement! {
     operation: Construction::WeightedOrDependentCellAipwInterval,

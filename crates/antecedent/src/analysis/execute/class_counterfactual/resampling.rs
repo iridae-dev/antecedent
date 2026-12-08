@@ -170,7 +170,7 @@ impl<'c> CompiledCases<'c> {
 }
 
 impl super::super::Study {
-    /// Which outcomes publish the exact posterior mean (ADR 0037): the draws are
+    /// Which outcomes publish the exact posterior mean: the draws are
     /// `Dirichlet(counts)` on the cells (Bayesian inference over exchangeable rows) and every
     /// case's derivation of the outcome is neutral under it, so the posterior mean is the
     /// pooled value on the empirical law. One flag per outcome, in the query's order.
@@ -203,7 +203,7 @@ impl super::super::Study {
     ///
     /// A point-only run ([`ExecutionContext::point_only`]) takes no resample whenever the point
     /// does not read one: the bootstrap's point is the pooled value on the empirical law, and
-    /// so is the Bayesian point of outcomes whose posterior mean is `exact` (ADR 0037).
+    /// so is the Bayesian point of outcomes whose posterior mean is `exact`.
     pub(super) fn resample_counterfactual(
         &self,
         table: &Table,

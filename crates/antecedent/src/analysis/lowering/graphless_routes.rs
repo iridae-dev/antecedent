@@ -1393,7 +1393,7 @@ graphless_routes! {
 }
 
 // What each graphless route states, in table order. A unit's claim is this statement with
-// the route's run-time thresholds, generated from the row above (ADR 0034).
+// the route's run-time thresholds, generated from the row above.
 
 crate::support::statement! {
     operation: GraphlessRoute::InterferenceClusterTotal,

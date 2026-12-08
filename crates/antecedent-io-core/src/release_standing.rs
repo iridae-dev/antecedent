@@ -1,8 +1,8 @@
 //! The release standing a build reads at run time besides verification: the units whose
-//! published output has no current measurement record (ADR 0031), the product each declared
-//! assay measures and the units that publish no product (ADR 0045), the artifact formats whose
+//! published output has no current measurement record, the product each declared
+//! assay measures and the units that publish no product, the artifact formats whose
 //! fuzz or adversarial records are not current, and the units an entry point with records not
-//! current reaches (ADR 0033).
+//! current reaches.
 //!
 //! Every row is generated into the build: `data/measurement_standing.rs` by
 //! `scripts/generate_support_matrix_docs.py`, `data/surface_standing.rs` by

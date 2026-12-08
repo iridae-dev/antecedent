@@ -69,7 +69,7 @@ pub struct CompletionValidationReport {
     pub ambiguous_global_class: bool,
     /// Whether the global Markov class audit was skipped.
     ///
-    /// The audit is the polynomial Markov equivalence criterion for MAGs (ADR 0039), which
+    /// The audit is the polynomial Markov equivalence criterion for MAGs, which
     /// always fits the budget, so the sampler never sets this; a stopped walk is reported in
     /// [`Self::search_stop`] instead. The field is kept for callers that read it: when it is
     /// set, the yielded completions are locally valid (ancestral, maximal,
@@ -183,7 +183,7 @@ impl CompletionSampler {
             }
         };
         // The class audit compares each candidate with the first by the polynomial Markov
-        // equivalence criterion for MAGs (`mags_markov_equivalent`, ADR 0039), so it always
+        // equivalence criterion for MAGs (`mags_markov_equivalent`), so it always
         // fits: one charged operation per comparison and one stored reference graph. It is
         // never skipped.
         let mut walk = Walk {
@@ -765,7 +765,7 @@ fn mark_table(g: &Pag) -> Vec<Option<Endpoint>> {
 /// graphical criterion of Spirtes and Richardson (1996), restated by Zhang (2008, Prop. 2) and
 /// Ali, Richardson and Spirtes (2009): (i) the same adjacencies, (ii) the same unshielded
 /// colliders, and (iii) for every path that is discriminating for a node `V` in both graphs,
-/// `V` is a collider on it in one exactly when it is in the other. See ADR 0039.
+/// `V` is a collider on it in one exactly when it is in the other.
 ///
 /// Condition (iii) is decided per final triple. A discriminating path `⟨X, W₁, …, W_k, V, Y⟩`
 /// for `V` has `X` not adjacent to `Y`, and every `W_i` a collider on the path and a parent of
@@ -1042,8 +1042,7 @@ pub fn audit_finite_mag_equivalence_refs_within(
     if graphs.len() == 1 {
         return Ok(Some(true));
     }
-    // Every graph is a MAG, so the polynomial Markov equivalence criterion decides the audit
-    // (ADR 0039); it never needs the exponential m-separation model.
+    // Every graph is a MAG, so the polynomial Markov equivalence criterion decides the audit; it never needs the exponential m-separation model.
     let n = n as u64;
     let table_bytes = n.saturating_mul(n).saturating_mul(2 * size_of::<Option<Endpoint>>() as u64);
     let scratch_bytes = n.saturating_mul((2 * size_of::<bool>() + size_of::<usize>()) as u64);
@@ -1381,7 +1380,7 @@ mod tests {
     fn audits_the_signature_could_not_afford_now_complete() {
         // The m-separation signature this audit replaced cost C(n, 2) * 2^(n-2) queries per
         // member, so each of these cases once skipped the audit and withdrew the class-wide
-        // claim. The polynomial criterion (ADR 0039) certifies them.
+        // claim. The polynomial criterion certifies them.
 
         // Case: two empty 40-node MAGs, far past the signature's search policy.
         let first = Pag::with_variables(40);
@@ -1989,7 +1988,7 @@ mod tests {
             .collect()
     }
 
-    /// The polynomial criterion (ADR 0039) decides exactly what the m-separation signature it
+    /// The polynomial criterion decides exactly what the m-separation signature it
     /// replaced decided: on every pair of MAGs over every skeleton on three and four nodes,
     /// and, against one member of each signature class, on every MAG over five-node skeletons
     /// that carry discriminating paths of one and two colliders. MAGs over different

@@ -616,8 +616,7 @@ impl EvidencePlan {
         antecedent_io_core::unit_calibration::capability(PLAN_UNIT)
     }
 
-    /// What the measurement records say about the products of the ordering's unit
-    /// (ADR 0045).
+    /// What the measurement records say about the products of the ordering's unit.
     #[must_use = "the measurement is assembled on each call"]
     pub fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement {
         antecedent_io_core::unit_measurement::Measurement::of_unit("capability", PLAN_UNIT)

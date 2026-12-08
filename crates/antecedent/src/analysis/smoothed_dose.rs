@@ -91,8 +91,7 @@ impl SmoothedDoseInterval {
         &self.calibration
     }
 
-    /// What the measurement records say about the products of the unit this ran under
-    /// (ADR 0045).
+    /// What the measurement records say about the products of the unit this ran under.
     #[must_use = "the measurement is assembled on each call"]
     pub fn measurement(&self) -> crate::support::Measurement {
         crate::support::capability_measurement(self.unit)
@@ -114,8 +113,7 @@ impl SmoothedDoseResult {
         self.unit
     }
 
-    /// What the measurement records say about the products of the unit this ran under
-    /// (ADR 0045); a replay has no publication unit and states so.
+    /// What the measurement records say about the products of the unit this ran under; a replay has no publication unit and states so.
     #[must_use = "the measurement is assembled on each call"]
     pub fn measurement(&self) -> crate::support::Measurement {
         crate::support::publication_measurement(self.unit)
@@ -484,8 +482,7 @@ impl SmoothedDosePosteriorResult {
         self.unit
     }
 
-    /// What the measurement records say about the products of the unit this ran under
-    /// (ADR 0045); a replay has no publication unit and states so.
+    /// What the measurement records say about the products of the unit this ran under; a replay has no publication unit and states so.
     #[must_use = "the measurement is assembled on each call"]
     pub fn measurement(&self) -> crate::support::Measurement {
         crate::support::publication_measurement(self.unit)

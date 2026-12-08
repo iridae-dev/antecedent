@@ -2,7 +2,7 @@
 //!
 //! One row per family: its name and the [`RouteFamily`](crate::planner::RouteFamily) that
 //! lowers it. The capability unit its support status is read under is derived from the two
-//! (`canonical_unit!`, ADR 0032); no row writes it. `program_families!` hands every row to
+//! (`canonical_unit!`); no row writes it. `program_families!` hands every row to
 //! a generator macro, and the generators build from it the `PlanRoute` variants with
 //! their stable names and families (`registry`), the `ProgramCell` variants with their
 //! stable names, plan routes and every exhaustive match over them (`planner::lowered`).

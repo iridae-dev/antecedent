@@ -1,4 +1,4 @@
-//! Dense linear algebra backend abstraction (ADR 0001).
+//! Dense linear algebra backend abstraction.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
