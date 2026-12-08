@@ -60,14 +60,19 @@ use antecedent::{
     EstimatorId, PreparedBatch, RefuteSuite, RetargetClaim, RetargetContrast, StructureProvenance,
     Study, StudyBuilder, WeightedTargetDeclaration,
 };
+use antecedent::analysis::PreparedScientificBridge;
 use antecedent_contract::bridge::{
     AssumptionKind, BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping,
-    BridgeScope, QuantityClass, SourceMappingDependence, TrialEffectPair, TrialLevelValidation,
-    ValueKind,
+    BridgeScope, BridgeSource, QuantityClass, SourceMappingDependence, TrialEffectPair,
+    TrialLevelValidation, ValueKind,
 };
-use antecedent_contract::{QuantityRole, ScientificQuantity};
+use antecedent_contract::{
+    ClaimDomains, ClaimEnvelope, ClaimKind, DomainStatus, QuantityRole, ReasoningView,
+    ScientificQuantity, SlotAvailability,
+};
 use antecedent_core::{
-    AverageEffectQuery, CausalSchemaBuilder, ContinuousDomain, DistributionAvailability,
+    AverageEffectQuery, CausalSchemaBuilder, ContinuousDomain, ContractIdentities,
+    DistributionAvailability,
     EvidenceCatalog, EvidenceKind, EvidenceRegime, ExecutionContext, GridSpec, RegimeId,
     RegimeKind, ResponseFunctional, ResponseQuery, SearchLimits, SemanticDigest,
     SmoothedDoseTransportQuery, SmoothingKernel, TransportQuery, Value, VariableDomain, VariableId,
@@ -1639,9 +1644,54 @@ fn bridge_experiment(r: &mut Reader) -> TrialBridgeExperiment {
     }
 }
 
+/// The prepared bridge deriving a claim whose value and standard error come from the input: the
+/// value outside the validated range, a negative or non-finite standard error and a claim about
+/// another quantity are typed refusals.
+fn bridge_derivation(r: &mut Reader, contract: &BridgeContract) {
+    let Ok(bridge) = PreparedScientificBridge::prepare(contract.clone()) else {
+        return;
+    };
+    let digest = |byte: u8| SemanticDigest::from_bytes([byte; 32]);
+    let unavailable = || SlotAvailability::unavailable("fixture");
+    let claim = ClaimEnvelope::new(
+        digest(r.byte()),
+        ContractIdentities::new(
+            digest(10),
+            digest(11),
+            Some(digest(12)),
+            Some(digest(13)),
+            digest(14),
+            digest(15),
+            digest(16),
+        ),
+        ClaimKind::Point,
+        Some(4.0 * r.unit() - 2.0),
+        Some(Arc::from("mmol_per_l")),
+        ReasoningView::new(unavailable(), unavailable(), unavailable(), unavailable()),
+        ClaimDomains::new(
+            DomainStatus::Identified,
+            DomainStatus::Supported,
+            DomainStatus::Evaluated,
+        ),
+        None,
+        [Arc::<str>::from("data:study")],
+    );
+    let other = bridge_quantity("trial:other", "mmol_per_l");
+    let quantity = if r.flag() { &contract.source.quantity } else { &other };
+    let source = BridgeSource { claim: &claim, quantity };
+    let standard_error = match r.byte() % 4 {
+        0 => None,
+        1 => Some(f64::NAN),
+        2 => Some(-r.unit()),
+        _ => Some(r.unit()),
+    };
+    let _ = bridge.derive_with_standard_error(&source, standard_error);
+}
+
 fn bridge_images(r: &mut Reader) {
     let ctx = ExecutionContext::production_default(0);
     let experiment = bridge_experiment(r);
+    bridge_derivation(r, &experiment.contract);
     let _ = TrialBridgeExperiment::construct(&experiment, &ctx);
     let _ = TrialBridgeExperiment::interval(&experiment, &ctx);
     let request = BridgeImageRequest::TrialConfidence(Box::new(experiment));
@@ -1651,6 +1701,162 @@ fn bridge_images(r: &mut Reader) {
     if let Ok(stored) = StoredBridgeImage::open(r.0, digest(r.byte()), digest(r.byte())) {
         let _ = BridgeImageRequest::evaluate(&stored.request, &ctx);
         let _ = BridgeImageRequest::replay_image(&stored.request, &ctx);
+    }
+}
+
+/// The statistical-transport study handle: its checked estimate, grid estimate and refresh run
+/// on a study built from byte-derived cell counts, with a stale execution identity, an empty or
+/// repeated request grid and a cancelled context among the inputs. Each is a typed refusal or a
+/// result; the grid is capped at four requests.
+mod statistical_entries {
+    use std::collections::BTreeMap;
+    use std::sync::Arc;
+
+    use antecedent::analysis::StatisticalPreparedState;
+    use antecedent::{PreparedStudy, StudyBuilder};
+    use antecedent_core::{
+        DependenceGroup, DistributionAvailability, Environment, EvidenceCatalog, EvidenceKind,
+        EvidenceRegime, ExecutionContext, RegimeBinding, RegimeId, RegimeKind, SamplingDesign,
+        TargetSampling, Value, VariableCoordinate, VariableDomain, VariableId,
+    };
+    use antecedent_estimate::{EmpiricalTableOptions, RegimeSample, StatisticalTransportInput};
+    use antecedent_expr::{Assignment, ExactEvaluationLimits};
+    use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
+    use antecedent_identify::{ClassicalTransportQuery, SidLimits};
+
+    use super::Reader;
+
+    fn v(i: u32) -> VariableId {
+        VariableId::from_raw(i)
+    }
+
+    fn sample(snapshot: &str, counts: [usize; 4]) -> RegimeSample {
+        let mut x = Vec::new();
+        let mut y = Vec::new();
+        for (xv, yv, n) in [
+            (0.0, 0.0, counts[0]),
+            (0.0, 1.0, counts[1]),
+            (1.0, 0.0, counts[2]),
+            (1.0, 1.0, counts[3]),
+        ] {
+            x.extend(std::iter::repeat_n(Some(xv), n));
+            y.extend(std::iter::repeat_n(Some(yv), n));
+        }
+        RegimeSample {
+            population: Arc::from("target"),
+            regime: RegimeId::from_raw(0),
+            snapshot_identity: Arc::from(snapshot),
+            interventions: Arc::from([]),
+            columns: BTreeMap::from([(v(0), x), (v(1), y)]),
+        }
+    }
+
+    pub(super) fn run(r: &mut Reader) {
+        let mut graph = Admg::with_variables(2);
+        if graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).is_err() {
+            return;
+        }
+        let Ok(diagram) = SelectionDiagram::try_new(graph, [v(1)]) else {
+            return;
+        };
+        let query = ClassicalTransportQuery {
+            outcomes: Arc::from([v(1)]),
+            treatments: Arc::from([v(0)]),
+            source: Arc::from("source"),
+            target: Arc::from("target"),
+        };
+        let ctx = ExecutionContext::production_default(u64::from(r.byte()));
+        let Ok(antecedent_identify::ClassicalTransportResult::Identified(proof)) =
+            antecedent_identify::identify_classical_transport(
+                &diagram,
+                &query,
+                SidLimits::default(),
+                &ctx,
+            )
+        else {
+            return;
+        };
+        let coordinate = |i: u32| VariableCoordinate {
+            variable: v(i),
+            domain: VariableDomain::Binary,
+            unit: None,
+        };
+        let Ok(environment) = Environment::try_new("target", [coordinate(0), coordinate(1)], [])
+        else {
+            return;
+        };
+        let Ok(regime) = EvidenceRegime::try_new(
+            RegimeId::from_raw(0),
+            RegimeKind::Observational,
+            EvidenceKind::Available,
+            [],
+            [],
+            [v(0), v(1)],
+            "target",
+            DistributionAvailability::Joint,
+        ) else {
+            return;
+        };
+        let snapshot = "fuzz-entry";
+        let Ok(catalog) = EvidenceCatalog::try_new(
+            [environment],
+            [regime],
+            [RegimeBinding {
+                dataset_identity: None,
+                regime: RegimeId::from_raw(0),
+                snapshot_identity: Arc::from(snapshot),
+                schema_names: Arc::from([]),
+                sampling: SamplingDesign::Independent,
+                weights: None,
+                dependence: DependenceGroup::IndependentStudies,
+            }],
+            Some(TargetSampling::RepresentativeSample),
+        ) else {
+            return;
+        };
+        let Ok(bound) = proof.bind_catalog(&catalog) else {
+            return;
+        };
+        let counts = [
+            1 + usize::from(r.byte() % 12),
+            usize::from(r.byte() % 12),
+            usize::from(r.byte() % 12),
+            1 + usize::from(r.byte() % 12),
+        ];
+        let options =
+            EmpiricalTableOptions { bootstrap_replicates: 0, ..EmpiricalTableOptions::default() };
+        let request = |value: i64| Assignment::from_pairs([(v(0), Value::Int64(value))]);
+        let input = StatisticalTransportInput {
+            supplied: Vec::new(),
+            samples: vec![sample(snapshot, counts)],
+        };
+        let built: Result<PreparedStudy<StatisticalPreparedState>, _> =
+            StudyBuilder::statistical_transport(
+                diagram,
+                bound,
+                input,
+                request(1),
+                ExactEvaluationLimits::default(),
+                options,
+                &ctx,
+            );
+        let Ok(mut study) = built else {
+            return;
+        };
+        if r.flag() {
+            ctx.cancellation.cancel();
+        }
+        let stale: String = r.0.iter().take(16).map(|byte| char::from(byte & 0x7f)).collect();
+        let _ = study.estimate_checked(&stale, &ctx);
+        let grid: Vec<Assignment> = (0..r.count(4)).map(|_| request(i64::from(r.byte() % 3))).collect();
+        let _ = study.estimate_grid(&grid, &ctx);
+        let _ = study.refresh(
+            StatisticalTransportInput {
+                supplied: Vec::new(),
+                samples: vec![sample(snapshot, [counts[3], counts[2], counts[1], counts[0]])],
+            },
+            &ctx,
+        );
     }
 }
 
@@ -1673,6 +1879,7 @@ fuzz_target!(|data: &[u8]| {
         10 => typed_mechanisms(&mut r),
         11 => external_cyclic(&mut r),
         12 => bridge_images(&mut r),
+        13 => statistical_entries::run(&mut r),
         _ => transport_estimators(&mut r),
     }
 });

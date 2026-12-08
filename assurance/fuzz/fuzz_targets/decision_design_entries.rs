@@ -580,6 +580,11 @@ fn evsi_attached_decision(r: &mut Reader) {
 fn contract_law_decision(r: &mut Reader) {
     let (contract, source) = mean_case(r);
     let _ = antecedent::design::decision_eval::evaluate_contract_on_means(&contract, &source);
+    let _ = antecedent::analysis::claim_decision_programs::compile_contract_decision(
+        contract,
+        ContractSource::Means(source),
+        &context(),
+    );
 }
 
 fn decision_draws_ranking(r: &mut Reader) {

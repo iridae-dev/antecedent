@@ -1213,3 +1213,241 @@ fn s7_temporal_dependent_interval_candidate_refuses_a_retired_construction() {
             if message.contains(antecedent_core::reason_details::temporal_interval::RETIRED_METHOD)
     ));
 }
+
+fn arrival_choice_quantity(profile: &str) -> ScientificQuantityWire {
+    ScientificQuantityWire::from(&ScientificQuantity {
+        variable_id: "choice_weight".into(),
+        variable_name: "choice_weight".into(),
+        role: QuantityRole::Outcome,
+        units: "probability".into(),
+        population_id: "respondents".into(),
+        regime_id: format!("profile:{profile}"),
+        horizon: 0,
+        functional_id: "mean".into(),
+        conditioning: vec![],
+        transform_id: "identity".into(),
+    })
+}
+
+fn arrival_choice_plan() -> antecedent::analysis::adaptive_choice_arrival::AdaptiveChoicePlan {
+    use antecedent::analysis::adaptive_choice_arrival::{
+        AdaptiveChoicePlan, ChoiceGridPrior, ChoiceProfile, ChoiceSelectionKind,
+        ChoiceSelectionRule, ChoiceStopping,
+    };
+    AdaptiveChoicePlan {
+        label: "pricing".into(),
+        population: "respondents".into(),
+        participant_namespace: "responses".into(),
+        attributes: vec!["price".into()],
+        profiles: vec![
+            ChoiceProfile { id: "a".into(), levels: vec!["low".into()] },
+            ChoiceProfile { id: "b".into(), levels: vec!["high".into()] },
+        ],
+        tasks: vec![vec![0, 1]],
+        tasks_per_participant: 1,
+        selection: ChoiceSelectionRule { kind: ChoiceSelectionKind::Balanced, exploration: 0.0 },
+        stopping: ChoiceStopping { looks: vec![3], leader_margin: None },
+        prior: ChoiceGridPrior { resolution: 4, concentration: vec![1.0, 1.0] },
+        quantities: vec![arrival_choice_quantity("a"), arrival_choice_quantity("b")],
+    }
+}
+
+/// A plan needs at least two profiles, and a log whose bytes are not the retained artifact is
+/// refused before any row is read; the control plan with its own bytes replays three
+/// respondents (the first profile chosen twice, the second once).
+#[test]
+fn s7_adaptive_choice_posterior_refuses_an_invalid_plan_and_foreign_bytes() {
+    use antecedent::analysis::adaptive_choice_arrival::adaptive_choice_posterior;
+    use antecedent_core::reason_details::adaptive_choice as detail;
+    use antecedent_io::RetainedArtifactIdentity;
+
+    let rows: Vec<_> = [0_u32, 0, 1]
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            serde_json::json!({"participant": format!("p{i}"), "position": 0, "task": 0, "chosen": c})
+        })
+        .collect();
+    let bytes =
+        serde_json::to_vec(&serde_json::json!({"participants": ["p0", "p1", "p2"], "rows": rows}))
+            .unwrap();
+    let retained = RetainedArtifactIdentity::of_bytes(&bytes);
+    let context = ExecutionContext::for_tests(3);
+
+    let control =
+        adaptive_choice_posterior(&bytes, &retained, &arrival_choice_plan(), &context)
+            .expect("the control plan replays its own log");
+    assert_eq!(control.participants, 3);
+
+    let mut single = arrival_choice_plan();
+    single.profiles.truncate(1);
+    let error = adaptive_choice_posterior(&bytes, &retained, &single, &context)
+        .expect_err("one profile is no choice");
+    assert_eq!(error.detail(), detail::INVALID_PLAN);
+
+    let foreign = RetainedArtifactIdentity::of_bytes(b"another artifact");
+    let error = adaptive_choice_posterior(&bytes, &foreign, &arrival_choice_plan(), &context)
+        .expect_err("bytes that are not the retained artifact");
+    assert_eq!(error.detail(), detail::IDENTITY_MISMATCH);
+
+    let error = adaptive_choice_posterior(
+        b"not json",
+        &RetainedArtifactIdentity::of_bytes(b"not json"),
+        &arrival_choice_plan(),
+        &context,
+    )
+    .expect_err("an unreadable log");
+    assert_eq!(error.detail(), detail::INVALID_LOG);
+}
+
+/// The aligned posterior names two distinct declared arms, a coordinate count equal to the
+/// columns the rows carry, and outcomes inside the arms and responses; the control with two
+/// distinct arms, three coordinates and in-range counts is accepted.
+#[test]
+fn s7_aligned_arrival_posterior_refuses_bad_arms_coordinates_and_outcomes() {
+    use antecedent::analysis::adaptive_arrival_adapter::{
+        AdaptiveReplayError, AlignedArms, aligned_arrival_posterior,
+    };
+    use antecedent_core::reason_details::aligned_arrival as detail;
+    use antecedent_stats::adaptive_inference::{
+        AnytimeSettings, BetaPrior, BorrowingPlan, DecisionRules, ParticipantDeclaration,
+        ParticipantSpec,
+    };
+
+    let spec = ParticipantSpec::new(ParticipantDeclaration {
+        arms: 2,
+        responses: Some(2),
+        correlation: Some(0.0),
+        correlation_prior: None,
+        borrowing: Some(BorrowingPlan::uniform(2, BetaPrior::UNIFORM)),
+        enrolment: Some(vec![4, 4]),
+        lag_looks: 0,
+        min_exploration: Some(0.1),
+        decisions: Some(DecisionRules {
+            loss_threshold: 1e-12,
+            futility: None,
+            participant_cap: None,
+        }),
+        anytime: Some(AnytimeSettings { alpha: 0.05, tuning_samples: 100.0 }),
+    })
+    .unwrap();
+    let outcomes = [(0_usize, 1_u32), (0, 2), (1, 2), (1, 1)];
+    let arms = AlignedArms {
+        active: 1,
+        control: 0,
+        coordinates: 3,
+        with_arm_rates: true,
+        with_contrast: true,
+    };
+    let context = ExecutionContext::for_tests(14);
+    let detail_of = |result: Result<_, AdaptiveReplayError>| match result {
+        Err(AdaptiveReplayError::Refused { detail, .. }) => detail,
+        Err(_) => "a refusal outside the aligned_arrival family",
+        Ok(_) => "accepted",
+    };
+
+    assert!(aligned_arrival_posterior(&spec, &outcomes, arms, &context).is_ok());
+    assert_eq!(
+        detail_of(aligned_arrival_posterior(
+            &spec,
+            &outcomes,
+            AlignedArms { control: 1, ..arms },
+            &context
+        )),
+        detail::INVALID_ARMS
+    );
+    assert_eq!(
+        detail_of(aligned_arrival_posterior(
+            &spec,
+            &outcomes,
+            AlignedArms { active: 2, ..arms },
+            &context
+        )),
+        detail::INVALID_ARMS
+    );
+    assert_eq!(
+        detail_of(aligned_arrival_posterior(
+            &spec,
+            &outcomes,
+            AlignedArms { coordinates: 2, ..arms },
+            &context
+        )),
+        detail::COORDINATE_MISMATCH
+    );
+    assert_eq!(
+        detail_of(aligned_arrival_posterior(&spec, &[(0, 3)], arms, &context)),
+        detail::OUTCOME_OUT_OF_RANGE
+    );
+    assert_eq!(
+        detail_of(aligned_arrival_posterior(&spec, &[(2, 1)], arms, &context)),
+        detail::OUTCOME_OUT_OF_RANGE
+    );
+}
+
+/// A retained update refuses an empty lineage as an invalid model and observations whose
+/// columns differ in length, or whose kind does not match the model, as invalid observations;
+/// the control grouped request is accepted.
+#[test]
+fn s7_execute_update_with_receipt_refuses_a_malformed_request() {
+    use antecedent::analysis::recalc_bayesian::PosteriorSummarySpec;
+    use antecedent::analysis::recalc_receipt::{RecalcRequestCode, RecalcRunError, UtilitySpec};
+    use antecedent::analysis::recalc_update::{
+        UpdateModel, UpdateObservations, UpdateRequest, UpdateSession, UpdateStep,
+        execute_update_with_receipt,
+    };
+
+    let request = |lineage: &str, observations: UpdateObservations| UpdateRequest {
+        model: UpdateModel::HierarchicalNormal {
+            within_variance: 1.0,
+            grand_mean_prior: None,
+            tau_support: vec![1.0],
+            tau_probabilities: vec![1.0],
+            target: None,
+        },
+        lineage: lineage.into(),
+        step: UpdateStep::Start,
+        observations,
+        summary: PosteriorSummarySpec::default(),
+        utility: UtilitySpec { benefit_per_unit: 1.0, cost: 0.0 },
+    };
+    let grouped = |ids: Vec<u64>| UpdateObservations::Grouped {
+        ids,
+        groups: vec!["a".into(), "b".into()],
+        values: vec![2.0, 0.0],
+    };
+    let context = ExecutionContext::for_tests(3);
+    let code_of = |req: &UpdateRequest| {
+        match execute_update_with_receipt(&mut UpdateSession::new(), req, &context) {
+            Err(RecalcRunError::Request(code)) => Some(code),
+            Err(_) => None,
+            Ok(_) => None,
+        }
+    };
+
+    assert!(
+        execute_update_with_receipt(
+            &mut UpdateSession::new(),
+            &request("cohort", grouped(vec![0, 1])),
+            &context
+        )
+        .is_ok()
+    );
+    let empty = code_of(&request("", grouped(vec![0, 1]))).expect("an empty lineage");
+    assert_eq!(empty, RecalcRequestCode::UpdateInvalidModel);
+    assert_eq!(
+        empty.as_str(),
+        antecedent_core::reason_details::recalc::UPDATE_INVALID_MODEL
+    );
+    let ragged = code_of(&request("cohort", grouped(vec![0]))).expect("ragged columns");
+    assert_eq!(ragged, RecalcRequestCode::UpdateInvalidObservations);
+    assert_eq!(
+        ragged.as_str(),
+        antecedent_core::reason_details::recalc::UPDATE_INVALID_OBSERVATIONS
+    );
+    let mismatched = code_of(&request(
+        "cohort",
+        UpdateObservations::Glm { ids: vec![0], design: vec![vec![1.0]], outcomes: vec![1.0] },
+    ))
+    .expect("GLM rows for a hierarchical model");
+    assert_eq!(mismatched, RecalcRequestCode::UpdateInvalidObservations);
+}

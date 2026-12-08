@@ -6468,3 +6468,21 @@ id = "surface.compiled_aligned_arrival_posterior_refuses_more_successes_than_res
 kind = "invalid"
 runner = "rust"
 test = "compiled_aligned_arrival_posterior_refuses_more_successes_than_responses"
+
+[[cases]]
+id = "surface.s7_adaptive_choice_posterior_refuses_an_invalid_plan_and_foreign_bytes"
+kind = "invalid"
+runner = "rust"
+test = "s7_adaptive_choice_posterior_refuses_an_invalid_plan_and_foreign_bytes"
+
+[[cases]]
+id = "surface.s7_aligned_arrival_posterior_refuses_bad_arms_coordinates_and_outcomes"
+kind = "invalid"
+runner = "rust"
+test = "s7_aligned_arrival_posterior_refuses_bad_arms_coordinates_and_outcomes"
+
+[[cases]]
+id = "surface.s7_execute_update_with_receipt_refuses_a_malformed_request"
+kind = "invalid"
+runner = "rust"
+test = "s7_execute_update_with_receipt_refuses_a_malformed_request"

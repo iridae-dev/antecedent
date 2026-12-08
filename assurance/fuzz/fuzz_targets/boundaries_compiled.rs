@@ -31,7 +31,7 @@ use antecedent::analysis::discovery_validation::{DiscoveryCheck, DiscoveryValida
 use antecedent::analysis::joint_panel::declare_joint_panel_gaussian_restriction;
 use antecedent::analysis::kernel_programs::chain_recovery::CompiledChainObservationRecovery;
 use antecedent::analysis::kernel_programs::nested_markov::{
-    CompiledNestedMarkovFisher, CompiledNestedMarkovPosterior,
+    CompiledNestedMarkovFisher, CompiledNestedMarkovPosterior, PosteriorStep,
 };
 use antecedent::analysis::preference_learning_programs::{
     CompiledPreferenceChoiceModel, CompiledPreferenceCompatibleSet, compile_choice_model,
@@ -730,7 +730,49 @@ fn nested_markov(r: &mut Reader) {
         &ctx,
     ) {
         let _ = CompiledNestedMarkovPosterior::fit(&handle, &ctx);
+        nested_markov_chain_steps(r, &handle, &ctx);
     }
+}
+
+/// The checkpointed chain entries of the nested-Markov sampler: a genuine pending state, then
+/// the same state with arbitrary identity and bytes, each delivered alone and merged with a
+/// second delivery. Every outcome is a typed refusal or a step; the work request is at most one
+/// chain per call and the payload read is bounded by the retained-state decoder's own cap.
+fn nested_markov_chain_steps(
+    r: &mut Reader,
+    handle: &CompiledNestedMarkovPosterior,
+    ctx: &ExecutionContext,
+) {
+    let implementation = [r.byte(); 32];
+    let work = match r.byte() % 3 {
+        0 => None,
+        1 => Some(0),
+        _ => Some(1),
+    };
+    let pending = match handle.advance(Some(1), &implementation, &[], ctx) {
+        Ok(PosteriorStep::Pending(pending)) => Some(pending),
+        _ => None,
+    };
+    let mut forged_bytes: Vec<u8> = r.0.iter().copied().take(256).collect();
+    let mut identity: String =
+        String::from_utf8_lossy(&r.0[r.0.len().min(256)..]).chars().take(64).collect();
+    if let Some(pending) = &pending {
+        let mut bytes = pending.bytes.clone();
+        if let Some(slot) = bytes.get_mut(usize::from(r.byte()) % pending.bytes.len().max(1)) {
+            *slot ^= r.byte() | 1;
+        }
+        let _ = handle.advance(work, &implementation, &[(&bytes, &pending.identity)], ctx);
+        let _ = handle.advance_measured(
+            work,
+            &implementation,
+            &[(&pending.bytes, &pending.identity), (&bytes, &pending.identity)],
+            ctx,
+        );
+        forged_bytes.extend_from_slice(&pending.bytes[..pending.bytes.len().min(64)]);
+        identity.push_str(&pending.identity);
+    }
+    let _ = handle.advance_measured(work, &implementation, &[(&forged_bytes, &identity)], ctx);
+    let _ = handle.advance(work, &implementation, &[(&forged_bytes, &identity)], ctx);
 }
 
 // ---------------------------------------------------------------------------------------------
