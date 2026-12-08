@@ -16,10 +16,8 @@
       "design": "two_stage_saturation",
       "method": "saturation_cluster_neyman_welch",
       "inference_claim": "exposure_contrast_pointwise_95_student_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: interference:two_stage_saturation:saturation_cluster_neyman_welch:exposure_contrast_pointwise_95_student_interval: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -181,10 +179,8 @@
       "design": "factorial_2x2_bernoulli",
       "method": "independent_factor_ht_young_bound_contrasts",
       "inference_claim": "three_pointwise_95_normal_intervals",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: randomized_effect:factorial_2x2_bernoulli:independent_factor_ht_young_bound_contrasts:three_pointwise_95_normal_intervals: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -269,10 +265,8 @@
       "design": "switchback",
       "method": "compound_symmetric_gaussian_sequence_posterior",
       "inference_claim": "pointwise_95_posterior_quantiles",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: randomized_effect:switchback:compound_symmetric_gaussian_sequence_posterior:pointwise_95_posterior_quantiles: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -280,10 +274,8 @@
       "design": "bernoulli",
       "method": "bayesian_bootstrap_wald_ratio",
       "inference_claim": "pointwise_95_posterior_quantiles",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: complier_effect:bernoulli:bayesian_bootstrap_wald_ratio:pointwise_95_posterior_quantiles: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -291,10 +283,8 @@
       "design": "binary_ipw",
       "method": "fixed_randomized_ipw_scores",
       "inference_claim": "paired_policy_incremental_pointwise_95_normal_intervals",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: policy_value:binary_ipw:fixed_randomized_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -467,10 +457,8 @@
       "design": "staggered_heterogeneity_robust",
       "method": "bayesian_bootstrap_callaway_santanna_not_yet_treated",
       "inference_claim": "simple_aggregate_pointwise_95_posterior_quantiles",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: difference_in_differences:staggered_heterogeneity_robust:bayesian_bootstrap_callaway_santanna_not_yet_treated:simple_aggregate_pointwise_95_posterior_quantiles: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -522,10 +510,8 @@
       "design": "panel_2x2",
       "method": "normal_inverse_gamma_change_score_posterior_prior_scale_100",
       "inference_claim": "pointwise_95_posterior_quantiles",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: difference_in_differences:panel_2x2:normal_inverse_gamma_change_score_posterior_prior_scale_100:pointwise_95_posterior_quantiles: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -698,10 +684,8 @@
       "design": "fuzzy_jump",
       "method": "joint_local_linear_gaussian_posterior_prior_scale_100",
       "inference_claim": "pointwise_95_posterior_quantiles",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: local_polynomial_ratio:fuzzy_jump:joint_local_linear_gaussian_posterior_prior_scale_100:pointwise_95_posterior_quantiles: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -709,10 +693,8 @@
       "design": "regression_kink",
       "method": "joint_local_linear_gaussian_posterior_prior_scale_100",
       "inference_claim": "pointwise_95_posterior_quantiles",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: local_polynomial_ratio:regression_kink:joint_local_linear_gaussian_posterior_prior_scale_100:pointwise_95_posterior_quantiles: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -830,10 +812,8 @@
       "design": "binary_entry_and_censoring_strata_two_arm_individual_randomized",
       "method": "arm_stratified_subject_bootstrap_stratified_censoring_refit",
       "inference_claim": "simultaneous_95_standardized_survival_difference_band",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: survival:binary_entry_and_censoring_strata_two_arm_individual_randomized:arm_stratified_subject_bootstrap_stratified_censoring_refit:simultaneous_95_standardized_survival_difference_band: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -863,10 +843,8 @@
       "design": "two_arm_individual_randomized",
       "method": "piecewise_exponential_gamma_posterior",
       "inference_claim": "rmst_and_horizon_survival_pointwise_95_posterior_quantiles",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: survival:two_arm_individual_randomized:piecewise_exponential_gamma_posterior:rmst_and_horizon_survival_pointwise_95_posterior_quantiles: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -874,10 +852,8 @@
       "design": "known_sequential_randomized_two_period",
       "method": "subject_excluded_q_sequential_dr_scores",
       "inference_claim": "conditional_q_pointwise_95_normal_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: longitudinal_regime:known_sequential_randomized_two_period:subject_excluded_q_sequential_dr_scores:conditional_q_pointwise_95_normal_interval: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -885,10 +861,8 @@
       "design": "known_sequential_randomized_three_period",
       "method": "subject_excluded_q_sequential_dr_scores",
       "inference_claim": "conditional_q_pointwise_95_normal_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: longitudinal_regime:known_sequential_randomized_three_period:subject_excluded_q_sequential_dr_scores:conditional_q_pointwise_95_normal_interval: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -896,10 +870,8 @@
       "design": "known_sequential_randomized_two_period",
       "method": "fixed_known_q_g_formula_scores",
       "inference_claim": "conditional_q_pointwise_95_normal_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: longitudinal_regime:known_sequential_randomized_two_period:fixed_known_q_g_formula_scores:conditional_q_pointwise_95_normal_interval: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -907,10 +879,8 @@
       "design": "known_sequential_randomized_additive_msm",
       "method": "stabilized_ipw_cr1_scores",
       "inference_claim": "intercept_and_period_effects_pointwise_95_normal_intervals",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: longitudinal_regime:known_sequential_randomized_additive_msm:stabilized_ipw_cr1_scores:intercept_and_period_effects_pointwise_95_normal_intervals: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -918,10 +888,8 @@
       "design": "known_sequential_randomized_two_period",
       "method": "subject_excluded_q_sequential_dr_bayesian_bootstrap",
       "inference_claim": "conditional_q_pointwise_95_posterior_quantiles",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: longitudinal_regime:known_sequential_randomized_two_period:subject_excluded_q_sequential_dr_bayesian_bootstrap:conditional_q_pointwise_95_posterior_quantiles: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -929,10 +897,8 @@
       "design": "known_sequential_randomized_four_period",
       "method": "subject_excluded_q_sequential_dr_scores",
       "inference_claim": "conditional_q_pointwise_95_normal_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: longitudinal_regime:known_sequential_randomized_four_period:subject_excluded_q_sequential_dr_scores:conditional_q_pointwise_95_normal_interval: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -940,10 +906,8 @@
       "design": "fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1",
       "method": "fold_owned_subject_refit_percentile",
       "inference_claim": "fixed_regime_value_pointwise_95_percentile_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: longitudinal_regime:fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1:fold_owned_subject_refit_percentile:fixed_regime_value_pointwise_95_percentile_interval: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -951,10 +915,8 @@
       "design": "fitted_q_binary_baseline_h2_external_split_gaussian_v1",
       "method": "fold_owned_subject_refit_percentile",
       "inference_claim": "fixed_regime_value_pointwise_95_percentile_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: longitudinal_regime:fitted_q_binary_baseline_h2_external_split_gaussian_v1:fold_owned_subject_refit_percentile:fixed_regime_value_pointwise_95_percentile_interval: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -995,10 +957,8 @@
       "design": "known_sequential_randomized_declared_retention",
       "method": "retention_weighted_sequential_ipw_scores",
       "inference_claim": "pointwise_95_normal_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: longitudinal_regime:known_sequential_randomized_declared_retention:retention_weighted_sequential_ipw_scores:pointwise_95_normal_interval: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -1006,10 +966,8 @@
       "design": "two_decision_always_versus_never",
       "method": "crossfit_augmented_scores_wald",
       "inference_claim": "pointwise_95_normal_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_wald:pointwise_95_normal_interval: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -1028,10 +986,8 @@
       "design": "within_period_nearest_history",
       "method": "period_newey_west_fixed_b",
       "inference_claim": "pointwise_95_fixed_b_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: history_match:within_period_nearest_history:period_newey_west_fixed_b:pointwise_95_fixed_b_interval: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -1039,10 +995,8 @@
       "design": "within_period_history_outcome_model",
       "method": "conjugate_gaussian_period_outcome_model_prior_scale_10",
       "inference_claim": "pointwise_95_posterior_quantiles",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: history_match:within_period_history_outcome_model:conjugate_gaussian_period_outcome_model_prior_scale_10:pointwise_95_posterior_quantiles: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -1435,10 +1389,8 @@
       "design": "cross_section_linear_slope",
       "method": "bootstrap_row",
       "inference_claim": "slope_95_studentized_spread",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: association:cross_section_linear_slope:bootstrap_row:slope_95_studentized_spread: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -1446,10 +1398,8 @@
       "design": "cross_section_linear_slope",
       "method": "conjugate_normal_inverse_gamma",
       "inference_claim": "slope_95_posterior_equal_tailed_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: association:cross_section_linear_slope:conjugate_normal_inverse_gamma:slope_95_posterior_equal_tailed_interval: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -1521,18 +1471,14 @@
     },
     {
       "id": "associational.external_prior_composition",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: associational.external_prior_composition: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "associational.external_prior_transport",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: associational.external_prior_transport: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -1569,10 +1515,8 @@
     },
     {
       "id": "associational.power_prior_linear_selection",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: associational.power_prior_linear_selection: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -1713,10 +1657,8 @@
     },
     {
       "id": "design_based.adaptive_choice_arrival",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.adaptive_choice_arrival: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -1745,18 +1687,14 @@
     },
     {
       "id": "design_based.aligned_arrival_posterior",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.aligned_arrival_posterior: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "design_based.batch_joint_family_inference",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.batch_joint_family_inference: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -1905,10 +1843,8 @@
     },
     {
       "id": "design_based.counterfactual_transport_evaluation",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.counterfactual_transport_evaluation: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -1929,10 +1865,8 @@
     },
     {
       "id": "design_based.dependent_policy_evaluation",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.dependent_policy_evaluation: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -2161,10 +2095,8 @@
     },
     {
       "id": "design_based.learned_continuous_trial_point",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.learned_continuous_trial_point: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -2185,10 +2117,8 @@
     },
     {
       "id": "design_based.marginal_structural_model_bayesian",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.marginal_structural_model_bayesian: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -2225,10 +2155,8 @@
     },
     {
       "id": "design_based.measured_exposure_structure_effect",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.measured_exposure_structure_effect: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -2281,18 +2209,14 @@
     },
     {
       "id": "design_based.mz_transport_identification",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.mz_transport_identification: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "design_based.mz_transport_point",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.mz_transport_point: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -2337,10 +2261,8 @@
     },
     {
       "id": "design_based.patient_surrogate_identification",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.patient_surrogate_identification: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -2569,10 +2491,8 @@
     },
     {
       "id": "design_based.retained_sensitivity_msm_parameters_e_value",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.retained_sensitivity_msm_parameters_e_value: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -2585,26 +2505,20 @@
     },
     {
       "id": "design_based.retained_sensitivity_msm_parameters_ovb",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.retained_sensitivity_msm_parameters_ovb: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "design_based.retained_sensitivity_msm_parameters_ovb_posterior",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.retained_sensitivity_msm_parameters_ovb_posterior: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "design_based.retained_sensitivity_msm_parameters_refit_ovb",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.retained_sensitivity_msm_parameters_refit_ovb: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -2753,18 +2667,14 @@
     },
     {
       "id": "design_based.target_refutation",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.target_refutation: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "design_based.target_refutation_retained",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.target_refutation_retained: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -2817,10 +2727,8 @@
     },
     {
       "id": "design_based.weighted_target_effect",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: design_based.weighted_target_effect: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -2857,10 +2765,8 @@
     },
     {
       "id": "discovery.discover_temporal",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: discovery.discover_temporal: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -3121,10 +3027,8 @@
     },
     {
       "id": "planning.contract_bound_design_ranking",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: planning.contract_bound_design_ranking: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -3161,10 +3065,8 @@
     },
     {
       "id": "planning.design_ranking",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: planning.design_ranking: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -3225,10 +3127,8 @@
     },
     {
       "id": "planning.prior_signal_adaptation",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: planning.prior_signal_adaptation: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -3241,10 +3141,8 @@
     },
     {
       "id": "planning.repair_bound_design_ranking",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: planning.repair_bound_design_ranking: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -3297,10 +3195,8 @@
     },
     {
       "id": "propagation_chain.adaptive_live_bayesian_posterior",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.adaptive_live_bayesian_posterior: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -3353,10 +3249,8 @@
     },
     {
       "id": "propagation_chain.adaptive_participant_procedure",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.adaptive_participant_procedure: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -3473,26 +3367,20 @@
     },
     {
       "id": "propagation_chain.choice_hierarchical_posterior",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.choice_hierarchical_posterior: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "propagation_chain.choice_hierarchical_stopping",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.choice_hierarchical_stopping: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "propagation_chain.choice_hierarchical_study_ranking",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.choice_hierarchical_study_ranking: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -3545,10 +3433,8 @@
     },
     {
       "id": "propagation_chain.cohort_decision_bundle_recomputation",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.cohort_decision_bundle_recomputation: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -3561,18 +3447,14 @@
     },
     {
       "id": "propagation_chain.composed_forward_source",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.composed_forward_source: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "propagation_chain.composed_source_inverse",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.composed_source_inverse: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -3601,18 +3483,14 @@
     },
     {
       "id": "propagation_chain.contract_law_decision",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.contract_law_decision: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "propagation_chain.counterfactual_transport_decision_bundle_recomputation",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.counterfactual_transport_decision_bundle_recomputation: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -3681,10 +3559,8 @@
     },
     {
       "id": "propagation_chain.decision_reliability_derivation",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.decision_reliability_derivation: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -3921,10 +3797,8 @@
     },
     {
       "id": "propagation_chain.interventional_probability_above",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.interventional_probability_above: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -4193,18 +4067,14 @@
     },
     {
       "id": "propagation_chain.posterior_interval_aligned_draws",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.posterior_interval_aligned_draws: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "propagation_chain.posterior_interval_meaning",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.posterior_interval_meaning: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -4249,10 +4119,8 @@
     },
     {
       "id": "propagation_chain.provider_callback_portable_result",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.provider_callback_portable_result: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -4321,18 +4189,14 @@
     },
     {
       "id": "propagation_chain.recalculation_hierarchical_update",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.recalculation_hierarchical_update: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "propagation_chain.recalculation_reweighted_update",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.recalculation_reweighted_update: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -4369,10 +4233,8 @@
     },
     {
       "id": "propagation_chain.retained_e_value_range",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.retained_e_value_range: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -4409,10 +4271,8 @@
     },
     {
       "id": "propagation_chain.retained_omitted_variable_bias_range",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.retained_omitted_variable_bias_range: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -4425,10 +4285,8 @@
     },
     {
       "id": "propagation_chain.sampling_assumption_union",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.sampling_assumption_union: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -4553,10 +4411,8 @@
     },
     {
       "id": "propagation_chain.transport_assumption_range",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: propagation_chain.transport_assumption_range: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -4721,10 +4577,8 @@
     },
     {
       "id": "static_effect.finite_discrete_contrast_estimate",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: static_effect.finite_discrete_contrast_estimate: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -4745,10 +4599,8 @@
     },
     {
       "id": "static_effect.tier_diagnostics_reading",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: static_effect.tier_diagnostics_reading: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -4761,34 +4613,26 @@
     },
     {
       "id": "structural.adaptive_trial_transport",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.adaptive_trial_transport: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.admg_conditional_bayesian",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.admg_conditional_bayesian: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.admg_conditional_transport",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.admg_conditional_transport: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.assessed_bridge_posterior_decision",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.assessed_bridge_posterior_decision: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -4801,10 +4645,8 @@
     },
     {
       "id": "structural.assessed_bridge_transport_decision",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.assessed_bridge_transport_decision: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -4857,18 +4699,14 @@
     },
     {
       "id": "structural.compact_model_refit",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.compact_model_refit: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.count_fitted_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.count_fitted_interval: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -4913,26 +4751,20 @@
     },
     {
       "id": "structural.declared_observation",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.declared_observation: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.declared_scenario_covariance",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.declared_scenario_covariance: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.dependent_measured_observation",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.dependent_measured_observation: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -4953,26 +4785,20 @@
     },
     {
       "id": "structural.discretized_linear_gaussian_bridge",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.discretized_linear_gaussian_bridge: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.discretized_linear_gaussian_scm",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.discretized_linear_gaussian_scm: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.event_process",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.event_process: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -4985,34 +4811,26 @@
     },
     {
       "id": "structural.finite_joint_observation_decision",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.finite_joint_observation_decision: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.fitted_dependent_measured_observation",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.fitted_dependent_measured_observation: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.fitted_mechanism_query",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.fitted_mechanism_query: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.fitted_mechanism_transport",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.fitted_mechanism_transport: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -5033,10 +4851,8 @@
     },
     {
       "id": "structural.gcm_attribute_dag",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.gcm_attribute_dag: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -5057,10 +4873,8 @@
     },
     {
       "id": "structural.gcm_simulate_dag",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.gcm_simulate_dag: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -5081,42 +4895,32 @@
     },
     {
       "id": "structural.hawkes_parameter_bridge",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.hawkes_parameter_bridge: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.intrinsic_influence_attribution",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.intrinsic_influence_attribution: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.joint_bayesian_transport",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.joint_bayesian_transport: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.joint_measured_observation",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.joint_measured_observation: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.joint_participant_inference_decision",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.joint_participant_inference_decision: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -5169,10 +4973,8 @@
     },
     {
       "id": "structural.learned_joint_transport",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.learned_joint_transport: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -5209,42 +5011,32 @@
     },
     {
       "id": "structural.mechanism_change_detection",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.mechanism_change_detection: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.mechanism_composition_acyclic_joint_model",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.mechanism_composition_acyclic_joint_model: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.mechanism_joint_partial_pooling",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.mechanism_joint_partial_pooling: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.mechanism_partial_pooling",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.mechanism_partial_pooling: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.mechanism_revision_stacked_composition",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.mechanism_revision_stacked_composition: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -5265,10 +5057,8 @@
     },
     {
       "id": "structural.native_cohort_fit",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.native_cohort_fit: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -5281,10 +5071,8 @@
     },
     {
       "id": "structural.nested_markov_posterior",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.nested_markov_posterior: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -5377,34 +5165,26 @@
     },
     {
       "id": "structural.scenario_envelope_estimate",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.scenario_envelope_estimate: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.scenario_invariance_report",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.scenario_invariance_report: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.sequential_policy_evaluation",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.sequential_policy_evaluation: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "structural.shared_scenario_covariance",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.shared_scenario_covariance: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -5457,10 +5237,8 @@
     },
     {
       "id": "structural.surrogate_bridge",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.surrogate_bridge: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -5489,10 +5267,8 @@
     },
     {
       "id": "structural.temporal_policy_evaluation",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.temporal_policy_evaluation: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -5505,10 +5281,8 @@
     },
     {
       "id": "structural.transport_scenario_set",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.transport_scenario_set: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -5529,10 +5303,8 @@
     },
     {
       "id": "structural.transported_policy_evaluation",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.transported_policy_evaluation: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -5601,10 +5373,8 @@
     },
     {
       "id": "structural.typed_transport_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.typed_transport_interval: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -5617,10 +5387,8 @@
     },
     {
       "id": "structural.unit_change_attribution",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: structural.unit_change_attribution: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -5803,242 +5571,182 @@
   "constructions": [
     {
       "id": "AnomalyAttribution/Dag/accepted/Frequentist/cheap#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: AnomalyAttribution/Dag/accepted/Frequentist/cheap: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "AnomalyAttribution/Dag/accepted/Frequentist/full#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: AnomalyAttribution/Dag/accepted/Frequentist/full: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "AnomalyAttribution/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: AnomalyAttribution/Dag/accepted/Frequentist/none: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "AnomalyAttribution/Dag/explicit/Frequentist/cheap#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: AnomalyAttribution/Dag/explicit/Frequentist/cheap: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "AnomalyAttribution/Dag/explicit/Frequentist/full#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: AnomalyAttribution/Dag/explicit/Frequentist/full: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "AnomalyAttribution/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: AnomalyAttribution/Dag/explicit/Frequentist/none: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "AnomalyAttribution/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: AnomalyAttribution/Dag/graph_posterior/Frequentist/cheap: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "AnomalyAttribution/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: AnomalyAttribution/Dag/graph_posterior/Frequentist/full: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "AnomalyAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: AnomalyAttribution/Dag/graph_posterior/Frequentist/none: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "ChangeAttribution/Dag/accepted/Frequentist/cheap#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: ChangeAttribution/Dag/accepted/Frequentist/cheap: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "ChangeAttribution/Dag/accepted/Frequentist/full#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: ChangeAttribution/Dag/accepted/Frequentist/full: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "ChangeAttribution/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: ChangeAttribution/Dag/accepted/Frequentist/none: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "ChangeAttribution/Dag/explicit/Frequentist/cheap#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: ChangeAttribution/Dag/explicit/Frequentist/cheap: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "ChangeAttribution/Dag/explicit/Frequentist/full#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: ChangeAttribution/Dag/explicit/Frequentist/full: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "ChangeAttribution/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: ChangeAttribution/Dag/explicit/Frequentist/none: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "ChangeAttribution/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: ChangeAttribution/Dag/graph_posterior/Frequentist/cheap: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "ChangeAttribution/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: ChangeAttribution/Dag/graph_posterior/Frequentist/full: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "ChangeAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: ChangeAttribution/Dag/graph_posterior/Frequentist/none: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "Counterfactual/Dag/accepted/Frequentist/cheap#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: Counterfactual/Dag/accepted/Frequentist/cheap: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "Counterfactual/Dag/accepted/Frequentist/full#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: Counterfactual/Dag/accepted/Frequentist/full: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "Counterfactual/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: Counterfactual/Dag/accepted/Frequentist/none: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "Counterfactual/Dag/explicit/Frequentist/cheap#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: Counterfactual/Dag/explicit/Frequentist/cheap: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "Counterfactual/Dag/explicit/Frequentist/full#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: Counterfactual/Dag/explicit/Frequentist/full: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "Counterfactual/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: Counterfactual/Dag/explicit/Frequentist/none: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "Counterfactual/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: Counterfactual/Dag/graph_posterior/Frequentist/cheap: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "Counterfactual/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: Counterfactual/Dag/graph_posterior/Frequentist/full: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "Counterfactual/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: Counterfactual/Dag/graph_posterior/Frequentist/none: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "InterventionResponse/CoDetermined/explicit/Frequentist/cheap#weighted_or_dependent_cell_aipw_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: InterventionResponse/CoDetermined/explicit/Frequentist/cheap: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "InterventionResponse/CoDetermined/explicit/Frequentist/full#weighted_or_dependent_cell_aipw_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: InterventionResponse/CoDetermined/explicit/Frequentist/full: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
       "id": "InterventionResponse/CoDetermined/explicit/Frequentist/none#weighted_or_dependent_cell_aipw_interval",
-      "status": "not_supported",
-      "missing_evidence": [
-        "flagged: InterventionResponse/CoDetermined/explicit/Frequentist/none: current verification execution link owed"
-      ],
+      "status": "supported",
+      "missing_evidence": [],
       "candidate": true
     },
     {
@@ -6789,7 +6497,8 @@
       "id": "PulseEffect/TemporalPag/accepted/Bayesian/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: PulseEffect/TemporalPag/accepted/Bayesian/cheap: current verification execution link owed"
+        "construction_evidence:panel_temporal_effect_class",
+        "flagged: antecedent::response_curve_validation_routes_known_truth::other_panel_class_effects_match_known_truth: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -6797,7 +6506,8 @@
       "id": "PulseEffect/TemporalPag/accepted/Bayesian/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: PulseEffect/TemporalPag/accepted/Bayesian/full: current verification execution link owed"
+        "construction_evidence:panel_temporal_effect_class",
+        "flagged: antecedent::response_curve_validation_routes_known_truth::other_panel_class_effects_match_known_truth: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -6805,7 +6515,8 @@
       "id": "PulseEffect/TemporalPag/accepted/Bayesian/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: PulseEffect/TemporalPag/accepted/Bayesian/none: current verification execution link owed"
+        "construction_evidence:panel_temporal_effect_class",
+        "flagged: antecedent::response_curve_validation_routes_known_truth::other_panel_class_effects_match_known_truth: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -6837,7 +6548,8 @@
       "id": "PulseEffect/TemporalPag/explicit/Bayesian/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: PulseEffect/TemporalPag/explicit/Bayesian/cheap: current verification execution link owed"
+        "construction_evidence:panel_temporal_effect_class",
+        "flagged: antecedent::response_curve_validation_routes_known_truth::other_panel_class_effects_match_known_truth: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -6845,7 +6557,8 @@
       "id": "PulseEffect/TemporalPag/explicit/Bayesian/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: PulseEffect/TemporalPag/explicit/Bayesian/full: current verification execution link owed"
+        "construction_evidence:panel_temporal_effect_class",
+        "flagged: antecedent::response_curve_validation_routes_known_truth::other_panel_class_effects_match_known_truth: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -6853,7 +6566,8 @@
       "id": "PulseEffect/TemporalPag/explicit/Bayesian/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: PulseEffect/TemporalPag/explicit/Bayesian/none: current verification execution link owed"
+        "construction_evidence:panel_temporal_effect_class",
+        "flagged: antecedent::response_curve_validation_routes_known_truth::other_panel_class_effects_match_known_truth: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -7629,7 +7343,8 @@
       "id": "SustainedEffect/TemporalPag/accepted/Bayesian/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: SustainedEffect/TemporalPag/accepted/Bayesian/cheap: current verification execution link owed"
+        "construction_evidence:panel_temporal_effect_class",
+        "flagged: antecedent::response_curve_validation_routes_known_truth::other_panel_class_effects_match_known_truth: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -7637,7 +7352,8 @@
       "id": "SustainedEffect/TemporalPag/accepted/Bayesian/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: SustainedEffect/TemporalPag/accepted/Bayesian/full: current verification execution link owed"
+        "construction_evidence:panel_temporal_effect_class",
+        "flagged: antecedent::response_curve_validation_routes_known_truth::other_panel_class_effects_match_known_truth: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -7645,7 +7361,8 @@
       "id": "SustainedEffect/TemporalPag/accepted/Bayesian/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: SustainedEffect/TemporalPag/accepted/Bayesian/none: current verification execution link owed"
+        "construction_evidence:panel_temporal_effect_class",
+        "flagged: antecedent::response_curve_validation_routes_known_truth::other_panel_class_effects_match_known_truth: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -7677,7 +7394,8 @@
       "id": "SustainedEffect/TemporalPag/explicit/Bayesian/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: SustainedEffect/TemporalPag/explicit/Bayesian/cheap: current verification execution link owed"
+        "construction_evidence:panel_temporal_effect_class",
+        "flagged: antecedent::response_curve_validation_routes_known_truth::other_panel_class_effects_match_known_truth: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -7685,7 +7403,8 @@
       "id": "SustainedEffect/TemporalPag/explicit/Bayesian/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: SustainedEffect/TemporalPag/explicit/Bayesian/full: current verification execution link owed"
+        "construction_evidence:panel_temporal_effect_class",
+        "flagged: antecedent::response_curve_validation_routes_known_truth::other_panel_class_effects_match_known_truth: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -7693,7 +7412,8 @@
       "id": "SustainedEffect/TemporalPag/explicit/Bayesian/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: SustainedEffect/TemporalPag/explicit/Bayesian/none: current verification execution link owed"
+        "construction_evidence:panel_temporal_effect_class",
+        "flagged: antecedent::response_curve_validation_routes_known_truth::other_panel_class_effects_match_known_truth: current verification execution link owed"
       ],
       "candidate": true
     },
