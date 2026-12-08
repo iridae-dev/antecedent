@@ -34746,10 +34746,10 @@ refusals = [
 routes = [
   { name = "antecedent_model.pool_joint", stage = "evaluate", claim = "point_only" },
   { name = "antecedent_contract.check_joint_pooling_admission", stage = "prepare", claim = "none" },
-  { name = "antecedent.mechanism_revision.MechanismRevisionSession.pool_joint", stage = "evaluate", claim = "interval" },
+  { name = "antecedent.mechanism_revision.MechanismRevisionSession.pool", stage = "evaluate", claim = "interval" },
   { name = "antecedent.mechanism_revision.PooledMechanismSet.joint_law", stage = "representation", claim = "point_only" },
-  { name = "antecedent.mechanism_revision.PooledMechanismSet.export_joint", stage = "representation", claim = "point_only" },
-  { name = "antecedent_io.consume_mechanism_revision_artifact_joint", stage = "consume", claim = "point_only" },
+  { name = "antecedent.mechanism_revision.PooledMechanismSet.export", stage = "representation", claim = "point_only" },
+  { name = "antecedent_io.consume_mechanism_revision_artifact", stage = "consume", claim = "point_only" },
 ]
 fixtures = [
   { id = "mechanism_joint_partial_pooling.correlated.truth", role = "truth", intent = "The pooled means and joint covariance of a correlated two-parameter example equal the posterior derived independently by inverting the joint precision." },
@@ -34798,19 +34798,19 @@ inherited_coverage_records = []
 
 [[record.inference_outputs]]
 id = "mechanism_revision.joint_partial_pooling.decision.1"
-fields = ["the action a decision contract chooses over the pooled joint belief"]
-method = "The pooled joint posterior of the contexts' parameters, moment matched as aligned joint rows, is read as the belief of a nonlinear decision contract; the decision maximizes the expected utility over those rows."
+fields = ["PooledMechanismSet.joint_law", "the design ranking's prior expected utility and action over the pooled belief"]
+method = "The pooled joint posterior of a context's parameters, moment matched as aligned joint rows, is the retained belief of a nonlinear terminal contract declared to the design ranking; the ranking values each action over those rows and selects the one with the greater expected utility."
 owner = "antecedent-model"
 operation_or_object = "antecedent_model::compose::joint_pooling"
-public_producers = ["antecedent.mechanism_revision.MechanismRevisionSession.pool"]
+public_producers = ["antecedent.mechanism_revision.PooledMechanismSet.joint_law"]
 closed_producers = []
 independent_consumers = []
 method_source = "crates/antecedent-model/src/compose/joint_pooling.rs; crates/antecedent/src/analysis/mechanism_revision/joint.rs"
-truth_design = "Two contexts with planted coefficient vectors (a, b) whose product has a known sign, estimates simulated as for the region and pooled at the declared T; the contract (hold: 0, act: x_a x_b) is evaluated over the pooled joint law; the truth is the planted optimal action."
-truth_fixtures = ["crates/antecedent/tests/mechanism_revision_measurement.rs::joint_pooled_belief_attains_the_planted_optimum_decision"]
-nominal_level = "none; a rate of attaining the planted optimum, not a coverage level"
-boundary = "The decision attains the planted optimum at the declared design with a declared fixed between-context covariance and independent estimates; the rate is reported and no band is asserted."
-acceptance_threshold = "The rate of attaining the planted optimum over the replicates at the declared design; a refusal counts as a miss."
-truth_grid_allocation = "One hierarchy with two contexts; n = 100, 200, 400 rows per context; n_sim datasets."
-allocated_coverage_records = []
+truth_design = "Two planted hierarchies of two contexts with estimates (1, -0.1), within-context covariance [[2, s], [s, 2]] and between-context covariance 2 I, s = 1 and s = -1; the contract (hold: 0, act: x_a x_b) is ranked through the design ranking entry over the pooled joint law: acting is worth -1/10 + s 19/30, which is 8/15 (act) and -11/15 (hold, worth 0)."
+truth_fixtures = ["crates/antecedent/tests/mechanism_revision_measurement.rs::joint_pooled_belief_decision_attains_the_planted_optimum"]
+nominal_level = "none; a point product with no interval or coverage target"
+acceptance_threshold = "Every published component within the stated tolerance of the hand value."
+allocated_coverage_records = ["cov.mechanism_joint_pooled_decision.not_applicable.frequentist.none.l95.joint_pooled_belief_decision_attains_the_planted_optimum.v2_validation_not_applicable.point"]
 inherited_coverage_records = []
+boundary = "The decision is made over the moment matched belief at a declared fixed between-context covariance; the value of information over this belief is the design ranking's, scored and verified with that unit."
+truth_grid_allocation = "No repeated-sampling grid; the exact fixture is the assay."

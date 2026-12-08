@@ -323,7 +323,7 @@ capability record has three published products:
   approximation is that the within-context covariances are estimates taken as known (and the
   design's estimator variances are plug-in), so the finite-sample shortfall is the plug-in one;
 - `mechanism_revision.joint_partial_pooling.decision.1`: the decision a nonlinear contract makes
-  over the pooled joint belief, claimed to attain the optimum of the planted truth at the declared
+  over the pooled joint belief, claimed to attain the planted optimum, scored as an exact fixture at the declared
   design.
 
 The published joint law carries `calibration = not_measured` as an artifact label: the claim above
@@ -382,8 +382,10 @@ In `crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs`:
    else equal. The pooled means and marginal variances (`22/15`) agree; `Cov(a, b) = +19/30` and
    `-19/30`. The contract (hold: 0, act: `x_a x_b`) has `E[act] = -1/10 + 19/30 = 8/15` (act) and
    `-1/10 - 19/30 = -11/15` (hold); a constraint on `x_a + x_b` has variance `22/15 + 22/15 +
-   2 (19/30)` against `... - 2 (19/30)`. The values are read from the joint law through the
-   public decision route.
+   2 (19/30)` against `... - 2 (19/30)`. The values are read through the design ranking entry
+   (`design_ranking::evaluate`) over the joint law as the retained belief; a second test of
+   the ranking asserts the enumerated EVPI of the rows and the EVSI of a Gaussian-mean signal on
+   one coordinate against a quadrature of the posterior values, for both correlations.
 6. `incompatible_coordinates_invalid_covariance_and_overlapping_evidence_are_refused`: each
    refusal of the table above with its detail, and the ADR 0047 evidence refusals through the
    joint gate: a child lacking a coefficient; coordinates repeated or not covering; a covariance
@@ -434,12 +436,13 @@ refusal counts as a miss and no band is chosen.
   Score: the pooled posterior ellipsoid at `chi2_{2,0.95} = -2 ln 0.05` covers it. A second
   assay scores each coordinate's marginal interval for the same replicates, because a joint region
   can cover while a marginal does not.
-- `joint_pooled_belief_attains_the_planted_optimum_decision`: product
-  `mechanism_revision.joint_partial_pooling.decision.1`. Design: two contexts whose planted
-  coefficient vectors are fixed (`theta = (a, b)` with `a b` of a known sign), estimates simulated as
-  above, pooled at the declared `T`; the contract (hold: 0, act: `x_a x_b`) is evaluated over the
-  moment-matched joint law of the pooled context. Truth: the planted optimal action (the sign of `a b`). Score: the chosen action attains
-  the planted optimum. The score is a rate of attaining the optimum over the replicates, not a band.
+- `joint_pooled_belief_decision_attains_the_planted_optimum`: product
+  `mechanism_revision.joint_partial_pooling.decision.1`, an exact assay. Design: two planted
+  hierarchies of two contexts with estimates `(1, -1/10)`, within-context covariance `[[2, s], [s,
+  2]]` and `T = 2 I`, `s = +1` and `s = -1`; the contract (hold: 0, act: `x_a x_b`) is ranked
+  through the design ranking entry over the retained rows of the pooled joint law. Truth: the
+  planted optimum, acting worth `8/15` for `s = +1` and holding (worth 0) for `s = -1`. The score
+  is the prior expected utility and the chosen action against these hand values.
 - `joint_pooled_point_matches_the_hand_posterior`: product
   `mechanism_revision.joint_partial_pooling.point.1`, an exact assay of the pooled means and joint
   covariance at the fixture of verification item 2, scored against the written values.

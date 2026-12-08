@@ -14,6 +14,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent::analysis::design_ranking::evaluate;
 use antecedent::analysis::mechanism_revision::{
     ConsumedRevisionPayload, JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec,
     consume_mechanism_revision_artifact,
@@ -38,7 +39,13 @@ use antecedent_io_core::mechanism_revision_artifact::{
 use antecedent_model::compose::pooling::{ContinuityHandling, Exchangeability, TauTreatment};
 use antecedent_model::compose::{
     ContrastArm, CrossCovarianceBlock, Domain, MeanContrast, MechanismUncertainty, ParameterTerm,
-    UncertaintyMeaning,
+    TabularRow, UncertaintyMeaning,
+};
+
+mod common;
+
+use common::joint_pooling_decision::{
+    best_of, decision_over, quadrature_evsi_over, ranking_request,
 };
 
 const TOL: f64 = 1e-9;
@@ -108,6 +115,35 @@ fn mechanism(
             parameters: terms,
             covariance,
         }),
+        latent_loadings: Vec::new(),
+    }
+}
+
+/// A binary table `P(Y = 1) = p_one` with no parents.
+fn table(population: &str, p_one: f64, artifact: &str, evidence: SourceId) -> MechanismInput {
+    let levels = vec!["0".to_owned(), "1".to_owned()];
+    let mut declaration = MechanismDeclaration {
+        output: quantity("Y", population),
+        parents: Vec::new(),
+        conditioning_variable_ids: Vec::new(),
+        origin: MechanismOriginKind::Declared,
+        artifact_id: artifact.into(),
+        evidence_id: evidence.to_hex(),
+        latent_causes: Vec::new(),
+    };
+    declaration.output.units = "category".into();
+    MechanismInput {
+        declaration,
+        source: MechanismSource::DeclaredTable {
+            levels: levels.clone(),
+            rows: vec![TabularRow {
+                parent_levels: Vec::new(),
+                probabilities: vec![("0".into(), 1.0 - p_one), ("1".into(), p_one)],
+            }],
+        },
+        output_support: Domain::Levels(levels),
+        parent_domains: Default::default(),
+        uncertainty: None,
         latent_loadings: Vec::new(),
     }
 }
@@ -385,7 +421,8 @@ fn evidence_about_one_parameter_informs_another() {
 fn a_nonlinear_decision_depends_on_the_retained_covariance() {
     antecedent::evidence_unit!("capability", "structural.mechanism_joint_partial_pooling");
     let fx = fixture();
-    // The contract (hold: 0, act: x_a x_b) has expected value E[a b] = m_a m_b + Cov(a, b).
+    // The contract (hold: 0, act: x_a x_b) has expected value E[a b] = m_a m_b + Cov(a, b); the
+    // decision is made through the design ranking entry, the route a user calls.
     for (sign, act) in [(1.0, 8.0 / 15.0), (-1.0, -11.0 / 15.0)] {
         let v = vec![2.0, sign, sign, 2.0];
         let c = contexts(&fx, &[[1.0, -0.1], [1.0, -0.1]], &[v.clone(), v]);
@@ -400,14 +437,69 @@ fn a_nonlinear_decision_depends_on_the_retained_covariance() {
         near(covariance[3], 22.0 / 15.0);
         near(covariance[1], sign * 19.0 / 30.0);
         let law = pooled.joint_law(&[0], 4000, &ctx()).unwrap();
-        let expected_act = law.joint_expectation(0, 1, |a, b| a * b).unwrap();
-        assert!((expected_act - act).abs() < 1e-6, "{expected_act} vs {act}");
         // A constraint on x_a + x_b has variance 22/15 + 22/15 + 2 Cov.
         let variance = law.covariance(0, 0).unwrap()
             + law.covariance(1, 1).unwrap()
             + 2.0 * law.covariance(0, 1).unwrap();
         assert!((variance - (44.0 / 15.0 + 2.0 * sign * 19.0 / 30.0)).abs() < 1e-6);
+        let over = decision_over(&law);
+        let evaluated = evaluate(ranking_request(&over, 8), &ctx()).unwrap();
+        let report = evaluated.report();
+        // Acting is worth E[a b] = m_a m_b + Cov(a, b) now, and holding 0 when that is negative.
+        assert!((report.prior_expected_utility - act.max(0.0)).abs() < 1e-6);
+        // Perfect information picks the better action on every row.
+        let n = over.rows.len() as f64;
+        let perfect: f64 = over.rows.iter().map(|r| (r[0] * r[1]).max(0.0)).sum::<f64>() / n;
+        let evpi = perfect - act.max(0.0);
+        assert!(
+            (report.candidates[0].evpi - evpi).abs() < 1e-6,
+            "{} vs {evpi}",
+            report.candidates[0].evpi
+        );
     }
+}
+
+/// The two-parameter belief of the first correlated example ranks a study of `x_a` by the
+/// enumerated EVPI and the quadrature of the posterior values, and the covariance matters: the
+/// rows of the opposite correlation value the same study differently.
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn design_ranking_values_the_pooled_joint_law_as_its_belief() {
+    antecedent::evidence_unit!("capability", "structural.mechanism_joint_partial_pooling");
+    let fx = fixture();
+    let mut evsi = Vec::new();
+    for sign in [1.0, -1.0] {
+        let v = vec![2.0, sign, sign, 2.0];
+        let c = contexts(&fx, &[[1.0, -0.1], [1.0, -0.1]], &[v.clone(), v]);
+        let pooled = c.pool(
+            &fx,
+            Exchangeability::ParentAndChildren,
+            JointBetweenSpec::Fixed(diag2(2.0, 2.0)),
+        );
+        let law = pooled.joint_law(&[0], 200, &ctx()).unwrap();
+        let over = decision_over(&law);
+        let evaluated = evaluate(ranking_request(&over, 2_000), &ctx()).unwrap();
+        let row = &evaluated.report().candidates[0];
+        let oracle = quadrature_evsi_over(&over.rows);
+        assert!(
+            (row.evsi - oracle).abs() <= 4.5 * row.integration.stderr + 1e-9,
+            "{} vs {oracle} (stderr {})",
+            row.evsi,
+            row.integration.stderr
+        );
+        let weights = vec![1.0 / over.rows.len() as f64; over.rows.len()];
+        assert!(
+            (evaluated.report().prior_expected_utility - best_of(&weights, &over.rows)).abs()
+                < 1e-9
+        );
+        // A signal that does not name the retained belief is refused.
+        let mut foreign = ranking_request(&over, 8);
+        foreign.candidates[0].signal.prior_id = "another-belief".into();
+        let refused = evaluate(foreign, &ctx()).err().expect("refused");
+        assert!(format!("{refused:?}").contains("retained aligned prior"), "{refused:?}");
+        evsi.push(row.evsi);
+    }
+    assert!((evsi[0] - evsi[1]).abs() > 1e-3, "{evsi:?}");
 }
 
 // ----------------------------------------------------------------------------------- item 6
@@ -487,6 +579,107 @@ fn incompatible_coordinates_invalid_covariance_and_overlapping_evidence_are_refu
         )
         .expect_err("a singular covariance sum");
     assert!(details(&r).contains(&reason::JOINT_POOLING_COVARIANCE_SINGULAR));
+
+    // A tabular mechanism is not a linear-Gaussian one.
+    let mut tabular =
+        composition_request(vec![table("pop", 0.3, "fit:Y", fx.disjoint[0])], "pop", independent());
+    tabular.admit_declared_mechanisms = true;
+    let mut tabular_session = MechanismRevisionSession::introduce(
+        StudyBuilder::mechanism_composition(tabular, &ctx()).unwrap(),
+    )
+    .unwrap();
+    let tabular_parent = tabular_session.version_of("Y").unwrap();
+    let tabular_child = tabular_session
+        .specialize(
+            "Y",
+            RevisionContext { population_id: "pop_1".into(), regime_id: "observational".into() },
+            table("pop_1", 0.4, "fit:Y:1", fx.disjoint[1]),
+            &RevisionOptions::default(),
+        )
+        .unwrap()
+        .versions()[0];
+    let one = |value: f64| JointMemberSpec {
+        more_versions: Vec::new(),
+        within: JointWithinSpec::Supplied(vec![value]),
+        evidence_dependence: None,
+    };
+    let r = tabular_session
+        .pool(
+            &MechanismPoolingRequest {
+                parent: spec(tabular_parent, fx.disjoint[0]),
+                children: vec![spec(tabular_child, fx.disjoint[1])],
+                exchangeability: Exchangeability::ParentAndChildren,
+                assumption_id: Some("regions_are_exchangeable".into()),
+                tau: TauTreatment::Reml,
+                continuity: ContinuityHandling::Refuse,
+                joint: Some(JointPoolingSpec {
+                    coordinates: None,
+                    between: JointBetweenSpec::Fixed(vec![1.0]),
+                    covariance_id: "between_context_covariance".into(),
+                    members: vec![one(1.0), one(1.0)],
+                }),
+            },
+            &fx.ledger,
+            &ctx(),
+        )
+        .expect_err("a tabular mechanism is not pooled jointly");
+    assert!(details(&r).contains(&reason::JOINT_POOLING_FAMILY_UNSUPPORTED));
+
+    // A child that lacks a coefficient the parent has does not share its coordinates.
+    let lacking = {
+        let root = mechanism("X", "pop", &[], 0.0, None, fx.disjoint[4], "fit:X");
+        let y0 =
+            mechanism("Y", "pop", &[("X", 0.5)], 0.0, Some(correlated()), fx.disjoint[0], "fit:Y");
+        let mut session = MechanismRevisionSession::introduce(
+            StudyBuilder::mechanism_composition(
+                composition_request(vec![root, y0], "pop", independent()),
+                &ctx(),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        let parent = session.version_of("Y").unwrap();
+        let child = session
+            .specialize(
+                "Y",
+                RevisionContext {
+                    population_id: "pop_1".into(),
+                    regime_id: "observational".into(),
+                },
+                mechanism("Y", "pop_1", &[], 0.0, Some(vec![1.0]), fx.disjoint[1], "fit:Y:1"),
+                &RevisionOptions::default(),
+            )
+            .unwrap()
+            .versions()[0];
+        session
+            .pool(
+                &MechanismPoolingRequest {
+                    parent: spec(parent, fx.disjoint[0]),
+                    children: vec![spec(child, fx.disjoint[1])],
+                    exchangeability: Exchangeability::ParentAndChildren,
+                    assumption_id: Some("regions_are_exchangeable".into()),
+                    tau: TauTreatment::Reml,
+                    continuity: ContinuityHandling::Refuse,
+                    joint: Some(JointPoolingSpec {
+                        coordinates: None,
+                        between: JointBetweenSpec::Fixed(diag2(2.0, 2.0)),
+                        covariance_id: "between_context_covariance".into(),
+                        members: vec![
+                            JointMemberSpec {
+                                more_versions: Vec::new(),
+                                within: JointWithinSpec::Supplied(correlated()),
+                                evidence_dependence: None,
+                            },
+                            one(1.0),
+                        ],
+                    }),
+                },
+                &fx.ledger,
+                &ctx(),
+            )
+            .expect_err("a child lacking a coefficient")
+    };
+    assert!(details(&lacking).contains(&reason::JOINT_POOLING_COORDINATES_INCOMPATIBLE));
 
     // A refused request leaves the session and ledger as they were.
     let before = c.session.version_of("Y");

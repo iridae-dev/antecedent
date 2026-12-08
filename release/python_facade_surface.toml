@@ -418,6 +418,30 @@ status = "bound"
 python = "antecedent.mechanism_revision.consume_mechanism_revision_artifact"
 
 [[entry]]
+rust = "antecedent::analysis::mechanism_revision::PooledMechanismSet::joint"
+kind = "method"
+status = "bound"
+python = "antecedent.mechanism_revision.JointPosterior"
+
+[[entry]]
+rust = "antecedent::analysis::mechanism_revision::PooledMechanismSet::joint_law"
+kind = "method"
+status = "bound"
+python = "antecedent.mechanism_revision.PooledMechanisms.joint_law"
+
+[[entry]]
+rust = "antecedent::analysis::mechanism_revision::PooledMechanismSet::member_mechanisms"
+kind = "method"
+status = "bound"
+python = "antecedent.mechanism_revision.PooledMechanisms.member_mechanisms"
+
+[[entry]]
+rust = "antecedent::analysis::mechanism_revision::PooledMechanismSet::dependence_for"
+kind = "method"
+status = "bound"
+python = "antecedent.mechanism_revision.PooledMechanisms.dependence"
+
+[[entry]]
 rust = "antecedent::analysis::msm_sensitivity::published_msm_ate_bounds"
 kind = "fn"
 status = "missing"

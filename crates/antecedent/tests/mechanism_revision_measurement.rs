@@ -59,6 +59,7 @@
 
 mod common;
 
+use antecedent::analysis::design_ranking;
 use antecedent::analysis::mechanism_revision::{
     FiniteValidationRows, JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec,
     StackedDecisionState, StackedPriorConfig,
@@ -1231,70 +1232,48 @@ fn joint_pooled_slope_interval_covers_the_context_slope() {
     );
 }
 
-/// The planted coefficient vector of the decision design, `(a, b)` with `a b > 0`.
-const PLANTED: [f64; 2] = [0.8, 0.4];
-
 #[doc = "antecedent-measurement-group 2717 once"]
-#[doc = "antecedent-measurement-assay capability:structural.mechanism_joint_partial_pooling mechanism_revision.joint_partial_pooling.decision.1 cov.mechanism_joint_pooled_decision.dag.bayesian.none.l95.joint_pooled_belief_attains_the_planted_optimum_decision.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_joint_partial_pooling mechanism_revision.joint_partial_pooling.decision.1 cov.mechanism_joint_pooled_decision.not_applicable.frequentist.none.l95.joint_pooled_belief_decision_attains_the_planted_optimum.v2_validation_not_applicable.point"]
 #[test]
-#[ignore = "performance: measure with assurance/measurement.sh"]
-fn joint_pooled_belief_attains_the_planted_optimum_decision() {
-    let n = BASE_ROWS;
-    let mut tally = CoverageTally::for_record(
-        RecordKey {
-            test: "joint_pooled_belief_attains_the_planted_optimum_decision",
-            dgp: "two_contexts_planted_coefficient_vector_fitted_from_rows",
-            interval: "none",
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn joint_pooled_belief_decision_attains_the_planted_optimum() {
+    // Two planted hierarchies: contexts with estimates (1, -0.1), within-context covariance
+    // [[2, s], [s, 2]] and between-context covariance 2 I pool to a belief with mean (1, -0.1) and
+    // covariance [[22/15, s 19/30], [s 19/30, 22/15]]. The contract (hold: 0, act: x_a x_b) is
+    // ranked through the design ranking entry over the retained rows: acting is worth
+    // E[a b] = -1/10 + s 19/30, which is 8/15 for s = 1 (the planted optimum is to act) and
+    // -11/15 for s = -1 (the planted optimum is to hold, worth 0).
+    let truth = [(8.0 / 15.0, 1e-6), (1.0, 0.0), (0.0, 1e-9), (0.0, 0.0)];
+    score(
+        "joint_pooled_belief_decision_attains_the_planted_optimum",
+        "point",
+        "mechanism_revision.joint_partial_pooling.decision.1",
+        "two_planted_correlations_fixed_between_context_covariance",
+        "MechanismJointPooledDecision",
+        "structural.mechanism_joint_partial_pooling",
+        200,
+        || {
+            let mut out = Vec::with_capacity(4);
+            for sign in [1.0, -1.0] {
+                let covariance = [2.0, sign, sign, 2.0];
+                let fits = [(1.0, -0.1, 1.0, covariance), (1.0, -0.1, 1.0, covariance)];
+                let pooled = joint_pool(100, &fits, [2.0, 0.0, 0.0, 2.0])
+                    .expect("the planted hierarchy pools");
+                let law = pooled.joint_law(&[0], 4000, &ctx()).expect("the joint law");
+                let over = common::joint_pooling_decision::decision_over(&law);
+                let evaluated = design_ranking::evaluate(
+                    common::joint_pooling_decision::ranking_request(&over, 8),
+                    &ctx(),
+                )
+                .expect("the decision is ranked");
+                let value = evaluated.report().prior_expected_utility;
+                out.push(value);
+                out.push(if value > 0.0 { 1.0 } else { 0.0 });
+            }
+            out
         },
-        REPORTED_LEVEL,
-    )
-    .measures("capability", "structural.mechanism_joint_partial_pooling")
-    .for_product("mechanism_revision.joint_partial_pooling.decision.1");
-    let design = Construction {
-        unit: Some("capability\tstructural.mechanism_joint_partial_pooling".into()),
-        ..joint_construction(
-            "MechanismJointPooledDecision",
-            "none",
-            "expected_utility_of_acting_on_the_pooled_joint_belief",
-        )
-    };
-    let runs = map_replicates(n_sim(), |rep| {
-        let mut rng = gaussian(grid_seed(SEED_JOINT + 0x2_0000 + rep));
-        let mut fits = Vec::with_capacity(2);
-        for _ in 0..2 {
-            let (x, y) = draw_with_intercept(n, &mut rng, PLANTED);
-            fits.push(simple_ols(&x, &y)?);
-        }
-        let pooled = joint_pool(n, &fits, [0.04, 0.0, 0.0, 0.04])?;
-        // The contract: hold has utility 0 and act has utility x_a x_b, valued over the rows of
-        // the pooled joint law; the planted optimum is the sign of a b.
-        let law = pooled.joint_law(&[0], 2000, &ctx()).ok()?;
-        let expected = law.joint_expectation(0, 1, |a, b| a * b).ok()?;
-        let (mean, _) = pooled.joint().expect("a joint pooling").posterior(0)?;
-        Some((mean, expected))
-    });
-    for run in runs {
-        let Some((mean, expected)) = run else {
-            tally.skip();
-            continue;
-        };
-        // The decision acts when the expected utility of acting exceeds that of holding.
-        let acts = expected > 0.0;
-        let planted_acts = PLANTED[0] * PLANTED[1] > 0.0;
-        tally.bind_validation(
-            &design,
-            ScopeFacts {
-                row_count: n as u64,
-                replicates_ok: None,
-                posterior_draws: None,
-                unidentified_mass: 0.0,
-            },
-            "not_applicable",
-        );
-        let output = [mean[0], mean[1], expected, f64::from(u8::from(acts))];
-        tally.record_performance(&output[..], acts == planted_acts);
-    }
-    tally.assert_performance("pooled_joint_belief_decision_matches_planted_optimum");
+        &truth,
+    );
 }
 
 #[doc = "antecedent-measurement-group 2718 once"]
