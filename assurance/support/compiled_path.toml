@@ -6603,3 +6603,105 @@ path = "antecedent::analysis::kernel_programs::sequential_evaluation::CompiledSe
 source = "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"
 disposition = "computed"
 witness = "publication.finish(SequentialEvaluationArtifact::new("
+
+[[rust_result]]
+path = "antecedent::analysis::checked_arrival_decision::checked_fixed_trial_arrival_expecting"
+source = "crates/antecedent/src/analysis/checked_arrival_decision.rs"
+disposition = "consumer"
+witness = "ArrivalArtifact::consume(active_bytes, expected_proposal, ctx)"
+
+[[rust_result]]
+path = "antecedent::MechanismRevisionSession::pool"
+source = "crates/antecedent/src/analysis/mechanism_revision.rs"
+disposition = "computed"
+witness = "publish_revision( Some(ctx), POOLING_CELL,"
+
+[[rust_result]]
+path = "antecedent::MechanismRevisionSession::stack"
+source = "crates/antecedent/src/analysis/mechanism_revision.rs"
+disposition = "computed"
+witness = "publish_revision( Some(ctx), STACKED_CELL,"
+
+[[rust_result]]
+path = "antecedent::PooledMechanismSet::export"
+source = "crates/antecedent/src/analysis/mechanism_revision.rs"
+disposition = "computed"
+witness = "publish_revision( Some(ctx), if self.joint.is_some() { JOINT_CELL } else { POOLING_CELL },"
+
+[[rust_result]]
+path = "antecedent::StackedMechanismComposition::export"
+source = "crates/antecedent/src/analysis/mechanism_revision.rs"
+disposition = "computed"
+witness = "publish_revision( Some(ctx), STACKED_CELL,"
+
+[[rust_result]]
+path = "antecedent::StackedMechanismComposition::event_probability"
+source = "crates/antecedent/src/analysis/mechanism_revision.rs"
+disposition = "computed"
+witness = "self.finite()?.event_probability(interventions, event, ctx).map_err(stacked_refusal)"
+
+[[rust_result]]
+path = "antecedent::StackedMechanismComposition::outcome_distribution"
+source = "crates/antecedent/src/analysis/mechanism_revision.rs"
+disposition = "computed"
+witness = "publish_revision( Some(ctx), STACKED_CELL,"
+
+[[rust_result]]
+path = "antecedent::StackedMechanismComposition::decision_prior"
+source = "crates/antecedent/src/analysis/mechanism_revision/voi.rs"
+disposition = "consumer"
+witness = "self.build_prior(state, config, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::mechanism_revision::StackedDecisionPrior::from_structures"
+source = "crates/antecedent/src/analysis/mechanism_revision/voi.rs"
+disposition = "prepared"
+witness = "let _flat = admit_belief(ctx, k.checked_mul(m), 1,"
+
+[[rust_result]]
+path = "antecedent::Study::tabular"
+source = "crates/antecedent/src/analysis/builder.rs"
+disposition = "prepared"
+witness = "StudyBuilder::from_data(DataInput::Tabular(data))"
+
+[[rust_result]]
+path = "antecedent::Study::series"
+source = "crates/antecedent/src/analysis/builder.rs"
+disposition = "prepared"
+witness = "StudyBuilder::from_data(DataInput::Temporal(data))"
+
+[[rust_result]]
+path = "antecedent::Study::series_multi"
+source = "crates/antecedent/src/analysis/builder.rs"
+disposition = "prepared"
+witness = "StudyBuilder::from_data(DataInput::MultiEnv(data))"
+
+[[rust_result]]
+path = "antecedent::Study::panel"
+source = "crates/antecedent/src/analysis/builder.rs"
+disposition = "prepared"
+witness = "StudyBuilder::from_data(DataInput::Panel(data))"
+
+[[rust_result]]
+path = "antecedent::Study::events_in"
+source = "crates/antecedent/src/analysis/builder.rs"
+disposition = "prepared"
+witness = "Ok(StudyBuilder::from_data(DataInput::Event(aligned)))"
+
+[[rust_result]]
+path = "antecedent::analysis::temporal_panel::bind_numeric_projection"
+source = "crates/antecedent/src/analysis/temporal_panel.rs"
+disposition = "consumer"
+witness = "let prepared = prepare(raw)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::temporal_panel::bind_projection"
+source = "crates/antecedent/src/analysis/temporal_panel/incomplete.rs"
+disposition = "consumer"
+witness = "let prepared = super::prepare(raw)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::design_ranking::consume_expecting_in"
+source = "crates/antecedent/src/analysis/design_ranking.rs"
+disposition = "consumer"
+witness = "antecedent_design::design_ranking_artifact::consume_expecting_with_work_limit("
