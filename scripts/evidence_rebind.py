@@ -48,6 +48,8 @@ class Tree:
         self.digests: dict[str, str | None] = {}
         self.names: dict[tuple, object] = {}
         self.inert_screen: dict[tuple, object] = {}
+        self.inert_text: dict[tuple, bool] = {}
+        self.inert_found: dict[tuple, list[str]] = {}
         self.guards: dict[tuple, tuple] = {}
         self.trees: dict[tuple, str] = {}
         self.features: dict = {}
@@ -99,14 +101,21 @@ class Tree:
         needs no parse."""
         from evidence_items import inert_macro_names
         from rust_items import invoked_macros
-        screen = self.const_only(dirs)
-        text = self.text(entry["path"])
-        if screen is None or text is None or not screen.search(text):
-            return []
-        file = self.parsed(entry["path"])
-        return inert_macro_names(self.facts_root, self.checker, dirs, [
-            name for chain, _ in entry["scopes"] if (module := file.module(chain)) is not None
-            for name in invoked_macros(file, module)])
+        rel = entry["path"]
+        key = rel, tuple(dirs), json.dumps(entry["scopes"])
+        if key in self.inert_found:
+            return self.inert_found[key]
+        if (rel, tuple(dirs)) not in self.inert_text:
+            screen, text = self.const_only(dirs), self.text(rel)
+            self.inert_text[rel, tuple(dirs)] = bool(screen and text is not None and screen.search(text))
+        found: list[str] = []
+        if self.inert_text[rel, tuple(dirs)]:
+            file = self.parsed(rel)
+            found = inert_macro_names(self.facts_root, self.checker, dirs, [
+                name for chain, _ in entry["scopes"] if (module := file.module(chain)) is not None
+                for name in invoked_macros(file, module)])
+        self.inert_found[key] = found
+        return found
 
     def guard(self, spec: dict, dirs: list[str], own) -> tuple[list, str]:
         from evidence_items import canonical, guard_results, sha
