@@ -1,190 +1,181 @@
-# ADR 0021 — temporal response
+# ADR 0021: Temporal queries, identification and estimation
 
-- Status: Accepted
-- Date: 2026-08-20
+Time is a response, not a contrast. Temporal dose-over-horizon and policy-path queries are
+one scientific expansion of the response contract, not a new identification theory.
 
-## Context
+## Query spine
 
-Invariant 5 is still half-true after 0.5–0.6: `PulseEffect` and
-`SustainedEffect` are two-point temporal contrasts. Static
-`ResponseCurve` / `InterventionResponse` already carry four result axes
-(identification, support, uncertainty, assumptions) on a function-valued
-payload, but they are typed-impossible on temporal graph classes
-(`assurance/support/support_n_a.toml`). Soft and sequenced interventions are refused
-by the static g-computation path. `CausalState` registers only scalar ATE
-queries. Artifact format 0.3 has no temporal-grid response functional.
+Temporal queries live on `CausalQuery::Response`, not on a parallel query kind.
 
-0.7 makes time a response, not a contrast. It is one scientific expansion,
-not a new identification theory.
+- `ResponseFunctional::MeanCurve` has an optional temporal attachment: discrete horizons
+  (steps after the policy origin), a `TemporalPolicy`
+  (`crates/antecedent-core/src/intervention.rs`) and an optional `max_history_lag`. With
+  the attachment, the public query name remains `ResponseCurve`.
+- `ResponseFunctional::InterventionResponse` on a `TemporalDag` accepts soft
+  (`constant`, `additive_shift`) overlays and a `Sequence` of those (multi-step on one
+  variable, or joint at one time when identification covers every intervened coordinate).
+  The identifier is `temporal.backdoor.unfolded`, and estimation is unfolded sequential
+  g-computation. A nested `Sequence` and any other soft family fail closed. A multi-step
+  policy never collapses to its last step.
+- Positional `(treatment, outcome)` arguments are stable. Temporal fields are
+  keyword-only on the Python dataclasses.
+- `ResponseCurve` and `InterventionResponse` without a temporal attachment are not
+  applicable on temporal graph classes. With one, they are the temporal cells.
+- `PulseEffect` and `SustainedEffect` stay public names. On a `TemporalDag` they dispatch
+  through `execute_temporal` directly to `TemporalLinearAdjustment`, the lower-level
+  machinery the dose × horizon surface (`TemporalResponseEstimator`) is built on. They are
+  not computed by slicing a surface. The two paths agree numerically as a two-point
+  contrast on the shared known-truth fixture, because they share adjustment machinery,
+  not because one is derived from the other. A multi-step `SustainedEffect` is refused by
+  the estimator.
+- Pulse, single-step sustained and the dose × horizon surface share the `Study`
+  bootstrap and replicate contract: `TemporalResponseEstimator` takes `bootstrap_replicates`
+  from the study. With positive replicates, pointwise standard errors are the bootstrap
+  standard deviation of the g-computed level `cbar(a)'β*`. With zero, the analytic OLS
+  linear-functional standard error is used.
+- Python query construction reads `TemporalResponseSpec::support()` (horizon cap, allowed
+  policies, default lag) and does not define those values.
+- Support for temporal cells is the support model's (ADR 0032), never this document's.
 
-## Decision
+## Identification
 
-### Query spine
+Identification reuses `TemporalBackdoorIdentifier`
+(`crates/antecedent-identify/src/temporal_backdoor.rs`) over a finite unfolding. There is
+no separate temporal identification algorithm.
 
-Temporal dose-over-horizon and policy-path queries live on
-`CausalQuery::Response`, not a parallel query kind.
+- Prepare identifies once per unique requested horizon, `I(h)`, not once for the maximum
+  horizon. An estimate call never re-identifies. A union of per-horizon adjustment sets is
+  not one shared `Z`: each cell is estimated under the estimand identified for its
+  horizon, and reusing a long-horizon set at a short cell estimates the confounded
+  association.
+- Unfolding certifies a window only when no ancestor of the treatment or outcome still has
+  cut template parents at its deepest slice. When an ancestor lies on a lagged cycle,
+  typically an autoregressive treatment edge `T[t-1] -> T[t]`, no finite window certifies
+  and unfolding refuses by naming the cycle.
+- Parent adjustment is the fallback for a single-step `PulseEffect` on one accepted
+  `TemporalDag` (explicit or accepted structure; series, panel and multi-environment data
+  alike): `Z = pa(T[t])`, the treatment's lagged and contemporaneous parents. In a
+  temporal DAG with no latent structure every back-door path into `T[t]` enters through a
+  parent, which is a non-collider on that path, and no parent descends from `T[t]`. The set
+  is valid in the infinite unrolled graph and is checked against the back-door criterion
+  on a window that contains every parent.
+  - The result records derivation rule `temporal.parent_adjustment`, with its premises
+    (causal sufficiency; every parent an oriented edge observed at its lag) as
+    identification assumptions. Its identification-product identity therefore differs
+    from an unfolding-derived adjustment.
+  - A parent beyond `max_history_lag`, or an outcome node that is itself a parent of the
+    treatment, refuses.
+  - The estimand method stays `temporal.backdoor.unfolded`, and the one temporal linear
+    (or Bayesian) estimator fits the declared set.
+  - The fallback does not apply to multi-step `SustainedEffect` or `Sequence`
+    (time-varying confounding makes parent adjustment insufficient), to response queries,
+    to `TemporalCpdag` and `TemporalPag` completions (the class does not determine the
+    parents), or to graph-posterior atoms, which are identified by unfolding alone.
+  - The construction (`identification = point+temporal.parent_adjustment`) is part of the
+    evidence key, so a parent-adjusted interval binds only to measurement records made
+    for parent adjustment.
 
-- `ResponseFunctional::MeanCurve` gains an optional temporal attachment:
-  discrete horizons (steps after the policy origin), a
-  [`TemporalPolicy`](../crates/antecedent-core/src/intervention.rs), and
-  optional `max_history_lag`. When present, the public query name remains
-  `ResponseCurve`.
-- `ResponseFunctional::InterventionResponse` on a `TemporalDag` accepts
-  Soft(`constant` / `additive_shift`) and `Sequence` of those overlays
-  (multi-step on one variable, or joint at one time when identification
-  covers every intervened coordinate). The identifier stays
-  `temporal.backdoor.unfolded`; estimation is the same unfolded sequential
-  g-computation as multi-step Sustained. Nested `Sequence` and other Soft
-  families fail closed. Multi-step never collapses to the last step.
-- Positional `(treatment, outcome)` arguments are unchanged. Temporal
-  fields are keyword-only on the Python dataclasses.
-
-`PulseEffect` / `SustainedEffect` remain public names. On supported
-TemporalDag cells they dispatch through `execute_temporal` directly to
-`TemporalLinearAdjustment`, the same lower-level estimator machinery the
-dose × horizon surface (`TemporalResponseEstimator`) is built on — they are
-not computed by slicing a surface the response estimator produced. The two
-paths agree numerically as a two-point contrast on the shared known-truth
-fixture (`assurance/verification/conformance/response/temporal_dose_horizon`); this is observed
-equivalence via shared adjustment machinery, not derivation by projection,
-and it is not a second estimand family. Pulse, single-step Sustained, and
-the dose × horizon surface share the `Study` bootstrap / replicate
-contract: `TemporalResponseEstimator` copies `bootstrap_replicates` from
-the study. When replicates are positive, surface pointwise SEs are the
-bootstrap SD of the g-computed level `cbar(a)'β*`; when they are zero,
-the analytic OLS linear-functional SE is used.
-
-### Identification
-
-Reuse [`TemporalBackdoorIdentifier`](../crates/antecedent-identify/src/temporal_backdoor.rs)
-over a finite unfolding. No new identification algorithm. Prepare caches
-identification once per unique requested horizon — `I(h)`, not a single
-`I(max h)`. Estimate clicks must not re-identify. A union of per-horizon
-adjustment sets is not treated as one shared `Z`; each cell is estimated
-under the estimand identified for that horizon.
-
-Unfolding certifies a window only when no ancestor of the treatment or
-outcome still has cut template parents at its deepest slice. When an
-ancestor lies on a lagged cycle — typically an autoregressive treatment edge
-`T[t-1] -> T[t]`, which PCMCI finds on most real series — no finite window
-certifies, and unfolding refuses by naming the cycle. For a single-step
-`PulseEffect` on one accepted `TemporalDag` (explicit or accepted
-structure, series, panel and multi-environment data alike), the same
-identifier then falls back to parent adjustment: `Z = pa(T[t])`, the
-treatment's lagged and contemporaneous parents. In a temporal DAG with no
-latent structure every back-door path into `T[t]` enters through a parent,
-which is a non-collider on that path, and no parent descends from `T[t]`;
-the set is valid in the infinite unrolled graph and is checked against the
-back-door criterion on a window that contains every parent. The result
-records derivation rule `temporal.parent_adjustment` and its premises as
-identification assumptions (causal sufficiency; every parent an oriented
-edge observed at its lag), so its identification-product identity differs
-from an unfolding-derived adjustment. A parent beyond `max_history_lag`, or
-an outcome node that is itself a parent of the treatment, refuses. The
-estimand method stays `temporal.backdoor.unfolded` and the one temporal
-linear (or Bayesian) estimator fits the declared set; there is no second
-estimator. The fallback does not apply to multi-step `SustainedEffect` or
-`Sequence` (time-varying confounding makes parent adjustment insufficient),
-to response queries, to `TemporalCpdag` / `TemporalPag` completions (their
-parents are not determined by the class), or to graph-posterior atoms, which
-are identified by unfolding alone. The calibration key carries the construction (`identification = point+temporal.parent_adjustment`), so a parent-adjusted interval binds only to coverage records measured for parent adjustment.
-
-### Estimation
+## Estimation
 
 A temporal response estimator evaluates a dose × horizon surface (row-major
-`ResponseValue::Surface` with `dimension = 2`: dose major, then horizon)
-via linear g-computation on the unfolded backdoor design. Soft /
-sequenced temporal policies that are supported evaluate through the same
-unfolded design with mechanism overlays; everything else refuses.
+`ResponseValue::Surface` with `dimension = 2`: dose major, then horizon) by linear
+g-computation on the unfolded back-door design. Supported soft and sequenced policies
+evaluate through the same unfolded design with mechanism overlays. Everything else
+refuses.
 
-Result axes match static response: structural identification, empirical
-support, uncertainty kind, assumptions. Empirical support is function-valued
-on the same dose × horizon geometry as the estimate. Each cell is classified
-against that horizon's lag-aligned treatment range. `SupportReport.status`
-summarizes the cell grid (fully supported / partially extrapolative / no
-cell supported) rather than the union of horizon ranges. Per-cell labels
-live in `SupportReport.point_status`. Static curves keep worst-over-points.
+Result axes match the static response: structural identification, empirical support,
+uncertainty kind, assumptions. Empirical support is function-valued on the same dose ×
+horizon geometry as the estimate. Each cell is classified against that horizon's
+lag-aligned treatment range. `SupportReport.status` summarizes the cell grid (fully
+supported, partially extrapolative, no cell supported), not the union of horizon ranges,
+and per-cell labels live in `SupportReport.point_status`. Static curves keep
+worst-over-points.
 
-Known-truth evidence is not a single DGP. `temporal_dose_horizon` pins the
-unconfounded linear surface, bands, and supported intervention overlays.
-`temporal_confounded_pulse` pins identification under confounding:
-adjustment set `{Z@-1}` at horizon 1, method `temporal.backdoor.unfolded`,
-and the structural estimate (empty `Z` recovers the confounded association).
-The same fixture's `multi_horizon` contract pins horizon-dependent
-identification: `I(1)={Z@-1}` and `I(2)={}` on `horizons=[1,2]`. Reusing
-the long-horizon empty set at the short cell is the confounded association.
-`temporal_horizon_support` pins mixed
-per-horizon empirical support.
+Known-truth evidence is not a single data-generating process. It covers the unconfounded
+linear surface with bands and overlays, identification under confounding (adjustment set,
+method and structural estimate, with horizon-dependent `I(h)`), and mixed per-horizon
+empirical support.
 
-### Support matrix (0.7 supported subset)
+## Parent-only conditionals for window functionals
 
-Support:
+A pulse, sustained or conditional contrast on a `TemporalAdmg` is identified on the
+unrolled window of the template: the complete identification algorithm runs on that window
+as a static ADMG, and the discrete plug-in evaluates the functional it writes on the
+lag-aligned window table, one row per window position.
 
-| query | graph_class | structure | inference | validation |
-|-------|-------------|-----------|-----------|------------|
-| `ResponseCurve` | `TemporalDag` | `explicit`, `accepted` | `Frequentist` | `none` |
-| `InterventionResponse` | `TemporalDag` | `explicit`, `accepted` | `Frequentist` | `none` |
-| `PulseEffect` | `TemporalDag` | `explicit`, `accepted` | `Frequentist` | `none` |
-| `SustainedEffect` | `TemporalDag` | `explicit`, `accepted` | `Frequentist` | `none` |
+Identification writes each district factor as `P(v | v_π)` with `v_π` every coordinate
+before `v` in a topological order of the window. Reading each as an empirical table
+needs every history that follows an observed prefix to be observed itself, which makes
+the sample size needed grow with the history's rarest cell. The template licenses a much
+smaller conditioning set, its parents.
 
-`PulseEffect` / single-step `SustainedEffect` dispatch through
-`execute_temporal` to `TemporalLinearAdjustment` directly and agree
-numerically, as a two-point contrast, with the dose × horizon surface on the
-shared fixture (`assurance/verification/conformance/response/temporal_dose_horizon`) — shared
-lower-level adjustment machinery, not derivation from the surface. Multi-step
-Sustained remains estimator-refused. All other nearby allowlist rows stay
-refused. Python query construction reads `TemporalResponseSpec::support()`
-(horizon cap, allowed policies, default lag) rather than defining those
-values.
+### When the parent-only reading is licensed
 
-Temporal CPDAG/PAG, graph-posterior response, Bayesian temporal surfaces,
-and validation ≠ `none` remain refused / n/a / allowlisted as today.
+Every factor of an identified window functional is a conditional `P(V | C)` of the window
+law. Let `W` be the window ADMG identification ran on, `P` the coordinates of `C` that are
+parents in `W` of some coordinate of `V`, and `R = C \ P`. The factor may be read as
+`P(V | P)` when `V` is m-separated from `R` given `P` in `W`. The global Markov property
+of ADMGs then gives `P(V | C) = P(V | P)` wherever the history has mass, for every law the
+window graph represents. A history with no mass contributes nothing, because the factors
+before it carry zero weight. The rewritten functional therefore has the identified
+functional's value at every law in the model.
 
-`ResponseCurve` / `InterventionResponse` without a temporal attachment
-remain n/a on temporal graph classes (static queries are not temporal
-cells). With a temporal attachment they are the supported cells above.
+- The reading is all or nothing. If every factor passes, the plug-in evaluates the
+  parent-only functional. If any factor fails, the reading is refused: the plug-in
+  evaluates the identified functional unchanged, and the refusal names the first factor,
+  the history coordinates it cannot drop and the parents it was tested against.
+- A factor fails when a latent cause links one of its variables to a non-parent history
+  coordinate (a lagged bidirected edge `w(t-1) <-> y(t)`), because its district reaches
+  beyond its parents. Templates without latent causes always pass. A factor from a
+  catalogued regime or population is not the window's law and refuses.
+- Partial reductions, such as conditioning on a Markov blanket larger than the parents,
+  are not taken. They would add an estimator that no measurement covers.
+- Stationarity is not needed for the population equality, which follows from the window
+  graph alone. The estimator does not pool the copies of one mechanism across periods: the
+  lag-aligned table of each period already uses every series time except at most
+  `periods - 1` at the ends, so pooling adds no precision.
+- The conditioning sets come from the window graph (its parents and an m-separation
+  query), never from a hand list.
 
-### CausalState
+### Estimator and interval
 
-`CausalState` may register function-valued response queries. Append /
-replace / intervention / assumption events invalidate cached curve
-results. Recomputation is caller-driven via `refresh_results` only — never
-an implicit rerun inside `apply`.
+The estimator is the discrete plug-in with the same factor provider and dense draw tables;
+only the functional it reads changes. Variables, intervention bindings, domains and
+summation scopes are unchanged. A rewrite that would leave a summed coordinate in no
+factor is refused rather than summing it as a constant.
 
-### Artifact format
+- The claim is unchanged: identification, derivation and estimand are the ones the
+  identification wrote. Only the plug-in, its bootstrap and posterior draws and the
+  window-native refutations read the rewritten functional.
+- On a graph posterior of lagged temporal-ADMG atoms the check runs per atom, on that
+  atom's own window graph.
+- Intervals are unchanged in kind: the circular-block bootstrap of consecutive windows
+  (frequentist), and one `Exp(1)` weight per block of windows, never shorter than the
+  window (Bayesian). The target of the interval is the identified functional's population
+  value, and the parent-only plug-in has the smaller variance, because the cell masses
+  spent on many histories are shared across few parent cells. Evaluability no longer
+  limits the sample size.
+- The reading covers the given, accepted and lagged-atom graph-posterior routes, through
+  `analyze`, `prepare` and `Study`, in Rust and Python alike. No option selects it. The
+  window disclosure (`estimate.temporal_admg.window`, and
+  `estimate.graph_posterior.temporal_admg_window` on the posterior route) carries a
+  `conditioning` field, `parents` or `history`, and states the reading and, when refused,
+  the reason.
+- Mediation on the window (the edge g-formula) does not use this reading.
 
-Advance `STABLE_FORMAT` from `{ major: 0, minor: 3 }` to
-`{ major: 0, minor: 4 }`. Format 0.4 adds temporal fields on response
-functionals and documents dose × horizon surface layout. Formats 0.1–0.3
-remain migration sources; 0.3 payloads without temporal fields decode as
-static responses.
+## CausalState
 
-## Consequences
+`CausalState` may register function-valued response queries. Append, replace,
+intervention and assumption events invalidate cached curve results. Recomputation is
+caller-driven through `refresh_results`, never an implicit rerun inside `apply`.
 
-- `assurance/support/support_n_a.toml` no longer blanket-blocks
-  `ResponseCurve` / `InterventionResponse` on every temporal graph class;
-  static (no temporal attachment) vs temporal cells are distinguished at
-  classification time and by supported/closed/n_a predicates.
-- Provenance records, frozen conformance fixtures, staged-path tests,
-  artifact round trips, and a hot-path bench are merge requirements for
-  every newly supported cell.
-- Package version is 0.7.0.
+## Artifact format
 
-## Note: reuse by the two-step temporal transport sequence
+Temporal fields on response functionals and the dose × horizon surface layout are part of
+the response wire (ADR 0002). Payloads without temporal fields decode as static
+responses.
 
-The two-step transport sequence (`antecedent_identify::sid::temporal_sequence`)
-reuses this ADR's finite temporal machinery in exactly one place:
-`unroll_two_slice` builds the explicit two-slice diagram from a lagged `TemporalDag`
-template through `TemporalDag::unfold` under a `TemporalIndexer`, so parents before
-the first slice are dropped and the initial state is fixed rather than modelled. That
-route is exercised end to end by an executed test (identify, prepare, evaluate,
-export, independently consume against the enumerated truth of a known model whose
-period-1 outcome is a step-2 covariate). It is Rust-only; Python supplies the
-unrolled diagram directly, so no new public route was added.
+## Requirements for a newly supported cell
 
-What the sequence does not reuse: the response-curve functionals, temporal artifact format 0.4
-and the `TemporalDag` attachment of a response query. The sequence is a fixed-horizon
-(2), hard-sequence transport claim on an explicit diagram, decided by the classical
-sID route with a discrete exact provider; temporal sampling intervals, initial-state
-uncertainty and new-period refresh are not supported. Its artifact is its own format
-(`temporal_transport_sequence_v1`), not the 0.4 response format.
+Provenance records, frozen conformance fixtures, staged-path tests, artifact round trips
+and a hot-path bench are required for every newly supported temporal cell.
