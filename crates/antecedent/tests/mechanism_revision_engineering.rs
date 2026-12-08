@@ -1416,3 +1416,222 @@ fn a_joint_pooling_artifact_with_an_altered_covariance_is_refused() {
         .expect_err("an edited covariance, resealed");
     assert!(details(&resealed).contains(&detail::ARTIFACT_POOLING_MISMATCH));
 }
+
+/// Proposals of revisions from a discovered structure, and the lineage-wide evidence roles.
+mod discovery_proposals {
+    use antecedent::analysis::mechanism_revision::{
+        DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView,
+    };
+    use antecedent::{
+        DependenceInput, EvidenceLedgerSession, MechanismCompositionRequest, MechanismInput,
+        MechanismRevisionSession, MechanismSource, RevisionOptions, StudyBuilder,
+    };
+    use antecedent_contract::evidence_ledger::{
+        ObservationId, SourceDeclaration, SourceId, SourceKind,
+    };
+    use antecedent_contract::mechanism_revision::{EvidenceMembership, EvidenceRole};
+    use antecedent_contract::{
+        MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
+    };
+    use antecedent_core::ExecutionContext;
+    use antecedent_core::reason_details::mechanism_revision as reason;
+    use antecedent_model::compose::Domain;
+
+    fn quantity(variable: &str) -> ScientificQuantity {
+        ScientificQuantity {
+            variable_id: variable.into(),
+            variable_name: variable.into(),
+            role: if variable == "X" { QuantityRole::Treatment } else { QuantityRole::Outcome },
+            units: "u".into(),
+            population_id: "pop".into(),
+            regime_id: "observational".into(),
+            horizon: 0,
+            functional_id: "realization".into(),
+            conditioning: Vec::new(),
+            transform_id: "identity".into(),
+        }
+    }
+
+    fn mechanism(variable: &str, parents: &[(&str, f64)], evidence: SourceId) -> MechanismInput {
+        MechanismInput {
+            declaration: MechanismDeclaration {
+                output: quantity(variable),
+                parents: parents.iter().map(|(p, _)| quantity(p)).collect(),
+                conditioning_variable_ids: parents.iter().map(|(p, _)| (*p).to_owned()).collect(),
+                origin: MechanismOriginKind::Fitted,
+                artifact_id: format!("fit:{variable}:{}", parents.len()),
+                evidence_id: evidence.to_hex(),
+                latent_causes: Vec::new(),
+            },
+            source: MechanismSource::FittedLinear {
+                intercept: 0.0,
+                sigma: 1.0,
+                coefficients: parents.iter().map(|(p, c)| ((*p).to_owned(), *c)).collect(),
+            },
+            output_support: Domain::Real,
+            parent_domains: parents.iter().map(|(p, _)| ((*p).to_owned(), Domain::Real)).collect(),
+            uncertainty: None,
+            latent_loadings: Vec::new(),
+        }
+    }
+
+    fn add(
+        ledger: &mut EvidenceLedgerSession,
+        label: &str,
+        rows: std::ops::Range<u64>,
+    ) -> SourceId {
+        ledger
+            .add_source(
+                SourceDeclaration::new(label, SourceKind::ObservationSet).with_observations(
+                    rows.map(|i| ObservationId::from_key("unit", &i.to_le_bytes())),
+                ),
+            )
+            .unwrap()
+    }
+
+    struct World {
+        ledger: EvidenceLedgerSession,
+        discovery: SourceId,
+        fit: SourceId,
+        overlapping: SourceId,
+        session: MechanismRevisionSession,
+    }
+
+    fn world() -> World {
+        let ctx = ExecutionContext::for_tests(5);
+        let mut ledger = StudyBuilder::evidence_ledger();
+        let discovery = add(&mut ledger, "discovery rows", 0..100);
+        let fit = add(&mut ledger, "fit rows", 100..200);
+        let overlapping = add(&mut ledger, "rows shared with discovery", 50..150);
+        let request = MechanismCompositionRequest {
+            target_population_id: "pop".into(),
+            target_regime_id: "observational".into(),
+            edges: vec![("X".into(), "M".into())],
+            mechanisms: vec![
+                mechanism("X", &[], fit),
+                mechanism("Z", &[], fit),
+                mechanism("M", &[("X", 0.5)], fit),
+            ],
+            admissions: Vec::new(),
+            dependence: DependenceInput::IndependentByDesign {
+                justification: "estimated from disjoint evidence".into(),
+            },
+            admit_declared_mechanisms: false,
+        };
+        let composition = StudyBuilder::mechanism_composition(request, &ctx).unwrap();
+        let session = MechanismRevisionSession::introduce(composition).unwrap();
+        World { ledger, discovery, fit, overlapping, session }
+    }
+
+    fn edge(from: &str, to: &str, lag: u32) -> DiscoveredEdge {
+        let end = |variable: &str, lag, mark| DiscoveredEndpoint {
+            variable_id: variable.to_owned(),
+            lag,
+            mark,
+        };
+        DiscoveredEdge {
+            a: end(from, lag, DiscoveredMark::Tail),
+            b: end(to, 0, DiscoveredMark::Arrow),
+            settled: true,
+        }
+    }
+
+    fn structure(edges: Vec<DiscoveredEdge>) -> DiscoveredStructureView {
+        DiscoveredStructureView {
+            variables: vec!["X".into(), "Z".into(), "M".into()],
+            edges,
+            ..DiscoveredStructureView::default()
+        }
+    }
+
+    #[test]
+    fn a_structure_with_a_lagged_node_or_unknown_sources_is_refused_before_any_proposal() {
+        let w = world();
+        let ctx = ExecutionContext::for_tests(5);
+        let lagged = w
+            .session
+            .propose_from_discovery(
+                &structure(vec![edge("X", "M", 1)]),
+                &[w.discovery],
+                0,
+                &w.ledger,
+                &ctx,
+            )
+            .unwrap_err();
+        assert!(lagged.details().contains(&reason::PROPOSAL_UNSUPPORTED_LAG));
+        let none = w
+            .session
+            .propose_from_discovery(&structure(vec![edge("X", "M", 0)]), &[], 0, &w.ledger, &ctx)
+            .unwrap_err();
+        assert!(none.details().contains(&reason::PROPOSAL_SOURCE_UNKNOWN));
+        let mut other = StudyBuilder::evidence_ledger();
+        let foreign = add(&mut other, "rows of another ledger", 0..10);
+        let unknown = w
+            .session
+            .propose_from_discovery(
+                &structure(vec![edge("X", "M", 0)]),
+                &[foreign],
+                0,
+                &w.ledger,
+                &ctx,
+            )
+            .unwrap_err();
+        assert!(!unknown.details().is_empty());
+    }
+
+    #[test]
+    fn a_proposal_changes_what_may_later_validate() {
+        let mut w = world();
+        let ctx = ExecutionContext::for_tests(5);
+        let alternative = |w: &World| mechanism("M", &[("X", 0.4), ("Z", 0.1)], w.fit);
+        let validate_on_overlap = |w: &World| RevisionOptions {
+            memberships: vec![EvidenceMembership::new(EvidenceRole::Validation, [w.overlapping])],
+            ledger: Some(&w.ledger),
+            ..RevisionOptions::default()
+        };
+        // Before any proposal the session behaves as it always did: this overlap is not an
+        // earlier role of the lineage.
+        let input = alternative(&w);
+        let options = validate_on_overlap(&w);
+        let before = w.session.clone().add_alternative("M", input, &options);
+        assert!(before.is_ok(), "{before:?}");
+        w.session
+            .propose_from_discovery(
+                &structure(vec![edge("X", "M", 0), edge("Z", "M", 0)]),
+                &[w.discovery],
+                0,
+                &w.ledger,
+                &ctx,
+            )
+            .unwrap();
+        let input = alternative(&w);
+        let options = validate_on_overlap(&w);
+        let after = w.session.add_alternative("M", input, &options).unwrap_err();
+        assert!(after.details().contains(&reason::PROPOSAL_LINEAGE_OVERLAP));
+    }
+
+    #[test]
+    fn the_order_of_a_discovery_does_not_change_its_proposals() {
+        let w = world();
+        let ctx = ExecutionContext::for_tests(5);
+        let one = w
+            .session
+            .propose_from_discovery(
+                &structure(vec![edge("X", "M", 0), edge("Z", "M", 0)]),
+                &[w.discovery],
+                0,
+                &w.ledger,
+                &ctx,
+            )
+            .unwrap();
+        let fresh = world();
+        let mut reversed = structure(vec![edge("Z", "M", 0), edge("X", "M", 0)]);
+        reversed.variables.reverse();
+        let two = fresh
+            .session
+            .propose_from_discovery(&reversed, &[fresh.discovery], 0, &fresh.ledger, &ctx)
+            .unwrap();
+        assert_eq!(one.identity(), two.identity());
+        assert_eq!(one.proposals().len(), two.proposals().len());
+    }
+}

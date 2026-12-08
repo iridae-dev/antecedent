@@ -6,12 +6,15 @@
 //! consumed again), a stacking of two alternatives on validation rows built from the
 //! input (any float, ragged or missing columns, finite level rows against a Gaussian stack,
 //! any replicate count), or each session entry (refit, specialize, merge, supersede, retire,
-//! revalidate) with numbers and version choices from the input. Every input is refused with a
-//! typed refusal or admitted; a pooling or stack that is admitted is queried, sealed and
+//! revalidate) with numbers and version choices from the input, or the proposals of a structure
+//! discovered over the session's variables (marks, lags, an unknown variable, sources and
+//! passes from the input), accepted with fitted numbers from the input. Every input is refused
+//! with a typed refusal or admitted; a pooling or stack that is admitted is queried, sealed and
 //! consumed again.
 #![no_main]
 
 use antecedent::analysis::mechanism_revision::{
+    DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView,
     FiniteValidationRows, JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec,
     StackedQueryWire, consume_mechanism_revision_artifact,
 };
@@ -526,12 +529,68 @@ fn session_entries(r: &mut Reader) {
     let _ = s.session.scene(Vec::new());
 }
 
+/// The proposals of a structure whose variables, marks, lags and sources come from the input, and
+/// the acceptance of each with numbers from the input.
+fn proposals(r: &mut Reader) {
+    let Some(mut s) = session(r) else { return };
+    let ctx = ExecutionContext::production_default(0);
+    let names = ["X", "Y", "W"];
+    let marks = [
+        DiscoveredMark::Tail,
+        DiscoveredMark::Arrow,
+        DiscoveredMark::Circle,
+        DiscoveredMark::Conflict,
+    ];
+    let flags = r.byte();
+    let count = usize::from(r.byte() % 5);
+    let mut edges = Vec::new();
+    for _ in 0..count {
+        let end = |r: &mut Reader| DiscoveredEndpoint {
+            variable_id: names[usize::from(r.byte() % 3)].to_owned(),
+            lag: u32::from(r.byte() % 3),
+            mark: marks[usize::from(r.byte() % 4)],
+        };
+        let (a, b) = (end(r), end(r));
+        edges.push(DiscoveredEdge { a, b, settled: r.byte() % 2 == 0 });
+    }
+    let structure = DiscoveredStructureView {
+        variables: vec!["X".into(), "Y".into()],
+        edges,
+        search_incomplete: flags & 1 == 1,
+        orientation_conflict: flags & 2 == 2,
+        population_id: (flags & 4 == 4).then(|| "other".to_owned()),
+    };
+    let sources: Vec<SourceId> = match flags >> 3 & 3 {
+        0 => vec![s.fit],
+        1 => vec![s.second, s.held_out],
+        2 => Vec::new(),
+        _ => vec![s.held_out, s.held_out],
+    };
+    let passes = u32::from(r.byte());
+    let Ok(report) =
+        s.session.propose_from_discovery(&structure, &sources, passes, &s.ledger, &ctx)
+    else {
+        return;
+    };
+    for proposal in report.proposals() {
+        let _ = (proposal.id(), proposal.obligations(), proposal.equivalent());
+        let inputs: Vec<MechanismInput> = proposal
+            .changes()
+            .iter()
+            .map(|_| outcome("pop", r.float(), r.float(), r.float(), "fit:proposal", s.fit))
+            .collect();
+        let options = RevisionOptions { ledger: Some(&s.ledger), ..RevisionOptions::default() };
+        let _ = s.session.accept_proposal(proposal, inputs, &options, &ctx);
+    }
+    let _ = report.refusals();
+}
+
 fuzz_target!(|data: &[u8]| {
     let Some((&selector, body)) = data.split_first() else {
         return;
     };
     let ctx = ExecutionContext::production_default(0);
-    match selector % 6 {
+    match selector % 7 {
         0 => {
             if let Ok(wire) = MechanismRevisionArtifactWire::decode(body) {
                 let _ = wire.export();
@@ -544,6 +603,7 @@ fuzz_target!(|data: &[u8]| {
         2 => pooling(&mut Reader(body)),
         3 => stacking(&mut Reader(body)),
         4 => joint_pooling(&mut Reader(body)),
+        5 => proposals(&mut Reader(body)),
         _ => session_entries(&mut Reader(body)),
     }
 });

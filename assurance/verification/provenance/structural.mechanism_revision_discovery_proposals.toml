@@ -1,0 +1,56 @@
+feature_id = "structural.mechanism_revision_discovery_proposals"
+implementation_crate = "antecedent-contract"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+  { title = "Causal Inference and Causal Explanation with Background Knowledge", citation_note = "Meek, Proceedings of the Eleventh Conference on Uncertainty in Artificial Intelligence, 1995. The orientation rules and the reading of an undirected edge of a completed partially directed graph as a member of an equivalence class of orientations.", doi = "10.48550/arXiv.1302.4972", sections = ["The rules that orient the edges of a pattern: an edge undirected in the completed graph is oriented differently in members of the class"] },
+  { title = "Using Stacking to Average Bayesian Predictive Distributions (with Discussion)", citation_note = "Yao, Vehtari, Simpson and Gelman, Bayesian Analysis 13(3):917-1007, 2018. A proposal carries no weight of its own; standing is the stacking weight a revision earns on held-out rows.", doi = "10.1214/17-BA1091", sections = ["Section 2: the weights maximize the held-out log score of the predictive mixture"] },
+  { title = "The reusable holdout: Preserving validity in adaptive data analysis", citation_note = "Dwork, Feldman, Hardt, Pitassi, Reingold and Roth, Science 349(6248):636-638, 2015. Data that informed an earlier analytic choice gives optimistic answers to a later question the choice shaped.", doi = "10.1126/science.aaa9375", sections = ["Adaptive reuse of a holdout set invalidates the held-out estimate; the lineage rule refuses the reuse instead of correcting for it"] },
+]
+
+implementation_deviations = [
+  "A proposal reads only the marks at the two endpoints of each discovered edge. It does not re-derive the equivalence class from the skeleton and separating sets, so an undirected edge is reported as the two orientations of the class the discovery returned and nothing of the class beyond the edge.",
+  "The lineage-wide rule is stricter than the within-step rule of the evidence roles: an observation used in any role of any earlier step is refused as validation of a later step. The paper on adaptive reuse of a holdout bounds the bias of reuse; this route refuses reuse and does not estimate or correct its bias.",
+  "A structure with a lagged node is refused: a composition holds one mechanism per variable and requires a parent to share its producer's horizon, so a lagged parent has no representation here.",
+  "An edge with a circle, a conflict or an unsettled adjacency proposes nothing; no member of its equivalence class is chosen.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+ "crates/antecedent/tests/mechanism_revision_discovery_verification.rs (the hand-derived proposal sets of a collider class, an undirected edge, a bidirected edge, an unresolved edge and an unchanged structure; the order independence of the identity; the lag refusal; the lineage-wide burn of validation rows)",
+ "crates/antecedent/tests/mechanism_revision_engineering.rs",
+ "crates/antecedent-contract/src/mechanism_revision/tests.rs (inline tests)",
+]
+
+[method_review]
+status = "reviewed_with_limits"
+scope = "propose_revisions in crates/antecedent-contract/src/mechanism_revision/proposal.rs, the lineage-wide membership check in membership.rs, and the facade route that proposes from a discovery and accepts a proposal as an alternative or a specialization."
+assumptions = ["The discovered structure is read as returned: the proposals are exact given it and claim neither that a discovered edge is causal nor that the search found the generating structure.", "A discovery pass over observations an earlier pass read is counted and carries no interval claim; the count is not a correction."]
+historical_exposure = "Historical author exposure cannot be independently established from retained artifacts. This review read the product source named in its scope and compared results with proposal sets enumerated by hand; no upstream implementation or test source was consulted or copied. The cited publications were not retrieved in this review: the correspondence is between the product code and the standard definitions those works state."
+redistribution = "No external reference script or fixture is bound: the comparison is the hand enumeration written in the repository-authored verification test (MIT OR Apache-2.0)."
+limitations = "The comparison is small fixtures with hand-enumerated proposal sets. Larger structures are covered by the order-independence and the pair-linear construction, not by an independent enumeration."
+sources = ["crates/antecedent/tests/mechanism_revision_discovery_verification.rs", "crates/antecedent-contract/src/mechanism_revision/proposal.rs"]
+findings_resolved = []
+record_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-contract/src/mechanism_revision/proposal.rs"
+items = ["module"]
+sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-contract/src/mechanism_revision/membership.rs"
+items = ["module"]
+sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+items = ["module"]
+sha256 = "0000000000000000000000000000000000000000000000000000000000000000"

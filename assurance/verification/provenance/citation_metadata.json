@@ -92,6 +92,20 @@
     "url": "https://api.crossref.org/works/10.1002/qj.2270",
     "year": 2013
   },
+  "10.1002/sim.1040": {
+    "authors": [
+      "Hans C. van Houwelingen",
+      "Lidia R. Arends",
+      "Theo Stijnen"
+    ],
+    "doi": "10.1002/sim.1040",
+    "response_sha256": "da55c36dec798739539f3ce95ffdb850b4c76d7cef9f8381e4e57bff096c5f69",
+    "titles": [
+      "Advanced methods in meta\u2010analysis: multivariate approach and meta\u2010regression"
+    ],
+    "url": "https://api.crossref.org/works/10.1002/sim.1040",
+    "year": 2002
+  },
   "10.1002/sim.1186": {
     "authors": [
       "Julian P. T. Higgins",
@@ -104,6 +118,34 @@
     ],
     "url": "https://api.crossref.org/works/10.1002/sim.1186",
     "year": 2002
+  },
+  "10.1002/sim.3602": {
+    "authors": [
+      "Dan Jackson",
+      "Ian R. White",
+      "Simon G. Thompson"
+    ],
+    "doi": "10.1002/sim.3602",
+    "response_sha256": "48e2bd275f6710b233da188983b15473a2cdf1c7e5797a3ac206f89e6019e918",
+    "titles": [
+      "Extending DerSimonian and Laird's methodology to perform multivariate random effects meta\u2010analyses"
+    ],
+    "url": "https://api.crossref.org/works/10.1002/sim.3602",
+    "year": 2010
+  },
+  "10.1002/sim.4172": {
+    "authors": [
+      "Dan Jackson",
+      "Richard Riley",
+      "Ian R. White"
+    ],
+    "doi": "10.1002/sim.4172",
+    "response_sha256": "3d0d9967af39039ce6b3db54aa749a776c790332949b2986d909c1472d2e42ac",
+    "titles": [
+      "Multivariate meta\u2010analysis: Potential and promise"
+    ],
+    "url": "https://api.crossref.org/works/10.1002/sim.4172",
+    "year": 2011
   },
   "10.1002/sim.4780080407": {
     "authors": [
@@ -1736,6 +1778,19 @@
     "url": "https://api.crossref.org/works/10.1111/j.2517-6161.1954.tb00159.x",
     "year": 1954
   },
+  "10.1111/j.2517-6161.1972.tb00885.x": {
+    "authors": [
+      "D. V. Lindley",
+      "A. F. M. Smith"
+    ],
+    "doi": "10.1111/j.2517-6161.1972.tb00885.x",
+    "response_sha256": "86c01ffe1665e87bbe3a7ec27d85c730d74c45de5add4862f6041f366caadc0a",
+    "titles": [
+      "Bayes Estimates for the Linear Model"
+    ],
+    "url": "https://api.crossref.org/works/10.1111/j.2517-6161.1972.tb00885.x",
+    "year": 1972
+  },
   "10.1111/j.2517-6161.1972.tb00899.x": {
     "authors": [
       "D. R. Cox"
@@ -1882,6 +1937,23 @@
     ],
     "url": "https://api.crossref.org/works/10.1126/sciadv.aau4996",
     "year": 2019
+  },
+  "10.1126/science.aaa9375": {
+    "authors": [
+      "Cynthia Dwork",
+      "Vitaly Feldman",
+      "Moritz Hardt",
+      "Toniann Pitassi",
+      "Omer Reingold",
+      "Aaron Roth"
+    ],
+    "doi": "10.1126/science.aaa9375",
+    "response_sha256": "8d0e0150a05c7b737a0840b5365bdf2e165246620375d13f58cf1d98eb0a5073",
+    "titles": [
+      "The reusable holdout: Preserving validity in adaptive data analysis"
+    ],
+    "url": "https://api.crossref.org/works/10.1126/science.aaa9375",
+    "year": 2015
   },
   "10.1137/070709359": {
     "authors": [

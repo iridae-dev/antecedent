@@ -3121,6 +3121,24 @@ runner = "facade"
 test = "the_members_of_a_joint_pooling_may_be_reordered_without_changing_their_posteriors"
 
 [[cases]]
+id = "surface.mechanism_proposal_unsupported_input_refused"
+kind = "invalid"
+runner = "facade"
+test = "a_structure_with_a_lagged_node_or_unknown_sources_is_refused_before_any_proposal"
+
+[[cases]]
+id = "surface.mechanism_proposal_lineage_validation_changing"
+kind = "changing"
+runner = "facade"
+test = "a_proposal_changes_what_may_later_validate"
+
+[[cases]]
+id = "surface.mechanism_proposal_discovery_order_preserving"
+kind = "preserving"
+runner = "facade"
+test = "the_order_of_a_discovery_does_not_change_its_proposals"
+
+[[cases]]
 id = "surface.mechanism_decision_prior_refused"
 kind = "invalid"
 runner = "facade"

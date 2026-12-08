@@ -34811,3 +34811,66 @@ allocated_coverage_records = ["cov.mechanism_joint_pooled_decision.not_applicabl
 inherited_coverage_records = []
 boundary = "The decision is made over the moment matched belief at a declared fixed between-context covariance; the value of information over this belief is the design ranking's, scored and verified with that unit."
 truth_grid_allocation = "No repeated-sampling grid; the exact fixture is the assay."
+
+[[record]]
+id = "structural.mechanism_revision_discovery_proposals"
+capability = "structural.mechanism_revision_discovery_proposals"
+evidence_family = "A discovered structure read from ledger sources the discovery ran on, the live mechanisms of a lineage, and the evidence ledger that decides which observations each earlier step of the lineage used."
+provider = "antecedent_contract::mechanism_revision (proposal derivation, lineage-wide membership check); antecedent::analysis::mechanism_revision (session proposal and acceptance)."
+inference_claim = "point_only"
+owners = ["antecedent-contract", "antecedent"]
+identity_inputs = ["the discovered edges and their endpoint marks", "the search-incomplete and orientation-conflict flags", "the live version and declaration of every mechanism", "the ledger sources of the discovery, sorted", "the count of earlier discovery passes over the same observations"]
+wire_changes = ["None: a proposal is a session-local value and is never serialized; an accepted proposal enters the lineage through the existing alternative and specialization revisions."]
+compatibility = "Additive. A session that never proposes keeps exactly the behaviour, identities and refusals it had."
+search = false
+prerequisite_records = ["structural.mechanism_composition_acyclic_joint_model", "evidence_ledger.overlap_accounting", "composition.provenance", "composition.structured_refusals"]
+prerequisite_reason = "Proposals consume the lineage's live mechanisms, the ledger's overlap accounting and the structured refusal envelope. They inherit no coverage: a proposal is the structural difference between a discovery and the live mechanisms, exact given the discovery, and it claims neither that a discovered edge is causal nor that the revised mechanism fits."
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/mechanism_revision/proposals.rs", "crates/antecedent/src/analysis/mechanism_revision.rs"]
+surface = ["python/antecedent/mechanism_revision.py"]
+surface_pyo3 = ["python/src/mechanism_revision_api.rs"]
+surface_values = ["RevisionProposal", "ProposalReport", "ProposedChange", "ProposedMechanism", "DiscoveredStructureView", "DiscoveredEdge", "DiscoveredEndpoint"]
+surface_internal = []
+refusals = [
+  { detail = "mechanism_revision.publication_not_supported", when = "The exact live Rust publisher lacks current scientific evidence." },
+  { detail = "mechanism_revision.proposal_mismatch", remedy = "Fit the proposed mechanisms with the output and parent coordinates the proposal names, and accept proposals that depart from a live version." },
+  { detail = "mechanism_revision.proposal_source_unknown", remedy = "Name the ledger sources the discovery read." },
+  { detail = "mechanism_revision.proposal_unknown_variable", remedy = "Discover over the variables of the lineage's composition." },
+  { detail = "mechanism_revision.proposal_unsupported_lag", remedy = "Discover over contemporaneous variables; a lagged parent has no representation in a composition." },
+  { detail = "mechanism_revision.proposal_lineage_overlap", remedy = "Validate on observations no earlier step of the lineage used in any role." },
+  { detail = "mechanism_revision.proposal_not_composable", remedy = "Fit mechanisms that compose with the live mechanisms of the other variables." },
+  { detail = "mechanism_revision.unresolved_structure", remedy = "Resolve the unsettled edges of the discovery before expecting a proposal from them." },
+  { detail = "mechanism_revision.membership_validation_overlap_unknown", remedy = "Register both sources with row-level observations so the overlap can be decided." },
+]
+routes = [
+  { name = "antecedent_contract.propose_revisions", stage = "prepare", claim = "none" },
+  { name = "antecedent_contract.check_lineage_memberships", stage = "prepare", claim = "none" },
+  { name = "antecedent.mechanism_revision.MechanismRevisionSession.propose_from_discovery", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent.mechanism_revision.MechanismRevisionSession.accept_proposal", stage = "evaluate", claim = "none" },
+]
+fixtures = [
+  { id = "mechanism_revision_discovery.collider_class.truth", role = "truth", intent = "A discovered collider class over a three-variable lineage proposes the added parent with its obligation, an undirected edge proposes both orientations as one class, and a bidirected edge proposes a latent cause." },
+  { id = "mechanism_revision_discovery.unresolved_edge.negative", role = "negative", intent = "An unresolved edge proposes nothing and is reported with its reason." },
+  { id = "mechanism_revision_discovery.lagged_structure.negative", role = "negative", intent = "A structure with a lagged node is refused by name." },
+  { id = "mechanism_revision_discovery.lineage_overlap.negative", role = "negative", intent = "Validation rows that served in any role of an earlier step are refused." },
+  { id = "mechanism_revision_discovery.accepted_proposal.positive", role = "positive", intent = "An accepted proposal adds the alternative and the revision needs re-identification." },
+]
+
+[[record.inference_outputs]]
+id = "mechanism_revision.discovery_proposals.point.1"
+fields = ["the proposals of a discovery: changed mechanisms, departure versions, classification and obligations", "the equivalence class of an undirected edge", "the unresolved edges with their reasons"]
+method = "The pairwise difference between the discovered structure and the live parents of each variable, read from the endpoint marks: a definite arrow adds or reverses a parent, a tail-tail edge is an equivalence class of orientations, a bidirected edge a shared latent cause, and an edge with a circle, a conflict or an unsettled adjacency proposes nothing. Each change is classified by the revision classifier and owes the obligations it names."
+owner = "antecedent-contract"
+operation_or_object = "antecedent_contract::mechanism_revision::propose_revisions"
+public_producers = ["antecedent.mechanism_revision.MechanismRevisionSession.propose_from_discovery"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-contract/src/mechanism_revision/proposal.rs"
+truth_design = "A planted structure change over a small lineage whose proposals are enumerated by hand; an exact comparison of the proposal set, a finite fixture check and not a sampling design."
+truth_fixtures = ["mechanism_revision_discovery.collider_class.truth", "crates/antecedent/tests/mechanism_revision_discovery_measurement.rs::proposals_of_a_planted_structure_change_are_the_hand_set"]
+nominal_level = "none; a point product with no interval or coverage target"
+acceptance_threshold = "The exact equality of the proposal set with the hand-enumerated one; no sampling-coverage threshold applies."
+allocated_coverage_records = []
+inherited_coverage_records = []
+boundary = "The proposals are exact given the discovered structure as read; nothing is claimed that a discovered edge is a cause or that the discovery found the generating structure."
+truth_grid_allocation = "No repeated-sampling grid; the declared exact fixture is the cited truth."

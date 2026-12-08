@@ -49,6 +49,32 @@ A revision records which ledger sources played which role: `Proposal` (the struc
 - **Other reuse is declared.** Proposal, fit and selection evidence may overlap only when the revision declares the reuse. The declaration is recorded in the report. An undeclared overlap is refused, and one the ledger cannot decide stays an unresolved issue.
 - **Standing is surfaced.** A source that was withdrawn, superseded, replaced or updated is reported.
 
+## Propose revisions from a discovered structure
+
+A structure found by causal discovery can say that the live mechanisms are wrong. `propose_from_discovery` compares a discovered structure (a `selective_discovery.Outcome`) with the live mechanisms of the lineage and returns proposals: values with a content identity and no standing. Each proposal names the mechanisms it would change, the live version each departs from, how the revision classifies and what it owes before an identification derivation made for the earlier mechanism could be reused.
+
+| The discovery shows | The proposal |
+| --- | --- |
+| a definite arrow into a variable from one that is not a live parent | the added parent, on the child |
+| a live parent edge the structure lacks, from a complete search | the removed parent |
+| the live edge pointing the other way | the reversed orientation, on both endpoints |
+| an undirected edge | the live orientation kept, or each orientation as one equivalence class |
+| a bidirected edge | a shared latent cause, with the confounding reported |
+| a circle endpoint, a conflict, an unsettled adjacency, or an absence from an incomplete search | nothing, and the edge is reported unresolved with its reason |
+
+A proposal becomes a version only when mechanisms you fitted for it are declared with `accept_proposal`: as alternatives to the live versions, or as specializations when the discovery ran in another population. The fitted numbers must have exactly the output and parent coordinates the proposal names. The proposal is accepted whole or not at all, and the revision needs re-identification as its classification says.
+
+The session records the evidence a discovery read as a `proposal` role. After the first proposal, validation evidence must share no observation with the proposal, fit, selection or validation evidence of any earlier step of the lineage, and an overlap the ledger cannot compute refuses too. A discovery that read observations an earlier discovery read carries the count of those passes on every proposal and no interval claim.
+
+A structure with a lagged node is refused (`mechanism_revision.proposal_unsupported_lag`): a composition holds one mechanism per variable and requires a parent to share its producer's horizon, so a lagged parent has no representation. A proposal says what a discovery found; it does not say that a discovered edge is a cause or that the revised mechanism fits.
+
+```python
+found = selective_discovery.pc(...)
+report = session.propose_from_discovery(found, sources=[rows.id], ledger=ledger)
+proposal = report.proposals[0]
+session.accept_proposal(proposal, [fitted_mechanism], memberships=[fit_membership], ledger=ledger)
+```
+
 ## Combine alternative structures by stacking
 
 When several versions of a mechanism are live as alternatives, each is compiled into a candidate composition (`composition_with`). `stack` weights the candidates by predictive stacking (Yao, Vehtari, Simpson and Gelman 2018, *Bayesian Analysis* 13(3), doi 10.1214/17-BA1091): non-negative weights summing to one that maximize the sum, over validation units, of the log of the weighted predictive density of each unit under the candidates.
