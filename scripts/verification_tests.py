@@ -436,15 +436,23 @@ def resolve_selector(root: Path, selector: str) -> tuple[list[Function], int] | 
     if len(candidates) == 1:
         _RESOLVED[cache_key] = candidates[0]
         return candidates[0]
+    from test_evidence import _registry_rows, _unregistered_target
+
+    rows = _registry_rows(root)
     matches = []
     for functions, i in candidates:
         fn = functions[i]
+        owner = rows.get(fn.path) or _unregistered_target(fn.path, root)
+        if owner is None or (owner["crate"], owner["cargo_target"]) != (crate, target):
+            continue
         try:
             row, = registered_rust_assertions([(fn.path, fn.name)], root)
         except (ValueError, KeyError):
+            # A verification test is #[ignore]d, which the runnable-test lookup refuses; the
+            # file's own cargo target already names the binary the selector ran.
+            matches.append((functions, i))
             continue
-        if ((row["crate"], row["cargo_target"]) == (crate, target)
-                and test_matches(path, row["libtest_name"])):
+        if test_matches(path, row["libtest_name"]):
             matches.append((functions, i))
     matched = matches[0] if len(matches) == 1 else None
     _RESOLVED[cache_key] = matched
