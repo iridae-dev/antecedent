@@ -1412,3 +1412,245 @@ fn joint_pooled_point_matches_the_hand_posterior() {
         &truth,
     );
 }
+
+// ------------------------------------------------------------------- stacked and pooled points
+
+/// The standard normal density.
+fn normal_density(x: f64) -> f64 {
+    (-0.5 * x * x).exp() / (2.0 * std::f64::consts::PI).sqrt()
+}
+
+/// A stack of two Gaussian candidates of `Y` given a standard normal `X`, `Y = X + N(0, 1)` and
+/// `Y = -X + N(0, 1)`, fitted on disjoint evidence and validated on the rows `x = 1`,
+/// `y = (1, -1, 1)`. Returns the stack.
+fn gaussian_two_stack() -> StackedMechanismComposition {
+    let mut ledger = StudyBuilder::evidence_ledger();
+    let fit_positive = add(&mut ledger, "fit rows of the positive slope", 0..100);
+    let fit_negative = add(&mut ledger, "fit rows of the negative slope", 100..200);
+    let valid = add(&mut ledger, "held-out rows", 200..300);
+    let cause = add(&mut ledger, "rows of the cause", 600..700);
+    let composition = StudyBuilder::mechanism_composition(
+        request(
+            vec![
+                linear("X", "pop", 0.0, 1.0, &[], "fit:X", cause, None),
+                linear("Y", "pop", 0.0, 1.0, &[("X", 1.0)], "fit:Y", fit_positive, None),
+            ],
+            "pop",
+        ),
+        &ctx(),
+    )
+    .unwrap();
+    let mut session = MechanismRevisionSession::introduce(composition).unwrap();
+    let current = session.version_of("Y").unwrap();
+    let negative = linear("Y", "pop", 0.0, 1.0, &[("X", -1.0)], "fit:Y:negative", fit_negative, None);
+    let alternative =
+        session.add_alternative("Y", negative, &RevisionOptions::default()).unwrap().versions()[0];
+    let candidates = vec![
+        StackCandidate {
+            label: "positive".into(),
+            composition: session.composition().unwrap().clone(),
+            version: Some(current),
+        },
+        StackCandidate {
+            label: "negative".into(),
+            composition: session.composition_with(&[alternative], &ctx()).unwrap(),
+            version: Some(alternative),
+        },
+    ];
+    session
+        .stack(
+            candidates,
+            StackValidation::Gaussian(SampleTable {
+                variables: vec!["X".into(), "Y".into()],
+                columns: vec![vec![1.0; 3], vec![1.0, -1.0, 1.0]],
+            }),
+            vec![
+                EvidenceMembership::new(EvidenceRole::Fit, [fit_positive, fit_negative]),
+                EvidenceMembership::new(EvidenceRole::Validation, [valid]),
+            ],
+            &ledger,
+            StackingConfig::new(30, 4),
+            &ctx(),
+        )
+        .unwrap()
+}
+
+#[doc = "antecedent-measurement-group 2719 once"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_revision_stacked_composition mechanism_revision.stacked_composition.point.1 cov.mechanism_stacked_point.not_applicable.frequentist.none.l95.stacked_point_matches_the_closed_form_weight.v2_validation_not_applicable.point"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn stacked_point_matches_the_closed_form_weight() {
+    // On the rows y = (1, -1, 1) at x = 1 the log score of the mixture is
+    // 2 ln(w u + (1 - w) v) + ln(w v + (1 - w) u) with u the standard normal density at 0 and
+    // v at 2, which is maximal at w = (2u - v) / (3 (u - v)). The mixture contrast of
+    // E[Y | do(X = 1)] is w * 1 + (1 - w) * (-1) = 2 w - 1, and the stacked outcome law is the
+    // mixture of N(1, 1) and N(-1, 1) at the weights.
+    let (u, v) = (normal_density(0.0), normal_density(2.0));
+    let weight = (2.0 * u - v) / (3.0 * (u - v));
+    let truth = [
+        (weight, 1e-5),
+        (1.0 - weight, 1e-5),
+        (2.0 * weight - 1.0, 1e-4),
+        (1.0, 1e-9),
+        (1.0, 1e-9),
+        (-1.0, 1e-9),
+        (1.0, 1e-9),
+    ];
+    score(
+        "stacked_point_matches_the_closed_form_weight",
+        "point",
+        "mechanism_revision.stacked_composition.point.1",
+        "two_gaussian_structures_opposite_slopes",
+        "MechanismStackedPoint",
+        "structural.mechanism_revision_stacked_composition",
+        3,
+        || {
+            let stacked = gaussian_two_stack();
+            let weights = stacked.weights().weights().to_vec();
+            let contrast = stacked
+                .mixture_mean_contrast(&MeanContrast {
+                    outcome: "Y".into(),
+                    arms: vec![ContrastArm {
+                        weight: 1.0,
+                        interventions: vec![("X".into(), 1.0)],
+                    }],
+                })
+                .unwrap();
+            let mixture = stacked.outcome_mixture(&[("X", 1.0)], "Y").unwrap();
+            let components = mixture.components();
+            assert_eq!(components.len(), 2);
+            vec![
+                weights[0],
+                weights[1],
+                contrast,
+                components[0].1,
+                components[0].2,
+                components[1].1,
+                components[1].2,
+            ]
+        },
+        &truth,
+    );
+}
+
+/// The pooling of two scalar contexts, the parent and one specialization, with the estimates
+/// `(intercept, coefficient, variance)` reported for each and the between-context variance
+/// declared.
+fn scalar_pool(estimates: [(f64, f64, f64); 2], tau_squared: f64) -> antecedent::PooledMechanismSet {
+    let mut ledger = StudyBuilder::evidence_ledger();
+    let parent_rows = add(&mut ledger, "context 0", 0..100);
+    let child_rows = add(&mut ledger, "context 1", 100..200);
+    let cause = add(&mut ledger, "rows of the cause", 200..300);
+    let terms = vec![ParameterTerm::Intercept, ParameterTerm::Coefficient("X".into())];
+    let mechanism = |population: &str, (intercept, slope, variance): (f64, f64, f64), artifact, rows| {
+        linear(
+            "Y",
+            population,
+            intercept,
+            1.0,
+            &[("X", slope)],
+            artifact,
+            rows,
+            Some(uncertainty(terms.clone(), vec![variance, 0.0, 0.0, variance])),
+        )
+    };
+    let composition = StudyBuilder::mechanism_composition(
+        request(
+            vec![
+                linear("X", "pop", 0.0, 1.0, &[], "fit:X", cause, None),
+                mechanism("pop", estimates[0], "fit:Y", parent_rows),
+            ],
+            "pop",
+        ),
+        &ctx(),
+    )
+    .unwrap();
+    let mut session = MechanismRevisionSession::introduce(composition).unwrap();
+    let parent_version = session.version_of("Y").unwrap();
+    let child_version = session
+        .specialize(
+            "Y",
+            RevisionContext { population_id: "pop_b".into(), regime_id: "observational".into() },
+            mechanism("pop_b", estimates[1], "fit:Y:pop_b", child_rows),
+            &RevisionOptions::default(),
+        )
+        .unwrap()
+        .versions()[0];
+    let member = |version, evidence| PoolingMemberSpec {
+        version,
+        evidence: vec![evidence],
+        row_counts: Vec::new(),
+        log_sigma_standard_error: None,
+    };
+    session
+        .pool(
+            &MechanismPoolingRequest {
+                parent: member(parent_version, parent_rows),
+                children: vec![member(child_version, child_rows)],
+                exchangeability: Exchangeability::ParentAndChildren,
+                assumption_id: Some("contexts_are_exchangeable_draws_around_a_common_mean".into()),
+                tau: TauTreatment::Fixed(tau_squared),
+                continuity: ContinuityHandling::Refuse,
+                joint: None,
+            },
+            &ledger,
+            &ctx(),
+        )
+        .unwrap()
+}
+
+#[doc = "antecedent-measurement-group 2720 once"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_partial_pooling mechanism_revision.partial_pooling.point.1 cov.mechanism_pooled_point.not_applicable.frequentist.none.l95.pooled_point_matches_the_hand_shrinkage.v2_validation_not_applicable.point"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn pooled_point_matches_the_hand_shrinkage() {
+    // Coefficient estimates (0.5, 0.9) and intercept estimates (0.2, 0.6), both with variances
+    // (0.01, 0.04), pooled at the declared tau^2 = 0.04. The precisions 1 / (v + tau^2) are 20
+    // and 12.5, so the common means are (20 * 0.5 + 12.5 * 0.9) / 32.5 and
+    // (20 * 0.2 + 12.5 * 0.6) / 32.5, the own weights tau^2 / (tau^2 + v) are 0.8 and 0.5, and
+    // each pooled value is B y + (1 - B) mu.
+    let common_coefficient = (20.0 * 0.5 + 12.5 * 0.9) / 32.5;
+    let common_intercept = (20.0 * 0.2 + 12.5 * 0.6) / 32.5;
+    let truth = [
+        (0.8 * 0.2 + 0.2 * common_intercept, 1e-9),
+        (0.8 * 0.5 + 0.2 * common_coefficient, 1e-9),
+        (0.5 * 0.6 + 0.5 * common_intercept, 1e-9),
+        (0.5 * 0.9 + 0.5 * common_coefficient, 1e-9),
+        (0.04, 1e-12),
+        (0.8, 1e-9),
+        (0.5, 1e-9),
+    ];
+    score(
+        "pooled_point_matches_the_hand_shrinkage",
+        "point",
+        "mechanism_revision.partial_pooling.point.1",
+        "two_contexts_fixed_between_context_variance",
+        "MechanismPooledPoint",
+        "structural.mechanism_partial_pooling",
+        200,
+        || {
+            let pooled = scalar_pool([(0.2, 0.5, 0.01), (0.6, 0.9, 0.04)], 0.04);
+            let linear_parts = |form: &MechanismForm| {
+                let MechanismForm::LinearGaussian { intercept, coefficients, .. } = form else {
+                    panic!("a pooled linear-Gaussian mechanism");
+                };
+                (*intercept, coefficients[0].1)
+            };
+            let (parent_intercept, parent_coefficient) =
+                linear_parts(pooled.pooled().parent().form());
+            let (child_intercept, child_coefficient) =
+                linear_parts(pooled.pooled().children()[0].form());
+            let coefficient_term = &pooled.pooled().terms()[1];
+            vec![
+                parent_intercept,
+                parent_coefficient,
+                child_intercept,
+                child_coefficient,
+                coefficient_term.tau_squared(),
+                coefficient_term.own_weights()[0],
+                coefficient_term.own_weights()[1],
+            ]
+        },
+        &truth,
+    );
+}
