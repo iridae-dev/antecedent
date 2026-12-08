@@ -69,8 +69,9 @@ use antecedent_kernels::standard_normal;
 use antecedent_prob::InferenceDiagnostics;
 
 use common::measurement::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, gaussian, grid_n, grid_seed,
-    map_replicates, map_replicates_from, n_sim, smoke, stream_seed, uniform,
+    BASE_GRID_POINT, Construction, CoverageTally, GRID_POINTS, RecordKey, ScopeFacts, gaussian,
+    grid_for, grid_n, grid_seed, map_replicates, map_replicates_from, n_sim, smoke, stream_seed,
+    uniform,
 };
 
 const LEVEL: f64 = 0.95;
@@ -976,8 +977,12 @@ fn contrast_rules(
     ]
 }
 
-/// Run `study` once per grid point and score each cell's rules as exact comparisons of one
-/// record per `(cell, criterion)`; every failure is reported together.
+/// Run `study` at the design's base rows and score each cell's rules as exact comparisons of
+/// one record per `(cell, criterion)`; every failure is reported together.
+///
+/// The study is a fixed-seed computation, so its frozen rules at the base design are one
+/// comparison of returned values each, never a success rate. The design's other sample sizes
+/// are run as well and each rule must hold there too; they add no record of their own.
 #[allow(clippy::too_many_arguments, reason = "one record family per argument")]
 fn score_study(
     test: &'static str,
@@ -985,10 +990,12 @@ fn score_study(
     unit: &str,
     product: &'static str,
     query: &str,
-    rows: usize,
+    base: usize,
     criteria: &[&str],
-    study: impl Fn() -> Vec<Vec<(Vec<f64>, bool)>> + Sync,
+    study: impl Fn(usize) -> Vec<Vec<(Vec<f64>, bool)>> + Sync,
 ) {
+    let grid = grid_for(base);
+    let rows = grid.n_at(BASE_GRID_POINT, base);
     let mut tallies: Vec<Vec<CoverageTally>> = STUDY_CELLS
         .iter()
         .map(|cell| {
@@ -1003,7 +1010,7 @@ fn score_study(
                 .collect()
         })
         .collect();
-    for outcome in map_replicates(1, |_| study()) {
+    for outcome in map_replicates(1, |_| study(rows)) {
         for ((cell, cell_tallies), scored) in STUDY_CELLS.iter().zip(&mut tallies).zip(&outcome) {
             let construction = Construction {
                 se_kind: cell.covariance.into(),
@@ -1023,23 +1030,40 @@ fn score_study(
             }
         }
     }
-    let failures: Vec<String> = tallies
-        .iter()
-        .flat_map(|cell_tallies| cell_tallies.iter().zip(criteria))
-        .filter_map(|(tally, criterion)| {
-            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                tally.assert_study_rule(study_rule(criterion));
-            }))
-            .err()
-            .map(|panic| {
-                panic
-                    .downcast_ref::<String>()
-                    .cloned()
-                    .or_else(|| panic.downcast_ref::<&str>().map(|text| (*text).to_owned()))
-                    .unwrap_or_else(|| "study rule failed".to_owned())
-            })
+    let mut failures: Vec<String> = (0..GRID_POINTS)
+        .filter(|point| *point != BASE_GRID_POINT)
+        .flat_map(|point| {
+            let other = grid.n_at(point, base);
+            study(other)
+                .iter()
+                .zip(&STUDY_CELLS)
+                .flat_map(|(scored, cell)| {
+                    scored.iter().zip(criteria).filter(|((_, passed), _)| !passed).map(
+                        move |(_, criterion)| {
+                            format!("{} failed at {other} rows", cell.label(criterion))
+                        },
+                    )
+                })
+                .collect::<Vec<_>>()
         })
         .collect();
+    failures.extend(
+        tallies.iter().flat_map(|cell_tallies| cell_tallies.iter().zip(criteria)).filter_map(
+            |(tally, criterion)| {
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    tally.assert_study_rule(study_rule(criterion));
+                }))
+                .err()
+                .map(|panic| {
+                    panic
+                        .downcast_ref::<String>()
+                        .cloned()
+                        .or_else(|| panic.downcast_ref::<&str>().map(|text| (*text).to_owned()))
+                        .unwrap_or_else(|| "study rule failed".to_owned())
+                })
+            },
+        ),
+    );
     assert!(failures.is_empty(), "{test}: {}", failures.join("; "));
 }
 
@@ -1192,7 +1216,7 @@ fn vector_repetition(rows: usize, repetition: u64) -> Vec<Option<ContrastDraw>> 
         .collect()
 }
 
-#[doc = "antecedent-measurement-group 2325 grid"]
+#[doc = "antecedent-measurement-group 2325 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_covariance"]
 #[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_contrast_variance"]
 #[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_bias"]
@@ -1255,16 +1279,15 @@ fn vector_treatment_study_meets_the_frozen_rules() {
     // b = (0.75, 0.75, 0) the moments, the Holm family error of the two zero contrasts and the
     // power of the joint test and the non-zero contrast.
     let unit = "design_based.vector_treatment_fit";
-    let rows = grid_n(VECTOR_ROWS);
     score_study(
         "vector_treatment_study_meets_the_frozen_rules",
         "correlated_gaussian_treatments_joint_and_partial_null",
         unit,
         "vector_treatment_coefficients.1",
         "VectorTreatmentInference",
-        rows,
+        VECTOR_ROWS,
         &CONTRAST_CRITERIA,
-        || {
+        |rows| {
             let draws = map_replicates_from(0, study_repetitions(), |repetition| {
                 vector_repetition(rows, repetition)
             });
@@ -1448,7 +1471,7 @@ fn categorical_repetition(rows: usize, repetition: u64) -> Vec<Option<ContrastDr
         .collect()
 }
 
-#[doc = "antecedent-measurement-group 2326 grid"]
+#[doc = "antecedent-measurement-group 2326 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_covariance"]
 #[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_contrast_variance"]
 #[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_bias"]
@@ -1511,16 +1534,15 @@ fn categorical_treatment_study_meets_the_frozen_rules() {
     // three; the partial null (0, 0, 1) the moments, the family error of b - a and the power of
     // the omnibus test and both non-zero contrasts.
     let unit = "design_based.categorical_treatment_declared";
-    let rows = grid_n(CATEGORICAL_ROWS);
     score_study(
         "categorical_treatment_study_meets_the_frozen_rules",
         "balanced_three_level_flat_and_partial_null",
         unit,
         "categorical_treatment_contrasts.1",
         "CategoricalTreatmentInference",
-        rows,
+        CATEGORICAL_ROWS,
         &CONTRAST_CRITERIA,
-        || {
+        |rows| {
             let draws = map_replicates_from(0, study_repetitions(), |repetition| {
                 categorical_repetition(rows, repetition)
             });
@@ -1608,7 +1630,7 @@ fn monotonicity_rules(cell: Option<Vec<[bool; 4]>>) -> Vec<(Vec<f64>, bool)> {
         .collect()
 }
 
-#[doc = "antecedent-measurement-group 2327 grid"]
+#[doc = "antecedent-measurement-group 2327 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_decreasing_false_rejection"]
 #[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_increasing_false_rejection"]
 #[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_decreasing_power"]
@@ -1652,16 +1674,15 @@ fn categorical_monotonicity_study_meets_the_frozen_rules() {
     // nulls hold at their boundary, so each rejection is a false one; (0, 0, -1) strongly
     // violates the non-decreasing null and (0, 0, 1) the non-increasing one.
     let unit = "design_based.categorical_treatment_declared";
-    let rows = grid_n(CATEGORICAL_ROWS);
     score_study(
         "categorical_monotonicity_study_meets_the_frozen_rules",
         "balanced_three_level_flat_boundary_and_strong_violations",
         unit,
         "categorical_treatment_contrasts.2",
         "CategoricalMonotonicity",
-        rows,
+        CATEGORICAL_ROWS,
         &MONOTONICITY_CRITERIA,
-        || {
+        |rows| {
             let draws = map_replicates_from(0, study_repetitions(), |repetition| {
                 monotonicity_repetition(rows, repetition)
             });
