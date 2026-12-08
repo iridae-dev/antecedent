@@ -4943,6 +4943,79 @@ basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs"
+evidence_assertion = "a_correlated_two_parameter_example_has_the_independently_derived_posterior"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs"
+evidence_assertion = "a_diagonal_covariance_reduces_to_the_scalar_pooling_of_each_coordinate"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs"
+evidence_assertion = "a_nonlinear_decision_depends_on_the_retained_covariance"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs"
+evidence_assertion = "a_sealed_joint_pooling_replays_in_a_fresh_consumer_and_an_altered_covariance_is_detected"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs"
+evidence_assertion = "an_estimated_diagonal_between_covariance_is_the_scalar_estimate_per_coordinate"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs"
+evidence_assertion = "claims_on_a_joint_pooling_are_recomputed_or_withdrawn_when_evidence_changes"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs"
+evidence_assertion = "contexts_around_the_parent_take_the_parent_as_the_prior_of_the_common_mean_jointly"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs"
+evidence_assertion = "design_ranking_values_the_pooled_joint_law_as_its_belief"
+basis = ["declares"]
+fixtures = []
+why = "The belief of the first correlated example, five equally weighted rows of the pooled joint law, ranks a two-valued finite signal about `x_a` by the enumerated EVSI, and the covariance matters: the rows of the opposite correlation value the same signal differently."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs"
+evidence_assertion = "evidence_about_one_parameter_informs_another"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs"
+evidence_assertion = "incompatible_coordinates_invalid_covariance_and_overlapping_evidence_are_refused"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs"
+evidence_assertion = "the_covariance_survives_a_composed_contrast"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs"
+evidence_assertion = "the_joint_law_has_the_pooled_moments_and_the_members_requested"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/mechanism_partial_pooling_verification.rs"
 evidence_assertion = "a_fixed_tau_pools_intercept_and_coefficient_of_every_context_to_the_normal_normal_posterior"
 basis = ["declares"]

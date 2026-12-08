@@ -467,6 +467,7 @@ const CAPABILITIES: &[NamedUnit] = &[
     NamedUnit { id: "structural.measurement_model_transport_estimate", candidate: true, admitted: false, missing: &["flagged: structural.measurement_model_transport_estimate: current verification execution link owed"] },
     NamedUnit { id: "structural.mechanism_change_detection", candidate: true, admitted: false, missing: &["flagged: structural.mechanism_change_detection: current verification execution link owed"] },
     NamedUnit { id: "structural.mechanism_composition_acyclic_joint_model", candidate: true, admitted: false, missing: &["flagged: structural.mechanism_composition_acyclic_joint_model: current verification execution link owed"] },
+    NamedUnit { id: "structural.mechanism_joint_partial_pooling", candidate: true, admitted: false, missing: &["flagged: structural.mechanism_joint_partial_pooling: current verification execution link owed"] },
     NamedUnit { id: "structural.mechanism_partial_pooling", candidate: true, admitted: false, missing: &["flagged: structural.mechanism_partial_pooling: current verification execution link owed"] },
     NamedUnit { id: "structural.mechanism_revision_stacked_composition", candidate: true, admitted: false, missing: &["flagged: structural.mechanism_revision_stacked_composition: current verification execution link owed"] },
     NamedUnit { id: "structural.mixed_source_point", candidate: true, admitted: false, missing: &["flagged: structural.mixed_source_point: current verification execution link owed"] },

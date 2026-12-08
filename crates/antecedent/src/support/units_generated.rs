@@ -909,6 +909,8 @@ pub(crate) const STRUCTURAL_MECHANISM_CHANGE_DETECTION: UnitId =
     UnitId::new("structural.mechanism_change_detection");
 pub(crate) const STRUCTURAL_MECHANISM_COMPOSITION_ACYCLIC_JOINT_MODEL: UnitId =
     UnitId::new("structural.mechanism_composition_acyclic_joint_model");
+pub(crate) const STRUCTURAL_MECHANISM_JOINT_PARTIAL_POOLING: UnitId =
+    UnitId::new("structural.mechanism_joint_partial_pooling");
 pub(crate) const STRUCTURAL_MECHANISM_PARTIAL_POOLING: UnitId =
     UnitId::new("structural.mechanism_partial_pooling");
 pub(crate) const STRUCTURAL_MECHANISM_REVISION_STACKED_COMPOSITION: UnitId =

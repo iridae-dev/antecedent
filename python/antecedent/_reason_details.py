@@ -2106,6 +2106,29 @@ class mechanism_revision:  # noqa: N801
     CLAIM_NOT_VALID: Final = "mechanism_revision.claim_not_valid"
     DECISION_UNSATISFIED: Final = "mechanism_revision.decision_unsatisfied"
     DERIVATION_TARGET_INVALID: Final = "mechanism_revision.derivation_target_invalid"
+    JOINT_POOLING_COORDINATES_INCOMPATIBLE: Final = (
+        "mechanism_revision.joint_pooling_coordinates_incompatible"
+    )
+    JOINT_POOLING_COVARIANCE_MISSING: Final = "mechanism_revision.joint_pooling_covariance_missing"
+    JOINT_POOLING_COVARIANCE_NOT_FINITE: Final = (
+        "mechanism_revision.joint_pooling_covariance_not_finite"
+    )
+    JOINT_POOLING_COVARIANCE_NOT_PSD: Final = "mechanism_revision.joint_pooling_covariance_not_psd"
+    JOINT_POOLING_COVARIANCE_NOT_SYMMETRIC: Final = (
+        "mechanism_revision.joint_pooling_covariance_not_symmetric"
+    )
+    JOINT_POOLING_COVARIANCE_SHAPE: Final = "mechanism_revision.joint_pooling_covariance_shape"
+    JOINT_POOLING_COVARIANCE_SINGULAR: Final = (
+        "mechanism_revision.joint_pooling_covariance_singular"
+    )
+    JOINT_POOLING_DEPENDENCE_UNSUPPORTED: Final = (
+        "mechanism_revision.joint_pooling_dependence_unsupported"
+    )
+    JOINT_POOLING_DRAWS_INVALID: Final = "mechanism_revision.joint_pooling_draws_invalid"
+    JOINT_POOLING_FAMILY_UNSUPPORTED: Final = "mechanism_revision.joint_pooling_family_unsupported"
+    JOINT_POOLING_REPRESENTATION_UNSUPPORTED: Final = (
+        "mechanism_revision.joint_pooling_representation_unsupported"
+    )
     LINEAGE_CYCLE: Final = "mechanism_revision.lineage_cycle"
     LINEAGE_DECLARATION_INVALID: Final = "mechanism_revision.lineage_declaration_invalid"
     LINEAGE_DUPLICATE_VERSION: Final = "mechanism_revision.lineage_duplicate_version"
@@ -5891,6 +5914,17 @@ ALL: Final[tuple[str, ...]] = (
     "mechanism_revision.claim_not_valid",
     "mechanism_revision.decision_unsatisfied",
     "mechanism_revision.derivation_target_invalid",
+    "mechanism_revision.joint_pooling_coordinates_incompatible",
+    "mechanism_revision.joint_pooling_covariance_missing",
+    "mechanism_revision.joint_pooling_covariance_not_finite",
+    "mechanism_revision.joint_pooling_covariance_not_psd",
+    "mechanism_revision.joint_pooling_covariance_not_symmetric",
+    "mechanism_revision.joint_pooling_covariance_shape",
+    "mechanism_revision.joint_pooling_covariance_singular",
+    "mechanism_revision.joint_pooling_dependence_unsupported",
+    "mechanism_revision.joint_pooling_draws_invalid",
+    "mechanism_revision.joint_pooling_family_unsupported",
+    "mechanism_revision.joint_pooling_representation_unsupported",
     "mechanism_revision.lineage_cycle",
     "mechanism_revision.lineage_declaration_invalid",
     "mechanism_revision.lineage_duplicate_version",
@@ -9275,6 +9309,17 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
         "invalid_argument",
     ),
     "mechanism_revision.derivation_target_invalid": ("claim_revalidation_required",),
+    "mechanism_revision.joint_pooling_coordinates_incompatible": ("quantity_semantics_mismatch",),
+    "mechanism_revision.joint_pooling_covariance_missing": ("joint_law_required",),
+    "mechanism_revision.joint_pooling_covariance_not_finite": ("invalid_argument",),
+    "mechanism_revision.joint_pooling_covariance_not_psd": ("invalid_argument",),
+    "mechanism_revision.joint_pooling_covariance_not_symmetric": ("invalid_argument",),
+    "mechanism_revision.joint_pooling_covariance_shape": ("invalid_argument",),
+    "mechanism_revision.joint_pooling_covariance_singular": ("invalid_argument",),
+    "mechanism_revision.joint_pooling_dependence_unsupported": ("evidence_double_counted",),
+    "mechanism_revision.joint_pooling_draws_invalid": ("invalid_argument",),
+    "mechanism_revision.joint_pooling_family_unsupported": ("route_not_supported",),
+    "mechanism_revision.joint_pooling_representation_unsupported": ("joint_law_required",),
     "mechanism_revision.lineage_cycle": ("graph_invalid",),
     "mechanism_revision.lineage_declaration_invalid": ("quantity_semantics_mismatch",),
     "mechanism_revision.lineage_duplicate_version": ("invalid_argument",),

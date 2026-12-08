@@ -1856,6 +1856,9 @@
   "structural.mechanism_composition_acyclic_joint_model": [
    "structural.mechanism_composition_acyclic_joint_model"
   ],
+  "structural.mechanism_joint_partial_pooling": [
+   "structural.mechanism_joint_partial_pooling"
+  ],
   "structural.mechanism_partial_pooling": [
    "structural.mechanism_partial_pooling"
   ],
@@ -16206,7 +16209,7 @@
    ],
    "digest": "609c00e2f3a0edf80ff48a17a4051bf3d4d1455fa5304a85cce2adc151a64ef5",
    "id": "propagation_chain.recalculation_hierarchical_update",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -16218,7 +16221,7 @@
    ],
    "digest": "7091200d31e0d27a0864b201224bb67025142e02168beea1e2a83fe9f12c02c4",
    "id": "propagation_chain.recalculation_reweighted_update",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -18118,7 +18121,7 @@
    ],
    "digest": "0ae872be001903792d3af1ae8e4d8fb0431015a4c5112edc2ae381d2c5ed383f",
    "id": "structural.finite_joint_observation_decision",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -18897,6 +18900,62 @@
      ],
      "title": "External Validity: From Do-Calculus to Transportability Across Populations",
      "year": 2014
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "The within-context covariances are taken as known. The route does not propagate the sampling variability of the reported covariances.",
+    "The between-context covariance is a declared fixed matrix, or a diagonal plug-in by restricted maximum likelihood or the DerSimonian-Laird moment estimate of each coordinate. An unrestricted or uncertain between-context covariance is refused; a plug-in diagonal ignores the uncertainty of its own estimate and no coverage is claimed for it.",
+    "The published joint law is a set of Gaussian rows moment matched to the pooled posterior (the sample mean and the 1/n sample covariance of the rows equal the pooled ones), centred and whitened by the sample covariance and mapped by the symmetric square root of the posterior covariance; it is not a draw from a sampler.",
+    "Only linear-Gaussian mechanisms are pooled jointly; the cross-context covariance exists only through the common mean, and a declared dependence between contexts' evidence is refused.",
+    "Under the children-around-parent exchangeability the parent's own estimate and covariance are the multivariate normal prior of the common mean and the parent is returned unpooled, a different hierarchical model from the parent-and-children exchangeability."
+   ],
+   "digest": "adc0c0e6e554862d1d234f8abf9109e698d156d175bcb4aad622ad9f07d688be",
+   "id": "structural.mechanism_joint_partial_pooling",
+   "review": "none",
+   "scope_limits": [
+    "not covered by the method review: reviewed: the ledger's overlap decision, the lineage rules, the replay artifact and any claim built on a pooled mechanism"
+   ],
+   "sources": [
+    {
+     "doi": "10.1111/j.2517-6161.1972.tb00885.x",
+     "doi_verified": false,
+     "sections": [
+      "The exchangeable normal hierarchy with known covariance matrices and its posterior mean and covariance"
+     ],
+     "title": "A Bayesian Approach to Multiparameter Estimation: The Multivariate Normal Hierarchical Model"
+    },
+    {
+     "sections": [
+      "Chapter 5: hierarchical models, the normal model with known variance and its conditional and marginal posterior",
+      "Section 3.5: multivariate normal with known variance"
+     ],
+     "title": "Bayesian Data Analysis"
+    },
+    {
+     "doi": "10.1002/sim.1040",
+     "doi_verified": false,
+     "sections": [
+      "The multivariate random-effects model with known within-study covariance matrices"
+     ],
+     "title": "Advanced statistical methods for the analysis of randomized trials and meta-analyses: a general approach for bivariate and multivariate random-effects meta-analysis"
+    },
+    {
+     "doi": "10.1002/sim.4172",
+     "doi_verified": false,
+     "sections": [
+      "The multivariate random-effects meta-analysis model and the conditional distribution of the pooled estimates given the between-study covariance"
+     ],
+     "title": "Multivariate random-effects meta-analysis with a fixed between-study covariance"
+    },
+    {
+     "doi": "10.1002/sim.3602",
+     "doi_verified": false,
+     "sections": [
+      "The multivariate moment estimator of the between-study covariance"
+     ],
+     "title": "A multivariate method for meta-analysis with moment estimation of the between-study covariance"
     }
    ]
   },

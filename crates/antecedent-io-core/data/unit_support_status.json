@@ -5224,6 +5224,14 @@
       "candidate": true
     },
     {
+      "id": "structural.mechanism_joint_partial_pooling",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: structural.mechanism_joint_partial_pooling: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
       "id": "structural.mechanism_partial_pooling",
       "status": "not_supported",
       "missing_evidence": [
@@ -8156,6 +8164,7 @@
     "capability:structural.measurement_model_transport_estimate": "flagged",
     "capability:structural.mechanism_change_detection": "owed",
     "capability:structural.mechanism_composition_acyclic_joint_model": "flagged",
+    "capability:structural.mechanism_joint_partial_pooling": "owed",
     "capability:structural.mechanism_partial_pooling": "owed",
     "capability:structural.mechanism_revision_stacked_composition": "owed",
     "capability:structural.mixed_source_point": "flagged",
@@ -13603,6 +13612,12 @@
     "capability:structural.mechanism_composition_acyclic_joint_model": {
       "cov.composed_delta.not_applicable.frequentist.none.l95.composed_delta_matches_the_fixture.v2_validation_not_applicable.delta": "flagged",
       "cov.composed_gaussian.not_applicable.frequentist.none.l95.composed_gaussian_matches_the_fixture.v2_validation_not_applicable.gaussian": "flagged"
+    },
+    "capability:structural.mechanism_joint_partial_pooling": {
+      "cov.mechanism_joint_pooled_decision.not_applicable.frequentist.none.l95.joint_pooled_belief_decision_attains_the_planted_optimum.v2_validation_not_applicable.point": "owed",
+      "cov.mechanism_joint_pooled_point.not_applicable.frequentist.none.l95.joint_pooled_point_matches_the_hand_posterior.v2_validation_not_applicable.point": "owed",
+      "cov.mechanism_joint_pooled_slope.dag.bayesian.posterior_normal_wald.l95.joint_pooled_slope_interval_covers_the_context_slope.v2_validation_not_applicable": "owed",
+      "cov.mechanism_joint_pooled_vector.dag.bayesian.posterior_normal_ellipsoid.l95.joint_pooled_region_covers_the_context_coefficient_vector.v2_validation_not_applicable": "owed"
     },
     "capability:structural.mechanism_partial_pooling": {
       "cov.mechanism_pooled_coefficient.dag.bayesian.posterior_normal_wald.l95.pooled_interval_covers_the_context_coefficient_at_fixed_tau.v2_validation_not_applicable": "owed"

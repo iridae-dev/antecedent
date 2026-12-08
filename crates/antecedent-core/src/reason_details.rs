@@ -1620,6 +1620,17 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_revision.claim_not_valid",
     "mechanism_revision.decision_unsatisfied",
     "mechanism_revision.derivation_target_invalid",
+    "mechanism_revision.joint_pooling_coordinates_incompatible",
+    "mechanism_revision.joint_pooling_covariance_missing",
+    "mechanism_revision.joint_pooling_covariance_not_finite",
+    "mechanism_revision.joint_pooling_covariance_not_psd",
+    "mechanism_revision.joint_pooling_covariance_not_symmetric",
+    "mechanism_revision.joint_pooling_covariance_shape",
+    "mechanism_revision.joint_pooling_covariance_singular",
+    "mechanism_revision.joint_pooling_dependence_unsupported",
+    "mechanism_revision.joint_pooling_draws_invalid",
+    "mechanism_revision.joint_pooling_family_unsupported",
+    "mechanism_revision.joint_pooling_representation_unsupported",
     "mechanism_revision.lineage_cycle",
     "mechanism_revision.lineage_declaration_invalid",
     "mechanism_revision.lineage_duplicate_version",
@@ -4956,6 +4967,17 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_revision.claim_not_valid", &["claim_revalidation_required"]),
     ("mechanism_revision.decision_unsatisfied", &["decision_contract_unsatisfied", "invalid_argument"]),
     ("mechanism_revision.derivation_target_invalid", &["claim_revalidation_required"]),
+    ("mechanism_revision.joint_pooling_coordinates_incompatible", &["quantity_semantics_mismatch"]),
+    ("mechanism_revision.joint_pooling_covariance_missing", &["joint_law_required"]),
+    ("mechanism_revision.joint_pooling_covariance_not_finite", &["invalid_argument"]),
+    ("mechanism_revision.joint_pooling_covariance_not_psd", &["invalid_argument"]),
+    ("mechanism_revision.joint_pooling_covariance_not_symmetric", &["invalid_argument"]),
+    ("mechanism_revision.joint_pooling_covariance_shape", &["invalid_argument"]),
+    ("mechanism_revision.joint_pooling_covariance_singular", &["invalid_argument"]),
+    ("mechanism_revision.joint_pooling_dependence_unsupported", &["evidence_double_counted"]),
+    ("mechanism_revision.joint_pooling_draws_invalid", &["invalid_argument"]),
+    ("mechanism_revision.joint_pooling_family_unsupported", &["route_not_supported"]),
+    ("mechanism_revision.joint_pooling_representation_unsupported", &["joint_law_required"]),
     ("mechanism_revision.lineage_cycle", &["graph_invalid"]),
     ("mechanism_revision.lineage_declaration_invalid", &["quantity_semantics_mismatch"]),
     ("mechanism_revision.lineage_duplicate_version", &["invalid_argument"]),
@@ -10415,6 +10437,28 @@ pub mod mechanism_revision {
     pub const DECISION_UNSATISFIED: &str = "mechanism_revision.decision_unsatisfied";
     /// Detail `mechanism_revision.derivation_target_invalid`.
     pub const DERIVATION_TARGET_INVALID: &str = "mechanism_revision.derivation_target_invalid";
+    /// Detail `mechanism_revision.joint_pooling_coordinates_incompatible`.
+    pub const JOINT_POOLING_COORDINATES_INCOMPATIBLE: &str = "mechanism_revision.joint_pooling_coordinates_incompatible";
+    /// Detail `mechanism_revision.joint_pooling_covariance_missing`.
+    pub const JOINT_POOLING_COVARIANCE_MISSING: &str = "mechanism_revision.joint_pooling_covariance_missing";
+    /// Detail `mechanism_revision.joint_pooling_covariance_not_finite`.
+    pub const JOINT_POOLING_COVARIANCE_NOT_FINITE: &str = "mechanism_revision.joint_pooling_covariance_not_finite";
+    /// Detail `mechanism_revision.joint_pooling_covariance_not_psd`.
+    pub const JOINT_POOLING_COVARIANCE_NOT_PSD: &str = "mechanism_revision.joint_pooling_covariance_not_psd";
+    /// Detail `mechanism_revision.joint_pooling_covariance_not_symmetric`.
+    pub const JOINT_POOLING_COVARIANCE_NOT_SYMMETRIC: &str = "mechanism_revision.joint_pooling_covariance_not_symmetric";
+    /// Detail `mechanism_revision.joint_pooling_covariance_shape`.
+    pub const JOINT_POOLING_COVARIANCE_SHAPE: &str = "mechanism_revision.joint_pooling_covariance_shape";
+    /// Detail `mechanism_revision.joint_pooling_covariance_singular`.
+    pub const JOINT_POOLING_COVARIANCE_SINGULAR: &str = "mechanism_revision.joint_pooling_covariance_singular";
+    /// Detail `mechanism_revision.joint_pooling_dependence_unsupported`.
+    pub const JOINT_POOLING_DEPENDENCE_UNSUPPORTED: &str = "mechanism_revision.joint_pooling_dependence_unsupported";
+    /// Detail `mechanism_revision.joint_pooling_draws_invalid`.
+    pub const JOINT_POOLING_DRAWS_INVALID: &str = "mechanism_revision.joint_pooling_draws_invalid";
+    /// Detail `mechanism_revision.joint_pooling_family_unsupported`.
+    pub const JOINT_POOLING_FAMILY_UNSUPPORTED: &str = "mechanism_revision.joint_pooling_family_unsupported";
+    /// Detail `mechanism_revision.joint_pooling_representation_unsupported`.
+    pub const JOINT_POOLING_REPRESENTATION_UNSUPPORTED: &str = "mechanism_revision.joint_pooling_representation_unsupported";
     /// Detail `mechanism_revision.lineage_cycle`.
     pub const LINEAGE_CYCLE: &str = "mechanism_revision.lineage_cycle";
     /// Detail `mechanism_revision.lineage_declaration_invalid`.

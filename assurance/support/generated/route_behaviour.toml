@@ -13981,3 +13981,44 @@ routes = [
   { route = "antecedent.mechanism_revision.PooledMechanismSet.export", stage = "representation", status = "supported", claim = "point_only" },
   { route = "antecedent_io.consume_mechanism_revision_artifact", stage = "consume", status = "supported", claim = "point_only" },
 ]
+
+[[record]]
+id = "structural.mechanism_joint_partial_pooling"
+lowered = true
+refusals = [
+  { code = "not_supported", detail = "mechanism_revision.publication_not_supported" },
+  { code = "mechanism_composition_incoherent", detail = "mechanism_revision.pooling_exchangeability_undeclared" },
+  { code = "quantity_semantics_mismatch", detail = "mechanism_revision.pooling_coordinate_mismatch" },
+  { code = "evidence_double_counted", detail = "mechanism_revision.pooling_evidence_double_counted" },
+  { code = "evidence_overlap_unknown", detail = "mechanism_revision.pooling_evidence_overlap_unknown" },
+  { code = "evidence_source_withdrawn", detail = "mechanism_revision.pooling_source_retired" },
+  { code = "invalid_argument", detail = "mechanism_revision.pooling_inputs_invalid" },
+  { code = "joint_law_required", detail = "mechanism_revision.joint_pooling_covariance_missing" },
+  { code = "invalid_argument", detail = "mechanism_revision.joint_pooling_covariance_shape" },
+  { code = "invalid_argument", detail = "mechanism_revision.joint_pooling_covariance_not_finite" },
+  { code = "invalid_argument", detail = "mechanism_revision.joint_pooling_covariance_not_symmetric" },
+  { code = "invalid_argument", detail = "mechanism_revision.joint_pooling_covariance_not_psd" },
+  { code = "invalid_argument", detail = "mechanism_revision.joint_pooling_covariance_singular" },
+  { code = "quantity_semantics_mismatch", detail = "mechanism_revision.joint_pooling_coordinates_incompatible" },
+  { code = "evidence_double_counted", detail = "mechanism_revision.joint_pooling_dependence_unsupported" },
+  { code = "route_not_supported", detail = "mechanism_revision.joint_pooling_family_unsupported" },
+  { code = "joint_law_required", detail = "mechanism_revision.joint_pooling_representation_unsupported" },
+  { code = "invalid_argument", detail = "mechanism_revision.joint_pooling_draws_invalid" },
+  { code = "external_binding_mismatch", detail = "mechanism_revision.artifact_pooling_mismatch" },
+  { code = "route_not_supported", detail = "mechanism_revision.request_unsupported" },
+  { code = "invalid_argument", detail = "mechanism_revision.numerical_failure" },
+  { code = "cancelled_no_claim", detail = "mechanism_revision.cancelled" },
+  { code = "invalid_argument", detail = "mechanism_revision.version_unbound" },
+  { code = "invalid_argument", detail = "mechanism_revision.artifact_kind_mismatch" },
+  { code = "external_binding_mismatch", detail = "mechanism_revision.artifact_premises_mismatch" },
+  { code = "external_binding_mismatch", detail = "mechanism_revision.artifact_result_mismatch" },
+  { code = "invalid_argument", detail = "mechanism_revision.artifact_unreplayable" },
+]
+routes = [
+  { route = "antecedent_model.pool_joint", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent_contract.check_joint_pooling_admission", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.mechanism_revision.MechanismRevisionSession.pool", stage = "evaluate", status = "supported", claim = "interval" },
+  { route = "antecedent.mechanism_revision.PooledMechanismSet.joint_law", stage = "representation", status = "supported", claim = "point_only" },
+  { route = "antecedent.mechanism_revision.PooledMechanismSet.export", stage = "representation", status = "supported", claim = "point_only" },
+  { route = "antecedent_io.consume_mechanism_revision_artifact", stage = "consume", status = "supported", claim = "point_only" },
+]

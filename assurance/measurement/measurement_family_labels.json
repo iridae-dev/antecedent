@@ -659,7 +659,7 @@
     },
     {
       "path": "crates/antecedent/tests/adaptive_choice_arrival_measurement.rs",
-      "sha256": "b8f96847b85930d61de9c973c6acfd0b35bd2c62a7f2b4f6ef2074e25e003a50",
+      "sha256": "744278b6261c4dd515602176af5c2b6a20e4a3976ba800c1491f9c4391675931",
       "labelled_calls": [
         {
           "line": 102,
@@ -667,7 +667,7 @@
           "argument": "\"profile_weights\""
         },
         {
-          "line": 292,
+          "line": 297,
           "call": ".labelled(",
           "argument": "\"profile_weight_posterior\""
         }
@@ -679,7 +679,7 @@
           "argument": "RecordKey { test, dgp: \"three_respondent_two_profile_grid\", interval: \"none\" },\n        LEVEL,"
         },
         {
-          "line": 284,
+          "line": 289,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test,\n            dgp: \"grid_prior_weights_under_randomized_contested_first_selection\",\n            interval: INTERVAL,\n        },\n        LEVEL,"
         }
@@ -789,17 +789,17 @@
     },
     {
       "path": "crates/antecedent/tests/aligned_arrival_posterior_measurement.rs",
-      "sha256": "c2de06d021e64ca027910bf0a5f37b7741f608a48261030b948ca7874056fc70",
+      "sha256": "821e3b8b9fa33382798807d902cbc4f46ad502eddc9d55b8c95b49c5d4d18d56",
       "labelled_calls": [
         {
-          "line": 98,
+          "line": 103,
           "call": ".labelled(",
           "argument": "\"arm_rate_means\""
         }
       ],
       "constructor_calls": [
         {
-          "line": 94,
+          "line": 99,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"independent_beta_arms_from_the_uniform_prior\", interval: INTERVAL },\n        LEVEL,"
         }
@@ -1462,27 +1462,27 @@
     },
     {
       "path": "crates/antecedent/tests/compiled_twins_interval_families.rs",
-      "sha256": "5fae6bc6aced9bb06393adae7a3c1aa677a0fe17572b5e565343a7c8b905c18f",
+      "sha256": "8374a4c9e2d24f9c1d3a1101985e42700e9515249499a87d6f87ad466ec77a1c",
       "labelled_calls": [
         {
-          "line": 891,
+          "line": 888,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 965,
+          "line": 962,
           "call": ".labelled(",
           "argument": "\"choice_share\""
         }
       ],
       "constructor_calls": [
         {
-          "line": 887,
+          "line": 884,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: \"choice_point_table\", dgp: label, interval: \"none\" },\n        measurement::REPORTED_LEVEL,"
         },
         {
-          "line": 957,
+          "line": 954,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"compiled_interval_table\",\n            dgp: \"dirichlet_prior_predictive_choice_shares\",\n            interval: \"posterior_quantile\",\n        },\n        measurement::REPORTED_LEVEL,"
         }
@@ -4492,27 +4492,27 @@
     },
     {
       "path": "crates/antecedent/tests/mechanism_revision_measurement.rs",
-      "sha256": "a953ac4baebaf119872746e8fbef8ba8ea16826e639f29d2b233430ae48ca5af",
+      "sha256": "29b9032b79a1937f8e2637d48a690c467f3dc5244ad7c9ae69ab52fb63081d7c",
       "labelled_calls": [
         {
-          "line": 709,
+          "line": 732,
           "call": ".labelled(",
           "argument": "label"
         }
       ],
       "constructor_calls": [
         {
-          "line": 231,
+          "line": 253,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 708,
+          "line": 731,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: \"none\" }, REPORTED_LEVEL"
         }
       ],
-      "review": "Two source-fixed simulation designs and three exact hand-value fixtures with literal labels. The exact fixtures score the finite stack (weight 7/9 and the mixture event probabilities), the weighted decision values and the decision belief against their enumerations. The simulation designs: a stack of two alternative structures with one true, each candidate fitted on its own sample and validated on an independent one (contrast interval, contrast Wald band under both candidate dependences, outcome interval), and the pooled coefficient of a specialization with every context fitted from n simulated rows under a declared between-context variance. Each label is the literal design, scored against its simulated truth. No label is chosen from outcomes."
+      "review": "Two source-fixed simulation designs and three exact hand-value fixtures with literal labels. The exact fixtures score the finite stack (weight 7/9 and the mixture event probabilities), the weighted decision values and the decision belief against their enumerations. The simulation designs: a stack of two alternative structures with one true, each candidate fitted on its own sample and validated on an independent one (contrast interval, contrast Wald band under both candidate dependences, outcome interval), and the pooled coefficient of a specialization with every context fitted from n simulated rows under a declared between-context variance. The joint pooling adds the same design over the vector of intercept and slope with a declared between-context covariance (the 95% ellipsoid of the first specialization against its realized vector, and its slope interval), an exact fixture of the decision by the nonlinear contract x_a x_b, ranked through the design ranking entry over the pooled joint law, against the planted optimum of two planted correlations (acting worth 8/15, and holding), and one exact fixture of the correlated two-context posterior against its hand values. Each label is the literal design, scored against its simulated truth or hand value. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/mechanism_selection_measurement.rs",
