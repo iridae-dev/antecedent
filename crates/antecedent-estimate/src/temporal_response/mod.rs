@@ -229,7 +229,7 @@ impl TemporalResponseEstimator {
         let temporal = query.temporal.as_ref().ok_or_else(|| {
             EstimationError::unsupported_coded(
                 antecedent_core::reason_code!("required_option_missing"),
-                "TemporalResponseEstimator requires ResponseQuery.temporal (ADR 0021)",
+                "TemporalResponseEstimator requires ResponseQuery.temporal",
             )
         })?;
         temporal.validate()?;

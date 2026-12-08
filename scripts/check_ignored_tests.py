@@ -46,7 +46,7 @@ REGISTRY = "engineering/slow_correctness_tests.toml"
 RULES = (
     ("measurement", re.compile(r"^(measurement|coverage:|measurement|performance:|probe:|diagnostic:|\d+ independent original-data)")),
     ("writer", re.compile(r"^(writes |run explicitly with UPDATE_\w+=1)")),
-    ("timing", re.compile(r"^(timing harness|explicit performance measurement|prints bootstrap|ADR 0011 )")),
+    ("timing", re.compile(r"^(timing harness|explicit performance measurement|prints bootstrap)")),
     ("verification", re.compile(r"^verification( assertion|: earn through )")),
 )
 REASON = re.compile(r'^#\[ignore\s*=\s*"((?:[^"\\]|\\.)*)"\s*\]$', re.S)

@@ -90,7 +90,7 @@ fn retarget_distinct_lever_loop(n: usize, n_levers: u32, seed: u64, max_secs: f6
 }
 
 #[test]
-#[ignore = "ADR 0011 10k×500 timed harness; allocation contract is retarget_alloc_count"]
+#[ignore = "timing harness: 10k×500 timed run; allocation contract is retarget_alloc_count"]
 fn retarget_hot_path_10k_by_500_is_bounded() {
     retarget_distinct_lever_loop(10_000, 500, 26, 8.0);
 }

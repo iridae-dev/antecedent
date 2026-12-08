@@ -3330,7 +3330,7 @@ crate::support::statement! {
 
 crate::support::statement! {
     operation: EstimatorId::TemporalResponseGcomp,
-    states: "Temporal dose-over-horizon and policy-path g-computation (ADR 0021; \
+    states: "Temporal dose-over-horizon and policy-path g-computation (\
         TemporalResponseSpec required): the outcome at each horizon regressed on the lag-aligned \
         treatment and that horizon's certified adjustment and evaluated at the intervention \
         (curves, Set, Shift and Soft), or unfolded sequential g-computation for multi-step and \

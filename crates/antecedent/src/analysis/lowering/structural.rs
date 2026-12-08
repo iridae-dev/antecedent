@@ -2497,7 +2497,7 @@ crate::support::statement! {
         target population, and what is its target response? Estimand: Target distribution and \
         mean of the outcome under do(A_1=a1, A_2=a2), with the history/horizon-local support, \
         every invariance used per time slice and the time-varying confounders reported beside it. \
-        Graph: Explicit acyclic two-slice unrolling (ADR 0021 temporal coordinates, TemporalDag \
+        Graph: Explicit acyclic two-slice unrolling (temporal coordinates, TemporalDag \
         unfolding or supplied directly) as a selection ADMG: baseline covariates, time-varying \
         covariates observed before each action, one action per step over one discrete alphabet, \
         one outcome after the last action, latent confounding as bidirected edges, and \
