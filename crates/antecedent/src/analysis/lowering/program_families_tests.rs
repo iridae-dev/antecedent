@@ -2327,18 +2327,6 @@ const PINNED: &[(C, R, &str, F)] = &[
         F::PropagationChain,
     ),
     (
-        C::RecalculationHierarchicalUpdate,
-        R::RecalculationHierarchicalUpdate,
-        "RecalculationHierarchicalUpdate",
-        F::PropagationChain,
-    ),
-    (
-        C::RecalculationReweightedUpdate,
-        R::RecalculationReweightedUpdate,
-        "RecalculationReweightedUpdate",
-        F::PropagationChain,
-    ),
-    (
         C::DependentPolicyEvaluation,
         R::DependentPolicyEvaluation,
         "DependentPolicyEvaluation",
@@ -2355,6 +2343,18 @@ const PINNED: &[(C, R, &str, F)] = &[
         R::JointParticipantInferenceDecision,
         "JointParticipantInferenceDecision",
         F::Structural,
+    ),
+    (
+        C::RecalculationHierarchicalUpdate,
+        R::RecalculationHierarchicalUpdate,
+        "RecalculationHierarchicalUpdate",
+        F::PropagationChain,
+    ),
+    (
+        C::RecalculationReweightedUpdate,
+        R::RecalculationReweightedUpdate,
+        "RecalculationReweightedUpdate",
+        F::PropagationChain,
     ),
     (C::AdaptiveChoiceArrival, R::AdaptiveChoiceArrival, "AdaptiveChoiceArrival", F::DesignBased),
     (

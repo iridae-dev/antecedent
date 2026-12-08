@@ -674,7 +674,9 @@ mod tests {
         assert_eq!(by_name("event"), json!([1.0, 0.0, 0.0]));
         let prepared = super::super::prepare(&request).unwrap();
         let declaration = survival(&request, &prepared, &spec).unwrap().declaration;
-        assert_eq!(declaration["survival"]["max_follow_up"], 20);
+        // The longest recorded follow-up (unit c, 15), not the distance from the decision to
+        // the cutoff: a horizon past every stop time has no observed risk set.
+        assert_eq!(declaration["survival"]["max_follow_up"], 15);
     }
 
     #[test]

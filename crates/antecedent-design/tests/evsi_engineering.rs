@@ -5,8 +5,8 @@
 use std::sync::Arc;
 
 use antecedent_contract::{
-    ExternalCapability, ExternalScientificObject, ExternalTrustState, ProviderObjectIdentity,
-    QuantityRole, ScientificQuantity, SignalProviderContract,
+    ExternalCapability, ExternalContractError, ExternalScientificObject, ExternalTrustState,
+    ProviderObjectIdentity, QuantityRole, ScientificQuantity, SignalProviderContract,
 };
 use std::collections::BTreeMap;
 
@@ -1164,14 +1164,13 @@ mod constrained_posteriors {
         }
     }
 
-    fn provider(
+    fn contract(
         id: &str,
         n: u64,
-        law: ExternalPosteriorRows,
         capabilities: Vec<ExternalCapability>,
-    ) -> Result<Arc<dyn SignalProvider>, SignalError> {
+    ) -> ExternalScientificObject {
         let req = signal_request(id, n);
-        let object = ExternalScientificObject::Signal(SignalProviderContract {
+        ExternalScientificObject::Signal(SignalProviderContract {
             identity: ProviderObjectIdentity {
                 provider_id: "boed-engine".into(),
                 object_id: format!("design-{id}"),
@@ -1183,7 +1182,17 @@ mod constrained_posteriors {
             prior_id: req.prior_id.clone(),
             observation: req.observation_quantity.clone(),
             capabilities,
-        });
+        })
+    }
+
+    fn provider(
+        id: &str,
+        n: u64,
+        law: ExternalPosteriorRows,
+        capabilities: Vec<ExternalCapability>,
+    ) -> Result<Arc<dyn SignalProvider>, SignalError> {
+        let req = signal_request(id, n);
+        let object = contract(id, n, capabilities);
         let trust = ExternalTrustState::attest(&object, "lab-qa").unwrap();
         let body = ExternalSignalBody {
             sample_size: n,
@@ -1336,8 +1345,14 @@ mod constrained_posteriors {
         assert!(matches!(refuses(single), SignalError::InvalidTable(_)));
 
         // An undeclared operation: a posterior needs the update capability.
-        let undeclared = provider("engine", 1, good.clone(), vec![ExternalCapability::Sample]);
-        assert!(matches!(undeclared, Err(SignalError::CapabilityMissing(_))));
+        // The provider contract itself refuses a signal that declares no update.
+        assert!(matches!(
+            ExternalTrustState::attest(
+                &contract("engine", 1, vec![ExternalCapability::Sample]),
+                "lab-qa"
+            ),
+            Err(ExternalContractError::InvalidDeclaration)
+        ));
 
         // A law updated from other prior masses, or other rows, answers another problem.
         let mut other_masses = good.clone();

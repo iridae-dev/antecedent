@@ -1412,7 +1412,20 @@ fn a_joint_pooling_artifact_with_an_altered_covariance_is_refused() {
         consume_mechanism_revision_artifact(&edited, Some(&export.premises_digest), None, &ctx())
             .expect_err("an edited covariance with the digest held");
     assert!(details(&held).contains(&detail::ARTIFACT_PREMISES_MISMATCH));
-    let resealed = consume_mechanism_revision_artifact(&edited, None, None, &ctx())
+    wire.premises_digest =
+        antecedent_io_core::mechanism_revision_artifact::mechanism_revision_identity(
+            &wire.lineage,
+            &wire.lineage_identity,
+            &wire.memberships,
+            &wire.payload,
+        )
+        .unwrap();
+    let resealed_bytes = wire.export().unwrap();
+    let resealed = consume_mechanism_revision_artifact(&resealed_bytes, None, None, &ctx())
         .expect_err("an edited covariance, resealed");
-    assert!(details(&resealed).contains(&detail::ARTIFACT_POOLING_MISMATCH));
+    assert!(
+        details(&resealed).contains(&detail::ARTIFACT_POOLING_MISMATCH),
+        "{:?}",
+        details(&resealed)
+    );
 }
