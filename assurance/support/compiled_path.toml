@@ -6406,7 +6406,7 @@ witness = "let evidence = checked_fixed_trial_arrival_expecting("
 path = "antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt::consume_expecting"
 source = "crates/antecedent/src/analysis/checked_arrival_decision.rs"
 disposition = "consumer"
-witness = "let (again, result, source) = if let Some(request) = &receipt.longitudinal"
+witness = "let (again, result, source) = if let Some(request) = &receipt.adaptive_choice {"
 
 [[rust_result]]
 path = "antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt::produce_longitudinal_expecting"
@@ -6459,7 +6459,7 @@ witness = "replay_native_joint_design_execution(bytes, ctx, DesignArtifactLimits
 path = "antecedent::analysis::dependent_policy::evaluate"
 source = "crates/antecedent/src/analysis/dependent_policy.rs"
 disposition = "forwarded"
-witness = "DistributionArtifact::new("
+witness = "publication.finish(evaluate_rows(request, &ctx))"
 
 [[rust_result]]
 path = "antecedent::analysis::dependent_policy::DecisionReceipt::produce"
@@ -6489,7 +6489,7 @@ witness = "Self::produce(receipt.request.clone(), contract, ctx)?;"
 path = "antecedent::analysis::recalc_update::execute_update_with_receipt"
 source = "crates/antecedent/src/analysis/recalc_update.rs"
 disposition = "forwarded"
-witness = "retained.update(&spec, &request.lineage, &request.observations, &cancelled)?"
+witness = "publication.finish(Ok(UpdateOutcome { plan, receipt, law, decision, work, observation_ids }))"
 
 [[rust_result]]
 path = "antecedent::analysis::recalc_update::UpdateSession::check_against_batch"
@@ -6557,3 +6557,49 @@ source = "crates/antecedent/src/analysis/mechanism_revision.rs"
 disposition = "prepared"
 witness = "rebuild(&self.base, &current, &self.inputs, ctx)?"
 
+[[rust_result]]
+path = "antecedent::StackedMechanismComposition::sample"
+source = "crates/antecedent/src/analysis/mechanism_revision.rs"
+disposition = "computed"
+witness = "self.gaussian()?.sample(interventions, n_rows, ctx).map_err(stacked_refusal)"
+
+[[rust_result]]
+path = "antecedent::PooledMechanismSet::joint_law"
+source = "crates/antecedent/src/analysis/mechanism_revision/joint.rs"
+disposition = "computed"
+witness = "publish_revision(Some(ctx), JOINT_CELL,"
+
+[[rust_result]]
+path = "antecedent::analysis::transported_mechanism::verify_mechanism_transport"
+source = "crates/antecedent/src/analysis/transported_mechanism.rs"
+disposition = "forwarded"
+witness = "let transported = prepared.transport_to(declaration, ctx)?;"
+
+[[row]]
+path = "antecedent_io::nested_markov_bayesian_artifact::Artifact::pilot"
+disposition = "forwarder"
+unit = "NestedMarkovPosterior"
+
+[[rust_result]]
+path = "antecedent::analysis::claim_decision_programs::compile_contract_decision"
+source = "crates/antecedent/src/analysis/claim_decision_programs.rs"
+disposition = "computed"
+witness = "admit_compile(ctx)?;"
+
+[[rust_result]]
+path = "antecedent::PreparedScientificBridge::derive_with_standard_error"
+source = "crates/antecedent/src/analysis/scientific_bridge.rs"
+disposition = "forwarded"
+witness = "self.derive_propagating(source, standard_error, None)"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::propagate_mixture"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "computed"
+witness = "operation: PropagationOperation::Mixture,"
+
+[[rust_result]]
+path = "antecedent::analysis::kernel_programs::sequential_evaluation::CompiledSequentialEvaluationSeal::seal"
+source = "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"
+disposition = "computed"
+witness = "publication.finish(SequentialEvaluationArtifact::new("

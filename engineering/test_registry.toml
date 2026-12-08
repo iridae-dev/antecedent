@@ -22097,13 +22097,6 @@ path = "crates/antecedent-estimate/tests/choice_interval_measurement.rs"
 gates = ["inventory"]
 
 [[test]]
-id = "matched-odds-ratio-interval-measurement"
-crate = "antecedent-estimate"
-cargo_target = "matched_odds_ratio_interval_measurement"
-path = "crates/antecedent-estimate/tests/matched_odds_ratio_interval_measurement.rs"
-gates = ["inventory"]
-
-[[test]]
 id = "descriptive-comparison-interval-measurement"
 crate = "antecedent"
 cargo_target = "descriptive_comparison_interval_measurement"
@@ -33825,4 +33818,277 @@ id = "antecedent-mechanism-revision-python-lifecycle"
 crate = "python"
 cargo_target = "script"
 path = "python/tests/test_mechanism_revision.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-crates-antecedent-src-analysis-adaptive-arrival-adapter"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/adaptive_arrival_adapter.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "engineering-crates-antecedent-src-analysis-adaptive-choice-arrival"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/adaptive_choice_arrival.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "engineering-crates-antecedent-src-analysis-dependent-policy"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/dependent_policy.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "engineering-crates-antecedent-src-analysis-execute-checked-attribution-uncertainty"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/execute/checked_attribution/uncertainty.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "engineering-crates-antecedent-src-analysis-execute-class-counterfactual-resampling"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/execute/class_counterfactual/resampling.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "engineering-crates-antecedent-src-analysis-finite-joint-observation"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/finite_joint_observation.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "engineering-crates-antecedent-src-analysis-joint-participant-inference"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/joint_participant_inference.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "engineering-crates-antecedent-src-analysis-recalc-update"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/recalc_update.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "engineering-crates-antecedent-src-analysis-temporal-panel-incomplete"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/temporal_panel/incomplete.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "engineering-crates-antecedent-core-src-execution-checkpoint"
+crate = "antecedent-core"
+cargo_target = "lib"
+path = "crates/antecedent-core/src/execution/checkpoint.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "engineering-crates-antecedent-data-src-recurrent"
+crate = "antecedent-data"
+cargo_target = "lib"
+path = "crates/antecedent-data/src/recurrent.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "engineering-crates-antecedent-estimate-src-measurement-measured-exposure"
+crate = "antecedent-estimate"
+cargo_target = "lib"
+path = "crates/antecedent-estimate/src/measurement/measured_exposure.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "engineering-crates-antecedent-model-src-compose-joint-pooling"
+crate = "antecedent-model"
+cargo_target = "lib"
+path = "crates/antecedent-model/src/compose/joint_pooling.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "engineering-crates-antecedent-state-src-hierarchical-update"
+crate = "antecedent-state"
+cargo_target = "lib"
+path = "crates/antecedent-state/src/hierarchical_update.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "engineering-crates-antecedent-state-src-reweighted-update"
+crate = "antecedent-state"
+cargo_target = "lib"
+path = "crates/antecedent-state/src/reweighted_update.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "engineering-python-tests-test-adaptive-arrival-ledger"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_adaptive_arrival_ledger.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-adaptive-choice-arrival"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_adaptive_choice_arrival.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-adaptive-decision-source"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_adaptive_decision_source.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-adaptive-participant-source"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_adaptive_participant_source.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-adaptive-proposal-arrival"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_adaptive_proposal_arrival.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-aligned-design-ranking"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_aligned_design_ranking.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-arrival-ledger"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_arrival_ledger.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-assess-reuse-observations"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_assess_reuse_observations.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-checkpointed-operations"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_checkpointed_operations.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-constrained-design-composition"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_constrained_design_composition.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-dependent-policy-evaluation"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_dependent_policy_evaluation.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-heldout-preference-bridge"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_heldout_preference_bridge.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-joint-measurement-bridge"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_joint_measurement_bridge.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-joint-mechanism-pooling"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_joint_mechanism_pooling.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-joint-participant-inference"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_joint_participant_inference.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-longitudinal-proposal-arrival"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_longitudinal_proposal_arrival.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-proposal-recompute"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_proposal_recompute.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-recalc-update"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_recalc_update.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-recurrent-study"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_recurrent_study.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-shared-budget-allocation"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_shared_budget_allocation.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-temporal-histories"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_temporal_histories.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-temporal-panel"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_temporal_panel.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-python-tests-test-worker-lifecycle"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_worker_lifecycle.py"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-scripts-test-measurement-checkpoints"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_measurement_checkpoints.py"
 gates = ["inventory"]

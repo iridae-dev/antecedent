@@ -6,6 +6,11 @@ use super::{
     digest, err, estimate_err, point_options,
 };
 
+/// The program cell this file's statistical entries publish under: the point estimate of the
+/// estimator the study declares is published by `publish_statistical`.
+const _PUBLISHED_CELL: crate::planner::lowered::ProgramCell =
+    crate::planner::lowered::ProgramCell::StatisticalPlugin;
+
 impl PreparedStudy<StatisticalPreparedState> {
     pub(super) fn with_grid(mut self, grid: Vec<Vec<(u32, ValueWire)>>) -> Result<Self, IoError> {
         if !grid.is_empty() {

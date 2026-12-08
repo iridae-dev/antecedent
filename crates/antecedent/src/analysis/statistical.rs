@@ -73,6 +73,11 @@ enum IntervalWithholdReason {
     ExactSuppliedLaw,
 }
 
+/// The program cell this file's statistical entries publish under: the point estimate of the
+/// estimator the study declares is published by `publish_statistical`.
+const _PUBLISHED_CELL: crate::planner::lowered::ProgramCell =
+    crate::planner::lowered::ProgramCell::StatisticalPlugin;
+
 impl IntervalWithholdReason {
     /// Every reason, in declaration order.
     const ALL: [Self; 8] = [
