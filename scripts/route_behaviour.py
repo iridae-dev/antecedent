@@ -161,8 +161,9 @@ def materialise_refusals(records: list[dict], generated: dict) -> list[str]:
 def stage_routes(root: Path, stages: dict, generated: dict | None) -> tuple[list[dict], list[str]]:
     """The transport stage rows with the generated stage, status and reason code merged in.
 
-    A row of a record-owned route may not state those fields itself. A generated route
-    without a row becomes a row of its own."""
+    A route may carry several scoped rows, one per unit, each identified by its id; every
+    row takes the generated fields of its route. A row of a record-owned route may not state
+    those fields itself. A generated route without a row becomes a row of its own."""
     problems: list[str] = []
     owned: dict[str, dict] = {}
     for rid, entry in (generated or {}).items():
@@ -170,9 +171,14 @@ def stage_routes(root: Path, stages: dict, generated: dict | None) -> tuple[list
             owned[r["route"]] = {**r, "record": rid}
     rows = []
     seen = set()
+    keys: set[tuple] = set()
     for row in stages.get("routes", []):
         name = row.get("route")
         seen.add(name)
+        key = (name, row.get("id"))
+        if key in keys:
+            problems.append(f"{name}: several stage rows share the id {row.get('id')!r}; each scoped row needs its own id")
+        keys.add(key)
         gen = owned.get(name)
         if "status" in row:
             problems.append(f"{name}: stage row states a status; it is derived from its reason code")

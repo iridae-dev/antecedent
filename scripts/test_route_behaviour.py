@@ -81,6 +81,20 @@ class RenderAndMerge(unittest.TestCase):
         stages["routes"][0]["status"] = "closed"
         self.assertTrue(rb.stage_routes(Path("."), stages, data)[1])
 
+    def test_scoped_rows_of_one_route_are_kept_and_need_distinct_ids(self):
+        data, _ = rb.derive([record()], DETAILS, emitted("ns.a", "ns.b"), LOWERED)
+        rows_in = [{"id": "u.one", "route": "p.run", "notes": "1"}, {"id": "u.two", "route": "p.run", "notes": "2"}]
+        rows, problems = rb.stage_routes(Path("."), {"routes": rows_in}, data)
+        self.assertEqual(problems, [])
+        scoped = [r for r in rows if r["route"] == "p.run"]
+        self.assertEqual([(r["id"], r["notes"]) for r in scoped], [("u.one", "1"), ("u.two", "2")])
+        self.assertEqual({r["stage"] for r in scoped}, {"evaluate"})
+        rows_in[1]["id"] = "u.one"
+        self.assertTrue(rb.stage_routes(Path("."), {"routes": rows_in}, data)[1])
+        del rows_in[1]["id"]
+        rows_in[0].pop("id")
+        self.assertTrue(rb.stage_routes(Path("."), {"routes": rows_in}, data)[1])
+
 
 class Committed(unittest.TestCase):
     def test_the_committed_file_parses_and_covers_every_record_route(self):
@@ -103,13 +117,24 @@ class Committed(unittest.TestCase):
         owned = {r["route"]: r for entry in generated.values() for r in entry["routes"]}
         stage_rows = load_toml(REPO_ROOT / rb.STAGES).get("routes", [])
         rows = rb.load_stage_routes()
-        by_route = {r["route"]: r for r in rows}
-        # Every stage row and every generated route appears once, and no route is invented.
-        self.assertEqual(len(by_route), len(rows))
+        keyed = [(r["route"], r.get("id")) for r in rows]
+        # Every stage row appears exactly once, keyed by (route, id).
+        self.assertEqual(len(set(keyed)), len(keyed), "a (route, id) key repeats")
+        stage_keys = [(r["route"], r.get("id")) for r in stage_rows]
+        self.assertEqual(len(set(stage_keys)), len(stage_keys), "stage rows need distinct (route, id)")
+        self.assertTrue(set(stage_keys) <= set(keyed))
+        by_route: dict[str, list[dict]] = {}
+        for r in rows:
+            by_route.setdefault(r["route"], []).append(r)
+        for name, group in by_route.items():
+            if len(group) > 1:
+                self.assertTrue(all(r.get("id") for r in group), f"{name}: several rows need an id each")
+        # No route is invented and none is lost.
         self.assertEqual(set(by_route), {r["route"] for r in stage_rows} | set(owned))
         for name, gen in owned.items():
-            for field in ("stage", "status"):
-                self.assertEqual(by_route[name][field], gen[field], f"{name}: {field} comes from the generated status")
+            for r in by_route[name]:
+                for field in ("stage", "status"):
+                    self.assertEqual(r[field], gen[field], f"{name}: {field} comes from the generated status")
 
 
 if __name__ == "__main__":
