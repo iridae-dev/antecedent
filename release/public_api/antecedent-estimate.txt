@@ -42,6 +42,7 @@
 #[doc(hidden)] pub struct antecedent_estimate::SequentialFitReuse
 #[doc(hidden)] pub struct antecedent_estimate::SharedPieceFits
 #[doc(hidden)] pub struct antecedent_estimate::SmoothedDoseIntervalRun
+#[doc(hidden)] pub struct antecedent_estimate::scenario_covariance::BootstrapUnits<'a>
 #[doc(hidden)] pub struct antecedent_estimate::smoothed_dose::SmoothedDoseEvaluation
 #[doc(hidden)] pub type antecedent_estimate::categorical_treatment_posterior::ContrastIntervals = alloc::vec::Vec<(alloc::string::String, [f64; 2])>
 #[non_exhaustive] pub enum antecedent_estimate::CapacityFaultKind
@@ -19726,6 +19727,12 @@ pub fn <antecedent_estimate::rollout_resampling::DesignEffect>::fn attach(&mut s
 pub fn <antecedent_estimate::rollout_resampling::DesignEffect>::fn attach_posterior(&mut self, quantity: core::option::Option<&antecedent_estimate::rollout_resampling::PosteriorQuantity>)
 pub fn <antecedent_estimate::rollout_resampling::DesignEffectKind>::const fn as_str(self) -> &'static str
 pub fn <antecedent_estimate::rollout_resampling::UnitWeighting>::const fn as_str(self) -> &'static str
+pub fn <antecedent_estimate::scenario_covariance::BootstrapUnits<'a>>::const fn replicates(&self) -> usize
+pub fn <antecedent_estimate::scenario_covariance::BootstrapUnits<'a>>::const fn width(&self) -> usize
+pub fn <antecedent_estimate::scenario_covariance::BootstrapUnits<'a>>::fn evaluate(&self, r: usize, counts: &mut alloc::vec::Vec<u32>) -> core::option::Option<alloc::vec::Vec<f64>>
+pub fn <antecedent_estimate::scenario_covariance::BootstrapUnits<'a>>::fn input_identity(&self) -> [u8; 32]
+pub fn <antecedent_estimate::scenario_covariance::BootstrapUnits<'a>>::fn new(scenarios: &'a [antecedent_estimate::scenario_covariance::ScenarioRowEstimator], options: &antecedent_estimate::scenario_covariance::SharedRowBootstrapOptions) -> core::result::Result<Self, antecedent_estimate::EstimationError>
+pub fn <antecedent_estimate::scenario_covariance::BootstrapUnits<'a>>::fn reduce(&self, outcomes: &[core::option::Option<alloc::vec::Vec<f64>>], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::scenario_covariance::ScenarioCovariance, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::scenario_covariance::CovarianceMethod>::const fn label(self) -> &'static str
 pub fn <antecedent_estimate::scenario_covariance::ScenarioCovariance>::fn dimension(&self) -> usize
 pub fn <antecedent_estimate::scenario_covariance::ScenarioCovariance>::fn entry(&self, i: usize, j: usize) -> f64
@@ -21635,6 +21642,7 @@ pub struct antecedent_estimate::rollout_resampling::PosteriorQuantity
 pub struct antecedent_estimate::rollout_resampling::PosteriorSummary
 pub struct antecedent_estimate::rollout_resampling::ReplicateQuantity
 pub struct antecedent_estimate::rollout_resampling::ReplicateSummary
+pub struct antecedent_estimate::scenario_covariance::BootstrapUnits has private fields
 pub struct antecedent_estimate::scenario_covariance::ExactEnumerationOptions
 pub struct antecedent_estimate::scenario_covariance::ScenarioCovariance
 pub struct antecedent_estimate::scenario_covariance::ScenarioRowEstimator

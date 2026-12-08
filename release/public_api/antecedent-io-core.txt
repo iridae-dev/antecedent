@@ -51,6 +51,7 @@
 #[doc(hidden)] pub fn antecedent_io_core::artifact_codec::f64s_from_le_bytes(bytes: &[u8]) -> alloc::vec::Vec<f64>
 #[doc(hidden)] pub fn antecedent_io_core::artifact_codec::f64s_to_le_bytes(values: &[f64]) -> alloc::vec::Vec<u8>
 #[doc(hidden)] pub fn antecedent_io_core::artifact_codec::split_reals<'a>(values: &mut &'a [f64], len: usize) -> &'a [f64]
+#[doc(hidden)] pub fn antecedent_io_core::calibration::calibration_slot_from_owned_records(basis: &antecedent_io_core::calibration::CalibrationBasisWire, candidates: &[antecedent_io_core::coverage_records_data::CoverageRecord], owned: &[alloc::string::String], attests: impl core::ops::function::Fn(&antecedent_io_core::coverage_records_data::CoverageRecord) -> bool) -> antecedent_io_core::CalibrationSlotWire
 #[doc(hidden)] pub fn antecedent_io_core::calibration::historical_slot_matches(slot: &antecedent_io_core::CalibrationSlotWire) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::counterfactual_id_artifact::counterfactual_id_data_digest(law: &antecedent_io_core::counterfactual_id_artifact::CounterfactualIdLawWire) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 #[doc(hidden)] pub fn antecedent_io_core::counterfactual_transport_wire::counterfactual_transport_data_digest(catalog: &antecedent_io_core::transport_catalog_wire::EvidenceCatalogWire, laws: &[antecedent_io_core::exact_law_wire::ExactLawWire]) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
@@ -69,6 +70,9 @@
 #[doc(hidden)] pub fn antecedent_io_core::identity::digest_wire_hex<T: serde_core::ser::Serialize>(domain: antecedent_core::identity::IdentityDomain, value: &T) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 #[doc(hidden)] pub fn antecedent_io_core::identity::schema_aligned(nodes: &[antecedent_io_core::identity::IdentityNodeWire]) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::identity::sort_identity_pairs(pairs: &[(u32, u32)], scratch: &mut [(u32, u32)], sorted: &mut [(u32, u32)], counts: &mut [usize])
+#[doc(hidden)] pub fn antecedent_io_core::identity::temporal_observation_binding_matches(binding: &serde_json::value::Value, periods: usize, subject_ids: &[alloc::string::String], censoring_probabilities: &[f64], outcome_observed: &[bool], observation_history: &[bool]) -> bool
+#[doc(hidden)] pub fn antecedent_io_core::identity::temporal_sequential_binding_matches(declaration: &serde_json::value::Value, outcome: &str, first_treatment: &str, second_treatment: &str, baseline: &[&str], intermediate: &[&str]) -> bool
+#[doc(hidden)] pub fn antecedent_io_core::identity::temporal_survival_binding_matches(declaration: &serde_json::value::Value, duration: &str, event: &str, treatment: &str, tau: f64, delayed_entry: bool) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::recalc_receipt_artifact::decode_parts(bytes: &[u8]) -> core::result::Result<antecedent_io_core::recalc_receipt_artifact::RecalcReceiptMeta, antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifactError>
 #[doc(hidden)] pub mod antecedent_io_core::unit_support
 #[doc(hidden)] pub trait antecedent_io_core::artifact_codec::CanonicalSize
@@ -76,6 +80,7 @@
 #[non_exhaustive] pub enum antecedent_io_core::IoError
 #[non_exhaustive] pub enum antecedent_io_core::JointLawPropagationArtifactError
 #[non_exhaustive] pub enum antecedent_io_core::MechanismCompositionArtifactError
+#[non_exhaustive] pub enum antecedent_io_core::MechanismRevisionArtifactError
 #[non_exhaustive] pub enum antecedent_io_core::ModelOperationWire
 #[non_exhaustive] pub enum antecedent_io_core::ObservationQueryArtifactError
 #[non_exhaustive] pub enum antecedent_io_core::PropagationChainError
@@ -232,8 +237,10 @@ impl core::clone::Clone for antecedent_io_core::CompressPolicy
 impl core::clone::Clone for antecedent_io_core::ConsumeLimits
 impl core::clone::Clone for antecedent_io_core::ConsumedJointLawPropagation
 impl core::clone::Clone for antecedent_io_core::ConsumedMechanismComposition
+impl core::clone::Clone for antecedent_io_core::ConsumedMechanismRevision
 impl core::clone::Clone for antecedent_io_core::ConsumedObservationQuery
 impl core::clone::Clone for antecedent_io_core::ConsumedPropagationChain
+impl core::clone::Clone for antecedent_io_core::ConsumedRevisionPayload
 impl core::clone::Clone for antecedent_io_core::ContainerLimits
 impl core::clone::Clone for antecedent_io_core::ContinuousDomainWire
 impl core::clone::Clone for antecedent_io_core::ContractIdentitiesWire
@@ -270,6 +277,7 @@ impl core::clone::Clone for antecedent_io_core::EnvelopeQueryWire
 impl core::clone::Clone for antecedent_io_core::EstimandFingerprint
 impl core::clone::Clone for antecedent_io_core::EstimatorConfigWire
 impl core::clone::Clone for antecedent_io_core::EstimatorSpecWire
+impl core::clone::Clone for antecedent_io_core::EvidenceMembershipWire
 impl core::clone::Clone for antecedent_io_core::ExecutionIdentityWire
 impl core::clone::Clone for antecedent_io_core::ExecutionPerformanceWire
 impl core::clone::Clone for antecedent_io_core::ExposureLevelWire
@@ -339,8 +347,11 @@ impl core::clone::Clone for antecedent_io_core::MechanismCompositionArtifactErro
 impl core::clone::Clone for antecedent_io_core::MechanismCompositionArtifactWire
 impl core::clone::Clone for antecedent_io_core::MechanismCompositionPremisesWire
 impl core::clone::Clone for antecedent_io_core::MechanismNumbers
+impl core::clone::Clone for antecedent_io_core::MechanismRevisionArtifactError
+impl core::clone::Clone for antecedent_io_core::MechanismRevisionArtifactWire
 impl core::clone::Clone for antecedent_io_core::MechanismSlotWire
 impl core::clone::Clone for antecedent_io_core::MechanismStoreWire
+impl core::clone::Clone for antecedent_io_core::MechanismVersionWire
 impl core::clone::Clone for antecedent_io_core::MediationPosteriorSummaryWire
 impl core::clone::Clone for antecedent_io_core::MethodProvenanceWire
 impl core::clone::Clone for antecedent_io_core::MissingPolicyWire
@@ -369,6 +380,9 @@ impl core::clone::Clone for antecedent_io_core::PathSpecificEffectQueryWire
 impl core::clone::Clone for antecedent_io_core::PayloadDigestWire
 impl core::clone::Clone for antecedent_io_core::PhysicalExecutionPlanWire
 impl core::clone::Clone for antecedent_io_core::PolicyValueWire
+impl core::clone::Clone for antecedent_io_core::PoolingPremisesWire
+impl core::clone::Clone for antecedent_io_core::PoolingResultWire
+impl core::clone::Clone for antecedent_io_core::PoolingUnitWire
 impl core::clone::Clone for antecedent_io_core::PopulationFactorWire
 impl core::clone::Clone for antecedent_io_core::PosteriorAtomGraphWire
 impl core::clone::Clone for antecedent_io_core::PosteriorAtomIdentityWire
@@ -420,6 +434,7 @@ impl core::clone::Clone for antecedent_io_core::ResponseValueWire
 impl core::clone::Clone for antecedent_io_core::RetainedArtifactIdentity
 impl core::clone::Clone for antecedent_io_core::RetainedClaimIdentity
 impl core::clone::Clone for antecedent_io_core::RetainedMechanismWire
+impl core::clone::Clone for antecedent_io_core::RevisionPayloadWire
 impl core::clone::Clone for antecedent_io_core::SchemaWire
 impl core::clone::Clone for antecedent_io_core::SchemaWireV01
 impl core::clone::Clone for antecedent_io_core::ScoreReuseIdentityWire
@@ -440,6 +455,10 @@ impl core::clone::Clone for antecedent_io_core::SourceWitnessError
 impl core::clone::Clone for antecedent_io_core::SourceWitnessLimits
 impl core::clone::Clone for antecedent_io_core::SourceWitnessWire
 impl core::clone::Clone for antecedent_io_core::SplitIdentityWire
+impl core::clone::Clone for antecedent_io_core::StackedCandidateWire
+impl core::clone::Clone for antecedent_io_core::StackedPremisesWire
+impl core::clone::Clone for antecedent_io_core::StackedQueryWire
+impl core::clone::Clone for antecedent_io_core::StackedResultWire
 impl core::clone::Clone for antecedent_io_core::StaticResultWire
 impl core::clone::Clone for antecedent_io_core::StructuralResponseAtomWire
 impl core::clone::Clone for antecedent_io_core::StructuralResponseMixtureWire
@@ -832,6 +851,19 @@ impl core::clone::Clone for antecedent_io_core::mechanism_composition_artifact::
 impl core::clone::Clone for antecedent_io_core::mechanism_composition_artifact::TabularRowWire
 impl core::clone::Clone for antecedent_io_core::mechanism_composition_artifact::TermWire
 impl core::clone::Clone for antecedent_io_core::mechanism_composition_artifact::UncertaintyWire
+impl core::clone::Clone for antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire
+impl core::clone::Clone for antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire
+impl core::clone::Clone for antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire
+impl core::clone::Clone for antecedent_io_core::mechanism_revision_artifact::PooledFormWire
+impl core::clone::Clone for antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire
+impl core::clone::Clone for antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire
+impl core::clone::Clone for antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire
+impl core::clone::Clone for antecedent_io_core::mechanism_revision_artifact::PoolingTermWire
+impl core::clone::Clone for antecedent_io_core::mechanism_revision_artifact::RevisionContextWire
+impl core::clone::Clone for antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire
+impl core::clone::Clone for antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire
+impl core::clone::Clone for antecedent_io_core::mechanism_revision_artifact::TauWire
+impl core::clone::Clone for antecedent_io_core::mechanism_revision_artifact::VersionStatusWire
 impl core::clone::Clone for antecedent_io_core::mechanism_wire::BasisTermWire
 impl core::clone::Clone for antecedent_io_core::mechanism_wire::ParentBasisWire
 impl core::clone::Clone for antecedent_io_core::native_execution_wire::NativeExecutionFormat
@@ -1138,6 +1170,7 @@ impl core::cmp::Eq for antecedent_io_core::EnvelopeQueryWire
 impl core::cmp::Eq for antecedent_io_core::EstimandFingerprint
 impl core::cmp::Eq for antecedent_io_core::EstimatorConfigWire
 impl core::cmp::Eq for antecedent_io_core::EstimatorSpecWire
+impl core::cmp::Eq for antecedent_io_core::EvidenceMembershipWire
 impl core::cmp::Eq for antecedent_io_core::ExecutionPerformanceWire
 impl core::cmp::Eq for antecedent_io_core::ExposureMappingWire
 impl core::cmp::Eq for antecedent_io_core::ExposureProbabilityMethodWire
@@ -1170,6 +1203,8 @@ impl core::cmp::Eq for antecedent_io_core::MarkedEdgeWire
 impl core::cmp::Eq for antecedent_io_core::MeasuredSlotWire
 impl core::cmp::Eq for antecedent_io_core::MeasurementSpecWire
 impl core::cmp::Eq for antecedent_io_core::MechanismCompositionArtifactError
+impl core::cmp::Eq for antecedent_io_core::MechanismRevisionArtifactError
+impl core::cmp::Eq for antecedent_io_core::MechanismVersionWire
 impl core::cmp::Eq for antecedent_io_core::MethodProvenanceWire
 impl core::cmp::Eq for antecedent_io_core::MissingPolicyWire
 impl core::cmp::Eq for antecedent_io_core::ModelKindWire
@@ -1187,6 +1222,7 @@ impl core::cmp::Eq for antecedent_io_core::PagWire
 impl core::cmp::Eq for antecedent_io_core::ParticipantBindingWire
 impl core::cmp::Eq for antecedent_io_core::PayloadDigestWire
 impl core::cmp::Eq for antecedent_io_core::PhysicalExecutionPlanWire
+impl core::cmp::Eq for antecedent_io_core::PoolingResultWire
 impl core::cmp::Eq for antecedent_io_core::PopulationFactorWire
 impl core::cmp::Eq for antecedent_io_core::PosteriorPreparationWire
 impl core::cmp::Eq for antecedent_io_core::PosteriorQuantityWire
@@ -1231,6 +1267,7 @@ impl core::cmp::Eq for antecedent_io_core::SourceWire
 impl core::cmp::Eq for antecedent_io_core::SourceWitnessError
 impl core::cmp::Eq for antecedent_io_core::SourceWitnessLimits
 impl core::cmp::Eq for antecedent_io_core::SplitIdentityWire
+impl core::cmp::Eq for antecedent_io_core::StackedResultWire
 impl core::cmp::Eq for antecedent_io_core::StructuralWeightBasisWire
 impl core::cmp::Eq for antecedent_io_core::SupportSlotWire
 impl core::cmp::Eq for antecedent_io_core::SupportStatusWire
@@ -1455,6 +1492,17 @@ impl core::cmp::Eq for antecedent_io_core::mechanism_composition_artifact::Invar
 impl core::cmp::Eq for antecedent_io_core::mechanism_composition_artifact::ParameterIdWire
 impl core::cmp::Eq for antecedent_io_core::mechanism_composition_artifact::SelectionDiagramWire
 impl core::cmp::Eq for antecedent_io_core::mechanism_composition_artifact::TermWire
+impl core::cmp::Eq for antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire
+impl core::cmp::Eq for antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire
+impl core::cmp::Eq for antecedent_io_core::mechanism_revision_artifact::PooledFormWire
+impl core::cmp::Eq for antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire
+impl core::cmp::Eq for antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire
+impl core::cmp::Eq for antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire
+impl core::cmp::Eq for antecedent_io_core::mechanism_revision_artifact::PoolingTermWire
+impl core::cmp::Eq for antecedent_io_core::mechanism_revision_artifact::RevisionContextWire
+impl core::cmp::Eq for antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire
+impl core::cmp::Eq for antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire
+impl core::cmp::Eq for antecedent_io_core::mechanism_revision_artifact::VersionStatusWire
 impl core::cmp::Eq for antecedent_io_core::mechanism_wire::BasisTermWire
 impl core::cmp::Eq for antecedent_io_core::native_execution_wire::NativeExecutionFormat
 impl core::cmp::Eq for antecedent_io_core::native_execution_wire::NativeExecutionStatus
@@ -1651,8 +1699,10 @@ impl core::cmp::PartialEq for antecedent_io_core::CompositionResultWire
 impl core::cmp::PartialEq for antecedent_io_core::CompressPolicy
 impl core::cmp::PartialEq for antecedent_io_core::ConsumedJointLawPropagation
 impl core::cmp::PartialEq for antecedent_io_core::ConsumedMechanismComposition
+impl core::cmp::PartialEq for antecedent_io_core::ConsumedMechanismRevision
 impl core::cmp::PartialEq for antecedent_io_core::ConsumedObservationQuery
 impl core::cmp::PartialEq for antecedent_io_core::ConsumedPropagationChain
+impl core::cmp::PartialEq for antecedent_io_core::ConsumedRevisionPayload
 impl core::cmp::PartialEq for antecedent_io_core::ContainerLimits
 impl core::cmp::PartialEq for antecedent_io_core::ContinuousDomainWire
 impl core::cmp::PartialEq for antecedent_io_core::ContractIdentitiesWire
@@ -1689,6 +1739,7 @@ impl core::cmp::PartialEq for antecedent_io_core::EnvelopeQueryWire
 impl core::cmp::PartialEq for antecedent_io_core::EstimandFingerprint
 impl core::cmp::PartialEq for antecedent_io_core::EstimatorConfigWire
 impl core::cmp::PartialEq for antecedent_io_core::EstimatorSpecWire
+impl core::cmp::PartialEq for antecedent_io_core::EvidenceMembershipWire
 impl core::cmp::PartialEq for antecedent_io_core::ExecutionIdentityWire
 impl core::cmp::PartialEq for antecedent_io_core::ExecutionPerformanceWire
 impl core::cmp::PartialEq for antecedent_io_core::ExposureLevelWire
@@ -1757,8 +1808,11 @@ impl core::cmp::PartialEq for antecedent_io_core::MechanismCompositionArtifactEr
 impl core::cmp::PartialEq for antecedent_io_core::MechanismCompositionArtifactWire
 impl core::cmp::PartialEq for antecedent_io_core::MechanismCompositionPremisesWire
 impl core::cmp::PartialEq for antecedent_io_core::MechanismNumbers
+impl core::cmp::PartialEq for antecedent_io_core::MechanismRevisionArtifactError
+impl core::cmp::PartialEq for antecedent_io_core::MechanismRevisionArtifactWire
 impl core::cmp::PartialEq for antecedent_io_core::MechanismSlotWire
 impl core::cmp::PartialEq for antecedent_io_core::MechanismStoreWire
+impl core::cmp::PartialEq for antecedent_io_core::MechanismVersionWire
 impl core::cmp::PartialEq for antecedent_io_core::MediationPosteriorSummaryWire
 impl core::cmp::PartialEq for antecedent_io_core::MethodProvenanceWire
 impl core::cmp::PartialEq for antecedent_io_core::MissingPolicyWire
@@ -1787,6 +1841,9 @@ impl core::cmp::PartialEq for antecedent_io_core::PathSpecificEffectQueryWire
 impl core::cmp::PartialEq for antecedent_io_core::PayloadDigestWire
 impl core::cmp::PartialEq for antecedent_io_core::PhysicalExecutionPlanWire
 impl core::cmp::PartialEq for antecedent_io_core::PolicyValueWire
+impl core::cmp::PartialEq for antecedent_io_core::PoolingPremisesWire
+impl core::cmp::PartialEq for antecedent_io_core::PoolingResultWire
+impl core::cmp::PartialEq for antecedent_io_core::PoolingUnitWire
 impl core::cmp::PartialEq for antecedent_io_core::PopulationFactorWire
 impl core::cmp::PartialEq for antecedent_io_core::PosteriorAtomGraphWire
 impl core::cmp::PartialEq for antecedent_io_core::PosteriorAtomIdentityWire
@@ -1837,6 +1894,7 @@ impl core::cmp::PartialEq for antecedent_io_core::ResponseValueWire
 impl core::cmp::PartialEq for antecedent_io_core::RetainedArtifactIdentity
 impl core::cmp::PartialEq for antecedent_io_core::RetainedClaimIdentity
 impl core::cmp::PartialEq for antecedent_io_core::RetainedMechanismWire
+impl core::cmp::PartialEq for antecedent_io_core::RevisionPayloadWire
 impl core::cmp::PartialEq for antecedent_io_core::SchemaWire
 impl core::cmp::PartialEq for antecedent_io_core::SchemaWireV01
 impl core::cmp::PartialEq for antecedent_io_core::ScoreReuseIdentityWire
@@ -1856,6 +1914,10 @@ impl core::cmp::PartialEq for antecedent_io_core::SourceWitnessError
 impl core::cmp::PartialEq for antecedent_io_core::SourceWitnessLimits
 impl core::cmp::PartialEq for antecedent_io_core::SourceWitnessWire
 impl core::cmp::PartialEq for antecedent_io_core::SplitIdentityWire
+impl core::cmp::PartialEq for antecedent_io_core::StackedCandidateWire
+impl core::cmp::PartialEq for antecedent_io_core::StackedPremisesWire
+impl core::cmp::PartialEq for antecedent_io_core::StackedQueryWire
+impl core::cmp::PartialEq for antecedent_io_core::StackedResultWire
 impl core::cmp::PartialEq for antecedent_io_core::StaticResultWire
 impl core::cmp::PartialEq for antecedent_io_core::StructuralResponseAtomWire
 impl core::cmp::PartialEq for antecedent_io_core::StructuralResponseMixtureWire
@@ -2203,6 +2265,19 @@ impl core::cmp::PartialEq for antecedent_io_core::mechanism_composition_artifact
 impl core::cmp::PartialEq for antecedent_io_core::mechanism_composition_artifact::TabularRowWire
 impl core::cmp::PartialEq for antecedent_io_core::mechanism_composition_artifact::TermWire
 impl core::cmp::PartialEq for antecedent_io_core::mechanism_composition_artifact::UncertaintyWire
+impl core::cmp::PartialEq for antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire
+impl core::cmp::PartialEq for antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire
+impl core::cmp::PartialEq for antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire
+impl core::cmp::PartialEq for antecedent_io_core::mechanism_revision_artifact::PooledFormWire
+impl core::cmp::PartialEq for antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire
+impl core::cmp::PartialEq for antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire
+impl core::cmp::PartialEq for antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire
+impl core::cmp::PartialEq for antecedent_io_core::mechanism_revision_artifact::PoolingTermWire
+impl core::cmp::PartialEq for antecedent_io_core::mechanism_revision_artifact::RevisionContextWire
+impl core::cmp::PartialEq for antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire
+impl core::cmp::PartialEq for antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire
+impl core::cmp::PartialEq for antecedent_io_core::mechanism_revision_artifact::TauWire
+impl core::cmp::PartialEq for antecedent_io_core::mechanism_revision_artifact::VersionStatusWire
 impl core::cmp::PartialEq for antecedent_io_core::mechanism_wire::BasisTermWire
 impl core::cmp::PartialEq for antecedent_io_core::mechanism_wire::ParentBasisWire
 impl core::cmp::PartialEq for antecedent_io_core::native_execution_wire::NativeExecutionFormat
@@ -2480,6 +2555,7 @@ impl core::convert::From<antecedent_identify::pag_id::PagIdError> for antecedent
 impl core::convert::From<antecedent_identify::principal_surrogate::PrincipalSurrogateError> for antecedent_io_core::patient_surrogate::PatientSurrogateError
 impl core::convert::From<antecedent_io_core::IoError> for antecedent_io_core::JointLawPropagationArtifactError
 impl core::convert::From<antecedent_io_core::IoError> for antecedent_io_core::MechanismCompositionArtifactError
+impl core::convert::From<antecedent_io_core::IoError> for antecedent_io_core::MechanismRevisionArtifactError
 impl core::convert::From<antecedent_io_core::IoError> for antecedent_io_core::ObservationQueryArtifactError
 impl core::convert::From<antecedent_io_core::IoError> for antecedent_io_core::PropagationChainError
 impl core::convert::From<antecedent_io_core::IoError> for antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError
@@ -2580,6 +2656,7 @@ impl core::error::Error for antecedent_io_core::DrReplayRefusal
 impl core::error::Error for antecedent_io_core::IoError
 impl core::error::Error for antecedent_io_core::JointLawPropagationArtifactError
 impl core::error::Error for antecedent_io_core::MechanismCompositionArtifactError
+impl core::error::Error for antecedent_io_core::MechanismRevisionArtifactError
 impl core::error::Error for antecedent_io_core::ObservationQueryArtifactError
 impl core::error::Error for antecedent_io_core::PropagationChainError
 impl core::error::Error for antecedent_io_core::SourceWitnessError
@@ -2702,8 +2779,10 @@ impl core::fmt::Debug for antecedent_io_core::CompressPolicy
 impl core::fmt::Debug for antecedent_io_core::ConsumeLimits
 impl core::fmt::Debug for antecedent_io_core::ConsumedJointLawPropagation
 impl core::fmt::Debug for antecedent_io_core::ConsumedMechanismComposition
+impl core::fmt::Debug for antecedent_io_core::ConsumedMechanismRevision
 impl core::fmt::Debug for antecedent_io_core::ConsumedObservationQuery
 impl core::fmt::Debug for antecedent_io_core::ConsumedPropagationChain
+impl core::fmt::Debug for antecedent_io_core::ConsumedRevisionPayload
 impl core::fmt::Debug for antecedent_io_core::ContainerLimits
 impl core::fmt::Debug for antecedent_io_core::ContinuousDomainWire
 impl core::fmt::Debug for antecedent_io_core::ContractIdentitiesWire
@@ -2740,6 +2819,7 @@ impl core::fmt::Debug for antecedent_io_core::EnvelopeQueryWire
 impl core::fmt::Debug for antecedent_io_core::EstimandFingerprint
 impl core::fmt::Debug for antecedent_io_core::EstimatorConfigWire
 impl core::fmt::Debug for antecedent_io_core::EstimatorSpecWire
+impl core::fmt::Debug for antecedent_io_core::EvidenceMembershipWire
 impl core::fmt::Debug for antecedent_io_core::ExecutionIdentityWire
 impl core::fmt::Debug for antecedent_io_core::ExecutionPerformanceWire
 impl core::fmt::Debug for antecedent_io_core::ExposureLevelWire
@@ -2809,8 +2889,11 @@ impl core::fmt::Debug for antecedent_io_core::MechanismCompositionArtifactError
 impl core::fmt::Debug for antecedent_io_core::MechanismCompositionArtifactWire
 impl core::fmt::Debug for antecedent_io_core::MechanismCompositionPremisesWire
 impl core::fmt::Debug for antecedent_io_core::MechanismNumbers
+impl core::fmt::Debug for antecedent_io_core::MechanismRevisionArtifactError
+impl core::fmt::Debug for antecedent_io_core::MechanismRevisionArtifactWire
 impl core::fmt::Debug for antecedent_io_core::MechanismSlotWire
 impl core::fmt::Debug for antecedent_io_core::MechanismStoreWire
+impl core::fmt::Debug for antecedent_io_core::MechanismVersionWire
 impl core::fmt::Debug for antecedent_io_core::MediationPosteriorSummaryWire
 impl core::fmt::Debug for antecedent_io_core::MethodProvenanceWire
 impl core::fmt::Debug for antecedent_io_core::MissingPolicyWire
@@ -2839,6 +2922,9 @@ impl core::fmt::Debug for antecedent_io_core::PathSpecificEffectQueryWire
 impl core::fmt::Debug for antecedent_io_core::PayloadDigestWire
 impl core::fmt::Debug for antecedent_io_core::PhysicalExecutionPlanWire
 impl core::fmt::Debug for antecedent_io_core::PolicyValueWire
+impl core::fmt::Debug for antecedent_io_core::PoolingPremisesWire
+impl core::fmt::Debug for antecedent_io_core::PoolingResultWire
+impl core::fmt::Debug for antecedent_io_core::PoolingUnitWire
 impl core::fmt::Debug for antecedent_io_core::PopulationFactorWire
 impl core::fmt::Debug for antecedent_io_core::PosteriorAtomGraphWire
 impl core::fmt::Debug for antecedent_io_core::PosteriorAtomIdentityWire
@@ -2890,6 +2976,7 @@ impl core::fmt::Debug for antecedent_io_core::ResponseValueWire
 impl core::fmt::Debug for antecedent_io_core::RetainedArtifactIdentity
 impl core::fmt::Debug for antecedent_io_core::RetainedClaimIdentity
 impl core::fmt::Debug for antecedent_io_core::RetainedMechanismWire
+impl core::fmt::Debug for antecedent_io_core::RevisionPayloadWire
 impl core::fmt::Debug for antecedent_io_core::SchemaWire
 impl core::fmt::Debug for antecedent_io_core::SchemaWireV01
 impl core::fmt::Debug for antecedent_io_core::ScoreReuseIdentityWire
@@ -2910,6 +2997,10 @@ impl core::fmt::Debug for antecedent_io_core::SourceWitnessError
 impl core::fmt::Debug for antecedent_io_core::SourceWitnessLimits
 impl core::fmt::Debug for antecedent_io_core::SourceWitnessWire
 impl core::fmt::Debug for antecedent_io_core::SplitIdentityWire
+impl core::fmt::Debug for antecedent_io_core::StackedCandidateWire
+impl core::fmt::Debug for antecedent_io_core::StackedPremisesWire
+impl core::fmt::Debug for antecedent_io_core::StackedQueryWire
+impl core::fmt::Debug for antecedent_io_core::StackedResultWire
 impl core::fmt::Debug for antecedent_io_core::StaticResultWire
 impl core::fmt::Debug for antecedent_io_core::StructuralResponseAtomWire
 impl core::fmt::Debug for antecedent_io_core::StructuralResponseMixtureWire
@@ -3312,6 +3403,19 @@ impl core::fmt::Debug for antecedent_io_core::mechanism_composition_artifact::Se
 impl core::fmt::Debug for antecedent_io_core::mechanism_composition_artifact::TabularRowWire
 impl core::fmt::Debug for antecedent_io_core::mechanism_composition_artifact::TermWire
 impl core::fmt::Debug for antecedent_io_core::mechanism_composition_artifact::UncertaintyWire
+impl core::fmt::Debug for antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire
+impl core::fmt::Debug for antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire
+impl core::fmt::Debug for antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire
+impl core::fmt::Debug for antecedent_io_core::mechanism_revision_artifact::PooledFormWire
+impl core::fmt::Debug for antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire
+impl core::fmt::Debug for antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire
+impl core::fmt::Debug for antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire
+impl core::fmt::Debug for antecedent_io_core::mechanism_revision_artifact::PoolingTermWire
+impl core::fmt::Debug for antecedent_io_core::mechanism_revision_artifact::RevisionContextWire
+impl core::fmt::Debug for antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire
+impl core::fmt::Debug for antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire
+impl core::fmt::Debug for antecedent_io_core::mechanism_revision_artifact::TauWire
+impl core::fmt::Debug for antecedent_io_core::mechanism_revision_artifact::VersionStatusWire
 impl core::fmt::Debug for antecedent_io_core::mechanism_wire::BasisTermWire
 impl core::fmt::Debug for antecedent_io_core::mechanism_wire::ParentBasisWire
 impl core::fmt::Debug for antecedent_io_core::native_execution_wire::NativeExecutionFormat
@@ -3564,6 +3668,7 @@ impl core::fmt::Display for antecedent_io_core::IoError
 impl core::fmt::Display for antecedent_io_core::IoFailure
 impl core::fmt::Display for antecedent_io_core::JointLawPropagationArtifactError
 impl core::fmt::Display for antecedent_io_core::MechanismCompositionArtifactError
+impl core::fmt::Display for antecedent_io_core::MechanismRevisionArtifactError
 impl core::fmt::Display for antecedent_io_core::ObservationQueryArtifactError
 impl core::fmt::Display for antecedent_io_core::PropagationChainError
 impl core::fmt::Display for antecedent_io_core::SourceWitnessError
@@ -3735,6 +3840,7 @@ impl core::marker::Copy for antecedent_io_core::graphless_support::ThresholdValu
 impl core::marker::Copy for antecedent_io_core::interface_contract_artifact::InterfaceContractIntakeLimits
 impl core::marker::Copy for antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationLimits
 impl core::marker::Copy for antecedent_io_core::measurement_model_wire::ReplayedValues
+impl core::marker::Copy for antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire
 impl core::marker::Copy for antecedent_io_core::mechanism_wire::BasisTermWire
 impl core::marker::Copy for antecedent_io_core::native_execution_wire::NativeExecutionFormat
 impl core::marker::Copy for antecedent_io_core::native_execution_wire::NativeExecutionStatus
@@ -3856,8 +3962,10 @@ impl core::marker::Freeze for antecedent_io_core::CompressPolicy [auto]
 impl core::marker::Freeze for antecedent_io_core::ConsumeLimits [auto]
 impl core::marker::Freeze for antecedent_io_core::ConsumedJointLawPropagation [auto]
 impl core::marker::Freeze for antecedent_io_core::ConsumedMechanismComposition [auto]
+impl core::marker::Freeze for antecedent_io_core::ConsumedMechanismRevision [auto]
 impl core::marker::Freeze for antecedent_io_core::ConsumedObservationQuery [auto]
 impl core::marker::Freeze for antecedent_io_core::ConsumedPropagationChain [auto]
+impl core::marker::Freeze for antecedent_io_core::ConsumedRevisionPayload [auto]
 impl core::marker::Freeze for antecedent_io_core::ContainerLimits [auto]
 impl core::marker::Freeze for antecedent_io_core::ContinuousDomainWire [auto]
 impl core::marker::Freeze for antecedent_io_core::ContractIdentitiesWire [auto]
@@ -3894,6 +4002,7 @@ impl core::marker::Freeze for antecedent_io_core::EnvelopeQueryWire [auto]
 impl core::marker::Freeze for antecedent_io_core::EstimandFingerprint [auto]
 impl core::marker::Freeze for antecedent_io_core::EstimatorConfigWire [auto]
 impl core::marker::Freeze for antecedent_io_core::EstimatorSpecWire [auto]
+impl core::marker::Freeze for antecedent_io_core::EvidenceMembershipWire [auto]
 impl core::marker::Freeze for antecedent_io_core::ExecutionIdentityWire [auto]
 impl core::marker::Freeze for antecedent_io_core::ExecutionPerformanceWire [auto]
 impl core::marker::Freeze for antecedent_io_core::ExposureLevelWire [auto]
@@ -3964,8 +4073,11 @@ impl core::marker::Freeze for antecedent_io_core::MechanismCompositionArtifactEr
 impl core::marker::Freeze for antecedent_io_core::MechanismCompositionArtifactWire [auto]
 impl core::marker::Freeze for antecedent_io_core::MechanismCompositionPremisesWire [auto]
 impl core::marker::Freeze for antecedent_io_core::MechanismNumbers [auto]
+impl core::marker::Freeze for antecedent_io_core::MechanismRevisionArtifactError [auto]
+impl core::marker::Freeze for antecedent_io_core::MechanismRevisionArtifactWire [auto]
 impl core::marker::Freeze for antecedent_io_core::MechanismSlotWire [auto]
 impl core::marker::Freeze for antecedent_io_core::MechanismStoreWire [auto]
+impl core::marker::Freeze for antecedent_io_core::MechanismVersionWire [auto]
 impl core::marker::Freeze for antecedent_io_core::MediationPosteriorSummaryWire [auto]
 impl core::marker::Freeze for antecedent_io_core::MethodProvenanceWire [auto]
 impl core::marker::Freeze for antecedent_io_core::MissingPolicyWire [auto]
@@ -3994,6 +4106,9 @@ impl core::marker::Freeze for antecedent_io_core::PathSpecificEffectQueryWire [a
 impl core::marker::Freeze for antecedent_io_core::PayloadDigestWire [auto]
 impl core::marker::Freeze for antecedent_io_core::PhysicalExecutionPlanWire [auto]
 impl core::marker::Freeze for antecedent_io_core::PolicyValueWire [auto]
+impl core::marker::Freeze for antecedent_io_core::PoolingPremisesWire [auto]
+impl core::marker::Freeze for antecedent_io_core::PoolingResultWire [auto]
+impl core::marker::Freeze for antecedent_io_core::PoolingUnitWire [auto]
 impl core::marker::Freeze for antecedent_io_core::PopulationFactorWire [auto]
 impl core::marker::Freeze for antecedent_io_core::PosteriorAtomGraphWire [auto]
 impl core::marker::Freeze for antecedent_io_core::PosteriorAtomIdentityWire [auto]
@@ -4045,6 +4160,7 @@ impl core::marker::Freeze for antecedent_io_core::ResponseValueWire [auto]
 impl core::marker::Freeze for antecedent_io_core::RetainedArtifactIdentity [auto]
 impl core::marker::Freeze for antecedent_io_core::RetainedClaimIdentity [auto]
 impl core::marker::Freeze for antecedent_io_core::RetainedMechanismWire [auto]
+impl core::marker::Freeze for antecedent_io_core::RevisionPayloadWire [auto]
 impl core::marker::Freeze for antecedent_io_core::SchemaWire [auto]
 impl core::marker::Freeze for antecedent_io_core::SchemaWireV01 [auto]
 impl core::marker::Freeze for antecedent_io_core::ScoreReuseIdentityWire [auto]
@@ -4065,6 +4181,10 @@ impl core::marker::Freeze for antecedent_io_core::SourceWitnessError [auto]
 impl core::marker::Freeze for antecedent_io_core::SourceWitnessLimits [auto]
 impl core::marker::Freeze for antecedent_io_core::SourceWitnessWire [auto]
 impl core::marker::Freeze for antecedent_io_core::SplitIdentityWire [auto]
+impl core::marker::Freeze for antecedent_io_core::StackedCandidateWire [auto]
+impl core::marker::Freeze for antecedent_io_core::StackedPremisesWire [auto]
+impl core::marker::Freeze for antecedent_io_core::StackedQueryWire [auto]
+impl core::marker::Freeze for antecedent_io_core::StackedResultWire [auto]
 impl core::marker::Freeze for antecedent_io_core::StaticResultWire [auto]
 impl core::marker::Freeze for antecedent_io_core::StructuralResponseAtomWire [auto]
 impl core::marker::Freeze for antecedent_io_core::StructuralResponseMixtureWire [auto]
@@ -4462,6 +4582,19 @@ impl core::marker::Freeze for antecedent_io_core::mechanism_composition_artifact
 impl core::marker::Freeze for antecedent_io_core::mechanism_composition_artifact::TabularRowWire [auto]
 impl core::marker::Freeze for antecedent_io_core::mechanism_composition_artifact::TermWire [auto]
 impl core::marker::Freeze for antecedent_io_core::mechanism_composition_artifact::UncertaintyWire [auto]
+impl core::marker::Freeze for antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire [auto]
+impl core::marker::Freeze for antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire [auto]
+impl core::marker::Freeze for antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire [auto]
+impl core::marker::Freeze for antecedent_io_core::mechanism_revision_artifact::PooledFormWire [auto]
+impl core::marker::Freeze for antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire [auto]
+impl core::marker::Freeze for antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire [auto]
+impl core::marker::Freeze for antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire [auto]
+impl core::marker::Freeze for antecedent_io_core::mechanism_revision_artifact::PoolingTermWire [auto]
+impl core::marker::Freeze for antecedent_io_core::mechanism_revision_artifact::RevisionContextWire [auto]
+impl core::marker::Freeze for antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire [auto]
+impl core::marker::Freeze for antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire [auto]
+impl core::marker::Freeze for antecedent_io_core::mechanism_revision_artifact::TauWire [auto]
+impl core::marker::Freeze for antecedent_io_core::mechanism_revision_artifact::VersionStatusWire [auto]
 impl core::marker::Freeze for antecedent_io_core::mechanism_wire::BasisTermWire [auto]
 impl core::marker::Freeze for antecedent_io_core::mechanism_wire::ParentBasisWire [auto]
 impl core::marker::Freeze for antecedent_io_core::native_execution_wire::NativeExecutionFormat [auto]
@@ -4785,8 +4918,10 @@ impl core::marker::Send for antecedent_io_core::CompressPolicy [auto]
 impl core::marker::Send for antecedent_io_core::ConsumeLimits [auto]
 impl core::marker::Send for antecedent_io_core::ConsumedJointLawPropagation [auto]
 impl core::marker::Send for antecedent_io_core::ConsumedMechanismComposition [auto]
+impl core::marker::Send for antecedent_io_core::ConsumedMechanismRevision [auto]
 impl core::marker::Send for antecedent_io_core::ConsumedObservationQuery [auto]
 impl core::marker::Send for antecedent_io_core::ConsumedPropagationChain [auto]
+impl core::marker::Send for antecedent_io_core::ConsumedRevisionPayload [auto]
 impl core::marker::Send for antecedent_io_core::ContainerLimits [auto]
 impl core::marker::Send for antecedent_io_core::ContinuousDomainWire [auto]
 impl core::marker::Send for antecedent_io_core::ContractIdentitiesWire [auto]
@@ -4823,6 +4958,7 @@ impl core::marker::Send for antecedent_io_core::EnvelopeQueryWire [auto]
 impl core::marker::Send for antecedent_io_core::EstimandFingerprint [auto]
 impl core::marker::Send for antecedent_io_core::EstimatorConfigWire [auto]
 impl core::marker::Send for antecedent_io_core::EstimatorSpecWire [auto]
+impl core::marker::Send for antecedent_io_core::EvidenceMembershipWire [auto]
 impl core::marker::Send for antecedent_io_core::ExecutionIdentityWire [auto]
 impl core::marker::Send for antecedent_io_core::ExecutionPerformanceWire [auto]
 impl core::marker::Send for antecedent_io_core::ExposureLevelWire [auto]
@@ -4893,8 +5029,11 @@ impl core::marker::Send for antecedent_io_core::MechanismCompositionArtifactErro
 impl core::marker::Send for antecedent_io_core::MechanismCompositionArtifactWire [auto]
 impl core::marker::Send for antecedent_io_core::MechanismCompositionPremisesWire [auto]
 impl core::marker::Send for antecedent_io_core::MechanismNumbers [auto]
+impl core::marker::Send for antecedent_io_core::MechanismRevisionArtifactError [auto]
+impl core::marker::Send for antecedent_io_core::MechanismRevisionArtifactWire [auto]
 impl core::marker::Send for antecedent_io_core::MechanismSlotWire [auto]
 impl core::marker::Send for antecedent_io_core::MechanismStoreWire [auto]
+impl core::marker::Send for antecedent_io_core::MechanismVersionWire [auto]
 impl core::marker::Send for antecedent_io_core::MediationPosteriorSummaryWire [auto]
 impl core::marker::Send for antecedent_io_core::MethodProvenanceWire [auto]
 impl core::marker::Send for antecedent_io_core::MissingPolicyWire [auto]
@@ -4923,6 +5062,9 @@ impl core::marker::Send for antecedent_io_core::PathSpecificEffectQueryWire [aut
 impl core::marker::Send for antecedent_io_core::PayloadDigestWire [auto]
 impl core::marker::Send for antecedent_io_core::PhysicalExecutionPlanWire [auto]
 impl core::marker::Send for antecedent_io_core::PolicyValueWire [auto]
+impl core::marker::Send for antecedent_io_core::PoolingPremisesWire [auto]
+impl core::marker::Send for antecedent_io_core::PoolingResultWire [auto]
+impl core::marker::Send for antecedent_io_core::PoolingUnitWire [auto]
 impl core::marker::Send for antecedent_io_core::PopulationFactorWire [auto]
 impl core::marker::Send for antecedent_io_core::PosteriorAtomGraphWire [auto]
 impl core::marker::Send for antecedent_io_core::PosteriorAtomIdentityWire [auto]
@@ -4974,6 +5116,7 @@ impl core::marker::Send for antecedent_io_core::ResponseValueWire [auto]
 impl core::marker::Send for antecedent_io_core::RetainedArtifactIdentity [auto]
 impl core::marker::Send for antecedent_io_core::RetainedClaimIdentity [auto]
 impl core::marker::Send for antecedent_io_core::RetainedMechanismWire [auto]
+impl core::marker::Send for antecedent_io_core::RevisionPayloadWire [auto]
 impl core::marker::Send for antecedent_io_core::SchemaWire [auto]
 impl core::marker::Send for antecedent_io_core::SchemaWireV01 [auto]
 impl core::marker::Send for antecedent_io_core::ScoreReuseIdentityWire [auto]
@@ -4994,6 +5137,10 @@ impl core::marker::Send for antecedent_io_core::SourceWitnessError [auto]
 impl core::marker::Send for antecedent_io_core::SourceWitnessLimits [auto]
 impl core::marker::Send for antecedent_io_core::SourceWitnessWire [auto]
 impl core::marker::Send for antecedent_io_core::SplitIdentityWire [auto]
+impl core::marker::Send for antecedent_io_core::StackedCandidateWire [auto]
+impl core::marker::Send for antecedent_io_core::StackedPremisesWire [auto]
+impl core::marker::Send for antecedent_io_core::StackedQueryWire [auto]
+impl core::marker::Send for antecedent_io_core::StackedResultWire [auto]
 impl core::marker::Send for antecedent_io_core::StaticResultWire [auto]
 impl core::marker::Send for antecedent_io_core::StructuralResponseAtomWire [auto]
 impl core::marker::Send for antecedent_io_core::StructuralResponseMixtureWire [auto]
@@ -5398,6 +5545,19 @@ impl core::marker::Send for antecedent_io_core::mechanism_composition_artifact::
 impl core::marker::Send for antecedent_io_core::mechanism_composition_artifact::TabularRowWire [auto]
 impl core::marker::Send for antecedent_io_core::mechanism_composition_artifact::TermWire [auto]
 impl core::marker::Send for antecedent_io_core::mechanism_composition_artifact::UncertaintyWire [auto]
+impl core::marker::Send for antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire [auto]
+impl core::marker::Send for antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire [auto]
+impl core::marker::Send for antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire [auto]
+impl core::marker::Send for antecedent_io_core::mechanism_revision_artifact::PooledFormWire [auto]
+impl core::marker::Send for antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire [auto]
+impl core::marker::Send for antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire [auto]
+impl core::marker::Send for antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire [auto]
+impl core::marker::Send for antecedent_io_core::mechanism_revision_artifact::PoolingTermWire [auto]
+impl core::marker::Send for antecedent_io_core::mechanism_revision_artifact::RevisionContextWire [auto]
+impl core::marker::Send for antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire [auto]
+impl core::marker::Send for antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire [auto]
+impl core::marker::Send for antecedent_io_core::mechanism_revision_artifact::TauWire [auto]
+impl core::marker::Send for antecedent_io_core::mechanism_revision_artifact::VersionStatusWire [auto]
 impl core::marker::Send for antecedent_io_core::mechanism_wire::BasisTermWire [auto]
 impl core::marker::Send for antecedent_io_core::mechanism_wire::ParentBasisWire [auto]
 impl core::marker::Send for antecedent_io_core::native_execution_wire::NativeExecutionFormat [auto]
@@ -5719,8 +5879,10 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::CompositionResult
 impl core::marker::StructuralPartialEq for antecedent_io_core::CompressPolicy
 impl core::marker::StructuralPartialEq for antecedent_io_core::ConsumedJointLawPropagation
 impl core::marker::StructuralPartialEq for antecedent_io_core::ConsumedMechanismComposition
+impl core::marker::StructuralPartialEq for antecedent_io_core::ConsumedMechanismRevision
 impl core::marker::StructuralPartialEq for antecedent_io_core::ConsumedObservationQuery
 impl core::marker::StructuralPartialEq for antecedent_io_core::ConsumedPropagationChain
+impl core::marker::StructuralPartialEq for antecedent_io_core::ConsumedRevisionPayload
 impl core::marker::StructuralPartialEq for antecedent_io_core::ContainerLimits
 impl core::marker::StructuralPartialEq for antecedent_io_core::ContinuousDomainWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::ContractIdentitiesWire
@@ -5757,6 +5919,7 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::EnvelopeQueryWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::EstimandFingerprint
 impl core::marker::StructuralPartialEq for antecedent_io_core::EstimatorConfigWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::EstimatorSpecWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::EvidenceMembershipWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::ExecutionIdentityWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::ExecutionPerformanceWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::ExposureLevelWire
@@ -5824,8 +5987,11 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::MechanismComposit
 impl core::marker::StructuralPartialEq for antecedent_io_core::MechanismCompositionArtifactWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::MechanismCompositionPremisesWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::MechanismNumbers
+impl core::marker::StructuralPartialEq for antecedent_io_core::MechanismRevisionArtifactError
+impl core::marker::StructuralPartialEq for antecedent_io_core::MechanismRevisionArtifactWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::MechanismSlotWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::MechanismStoreWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::MechanismVersionWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::MediationPosteriorSummaryWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::MethodProvenanceWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::MissingPolicyWire
@@ -5854,6 +6020,9 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::PathSpecificEffec
 impl core::marker::StructuralPartialEq for antecedent_io_core::PayloadDigestWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::PhysicalExecutionPlanWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::PolicyValueWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::PoolingPremisesWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::PoolingResultWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::PoolingUnitWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::PopulationFactorWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::PosteriorAtomGraphWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::PosteriorAtomIdentityWire
@@ -5904,6 +6073,7 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::ResponseValueWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::RetainedArtifactIdentity
 impl core::marker::StructuralPartialEq for antecedent_io_core::RetainedClaimIdentity
 impl core::marker::StructuralPartialEq for antecedent_io_core::RetainedMechanismWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::RevisionPayloadWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::SchemaWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::SchemaWireV01
 impl core::marker::StructuralPartialEq for antecedent_io_core::ScoreReuseIdentityWire
@@ -5922,6 +6092,10 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::SourceWitnessErro
 impl core::marker::StructuralPartialEq for antecedent_io_core::SourceWitnessLimits
 impl core::marker::StructuralPartialEq for antecedent_io_core::SourceWitnessWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::SplitIdentityWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::StackedCandidateWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::StackedPremisesWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::StackedQueryWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::StackedResultWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::StaticResultWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::StructuralResponseAtomWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::StructuralResponseMixtureWire
@@ -6268,6 +6442,19 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_composi
 impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_composition_artifact::TabularRowWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_composition_artifact::TermWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_composition_artifact::UncertaintyWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_revision_artifact::PooledFormWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_revision_artifact::PoolingTermWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_revision_artifact::RevisionContextWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_revision_artifact::TauWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_revision_artifact::VersionStatusWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_wire::BasisTermWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::mechanism_wire::ParentBasisWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::native_execution_wire::NativeExecutionFormat
@@ -6576,8 +6763,10 @@ impl core::marker::Sync for antecedent_io_core::CompressPolicy [auto]
 impl core::marker::Sync for antecedent_io_core::ConsumeLimits [auto]
 impl core::marker::Sync for antecedent_io_core::ConsumedJointLawPropagation [auto]
 impl core::marker::Sync for antecedent_io_core::ConsumedMechanismComposition [auto]
+impl core::marker::Sync for antecedent_io_core::ConsumedMechanismRevision [auto]
 impl core::marker::Sync for antecedent_io_core::ConsumedObservationQuery [auto]
 impl core::marker::Sync for antecedent_io_core::ConsumedPropagationChain [auto]
+impl core::marker::Sync for antecedent_io_core::ConsumedRevisionPayload [auto]
 impl core::marker::Sync for antecedent_io_core::ContainerLimits [auto]
 impl core::marker::Sync for antecedent_io_core::ContinuousDomainWire [auto]
 impl core::marker::Sync for antecedent_io_core::ContractIdentitiesWire [auto]
@@ -6614,6 +6803,7 @@ impl core::marker::Sync for antecedent_io_core::EnvelopeQueryWire [auto]
 impl core::marker::Sync for antecedent_io_core::EstimandFingerprint [auto]
 impl core::marker::Sync for antecedent_io_core::EstimatorConfigWire [auto]
 impl core::marker::Sync for antecedent_io_core::EstimatorSpecWire [auto]
+impl core::marker::Sync for antecedent_io_core::EvidenceMembershipWire [auto]
 impl core::marker::Sync for antecedent_io_core::ExecutionIdentityWire [auto]
 impl core::marker::Sync for antecedent_io_core::ExecutionPerformanceWire [auto]
 impl core::marker::Sync for antecedent_io_core::ExposureLevelWire [auto]
@@ -6684,8 +6874,11 @@ impl core::marker::Sync for antecedent_io_core::MechanismCompositionArtifactErro
 impl core::marker::Sync for antecedent_io_core::MechanismCompositionArtifactWire [auto]
 impl core::marker::Sync for antecedent_io_core::MechanismCompositionPremisesWire [auto]
 impl core::marker::Sync for antecedent_io_core::MechanismNumbers [auto]
+impl core::marker::Sync for antecedent_io_core::MechanismRevisionArtifactError [auto]
+impl core::marker::Sync for antecedent_io_core::MechanismRevisionArtifactWire [auto]
 impl core::marker::Sync for antecedent_io_core::MechanismSlotWire [auto]
 impl core::marker::Sync for antecedent_io_core::MechanismStoreWire [auto]
+impl core::marker::Sync for antecedent_io_core::MechanismVersionWire [auto]
 impl core::marker::Sync for antecedent_io_core::MediationPosteriorSummaryWire [auto]
 impl core::marker::Sync for antecedent_io_core::MethodProvenanceWire [auto]
 impl core::marker::Sync for antecedent_io_core::MissingPolicyWire [auto]
@@ -6714,6 +6907,9 @@ impl core::marker::Sync for antecedent_io_core::PathSpecificEffectQueryWire [aut
 impl core::marker::Sync for antecedent_io_core::PayloadDigestWire [auto]
 impl core::marker::Sync for antecedent_io_core::PhysicalExecutionPlanWire [auto]
 impl core::marker::Sync for antecedent_io_core::PolicyValueWire [auto]
+impl core::marker::Sync for antecedent_io_core::PoolingPremisesWire [auto]
+impl core::marker::Sync for antecedent_io_core::PoolingResultWire [auto]
+impl core::marker::Sync for antecedent_io_core::PoolingUnitWire [auto]
 impl core::marker::Sync for antecedent_io_core::PopulationFactorWire [auto]
 impl core::marker::Sync for antecedent_io_core::PosteriorAtomGraphWire [auto]
 impl core::marker::Sync for antecedent_io_core::PosteriorAtomIdentityWire [auto]
@@ -6765,6 +6961,7 @@ impl core::marker::Sync for antecedent_io_core::ResponseValueWire [auto]
 impl core::marker::Sync for antecedent_io_core::RetainedArtifactIdentity [auto]
 impl core::marker::Sync for antecedent_io_core::RetainedClaimIdentity [auto]
 impl core::marker::Sync for antecedent_io_core::RetainedMechanismWire [auto]
+impl core::marker::Sync for antecedent_io_core::RevisionPayloadWire [auto]
 impl core::marker::Sync for antecedent_io_core::SchemaWire [auto]
 impl core::marker::Sync for antecedent_io_core::SchemaWireV01 [auto]
 impl core::marker::Sync for antecedent_io_core::ScoreReuseIdentityWire [auto]
@@ -6785,6 +6982,10 @@ impl core::marker::Sync for antecedent_io_core::SourceWitnessError [auto]
 impl core::marker::Sync for antecedent_io_core::SourceWitnessLimits [auto]
 impl core::marker::Sync for antecedent_io_core::SourceWitnessWire [auto]
 impl core::marker::Sync for antecedent_io_core::SplitIdentityWire [auto]
+impl core::marker::Sync for antecedent_io_core::StackedCandidateWire [auto]
+impl core::marker::Sync for antecedent_io_core::StackedPremisesWire [auto]
+impl core::marker::Sync for antecedent_io_core::StackedQueryWire [auto]
+impl core::marker::Sync for antecedent_io_core::StackedResultWire [auto]
 impl core::marker::Sync for antecedent_io_core::StaticResultWire [auto]
 impl core::marker::Sync for antecedent_io_core::StructuralResponseAtomWire [auto]
 impl core::marker::Sync for antecedent_io_core::StructuralResponseMixtureWire [auto]
@@ -7189,6 +7390,19 @@ impl core::marker::Sync for antecedent_io_core::mechanism_composition_artifact::
 impl core::marker::Sync for antecedent_io_core::mechanism_composition_artifact::TabularRowWire [auto]
 impl core::marker::Sync for antecedent_io_core::mechanism_composition_artifact::TermWire [auto]
 impl core::marker::Sync for antecedent_io_core::mechanism_composition_artifact::UncertaintyWire [auto]
+impl core::marker::Sync for antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire [auto]
+impl core::marker::Sync for antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire [auto]
+impl core::marker::Sync for antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire [auto]
+impl core::marker::Sync for antecedent_io_core::mechanism_revision_artifact::PooledFormWire [auto]
+impl core::marker::Sync for antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire [auto]
+impl core::marker::Sync for antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire [auto]
+impl core::marker::Sync for antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire [auto]
+impl core::marker::Sync for antecedent_io_core::mechanism_revision_artifact::PoolingTermWire [auto]
+impl core::marker::Sync for antecedent_io_core::mechanism_revision_artifact::RevisionContextWire [auto]
+impl core::marker::Sync for antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire [auto]
+impl core::marker::Sync for antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire [auto]
+impl core::marker::Sync for antecedent_io_core::mechanism_revision_artifact::TauWire [auto]
+impl core::marker::Sync for antecedent_io_core::mechanism_revision_artifact::VersionStatusWire [auto]
 impl core::marker::Sync for antecedent_io_core::mechanism_wire::BasisTermWire [auto]
 impl core::marker::Sync for antecedent_io_core::mechanism_wire::ParentBasisWire [auto]
 impl core::marker::Sync for antecedent_io_core::native_execution_wire::NativeExecutionFormat [auto]
@@ -7513,8 +7727,10 @@ impl core::marker::Unpin for antecedent_io_core::CompressPolicy [auto]
 impl core::marker::Unpin for antecedent_io_core::ConsumeLimits [auto]
 impl core::marker::Unpin for antecedent_io_core::ConsumedJointLawPropagation [auto]
 impl core::marker::Unpin for antecedent_io_core::ConsumedMechanismComposition [auto]
+impl core::marker::Unpin for antecedent_io_core::ConsumedMechanismRevision [auto]
 impl core::marker::Unpin for antecedent_io_core::ConsumedObservationQuery [auto]
 impl core::marker::Unpin for antecedent_io_core::ConsumedPropagationChain [auto]
+impl core::marker::Unpin for antecedent_io_core::ConsumedRevisionPayload [auto]
 impl core::marker::Unpin for antecedent_io_core::ContainerLimits [auto]
 impl core::marker::Unpin for antecedent_io_core::ContinuousDomainWire [auto]
 impl core::marker::Unpin for antecedent_io_core::ContractIdentitiesWire [auto]
@@ -7551,6 +7767,7 @@ impl core::marker::Unpin for antecedent_io_core::EnvelopeQueryWire [auto]
 impl core::marker::Unpin for antecedent_io_core::EstimandFingerprint [auto]
 impl core::marker::Unpin for antecedent_io_core::EstimatorConfigWire [auto]
 impl core::marker::Unpin for antecedent_io_core::EstimatorSpecWire [auto]
+impl core::marker::Unpin for antecedent_io_core::EvidenceMembershipWire [auto]
 impl core::marker::Unpin for antecedent_io_core::ExecutionIdentityWire [auto]
 impl core::marker::Unpin for antecedent_io_core::ExecutionPerformanceWire [auto]
 impl core::marker::Unpin for antecedent_io_core::ExposureLevelWire [auto]
@@ -7621,8 +7838,11 @@ impl core::marker::Unpin for antecedent_io_core::MechanismCompositionArtifactErr
 impl core::marker::Unpin for antecedent_io_core::MechanismCompositionArtifactWire [auto]
 impl core::marker::Unpin for antecedent_io_core::MechanismCompositionPremisesWire [auto]
 impl core::marker::Unpin for antecedent_io_core::MechanismNumbers [auto]
+impl core::marker::Unpin for antecedent_io_core::MechanismRevisionArtifactError [auto]
+impl core::marker::Unpin for antecedent_io_core::MechanismRevisionArtifactWire [auto]
 impl core::marker::Unpin for antecedent_io_core::MechanismSlotWire [auto]
 impl core::marker::Unpin for antecedent_io_core::MechanismStoreWire [auto]
+impl core::marker::Unpin for antecedent_io_core::MechanismVersionWire [auto]
 impl core::marker::Unpin for antecedent_io_core::MediationPosteriorSummaryWire [auto]
 impl core::marker::Unpin for antecedent_io_core::MethodProvenanceWire [auto]
 impl core::marker::Unpin for antecedent_io_core::MissingPolicyWire [auto]
@@ -7651,6 +7871,9 @@ impl core::marker::Unpin for antecedent_io_core::PathSpecificEffectQueryWire [au
 impl core::marker::Unpin for antecedent_io_core::PayloadDigestWire [auto]
 impl core::marker::Unpin for antecedent_io_core::PhysicalExecutionPlanWire [auto]
 impl core::marker::Unpin for antecedent_io_core::PolicyValueWire [auto]
+impl core::marker::Unpin for antecedent_io_core::PoolingPremisesWire [auto]
+impl core::marker::Unpin for antecedent_io_core::PoolingResultWire [auto]
+impl core::marker::Unpin for antecedent_io_core::PoolingUnitWire [auto]
 impl core::marker::Unpin for antecedent_io_core::PopulationFactorWire [auto]
 impl core::marker::Unpin for antecedent_io_core::PosteriorAtomGraphWire [auto]
 impl core::marker::Unpin for antecedent_io_core::PosteriorAtomIdentityWire [auto]
@@ -7702,6 +7925,7 @@ impl core::marker::Unpin for antecedent_io_core::ResponseValueWire [auto]
 impl core::marker::Unpin for antecedent_io_core::RetainedArtifactIdentity [auto]
 impl core::marker::Unpin for antecedent_io_core::RetainedClaimIdentity [auto]
 impl core::marker::Unpin for antecedent_io_core::RetainedMechanismWire [auto]
+impl core::marker::Unpin for antecedent_io_core::RevisionPayloadWire [auto]
 impl core::marker::Unpin for antecedent_io_core::SchemaWire [auto]
 impl core::marker::Unpin for antecedent_io_core::SchemaWireV01 [auto]
 impl core::marker::Unpin for antecedent_io_core::ScoreReuseIdentityWire [auto]
@@ -7722,6 +7946,10 @@ impl core::marker::Unpin for antecedent_io_core::SourceWitnessError [auto]
 impl core::marker::Unpin for antecedent_io_core::SourceWitnessLimits [auto]
 impl core::marker::Unpin for antecedent_io_core::SourceWitnessWire [auto]
 impl core::marker::Unpin for antecedent_io_core::SplitIdentityWire [auto]
+impl core::marker::Unpin for antecedent_io_core::StackedCandidateWire [auto]
+impl core::marker::Unpin for antecedent_io_core::StackedPremisesWire [auto]
+impl core::marker::Unpin for antecedent_io_core::StackedQueryWire [auto]
+impl core::marker::Unpin for antecedent_io_core::StackedResultWire [auto]
 impl core::marker::Unpin for antecedent_io_core::StaticResultWire [auto]
 impl core::marker::Unpin for antecedent_io_core::StructuralResponseAtomWire [auto]
 impl core::marker::Unpin for antecedent_io_core::StructuralResponseMixtureWire [auto]
@@ -8126,6 +8354,19 @@ impl core::marker::Unpin for antecedent_io_core::mechanism_composition_artifact:
 impl core::marker::Unpin for antecedent_io_core::mechanism_composition_artifact::TabularRowWire [auto]
 impl core::marker::Unpin for antecedent_io_core::mechanism_composition_artifact::TermWire [auto]
 impl core::marker::Unpin for antecedent_io_core::mechanism_composition_artifact::UncertaintyWire [auto]
+impl core::marker::Unpin for antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire [auto]
+impl core::marker::Unpin for antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire [auto]
+impl core::marker::Unpin for antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire [auto]
+impl core::marker::Unpin for antecedent_io_core::mechanism_revision_artifact::PooledFormWire [auto]
+impl core::marker::Unpin for antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire [auto]
+impl core::marker::Unpin for antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire [auto]
+impl core::marker::Unpin for antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire [auto]
+impl core::marker::Unpin for antecedent_io_core::mechanism_revision_artifact::PoolingTermWire [auto]
+impl core::marker::Unpin for antecedent_io_core::mechanism_revision_artifact::RevisionContextWire [auto]
+impl core::marker::Unpin for antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire [auto]
+impl core::marker::Unpin for antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire [auto]
+impl core::marker::Unpin for antecedent_io_core::mechanism_revision_artifact::TauWire [auto]
+impl core::marker::Unpin for antecedent_io_core::mechanism_revision_artifact::VersionStatusWire [auto]
 impl core::marker::Unpin for antecedent_io_core::mechanism_wire::BasisTermWire [auto]
 impl core::marker::Unpin for antecedent_io_core::mechanism_wire::ParentBasisWire [auto]
 impl core::marker::Unpin for antecedent_io_core::native_execution_wire::NativeExecutionFormat [auto]
@@ -8451,8 +8692,10 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::CompressPol
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::ConsumeLimits [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::ConsumedJointLawPropagation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::ConsumedMechanismComposition [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::ConsumedMechanismRevision [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::ConsumedObservationQuery [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::ConsumedPropagationChain [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::ConsumedRevisionPayload [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::ContainerLimits [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::ContinuousDomainWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::ContractIdentitiesWire [auto]
@@ -8489,6 +8732,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::EnvelopeQue
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::EstimandFingerprint [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::EstimatorConfigWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::EstimatorSpecWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::EvidenceMembershipWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::ExecutionIdentityWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::ExecutionPerformanceWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::ExposureLevelWire [auto]
@@ -8559,8 +8803,11 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::MechanismCo
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::MechanismCompositionArtifactWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::MechanismCompositionPremisesWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::MechanismNumbers [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::MechanismRevisionArtifactError [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::MechanismRevisionArtifactWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::MechanismSlotWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::MechanismStoreWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::MechanismVersionWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::MediationPosteriorSummaryWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::MethodProvenanceWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::MissingPolicyWire [auto]
@@ -8589,6 +8836,9 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PathSpecifi
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PayloadDigestWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PhysicalExecutionPlanWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PolicyValueWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PoolingPremisesWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PoolingResultWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PoolingUnitWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PopulationFactorWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PosteriorAtomGraphWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::PosteriorAtomIdentityWire [auto]
@@ -8640,6 +8890,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::ResponseVal
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::RetainedArtifactIdentity [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::RetainedClaimIdentity [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::RetainedMechanismWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::RevisionPayloadWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::SchemaWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::SchemaWireV01 [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::ScoreReuseIdentityWire [auto]
@@ -8660,6 +8911,10 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::SourceWitne
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::SourceWitnessLimits [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::SourceWitnessWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::SplitIdentityWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::StackedCandidateWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::StackedPremisesWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::StackedQueryWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::StackedResultWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::StaticResultWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::StructuralResponseAtomWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::StructuralResponseMixtureWire [auto]
@@ -9063,6 +9318,19 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_c
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_composition_artifact::TabularRowWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_composition_artifact::TermWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_composition_artifact::UncertaintyWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_revision_artifact::PooledFormWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_revision_artifact::PoolingTermWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_revision_artifact::RevisionContextWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_revision_artifact::TauWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_revision_artifact::VersionStatusWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_wire::BasisTermWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::mechanism_wire::ParentBasisWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::native_execution_wire::NativeExecutionFormat [auto]
@@ -9387,8 +9655,10 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::CompressPolicy
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::ConsumeLimits [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::ConsumedJointLawPropagation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::ConsumedMechanismComposition [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::ConsumedMechanismRevision [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::ConsumedObservationQuery [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::ConsumedPropagationChain [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::ConsumedRevisionPayload [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::ContainerLimits [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::ContinuousDomainWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::ContractIdentitiesWire [auto]
@@ -9425,6 +9695,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::EnvelopeQueryW
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::EstimandFingerprint [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::EstimatorConfigWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::EstimatorSpecWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::EvidenceMembershipWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::ExecutionIdentityWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::ExecutionPerformanceWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::ExposureLevelWire [auto]
@@ -9495,8 +9766,11 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::MechanismCompo
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::MechanismCompositionArtifactWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::MechanismCompositionPremisesWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::MechanismNumbers [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::MechanismRevisionArtifactError [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::MechanismRevisionArtifactWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::MechanismSlotWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::MechanismStoreWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::MechanismVersionWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::MediationPosteriorSummaryWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::MethodProvenanceWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::MissingPolicyWire [auto]
@@ -9525,6 +9799,9 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PathSpecificEf
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PayloadDigestWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PhysicalExecutionPlanWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PolicyValueWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PoolingPremisesWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PoolingResultWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PoolingUnitWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PopulationFactorWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PosteriorAtomGraphWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::PosteriorAtomIdentityWire [auto]
@@ -9576,6 +9853,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::ResponseValueW
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::RetainedArtifactIdentity [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::RetainedClaimIdentity [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::RetainedMechanismWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::RevisionPayloadWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::SchemaWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::SchemaWireV01 [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::ScoreReuseIdentityWire [auto]
@@ -9596,6 +9874,10 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::SourceWitnessE
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::SourceWitnessLimits [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::SourceWitnessWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::SplitIdentityWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::StackedCandidateWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::StackedPremisesWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::StackedQueryWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::StackedResultWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::StaticResultWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::StructuralResponseAtomWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::StructuralResponseMixtureWire [auto]
@@ -9999,6 +10281,19 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_comp
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_composition_artifact::TabularRowWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_composition_artifact::TermWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_composition_artifact::UncertaintyWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_revision_artifact::PooledFormWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_revision_artifact::PoolingTermWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_revision_artifact::RevisionContextWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_revision_artifact::TauWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_revision_artifact::VersionStatusWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_wire::BasisTermWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::mechanism_wire::ParentBasisWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::native_execution_wire::NativeExecutionFormat [auto]
@@ -10343,6 +10638,7 @@ impl serde_core::ser::Serialize for antecedent_io_core::EnvelopeQueryWire
 impl serde_core::ser::Serialize for antecedent_io_core::EstimandFingerprint
 impl serde_core::ser::Serialize for antecedent_io_core::EstimatorConfigWire
 impl serde_core::ser::Serialize for antecedent_io_core::EstimatorSpecWire
+impl serde_core::ser::Serialize for antecedent_io_core::EvidenceMembershipWire
 impl serde_core::ser::Serialize for antecedent_io_core::ExecutionIdentityWire
 impl serde_core::ser::Serialize for antecedent_io_core::ExecutionPerformanceWire
 impl serde_core::ser::Serialize for antecedent_io_core::ExposureLevelWire
@@ -10405,8 +10701,10 @@ impl serde_core::ser::Serialize for antecedent_io_core::MeasuredSlotWire
 impl serde_core::ser::Serialize for antecedent_io_core::MeasurementSpecWire
 impl serde_core::ser::Serialize for antecedent_io_core::MechanismCompositionArtifactWire
 impl serde_core::ser::Serialize for antecedent_io_core::MechanismCompositionPremisesWire
+impl serde_core::ser::Serialize for antecedent_io_core::MechanismRevisionArtifactWire
 impl serde_core::ser::Serialize for antecedent_io_core::MechanismSlotWire
 impl serde_core::ser::Serialize for antecedent_io_core::MechanismStoreWire
+impl serde_core::ser::Serialize for antecedent_io_core::MechanismVersionWire
 impl serde_core::ser::Serialize for antecedent_io_core::MediationPosteriorSummaryWire
 impl serde_core::ser::Serialize for antecedent_io_core::MethodProvenanceWire
 impl serde_core::ser::Serialize for antecedent_io_core::MissingPolicyWire
@@ -10434,6 +10732,9 @@ impl serde_core::ser::Serialize for antecedent_io_core::PathSpecificEffectQueryW
 impl serde_core::ser::Serialize for antecedent_io_core::PayloadDigestWire
 impl serde_core::ser::Serialize for antecedent_io_core::PhysicalExecutionPlanWire
 impl serde_core::ser::Serialize for antecedent_io_core::PolicyValueWire
+impl serde_core::ser::Serialize for antecedent_io_core::PoolingPremisesWire
+impl serde_core::ser::Serialize for antecedent_io_core::PoolingResultWire
+impl serde_core::ser::Serialize for antecedent_io_core::PoolingUnitWire
 impl serde_core::ser::Serialize for antecedent_io_core::PopulationFactorWire
 impl serde_core::ser::Serialize for antecedent_io_core::PosteriorAtomGraphWire
 impl serde_core::ser::Serialize for antecedent_io_core::PosteriorAtomIdentityWire
@@ -10477,6 +10778,7 @@ impl serde_core::ser::Serialize for antecedent_io_core::ResponseQueryWire
 impl serde_core::ser::Serialize for antecedent_io_core::ResponseUncertaintyWire
 impl serde_core::ser::Serialize for antecedent_io_core::ResponseValueWire
 impl serde_core::ser::Serialize for antecedent_io_core::RetainedMechanismWire
+impl serde_core::ser::Serialize for antecedent_io_core::RevisionPayloadWire
 impl serde_core::ser::Serialize for antecedent_io_core::SchemaWire
 impl serde_core::ser::Serialize for antecedent_io_core::SchemaWireV01
 impl serde_core::ser::Serialize for antecedent_io_core::ScoreReuseIdentityWire
@@ -10490,6 +10792,10 @@ impl serde_core::ser::Serialize for antecedent_io_core::SourceColumnWire
 impl serde_core::ser::Serialize for antecedent_io_core::SourceWire
 impl serde_core::ser::Serialize for antecedent_io_core::SourceWitnessWire
 impl serde_core::ser::Serialize for antecedent_io_core::SplitIdentityWire
+impl serde_core::ser::Serialize for antecedent_io_core::StackedCandidateWire
+impl serde_core::ser::Serialize for antecedent_io_core::StackedPremisesWire
+impl serde_core::ser::Serialize for antecedent_io_core::StackedQueryWire
+impl serde_core::ser::Serialize for antecedent_io_core::StackedResultWire
 impl serde_core::ser::Serialize for antecedent_io_core::StaticResultWire
 impl serde_core::ser::Serialize for antecedent_io_core::StructuralResponseAtomWire
 impl serde_core::ser::Serialize for antecedent_io_core::StructuralResponseMixtureWire
@@ -10741,6 +11047,19 @@ impl serde_core::ser::Serialize for antecedent_io_core::mechanism_composition_ar
 impl serde_core::ser::Serialize for antecedent_io_core::mechanism_composition_artifact::TabularRowWire
 impl serde_core::ser::Serialize for antecedent_io_core::mechanism_composition_artifact::TermWire
 impl serde_core::ser::Serialize for antecedent_io_core::mechanism_composition_artifact::UncertaintyWire
+impl serde_core::ser::Serialize for antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire
+impl serde_core::ser::Serialize for antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire
+impl serde_core::ser::Serialize for antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire
+impl serde_core::ser::Serialize for antecedent_io_core::mechanism_revision_artifact::PooledFormWire
+impl serde_core::ser::Serialize for antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire
+impl serde_core::ser::Serialize for antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire
+impl serde_core::ser::Serialize for antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire
+impl serde_core::ser::Serialize for antecedent_io_core::mechanism_revision_artifact::PoolingTermWire
+impl serde_core::ser::Serialize for antecedent_io_core::mechanism_revision_artifact::RevisionContextWire
+impl serde_core::ser::Serialize for antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire
+impl serde_core::ser::Serialize for antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire
+impl serde_core::ser::Serialize for antecedent_io_core::mechanism_revision_artifact::TauWire
+impl serde_core::ser::Serialize for antecedent_io_core::mechanism_revision_artifact::VersionStatusWire
 impl serde_core::ser::Serialize for antecedent_io_core::mechanism_wire::BasisTermWire
 impl serde_core::ser::Serialize for antecedent_io_core::mechanism_wire::ParentBasisWire
 impl serde_core::ser::Serialize for antecedent_io_core::native_execution_wire::NativeExecutionFormat
@@ -10951,6 +11270,7 @@ impl<'a, E> core::panic::unwind_safe::UnwindSafe for antecedent_io_core::byte_cu
 impl<'a> !core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::container::StreamWork<'a> [auto]
 impl<'a> !core::panic::unwind_safe::UnwindSafe for antecedent_io_core::container::StreamWork<'a> [auto]
 impl<'a> core::clone::Clone for antecedent_io_core::ScoreTableKey<'a>
+impl<'a> core::clone::Clone for antecedent_io_core::StackedCandidateInput<'a>
 impl<'a> core::clone::Clone for antecedent_io_core::analysis_result_artifact::rollout_support::DidRolloutRowSpec<'a>
 impl<'a> core::clone::Clone for antecedent_io_core::capacity_account::ResidentWeightedRows<'a>
 impl<'a> core::clone::Clone for antecedent_io_core::compiled_study::StudyParts<'a>
@@ -10962,6 +11282,7 @@ impl<'a> core::cmp::Eq for antecedent_io_core::graphless_support::GraphlessSuppo
 impl<'a> core::cmp::PartialEq for antecedent_io_core::feature_version::RequestedVersion<'a>
 impl<'a> core::cmp::PartialEq for antecedent_io_core::graphless_support::GraphlessSupportKey<'a>
 impl<'a> core::fmt::Debug for antecedent_io_core::ScoreTableKey<'a>
+impl<'a> core::fmt::Debug for antecedent_io_core::StackedCandidateInput<'a>
 impl<'a> core::fmt::Debug for antecedent_io_core::analysis_result_artifact::rollout_support::DidRolloutRowSpec<'a>
 impl<'a> core::fmt::Debug for antecedent_io_core::capacity_account::ResidentWeightedRows<'a>
 impl<'a> core::fmt::Debug for antecedent_io_core::container::StreamWork<'a>
@@ -10976,6 +11297,7 @@ impl<'a> core::marker::Copy for antecedent_io_core::graphless_support::Graphless
 impl<'a> core::marker::Freeze for antecedent_io_core::ArtifactContainer<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_io_core::OutSection<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_io_core::ScoreTableKey<'a> [auto]
+impl<'a> core::marker::Freeze for antecedent_io_core::StackedCandidateInput<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_io_core::analysis_result_artifact::rollout_support::DidRolloutRowSpec<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_io_core::analysis_wire::BorrowedIdentificationWire<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_io_core::capacity_account::ResidentWeightedRows<'a> [auto]
@@ -10990,6 +11312,7 @@ impl<'a> core::marker::Freeze for antecedent_io_core::transport_interference_wir
 impl<'a> core::marker::Send for antecedent_io_core::ArtifactContainer<'a> [auto]
 impl<'a> core::marker::Send for antecedent_io_core::OutSection<'a> [auto]
 impl<'a> core::marker::Send for antecedent_io_core::ScoreTableKey<'a> [auto]
+impl<'a> core::marker::Send for antecedent_io_core::StackedCandidateInput<'a> [auto]
 impl<'a> core::marker::Send for antecedent_io_core::analysis_result_artifact::rollout_support::DidRolloutRowSpec<'a> [auto]
 impl<'a> core::marker::Send for antecedent_io_core::analysis_wire::BorrowedIdentificationWire<'a> [auto]
 impl<'a> core::marker::Send for antecedent_io_core::capacity_account::ResidentWeightedRows<'a> [auto]
@@ -11006,6 +11329,7 @@ impl<'a> core::marker::StructuralPartialEq for antecedent_io_core::graphless_sup
 impl<'a> core::marker::Sync for antecedent_io_core::ArtifactContainer<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_io_core::OutSection<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_io_core::ScoreTableKey<'a> [auto]
+impl<'a> core::marker::Sync for antecedent_io_core::StackedCandidateInput<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_io_core::analysis_result_artifact::rollout_support::DidRolloutRowSpec<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_io_core::analysis_wire::BorrowedIdentificationWire<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_io_core::capacity_account::ResidentWeightedRows<'a> [auto]
@@ -11020,6 +11344,7 @@ impl<'a> core::marker::Sync for antecedent_io_core::transport_interference_wire:
 impl<'a> core::marker::Unpin for antecedent_io_core::ArtifactContainer<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_io_core::OutSection<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_io_core::ScoreTableKey<'a> [auto]
+impl<'a> core::marker::Unpin for antecedent_io_core::StackedCandidateInput<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_io_core::analysis_result_artifact::rollout_support::DidRolloutRowSpec<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_io_core::analysis_wire::BorrowedIdentificationWire<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_io_core::capacity_account::ResidentWeightedRows<'a> [auto]
@@ -11034,6 +11359,7 @@ impl<'a> core::marker::Unpin for antecedent_io_core::transport_interference_wire
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::ArtifactContainer<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::OutSection<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::ScoreTableKey<'a> [auto]
+impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::StackedCandidateInput<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::analysis_result_artifact::rollout_support::DidRolloutRowSpec<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::analysis_wire::BorrowedIdentificationWire<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::capacity_account::ResidentWeightedRows<'a> [auto]
@@ -11047,6 +11373,7 @@ impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::transpo
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_io_core::ArtifactContainer<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_io_core::OutSection<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_io_core::ScoreTableKey<'a> [auto]
+impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_io_core::StackedCandidateInput<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_io_core::analysis_result_artifact::rollout_support::DidRolloutRowSpec<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_io_core::analysis_wire::BorrowedIdentificationWire<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_io_core::capacity_account::ResidentWeightedRows<'a> [auto]
@@ -11156,6 +11483,7 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::EnvelopeQuery
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::EstimandFingerprint
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::EstimatorConfigWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::EstimatorSpecWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::EvidenceMembershipWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::ExecutionIdentityWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::ExecutionPerformanceWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::ExposureLevelWire
@@ -11218,8 +11546,10 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::MeasuredSlotW
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::MeasurementSpecWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::MechanismCompositionArtifactWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::MechanismCompositionPremisesWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::MechanismRevisionArtifactWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::MechanismSlotWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::MechanismStoreWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::MechanismVersionWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::MediationPosteriorSummaryWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::MethodProvenanceWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::MissingPolicyWire
@@ -11247,6 +11577,9 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PathSpecificE
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PayloadDigestWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PhysicalExecutionPlanWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PolicyValueWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PoolingPremisesWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PoolingResultWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PoolingUnitWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PopulationFactorWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PosteriorAtomGraphWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::PosteriorAtomIdentityWire
@@ -11290,6 +11623,7 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::ResponseQuery
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::ResponseUncertaintyWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::ResponseValueWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::RetainedMechanismWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::RevisionPayloadWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::SchemaWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::SchemaWireV01
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::ScoreReuseIdentityWire
@@ -11303,6 +11637,10 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::SourceColumnW
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::SourceWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::SourceWitnessWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::SplitIdentityWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::StackedCandidateWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::StackedPremisesWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::StackedQueryWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::StackedResultWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::StaticResultWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::StructuralResponseAtomWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::StructuralResponseMixtureWire
@@ -11559,6 +11897,19 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_com
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_composition_artifact::TabularRowWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_composition_artifact::TermWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_composition_artifact::UncertaintyWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_revision_artifact::PooledFormWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_revision_artifact::PoolingTermWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_revision_artifact::RevisionContextWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_revision_artifact::TauWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_revision_artifact::VersionStatusWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_wire::BasisTermWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::mechanism_wire::ParentBasisWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::native_execution_wire::NativeExecutionFormat
@@ -11819,6 +12170,8 @@ pub const antecedent_io_core::MCMC_LIMITED_DIAGNOSTIC: &str
 pub const antecedent_io_core::MEASUREMENT_UNIT_SECTION: &str
 pub const antecedent_io_core::MECHANISM_COMPOSITION_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::MECHANISM_COMPOSITION_ARTIFACT_VERSION: u32
+pub const antecedent_io_core::MECHANISM_REVISION_ARTIFACT_FEATURE: &str
+pub const antecedent_io_core::MECHANISM_REVISION_ARTIFACT_VERSION: u32
 pub const antecedent_io_core::METHOD_PROVENANCE_FORMAT: u16
 pub const antecedent_io_core::METHOD_PROVENANCE_SECTION: &str
 pub const antecedent_io_core::OBSERVATION_QUERY_ARTIFACT_FEATURE: &str
@@ -11882,14 +12235,16 @@ pub const antecedent_io_core::canonical_json::MAX_CANONICAL_JSON_DEPTH: usize
 pub const antecedent_io_core::capacity_account::DECOMPRESSION_CAP: usize
 pub const antecedent_io_core::catalog_role::CALLBACK_DECLARATION: &str
 pub const antecedent_io_core::catalog_role::CALLBACK_OUTPUT: &str
+pub const antecedent_io_core::catalog_role::CHECKPOINT: &str
 pub const antecedent_io_core::catalog_role::COMPOSED_MODEL: &str
-pub const antecedent_io_core::catalog_role::CONTINUATION_ROLES: [&str; 9]
+pub const antecedent_io_core::catalog_role::CONTINUATION_ROLES: [&str; 11]
 pub const antecedent_io_core::catalog_role::DISCOVERY: &str
 pub const antecedent_io_core::catalog_role::DISCOVERY_STATISTICS: &str
 pub const antecedent_io_core::catalog_role::FROZEN_SCORES: &str
 pub const antecedent_io_core::catalog_role::KIND_INVENTORY: &[antecedent_io_core::catalog_role::KindRow]
 pub const antecedent_io_core::catalog_role::LEDGER: &str
 pub const antecedent_io_core::catalog_role::MEASUREMENT: &str
+pub const antecedent_io_core::catalog_role::OPERATION_DECLARATION: &str
 pub const antecedent_io_core::catalog_role::POSTERIOR_DRAWS: &str
 pub const antecedent_io_core::catalog_role::PRODUCER_ROLES: [&str; 6]
 pub const antecedent_io_core::catalog_role::PROPAGATION: &str
@@ -12009,6 +12364,7 @@ pub const antecedent_io_core::joint_law_propagation_artifact::MAX_JOINT_LAW_PROP
 pub const antecedent_io_core::measurement_model_wire::MAX_MEASUREMENT_IMPUTATIONS: usize
 pub const antecedent_io_core::measurement_model_wire::MAX_MEASUREMENT_MODEL_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::measurement_model_wire::MEASUREMENT_MODEL_ARTIFACT_VERSION: u16
+pub const antecedent_io_core::mechanism_revision_artifact::JOINT_POOLING_NUMERICS: &str
 pub const antecedent_io_core::observation_query_artifact::OBSERVATION_QUERY_DEPENDENT_MEASURED_FEATURE: &str
 pub const antecedent_io_core::observation_query_artifact::OBSERVATION_QUERY_DEPENDENT_MEASURED_VERSION: u32
 pub const antecedent_io_core::observation_query_artifact::OBSERVATION_QUERY_MAX_RETAINED_ROWS: usize
@@ -12147,6 +12503,7 @@ pub enum antecedent_io_core::CompatibilityReport
 pub enum antecedent_io_core::CompositionQueryWire
 pub enum antecedent_io_core::CompositionResultWire
 pub enum antecedent_io_core::CompressPolicy
+pub enum antecedent_io_core::ConsumedRevisionPayload
 pub enum antecedent_io_core::ContractReason
 pub enum antecedent_io_core::DerivativeScaleWire
 pub enum antecedent_io_core::DerivativeWeightingWire
@@ -12175,6 +12532,7 @@ pub enum antecedent_io_core::ObservationQueryWire
 pub enum antecedent_io_core::ObservationResultWire
 pub enum antecedent_io_core::ObservationSpecWire
 pub enum antecedent_io_core::OverlapPolicyWire
+pub enum antecedent_io_core::PoolingUnitWire
 pub enum antecedent_io_core::PosteriorAtomGraphWire
 pub enum antecedent_io_core::PosteriorQuantityWire
 pub enum antecedent_io_core::PriorArtifactBody
@@ -12192,9 +12550,12 @@ pub enum antecedent_io_core::ResponseIdentificationWire
 pub enum antecedent_io_core::ResponseUncertaintyWire
 pub enum antecedent_io_core::ResponseValueWire
 pub enum antecedent_io_core::RetainedMechanismWire
+pub enum antecedent_io_core::RevisionPayloadWire
 pub enum antecedent_io_core::SectionAccess
 pub enum antecedent_io_core::SimulationTargetWire
 pub enum antecedent_io_core::SourceWitnessError
+pub enum antecedent_io_core::StackedQueryWire
+pub enum antecedent_io_core::StackedResultWire
 pub enum antecedent_io_core::StructuralWeightBasisWire
 pub enum antecedent_io_core::SupportStatusWire
 pub enum antecedent_io_core::TargetPopulationWire
@@ -12255,6 +12616,11 @@ pub enum antecedent_io_core::mechanism_composition_artifact::DependenceWire
 pub enum antecedent_io_core::mechanism_composition_artifact::DomainWire
 pub enum antecedent_io_core::mechanism_composition_artifact::MechanismFormWire
 pub enum antecedent_io_core::mechanism_composition_artifact::TermWire
+pub enum antecedent_io_core::mechanism_revision_artifact::PooledFormWire
+pub enum antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire
+pub enum antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire
+pub enum antecedent_io_core::mechanism_revision_artifact::TauWire
+pub enum antecedent_io_core::mechanism_revision_artifact::VersionStatusWire
 pub enum antecedent_io_core::mechanism_wire::BasisTermWire
 pub enum antecedent_io_core::native_execution_wire::NativeExecutionFormat
 pub enum antecedent_io_core::native_execution_wire::NativeExecutionStatus
@@ -12710,6 +13076,10 @@ pub field antecedent_io_core::ConsumedJointLawPropagation::route: alloc::string:
 pub field antecedent_io_core::ConsumedMechanismComposition::family: antecedent_model::compose::descriptor::MechanismFamily
 pub field antecedent_io_core::ConsumedMechanismComposition::premises_digest: alloc::string::String
 pub field antecedent_io_core::ConsumedMechanismComposition::result: antecedent_io_core::CompositionResultWire
+pub field antecedent_io_core::ConsumedMechanismRevision::lineage: antecedent_contract::mechanism_revision::lineage::MechanismLineage
+pub field antecedent_io_core::ConsumedMechanismRevision::memberships: alloc::vec::Vec<antecedent_contract::mechanism_revision::membership::EvidenceMembership>
+pub field antecedent_io_core::ConsumedMechanismRevision::payload: antecedent_io_core::ConsumedRevisionPayload
+pub field antecedent_io_core::ConsumedMechanismRevision::premises_digest: alloc::string::String
 pub field antecedent_io_core::ConsumedObservationQuery::identity: alloc::string::String
 pub field antecedent_io_core::ConsumedObservationQuery::inference_basis: alloc::string::String
 pub field antecedent_io_core::ConsumedObservationQuery::operation: alloc::string::String
@@ -12870,6 +13240,9 @@ pub field antecedent_io_core::EstimatorConfigWire::se_kind: core::option::Option
 pub field antecedent_io_core::EstimatorConfigWire::treatment: core::option::Option<alloc::string::String>
 pub field antecedent_io_core::EstimatorConfigWire::treatment_classification: core::option::Option<alloc::string::String>
 pub field antecedent_io_core::EstimatorConfigWire::treatment_config: core::option::Option<alloc::string::String>
+pub field antecedent_io_core::EvidenceMembershipWire::declared_reuse: bool
+pub field antecedent_io_core::EvidenceMembershipWire::role: alloc::string::String
+pub field antecedent_io_core::EvidenceMembershipWire::sources: alloc::vec::Vec<alloc::string::String>
 pub field antecedent_io_core::ExecutionIdentityWire::adaptive_bootstrap: core::option::Option<antecedent_io_core::AdaptiveBudgetWire>
 pub field antecedent_io_core::ExecutionIdentityWire::adaptive_draws: core::option::Option<antecedent_io_core::AdaptiveBudgetWire>
 pub field antecedent_io_core::ExecutionIdentityWire::backend: alloc::string::String
@@ -13241,7 +13614,19 @@ pub field antecedent_io_core::MechanismNumbers::latent_loadings: alloc::vec::Vec
 pub field antecedent_io_core::MechanismNumbers::output_support: antecedent_model::compose::descriptor::Domain
 pub field antecedent_io_core::MechanismNumbers::parent_domains: alloc::vec::Vec<(alloc::string::String, antecedent_model::compose::descriptor::Domain)>
 pub field antecedent_io_core::MechanismNumbers::uncertainty: core::option::Option<antecedent_model::compose::descriptor::MechanismUncertainty>
+pub field antecedent_io_core::MechanismRevisionArtifactWire::lineage: alloc::vec::Vec<antecedent_io_core::MechanismVersionWire>
+pub field antecedent_io_core::MechanismRevisionArtifactWire::lineage_identity: alloc::string::String
+pub field antecedent_io_core::MechanismRevisionArtifactWire::memberships: alloc::vec::Vec<antecedent_io_core::EvidenceMembershipWire>
+pub field antecedent_io_core::MechanismRevisionArtifactWire::payload: antecedent_io_core::RevisionPayloadWire
+pub field antecedent_io_core::MechanismRevisionArtifactWire::premises_digest: alloc::string::String
+pub field antecedent_io_core::MechanismRevisionArtifactWire::required_features: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_io_core::MechanismRevisionArtifactWire::version: u32
 pub field antecedent_io_core::MechanismStoreWire::slots: alloc::vec::Vec<antecedent_io_core::MechanismSlotWire>
+pub field antecedent_io_core::MechanismVersionWire::declaration: antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire
+pub field antecedent_io_core::MechanismVersionWire::id: alloc::string::String
+pub field antecedent_io_core::MechanismVersionWire::operation: antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire
+pub field antecedent_io_core::MechanismVersionWire::parents: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_io_core::MechanismVersionWire::status: antecedent_io_core::mechanism_revision_artifact::VersionStatusWire
 pub field antecedent_io_core::MediationPosteriorSummaryWire::mean: f64
 pub field antecedent_io_core::MediationPosteriorSummaryWire::q025: f64
 pub field antecedent_io_core::MediationPosteriorSummaryWire::q975: f64
@@ -13355,6 +13740,21 @@ pub field antecedent_io_core::PolicyValueWire::total_cost: f64
 pub field antecedent_io_core::PolicyValueWire::treatment_rate: f64
 pub field antecedent_io_core::PolicyValueWire::uncertainty: alloc::string::String
 pub field antecedent_io_core::PolicyValueWire::uplift_bins: alloc::vec::Vec<antecedent_io_core::UpliftBinWire>
+pub field antecedent_io_core::PoolingPremisesWire::admission_identity: alloc::string::String
+pub field antecedent_io_core::PoolingPremisesWire::assumption_id: alloc::string::String
+pub field antecedent_io_core::PoolingPremisesWire::child_evidence: alloc::vec::Vec<alloc::vec::Vec<alloc::string::String>>
+pub field antecedent_io_core::PoolingPremisesWire::child_versions: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_io_core::PoolingPremisesWire::children: alloc::vec::Vec<antecedent_io_core::PoolingUnitWire>
+pub field antecedent_io_core::PoolingPremisesWire::continuity: alloc::string::String
+pub field antecedent_io_core::PoolingPremisesWire::exchangeability: alloc::string::String
+pub field antecedent_io_core::PoolingPremisesWire::parent: antecedent_io_core::PoolingUnitWire
+pub field antecedent_io_core::PoolingPremisesWire::parent_evidence: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_io_core::PoolingPremisesWire::parent_version: alloc::string::String
+pub field antecedent_io_core::PoolingPremisesWire::tau: antecedent_io_core::mechanism_revision_artifact::TauWire
+pub field antecedent_io_core::PoolingResultWire::children: alloc::vec::Vec<antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire>
+pub field antecedent_io_core::PoolingResultWire::exchangeability: alloc::string::String
+pub field antecedent_io_core::PoolingResultWire::parent: antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire
+pub field antecedent_io_core::PoolingResultWire::terms: alloc::vec::Vec<antecedent_io_core::mechanism_revision_artifact::PoolingTermWire>
 pub field antecedent_io_core::PopulationFactorWire::conditioned_on: alloc::vec::Vec<u32>
 pub field antecedent_io_core::PopulationFactorWire::interventions: alloc::vec::Vec<u32>
 pub field antecedent_io_core::PopulationFactorWire::population: alloc::string::String
@@ -13673,6 +14073,21 @@ pub field antecedent_io_core::SplitIdentityWire::discovery: (u64, u64)
 pub field antecedent_io_core::SplitIdentityWire::estimation: (u64, u64)
 pub field antecedent_io_core::SplitIdentityWire::gap: u64
 pub field antecedent_io_core::SplitIdentityWire::series_len: u64
+pub field antecedent_io_core::StackedCandidateInput::label: alloc::string::String
+pub field antecedent_io_core::StackedCandidateInput::spec: &'a antecedent_model::compose::descriptor::ComposedModelSpec
+pub field antecedent_io_core::StackedCandidateInput::version: core::option::Option<antecedent_contract::mechanism_revision::lineage::MechanismVersionId>
+pub field antecedent_io_core::StackedCandidateWire::label: alloc::string::String
+pub field antecedent_io_core::StackedCandidateWire::premises: antecedent_io_core::MechanismCompositionPremisesWire
+pub field antecedent_io_core::StackedCandidateWire::version: core::option::Option<alloc::string::String>
+pub field antecedent_io_core::StackedPremisesWire::candidates: alloc::vec::Vec<antecedent_io_core::StackedCandidateWire>
+pub field antecedent_io_core::StackedPremisesWire::family: alloc::string::String
+pub field antecedent_io_core::StackedPremisesWire::log_density_bits: alloc::vec::Vec<u64>
+pub field antecedent_io_core::StackedPremisesWire::replicate_weight_bits: alloc::vec::Vec<u64>
+pub field antecedent_io_core::StackedPremisesWire::replicates: u64
+pub field antecedent_io_core::StackedPremisesWire::seed: u64
+pub field antecedent_io_core::StackedPremisesWire::stacking: antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire
+pub field antecedent_io_core::StackedPremisesWire::units: u64
+pub field antecedent_io_core::StackedPremisesWire::weight_bits: alloc::vec::Vec<u64>
 pub field antecedent_io_core::StaticResultWire::active_level: f64
 pub field antecedent_io_core::StaticResultWire::assumptions: alloc::vec::Vec<antecedent_io_core::AssumptionRecordWire>
 pub field antecedent_io_core::StaticResultWire::contrasts: alloc::vec::Vec<antecedent_io_core::OutcomeContrastWire>
@@ -15318,6 +15733,51 @@ pub field antecedent_io_core::mechanism_composition_artifact::TabularRowWire::pr
 pub field antecedent_io_core::mechanism_composition_artifact::UncertaintyWire::covariance: alloc::vec::Vec<f64>
 pub field antecedent_io_core::mechanism_composition_artifact::UncertaintyWire::meaning: alloc::string::String
 pub field antecedent_io_core::mechanism_composition_artifact::UncertaintyWire::parameters: alloc::vec::Vec<antecedent_io_core::mechanism_composition_artifact::TermWire>
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire::admission_identity: alloc::string::String
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire::assumption_id: alloc::string::String
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire::between_bits: alloc::vec::Vec<u64>
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire::between_kind: alloc::string::String
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire::coordinates: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire::covariance_id: alloc::string::String
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire::estimate_bits: alloc::vec::Vec<alloc::vec::Vec<u64>>
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire::exchangeability: alloc::string::String
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire::meaning: alloc::string::String
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire::member_evidence: alloc::vec::Vec<alloc::vec::Vec<alloc::string::String>>
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire::member_versions: alloc::vec::Vec<alloc::vec::Vec<alloc::string::String>>
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire::numerics: alloc::string::String
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire::within_bits: alloc::vec::Vec<alloc::vec::Vec<u64>>
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire::within_declaration: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire::between_bits: alloc::vec::Vec<u64>
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire::common_mean_bits: alloc::vec::Vec<u64>
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire::common_mean_covariance_bits: alloc::vec::Vec<u64>
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire::joint_covariance_bits: alloc::vec::Vec<u64>
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire::mean_bits: alloc::vec::Vec<u64>
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire::own_weight_bits: alloc::vec::Vec<alloc::vec::Vec<u64>>
+pub field antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire::units: usize
+pub field antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire::artifact_id: alloc::string::String
+pub field antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire::conditioning_variable_ids: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire::evidence_id: alloc::string::String
+pub field antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire::latent_causes: alloc::vec::Vec<(alloc::string::String, alloc::vec::Vec<alloc::string::String>)>
+pub field antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire::origin: alloc::string::String
+pub field antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire::output: antecedent_io_core::quantity_wire::ScientificQuantityWire
+pub field antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire::parents: alloc::vec::Vec<antecedent_io_core::quantity_wire::ScientificQuantityWire>
+pub field antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire::form: antecedent_io_core::mechanism_revision_artifact::PooledFormWire
+pub field antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire::log_sigma_standard_error_bits: core::option::Option<u64>
+pub field antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire::probability_standard_error_bits: alloc::vec::Vec<u64>
+pub field antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire::uncertainty: core::option::Option<antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire>
+pub field antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire::covariance_bits: alloc::vec::Vec<u64>
+pub field antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire::meaning: alloc::string::String
+pub field antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire::parameters: alloc::vec::Vec<antecedent_io_core::mechanism_composition_artifact::TermWire>
+pub field antecedent_io_core::mechanism_revision_artifact::PoolingTermWire::common_mean_bits: u64
+pub field antecedent_io_core::mechanism_revision_artifact::PoolingTermWire::common_mean_standard_error_bits: u64
+pub field antecedent_io_core::mechanism_revision_artifact::PoolingTermWire::own_weight_bits: alloc::vec::Vec<u64>
+pub field antecedent_io_core::mechanism_revision_artifact::PoolingTermWire::posterior_standard_error_bits: alloc::vec::Vec<u64>
+pub field antecedent_io_core::mechanism_revision_artifact::PoolingTermWire::target: antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire
+pub field antecedent_io_core::mechanism_revision_artifact::PoolingTermWire::tau_squared_bits: u64
+pub field antecedent_io_core::mechanism_revision_artifact::RevisionContextWire::population_id: alloc::string::String
+pub field antecedent_io_core::mechanism_revision_artifact::RevisionContextWire::regime_id: alloc::string::String
+pub field antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire::max_iterations: u64
+pub field antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire::tolerance_bits: u64
 pub field antecedent_io_core::mechanism_wire::ParentBasisWire::centers: alloc::vec::Vec<f64>
 pub field antecedent_io_core::mechanism_wire::ParentBasisWire::knots: alloc::vec::Vec<alloc::vec::Vec<f64>>
 pub field antecedent_io_core::mechanism_wire::ParentBasisWire::n_parents: usize
@@ -16507,6 +16967,14 @@ pub fn <antecedent_io_core::MechanismCompositionArtifactWire>::fn export(&self) 
 pub fn <antecedent_io_core::MechanismCompositionArtifactWire>::fn seal(spec: &antecedent_model::compose::descriptor::ComposedModelSpec, query: antecedent_io_core::CompositionQueryWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::MechanismCompositionArtifactError>
 pub fn <antecedent_io_core::MechanismCompositionPremisesWire>::fn from_spec(spec: &antecedent_model::compose::descriptor::ComposedModelSpec) -> Self
 pub fn <antecedent_io_core::MechanismCompositionPremisesWire>::fn to_spec(&self) -> core::result::Result<antecedent_model::compose::descriptor::ComposedModelSpec, antecedent_io_core::MechanismCompositionArtifactError>
+pub fn <antecedent_io_core::MechanismRevisionArtifactError>::fn refusals(&self) -> alloc::vec::Vec<antecedent_contract::external_refusal::ExternalRefusal>
+pub fn <antecedent_io_core::MechanismRevisionArtifactWire>::fn consume(&self, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::ConsumedMechanismRevision, antecedent_io_core::MechanismRevisionArtifactError>
+pub fn <antecedent_io_core::MechanismRevisionArtifactWire>::fn decode(bytes: &[u8]) -> core::result::Result<Self, antecedent_io_core::MechanismRevisionArtifactError>
+pub fn <antecedent_io_core::MechanismRevisionArtifactWire>::fn decode_expecting(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::MechanismRevisionArtifactError>
+pub fn <antecedent_io_core::MechanismRevisionArtifactWire>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::MechanismRevisionArtifactError>
+pub fn <antecedent_io_core::MechanismRevisionArtifactWire>::fn seal_joint_pooling(lineage: &antecedent_contract::mechanism_revision::lineage::MechanismLineage, memberships: &[antecedent_contract::mechanism_revision::membership::EvidenceMembership], premises: antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::MechanismRevisionArtifactError>
+pub fn <antecedent_io_core::MechanismRevisionArtifactWire>::fn seal_pooling(lineage: &antecedent_contract::mechanism_revision::lineage::MechanismLineage, memberships: &[antecedent_contract::mechanism_revision::membership::EvidenceMembership], premises: antecedent_io_core::PoolingPremisesWire) -> core::result::Result<Self, antecedent_io_core::MechanismRevisionArtifactError>
+pub fn <antecedent_io_core::MechanismRevisionArtifactWire>::fn seal_stacked(lineage: &antecedent_contract::mechanism_revision::lineage::MechanismLineage, memberships: &[antecedent_contract::mechanism_revision::membership::EvidenceMembership], premises: antecedent_io_core::StackedPremisesWire, query: antecedent_io_core::StackedQueryWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::MechanismRevisionArtifactError>
 pub fn <antecedent_io_core::MethodProvenanceWire>::fn citations(&self) -> alloc::vec::Vec<antecedent_io_core::CitationWire>
 pub fn <antecedent_io_core::MethodProvenanceWire>::fn inherit<'a>(&mut self, inputs: impl core::iter::traits::collect::IntoIterator<Item = &'a Self>)
 pub fn <antecedent_io_core::MethodProvenanceWire>::fn is_empty(&self) -> bool
@@ -16535,6 +17003,10 @@ pub fn <antecedent_io_core::PayloadDigestWire>::fn i64s(kind: &str, values: &[i6
 pub fn <antecedent_io_core::PayloadDigestWire>::fn u32_groups(kind: &str, groups: &[alloc::vec::Vec<u32>]) -> Self
 pub fn <antecedent_io_core::PayloadDigestWire>::fn u32s(kind: &str, values: &[u32]) -> Self
 pub fn <antecedent_io_core::PayloadDigestWire>::fn u64s(kind: &str, values: &[u64]) -> Self
+pub fn <antecedent_io_core::PoolingPremisesWire>::fn member_evidence(&self) -> core::result::Result<(alloc::vec::Vec<antecedent_contract::evidence_ledger::ids::SourceId>, alloc::vec::Vec<alloc::vec::Vec<antecedent_contract::evidence_ledger::ids::SourceId>>), antecedent_io_core::MechanismRevisionArtifactError>
+pub fn <antecedent_io_core::PoolingPremisesWire>::fn new(admission: &antecedent_contract::mechanism_revision::pooling::PoolingAdmission, child_versions: &[antecedent_contract::mechanism_revision::lineage::MechanismVersionId], parent_evidence: &[antecedent_contract::evidence_ledger::ids::SourceId], child_evidence: &[alloc::vec::Vec<antecedent_contract::evidence_ledger::ids::SourceId>], parent: antecedent_io_core::PoolingUnitWire, children: alloc::vec::Vec<antecedent_io_core::PoolingUnitWire>, exchangeability: antecedent_model::compose::pooling::Exchangeability, tau: &antecedent_model::compose::pooling::TauTreatment, continuity: antecedent_model::compose::pooling::ContinuityHandling) -> core::result::Result<Self, antecedent_io_core::MechanismRevisionArtifactError>
+pub fn <antecedent_io_core::PoolingUnitWire>::fn finite(form: &antecedent_model::compose::descriptor::MechanismForm, row_counts: &[f64]) -> core::result::Result<Self, antecedent_io_core::MechanismRevisionArtifactError>
+pub fn <antecedent_io_core::PoolingUnitWire>::fn linear_gaussian(form: &antecedent_model::compose::descriptor::MechanismForm, uncertainty: &antecedent_model::compose::descriptor::MechanismUncertainty, log_sigma_standard_error: core::option::Option<f64>) -> core::result::Result<Self, antecedent_io_core::MechanismRevisionArtifactError>
 pub fn <antecedent_io_core::PosteriorAtomGraphWire>::fn is_canonical(&self) -> bool
 pub fn <antecedent_io_core::PosteriorRowWire>::fn all_finite(&self) -> bool
 pub fn <antecedent_io_core::PosteriorRowWire>::fn new(estimator: &str, target: alloc::string::String, coordinates: alloc::vec::Vec<alloc::string::String>, draws: usize) -> Self
@@ -16606,6 +17078,7 @@ pub fn <antecedent_io_core::SimulateQueryWire>::fn variable_ids(&self) -> alloc:
 pub fn <antecedent_io_core::SourceWitnessWire>::fn check_declared(&self, limits: &antecedent_io_core::SourceWitnessLimits) -> core::result::Result<(), antecedent_io_core::SourceWitnessError>
 pub fn <antecedent_io_core::SourceWitnessWire>::fn from_storage(storage: &antecedent_data::storage::OwnedColumnarStorage) -> core::result::Result<Self, antecedent_io_core::SourceWitnessError>
 pub fn <antecedent_io_core::SourceWitnessWire>::fn to_storage(&self, variable_names: &[alloc::string::String], limits: &antecedent_io_core::SourceWitnessLimits) -> core::result::Result<antecedent_data::storage::OwnedColumnarStorage, antecedent_io_core::SourceWitnessError>
+pub fn <antecedent_io_core::StackedPremisesWire>::fn fit(family: &str, candidates: &[antecedent_io_core::StackedCandidateInput<'_>], input: &antecedent_stats::stacking::StackingInput, options: antecedent_stats::stacking::StackingOptions, replicates: usize, seed: u64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::MechanismRevisionArtifactError>
 pub fn <antecedent_io_core::TargetDesign>::fn allow_unidentified(self) -> Self
 pub fn <antecedent_io_core::TargetDesign>::fn new(estimand: antecedent_io_core::EstimandFingerprint, variables: impl core::iter::traits::collect::IntoIterator<Item = impl core::convert::Into<alloc::string::String>>) -> Self
 pub fn <antecedent_io_core::TargetDesign>::fn with_tags(self, tags: alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>) -> Self
@@ -17089,6 +17562,10 @@ pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::f
 pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::fn result(&self) -> core::result::Result<core::option::Option<antecedent_io_core::measurement_model_wire::MeasurementResult>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::fn to_bytes(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::fn validate_model_identity(bytes: &[u8]) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire>::fn coordinate_list(&self) -> alloc::vec::Vec<antecedent_contract::mechanism_revision::pooling::JointPoolingCoordinate>
+pub fn <antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire>::fn member_evidence(&self) -> core::result::Result<alloc::vec::Vec<alloc::vec::Vec<antecedent_contract::evidence_ledger::ids::SourceId>>, antecedent_io_core::MechanismRevisionArtifactError>
+pub fn <antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire>::fn new(admission: &antecedent_contract::mechanism_revision::pooling::JointPoolingAdmission, member_evidence: &[alloc::vec::Vec<antecedent_contract::evidence_ledger::ids::SourceId>], exchangeability: antecedent_model::compose::pooling::Exchangeability, between: &antecedent_model::compose::joint_pooling::JointBetween, meaning: antecedent_model::compose::descriptor::UncertaintyMeaning, within_declaration: alloc::vec::Vec<alloc::string::String>, units: &[antecedent_model::compose::joint_pooling::JointUnit]) -> core::result::Result<Self, antecedent_io_core::MechanismRevisionArtifactError>
+pub fn <antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire>::fn versions(&self) -> core::result::Result<alloc::vec::Vec<alloc::vec::Vec<antecedent_contract::mechanism_revision::lineage::MechanismVersionId>>, antecedent_io_core::MechanismRevisionArtifactError>
 pub fn <antecedent_io_core::native_execution_wire::NativeExecutionWire>::fn from_facts(facts: &antecedent_core::execution_facts::ExecutionFacts) -> core::option::Option<Self>
 pub fn <antecedent_io_core::native_execution_wire::NativeExecutionWire>::fn recorded_facts(&self) -> antecedent_core::execution_facts::ExecutionFacts
 pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::const fn problem(&self) -> &antecedent_io_core::pag_identification::PagIdentificationProblem
@@ -17699,6 +18176,7 @@ pub fn antecedent_io_core::identity::decode_identification_product(bytes: &[u8])
 pub fn antecedent_io_core::identity::identification_product_canonical_bytes(wire: &antecedent_io_core::IdentificationProductWire) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
 pub fn antecedent_io_core::identity::inference_binding_digest(wire: &antecedent_io_core::InferenceBindingWire) -> core::result::Result<antecedent_core::identity::SemanticDigest, antecedent_io_core::IoError>
 pub fn antecedent_io_core::identity::longitudinal_history_digest(periods: usize, subject_ids: &[alloc::string::String], actions: &[bool], probabilities: &[f64]) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
+pub fn antecedent_io_core::identity::longitudinal_observation_digest(periods: usize, subject_ids: &[alloc::string::String], censoring_probabilities: &[f64], outcome_observed: &[bool], observation_history: core::option::Option<&[bool]>) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn antecedent_io_core::identity::nested_digest_bytes(domain: antecedent_core::identity::IdentityDomain, bytes: &[u8]) -> antecedent_io_core::identity::NestedDigestBytes
 pub fn antecedent_io_core::identity::observation_identity_wire(schema: &antecedent_core::schema::CausalSchema, observation: impl core::iter::traits::collect::IntoIterator<Item = impl core::convert::Into<alloc::string::String>>) -> antecedent_io_core::ObservationIdentityWire
 pub fn antecedent_io_core::identity::pag_identity(pag: &antecedent_graph::pag::Pag) -> core::result::Result<antecedent_io_core::GraphIdentityWire, antecedent_io_core::IoError>
@@ -17733,6 +18211,7 @@ pub fn antecedent_io_core::measurement_model_wire::model_to_wire(model: &anteced
 pub fn antecedent_io_core::measurement_model_wire::replay_values(model: &antecedent_core::measurement_model::MeasurementModel, replay: &antecedent_io_core::measurement_model_wire::MeasurementReplay) -> core::result::Result<antecedent_io_core::measurement_model_wire::ReplayedValues, antecedent_io_core::IoError>
 pub fn antecedent_io_core::mechanism_composition_artifact::mechanism_composition_identity(premises: &antecedent_io_core::MechanismCompositionPremisesWire, query: &antecedent_io_core::CompositionQueryWire) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn antecedent_io_core::mechanism_composition_artifact::refusals_for_findings(findings: &[antecedent_model::compose::coherence::CoherenceFinding]) -> alloc::vec::Vec<antecedent_contract::external_refusal::ExternalRefusal>
+pub fn antecedent_io_core::mechanism_revision_artifact::mechanism_revision_identity(lineage: &[antecedent_io_core::MechanismVersionWire], lineage_identity: &str, memberships: &[antecedent_io_core::EvidenceMembershipWire], payload: &antecedent_io_core::RevisionPayloadWire) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn antecedent_io_core::mechanism_wire::mechanisms_from_wire(w: &antecedent_io_core::MechanismStoreWire) -> core::result::Result<antecedent_model::compile::CompiledMechanismStore, antecedent_io_core::IoError>
 pub fn antecedent_io_core::mechanism_wire::mechanisms_to_wire(store: &antecedent_model::compile::CompiledMechanismStore) -> core::result::Result<antecedent_io_core::MechanismStoreWire, antecedent_io_core::IoError>
 pub fn antecedent_io_core::method_provenance(identifier: core::option::Option<&str>, estimator: core::option::Option<&str>) -> antecedent_io_core::MethodProvenanceWire
@@ -17893,6 +18372,7 @@ pub mod antecedent_io_core::joint_law_propagation_artifact
 pub mod antecedent_io_core::measurement_model_wire
 pub mod antecedent_io_core::measurement_unit_section
 pub mod antecedent_io_core::mechanism_composition_artifact
+pub mod antecedent_io_core::mechanism_revision_artifact
 pub mod antecedent_io_core::mechanism_wire
 pub mod antecedent_io_core::method_provenance
 pub mod antecedent_io_core::migrate
@@ -18006,6 +18486,7 @@ pub struct antecedent_io_core::ClaimSectionWire
 pub struct antecedent_io_core::ConsumeLimits
 pub struct antecedent_io_core::ConsumedJointLawPropagation
 pub struct antecedent_io_core::ConsumedMechanismComposition
+pub struct antecedent_io_core::ConsumedMechanismRevision
 pub struct antecedent_io_core::ConsumedObservationQuery
 pub struct antecedent_io_core::ConsumedPropagationChain
 pub struct antecedent_io_core::ContainerLimits
@@ -18033,6 +18514,7 @@ pub struct antecedent_io_core::EdgeEvidenceWire
 pub struct antecedent_io_core::EncodedArtifact
 pub struct antecedent_io_core::EstimandFingerprint
 pub struct antecedent_io_core::EstimatorConfigWire
+pub struct antecedent_io_core::EvidenceMembershipWire
 pub struct antecedent_io_core::ExecutionIdentityWire
 pub struct antecedent_io_core::ExecutionPerformanceWire
 pub struct antecedent_io_core::ExposureLevelWire
@@ -18093,7 +18575,9 @@ pub struct antecedent_io_core::MeasurementSpecWire
 pub struct antecedent_io_core::MechanismCompositionArtifactWire
 pub struct antecedent_io_core::MechanismCompositionPremisesWire
 pub struct antecedent_io_core::MechanismNumbers
+pub struct antecedent_io_core::MechanismRevisionArtifactWire
 pub struct antecedent_io_core::MechanismStoreWire
+pub struct antecedent_io_core::MechanismVersionWire
 pub struct antecedent_io_core::MediationPosteriorSummaryWire
 pub struct antecedent_io_core::MethodProvenanceWire
 pub struct antecedent_io_core::MissingPolicyWire
@@ -18115,6 +18599,8 @@ pub struct antecedent_io_core::PathSpecificEffectQueryWire
 pub struct antecedent_io_core::PayloadDigestWire
 pub struct antecedent_io_core::PhysicalExecutionPlanWire
 pub struct antecedent_io_core::PolicyValueWire
+pub struct antecedent_io_core::PoolingPremisesWire
+pub struct antecedent_io_core::PoolingResultWire
 pub struct antecedent_io_core::PopulationFactorWire
 pub struct antecedent_io_core::PosteriorAtomIdentityWire
 pub struct antecedent_io_core::PosteriorPreparationWire
@@ -18168,6 +18654,9 @@ pub struct antecedent_io_core::SourceWire
 pub struct antecedent_io_core::SourceWitnessLimits
 pub struct antecedent_io_core::SourceWitnessWire
 pub struct antecedent_io_core::SplitIdentityWire
+pub struct antecedent_io_core::StackedCandidateInput<'a>
+pub struct antecedent_io_core::StackedCandidateWire
+pub struct antecedent_io_core::StackedPremisesWire
 pub struct antecedent_io_core::StaticResultWire
 pub struct antecedent_io_core::StructuralResponseAtomWire
 pub struct antecedent_io_core::StructuralResponseMixtureWire
@@ -18538,6 +19027,14 @@ pub struct antecedent_io_core::mechanism_composition_artifact::ParentBindingWire
 pub struct antecedent_io_core::mechanism_composition_artifact::SelectionDiagramWire
 pub struct antecedent_io_core::mechanism_composition_artifact::TabularRowWire
 pub struct antecedent_io_core::mechanism_composition_artifact::UncertaintyWire
+pub struct antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire
+pub struct antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire
+pub struct antecedent_io_core::mechanism_revision_artifact::MechanismDeclarationWire
+pub struct antecedent_io_core::mechanism_revision_artifact::PooledMechanismWire
+pub struct antecedent_io_core::mechanism_revision_artifact::PooledUncertaintyWire
+pub struct antecedent_io_core::mechanism_revision_artifact::PoolingTermWire
+pub struct antecedent_io_core::mechanism_revision_artifact::RevisionContextWire
+pub struct antecedent_io_core::mechanism_revision_artifact::StackingOptionsWire
 pub struct antecedent_io_core::mechanism_wire::ParentBasisWire
 pub struct antecedent_io_core::native_execution_wire::NativeExecutionWire
 pub struct antecedent_io_core::observation_query_artifact::DependentMeasurementWire
@@ -19137,6 +19634,7 @@ pub use antecedent_io_core::joint_law_propagation_identity = antecedent_io_core:
 pub use antecedent_io_core::load_analysis_result = antecedent_io_core::contract_section::load_analysis_result
 pub use antecedent_io_core::load_analysis_result_expecting = antecedent_io_core::contract_section::load_analysis_result_expecting
 pub use antecedent_io_core::longitudinal_history_digest = antecedent_io_core::identity::longitudinal_history_digest
+pub use antecedent_io_core::longitudinal_observation_digest = antecedent_io_core::identity::longitudinal_observation_digest
 pub use antecedent_io_core::measurement_unit_section::MEASUREMENT_UNIT_SECTION = antecedent_io_core::MEASUREMENT_UNIT_SECTION
 pub use antecedent_io_core::measurement_unit_section::carried_measurement = antecedent_io_core::carried_measurement
 pub use antecedent_io_core::mechanism_composition_artifact::CompositionQueryWire = antecedent_io_core::CompositionQueryWire
@@ -19151,6 +19649,24 @@ pub use antecedent_io_core::mechanism_composition_artifact::MechanismNumbers = a
 pub use antecedent_io_core::mechanism_composition_artifact::evaluate_composition_query = antecedent_io_core::evaluate_composition_query
 pub use antecedent_io_core::mechanism_composition_artifact::lower_plan = antecedent_io_core::lower_plan
 pub use antecedent_io_core::mechanism_composition_identity = antecedent_io_core::mechanism_composition_artifact::mechanism_composition_identity
+pub use antecedent_io_core::mechanism_revision_artifact::ConsumedMechanismRevision = antecedent_io_core::ConsumedMechanismRevision
+pub use antecedent_io_core::mechanism_revision_artifact::ConsumedRevisionPayload = antecedent_io_core::ConsumedRevisionPayload
+pub use antecedent_io_core::mechanism_revision_artifact::EvidenceMembershipWire = antecedent_io_core::EvidenceMembershipWire
+pub use antecedent_io_core::mechanism_revision_artifact::MECHANISM_REVISION_ARTIFACT_FEATURE = antecedent_io_core::MECHANISM_REVISION_ARTIFACT_FEATURE
+pub use antecedent_io_core::mechanism_revision_artifact::MECHANISM_REVISION_ARTIFACT_VERSION = antecedent_io_core::MECHANISM_REVISION_ARTIFACT_VERSION
+pub use antecedent_io_core::mechanism_revision_artifact::MechanismRevisionArtifactError = antecedent_io_core::MechanismRevisionArtifactError
+pub use antecedent_io_core::mechanism_revision_artifact::MechanismRevisionArtifactWire = antecedent_io_core::MechanismRevisionArtifactWire
+pub use antecedent_io_core::mechanism_revision_artifact::MechanismVersionWire = antecedent_io_core::MechanismVersionWire
+pub use antecedent_io_core::mechanism_revision_artifact::PoolingPremisesWire = antecedent_io_core::PoolingPremisesWire
+pub use antecedent_io_core::mechanism_revision_artifact::PoolingResultWire = antecedent_io_core::PoolingResultWire
+pub use antecedent_io_core::mechanism_revision_artifact::PoolingUnitWire = antecedent_io_core::PoolingUnitWire
+pub use antecedent_io_core::mechanism_revision_artifact::RevisionPayloadWire = antecedent_io_core::RevisionPayloadWire
+pub use antecedent_io_core::mechanism_revision_artifact::StackedCandidateInput = antecedent_io_core::StackedCandidateInput
+pub use antecedent_io_core::mechanism_revision_artifact::StackedCandidateWire = antecedent_io_core::StackedCandidateWire
+pub use antecedent_io_core::mechanism_revision_artifact::StackedPremisesWire = antecedent_io_core::StackedPremisesWire
+pub use antecedent_io_core::mechanism_revision_artifact::StackedQueryWire = antecedent_io_core::StackedQueryWire
+pub use antecedent_io_core::mechanism_revision_artifact::StackedResultWire = antecedent_io_core::StackedResultWire
+pub use antecedent_io_core::mechanism_revision_identity = antecedent_io_core::mechanism_revision_artifact::mechanism_revision_identity
 pub use antecedent_io_core::mechanism_wire::MechanismSlotWire = antecedent_io_core::MechanismSlotWire
 pub use antecedent_io_core::mechanism_wire::MechanismStoreWire = antecedent_io_core::MechanismStoreWire
 pub use antecedent_io_core::mechanism_wire::ModelKindWire = antecedent_io_core::ModelKindWire
@@ -19395,7 +19911,10 @@ pub use antecedent_io_core::temporal_dag_to_wire = antecedent_io_core::discovery
 pub use antecedent_io_core::temporal_design_query_wire::TemporalAssignmentWire = antecedent_io_core::TemporalAssignmentWire
 pub use antecedent_io_core::temporal_design_query_wire::TemporalDesignQueryWire = antecedent_io_core::TemporalDesignQueryWire
 pub use antecedent_io_core::temporal_design_query_wire::TemporalDoseTargetWire = antecedent_io_core::TemporalDoseTargetWire
+pub use antecedent_io_core::temporal_observation_binding_matches = antecedent_io_core::identity::temporal_observation_binding_matches
 pub use antecedent_io_core::temporal_pag_identity = antecedent_io_core::identity::temporal_pag_identity
+pub use antecedent_io_core::temporal_sequential_binding_matches = antecedent_io_core::identity::temporal_sequential_binding_matches
+pub use antecedent_io_core::temporal_survival_binding_matches = antecedent_io_core::identity::temporal_survival_binding_matches
 pub use antecedent_io_core::to_cbor = antecedent_io_core::convert::to_cbor
 pub use antecedent_io_core::trace::AnalysisTraceWire = antecedent_io_core::AnalysisTraceWire
 pub use antecedent_io_core::trace::AssumptionRecordWire = antecedent_io_core::AssumptionRecordWire
@@ -19601,6 +20120,9 @@ pub variant antecedent_io_core::CompositionResultWire::GaussianLaw { mean_bits: 
 pub variant antecedent_io_core::CompressPolicy::Always
 pub variant antecedent_io_core::CompressPolicy::Auto
 pub variant antecedent_io_core::CompressPolicy::Never
+pub variant antecedent_io_core::ConsumedRevisionPayload::JointPooling { result: antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire }
+pub variant antecedent_io_core::ConsumedRevisionPayload::Pooling { result: antecedent_io_core::PoolingResultWire }
+pub variant antecedent_io_core::ConsumedRevisionPayload::Stacked { family: alloc::string::String, weights: alloc::vec::Vec<f64>, result: antecedent_io_core::StackedResultWire }
 pub variant antecedent_io_core::ContractReason::BodyEstimate
 pub variant antecedent_io_core::ContractReason::BodyFrontdoorAssumption
 pub variant antecedent_io_core::ContractReason::BodyIdentificationProduct
@@ -20001,6 +20523,20 @@ pub variant antecedent_io_core::MechanismCompositionArtifactError::Replay(alloc:
 pub variant antecedent_io_core::MechanismCompositionArtifactError::ResultMismatch
 pub variant antecedent_io_core::MechanismCompositionArtifactError::UnsupportedSemantics(&'static str)
 pub variant antecedent_io_core::MechanismCompositionArtifactError::UnsupportedVersion { version: u32 }
+pub variant antecedent_io_core::MechanismRevisionArtifactError::Decode(alloc::string::String)
+pub variant antecedent_io_core::MechanismRevisionArtifactError::Encode(alloc::string::String)
+pub variant antecedent_io_core::MechanismRevisionArtifactError::Incoherent { refusals: alloc::vec::Vec<antecedent_contract::external_refusal::ExternalRefusal> }
+pub variant antecedent_io_core::MechanismRevisionArtifactError::LimitsExceeded(&'static str)
+pub variant antecedent_io_core::MechanismRevisionArtifactError::Malformed(alloc::string::String)
+pub variant antecedent_io_core::MechanismRevisionArtifactError::PoolingMismatch
+pub variant antecedent_io_core::MechanismRevisionArtifactError::PremisesMismatch
+pub variant antecedent_io_core::MechanismRevisionArtifactError::Refused { refusals: alloc::vec::Vec<antecedent_contract::external_refusal::ExternalRefusal> }
+pub variant antecedent_io_core::MechanismRevisionArtifactError::Replay(alloc::string::String)
+pub variant antecedent_io_core::MechanismRevisionArtifactError::ResultMismatch
+pub variant antecedent_io_core::MechanismRevisionArtifactError::Search { stop: &'static str, summary: alloc::string::String }
+pub variant antecedent_io_core::MechanismRevisionArtifactError::UnsupportedSemantics(&'static str)
+pub variant antecedent_io_core::MechanismRevisionArtifactError::UnsupportedVersion { version: u32 }
+pub variant antecedent_io_core::MechanismRevisionArtifactError::WeightsMismatch
 pub variant antecedent_io_core::MechanismSlotWire::Bvar { intercept: f64, coeffs: alloc::vec::Vec<f64>, sigma: f64 }
 pub variant antecedent_io_core::MechanismSlotWire::ConditionalLinearGaussianStateSpace { intercept: f64, coeffs: alloc::vec::Vec<f64>, a: f64, process_std: f64, obs_std: f64, initial_mean: f64 }
 pub variant antecedent_io_core::MechanismSlotWire::Constant { value: f64 }
@@ -20070,6 +20606,8 @@ pub variant antecedent_io_core::ObservationSpecWire::Selected { latent: u32, obs
 pub variant antecedent_io_core::ObservationSpecWire::Truncated { latent: u32, observed: u32, lower: core::option::Option<u32>, upper: core::option::Option<u32> }
 pub variant antecedent_io_core::OverlapPolicyWire::ExplicitOverride
 pub variant antecedent_io_core::OverlapPolicyWire::RequireDiagnostics { clip_bits: core::option::Option<u64>, trim_bits: core::option::Option<u64> }
+pub variant antecedent_io_core::PoolingUnitWire::Finite { levels: alloc::vec::Vec<alloc::string::String>, rows: alloc::vec::Vec<antecedent_io_core::mechanism_composition_artifact::TabularRowWire>, row_counts: alloc::vec::Vec<f64> }
+pub variant antecedent_io_core::PoolingUnitWire::LinearGaussian { intercept: f64, sigma: f64, coefficients: alloc::vec::Vec<(alloc::string::String, f64)>, uncertainty: antecedent_io_core::mechanism_composition_artifact::UncertaintyWire, log_sigma_standard_error: core::option::Option<f64> }
 pub variant antecedent_io_core::PosteriorAtomGraphWire::Admg(antecedent_io_core::AdmgWire)
 pub variant antecedent_io_core::PosteriorAtomGraphWire::Cpdag(antecedent_io_core::CpdagWire)
 pub variant antecedent_io_core::PosteriorAtomGraphWire::Pag(antecedent_io_core::PagWire)
@@ -20166,6 +20704,9 @@ pub variant antecedent_io_core::ResponseValueWire::Surface { grid: alloc::vec::V
 pub variant antecedent_io_core::ResponseValueWire::Vector(alloc::vec::Vec<f64>)
 pub variant antecedent_io_core::RetainedMechanismWire::Gaussian { variable: alloc::string::String, parents: alloc::vec::Vec<alloc::string::String>, gram_bits: alloc::vec::Vec<u64>, xty_bits: alloc::vec::Vec<u64>, yty_bits: u64, rows: u64 }
 pub variant antecedent_io_core::RetainedMechanismWire::Table { variable: alloc::string::String, rows: alloc::vec::Vec<(alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, alloc::vec::Vec<(alloc::string::String, u64)>)> }
+pub variant antecedent_io_core::RevisionPayloadWire::JointPooling { premises: antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire, result: antecedent_io_core::mechanism_revision_artifact::JointPoolingResultWire }
+pub variant antecedent_io_core::RevisionPayloadWire::Pooling { premises: antecedent_io_core::PoolingPremisesWire, result: antecedent_io_core::PoolingResultWire }
+pub variant antecedent_io_core::RevisionPayloadWire::Stacked { premises: antecedent_io_core::StackedPremisesWire, query: antecedent_io_core::StackedQueryWire, result: antecedent_io_core::StackedResultWire }
 pub variant antecedent_io_core::SectionAccess::Mapped(antecedent_io_core::MappedSection)
 pub variant antecedent_io_core::SectionAccess::Shared(alloc::sync::Arc<[u8]>)
 pub variant antecedent_io_core::SimulationTargetWire::Counterfactual { interventions: alloc::vec::Vec<antecedent_io_core::InterventionWire>, outcomes: alloc::vec::Vec<u32> }
@@ -20182,6 +20723,17 @@ pub variant antecedent_io_core::SourceWitnessError::Malformed(&'static str)
 pub variant antecedent_io_core::SourceWitnessError::Mismatch(&'static str)
 pub variant antecedent_io_core::SourceWitnessError::TooLarge
 pub variant antecedent_io_core::SourceWitnessError::Unsupported(&'static str)
+pub variant antecedent_io_core::StackedQueryWire::ContrastInterval { outcome: alloc::string::String, arms: alloc::vec::Vec<(f64, alloc::vec::Vec<(alloc::string::String, f64)>)>, level: f64 }
+pub variant antecedent_io_core::StackedQueryWire::EventProbability { interventions: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, event: alloc::vec::Vec<(alloc::string::String, alloc::string::String)> }
+pub variant antecedent_io_core::StackedQueryWire::FiniteOutcomeDistribution { interventions: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, outcome: alloc::string::String }
+pub variant antecedent_io_core::StackedQueryWire::MeanContrastUncertainty { outcome: alloc::string::String, arms: alloc::vec::Vec<(f64, alloc::vec::Vec<(alloc::string::String, f64)>)>, dependence: alloc::string::String }
+pub variant antecedent_io_core::StackedQueryWire::MixtureMeanContrast { outcome: alloc::string::String, arms: alloc::vec::Vec<(f64, alloc::vec::Vec<(alloc::string::String, f64)>)> }
+pub variant antecedent_io_core::StackedQueryWire::OutcomeInterval { interventions: alloc::vec::Vec<(alloc::string::String, f64)>, outcome: alloc::string::String, level: f64 }
+pub variant antecedent_io_core::StackedResultWire::Event { point_bits: u64, weight_variance_bits: u64, candidate_bits: alloc::vec::Vec<u64> }
+pub variant antecedent_io_core::StackedResultWire::FiniteDistribution { levels: alloc::vec::Vec<alloc::string::String>, probability_bits: alloc::vec::Vec<u64>, weight_variance_bits: alloc::vec::Vec<u64>, candidate_probability_bits: alloc::vec::Vec<alloc::vec::Vec<u64>> }
+pub variant antecedent_io_core::StackedResultWire::Functional { point_bits: u64, within_variance_bits: u64, weight_variance_bits: u64, variance_bits: u64, replicates: u64, dependence: alloc::string::String, method: alloc::string::String, candidate_point_bits: alloc::vec::Vec<u64>, candidate_variance_bits: alloc::vec::Vec<u64> }
+pub variant antecedent_io_core::StackedResultWire::Interval { lower_bits: u64, upper_bits: u64 }
+pub variant antecedent_io_core::StackedResultWire::Scalar { point_bits: u64 }
 pub variant antecedent_io_core::StructuralWeightBasisWire::CallerSuppliedClassPrior
 pub variant antecedent_io_core::StructuralWeightBasisWire::CompletionEnumeration
 pub variant antecedent_io_core::StructuralWeightBasisWire::PosteriorProbability
@@ -20616,6 +21168,26 @@ pub variant antecedent_io_core::mechanism_composition_artifact::MechanismFormWir
 pub variant antecedent_io_core::mechanism_composition_artifact::MechanismFormWire::Tabular { levels: alloc::vec::Vec<alloc::string::String>, rows: alloc::vec::Vec<antecedent_io_core::mechanism_composition_artifact::TabularRowWire> }
 pub variant antecedent_io_core::mechanism_composition_artifact::TermWire::Coefficient { parent: alloc::string::String }
 pub variant antecedent_io_core::mechanism_composition_artifact::TermWire::Intercept
+pub variant antecedent_io_core::mechanism_revision_artifact::PooledFormWire::LinearGaussian { intercept_bits: u64, sigma_bits: u64, coefficient_bits: alloc::vec::Vec<(alloc::string::String, u64)> }
+pub variant antecedent_io_core::mechanism_revision_artifact::PooledFormWire::Tabular { levels: alloc::vec::Vec<alloc::string::String>, rows: alloc::vec::Vec<(alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, alloc::vec::Vec<(alloc::string::String, u64)>)> }
+pub variant antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire::Coefficient { parent: alloc::string::String }
+pub variant antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire::Intercept
+pub variant antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire::LogRatio { parent_levels: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, level: alloc::string::String }
+pub variant antecedent_io_core::mechanism_revision_artifact::PoolingTargetWire::LogSigma
+pub variant antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire::AddAlternative
+pub variant antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire::Introduce
+pub variant antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire::Merge { parents: alloc::vec::Vec<alloc::string::String> }
+pub variant antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire::Refit
+pub variant antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire::Retire
+pub variant antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire::Specialize { context: antecedent_io_core::mechanism_revision_artifact::RevisionContextWire }
+pub variant antecedent_io_core::mechanism_revision_artifact::RevisionOperationWire::Supersede { by: alloc::string::String }
+pub variant antecedent_io_core::mechanism_revision_artifact::TauWire::DerSimonianLaird
+pub variant antecedent_io_core::mechanism_revision_artifact::TauWire::Fixed { tau_squared: f64 }
+pub variant antecedent_io_core::mechanism_revision_artifact::TauWire::Prior { support: alloc::vec::Vec<f64>, probabilities: alloc::vec::Vec<f64> }
+pub variant antecedent_io_core::mechanism_revision_artifact::TauWire::Reml
+pub variant antecedent_io_core::mechanism_revision_artifact::VersionStatusWire::Live
+pub variant antecedent_io_core::mechanism_revision_artifact::VersionStatusWire::Retired
+pub variant antecedent_io_core::mechanism_revision_artifact::VersionStatusWire::Superseded { by: alloc::string::String }
 pub variant antecedent_io_core::mechanism_wire::BasisTermWire::Power { parent: u32, degree: u8 }
 pub variant antecedent_io_core::mechanism_wire::BasisTermWire::Product { left: u32, right: u32 }
 pub variant antecedent_io_core::mechanism_wire::BasisTermWire::Truncated { parent: u32, knot: u32 }

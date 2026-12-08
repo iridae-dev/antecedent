@@ -1,8 +1,12 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[doc(hidden)] pub fn antecedent_attribution::feature_relevance::feature_relevance_with_noise(model: &antecedent_model::compile::CompiledCausalModel, data: &antecedent_data::dataset::TabularData, outcome: antecedent_core::ids::VariableId, features: &[antecedent_core::ids::VariableId], options: &antecedent_attribution::FeatureRelevanceOptions, ctx: &antecedent_core::execution::context::ExecutionContext, noise: core::option::Option<&antecedent_attribution::feature_relevance::FeatureRelevanceNoise>) -> core::result::Result<alloc::vec::Vec<antecedent_attribution::FeatureRelevance>, antecedent_attribution::AttributionError>
 #[doc(hidden)] pub fn antecedent_attribution::intrinsic_influence::intrinsic_influence_with_temporal_runs(model: &antecedent_model::compile::CompiledCausalModel, noise: antecedent_attribution::NoiseIndependence<'_>, data: core::option::Option<&antecedent_data::dataset::TabularData>, query: &antecedent_attribution::IntrinsicInfluenceQuery, runs: core::option::Option<&[core::ops::range::Range<usize>]>, shared_budget: core::option::Option<&antecedent_core::intervention::TemporalBudget>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_attribution::IntrinsicInfluenceResult, antecedent_attribution::AttributionError>
 #[doc(hidden)] pub mod antecedent_attribution::temporal_resampling
+#[doc(hidden)] pub struct antecedent_attribution::distribution_change::PreparedChangeRefit<'a>
+#[doc(hidden)] pub struct antecedent_attribution::feature_relevance::FeatureRelevanceNoise
+#[doc(hidden)] pub type antecedent_attribution::distribution_change::PreparedFrequencyChangeRefit<'a> = antecedent_attribution::distribution_change::PreparedChangeRefit<'a>
 #[non_exhaustive] pub enum antecedent_attribution::AttributionError
 #[non_exhaustive] pub enum antecedent_attribution::ComponentStatus
 #[non_exhaustive] pub enum antecedent_attribution::DifferenceMeasure
@@ -646,6 +650,10 @@ pub fn <antecedent_attribution::ShapleyEstimate>::fn into_contributions(self) ->
 pub fn <antecedent_attribution::SourceInfluence>::fn component_stderr(&self, component: antecedent_attribution::UncertaintyComponent) -> core::option::Option<f64>
 pub fn <antecedent_attribution::SourceInfluence>::fn quantified_stderr(&self) -> antecedent_attribution::PartialStderr
 pub fn <antecedent_attribution::SourceInfluence>::fn status(&self, component: antecedent_attribution::UncertaintyComponent) -> core::option::Option<&antecedent_attribution::ComponentStatus>
+pub fn <antecedent_attribution::distribution_change::PreparedChangeRefit<'a>>::fn new(graph_model: &'a antecedent_model::compile::CompiledCausalModel, data: &antecedent_data::dataset::TabularData, query: &'a antecedent_core::query::attribution::ChangeAttributionQuery, options: &'a antecedent_attribution::DistributionChangeOptions) -> core::result::Result<Self, antecedent_attribution::AttributionError>
+pub fn <antecedent_attribution::distribution_change::PreparedChangeRefit<'a>>::fn refit(&self, baseline_counts: &[f64], comparison_counts: &[f64], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_attribution::ChangeAttributionResult, antecedent_attribution::AttributionError>
+pub fn <antecedent_attribution::distribution_change::PreparedChangeRefit<'a>>::fn refit_row_weights(&self, baseline_weights: &[f64], comparison_weights: &[f64], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_attribution::ChangeAttributionResult, antecedent_attribution::AttributionError>
+pub fn <antecedent_attribution::feature_relevance::FeatureRelevanceNoise>::fn prepare(model: &antecedent_model::compile::CompiledCausalModel, samples: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::option::Option<Self>
 pub fn antecedent_attribution::anomaly::arrow_strengths(model: &antecedent_model::compile::CompiledCausalModel) -> core::result::Result<alloc::vec::Vec<antecedent_attribution::ArrowStrength>, antecedent_attribution::AttributionError>
 pub fn antecedent_attribution::anomaly::population_do_contrast(model: &antecedent_model::compile::CompiledCausalModel, data: &antecedent_data::dataset::TabularData, parent: antecedent_core::ids::VariableId, child: antecedent_core::ids::VariableId, delta: f64, max_units: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_attribution::PopulationDoContrast, antecedent_attribution::AttributionError>
 pub fn antecedent_attribution::anomaly::score_anomalies(model: &antecedent_model::compile::CompiledCausalModel, data: &antecedent_data::dataset::TabularData, query: &antecedent_core::query::attribution::AnomalyAttributionQuery) -> core::result::Result<alloc::vec::Vec<antecedent_attribution::AnomalyScores>, antecedent_attribution::AttributionError>
@@ -726,6 +734,8 @@ pub struct antecedent_attribution::ShapleyEstimate
 pub struct antecedent_attribution::SourceInfluence
 pub struct antecedent_attribution::StructureChangeOptions
 pub struct antecedent_attribution::UnitChangeResult
+pub struct antecedent_attribution::distribution_change::PreparedChangeRefit has private fields
+pub struct antecedent_attribution::feature_relevance::FeatureRelevanceNoise has private fields
 pub struct antecedent_attribution::temporal_resampling::RunRows
 pub struct antecedent_attribution::temporal_resampling::RunRows has private fields
 pub struct antecedent_attribution::temporal_resampling::RunWeights

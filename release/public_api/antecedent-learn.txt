@@ -1,6 +1,11 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[doc(hidden)] pub fn antecedent_learn::nested_markov_bayesian::admission(options: &antecedent_learn::nested_markov_bayesian::Options, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_core::execution::admission::AdmissionLease, antecedent_learn::nested_markov_bayesian::BayesianRefusal>
+#[doc(hidden)] pub fn antecedent_learn::nested_markov_bayesian::assemble(chains: alloc::vec::Vec<antecedent_learn::nested_markov_bayesian::ChainDraws>, options: &antecedent_learn::nested_markov_bayesian::Options, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_learn::nested_markov_bayesian::Posterior, antecedent_learn::nested_markov_bayesian::BayesianRefusal>
+#[doc(hidden)] pub fn antecedent_learn::nested_markov_bayesian::check_request(counts: &[u64; 16], prior: &antecedent_learn::nested_markov_bayesian::Prior, options: &antecedent_learn::nested_markov_bayesian::Options) -> core::result::Result<(), antecedent_learn::nested_markov_bayesian::BayesianRefusal>
+#[doc(hidden)] pub fn antecedent_learn::nested_markov_bayesian::fit_chain(counts: &[u64; 16], prior: &antecedent_learn::nested_markov_bayesian::Prior, options: &antecedent_learn::nested_markov_bayesian::Options, chain: usize, limit: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_learn::nested_markov_bayesian::ChainDraws, antecedent_learn::nested_markov_bayesian::BayesianRefusal>
+#[doc(hidden)] pub struct antecedent_learn::nested_markov_bayesian::ChainDraws
 #[non_exhaustive] pub enum antecedent_learn::FittedEffectError
 #[non_exhaustive] pub enum antecedent_learn::LearnError
 #[non_exhaustive] pub enum antecedent_learn::recipes::RecipeError
@@ -57,6 +62,7 @@ impl core::clone::Clone for antecedent_learn::dr_replay::DrOverlap
 impl core::clone::Clone for antecedent_learn::dr_replay::DrReplay
 impl core::clone::Clone for antecedent_learn::dr_replay::DrReplaySpec
 impl core::clone::Clone for antecedent_learn::nested_markov_bayesian::BayesianRefusal
+impl core::clone::Clone for antecedent_learn::nested_markov_bayesian::ChainDraws
 impl core::clone::Clone for antecedent_learn::nested_markov_bayesian::Diagnostics
 impl core::clone::Clone for antecedent_learn::nested_markov_bayesian::Options
 impl core::clone::Clone for antecedent_learn::nested_markov_bayesian::Posterior
@@ -143,6 +149,7 @@ impl core::cmp::PartialEq for antecedent_learn::SupportReport
 impl core::cmp::PartialEq for antecedent_learn::dr_replay::DrOverlap
 impl core::cmp::PartialEq for antecedent_learn::dr_replay::DrReplaySpec
 impl core::cmp::PartialEq for antecedent_learn::nested_markov_bayesian::BayesianRefusal
+impl core::cmp::PartialEq for antecedent_learn::nested_markov_bayesian::ChainDraws
 impl core::cmp::PartialEq for antecedent_learn::nested_markov_bayesian::Diagnostics
 impl core::cmp::PartialEq for antecedent_learn::nested_markov_bayesian::Options
 impl core::cmp::PartialEq for antecedent_learn::nested_markov_bayesian::Posterior
@@ -247,6 +254,7 @@ impl core::fmt::Debug for antecedent_learn::dr_replay::DrReplay
 impl core::fmt::Debug for antecedent_learn::dr_replay::DrReplayError
 impl core::fmt::Debug for antecedent_learn::dr_replay::DrReplaySpec
 impl core::fmt::Debug for antecedent_learn::nested_markov_bayesian::BayesianRefusal
+impl core::fmt::Debug for antecedent_learn::nested_markov_bayesian::ChainDraws
 impl core::fmt::Debug for antecedent_learn::nested_markov_bayesian::Diagnostics
 impl core::fmt::Debug for antecedent_learn::nested_markov_bayesian::Options
 impl core::fmt::Debug for antecedent_learn::nested_markov_bayesian::Posterior
@@ -515,6 +523,7 @@ impl core::marker::StructuralPartialEq for antecedent_learn::SupportReport
 impl core::marker::StructuralPartialEq for antecedent_learn::dr_replay::DrOverlap
 impl core::marker::StructuralPartialEq for antecedent_learn::dr_replay::DrReplaySpec
 impl core::marker::StructuralPartialEq for antecedent_learn::nested_markov_bayesian::BayesianRefusal
+impl core::marker::StructuralPartialEq for antecedent_learn::nested_markov_bayesian::ChainDraws
 impl core::marker::StructuralPartialEq for antecedent_learn::nested_markov_bayesian::Diagnostics
 impl core::marker::StructuralPartialEq for antecedent_learn::nested_markov_bayesian::Options
 impl core::marker::StructuralPartialEq for antecedent_learn::nested_markov_bayesian::Posterior
@@ -1200,6 +1209,8 @@ pub field antecedent_learn::dr_replay::DrReplaySpec::outcome: antecedent_learn::
 pub field antecedent_learn::dr_replay::DrReplaySpec::overlap: antecedent_learn::dr_replay::DrOverlap
 pub field antecedent_learn::dr_replay::DrReplaySpec::seed: u64
 pub field antecedent_learn::dr_replay::DrReplaySpec::treatment: antecedent_learn::LearnerSpec
+pub field antecedent_learn::nested_markov_bayesian::ChainDraws::proposals: usize
+pub field antecedent_learn::nested_markov_bayesian::ChainDraws::rows: alloc::vec::Vec<[f64; 14]>
 pub field antecedent_learn::nested_markov_bayesian::Diagnostics::bulk_ess: f64
 pub field antecedent_learn::nested_markov_bayesian::Diagnostics::folded_rhat: f64
 pub field antecedent_learn::nested_markov_bayesian::Diagnostics::rank_rhat: f64

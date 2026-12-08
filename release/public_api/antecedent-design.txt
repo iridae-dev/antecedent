@@ -25,7 +25,8 @@
 #[doc(hidden)] pub fn antecedent_design::decision_artifact::bound_mean_result_to_bytes(result: &antecedent_design::decision_eval::DecisionResult, source_binding: &str, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn antecedent_design::inverse_query_artifact::decode_parts(bytes: &[u8]) -> core::result::Result<(antecedent_design::inverse_query_artifact::InverseQueryMeta, alloc::vec::Vec<u8>, alloc::vec::Vec<u8>), antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn antecedent_design::inverse_query_artifact::encode_parts(meta: &antecedent_design::inverse_query_artifact::InverseQueryMeta, contract: &[u8], data: &[u8], artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
-#[doc(hidden)] pub fn antecedent_design::sequential_evaluation::advance_rollout_policy(model: &antecedent_design::sequential_evaluation::FiniteSequentialModel, policy: &antecedent_design::sequential_evaluation::ContingentPolicy, config: antecedent_design::sequential_evaluation::RolloutConfig, utilities: alloc::vec::Vec<f64>, work: u64, ctx: &antecedent_core::execution::context::ExecutionContext) -> antecedent_design::sequential_evaluation::SequentialResult<antecedent_design::sequential_evaluation::RolloutAdvance>
+#[doc(hidden)] pub fn antecedent_design::sequential_evaluation::advance_rollout_policy(model: &antecedent_design::sequential_evaluation::FiniteSequentialModel, policy: &antecedent_design::sequential_evaluation::ContingentPolicy, config: antecedent_design::sequential_evaluation::RolloutConfig, units: &[u64], ctx: &antecedent_core::execution::context::ExecutionContext, finished: impl core::ops::function::FnMut(u64, f64) -> antecedent_design::sequential_evaluation::SequentialResult<()>) -> antecedent_design::sequential_evaluation::SequentialResult<()>
+#[doc(hidden)] pub fn antecedent_design::sequential_evaluation::reduce_rollout_policy(model: &antecedent_design::sequential_evaluation::FiniteSequentialModel, policy: &antecedent_design::sequential_evaluation::ContingentPolicy, config: antecedent_design::sequential_evaluation::RolloutConfig, utilities: alloc::vec::Vec<f64>, ctx: &antecedent_core::execution::context::ExecutionContext) -> antecedent_design::sequential_evaluation::SequentialResult<antecedent_design::sequential_evaluation::RolloutEstimate>
 #[doc(hidden)] pub fn antecedent_design::sequential_evaluation_artifact::model_from_wire_body(wire: &antecedent_design::sequential_evaluation_artifact::ModelWire) -> core::result::Result<antecedent_design::sequential_evaluation::FiniteSequentialModel, antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn antecedent_design::sequential_evaluation_artifact::model_to_wire_body(model: &antecedent_design::sequential_evaluation::FiniteSequentialModel) -> antecedent_design::sequential_evaluation_artifact::ModelWire
 #[doc(hidden)] pub fn antecedent_design::sequential_evaluation_artifact::policy_from_wire(wire: &antecedent_design::sequential_evaluation_artifact::PolicyWire) -> core::result::Result<antecedent_design::sequential_evaluation::ContingentPolicy, antecedent_io_core::error::IoError>
@@ -973,7 +974,6 @@ impl core::clone::Clone for antecedent_design::sequential_evaluation::OffPolicyE
 impl core::clone::Clone for antecedent_design::sequential_evaluation::OffPolicyInterval
 impl core::clone::Clone for antecedent_design::sequential_evaluation::PolicyEvaluation
 impl core::clone::Clone for antecedent_design::sequential_evaluation::PolicySpec
-impl core::clone::Clone for antecedent_design::sequential_evaluation::RolloutAdvance
 impl core::clone::Clone for antecedent_design::sequential_evaluation::RolloutConfig
 impl core::clone::Clone for antecedent_design::sequential_evaluation::RolloutEstimate
 impl core::clone::Clone for antecedent_design::sequential_evaluation::SequentialAssumptions
@@ -1007,6 +1007,7 @@ impl core::clone::Clone for antecedent_design::sequential_evaluation_artifact::S
 impl core::clone::Clone for antecedent_design::sequential_evaluation_artifact::TrajectoryWire
 impl core::clone::Clone for antecedent_design::signal::ExternalDecisionValues
 impl core::clone::Clone for antecedent_design::signal::ExternalLaw
+impl core::clone::Clone for antecedent_design::signal::ExternalPosteriorRows
 impl core::clone::Clone for antecedent_design::signal::ExternalSignal
 impl core::clone::Clone for antecedent_design::signal::ExternalSignalBody
 impl core::clone::Clone for antecedent_design::signal::NativeBinomialSignal
@@ -2138,7 +2139,6 @@ impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::OffPolic
 impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::OffPolicyInterval
 impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::PolicyEvaluation
 impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::PolicySpec
-impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::RolloutAdvance
 impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::RolloutConfig
 impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::RolloutEstimate
 impl core::cmp::PartialEq for antecedent_design::sequential_evaluation::SequentialAssumptions
@@ -2172,6 +2172,7 @@ impl core::cmp::PartialEq for antecedent_design::sequential_evaluation_artifact:
 impl core::cmp::PartialEq for antecedent_design::sequential_evaluation_artifact::TrajectoryWire
 impl core::cmp::PartialEq for antecedent_design::signal::ExternalDecisionValues
 impl core::cmp::PartialEq for antecedent_design::signal::ExternalLaw
+impl core::cmp::PartialEq for antecedent_design::signal::ExternalPosteriorRows
 impl core::cmp::PartialEq for antecedent_design::signal::ExternalSignalBody
 impl core::cmp::PartialEq for antecedent_design::signal::NativeBinomialSignal
 impl core::cmp::PartialEq for antecedent_design::signal::NativeGaussianMeanSignal
@@ -3218,7 +3219,6 @@ impl core::fmt::Debug for antecedent_design::sequential_evaluation::OffPolicyEst
 impl core::fmt::Debug for antecedent_design::sequential_evaluation::OffPolicyInterval
 impl core::fmt::Debug for antecedent_design::sequential_evaluation::PolicyEvaluation
 impl core::fmt::Debug for antecedent_design::sequential_evaluation::PolicySpec
-impl core::fmt::Debug for antecedent_design::sequential_evaluation::RolloutAdvance
 impl core::fmt::Debug for antecedent_design::sequential_evaluation::RolloutConfig
 impl core::fmt::Debug for antecedent_design::sequential_evaluation::RolloutEstimate
 impl core::fmt::Debug for antecedent_design::sequential_evaluation::SequentialAssumptions
@@ -3252,6 +3252,7 @@ impl core::fmt::Debug for antecedent_design::sequential_evaluation_artifact::Sup
 impl core::fmt::Debug for antecedent_design::sequential_evaluation_artifact::TrajectoryWire
 impl core::fmt::Debug for antecedent_design::signal::ExternalDecisionValues
 impl core::fmt::Debug for antecedent_design::signal::ExternalLaw
+impl core::fmt::Debug for antecedent_design::signal::ExternalPosteriorRows
 impl core::fmt::Debug for antecedent_design::signal::ExternalSignal
 impl core::fmt::Debug for antecedent_design::signal::ExternalSignalBody
 impl core::fmt::Debug for antecedent_design::signal::NativeBinomialSignal
@@ -4485,7 +4486,6 @@ impl core::marker::Freeze for antecedent_design::sequential_evaluation::OffPolic
 impl core::marker::Freeze for antecedent_design::sequential_evaluation::OffPolicyInterval [auto]
 impl core::marker::Freeze for antecedent_design::sequential_evaluation::PolicyEvaluation [auto]
 impl core::marker::Freeze for antecedent_design::sequential_evaluation::PolicySpec [auto]
-impl core::marker::Freeze for antecedent_design::sequential_evaluation::RolloutAdvance [auto]
 impl core::marker::Freeze for antecedent_design::sequential_evaluation::RolloutConfig [auto]
 impl core::marker::Freeze for antecedent_design::sequential_evaluation::RolloutEstimate [auto]
 impl core::marker::Freeze for antecedent_design::sequential_evaluation::SequentialAssumptions [auto]
@@ -4519,6 +4519,7 @@ impl core::marker::Freeze for antecedent_design::sequential_evaluation_artifact:
 impl core::marker::Freeze for antecedent_design::sequential_evaluation_artifact::TrajectoryWire [auto]
 impl core::marker::Freeze for antecedent_design::signal::ExternalDecisionValues [auto]
 impl core::marker::Freeze for antecedent_design::signal::ExternalLaw [auto]
+impl core::marker::Freeze for antecedent_design::signal::ExternalPosteriorRows [auto]
 impl core::marker::Freeze for antecedent_design::signal::ExternalSignal [auto]
 impl core::marker::Freeze for antecedent_design::signal::ExternalSignalBody [auto]
 impl core::marker::Freeze for antecedent_design::signal::NativeBinomialSignal [auto]
@@ -5408,7 +5409,6 @@ impl core::marker::Send for antecedent_design::sequential_evaluation::OffPolicyE
 impl core::marker::Send for antecedent_design::sequential_evaluation::OffPolicyInterval [auto]
 impl core::marker::Send for antecedent_design::sequential_evaluation::PolicyEvaluation [auto]
 impl core::marker::Send for antecedent_design::sequential_evaluation::PolicySpec [auto]
-impl core::marker::Send for antecedent_design::sequential_evaluation::RolloutAdvance [auto]
 impl core::marker::Send for antecedent_design::sequential_evaluation::RolloutConfig [auto]
 impl core::marker::Send for antecedent_design::sequential_evaluation::RolloutEstimate [auto]
 impl core::marker::Send for antecedent_design::sequential_evaluation::SequentialAssumptions [auto]
@@ -5442,6 +5442,7 @@ impl core::marker::Send for antecedent_design::sequential_evaluation_artifact::S
 impl core::marker::Send for antecedent_design::sequential_evaluation_artifact::TrajectoryWire [auto]
 impl core::marker::Send for antecedent_design::signal::ExternalDecisionValues [auto]
 impl core::marker::Send for antecedent_design::signal::ExternalLaw [auto]
+impl core::marker::Send for antecedent_design::signal::ExternalPosteriorRows [auto]
 impl core::marker::Send for antecedent_design::signal::ExternalSignal [auto]
 impl core::marker::Send for antecedent_design::signal::ExternalSignalBody [auto]
 impl core::marker::Send for antecedent_design::signal::NativeBinomialSignal [auto]
@@ -6213,7 +6214,6 @@ impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluat
 impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::OffPolicyInterval
 impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::PolicyEvaluation
 impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::PolicySpec
-impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::RolloutAdvance
 impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::RolloutConfig
 impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::RolloutEstimate
 impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation::SequentialAssumptions
@@ -6247,6 +6247,7 @@ impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluat
 impl core::marker::StructuralPartialEq for antecedent_design::sequential_evaluation_artifact::TrajectoryWire
 impl core::marker::StructuralPartialEq for antecedent_design::signal::ExternalDecisionValues
 impl core::marker::StructuralPartialEq for antecedent_design::signal::ExternalLaw
+impl core::marker::StructuralPartialEq for antecedent_design::signal::ExternalPosteriorRows
 impl core::marker::StructuralPartialEq for antecedent_design::signal::ExternalSignalBody
 impl core::marker::StructuralPartialEq for antecedent_design::signal::NativeBinomialSignal
 impl core::marker::StructuralPartialEq for antecedent_design::signal::NativeGaussianMeanSignal
@@ -7130,7 +7131,6 @@ impl core::marker::Sync for antecedent_design::sequential_evaluation::OffPolicyE
 impl core::marker::Sync for antecedent_design::sequential_evaluation::OffPolicyInterval [auto]
 impl core::marker::Sync for antecedent_design::sequential_evaluation::PolicyEvaluation [auto]
 impl core::marker::Sync for antecedent_design::sequential_evaluation::PolicySpec [auto]
-impl core::marker::Sync for antecedent_design::sequential_evaluation::RolloutAdvance [auto]
 impl core::marker::Sync for antecedent_design::sequential_evaluation::RolloutConfig [auto]
 impl core::marker::Sync for antecedent_design::sequential_evaluation::RolloutEstimate [auto]
 impl core::marker::Sync for antecedent_design::sequential_evaluation::SequentialAssumptions [auto]
@@ -7164,6 +7164,7 @@ impl core::marker::Sync for antecedent_design::sequential_evaluation_artifact::S
 impl core::marker::Sync for antecedent_design::sequential_evaluation_artifact::TrajectoryWire [auto]
 impl core::marker::Sync for antecedent_design::signal::ExternalDecisionValues [auto]
 impl core::marker::Sync for antecedent_design::signal::ExternalLaw [auto]
+impl core::marker::Sync for antecedent_design::signal::ExternalPosteriorRows [auto]
 impl core::marker::Sync for antecedent_design::signal::ExternalSignal [auto]
 impl core::marker::Sync for antecedent_design::signal::ExternalSignalBody [auto]
 impl core::marker::Sync for antecedent_design::signal::NativeBinomialSignal [auto]
@@ -8054,7 +8055,6 @@ impl core::marker::Unpin for antecedent_design::sequential_evaluation::OffPolicy
 impl core::marker::Unpin for antecedent_design::sequential_evaluation::OffPolicyInterval [auto]
 impl core::marker::Unpin for antecedent_design::sequential_evaluation::PolicyEvaluation [auto]
 impl core::marker::Unpin for antecedent_design::sequential_evaluation::PolicySpec [auto]
-impl core::marker::Unpin for antecedent_design::sequential_evaluation::RolloutAdvance [auto]
 impl core::marker::Unpin for antecedent_design::sequential_evaluation::RolloutConfig [auto]
 impl core::marker::Unpin for antecedent_design::sequential_evaluation::RolloutEstimate [auto]
 impl core::marker::Unpin for antecedent_design::sequential_evaluation::SequentialAssumptions [auto]
@@ -8088,6 +8088,7 @@ impl core::marker::Unpin for antecedent_design::sequential_evaluation_artifact::
 impl core::marker::Unpin for antecedent_design::sequential_evaluation_artifact::TrajectoryWire [auto]
 impl core::marker::Unpin for antecedent_design::signal::ExternalDecisionValues [auto]
 impl core::marker::Unpin for antecedent_design::signal::ExternalLaw [auto]
+impl core::marker::Unpin for antecedent_design::signal::ExternalPosteriorRows [auto]
 impl core::marker::Unpin for antecedent_design::signal::ExternalSignal [auto]
 impl core::marker::Unpin for antecedent_design::signal::ExternalSignalBody [auto]
 impl core::marker::Unpin for antecedent_design::signal::NativeBinomialSignal [auto]
@@ -8967,7 +8968,6 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_e
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::OffPolicyInterval [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::PolicyEvaluation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::PolicySpec [auto]
-impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::RolloutAdvance [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::RolloutConfig [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::RolloutEstimate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation::SequentialAssumptions [auto]
@@ -9001,6 +9001,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_e
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::sequential_evaluation_artifact::TrajectoryWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::signal::ExternalDecisionValues [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::signal::ExternalLaw [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::signal::ExternalPosteriorRows [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::signal::ExternalSignal [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::signal::ExternalSignalBody [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_design::signal::NativeBinomialSignal [auto]
@@ -9878,7 +9879,6 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_eval
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::OffPolicyInterval [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::PolicyEvaluation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::PolicySpec [auto]
-impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::RolloutAdvance [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::RolloutConfig [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::RolloutEstimate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation::SequentialAssumptions [auto]
@@ -9912,6 +9912,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_eval
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::sequential_evaluation_artifact::TrajectoryWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::signal::ExternalDecisionValues [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::signal::ExternalLaw [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_design::signal::ExternalPosteriorRows [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::signal::ExternalSignal [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::signal::ExternalSignalBody [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_design::signal::NativeBinomialSignal [auto]
@@ -11065,7 +11066,6 @@ pub enum antecedent_design::scientific_source::ScientificSourcePayload
 pub enum antecedent_design::sensitivity_decision::SamplingReport
 pub enum antecedent_design::sensitivity_decision::ScenarioCoverage
 pub enum antecedent_design::sequential_evaluation::PolicySpec
-pub enum antecedent_design::sequential_evaluation::RolloutAdvance
 pub enum antecedent_design::signal::ExternalLaw
 pub enum antecedent_design::signal::PreparedLaw
 pub enum antecedent_design::signal::SignalTrustLabel
@@ -13816,6 +13816,11 @@ pub field antecedent_design::sequential_evaluation_artifact::TrajectoryWire::ste
 pub field antecedent_design::signal::ExternalDecisionValues::action_ids: alloc::vec::Vec<alloc::string::String>
 pub field antecedent_design::signal::ExternalDecisionValues::branch_probabilities: alloc::vec::Vec<f64>
 pub field antecedent_design::signal::ExternalDecisionValues::values: alloc::vec::Vec<alloc::vec::Vec<f64>>
+pub field antecedent_design::signal::ExternalPosteriorRows::branch_masses: core::option::Option<alloc::vec::Vec<f64>>
+pub field antecedent_design::signal::ExternalPosteriorRows::posterior: alloc::vec::Vec<alloc::vec::Vec<f64>>
+pub field antecedent_design::signal::ExternalPosteriorRows::states: alloc::vec::Vec<f64>
+pub field antecedent_design::signal::ExternalPosteriorRows::statistics: alloc::vec::Vec<f64>
+pub field antecedent_design::signal::ExternalPosteriorRows::weights: alloc::vec::Vec<f64>
 pub field antecedent_design::signal::ExternalSignalBody::law: antecedent_design::signal::ExternalLaw
 pub field antecedent_design::signal::ExternalSignalBody::observation_quantity: antecedent_contract::quantity::ScientificQuantity
 pub field antecedent_design::signal::ExternalSignalBody::sample_size: u64
@@ -15039,11 +15044,14 @@ pub fn antecedent_design::decision_wire::kind_named(name: &str) -> core::option:
 pub fn antecedent_design::decision_wire::structural_named(name: &str) -> core::option::Option<antecedent_design::StructuralPolicy>
 pub fn antecedent_design::design_ranking_artifact::consume(bytes: &[u8], expectation: &antecedent_design::design_ranking_artifact::ConsumeExpectation) -> core::result::Result<antecedent_design::design_ranking_artifact::ConsumedDesignRanking, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
 pub fn antecedent_design::design_ranking_artifact::consume_expecting(bytes: &[u8], expectation: &antecedent_design::design_ranking_artifact::ConsumeExpectation, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<antecedent_design::design_ranking_artifact::ConsumedDesignRanking, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
+pub fn antecedent_design::design_ranking_artifact::consume_expecting_with_work_limit(bytes: &[u8], expectation: &antecedent_design::design_ranking_artifact::ConsumeExpectation, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, work_limit: u64) -> core::result::Result<antecedent_design::design_ranking_artifact::ConsumedDesignRanking, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
 pub fn antecedent_design::design_ranking_artifact::consume_wire(wire: &antecedent_design::design_ranking_artifact::DesignRankingArtifactWire, expectation: &antecedent_design::design_ranking_artifact::ConsumeExpectation) -> core::result::Result<antecedent_design::design_ranking_artifact::ConsumedDesignRanking, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
 pub fn antecedent_design::design_ranking_artifact::consume_wire_with_limits(wire: &antecedent_design::design_ranking_artifact::DesignRankingArtifactWire, expectation: &antecedent_design::design_ranking_artifact::ConsumeExpectation, verified_candidates: &alloc::collections::btree::set::BTreeSet<alloc::string::String>, limits: &antecedent_design::design_ranking_artifact::DesignRankingReadLimits) -> core::result::Result<antecedent_design::design_ranking_artifact::ConsumedDesignRanking, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
 pub fn antecedent_design::design_ranking_artifact::consume_wire_with_receipts(wire: &antecedent_design::design_ranking_artifact::DesignRankingArtifactWire, expectation: &antecedent_design::design_ranking_artifact::ConsumeExpectation, verified_candidates: &alloc::collections::btree::set::BTreeSet<alloc::string::String>) -> core::result::Result<antecedent_design::design_ranking_artifact::ConsumedDesignRanking, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
+pub fn antecedent_design::design_ranking_artifact::consume_wire_with_work_limit(wire: &antecedent_design::design_ranking_artifact::DesignRankingArtifactWire, expectation: &antecedent_design::design_ranking_artifact::ConsumeExpectation, verified_candidates: &alloc::collections::btree::set::BTreeSet<alloc::string::String>, limits: &antecedent_design::design_ranking_artifact::DesignRankingReadLimits, work_limit: u64) -> core::result::Result<antecedent_design::design_ranking_artifact::ConsumedDesignRanking, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
 pub fn antecedent_design::design_ranking_artifact::consume_with_limits(bytes: &[u8], expectation: &antecedent_design::design_ranking_artifact::ConsumeExpectation, limits: &antecedent_design::design_ranking_artifact::DesignRankingReadLimits) -> core::result::Result<antecedent_design::design_ranking_artifact::ConsumedDesignRanking, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
 pub fn antecedent_design::design_ranking_artifact::consume_with_limits_expecting(bytes: &[u8], expectation: &antecedent_design::design_ranking_artifact::ConsumeExpectation, limits: &antecedent_design::design_ranking_artifact::DesignRankingReadLimits, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<antecedent_design::design_ranking_artifact::ConsumedDesignRanking, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
+pub fn antecedent_design::design_ranking_artifact::consume_with_work_limit(bytes: &[u8], expectation: &antecedent_design::design_ranking_artifact::ConsumeExpectation, limits: &antecedent_design::design_ranking_artifact::DesignRankingReadLimits, work_limit: u64) -> core::result::Result<antecedent_design::design_ranking_artifact::ConsumedDesignRanking, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
 pub fn antecedent_design::design_ranking_artifact::design_ranking_calibration() -> &'static str
 pub fn antecedent_design::design_ranking_artifact::seal<A: core::clone::Clone>(inputs: &antecedent_design::design_ranking_artifact::SealInputs<'_, A>) -> core::result::Result<antecedent_design::design_ranking_artifact::DesignRankingArtifactWire, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
 pub fn antecedent_design::design_ranking_artifact::seal_with_aligned_context<A: core::clone::Clone>(inputs: &antecedent_design::design_ranking_artifact::SealInputs<'_, A>, evaluation: &antecedent_design::evsi::EvaluatedEvsi, ctx: &antecedent_core::execution::context::ExecutionContext, state: antecedent_io_core::quantity_wire::ScientificQuantityWire, aligned: antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire) -> core::result::Result<antecedent_design::design_ranking_artifact::DesignRankingArtifactWire, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
@@ -15970,6 +15978,7 @@ pub struct antecedent_design::sequential_evaluation_artifact::StepWire
 pub struct antecedent_design::sequential_evaluation_artifact::SupportOverrideWire
 pub struct antecedent_design::sequential_evaluation_artifact::TrajectoryWire
 pub struct antecedent_design::signal::ExternalDecisionValues
+pub struct antecedent_design::signal::ExternalPosteriorRows
 pub struct antecedent_design::signal::ExternalSignal
 pub struct antecedent_design::signal::ExternalSignal has private fields
 pub struct antecedent_design::signal::ExternalSignalBody
@@ -17176,12 +17185,14 @@ pub variant antecedent_design::design_ranking_artifact::LawWire::DecisionValues 
 pub variant antecedent_design::design_ranking_artifact::LawWire::FiniteLikelihood { statistics: alloc::vec::Vec<f64>, probabilities: alloc::vec::Vec<alloc::vec::Vec<f64>> }
 pub variant antecedent_design::design_ranking_artifact::LawWire::FinitePosterior { statistics: alloc::vec::Vec<f64>, predictive: alloc::vec::Vec<f64>, posterior: alloc::vec::Vec<alloc::vec::Vec<f64>> }
 pub variant antecedent_design::design_ranking_artifact::LawWire::GaussianMean { noise_variance: f64 }
+pub variant antecedent_design::design_ranking_artifact::LawWire::PosteriorRows { states: alloc::vec::Vec<f64>, weights: alloc::vec::Vec<f64>, statistics: alloc::vec::Vec<f64>, branch_masses: core::option::Option<alloc::vec::Vec<f64>>, posterior: alloc::vec::Vec<alloc::vec::Vec<f64>> }
 pub variant antecedent_design::design_ranking_artifact::PriorWire::Draws { states: alloc::vec::Vec<f64> }
 pub variant antecedent_design::design_ranking_artifact::PriorWire::Normal { mean: f64, variance: f64 }
 pub variant antecedent_design::design_ranking_artifact::PriorWire::WeightedDraws { states: alloc::vec::Vec<f64>, weights: alloc::vec::Vec<f64> }
 pub variant antecedent_design::design_ranking_artifact::ReplayKind::AttestedLawArithmetic
 pub variant antecedent_design::design_ranking_artifact::ReplayKind::AttestedValuesCombined
 pub variant antecedent_design::design_ranking_artifact::ReplayKind::MonteCarloNotReplayed
+pub variant antecedent_design::design_ranking_artifact::ReplayKind::MonteCarloRecomputed
 pub variant antecedent_design::design_ranking_artifact::ReplayKind::NativeExactRecomputed
 pub variant antecedent_design::design_ranking_artifact::UtilityWire::Affine { coefficients: alloc::vec::Vec<(f64, f64)> }
 pub variant antecedent_design::design_ranking_artifact::UtilityWire::Table { rows: alloc::vec::Vec<alloc::vec::Vec<f64>> }
@@ -17728,8 +17739,6 @@ pub variant antecedent_design::sequential_evaluation::NodeKind::Horizon
 pub variant antecedent_design::sequential_evaluation::PolicySpec::Contingent(antecedent_design::sequential_evaluation::ContingentPolicy)
 pub variant antecedent_design::sequential_evaluation::PolicySpec::LearnedFromEvaluationData { rule: alloc::string::String }
 pub variant antecedent_design::sequential_evaluation::PolicySpec::ReweightedStaticScores { scores: alloc::vec::Vec<f64>, weights: alloc::vec::Vec<f64> }
-pub variant antecedent_design::sequential_evaluation::RolloutAdvance::Complete(antecedent_design::sequential_evaluation::RolloutEstimate)
-pub variant antecedent_design::sequential_evaluation::RolloutAdvance::Pending(alloc::vec::Vec<f64>)
 pub variant antecedent_design::sequential_evaluation::StreamRole::InitialState
 pub variant antecedent_design::sequential_evaluation::StreamRole::Observation
 pub variant antecedent_design::sequential_evaluation::StreamRole::PolicyChoice
@@ -17737,8 +17746,10 @@ pub variant antecedent_design::sequential_evaluation::StreamRole::Transition
 pub variant antecedent_design::signal::ExternalLaw::DecisionValues(antecedent_design::signal::ExternalDecisionValues)
 pub variant antecedent_design::signal::ExternalLaw::Likelihood { states: alloc::vec::Vec<f64>, statistics: alloc::vec::Vec<f64>, probabilities: alloc::vec::Vec<alloc::vec::Vec<f64>> }
 pub variant antecedent_design::signal::ExternalLaw::Posterior { states: alloc::vec::Vec<f64>, statistics: alloc::vec::Vec<f64>, predictive: alloc::vec::Vec<f64>, posterior: alloc::vec::Vec<alloc::vec::Vec<f64>> }
+pub variant antecedent_design::signal::ExternalLaw::PosteriorRows(antecedent_design::signal::ExternalPosteriorRows)
 pub variant antecedent_design::signal::PreparedLaw::DecisionValues(antecedent_design::signal::ExternalDecisionValues)
 pub variant antecedent_design::signal::PreparedLaw::Likelihood(alloc::sync::Arc<dyn antecedent_design::DecisionSignal<f64>>)
+pub variant antecedent_design::signal::PreparedLaw::PosteriorRows(antecedent_design::signal::ExternalPosteriorRows)
 pub variant antecedent_design::signal::SignalError::CandidateMismatch
 pub variant antecedent_design::signal::SignalError::CapabilityMissing(antecedent_contract::external::ExternalCapability)
 pub variant antecedent_design::signal::SignalError::ComputationalLimit(&'static str)

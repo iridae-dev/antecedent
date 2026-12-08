@@ -40,6 +40,7 @@
 #[non_exhaustive] pub enum antecedent_stats::layout_rules::LayoutRefusal
 #[non_exhaustive] pub enum antecedent_stats::linear_program::LpError
 #[non_exhaustive] pub enum antecedent_stats::measurement_error::MeasurementErrorError
+#[non_exhaustive] pub enum antecedent_stats::stacking::StackingError
 #[non_exhaustive] pub enum antecedent_stats::synthesis_transport::TransportedSynthesisError
 #[non_exhaustive] pub struct antecedent_stats::Hc2Coefficient
 impl !core::marker::Freeze for antecedent_stats::AdditiveDesign [auto]
@@ -384,6 +385,12 @@ impl core::clone::Clone for antecedent_stats::measurement_error::TwoByTwoCounts
 impl core::clone::Clone for antecedent_stats::measurement_error::ValidationSummary
 impl core::clone::Clone for antecedent_stats::measurement_error::VarianceComponents
 impl core::clone::Clone for antecedent_stats::power::EquicorrelatedComparisons
+impl core::clone::Clone for antecedent_stats::stacking::StackingBootstrap
+impl core::clone::Clone for antecedent_stats::stacking::StackingBootstrapSummary
+impl core::clone::Clone for antecedent_stats::stacking::StackingError
+impl core::clone::Clone for antecedent_stats::stacking::StackingFit
+impl core::clone::Clone for antecedent_stats::stacking::StackingInput
+impl core::clone::Clone for antecedent_stats::stacking::StackingOptions
 impl core::clone::Clone for antecedent_stats::survival::RandomizedSurvivalSummary
 impl core::clone::Clone for antecedent_stats::survival::SurvivalBootstrapIntervals
 impl core::clone::Clone for antecedent_stats::survival::SurvivalDifferenceBand
@@ -729,6 +736,12 @@ impl core::cmp::PartialEq for antecedent_stats::measurement_error::TwoByTwoCount
 impl core::cmp::PartialEq for antecedent_stats::measurement_error::ValidationSummary
 impl core::cmp::PartialEq for antecedent_stats::measurement_error::VarianceComponents
 impl core::cmp::PartialEq for antecedent_stats::power::EquicorrelatedComparisons
+impl core::cmp::PartialEq for antecedent_stats::stacking::StackingBootstrap
+impl core::cmp::PartialEq for antecedent_stats::stacking::StackingBootstrapSummary
+impl core::cmp::PartialEq for antecedent_stats::stacking::StackingError
+impl core::cmp::PartialEq for antecedent_stats::stacking::StackingFit
+impl core::cmp::PartialEq for antecedent_stats::stacking::StackingInput
+impl core::cmp::PartialEq for antecedent_stats::stacking::StackingOptions
 impl core::cmp::PartialEq for antecedent_stats::survival::RandomizedSurvivalSummary
 impl core::cmp::PartialEq for antecedent_stats::survival::SurvivalBootstrapIntervals
 impl core::cmp::PartialEq for antecedent_stats::survival::SurvivalDifferenceBand
@@ -793,6 +806,7 @@ impl core::default::Default for antecedent_stats::faer_backend::SolverTraffic
 impl core::default::Default for antecedent_stats::linear_program::LpOptions
 impl core::default::Default for antecedent_stats::measurement_error::LatentClassConstraints
 impl core::default::Default for antecedent_stats::measurement_error::LatentClassSettings
+impl core::default::Default for antecedent_stats::stacking::StackingOptions
 impl core::error::Error for antecedent_stats::ChainError
 impl core::error::Error for antecedent_stats::ConditionalLogitError
 impl core::error::Error for antecedent_stats::JointLawError
@@ -807,6 +821,7 @@ impl core::error::Error for antecedent_stats::layout_rules::LayoutRefusal
 impl core::error::Error for antecedent_stats::linear_program::LpError
 impl core::error::Error for antecedent_stats::longitudinal_regime::RegimeKernelError
 impl core::error::Error for antecedent_stats::measurement_error::MeasurementErrorError
+impl core::error::Error for antecedent_stats::stacking::StackingError
 impl core::error::Error for antecedent_stats::synthesis_transport::TransportedSynthesisError
 impl core::fmt::Debug for antecedent_stats::AdditiveDesign
 impl core::fmt::Debug for antecedent_stats::BasisKind
@@ -1121,6 +1136,12 @@ impl core::fmt::Debug for antecedent_stats::measurement_error::TwoByTwoCounts
 impl core::fmt::Debug for antecedent_stats::measurement_error::ValidationSummary
 impl core::fmt::Debug for antecedent_stats::measurement_error::VarianceComponents
 impl core::fmt::Debug for antecedent_stats::power::EquicorrelatedComparisons
+impl core::fmt::Debug for antecedent_stats::stacking::StackingBootstrap
+impl core::fmt::Debug for antecedent_stats::stacking::StackingBootstrapSummary
+impl core::fmt::Debug for antecedent_stats::stacking::StackingError
+impl core::fmt::Debug for antecedent_stats::stacking::StackingFit
+impl core::fmt::Debug for antecedent_stats::stacking::StackingInput
+impl core::fmt::Debug for antecedent_stats::stacking::StackingOptions
 impl core::fmt::Debug for antecedent_stats::survival::RandomizedSurvivalSummary
 impl core::fmt::Debug for antecedent_stats::survival::SurvivalBootstrapIntervals
 impl core::fmt::Debug for antecedent_stats::survival::SurvivalDifferenceBand
@@ -1147,6 +1168,7 @@ impl core::fmt::Display for antecedent_stats::layout_rules::LayoutRefusal
 impl core::fmt::Display for antecedent_stats::linear_program::LpError
 impl core::fmt::Display for antecedent_stats::longitudinal_regime::RegimeKernelError
 impl core::fmt::Display for antecedent_stats::measurement_error::MeasurementErrorError
+impl core::fmt::Display for antecedent_stats::stacking::StackingError
 impl core::fmt::Display for antecedent_stats::synthesis_transport::TransportedSynthesisError
 impl core::hash::Hash for antecedent_stats::BasisKind
 impl core::hash::Hash for antecedent_stats::CiQuery
@@ -1323,6 +1345,7 @@ impl core::marker::Copy for antecedent_stats::measurement_error::LatentClassSett
 impl core::marker::Copy for antecedent_stats::measurement_error::ObservedClassSummary
 impl core::marker::Copy for antecedent_stats::measurement_error::TwoByTwoCounts
 impl core::marker::Copy for antecedent_stats::power::EquicorrelatedComparisons
+impl core::marker::Copy for antecedent_stats::stacking::StackingOptions
 impl core::marker::Copy for antecedent_stats::survival::SurvivalEndpoint
 impl core::marker::Freeze for antecedent_stats::BasisKind [auto]
 impl core::marker::Freeze for antecedent_stats::BayesFactorCi [auto]
@@ -1639,6 +1662,12 @@ impl core::marker::Freeze for antecedent_stats::measurement_error::TwoByTwoCount
 impl core::marker::Freeze for antecedent_stats::measurement_error::ValidationSummary [auto]
 impl core::marker::Freeze for antecedent_stats::measurement_error::VarianceComponents [auto]
 impl core::marker::Freeze for antecedent_stats::power::EquicorrelatedComparisons [auto]
+impl core::marker::Freeze for antecedent_stats::stacking::StackingBootstrap [auto]
+impl core::marker::Freeze for antecedent_stats::stacking::StackingBootstrapSummary [auto]
+impl core::marker::Freeze for antecedent_stats::stacking::StackingError [auto]
+impl core::marker::Freeze for antecedent_stats::stacking::StackingFit [auto]
+impl core::marker::Freeze for antecedent_stats::stacking::StackingInput [auto]
+impl core::marker::Freeze for antecedent_stats::stacking::StackingOptions [auto]
 impl core::marker::Freeze for antecedent_stats::survival::ConditionalObservationEstimate [auto]
 impl core::marker::Freeze for antecedent_stats::survival::RandomizedSurvivalSummary [auto]
 impl core::marker::Freeze for antecedent_stats::survival::SurvivalBootstrapIntervals [auto]
@@ -1969,6 +1998,12 @@ impl core::marker::Send for antecedent_stats::measurement_error::TwoByTwoCounts 
 impl core::marker::Send for antecedent_stats::measurement_error::ValidationSummary [auto]
 impl core::marker::Send for antecedent_stats::measurement_error::VarianceComponents [auto]
 impl core::marker::Send for antecedent_stats::power::EquicorrelatedComparisons [auto]
+impl core::marker::Send for antecedent_stats::stacking::StackingBootstrap [auto]
+impl core::marker::Send for antecedent_stats::stacking::StackingBootstrapSummary [auto]
+impl core::marker::Send for antecedent_stats::stacking::StackingError [auto]
+impl core::marker::Send for antecedent_stats::stacking::StackingFit [auto]
+impl core::marker::Send for antecedent_stats::stacking::StackingInput [auto]
+impl core::marker::Send for antecedent_stats::stacking::StackingOptions [auto]
 impl core::marker::Send for antecedent_stats::survival::ConditionalObservationEstimate [auto]
 impl core::marker::Send for antecedent_stats::survival::RandomizedSurvivalSummary [auto]
 impl core::marker::Send for antecedent_stats::survival::SurvivalBootstrapIntervals [auto]
@@ -2250,6 +2285,12 @@ impl core::marker::StructuralPartialEq for antecedent_stats::measurement_error::
 impl core::marker::StructuralPartialEq for antecedent_stats::measurement_error::ValidationSummary
 impl core::marker::StructuralPartialEq for antecedent_stats::measurement_error::VarianceComponents
 impl core::marker::StructuralPartialEq for antecedent_stats::power::EquicorrelatedComparisons
+impl core::marker::StructuralPartialEq for antecedent_stats::stacking::StackingBootstrap
+impl core::marker::StructuralPartialEq for antecedent_stats::stacking::StackingBootstrapSummary
+impl core::marker::StructuralPartialEq for antecedent_stats::stacking::StackingError
+impl core::marker::StructuralPartialEq for antecedent_stats::stacking::StackingFit
+impl core::marker::StructuralPartialEq for antecedent_stats::stacking::StackingInput
+impl core::marker::StructuralPartialEq for antecedent_stats::stacking::StackingOptions
 impl core::marker::StructuralPartialEq for antecedent_stats::survival::RandomizedSurvivalSummary
 impl core::marker::StructuralPartialEq for antecedent_stats::survival::SurvivalBootstrapIntervals
 impl core::marker::StructuralPartialEq for antecedent_stats::survival::SurvivalDifferenceBand
@@ -2579,6 +2620,12 @@ impl core::marker::Sync for antecedent_stats::measurement_error::TwoByTwoCounts 
 impl core::marker::Sync for antecedent_stats::measurement_error::ValidationSummary [auto]
 impl core::marker::Sync for antecedent_stats::measurement_error::VarianceComponents [auto]
 impl core::marker::Sync for antecedent_stats::power::EquicorrelatedComparisons [auto]
+impl core::marker::Sync for antecedent_stats::stacking::StackingBootstrap [auto]
+impl core::marker::Sync for antecedent_stats::stacking::StackingBootstrapSummary [auto]
+impl core::marker::Sync for antecedent_stats::stacking::StackingError [auto]
+impl core::marker::Sync for antecedent_stats::stacking::StackingFit [auto]
+impl core::marker::Sync for antecedent_stats::stacking::StackingInput [auto]
+impl core::marker::Sync for antecedent_stats::stacking::StackingOptions [auto]
 impl core::marker::Sync for antecedent_stats::survival::ConditionalObservationEstimate [auto]
 impl core::marker::Sync for antecedent_stats::survival::RandomizedSurvivalSummary [auto]
 impl core::marker::Sync for antecedent_stats::survival::SurvivalBootstrapIntervals [auto]
@@ -2909,6 +2956,12 @@ impl core::marker::Unpin for antecedent_stats::measurement_error::TwoByTwoCounts
 impl core::marker::Unpin for antecedent_stats::measurement_error::ValidationSummary [auto]
 impl core::marker::Unpin for antecedent_stats::measurement_error::VarianceComponents [auto]
 impl core::marker::Unpin for antecedent_stats::power::EquicorrelatedComparisons [auto]
+impl core::marker::Unpin for antecedent_stats::stacking::StackingBootstrap [auto]
+impl core::marker::Unpin for antecedent_stats::stacking::StackingBootstrapSummary [auto]
+impl core::marker::Unpin for antecedent_stats::stacking::StackingError [auto]
+impl core::marker::Unpin for antecedent_stats::stacking::StackingFit [auto]
+impl core::marker::Unpin for antecedent_stats::stacking::StackingInput [auto]
+impl core::marker::Unpin for antecedent_stats::stacking::StackingOptions [auto]
 impl core::marker::Unpin for antecedent_stats::survival::ConditionalObservationEstimate [auto]
 impl core::marker::Unpin for antecedent_stats::survival::RandomizedSurvivalSummary [auto]
 impl core::marker::Unpin for antecedent_stats::survival::SurvivalBootstrapIntervals [auto]
@@ -3239,6 +3292,12 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::measurement_e
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::measurement_error::ValidationSummary [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::measurement_error::VarianceComponents [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::power::EquicorrelatedComparisons [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::stacking::StackingBootstrap [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::stacking::StackingBootstrapSummary [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::stacking::StackingError [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::stacking::StackingFit [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::stacking::StackingInput [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::stacking::StackingOptions [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::survival::ConditionalObservationEstimate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::survival::RandomizedSurvivalSummary [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::survival::SurvivalBootstrapIntervals [auto]
@@ -3568,6 +3627,12 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::measurement_erro
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::measurement_error::ValidationSummary [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::measurement_error::VarianceComponents [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::power::EquicorrelatedComparisons [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::stacking::StackingBootstrap [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::stacking::StackingBootstrapSummary [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::stacking::StackingError [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::stacking::StackingFit [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::stacking::StackingInput [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::stacking::StackingOptions [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::survival::ConditionalObservationEstimate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::survival::RandomizedSurvivalSummary [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::survival::SurvivalBootstrapIntervals [auto]
@@ -5452,6 +5517,33 @@ pub fn <antecedent_stats::measurement_error::LinearMoments>::fn solve(&self) -> 
 pub fn <antecedent_stats::power::EquicorrelatedComparisons>::fn dunnett_critical(&self, alpha: f64) -> core::option::Option<f64>
 pub fn <antecedent_stats::power::EquicorrelatedComparisons>::fn none_reach(&self, noncentrality: f64, critical: f64) -> f64
 pub fn <antecedent_stats::power::EquicorrelatedComparisons>::fn rejection_tail(&self, noncentrality: f64, critical: &[f64]) -> core::option::Option<alloc::vec::Vec<f64>>
+pub fn <antecedent_stats::stacking::StackingBootstrap>::fn candidates(&self) -> usize
+pub fn <antecedent_stats::stacking::StackingBootstrap>::fn from_weights(weights: alloc::vec::Vec<f64>, replicates: usize, k: usize, seed: u64) -> core::result::Result<Self, antecedent_stats::stacking::StackingError>
+pub fn <antecedent_stats::stacking::StackingBootstrap>::fn mean(&self) -> alloc::vec::Vec<f64>
+pub fn <antecedent_stats::stacking::StackingBootstrap>::fn non_converged(&self) -> usize
+pub fn <antecedent_stats::stacking::StackingBootstrap>::fn quantile(&self, p: f64) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_stats::stacking::StackingError>
+pub fn <antecedent_stats::stacking::StackingBootstrap>::fn replicate(&self, b: usize) -> core::option::Option<&[f64]>
+pub fn <antecedent_stats::stacking::StackingBootstrap>::fn replicates(&self) -> usize
+pub fn <antecedent_stats::stacking::StackingBootstrap>::fn seed(&self) -> u64
+pub fn <antecedent_stats::stacking::StackingBootstrap>::fn std_dev(&self) -> alloc::vec::Vec<f64>
+pub fn <antecedent_stats::stacking::StackingBootstrap>::fn summary(&self, probabilities: &[f64]) -> core::result::Result<antecedent_stats::stacking::StackingBootstrapSummary, antecedent_stats::stacking::StackingError>
+pub fn <antecedent_stats::stacking::StackingBootstrap>::fn weights_matrix(&self) -> &[f64]
+pub fn <antecedent_stats::stacking::StackingBootstrapSummary>::fn mean(&self) -> &[f64]
+pub fn <antecedent_stats::stacking::StackingBootstrapSummary>::fn quantiles(&self) -> &[(f64, alloc::vec::Vec<f64>)]
+pub fn <antecedent_stats::stacking::StackingBootstrapSummary>::fn std_dev(&self) -> &[f64]
+pub fn <antecedent_stats::stacking::StackingFit>::fn candidate_scores(&self) -> &[f64]
+pub fn <antecedent_stats::stacking::StackingFit>::fn converged(&self) -> bool
+pub fn <antecedent_stats::stacking::StackingFit>::fn iterations(&self) -> usize
+pub fn <antecedent_stats::stacking::StackingFit>::fn objective(&self) -> f64
+pub fn <antecedent_stats::stacking::StackingFit>::fn weights(&self) -> &[f64]
+pub fn <antecedent_stats::stacking::StackingInput>::fn candidates(&self) -> usize
+pub fn <antecedent_stats::stacking::StackingInput>::fn from_rows(rows: &[alloc::vec::Vec<f64>]) -> core::result::Result<Self, antecedent_stats::stacking::StackingError>
+pub fn <antecedent_stats::stacking::StackingInput>::fn log_density(&self, unit: usize, candidate: usize) -> core::option::Option<f64>
+pub fn <antecedent_stats::stacking::StackingInput>::fn new(log_density: alloc::vec::Vec<f64>, n: usize, k: usize) -> core::result::Result<Self, antecedent_stats::stacking::StackingError>
+pub fn <antecedent_stats::stacking::StackingInput>::fn units(&self) -> usize
+pub fn <antecedent_stats::stacking::StackingOptions>::fn max_iterations(&self) -> usize
+pub fn <antecedent_stats::stacking::StackingOptions>::fn new(tolerance: f64, max_iterations: usize) -> core::result::Result<Self, antecedent_stats::stacking::StackingError>
+pub fn <antecedent_stats::stacking::StackingOptions>::fn tolerance(&self) -> f64
 pub fn antecedent_stats::accumulate_xtx_xty_row(row: &[f64], y: f64, xtx: &mut [f64], xty: &mut [f64])
 pub fn antecedent_stats::adaptive_inference::adaptive_scores(arms: usize, assigned: &[usize], probabilities: &[f64], outcomes: &[f64], prior: antecedent_stats::adaptive_inference::OutcomeModelPrior, cancelled: &dyn core::ops::function::Fn() -> bool) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_stats::adaptive_inference::AdaptiveInferenceError>
 pub fn antecedent_stats::adaptive_inference::admit(spec: &antecedent_stats::adaptive_inference::ProcedureSpec, paradigm: antecedent_stats::adaptive_inference::UncertaintyParadigm) -> core::result::Result<antecedent_stats::adaptive_inference::EstimandStatement, antecedent_stats::adaptive_inference::AdaptiveInferenceError>
@@ -5756,6 +5848,10 @@ pub fn antecedent_stats::response::silverman_normal_reference_factor(n: usize, d
 pub fn antecedent_stats::special::beta_quantile(p: f64, a: f64, b: f64) -> f64
 pub fn antecedent_stats::special::student_t_ppf(p: f64, df: f64) -> f64
 pub fn antecedent_stats::special::student_t_sf(t: f64, df: f64) -> f64
+pub fn antecedent_stats::stacking::admit_density_matrix(ctx: &antecedent_core::execution::context::ExecutionContext, units: usize, candidates: usize) -> core::result::Result<antecedent_core::execution::admission::AdmissionLease, antecedent_stats::stacking::StackingError>
+pub fn antecedent_stats::stacking::bootstrap_stacking_weights(input: &antecedent_stats::stacking::StackingInput, replicates: usize, seed: u64, options: &antecedent_stats::stacking::StackingOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::stacking::StackingBootstrap, antecedent_stats::stacking::StackingError>
+pub fn antecedent_stats::stacking::stacking_weights(input: &antecedent_stats::stacking::StackingInput, options: &antecedent_stats::stacking::StackingOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::stacking::StackingFit, antecedent_stats::stacking::StackingError>
+pub fn antecedent_stats::stacking::stacking_weights_weighted(input: &antecedent_stats::stacking::StackingInput, unit_weights: &[f64], options: &antecedent_stats::stacking::StackingOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::stacking::StackingFit, antecedent_stats::stacking::StackingError>
 pub fn antecedent_stats::survival::delayed_entry_horizon_risk_set(rows: &antecedent_stats::survival::SurvivalRows<'_>, tau: f64) -> core::option::Option<usize>
 pub fn antecedent_stats::survival::randomized_survival_bootstrap_difference_band(duration: &[f64], event_code: &[i64], treated: &[bool], tau: f64, endpoint: antecedent_stats::survival::SurvivalEndpoint, replicates: u32, seed: u64) -> core::result::Result<antecedent_stats::survival::SurvivalDifferenceBand, &'static str>
 pub fn antecedent_stats::survival::randomized_survival_bootstrap_difference_band_with_observation(rows: &antecedent_stats::survival::SurvivalRows<'_>, known_censoring: core::option::Option<&antecedent_stats::survival::KnownCensoring<'_>>, tau: f64, endpoint: antecedent_stats::survival::SurvivalEndpoint, replicates: u32, seed: u64, cancelled: impl core::ops::function::Fn() -> bool) -> core::result::Result<antecedent_stats::survival::SurvivalDifferenceBand, &'static str>
@@ -5825,6 +5921,7 @@ pub mod antecedent_stats::quantile
 pub mod antecedent_stats::regularized
 pub mod antecedent_stats::response
 pub mod antecedent_stats::special
+pub mod antecedent_stats::stacking
 pub mod antecedent_stats::survival
 pub mod antecedent_stats::synthesis
 pub mod antecedent_stats::synthesis_transport
@@ -6129,6 +6226,16 @@ pub struct antecedent_stats::measurement_error::TwoByTwoCounts
 pub struct antecedent_stats::measurement_error::ValidationSummary
 pub struct antecedent_stats::measurement_error::VarianceComponents
 pub struct antecedent_stats::power::EquicorrelatedComparisons
+pub struct antecedent_stats::stacking::StackingBootstrap
+pub struct antecedent_stats::stacking::StackingBootstrap has private fields
+pub struct antecedent_stats::stacking::StackingBootstrapSummary
+pub struct antecedent_stats::stacking::StackingBootstrapSummary has private fields
+pub struct antecedent_stats::stacking::StackingFit
+pub struct antecedent_stats::stacking::StackingFit has private fields
+pub struct antecedent_stats::stacking::StackingInput
+pub struct antecedent_stats::stacking::StackingInput has private fields
+pub struct antecedent_stats::stacking::StackingOptions
+pub struct antecedent_stats::stacking::StackingOptions has private fields
 pub struct antecedent_stats::survival::ConditionalObservationEstimate
 pub struct antecedent_stats::survival::ConditionalObservationRows<'a>
 pub struct antecedent_stats::survival::KnownCensoring<'a>
@@ -7061,6 +7168,16 @@ pub variant antecedent_stats::measurement_error::MeasurementErrorError::TooFewRo
 pub variant antecedent_stats::measurement_error::MeasurementErrorError::YoudenTooSmall { youden: f64, minimum: f64 }
 pub variant antecedent_stats::propagation_chain::MixedSource::Draws(&'a [f64])
 pub variant antecedent_stats::propagation_chain::MixedSource::Fixed(antecedent_stats::Enclosure)
+pub variant antecedent_stats::stacking::StackingError::Cancelled
+pub variant antecedent_stats::stacking::StackingError::CandidateCount { got: usize }
+pub variant antecedent_stats::stacking::StackingError::Degenerate(&'static str)
+pub variant antecedent_stats::stacking::StackingError::EmptyValidation
+pub variant antecedent_stats::stacking::StackingError::InvalidOption(&'static str)
+pub variant antecedent_stats::stacking::StackingError::InvalidUnitWeights(&'static str)
+pub variant antecedent_stats::stacking::StackingError::NonFiniteDensity { unit: usize, candidate: usize }
+pub variant antecedent_stats::stacking::StackingError::ReplicateCount { got: usize }
+pub variant antecedent_stats::stacking::StackingError::Search { stop: &'static str, summary: alloc::string::String, receipt: alloc::boxed::Box<antecedent_core::search::SearchReceipt> }
+pub variant antecedent_stats::stacking::StackingError::Shape(&'static str)
 pub variant antecedent_stats::survival::SurvivalEndpoint::CumulativeIncidence { target_cause: i64 }
 pub variant antecedent_stats::survival::SurvivalEndpoint::Survival
 pub variant antecedent_stats::synthesis_transport::SummaryOrigin::Native

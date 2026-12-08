@@ -20,6 +20,9 @@
 #[doc(hidden)] pub fn <antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact>::fn from_meta(meta: &antecedent_io::choice_inference_result_artifact::ChoiceResultMeta, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifactError>
 #[doc(hidden)] pub fn <antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact>::fn measure_live_interval(contract: &antecedent_contract::adaptive_design::choice::ChoiceDesignContract, spec: &antecedent_io::choice_inference_result_artifact::ChoiceResultSpec, artifact_id: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::measured_inference::MeasuredInference, antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn <antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact>::fn reseal_identity(meta: &mut antecedent_io::choice_inference_result_artifact::ChoiceResultMeta)
+#[doc(hidden)] pub fn <antecedent_io::nested_markov_bayesian_artifact::Artifact>::fn authorize_measured(&self) -> core::result::Result<antecedent_io::measured_inference::MeasuredInference, antecedent_io_core::error::IoError>
+#[doc(hidden)] pub fn <antecedent_io::nested_markov_bayesian_artifact::Artifact>::fn from_posterior(point: antecedent_io::nested_markov_artifact::NestedMarkovArtifactWire, prior: antecedent_learn::nested_markov_bayesian::Prior, options: antecedent_learn::nested_markov_bayesian::Options, posterior: antecedent_learn::nested_markov_bayesian::Posterior) -> core::result::Result<Self, antecedent_io_core::error::IoError>
+#[doc(hidden)] pub fn <antecedent_io::nested_markov_bayesian_artifact::Artifact>::fn pilot(input: &antecedent_estimate::nested_markov_binary::NestedMarkovInput, fit_options: &antecedent_estimate::nested_markov_binary::FitOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent_io::nested_markov_artifact::NestedMarkovArtifactWire, [u64; 16]), antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn <antecedent_io::recovery_artifact::RecoveryArtifactWire>::fn consume_typed(bytes: &[u8], limits: antecedent_io::recovery_artifact::RecoveryConsumeLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::recovery_artifact::ConsumedRecovery, antecedent_io::recovery_artifact::RecoveryArtifactError>
 #[doc(hidden)] pub fn antecedent_io::admg_conditional_transport_artifact::admg_conditional_identification_error(error: antecedent_identify::error::IdentificationError) -> antecedent_io_core::error::IoError
 #[doc(hidden)] pub fn antecedent_io::counterfactual_transport_artifact::consume_counterfactual_transport(bytes: &[u8], expected: &antecedent_io_core::counterfactual_transport_wire::CounterfactualTransportExpectedIdentity, limits: antecedent_io::counterfactual_transport_artifact::CounterfactualTransportConsumeLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::counterfactual_transport_artifact::ConsumedCounterfactualTransport, antecedent_io_core::error::IoError>
@@ -27,6 +30,7 @@
 #[doc(hidden)] pub fn antecedent_io::measured_inference::build_report_for(owner: core::option::Option<&str>, route: &str, source: &[u8], premises: &str, data: &str, scope: serde_json::value::Value, executions: alloc::vec::Vec<antecedent_io::measured_inference::ScalarExecution>) -> core::result::Result<antecedent_io::measured_inference::MeasuredInferenceReport, antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn antecedent_io::mz_transport_artifact::mz_identification_error(error: antecedent_identify::error::IdentificationError) -> antecedent_io_core::error::IoError
 #[doc(hidden)] pub fn antecedent_io::mz_transport_artifact::mz_point_contrasts(distributions: &[antecedent_expr::exact_plan::ExactDistribution]) -> core::result::Result<alloc::vec::Vec<antecedent_io::mz_transport_artifact::MzContrastWire>, antecedent_io_core::error::IoError>
+#[doc(hidden)] pub fn antecedent_io::nested_markov_bayesian_artifact::sampler_refusal(e: &antecedent_learn::nested_markov_bayesian::BayesianRefusal) -> antecedent_io_core::error::IoError
 #[doc(hidden)] pub fn antecedent_io::recovery_artifact::recovery_io_error(error: &antecedent_identify::recovery::RecoveryError) -> antecedent_io_core::error::IoError
 #[doc(hidden)] pub fn antecedent_io::temporal_transport_artifact::temporal_decision_error(error: antecedent_identify::sid::temporal_sequence::TemporalSequenceError) -> antecedent_io_core::error::IoError
 #[doc(hidden)] pub fn antecedent_io::temporal_transport_artifact::temporal_refusal(refusal: antecedent_identify::sid::temporal_sequence::TemporalRefusal) -> antecedent_io_core::error::IoError
@@ -11171,6 +11175,7 @@ pub use antecedent_io::load_expecting = antecedent_io_core::load_expecting
 pub use antecedent_io::logical_plan_from_wire = antecedent_io_core::logical_plan_from_wire
 pub use antecedent_io::logical_plan_to_wire = antecedent_io_core::logical_plan_to_wire
 pub use antecedent_io::longitudinal_history_digest = antecedent_io_core::longitudinal_history_digest
+pub use antecedent_io::longitudinal_observation_digest = antecedent_io_core::longitudinal_observation_digest
 pub use antecedent_io::map_artifact_check = antecedent_io_core::map_artifact_check
 pub use antecedent_io::measured_inference::count_fitted_interval::MAX_ENDPOINT_MCSE_FRACTION = antecedent_estimate::count_fitted_posterior::MAX_ENDPOINT_MCSE_FRACTION
 pub use antecedent_io::measurement_model_wire = antecedent_io_core::measurement_model_wire
@@ -11354,8 +11359,11 @@ pub use antecedent_io::temporal_dag_from_wire = antecedent_io_core::temporal_dag
 pub use antecedent_io::temporal_dag_identity = antecedent_io_core::temporal_dag_identity
 pub use antecedent_io::temporal_dag_to_wire = antecedent_io_core::temporal_dag_to_wire
 pub use antecedent_io::temporal_interval_artifact::HistoryWire = antecedent_io_core::temporal_recalc_artifact::TemporalHistoryWire
+pub use antecedent_io::temporal_observation_binding_matches = antecedent_io_core::temporal_observation_binding_matches
 pub use antecedent_io::temporal_pag_identity = antecedent_io_core::temporal_pag_identity
 pub use antecedent_io::temporal_recalc_artifact = antecedent_io_core::temporal_recalc_artifact
+pub use antecedent_io::temporal_sequential_binding_matches = antecedent_io_core::temporal_sequential_binding_matches
+pub use antecedent_io::temporal_survival_binding_matches = antecedent_io_core::temporal_survival_binding_matches
 pub use antecedent_io::temporal_transport_artifact::TemporalTransportArtifactError = antecedent_io_core::transport_errors::TemporalTransportArtifactError
 pub use antecedent_io::to_cbor = antecedent_io_core::to_cbor
 pub use antecedent_io::trace = antecedent_io_core::trace

@@ -765,8 +765,16 @@ impl core::clone::Clone for antecedent_core::execution::AdmissionError
 impl core::clone::Clone for antecedent_core::execution::AdmissionPool
 impl core::clone::Clone for antecedent_core::execution::AdmissionRemainder
 impl core::clone::Clone for antecedent_core::execution::AdmissionRequest
+impl core::clone::Clone for antecedent_core::execution::CheckpointBinding
+impl core::clone::Clone for antecedent_core::execution::CheckpointEligibility
+impl core::clone::Clone for antecedent_core::execution::CheckpointRefusal
+impl core::clone::Clone for antecedent_core::execution::Delivery
 impl core::clone::Clone for antecedent_core::execution::PipelineReceipt
 impl core::clone::Clone for antecedent_core::execution::PipelineStep
+impl core::clone::Clone for antecedent_core::execution::ReductionGuarantee
+impl core::clone::Clone for antecedent_core::execution::StreamGuarantee
+impl core::clone::Clone for antecedent_core::execution::UnitCheckpoint
+impl core::clone::Clone for antecedent_core::execution::WorkUnitGuarantee
 impl core::clone::Clone for antecedent_core::execution_attempt::AttemptReport
 impl core::clone::Clone for antecedent_core::execution_attempt::ObservationToken
 impl core::clone::Clone for antecedent_core::execution_attempt::Operation
@@ -1252,8 +1260,15 @@ impl core::cmp::Eq for antecedent_core::diagnostic::RouteNativeDiagnostic
 impl core::cmp::Eq for antecedent_core::execution::AdmissionError
 impl core::cmp::Eq for antecedent_core::execution::AdmissionRemainder
 impl core::cmp::Eq for antecedent_core::execution::AdmissionRequest
+impl core::cmp::Eq for antecedent_core::execution::CheckpointBinding
+impl core::cmp::Eq for antecedent_core::execution::CheckpointRefusal
+impl core::cmp::Eq for antecedent_core::execution::Delivery
 impl core::cmp::Eq for antecedent_core::execution::PipelineReceipt
 impl core::cmp::Eq for antecedent_core::execution::PipelineStep
+impl core::cmp::Eq for antecedent_core::execution::ReductionGuarantee
+impl core::cmp::Eq for antecedent_core::execution::StreamGuarantee
+impl core::cmp::Eq for antecedent_core::execution::UnitCheckpoint
+impl core::cmp::Eq for antecedent_core::execution::WorkUnitGuarantee
 impl core::cmp::Eq for antecedent_core::execution_attempt::AttemptReport
 impl core::cmp::Eq for antecedent_core::execution_attempt::Operation
 impl core::cmp::Eq for antecedent_core::execution_attempt::OperationCounts
@@ -1844,8 +1859,15 @@ impl core::cmp::PartialEq for antecedent_core::diagnostic::RouteNativeDiagnostic
 impl core::cmp::PartialEq for antecedent_core::execution::AdmissionError
 impl core::cmp::PartialEq for antecedent_core::execution::AdmissionRemainder
 impl core::cmp::PartialEq for antecedent_core::execution::AdmissionRequest
+impl core::cmp::PartialEq for antecedent_core::execution::CheckpointBinding
+impl core::cmp::PartialEq for antecedent_core::execution::CheckpointRefusal
+impl core::cmp::PartialEq for antecedent_core::execution::Delivery
 impl core::cmp::PartialEq for antecedent_core::execution::PipelineReceipt
 impl core::cmp::PartialEq for antecedent_core::execution::PipelineStep
+impl core::cmp::PartialEq for antecedent_core::execution::ReductionGuarantee
+impl core::cmp::PartialEq for antecedent_core::execution::StreamGuarantee
+impl core::cmp::PartialEq for antecedent_core::execution::UnitCheckpoint
+impl core::cmp::PartialEq for antecedent_core::execution::WorkUnitGuarantee
 impl core::cmp::PartialEq for antecedent_core::execution_attempt::AttemptReport
 impl core::cmp::PartialEq for antecedent_core::execution_attempt::Operation
 impl core::cmp::PartialEq for antecedent_core::execution_attempt::OperationCounts
@@ -2174,6 +2196,7 @@ impl core::error::Error for antecedent_core::device_reservation::DeviceReservati
 impl core::error::Error for antecedent_core::device_reservation::PredictionOrderError
 impl core::error::Error for antecedent_core::diagnostic::RouteMassError
 impl core::error::Error for antecedent_core::execution::AdmissionError
+impl core::error::Error for antecedent_core::execution::CheckpointRefusal
 impl core::error::Error for antecedent_core::execution_facts::ExecutionFactError
 impl core::error::Error for antecedent_core::inspect::InspectionRefusal
 impl core::error::Error for antecedent_core::intervention::AdmitError
@@ -2632,8 +2655,16 @@ impl core::fmt::Debug for antecedent_core::execution::AdmissionLease
 impl core::fmt::Debug for antecedent_core::execution::AdmissionPool
 impl core::fmt::Debug for antecedent_core::execution::AdmissionRemainder
 impl core::fmt::Debug for antecedent_core::execution::AdmissionRequest
+impl core::fmt::Debug for antecedent_core::execution::CheckpointBinding
+impl core::fmt::Debug for antecedent_core::execution::CheckpointEligibility
+impl core::fmt::Debug for antecedent_core::execution::CheckpointRefusal
+impl core::fmt::Debug for antecedent_core::execution::Delivery
 impl core::fmt::Debug for antecedent_core::execution::PipelineReceipt
 impl core::fmt::Debug for antecedent_core::execution::PipelineStep
+impl core::fmt::Debug for antecedent_core::execution::ReductionGuarantee
+impl core::fmt::Debug for antecedent_core::execution::StreamGuarantee
+impl core::fmt::Debug for antecedent_core::execution::UnitCheckpoint
+impl core::fmt::Debug for antecedent_core::execution::WorkUnitGuarantee
 impl core::fmt::Debug for antecedent_core::execution_attempt::AttemptReport
 impl core::fmt::Debug for antecedent_core::execution_attempt::ObservedAdmission
 impl core::fmt::Debug for antecedent_core::execution_attempt::Operation
@@ -2882,6 +2913,7 @@ impl core::fmt::Display for antecedent_core::diagnostic::RouteMass
 impl core::fmt::Display for antecedent_core::diagnostic::RouteMassError
 impl core::fmt::Display for antecedent_core::diagnostic::RouteNativeDiagnostic
 impl core::fmt::Display for antecedent_core::execution::AdmissionError
+impl core::fmt::Display for antecedent_core::execution::CheckpointRefusal
 impl core::fmt::Display for antecedent_core::execution_facts::AccountingBasis
 impl core::fmt::Display for antecedent_core::execution_facts::ExecutionFactError
 impl core::fmt::Display for antecedent_core::execution_facts::ExecutionFactStatus
@@ -3447,8 +3479,14 @@ impl core::marker::Copy for antecedent_core::diagnostic::RouteNativeDiagnostic
 impl core::marker::Copy for antecedent_core::execution::AdmissionError
 impl core::marker::Copy for antecedent_core::execution::AdmissionRemainder
 impl core::marker::Copy for antecedent_core::execution::AdmissionRequest
+impl core::marker::Copy for antecedent_core::execution::CheckpointBinding
+impl core::marker::Copy for antecedent_core::execution::CheckpointEligibility
+impl core::marker::Copy for antecedent_core::execution::Delivery
 impl core::marker::Copy for antecedent_core::execution::PipelineReceipt
 impl core::marker::Copy for antecedent_core::execution::PipelineStep
+impl core::marker::Copy for antecedent_core::execution::ReductionGuarantee
+impl core::marker::Copy for antecedent_core::execution::StreamGuarantee
+impl core::marker::Copy for antecedent_core::execution::WorkUnitGuarantee
 impl core::marker::Copy for antecedent_core::execution_attempt::Operation
 impl core::marker::Copy for antecedent_core::execution_attempt::OperationCounts
 impl core::marker::Copy for antecedent_core::execution_attempt::PhysicalEvent
@@ -3982,8 +4020,16 @@ impl core::marker::Freeze for antecedent_core::execution::AdmissionError [auto]
 impl core::marker::Freeze for antecedent_core::execution::AdmissionPool [auto]
 impl core::marker::Freeze for antecedent_core::execution::AdmissionRemainder [auto]
 impl core::marker::Freeze for antecedent_core::execution::AdmissionRequest [auto]
+impl core::marker::Freeze for antecedent_core::execution::CheckpointBinding [auto]
+impl core::marker::Freeze for antecedent_core::execution::CheckpointEligibility [auto]
+impl core::marker::Freeze for antecedent_core::execution::CheckpointRefusal [auto]
+impl core::marker::Freeze for antecedent_core::execution::Delivery [auto]
 impl core::marker::Freeze for antecedent_core::execution::PipelineReceipt [auto]
 impl core::marker::Freeze for antecedent_core::execution::PipelineStep [auto]
+impl core::marker::Freeze for antecedent_core::execution::ReductionGuarantee [auto]
+impl core::marker::Freeze for antecedent_core::execution::StreamGuarantee [auto]
+impl core::marker::Freeze for antecedent_core::execution::UnitCheckpoint [auto]
+impl core::marker::Freeze for antecedent_core::execution::WorkUnitGuarantee [auto]
 impl core::marker::Freeze for antecedent_core::execution_attempt::AttemptReport [auto]
 impl core::marker::Freeze for antecedent_core::execution_attempt::Operation [auto]
 impl core::marker::Freeze for antecedent_core::execution_attempt::OperationCounts [auto]
@@ -4570,8 +4616,16 @@ impl core::marker::Send for antecedent_core::execution::AdmissionLease [auto]
 impl core::marker::Send for antecedent_core::execution::AdmissionPool [auto]
 impl core::marker::Send for antecedent_core::execution::AdmissionRemainder [auto]
 impl core::marker::Send for antecedent_core::execution::AdmissionRequest [auto]
+impl core::marker::Send for antecedent_core::execution::CheckpointBinding [auto]
+impl core::marker::Send for antecedent_core::execution::CheckpointEligibility [auto]
+impl core::marker::Send for antecedent_core::execution::CheckpointRefusal [auto]
+impl core::marker::Send for antecedent_core::execution::Delivery [auto]
 impl core::marker::Send for antecedent_core::execution::PipelineReceipt [auto]
 impl core::marker::Send for antecedent_core::execution::PipelineStep [auto]
+impl core::marker::Send for antecedent_core::execution::ReductionGuarantee [auto]
+impl core::marker::Send for antecedent_core::execution::StreamGuarantee [auto]
+impl core::marker::Send for antecedent_core::execution::UnitCheckpoint [auto]
+impl core::marker::Send for antecedent_core::execution::WorkUnitGuarantee [auto]
 impl core::marker::Send for antecedent_core::execution_attempt::AttemptReport [auto]
 impl core::marker::Send for antecedent_core::execution_attempt::Operation [auto]
 impl core::marker::Send for antecedent_core::execution_attempt::OperationCounts [auto]
@@ -5131,8 +5185,15 @@ impl core::marker::StructuralPartialEq for antecedent_core::diagnostic::RouteNat
 impl core::marker::StructuralPartialEq for antecedent_core::execution::AdmissionError
 impl core::marker::StructuralPartialEq for antecedent_core::execution::AdmissionRemainder
 impl core::marker::StructuralPartialEq for antecedent_core::execution::AdmissionRequest
+impl core::marker::StructuralPartialEq for antecedent_core::execution::CheckpointBinding
+impl core::marker::StructuralPartialEq for antecedent_core::execution::CheckpointRefusal
+impl core::marker::StructuralPartialEq for antecedent_core::execution::Delivery
 impl core::marker::StructuralPartialEq for antecedent_core::execution::PipelineReceipt
 impl core::marker::StructuralPartialEq for antecedent_core::execution::PipelineStep
+impl core::marker::StructuralPartialEq for antecedent_core::execution::ReductionGuarantee
+impl core::marker::StructuralPartialEq for antecedent_core::execution::StreamGuarantee
+impl core::marker::StructuralPartialEq for antecedent_core::execution::UnitCheckpoint
+impl core::marker::StructuralPartialEq for antecedent_core::execution::WorkUnitGuarantee
 impl core::marker::StructuralPartialEq for antecedent_core::execution_attempt::AttemptReport
 impl core::marker::StructuralPartialEq for antecedent_core::execution_attempt::Operation
 impl core::marker::StructuralPartialEq for antecedent_core::execution_attempt::OperationCounts
@@ -5713,8 +5774,16 @@ impl core::marker::Sync for antecedent_core::execution::AdmissionLease [auto]
 impl core::marker::Sync for antecedent_core::execution::AdmissionPool [auto]
 impl core::marker::Sync for antecedent_core::execution::AdmissionRemainder [auto]
 impl core::marker::Sync for antecedent_core::execution::AdmissionRequest [auto]
+impl core::marker::Sync for antecedent_core::execution::CheckpointBinding [auto]
+impl core::marker::Sync for antecedent_core::execution::CheckpointEligibility [auto]
+impl core::marker::Sync for antecedent_core::execution::CheckpointRefusal [auto]
+impl core::marker::Sync for antecedent_core::execution::Delivery [auto]
 impl core::marker::Sync for antecedent_core::execution::PipelineReceipt [auto]
 impl core::marker::Sync for antecedent_core::execution::PipelineStep [auto]
+impl core::marker::Sync for antecedent_core::execution::ReductionGuarantee [auto]
+impl core::marker::Sync for antecedent_core::execution::StreamGuarantee [auto]
+impl core::marker::Sync for antecedent_core::execution::UnitCheckpoint [auto]
+impl core::marker::Sync for antecedent_core::execution::WorkUnitGuarantee [auto]
 impl core::marker::Sync for antecedent_core::execution_attempt::AttemptReport [auto]
 impl core::marker::Sync for antecedent_core::execution_attempt::Operation [auto]
 impl core::marker::Sync for antecedent_core::execution_attempt::OperationCounts [auto]
@@ -6301,8 +6370,16 @@ impl core::marker::Unpin for antecedent_core::execution::AdmissionLease [auto]
 impl core::marker::Unpin for antecedent_core::execution::AdmissionPool [auto]
 impl core::marker::Unpin for antecedent_core::execution::AdmissionRemainder [auto]
 impl core::marker::Unpin for antecedent_core::execution::AdmissionRequest [auto]
+impl core::marker::Unpin for antecedent_core::execution::CheckpointBinding [auto]
+impl core::marker::Unpin for antecedent_core::execution::CheckpointEligibility [auto]
+impl core::marker::Unpin for antecedent_core::execution::CheckpointRefusal [auto]
+impl core::marker::Unpin for antecedent_core::execution::Delivery [auto]
 impl core::marker::Unpin for antecedent_core::execution::PipelineReceipt [auto]
 impl core::marker::Unpin for antecedent_core::execution::PipelineStep [auto]
+impl core::marker::Unpin for antecedent_core::execution::ReductionGuarantee [auto]
+impl core::marker::Unpin for antecedent_core::execution::StreamGuarantee [auto]
+impl core::marker::Unpin for antecedent_core::execution::UnitCheckpoint [auto]
+impl core::marker::Unpin for antecedent_core::execution::WorkUnitGuarantee [auto]
 impl core::marker::Unpin for antecedent_core::execution_attempt::AttemptReport [auto]
 impl core::marker::Unpin for antecedent_core::execution_attempt::Operation [auto]
 impl core::marker::Unpin for antecedent_core::execution_attempt::OperationCounts [auto]
@@ -6894,8 +6971,16 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::execution::Adm
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::execution::AdmissionPool [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::execution::AdmissionRemainder [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::execution::AdmissionRequest [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::execution::CheckpointBinding [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::execution::CheckpointEligibility [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::execution::CheckpointRefusal [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::execution::Delivery [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::execution::PipelineReceipt [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::execution::PipelineStep [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::execution::ReductionGuarantee [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::execution::StreamGuarantee [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::execution::UnitCheckpoint [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::execution::WorkUnitGuarantee [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::execution_attempt::AttemptReport [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::execution_attempt::Operation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::execution_attempt::OperationCounts [auto]
@@ -7481,8 +7566,16 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_core::execution::Admiss
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::execution::AdmissionPool [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::execution::AdmissionRemainder [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::execution::AdmissionRequest [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_core::execution::CheckpointBinding [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_core::execution::CheckpointEligibility [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_core::execution::CheckpointRefusal [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_core::execution::Delivery [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::execution::PipelineReceipt [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::execution::PipelineStep [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_core::execution::ReductionGuarantee [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_core::execution::StreamGuarantee [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_core::execution::UnitCheckpoint [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_core::execution::WorkUnitGuarantee [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::execution_attempt::AttemptReport [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::execution_attempt::Operation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::execution_attempt::OperationCounts [auto]
@@ -7691,6 +7784,7 @@ macro antecedent_core::reason_code!
 pub const <antecedent_core::CancellationPoints>::EMPTY: Self
 pub const <antecedent_core::DeclaredSamplingDesign>::ALL: [Self; 3]
 pub const <antecedent_core::DiagnosticScope>::ALL: [Self; 3]
+pub const <antecedent_core::ExecutionContext>::DEFAULT_COMPOSITION_WORK_LIMIT: u64
 pub const <antecedent_core::ExecutionContext>::DEFAULT_EXPOSURE_PROBABILITY_WORK_LIMIT: u64
 pub const <antecedent_core::ExecutionContext>::DEFAULT_HMC_WORK_LIMIT: u64
 pub const <antecedent_core::ExecutionContext>::DEFAULT_ID_WORK_LIMIT: u64
@@ -7790,6 +7884,12 @@ pub const antecedent_core::categorical_candidate_contract::NUISANCE_PRECISION: f
 pub const antecedent_core::categorical_candidate_contract::PRIOR_NAME: &str
 pub const antecedent_core::categorical_candidate_contract::VARIANCE_SCALE: f64
 pub const antecedent_core::categorical_candidate_contract::VARIANCE_SHAPE: f64
+pub const antecedent_core::execution::DETAIL_BINDING_MISMATCH: &str
+pub const antecedent_core::execution::DETAIL_CONFLICTING_DELIVERY: &str
+pub const antecedent_core::execution::DETAIL_INVALID_WORK: &str
+pub const antecedent_core::execution::DETAIL_MALFORMED: &str
+pub const antecedent_core::execution::DETAIL_NOT_ELIGIBLE: &str
+pub const antecedent_core::execution::UNIT_CHECKPOINT_TAG: &str
 pub const antecedent_core::graph_imputation_contract::MAX_NAME_BYTES: usize
 pub const antecedent_core::graph_imputation_contract::MAX_VARIABLES: usize
 pub const antecedent_core::graph_imputation_contract::MIN_IMPUTATIONS: u32
@@ -7833,6 +7933,27 @@ pub const antecedent_core::reason_details::accepted_preferences::RECORDS_MISMATC
 pub const antecedent_core::reason_details::accepted_preferences::SET_UNDETERMINED: &str
 pub const antecedent_core::reason_details::accepted_preferences::VERSION_EXHAUSTED: &str
 pub const antecedent_core::reason_details::accepted_preferences::VERSION_INVALID: &str
+pub const antecedent_core::reason_details::adaptive_choice::CANCELLED: &str
+pub const antecedent_core::reason_details::adaptive_choice::DUPLICATE_OR_MISORDERED_ROWS: &str
+pub const antecedent_core::reason_details::adaptive_choice::EARLY_STOP: &str
+pub const antecedent_core::reason_details::adaptive_choice::IDENTITY_MISMATCH: &str
+pub const antecedent_core::reason_details::adaptive_choice::INADMISSIBLE_RESPONSE: &str
+pub const antecedent_core::reason_details::adaptive_choice::INADMISSIBLE_TASK: &str
+pub const antecedent_core::reason_details::adaptive_choice::INVALID_LOG: &str
+pub const antecedent_core::reason_details::adaptive_choice::INVALID_PLAN: &str
+pub const antecedent_core::reason_details::adaptive_choice::LATE_STOP: &str
+pub const antecedent_core::reason_details::adaptive_choice::LEDGER_IDENTITY_MISMATCH: &str
+pub const antecedent_core::reason_details::adaptive_choice::LOG_TOO_LARGE: &str
+pub const antecedent_core::reason_details::adaptive_choice::NO_POSTERIOR_MASS: &str
+pub const antecedent_core::reason_details::adaptive_choice::PARTICIPANTS: &str
+pub const antecedent_core::reason_details::adaptive_choice::PLAN_MISMATCH: &str
+pub const antecedent_core::reason_details::adaptive_choice::RESOURCE: &str
+pub const antecedent_core::reason_details::adaptive_choice::ROUTE_NOT_SUPPORTED: &str
+pub const antecedent_core::reason_details::adaptive_choice::SELECTION_DIFFERS_FROM_RULE: &str
+pub const antecedent_core::reason_details::adaptive_choice::SELECTION_NOT_NORMALIZED: &str
+pub const antecedent_core::reason_details::adaptive_choice::SELECTION_RECORD_MISSING: &str
+pub const antecedent_core::reason_details::adaptive_choice::STOP_NOT_AT_LOOK: &str
+pub const antecedent_core::reason_details::adaptive_choice::UNMATCHED_ROWS: &str
 pub const antecedent_core::reason_details::adaptive_inference::ANALYSIS_INVALID: &str
 pub const antecedent_core::reason_details::adaptive_inference::ANALYSIS_ROUTE_MISMATCH: &str
 pub const antecedent_core::reason_details::adaptive_inference::ANYTIME_PREMISE_CONTEXTS: &str
@@ -7977,6 +8098,9 @@ pub const antecedent_core::reason_details::admg_transport::PREMISES_MISMATCH: &s
 pub const antecedent_core::reason_details::admg_transport::PROVEN_NON_TRANSPORTABLE: &str
 pub const antecedent_core::reason_details::admg_transport::REPLAY_MISMATCH: &str
 pub const antecedent_core::reason_details::admg_transport::SUPPORT_FAILURE: &str
+pub const antecedent_core::reason_details::aligned_arrival::COORDINATE_MISMATCH: &str
+pub const antecedent_core::reason_details::aligned_arrival::INVALID_ARMS: &str
+pub const antecedent_core::reason_details::aligned_arrival::OUTCOME_OUT_OF_RANGE: &str
 pub const antecedent_core::reason_details::aligned_joint_draws::IDENTITY_EXPECTED: &str
 pub const antecedent_core::reason_details::aligned_joint_draws::LEGACY_BINDING: &str
 pub const antecedent_core::reason_details::aligned_joint_draws::LEGACY_SOURCE: &str
@@ -8552,6 +8676,13 @@ pub const antecedent_core::reason_details::decision_robustness::INVALID_PROFILE:
 pub const antecedent_core::reason_details::decision_structural::INVALID_ATOMS: &str
 pub const antecedent_core::reason_details::decision_structural::INVALID_PROBABILITIES: &str
 pub const antecedent_core::reason_details::decision_structural::PROBABILITIES_REQUIRED: &str
+pub const antecedent_core::reason_details::dependent_policy::EDGE_CROSSES_CLUSTERS: &str
+pub const antecedent_core::reason_details::dependent_policy::EXPOSURE_OUTSIDE_SUPPORT: &str
+pub const antecedent_core::reason_details::dependent_policy::INVALID_DECLARATION: &str
+pub const antecedent_core::reason_details::dependent_policy::NO_INTERFERENCE_MODEL_FOR_NETWORK_RESPONSE: &str
+pub const antecedent_core::reason_details::dependent_policy::UNDECLARED_CLUSTER_STRUCTURE: &str
+pub const antecedent_core::reason_details::dependent_policy::UNDECLARED_NETWORK_STRUCTURE: &str
+pub const antecedent_core::reason_details::dependent_policy::UNIT_RESAMPLING_UNDER_CLUSTERING: &str
 pub const antecedent_core::reason_details::descriptive_comparison::ADMISSION_REFUSED: &str
 pub const antecedent_core::reason_details::descriptive_comparison::ARM_NOT_POPULATED: &str
 pub const antecedent_core::reason_details::descriptive_comparison::ARM_TOO_SMALL: &str
@@ -8780,6 +8911,7 @@ pub const antecedent_core::reason_details::evsi::DUPLICATE_CANDIDATE: &str
 pub const antecedent_core::reason_details::evsi::EXECUTION_RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::evsi::INVALID_COST: &str
 pub const antecedent_core::reason_details::evsi::INVALID_REQUEST: &str
+pub const antecedent_core::reason_details::evsi::NO_FEASIBLE_ACTION: &str
 pub const antecedent_core::reason_details::evsi::PRIOR_STATES_MISMATCH: &str
 pub const antecedent_core::reason_details::evsi::RECEIPT_MISMATCH: &str
 pub const antecedent_core::reason_details::evsi::SAMPLE_SIZE_MISMATCH: &str
@@ -8856,6 +8988,14 @@ pub const antecedent_core::reason_details::finite_action_posterior::EMPTY_LAW: &
 pub const antecedent_core::reason_details::finite_action_posterior::EXTERNAL_POWER_PRIOR: &str
 pub const antecedent_core::reason_details::finite_action_posterior::MAPPED_PRIOR: &str
 pub const antecedent_core::reason_details::finite_action_posterior::NON_POSITIVE_SCALE: &str
+pub const antecedent_core::reason_details::finite_joint_observation::BOUNDS_EXCEEDED: &str
+pub const antecedent_core::reason_details::finite_joint_observation::CANCELLED: &str
+pub const antecedent_core::reason_details::finite_joint_observation::DUPLICATE_PARTICIPANT: &str
+pub const antecedent_core::reason_details::finite_joint_observation::INVALID_DECLARATION: &str
+pub const antecedent_core::reason_details::finite_joint_observation::MEASUREMENT_MISMATCH: &str
+pub const antecedent_core::reason_details::finite_joint_observation::PROJECTION_MISMATCH: &str
+pub const antecedent_core::reason_details::finite_joint_observation::RECEIPT_MISMATCH: &str
+pub const antecedent_core::reason_details::finite_joint_observation::TRANSPORT_INVARIANCE: &str
 pub const antecedent_core::reason_details::frozen_scores::IDENTITY_MISMATCH: &str
 pub const antecedent_core::reason_details::functional_inverse_posterior::BAND_NOT_CONSTRUCTED: &str
 pub const antecedent_core::reason_details::functional_inverse_posterior::EMPTY_LAW: &str
@@ -9084,6 +9224,19 @@ pub const antecedent_core::reason_details::joint_law_propagation::SPREAD_NEEDS_S
 pub const antecedent_core::reason_details::joint_law_propagation::STRUCTURE_NOT_VERIFIED: &str
 pub const antecedent_core::reason_details::joint_law_propagation::TRANSPORTED_DEPENDENCE_REQUIRED: &str
 pub const antecedent_core::reason_details::joint_law_propagation::TRANSPORT_PIECES_INCOMPLETE: &str
+pub const antecedent_core::reason_details::joint_participant::BOUNDS_EXCEEDED: &str
+pub const antecedent_core::reason_details::joint_participant::CANCELLED: &str
+pub const antecedent_core::reason_details::joint_participant::DUPLICATE_PARTICIPANT: &str
+pub const antecedent_core::reason_details::joint_participant::EXCHANGEABILITY_MISSING: &str
+pub const antecedent_core::reason_details::joint_participant::GROUP_UNDECLARED: &str
+pub const antecedent_core::reason_details::joint_participant::IMPOSSIBLE_DATA: &str
+pub const antecedent_core::reason_details::joint_participant::INCONSISTENT_PARTICIPANT: &str
+pub const antecedent_core::reason_details::joint_participant::INDEPENDENT_POOLING: &str
+pub const antecedent_core::reason_details::joint_participant::INVALID_DECLARATION: &str
+pub const antecedent_core::reason_details::joint_participant::NAMESPACE_UNDECIDABLE: &str
+pub const antecedent_core::reason_details::joint_participant::PROJECTION_MISMATCH: &str
+pub const antecedent_core::reason_details::joint_participant::RECEIPT_MISMATCH: &str
+pub const antecedent_core::reason_details::joint_participant::UNSUPPORTED_FIELD_KIND: &str
 pub const antecedent_core::reason_details::joint_response::READING_LAW_UNAVAILABLE: &str
 pub const antecedent_core::reason_details::joint_response::READING_LEVEL_INVALID: &str
 pub const antecedent_core::reason_details::joint_sensitivity::BOUNDS_EXCEEDED: &str
@@ -9369,6 +9522,78 @@ pub const antecedent_core::reason_details::mechanism_posterior::EMPTY_SUMMARY: &
 pub const antecedent_core::reason_details::mechanism_posterior::EXTERNAL_POWER_PRIOR: &str
 pub const antecedent_core::reason_details::mechanism_posterior::MAPPED_PRIOR: &str
 pub const antecedent_core::reason_details::mechanism_posterior::NON_POSITIVE_SCALE: &str
+pub const antecedent_core::reason_details::mechanism_revision::ARTIFACT_KIND_MISMATCH: &str
+pub const antecedent_core::reason_details::mechanism_revision::ARTIFACT_POOLING_MISMATCH: &str
+pub const antecedent_core::reason_details::mechanism_revision::ARTIFACT_PREMISES_MISMATCH: &str
+pub const antecedent_core::reason_details::mechanism_revision::ARTIFACT_RESULT_MISMATCH: &str
+pub const antecedent_core::reason_details::mechanism_revision::ARTIFACT_UNREPLAYABLE: &str
+pub const antecedent_core::reason_details::mechanism_revision::ARTIFACT_WEIGHTS_MISMATCH: &str
+pub const antecedent_core::reason_details::mechanism_revision::CANCELLED: &str
+pub const antecedent_core::reason_details::mechanism_revision::CLAIM_NOT_VALID: &str
+pub const antecedent_core::reason_details::mechanism_revision::DECISION_UNSATISFIED: &str
+pub const antecedent_core::reason_details::mechanism_revision::DERIVATION_TARGET_INVALID: &str
+pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COORDINATES_INCOMPATIBLE: &str
+pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COVARIANCE_MISSING: &str
+pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COVARIANCE_NOT_FINITE: &str
+pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COVARIANCE_NOT_PSD: &str
+pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COVARIANCE_NOT_SYMMETRIC: &str
+pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COVARIANCE_SHAPE: &str
+pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COVARIANCE_SINGULAR: &str
+pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_DEPENDENCE_UNSUPPORTED: &str
+pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_DRAWS_INVALID: &str
+pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_FAMILY_UNSUPPORTED: &str
+pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_REPRESENTATION_UNSUPPORTED: &str
+pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_CYCLE: &str
+pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_DECLARATION_INVALID: &str
+pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_DUPLICATE_VERSION: &str
+pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_LIVE_SLOT_CONFLICT: &str
+pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_MERGE_ARITY: &str
+pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_MERGE_COORDINATE_MISMATCH: &str
+pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_NOT_LIVE: &str
+pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_OPERATION_SHAPE: &str
+pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_REFIT_SLOT_CHANGED: &str
+pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_RETIRED_PARENT: &str
+pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_SPECIALIZE_CONTEXT_MISMATCH: &str
+pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_SUPERSEDE_TARGET_MISMATCH: &str
+pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_UNKNOWN_VERSION: &str
+pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_VERSION_ID_MISMATCH: &str
+pub const antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_ROLE_REPEATED: &str
+pub const antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_SOURCES_EMPTY: &str
+pub const antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_SOURCE_UNKNOWN: &str
+pub const antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_UNDECLARED_REUSE: &str
+pub const antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_MISSING: &str
+pub const antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAPS_FIT: &str
+pub const antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAPS_PROPOSAL: &str
+pub const antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAPS_SELECTION: &str
+pub const antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAP_UNKNOWN: &str
+pub const antecedent_core::reason_details::mechanism_revision::NUMERICAL_FAILURE: &str
+pub const antecedent_core::reason_details::mechanism_revision::POOLING_COORDINATE_MISMATCH: &str
+pub const antecedent_core::reason_details::mechanism_revision::POOLING_EVIDENCE_DOUBLE_COUNTED: &str
+pub const antecedent_core::reason_details::mechanism_revision::POOLING_EVIDENCE_OVERLAP_UNKNOWN: &str
+pub const antecedent_core::reason_details::mechanism_revision::POOLING_EXCHANGEABILITY_UNDECLARED: &str
+pub const antecedent_core::reason_details::mechanism_revision::POOLING_INPUTS_INVALID: &str
+pub const antecedent_core::reason_details::mechanism_revision::POOLING_LEDGER_REFUSED: &str
+pub const antecedent_core::reason_details::mechanism_revision::POOLING_MEMBER_REPEATED: &str
+pub const antecedent_core::reason_details::mechanism_revision::POOLING_NO_CHILDREN: &str
+pub const antecedent_core::reason_details::mechanism_revision::POOLING_SOURCE_RETIRED: &str
+pub const antecedent_core::reason_details::mechanism_revision::PUBLICATION_NOT_SUPPORTED: &str
+pub const antecedent_core::reason_details::mechanism_revision::REQUEST_UNSUPPORTED: &str
+pub const antecedent_core::reason_details::mechanism_revision::REUSE_INVARIANCE_CHANGED: &str
+pub const antecedent_core::reason_details::mechanism_revision::REUSE_LATENT_CAUSES_CHANGED: &str
+pub const antecedent_core::reason_details::mechanism_revision::REUSE_MECHANISM_CONTEXT_CHANGED: &str
+pub const antecedent_core::reason_details::mechanism_revision::REUSE_MECHANISM_PARENTS_CHANGED: &str
+pub const antecedent_core::reason_details::mechanism_revision::REUSE_MECHANISM_SET_CHANGED: &str
+pub const antecedent_core::reason_details::mechanism_revision::REUSE_PREMISES_CHANGED: &str
+pub const antecedent_core::reason_details::mechanism_revision::REUSE_TARGET_CHANGED: &str
+pub const antecedent_core::reason_details::mechanism_revision::REVALIDATION_GRAPH_INVALID: &str
+pub const antecedent_core::reason_details::mechanism_revision::STACKING_CANDIDATES_INVALID: &str
+pub const antecedent_core::reason_details::mechanism_revision::STACKING_VALIDATION_INVALID: &str
+pub const antecedent_core::reason_details::mechanism_revision::UNRESOLVED_CONFOUNDING: &str
+pub const antecedent_core::reason_details::mechanism_revision::UNRESOLVED_EVIDENCE_OVERLAP: &str
+pub const antecedent_core::reason_details::mechanism_revision::UNRESOLVED_INCOMPATIBLE_JOINT_LAW: &str
+pub const antecedent_core::reason_details::mechanism_revision::UNRESOLVED_OPEN_IDENTIFICATION: &str
+pub const antecedent_core::reason_details::mechanism_revision::UNRESOLVED_UNSUPPORTED_SPECIALIZATION: &str
+pub const antecedent_core::reason_details::mechanism_revision::VERSION_UNBOUND: &str
 pub const antecedent_core::reason_details::mechanism_selection::CONSTRAINT_CONTRADICTORY: &str
 pub const antecedent_core::reason_details::mechanism_selection::FAMILY_OUTCOME_MISMATCH: &str
 pub const antecedent_core::reason_details::mechanism_transport::DIAGRAM_SOURCE_MISMATCH: &str
@@ -9522,7 +9747,6 @@ pub const antecedent_core::reason_details::nested_markov::BAYESIAN: &str
 pub const antecedent_core::reason_details::nested_markov::BAYESIAN_ARTIFACT: &str
 pub const antecedent_core::reason_details::nested_markov::BAYESIAN_ARTIFACT_LIMITS: &str
 pub const antecedent_core::reason_details::nested_markov::BAYESIAN_IDENTITY_MISMATCH: &str
-pub const antecedent_core::reason_details::nested_markov::BAYESIAN_INVALID_OPTIONS: &str
 pub const antecedent_core::reason_details::nested_markov::BAYESIAN_INVALID_PRIOR: &str
 pub const antecedent_core::reason_details::nested_markov::BAYESIAN_SAMPLER_SCOPE: &str
 pub const antecedent_core::reason_details::nested_markov::CANCELLED: &str
@@ -10263,6 +10487,15 @@ pub const antecedent_core::reason_details::recalc::UNAVAILABLE_PROVIDER: &str
 pub const antecedent_core::reason_details::recalc::UNKNOWN_VARIABLE: &str
 pub const antecedent_core::reason_details::recalc::UNSUPPORTED_AIPW_SCORE_CONFIGURATION: &str
 pub const antecedent_core::reason_details::recalc::UNSUPPORTED_REQUEST: &str
+pub const antecedent_core::reason_details::recalc::UPDATE_INVALID_MODEL: &str
+pub const antecedent_core::reason_details::recalc::UPDATE_INVALID_OBSERVATIONS: &str
+pub const antecedent_core::reason_details::recalc::UPDATE_LIKELIHOOD_NOT_FINITE: &str
+pub const antecedent_core::reason_details::recalc::UPDATE_LINEAGE_CHANGED: &str
+pub const antecedent_core::reason_details::recalc::UPDATE_NO_RETAINED_STATE: &str
+pub const antecedent_core::reason_details::recalc::UPDATE_OBSERVATIONS_REUSED: &str
+pub const antecedent_core::reason_details::recalc::UPDATE_REQUIRES_REFIT: &str
+pub const antecedent_core::reason_details::recalc::UPDATE_SPECIFICATION_CHANGED: &str
+pub const antecedent_core::reason_details::recalc::UPDATE_TOO_FEW_GROUPS: &str
 pub const antecedent_core::reason_details::recalc::WEIGHTED_OVERLAP_FAILED: &str
 pub const antecedent_core::reason_details::recalc_receipt::COUNTS_INCONSISTENT: &str
 pub const antecedent_core::reason_details::recalc_receipt::FRESH_PROCESS_REUSE: &str
@@ -10767,6 +11000,13 @@ pub const antecedent_core::reason_details::temporal_interval::TOO_MANY_REPLICATE
 pub const antecedent_core::reason_details::temporal_interval::UNKNOWN_UNITS: &str
 pub const antecedent_core::reason_details::temporal_interval::UNSUPPORTED_HISTORY: &str
 pub const antecedent_core::reason_details::temporal_linear_prediction::REENTRY: &str
+pub const antecedent_core::reason_details::temporal_panel::INDEPENDENT_HISTORIES_UNSUPPORTED: &str
+pub const antecedent_core::reason_details::temporal_panel::LONGITUDINAL_BASELINE_NOT_PRIOR: &str
+pub const antecedent_core::reason_details::temporal_panel::LONGITUDINAL_HISTORIES_MISMATCH: &str
+pub const antecedent_core::reason_details::temporal_panel::SEQUENTIAL_COLUMNS_MISMATCH: &str
+pub const antecedent_core::reason_details::temporal_panel::SURVIVAL_COLUMNS_MISMATCH: &str
+pub const antecedent_core::reason_details::temporal_panel::SURVIVAL_HORIZON_PAST_FOLLOW_UP: &str
+pub const antecedent_core::reason_details::temporal_panel::SURVIVAL_OBSERVATION_MODEL_DECLARED: &str
 pub const antecedent_core::reason_details::temporal_policy_transport::HISTORY_ALPHABET_INCOMPATIBLE: &str
 pub const antecedent_core::reason_details::temporal_policy_transport::HORIZON_MISMATCH: &str
 pub const antecedent_core::reason_details::temporal_policy_transport::INITIAL_LAW_DECLARED_INVARIANT: &str
@@ -10968,6 +11208,13 @@ pub const antecedent_core::reason_details::typed_mechanism_transport::TARGET_SPE
 pub const antecedent_core::reason_details::typed_mechanism_transport::TRANSPORT_IDENTITY_MISMATCH: &str
 pub const antecedent_core::reason_details::typed_mechanism_transport::UNKNOWN_VARIABLE: &str
 pub const antecedent_core::reason_details::unit_change::OUTCOME_WITHOUT_PARENTS: &str
+pub const antecedent_core::reason_details::unit_checkpoint::BINDING_MISMATCH: &str
+pub const antecedent_core::reason_details::unit_checkpoint::CANCELLED: &str
+pub const antecedent_core::reason_details::unit_checkpoint::CONFLICTING_DELIVERY: &str
+pub const antecedent_core::reason_details::unit_checkpoint::INVALID_WORK: &str
+pub const antecedent_core::reason_details::unit_checkpoint::MALFORMED: &str
+pub const antecedent_core::reason_details::unit_checkpoint::NOT_ELIGIBLE: &str
+pub const antecedent_core::reason_details::unit_checkpoint::RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::vector_posterior::BAND_NOT_CONSTRUCTED: &str
 pub const antecedent_core::reason_details::vector_posterior::EXTERNAL_POWER_PRIOR: &str
 pub const antecedent_core::reason_details::vector_posterior::MAPPED_PRIOR: &str
@@ -11143,8 +11390,12 @@ pub enum antecedent_core::VarianceRule
 pub enum antecedent_core::device_reservation::ArithmeticPath
 pub enum antecedent_core::device_reservation::ComputeSelection
 pub enum antecedent_core::diagnostic::RouteMass
+pub enum antecedent_core::execution::Delivery
 pub enum antecedent_core::execution::MapExecutionError<E>
 pub enum antecedent_core::execution::PipelineStep
+pub enum antecedent_core::execution::ReductionGuarantee
+pub enum antecedent_core::execution::StreamGuarantee
+pub enum antecedent_core::execution::WorkUnitGuarantee
 pub enum antecedent_core::execution_attempt::Operation
 pub enum antecedent_core::execution_attempt::PhysicalEvent
 pub enum antecedent_core::execution_facts::OutputRetention
@@ -11792,6 +12043,14 @@ pub field antecedent_core::WorldObservation::world: antecedent_core::WorldId
 pub field antecedent_core::WouldRefuse::code: &'static str
 pub field antecedent_core::WouldRefuse::detail: alloc::string::String
 pub field antecedent_core::WouldRefuse::missing: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_core::execution::CheckpointEligibility::operation: &'static str
+pub field antecedent_core::execution::CheckpointEligibility::reduction: antecedent_core::execution::ReductionGuarantee
+pub field antecedent_core::execution::CheckpointEligibility::stages: &'static [&'static str]
+pub field antecedent_core::execution::CheckpointEligibility::streams: antecedent_core::execution::StreamGuarantee
+pub field antecedent_core::execution::CheckpointEligibility::units: antecedent_core::execution::WorkUnitGuarantee
+pub field antecedent_core::execution::CheckpointEligibility::work_unit: &'static str
+pub field antecedent_core::execution::CheckpointRefusal::detail: &'static str
+pub field antecedent_core::execution::CheckpointRefusal::message: alloc::string::String
 pub field antecedent_core::execution::PipelineReceipt::items_consumed: usize
 pub field antecedent_core::execution::PipelineReceipt::peak_live: usize
 pub field antecedent_core::execution::PipelineReceipt::workers: usize
@@ -12339,6 +12598,7 @@ pub fn <antecedent_core::ExecutionContext>::fn acquire_serial_numerical_admissio
 pub fn <antecedent_core::ExecutionContext>::fn admission(&self) -> antecedent_core::execution::AdmissionPool
 pub fn <antecedent_core::ExecutionContext>::fn admit_index_bytes(&self, work_items: usize, per_worker_bytes: u64) -> core::result::Result<antecedent_core::ScratchLease, antecedent_core::ScratchRefusal>
 pub fn <antecedent_core::ExecutionContext>::fn admit_scratch(&self, work_items: usize, per_worker_bytes: u64) -> core::result::Result<antecedent_core::ScratchLease, antecedent_core::ScratchRefusal>
+pub fn <antecedent_core::ExecutionContext>::fn composition_work_limit(&self) -> u64
 pub fn <antecedent_core::ExecutionContext>::fn exposure_probability_work_limit(&self) -> u64
 pub fn <antecedent_core::ExecutionContext>::fn for_tests(seed: u64) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn hmc_work_limit(&self) -> u64
@@ -12361,6 +12621,7 @@ pub fn <antecedent_core::ExecutionContext>::fn temporal_materialization_limits(&
 pub fn <antecedent_core::ExecutionContext>::fn try_map_indexed<T, E, F>(&self, n: usize, f: F) -> core::result::Result<alloc::vec::Vec<T>, antecedent_core::execution::MapExecutionError<E>> where E: core::marker::Send, F: core::ops::function::Fn(usize, &Self) -> core::result::Result<T, E> + core::marker::Sync, T: core::marker::Send
 pub fn <antecedent_core::ExecutionContext>::fn try_map_indexed_with_scratch<T, S, E, F>(&self, n: usize, make_scratch: impl core::ops::function::Fn() -> S + core::marker::Sync, f: F) -> core::result::Result<alloc::vec::Vec<T>, antecedent_core::execution::MapExecutionError<E>> where E: core::marker::Send, F: core::ops::function::Fn(usize, &Self, &mut S) -> core::result::Result<T, E> + core::marker::Sync, S: core::marker::Send, T: core::marker::Send
 pub fn <antecedent_core::ExecutionContext>::fn with_admission(self, pool: antecedent_core::execution::AdmissionPool) -> Self
+pub fn <antecedent_core::ExecutionContext>::fn with_composition_work_limit(&self, limit: u64) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_exposure_probability_work_limit(&self, limit: u64) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_hmc_work_limit(&self, limit: u64) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_id_work_limit(&self, limit: u64) -> Self
@@ -13226,6 +13487,23 @@ pub fn <antecedent_core::execution::AdmissionRequest>::const fn new(threads: u32
 pub fn <antecedent_core::execution::AdmissionRequest>::const fn threads(self) -> u32
 pub fn <antecedent_core::execution::AdmissionRequest>::const fn try_product(threads: u32, count: u64, width: u64) -> core::result::Result<Self, antecedent_core::execution::AdmissionError>
 pub fn <antecedent_core::execution::AdmissionRequest>::const fn try_sum(threads: u32, parts: &[u64]) -> core::result::Result<Self, antecedent_core::execution::AdmissionError>
+pub fn <antecedent_core::execution::CheckpointBinding>::const fn total(&self) -> u64
+pub fn <antecedent_core::execution::CheckpointBinding>::fn new(operation: &str, program: &[u8; 32], input: &[u8; 32], implementation: &[u8; 32], stream_scheme: &str, total: u64) -> Self
+pub fn <antecedent_core::execution::CheckpointEligibility>::fn admit(&self) -> core::result::Result<(), antecedent_core::execution::CheckpointRefusal>
+pub fn <antecedent_core::execution::CheckpointEligibility>::fn reduction_stage(&self) -> &'static str
+pub fn <antecedent_core::execution::CheckpointEligibility>::fn report_reduced(&self, ctx: &antecedent_core::ExecutionContext)
+pub fn <antecedent_core::execution::CheckpointEligibility>::fn report_units(&self, ctx: &antecedent_core::ExecutionContext, completed: u64, total: u64)
+pub fn <antecedent_core::execution::CheckpointEligibility>::fn unit_stage(&self) -> &'static str
+pub fn <antecedent_core::execution::UnitCheckpoint>::const fn new(binding: antecedent_core::execution::CheckpointBinding) -> Self
+pub fn <antecedent_core::execution::UnitCheckpoint>::const fn total(&self) -> u64
+pub fn <antecedent_core::execution::UnitCheckpoint>::fn completed(&self) -> u64
+pub fn <antecedent_core::execution::UnitCheckpoint>::fn decode(bytes: &[u8], identity: &str, binding: antecedent_core::execution::CheckpointBinding, max_payload: usize) -> core::result::Result<Self, antecedent_core::execution::CheckpointRefusal>
+pub fn <antecedent_core::execution::UnitCheckpoint>::fn encode(&self) -> (alloc::vec::Vec<u8>, alloc::string::String)
+pub fn <antecedent_core::execution::UnitCheckpoint>::fn is_complete(&self) -> bool
+pub fn <antecedent_core::execution::UnitCheckpoint>::fn merge(&mut self, other: &Self) -> core::result::Result<u64, antecedent_core::execution::CheckpointRefusal>
+pub fn <antecedent_core::execution::UnitCheckpoint>::fn ordered_payloads(&self) -> core::option::Option<alloc::vec::Vec<&[u8]>>
+pub fn <antecedent_core::execution::UnitCheckpoint>::fn pending(&self, limit: u64) -> alloc::vec::Vec<u64>
+pub fn <antecedent_core::execution::UnitCheckpoint>::fn record(&mut self, unit: u64, payload: alloc::vec::Vec<u8>) -> core::result::Result<antecedent_core::execution::Delivery, antecedent_core::execution::CheckpointRefusal>
 pub fn <antecedent_core::execution_attempt::AttemptReport>::fn counts(&self, operation: antecedent_core::execution_attempt::Operation) -> antecedent_core::execution_attempt::OperationCounts
 pub fn <antecedent_core::execution_attempt::AttemptReport>::fn execution_facts(&self, ctx: &antecedent_core::ExecutionContext, status: antecedent_core::execution_facts::ExecutionFactStatus) -> antecedent_core::execution_facts::ExecutionFacts
 pub fn <antecedent_core::execution_attempt::AttemptReport>::fn is_complete(&self) -> bool
@@ -13669,12 +13947,14 @@ pub mod antecedent_core::query
 pub mod antecedent_core::reason_code
 pub mod antecedent_core::reason_details
 pub mod antecedent_core::reason_details::accepted_preferences
+pub mod antecedent_core::reason_details::adaptive_choice
 pub mod antecedent_core::reason_details::adaptive_inference
 pub mod antecedent_core::reason_details::adaptive_policy_search
 pub mod antecedent_core::reason_details::adaptive_procedure
 pub mod antecedent_core::reason_details::adaptive_transport
 pub mod antecedent_core::reason_details::admg_conditional_posterior
 pub mod antecedent_core::reason_details::admg_transport
+pub mod antecedent_core::reason_details::aligned_arrival
 pub mod antecedent_core::reason_details::aligned_joint_draws
 pub mod antecedent_core::reason_details::attribute_refit
 pub mod antecedent_core::reason_details::batch_joint_family
@@ -13721,6 +14001,7 @@ pub mod antecedent_core::reason_details::decision_posterior
 pub mod antecedent_core::reason_details::decision_reliability
 pub mod antecedent_core::reason_details::decision_robustness
 pub mod antecedent_core::reason_details::decision_structural
+pub mod antecedent_core::reason_details::dependent_policy
 pub mod antecedent_core::reason_details::descriptive_comparison
 pub mod antecedent_core::reason_details::descriptive_programs
 pub mod antecedent_core::reason_details::design_ranking
@@ -13748,6 +14029,7 @@ pub mod antecedent_core::reason_details::external_scientific_providers
 pub mod antecedent_core::reason_details::external_trust_receipt
 pub mod antecedent_core::reason_details::fallback
 pub mod antecedent_core::reason_details::finite_action_posterior
+pub mod antecedent_core::reason_details::finite_joint_observation
 pub mod antecedent_core::reason_details::frozen_scores
 pub mod antecedent_core::reason_details::functional_inverse_posterior
 pub mod antecedent_core::reason_details::functional_inverse_query
@@ -13768,6 +14050,7 @@ pub mod antecedent_core::reason_details::inverse_observational_scenarios
 pub mod antecedent_core::reason_details::joint_cells
 pub mod antecedent_core::reason_details::joint_cells_caller_learners
 pub mod antecedent_core::reason_details::joint_law_propagation
+pub mod antecedent_core::reason_details::joint_participant
 pub mod antecedent_core::reason_details::joint_response
 pub mod antecedent_core::reason_details::joint_sensitivity
 pub mod antecedent_core::reason_details::latent_class
@@ -13788,6 +14071,7 @@ pub mod antecedent_core::reason_details::mechanism_change
 pub mod antecedent_core::reason_details::mechanism_composition
 pub mod antecedent_core::reason_details::mechanism_discrepancy
 pub mod antecedent_core::reason_details::mechanism_posterior
+pub mod antecedent_core::reason_details::mechanism_revision
 pub mod antecedent_core::reason_details::mechanism_selection
 pub mod antecedent_core::reason_details::mechanism_transport
 pub mod antecedent_core::reason_details::mediation_posterior
@@ -13876,6 +14160,7 @@ pub mod antecedent_core::reason_details::synthetic_control_panel
 pub mod antecedent_core::reason_details::temporal_counterfactual
 pub mod antecedent_core::reason_details::temporal_interval
 pub mod antecedent_core::reason_details::temporal_linear_prediction
+pub mod antecedent_core::reason_details::temporal_panel
 pub mod antecedent_core::reason_details::temporal_policy_transport
 pub mod antecedent_core::reason_details::temporal_refresh
 pub mod antecedent_core::reason_details::temporal_transport
@@ -13895,6 +14180,7 @@ pub mod antecedent_core::reason_details::trial_aipw_caller_learners
 pub mod antecedent_core::reason_details::two_step_posterior
 pub mod antecedent_core::reason_details::typed_mechanism_transport
 pub mod antecedent_core::reason_details::unit_change
+pub mod antecedent_core::reason_details::unit_checkpoint
 pub mod antecedent_core::reason_details::vector_posterior
 pub mod antecedent_core::reason_details::vector_treatment
 pub mod antecedent_core::reason_details::weighted_target
@@ -14314,7 +14600,13 @@ pub struct antecedent_core::execution::AdmissionRemainder
 pub struct antecedent_core::execution::AdmissionRemainder has private fields
 pub struct antecedent_core::execution::AdmissionRequest
 pub struct antecedent_core::execution::AdmissionRequest has private fields
+pub struct antecedent_core::execution::CheckpointBinding
+pub struct antecedent_core::execution::CheckpointBinding has private fields
+pub struct antecedent_core::execution::CheckpointEligibility
+pub struct antecedent_core::execution::CheckpointRefusal
 pub struct antecedent_core::execution::PipelineReceipt
+pub struct antecedent_core::execution::UnitCheckpoint
+pub struct antecedent_core::execution::UnitCheckpoint has private fields
 pub struct antecedent_core::execution_attempt::AttemptReport
 pub struct antecedent_core::execution_attempt::AttemptReport has private fields
 pub struct antecedent_core::execution_attempt::ExecutionAttempt<T, E>
@@ -16145,10 +16437,18 @@ pub variant antecedent_core::execution::AdmissionError::Overflow
 pub variant antecedent_core::execution::AdmissionError::Released
 pub variant antecedent_core::execution::AdmissionError::WaitBoundExceeded { bound: core::time::Duration }
 pub variant antecedent_core::execution::AdmissionError::WorkerSpawn
+pub variant antecedent_core::execution::Delivery::Duplicate
+pub variant antecedent_core::execution::Delivery::Recorded
 pub variant antecedent_core::execution::MapExecutionError::Admission(antecedent_core::execution::AdmissionError)
 pub variant antecedent_core::execution::MapExecutionError::Work(E)
 pub variant antecedent_core::execution::PipelineStep::Continue
 pub variant antecedent_core::execution::PipelineStep::Stop
+pub variant antecedent_core::execution::ReductionGuarantee::CompletionOrder
+pub variant antecedent_core::execution::ReductionGuarantee::OriginalUnitOrder
+pub variant antecedent_core::execution::StreamGuarantee::PerUnit
+pub variant antecedent_core::execution::StreamGuarantee::Shared
+pub variant antecedent_core::execution::WorkUnitGuarantee::Indexed
+pub variant antecedent_core::execution::WorkUnitGuarantee::Undivided
 pub variant antecedent_core::execution_attempt::Operation::AdjustedFit
 pub variant antecedent_core::execution_attempt::Operation::CachedFailureRead
 pub variant antecedent_core::execution_attempt::Operation::Decision

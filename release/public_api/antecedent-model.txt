@@ -1,10 +1,12 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[doc(hidden)] pub fn <antecedent_model::compose::pooling::PooledMechanisms>::fn from_joint_marginals(exchangeability: antecedent_model::compose::pooling::Exchangeability, contexts: alloc::vec::Vec<(antecedent_model::compose::MechanismForm, antecedent_model::compose::MechanismUncertainty)>, terms: alloc::vec::Vec<antecedent_model::compose::pooling::JointScalarView>) -> Self
 #[doc(hidden)] pub fn <antecedent_model::nonlinear_equilibrium::EquilibriumModel>::fn likelihood_score_selected(&self, rows: &[antecedent_model::nonlinear_equilibrium::RegimeRow], indices: &[usize], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(f64, alloc::vec::Vec<antecedent_model::nonlinear_equilibrium::MechanismLikelihoodScore>), antecedent_model::nonlinear_equilibrium::EquilibriumError>
 #[doc(hidden)] pub fn <antecedent_model::nonlinear_equilibrium::EquilibriumModel>::fn log_likelihood_planned(&self, plan: &antecedent_model::nonlinear_equilibrium::LikelihoodPlan, rows: &[antecedent_model::nonlinear_equilibrium::RegimeRow], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<f64, antecedent_model::nonlinear_equilibrium::EquilibriumError>
 #[doc(hidden)] pub fn <antecedent_model::nonlinear_equilibrium::EquilibriumModel>::fn prepare_likelihood(&self, rows: &[antecedent_model::nonlinear_equilibrium::RegimeRow]) -> core::result::Result<antecedent_model::nonlinear_equilibrium::LikelihoodPlan, antecedent_model::nonlinear_equilibrium::EquilibriumError>
 #[doc(hidden)] pub fn antecedent_model::rollout_temporal_with_history_availability(model: &antecedent_model::CompiledCausalModel, plan: &antecedent_model::TemporalPlan<'_>, history_available: core::option::Option<&[bool]>, noise: antecedent_model::TemporalNoise<'_>, ws: &mut antecedent_model::MechanismWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::TemporalPath, antecedent_model::ModelError>
+#[doc(hidden)] pub struct antecedent_model::compose::pooling::JointScalarView
 #[doc(hidden)] pub struct antecedent_model::nonlinear_equilibrium::LikelihoodPlan
 #[non_exhaustive] pub enum antecedent_model::CycleGateError
 #[non_exhaustive] pub enum antecedent_model::CyclicComponentError
@@ -12,6 +14,9 @@
 #[non_exhaustive] pub enum antecedent_model::ModelError
 #[non_exhaustive] pub enum antecedent_model::compose::CompositionError
 #[non_exhaustive] pub enum antecedent_model::compose::GaussianConditioningError
+#[non_exhaustive] pub enum antecedent_model::compose::joint_pooling::JointPoolingError
+#[non_exhaustive] pub enum antecedent_model::compose::pooling::PoolingError
+#[non_exhaustive] pub enum antecedent_model::compose::stacked::StackedError
 #[non_exhaustive] pub enum antecedent_model::cyclic_world::CertificateBasis
 #[non_exhaustive] pub enum antecedent_model::cyclic_world::CertificateGap
 #[non_exhaustive] pub enum antecedent_model::cyclic_world::CyclicAction
@@ -166,6 +171,35 @@ impl core::clone::Clone for antecedent_model::compose::SelectionDiagramDeclarati
 impl core::clone::Clone for antecedent_model::compose::SelectionNodeDeclaration
 impl core::clone::Clone for antecedent_model::compose::TabularRow
 impl core::clone::Clone for antecedent_model::compose::UncertaintyMeaning
+impl core::clone::Clone for antecedent_model::compose::joint_pooling::DiagonalEstimator
+impl core::clone::Clone for antecedent_model::compose::joint_pooling::JointBetween
+impl core::clone::Clone for antecedent_model::compose::joint_pooling::JointPooled
+impl core::clone::Clone for antecedent_model::compose::joint_pooling::JointPoolingError
+impl core::clone::Clone for antecedent_model::compose::joint_pooling::JointUnit
+impl core::clone::Clone for antecedent_model::compose::pooling::ContinuityHandling
+impl core::clone::Clone for antecedent_model::compose::pooling::Exchangeability
+impl core::clone::Clone for antecedent_model::compose::pooling::FiniteUnit
+impl core::clone::Clone for antecedent_model::compose::pooling::JointScalarView
+impl core::clone::Clone for antecedent_model::compose::pooling::LinearGaussianUnit
+impl core::clone::Clone for antecedent_model::compose::pooling::PooledMechanism
+impl core::clone::Clone for antecedent_model::compose::pooling::PooledMechanisms
+impl core::clone::Clone for antecedent_model::compose::pooling::PoolingError
+impl core::clone::Clone for antecedent_model::compose::pooling::PoolingOptions
+impl core::clone::Clone for antecedent_model::compose::pooling::PoolingTarget
+impl core::clone::Clone for antecedent_model::compose::pooling::PoolingTermSummary
+impl core::clone::Clone for antecedent_model::compose::pooling::PoolingUnit
+impl core::clone::Clone for antecedent_model::compose::pooling::TauTreatment
+impl core::clone::Clone for antecedent_model::compose::stacked::CandidateDependence
+impl core::clone::Clone for antecedent_model::compose::stacked::FiniteValidationRows
+impl core::clone::Clone for antecedent_model::compose::stacked::NormalMixture
+impl core::clone::Clone for antecedent_model::compose::stacked::StackedDistribution
+impl core::clone::Clone for antecedent_model::compose::stacked::StackedError
+impl core::clone::Clone for antecedent_model::compose::stacked::StackedFinite
+impl core::clone::Clone for antecedent_model::compose::stacked::StackedFitOptions
+impl core::clone::Clone for antecedent_model::compose::stacked::StackedFunctionalUncertainty
+impl core::clone::Clone for antecedent_model::compose::stacked::StackedLinearGaussian
+impl core::clone::Clone for antecedent_model::compose::stacked::StackedProbability
+impl core::clone::Clone for antecedent_model::compose::stacked::StackedWeights
 impl core::clone::Clone for antecedent_model::compose::uncertainty::ParameterCovariance
 impl core::clone::Clone for antecedent_model::continuous_cyclic::OdeParameter
 impl core::clone::Clone for antecedent_model::continuous_cyclic::OdePolicy
@@ -426,6 +460,10 @@ impl core::cmp::Eq for antecedent_model::compose::ParameterTerm
 impl core::cmp::Eq for antecedent_model::compose::SelectionDiagramDeclaration
 impl core::cmp::Eq for antecedent_model::compose::SelectionNodeDeclaration
 impl core::cmp::Eq for antecedent_model::compose::UncertaintyMeaning
+impl core::cmp::Eq for antecedent_model::compose::joint_pooling::DiagonalEstimator
+impl core::cmp::Eq for antecedent_model::compose::pooling::ContinuityHandling
+impl core::cmp::Eq for antecedent_model::compose::pooling::Exchangeability
+impl core::cmp::Eq for antecedent_model::compose::stacked::CandidateDependence
 impl core::cmp::Eq for antecedent_model::continuous_cyclic::OdeParameter
 impl core::cmp::Eq for antecedent_model::cyclic_world::CertificateDemand
 impl core::cmp::Eq for antecedent_model::cyclic_world::CyclicVariables
@@ -589,6 +627,32 @@ impl core::cmp::PartialEq for antecedent_model::compose::SelectionDiagramDeclara
 impl core::cmp::PartialEq for antecedent_model::compose::SelectionNodeDeclaration
 impl core::cmp::PartialEq for antecedent_model::compose::TabularRow
 impl core::cmp::PartialEq for antecedent_model::compose::UncertaintyMeaning
+impl core::cmp::PartialEq for antecedent_model::compose::joint_pooling::DiagonalEstimator
+impl core::cmp::PartialEq for antecedent_model::compose::joint_pooling::JointBetween
+impl core::cmp::PartialEq for antecedent_model::compose::joint_pooling::JointPooled
+impl core::cmp::PartialEq for antecedent_model::compose::joint_pooling::JointPoolingError
+impl core::cmp::PartialEq for antecedent_model::compose::joint_pooling::JointUnit
+impl core::cmp::PartialEq for antecedent_model::compose::pooling::ContinuityHandling
+impl core::cmp::PartialEq for antecedent_model::compose::pooling::Exchangeability
+impl core::cmp::PartialEq for antecedent_model::compose::pooling::FiniteUnit
+impl core::cmp::PartialEq for antecedent_model::compose::pooling::LinearGaussianUnit
+impl core::cmp::PartialEq for antecedent_model::compose::pooling::PooledMechanism
+impl core::cmp::PartialEq for antecedent_model::compose::pooling::PooledMechanisms
+impl core::cmp::PartialEq for antecedent_model::compose::pooling::PoolingError
+impl core::cmp::PartialEq for antecedent_model::compose::pooling::PoolingOptions
+impl core::cmp::PartialEq for antecedent_model::compose::pooling::PoolingTarget
+impl core::cmp::PartialEq for antecedent_model::compose::pooling::PoolingTermSummary
+impl core::cmp::PartialEq for antecedent_model::compose::pooling::PoolingUnit
+impl core::cmp::PartialEq for antecedent_model::compose::pooling::TauTreatment
+impl core::cmp::PartialEq for antecedent_model::compose::stacked::CandidateDependence
+impl core::cmp::PartialEq for antecedent_model::compose::stacked::FiniteValidationRows
+impl core::cmp::PartialEq for antecedent_model::compose::stacked::NormalMixture
+impl core::cmp::PartialEq for antecedent_model::compose::stacked::StackedDistribution
+impl core::cmp::PartialEq for antecedent_model::compose::stacked::StackedError
+impl core::cmp::PartialEq for antecedent_model::compose::stacked::StackedFitOptions
+impl core::cmp::PartialEq for antecedent_model::compose::stacked::StackedFunctionalUncertainty
+impl core::cmp::PartialEq for antecedent_model::compose::stacked::StackedProbability
+impl core::cmp::PartialEq for antecedent_model::compose::stacked::StackedWeights
 impl core::cmp::PartialEq for antecedent_model::compose::uncertainty::ParameterCovariance
 impl core::cmp::PartialEq for antecedent_model::continuous_cyclic::OdeParameter
 impl core::cmp::PartialEq for antecedent_model::continuous_cyclic::OdePolicy
@@ -801,9 +865,13 @@ impl core::cmp::PartialOrd for antecedent_model::typed_mechanism_transport::Resp
 impl core::convert::From<antecedent_data::error::DataError> for antecedent_model::ModelError
 impl core::convert::From<antecedent_graph::error::GraphError> for antecedent_model::ModelError
 impl core::convert::From<antecedent_model::PolicyRefusal> for antecedent_model::ModelError
+impl core::convert::From<antecedent_model::compose::CompositionError> for antecedent_model::compose::stacked::StackedError
 impl core::convert::From<antecedent_model::external_mechanism::ExternalMechanismRefusal> for antecedent_model::nonlinear_equilibrium::EquilibriumError
 impl core::convert::From<antecedent_model::nonlinear_equilibrium::EquilibriumError> for antecedent_model::nonlinear_sde::SdeError
 impl core::convert::From<antecedent_stats::error::StatsError> for antecedent_model::ModelError
+impl core::convert::From<antecedent_stats::stacking::StackingError> for antecedent_model::compose::stacked::StackedError
+impl core::convert::From<antecedent_stats::synthesis::SynthesisError> for antecedent_model::compose::joint_pooling::JointPoolingError
+impl core::convert::From<antecedent_stats::synthesis::SynthesisError> for antecedent_model::compose::pooling::PoolingError
 impl core::default::Default for antecedent_model::GraphFalsificationConfig
 impl core::default::Default for antecedent_model::InterventionOverlay
 impl core::default::Default for antecedent_model::McmcDoSampler
@@ -817,6 +885,7 @@ impl core::default::Default for antecedent_model::NoiseReplayer
 impl core::default::Default for antecedent_model::SelectionOptions
 impl core::default::Default for antecedent_model::ValidationSplits
 impl core::default::Default for antecedent_model::ValueBatch
+impl core::default::Default for antecedent_model::compose::pooling::PoolingOptions
 impl core::default::Default for antecedent_model::continuous_cyclic::OdePolicy
 impl core::default::Default for antecedent_model::cyclic_world::CyclicWorldResults
 impl core::default::Default for antecedent_model::equation_system::IsolationPolicy
@@ -835,6 +904,9 @@ impl core::error::Error for antecedent_model::LinearSolutionError
 impl core::error::Error for antecedent_model::ModelError
 impl core::error::Error for antecedent_model::compose::CompositionError
 impl core::error::Error for antecedent_model::compose::GaussianConditioningError
+impl core::error::Error for antecedent_model::compose::joint_pooling::JointPoolingError
+impl core::error::Error for antecedent_model::compose::pooling::PoolingError
+impl core::error::Error for antecedent_model::compose::stacked::StackedError
 impl core::error::Error for antecedent_model::cyclic_world::CyclicInterventionRefusal
 impl core::error::Error for antecedent_model::discretized_scm_artifact::ArtifactRefusal
 impl core::error::Error for antecedent_model::external_mechanism::ExternalMechanismRefusal
@@ -962,6 +1034,35 @@ impl core::fmt::Debug for antecedent_model::compose::SelectionDiagramDeclaration
 impl core::fmt::Debug for antecedent_model::compose::SelectionNodeDeclaration
 impl core::fmt::Debug for antecedent_model::compose::TabularRow
 impl core::fmt::Debug for antecedent_model::compose::UncertaintyMeaning
+impl core::fmt::Debug for antecedent_model::compose::joint_pooling::DiagonalEstimator
+impl core::fmt::Debug for antecedent_model::compose::joint_pooling::JointBetween
+impl core::fmt::Debug for antecedent_model::compose::joint_pooling::JointPooled
+impl core::fmt::Debug for antecedent_model::compose::joint_pooling::JointPoolingError
+impl core::fmt::Debug for antecedent_model::compose::joint_pooling::JointUnit
+impl core::fmt::Debug for antecedent_model::compose::pooling::ContinuityHandling
+impl core::fmt::Debug for antecedent_model::compose::pooling::Exchangeability
+impl core::fmt::Debug for antecedent_model::compose::pooling::FiniteUnit
+impl core::fmt::Debug for antecedent_model::compose::pooling::JointScalarView
+impl core::fmt::Debug for antecedent_model::compose::pooling::LinearGaussianUnit
+impl core::fmt::Debug for antecedent_model::compose::pooling::PooledMechanism
+impl core::fmt::Debug for antecedent_model::compose::pooling::PooledMechanisms
+impl core::fmt::Debug for antecedent_model::compose::pooling::PoolingError
+impl core::fmt::Debug for antecedent_model::compose::pooling::PoolingOptions
+impl core::fmt::Debug for antecedent_model::compose::pooling::PoolingTarget
+impl core::fmt::Debug for antecedent_model::compose::pooling::PoolingTermSummary
+impl core::fmt::Debug for antecedent_model::compose::pooling::PoolingUnit
+impl core::fmt::Debug for antecedent_model::compose::pooling::TauTreatment
+impl core::fmt::Debug for antecedent_model::compose::stacked::CandidateDependence
+impl core::fmt::Debug for antecedent_model::compose::stacked::FiniteValidationRows
+impl core::fmt::Debug for antecedent_model::compose::stacked::NormalMixture
+impl core::fmt::Debug for antecedent_model::compose::stacked::StackedDistribution
+impl core::fmt::Debug for antecedent_model::compose::stacked::StackedError
+impl core::fmt::Debug for antecedent_model::compose::stacked::StackedFinite
+impl core::fmt::Debug for antecedent_model::compose::stacked::StackedFitOptions
+impl core::fmt::Debug for antecedent_model::compose::stacked::StackedFunctionalUncertainty
+impl core::fmt::Debug for antecedent_model::compose::stacked::StackedLinearGaussian
+impl core::fmt::Debug for antecedent_model::compose::stacked::StackedProbability
+impl core::fmt::Debug for antecedent_model::compose::stacked::StackedWeights
 impl core::fmt::Debug for antecedent_model::compose::uncertainty::ParameterCovariance
 impl core::fmt::Debug for antecedent_model::continuous_cyclic::OdeParameter
 impl core::fmt::Debug for antecedent_model::continuous_cyclic::OdePolicy
@@ -1180,6 +1281,9 @@ impl core::fmt::Display for antecedent_model::LinearSolutionError
 impl core::fmt::Display for antecedent_model::ModelError
 impl core::fmt::Display for antecedent_model::compose::CompositionError
 impl core::fmt::Display for antecedent_model::compose::GaussianConditioningError
+impl core::fmt::Display for antecedent_model::compose::joint_pooling::JointPoolingError
+impl core::fmt::Display for antecedent_model::compose::pooling::PoolingError
+impl core::fmt::Display for antecedent_model::compose::stacked::StackedError
 impl core::fmt::Display for antecedent_model::cyclic_world::CyclicInterventionRefusal
 impl core::fmt::Display for antecedent_model::cyclic_world::CyclicRefusalKind
 impl core::fmt::Display for antecedent_model::discretized_scm_artifact::ArtifactRefusal
@@ -1268,6 +1372,11 @@ impl core::marker::Copy for antecedent_model::compose::ContextCoordinate
 impl core::marker::Copy for antecedent_model::compose::MechanismFamily
 impl core::marker::Copy for antecedent_model::compose::MechanismOrigin
 impl core::marker::Copy for antecedent_model::compose::UncertaintyMeaning
+impl core::marker::Copy for antecedent_model::compose::joint_pooling::DiagonalEstimator
+impl core::marker::Copy for antecedent_model::compose::pooling::ContinuityHandling
+impl core::marker::Copy for antecedent_model::compose::pooling::Exchangeability
+impl core::marker::Copy for antecedent_model::compose::stacked::CandidateDependence
+impl core::marker::Copy for antecedent_model::compose::stacked::StackedFitOptions
 impl core::marker::Copy for antecedent_model::continuous_cyclic::OdeParameter
 impl core::marker::Copy for antecedent_model::continuous_cyclic::OdePolicy
 impl core::marker::Copy for antecedent_model::cyclic_world::CertificateDemand
@@ -1442,6 +1551,34 @@ impl core::marker::Freeze for antecedent_model::compose::SelectionDiagramDeclara
 impl core::marker::Freeze for antecedent_model::compose::SelectionNodeDeclaration [auto]
 impl core::marker::Freeze for antecedent_model::compose::TabularRow [auto]
 impl core::marker::Freeze for antecedent_model::compose::UncertaintyMeaning [auto]
+impl core::marker::Freeze for antecedent_model::compose::joint_pooling::DiagonalEstimator [auto]
+impl core::marker::Freeze for antecedent_model::compose::joint_pooling::JointBetween [auto]
+impl core::marker::Freeze for antecedent_model::compose::joint_pooling::JointPooled [auto]
+impl core::marker::Freeze for antecedent_model::compose::joint_pooling::JointPoolingError [auto]
+impl core::marker::Freeze for antecedent_model::compose::joint_pooling::JointUnit [auto]
+impl core::marker::Freeze for antecedent_model::compose::pooling::ContinuityHandling [auto]
+impl core::marker::Freeze for antecedent_model::compose::pooling::Exchangeability [auto]
+impl core::marker::Freeze for antecedent_model::compose::pooling::FiniteUnit [auto]
+impl core::marker::Freeze for antecedent_model::compose::pooling::LinearGaussianUnit [auto]
+impl core::marker::Freeze for antecedent_model::compose::pooling::PooledMechanism [auto]
+impl core::marker::Freeze for antecedent_model::compose::pooling::PooledMechanisms [auto]
+impl core::marker::Freeze for antecedent_model::compose::pooling::PoolingError [auto]
+impl core::marker::Freeze for antecedent_model::compose::pooling::PoolingOptions [auto]
+impl core::marker::Freeze for antecedent_model::compose::pooling::PoolingTarget [auto]
+impl core::marker::Freeze for antecedent_model::compose::pooling::PoolingTermSummary [auto]
+impl core::marker::Freeze for antecedent_model::compose::pooling::PoolingUnit [auto]
+impl core::marker::Freeze for antecedent_model::compose::pooling::TauTreatment [auto]
+impl core::marker::Freeze for antecedent_model::compose::stacked::CandidateDependence [auto]
+impl core::marker::Freeze for antecedent_model::compose::stacked::FiniteValidationRows [auto]
+impl core::marker::Freeze for antecedent_model::compose::stacked::NormalMixture [auto]
+impl core::marker::Freeze for antecedent_model::compose::stacked::StackedDistribution [auto]
+impl core::marker::Freeze for antecedent_model::compose::stacked::StackedError [auto]
+impl core::marker::Freeze for antecedent_model::compose::stacked::StackedFinite [auto]
+impl core::marker::Freeze for antecedent_model::compose::stacked::StackedFitOptions [auto]
+impl core::marker::Freeze for antecedent_model::compose::stacked::StackedFunctionalUncertainty [auto]
+impl core::marker::Freeze for antecedent_model::compose::stacked::StackedLinearGaussian [auto]
+impl core::marker::Freeze for antecedent_model::compose::stacked::StackedProbability [auto]
+impl core::marker::Freeze for antecedent_model::compose::stacked::StackedWeights [auto]
 impl core::marker::Freeze for antecedent_model::compose::uncertainty::ParameterCovariance [auto]
 impl core::marker::Freeze for antecedent_model::continuous_cyclic::OdeParameter [auto]
 impl core::marker::Freeze for antecedent_model::continuous_cyclic::OdePolicy [auto]
@@ -1774,6 +1911,34 @@ impl core::marker::Send for antecedent_model::compose::SelectionDiagramDeclarati
 impl core::marker::Send for antecedent_model::compose::SelectionNodeDeclaration [auto]
 impl core::marker::Send for antecedent_model::compose::TabularRow [auto]
 impl core::marker::Send for antecedent_model::compose::UncertaintyMeaning [auto]
+impl core::marker::Send for antecedent_model::compose::joint_pooling::DiagonalEstimator [auto]
+impl core::marker::Send for antecedent_model::compose::joint_pooling::JointBetween [auto]
+impl core::marker::Send for antecedent_model::compose::joint_pooling::JointPooled [auto]
+impl core::marker::Send for antecedent_model::compose::joint_pooling::JointPoolingError [auto]
+impl core::marker::Send for antecedent_model::compose::joint_pooling::JointUnit [auto]
+impl core::marker::Send for antecedent_model::compose::pooling::ContinuityHandling [auto]
+impl core::marker::Send for antecedent_model::compose::pooling::Exchangeability [auto]
+impl core::marker::Send for antecedent_model::compose::pooling::FiniteUnit [auto]
+impl core::marker::Send for antecedent_model::compose::pooling::LinearGaussianUnit [auto]
+impl core::marker::Send for antecedent_model::compose::pooling::PooledMechanism [auto]
+impl core::marker::Send for antecedent_model::compose::pooling::PooledMechanisms [auto]
+impl core::marker::Send for antecedent_model::compose::pooling::PoolingError [auto]
+impl core::marker::Send for antecedent_model::compose::pooling::PoolingOptions [auto]
+impl core::marker::Send for antecedent_model::compose::pooling::PoolingTarget [auto]
+impl core::marker::Send for antecedent_model::compose::pooling::PoolingTermSummary [auto]
+impl core::marker::Send for antecedent_model::compose::pooling::PoolingUnit [auto]
+impl core::marker::Send for antecedent_model::compose::pooling::TauTreatment [auto]
+impl core::marker::Send for antecedent_model::compose::stacked::CandidateDependence [auto]
+impl core::marker::Send for antecedent_model::compose::stacked::FiniteValidationRows [auto]
+impl core::marker::Send for antecedent_model::compose::stacked::NormalMixture [auto]
+impl core::marker::Send for antecedent_model::compose::stacked::StackedDistribution [auto]
+impl core::marker::Send for antecedent_model::compose::stacked::StackedError [auto]
+impl core::marker::Send for antecedent_model::compose::stacked::StackedFinite [auto]
+impl core::marker::Send for antecedent_model::compose::stacked::StackedFitOptions [auto]
+impl core::marker::Send for antecedent_model::compose::stacked::StackedFunctionalUncertainty [auto]
+impl core::marker::Send for antecedent_model::compose::stacked::StackedLinearGaussian [auto]
+impl core::marker::Send for antecedent_model::compose::stacked::StackedProbability [auto]
+impl core::marker::Send for antecedent_model::compose::stacked::StackedWeights [auto]
 impl core::marker::Send for antecedent_model::compose::uncertainty::ParameterCovariance [auto]
 impl core::marker::Send for antecedent_model::continuous_cyclic::OdeParameter [auto]
 impl core::marker::Send for antecedent_model::continuous_cyclic::OdePolicy [auto]
@@ -2075,6 +2240,32 @@ impl core::marker::StructuralPartialEq for antecedent_model::compose::SelectionD
 impl core::marker::StructuralPartialEq for antecedent_model::compose::SelectionNodeDeclaration
 impl core::marker::StructuralPartialEq for antecedent_model::compose::TabularRow
 impl core::marker::StructuralPartialEq for antecedent_model::compose::UncertaintyMeaning
+impl core::marker::StructuralPartialEq for antecedent_model::compose::joint_pooling::DiagonalEstimator
+impl core::marker::StructuralPartialEq for antecedent_model::compose::joint_pooling::JointBetween
+impl core::marker::StructuralPartialEq for antecedent_model::compose::joint_pooling::JointPooled
+impl core::marker::StructuralPartialEq for antecedent_model::compose::joint_pooling::JointPoolingError
+impl core::marker::StructuralPartialEq for antecedent_model::compose::joint_pooling::JointUnit
+impl core::marker::StructuralPartialEq for antecedent_model::compose::pooling::ContinuityHandling
+impl core::marker::StructuralPartialEq for antecedent_model::compose::pooling::Exchangeability
+impl core::marker::StructuralPartialEq for antecedent_model::compose::pooling::FiniteUnit
+impl core::marker::StructuralPartialEq for antecedent_model::compose::pooling::LinearGaussianUnit
+impl core::marker::StructuralPartialEq for antecedent_model::compose::pooling::PooledMechanism
+impl core::marker::StructuralPartialEq for antecedent_model::compose::pooling::PooledMechanisms
+impl core::marker::StructuralPartialEq for antecedent_model::compose::pooling::PoolingError
+impl core::marker::StructuralPartialEq for antecedent_model::compose::pooling::PoolingOptions
+impl core::marker::StructuralPartialEq for antecedent_model::compose::pooling::PoolingTarget
+impl core::marker::StructuralPartialEq for antecedent_model::compose::pooling::PoolingTermSummary
+impl core::marker::StructuralPartialEq for antecedent_model::compose::pooling::PoolingUnit
+impl core::marker::StructuralPartialEq for antecedent_model::compose::pooling::TauTreatment
+impl core::marker::StructuralPartialEq for antecedent_model::compose::stacked::CandidateDependence
+impl core::marker::StructuralPartialEq for antecedent_model::compose::stacked::FiniteValidationRows
+impl core::marker::StructuralPartialEq for antecedent_model::compose::stacked::NormalMixture
+impl core::marker::StructuralPartialEq for antecedent_model::compose::stacked::StackedDistribution
+impl core::marker::StructuralPartialEq for antecedent_model::compose::stacked::StackedError
+impl core::marker::StructuralPartialEq for antecedent_model::compose::stacked::StackedFitOptions
+impl core::marker::StructuralPartialEq for antecedent_model::compose::stacked::StackedFunctionalUncertainty
+impl core::marker::StructuralPartialEq for antecedent_model::compose::stacked::StackedProbability
+impl core::marker::StructuralPartialEq for antecedent_model::compose::stacked::StackedWeights
 impl core::marker::StructuralPartialEq for antecedent_model::compose::uncertainty::ParameterCovariance
 impl core::marker::StructuralPartialEq for antecedent_model::continuous_cyclic::OdeParameter
 impl core::marker::StructuralPartialEq for antecedent_model::continuous_cyclic::OdePolicy
@@ -2386,6 +2577,34 @@ impl core::marker::Sync for antecedent_model::compose::SelectionDiagramDeclarati
 impl core::marker::Sync for antecedent_model::compose::SelectionNodeDeclaration [auto]
 impl core::marker::Sync for antecedent_model::compose::TabularRow [auto]
 impl core::marker::Sync for antecedent_model::compose::UncertaintyMeaning [auto]
+impl core::marker::Sync for antecedent_model::compose::joint_pooling::DiagonalEstimator [auto]
+impl core::marker::Sync for antecedent_model::compose::joint_pooling::JointBetween [auto]
+impl core::marker::Sync for antecedent_model::compose::joint_pooling::JointPooled [auto]
+impl core::marker::Sync for antecedent_model::compose::joint_pooling::JointPoolingError [auto]
+impl core::marker::Sync for antecedent_model::compose::joint_pooling::JointUnit [auto]
+impl core::marker::Sync for antecedent_model::compose::pooling::ContinuityHandling [auto]
+impl core::marker::Sync for antecedent_model::compose::pooling::Exchangeability [auto]
+impl core::marker::Sync for antecedent_model::compose::pooling::FiniteUnit [auto]
+impl core::marker::Sync for antecedent_model::compose::pooling::LinearGaussianUnit [auto]
+impl core::marker::Sync for antecedent_model::compose::pooling::PooledMechanism [auto]
+impl core::marker::Sync for antecedent_model::compose::pooling::PooledMechanisms [auto]
+impl core::marker::Sync for antecedent_model::compose::pooling::PoolingError [auto]
+impl core::marker::Sync for antecedent_model::compose::pooling::PoolingOptions [auto]
+impl core::marker::Sync for antecedent_model::compose::pooling::PoolingTarget [auto]
+impl core::marker::Sync for antecedent_model::compose::pooling::PoolingTermSummary [auto]
+impl core::marker::Sync for antecedent_model::compose::pooling::PoolingUnit [auto]
+impl core::marker::Sync for antecedent_model::compose::pooling::TauTreatment [auto]
+impl core::marker::Sync for antecedent_model::compose::stacked::CandidateDependence [auto]
+impl core::marker::Sync for antecedent_model::compose::stacked::FiniteValidationRows [auto]
+impl core::marker::Sync for antecedent_model::compose::stacked::NormalMixture [auto]
+impl core::marker::Sync for antecedent_model::compose::stacked::StackedDistribution [auto]
+impl core::marker::Sync for antecedent_model::compose::stacked::StackedError [auto]
+impl core::marker::Sync for antecedent_model::compose::stacked::StackedFinite [auto]
+impl core::marker::Sync for antecedent_model::compose::stacked::StackedFitOptions [auto]
+impl core::marker::Sync for antecedent_model::compose::stacked::StackedFunctionalUncertainty [auto]
+impl core::marker::Sync for antecedent_model::compose::stacked::StackedLinearGaussian [auto]
+impl core::marker::Sync for antecedent_model::compose::stacked::StackedProbability [auto]
+impl core::marker::Sync for antecedent_model::compose::stacked::StackedWeights [auto]
 impl core::marker::Sync for antecedent_model::compose::uncertainty::ParameterCovariance [auto]
 impl core::marker::Sync for antecedent_model::continuous_cyclic::OdeParameter [auto]
 impl core::marker::Sync for antecedent_model::continuous_cyclic::OdePolicy [auto]
@@ -2718,6 +2937,34 @@ impl core::marker::Unpin for antecedent_model::compose::SelectionDiagramDeclarat
 impl core::marker::Unpin for antecedent_model::compose::SelectionNodeDeclaration [auto]
 impl core::marker::Unpin for antecedent_model::compose::TabularRow [auto]
 impl core::marker::Unpin for antecedent_model::compose::UncertaintyMeaning [auto]
+impl core::marker::Unpin for antecedent_model::compose::joint_pooling::DiagonalEstimator [auto]
+impl core::marker::Unpin for antecedent_model::compose::joint_pooling::JointBetween [auto]
+impl core::marker::Unpin for antecedent_model::compose::joint_pooling::JointPooled [auto]
+impl core::marker::Unpin for antecedent_model::compose::joint_pooling::JointPoolingError [auto]
+impl core::marker::Unpin for antecedent_model::compose::joint_pooling::JointUnit [auto]
+impl core::marker::Unpin for antecedent_model::compose::pooling::ContinuityHandling [auto]
+impl core::marker::Unpin for antecedent_model::compose::pooling::Exchangeability [auto]
+impl core::marker::Unpin for antecedent_model::compose::pooling::FiniteUnit [auto]
+impl core::marker::Unpin for antecedent_model::compose::pooling::LinearGaussianUnit [auto]
+impl core::marker::Unpin for antecedent_model::compose::pooling::PooledMechanism [auto]
+impl core::marker::Unpin for antecedent_model::compose::pooling::PooledMechanisms [auto]
+impl core::marker::Unpin for antecedent_model::compose::pooling::PoolingError [auto]
+impl core::marker::Unpin for antecedent_model::compose::pooling::PoolingOptions [auto]
+impl core::marker::Unpin for antecedent_model::compose::pooling::PoolingTarget [auto]
+impl core::marker::Unpin for antecedent_model::compose::pooling::PoolingTermSummary [auto]
+impl core::marker::Unpin for antecedent_model::compose::pooling::PoolingUnit [auto]
+impl core::marker::Unpin for antecedent_model::compose::pooling::TauTreatment [auto]
+impl core::marker::Unpin for antecedent_model::compose::stacked::CandidateDependence [auto]
+impl core::marker::Unpin for antecedent_model::compose::stacked::FiniteValidationRows [auto]
+impl core::marker::Unpin for antecedent_model::compose::stacked::NormalMixture [auto]
+impl core::marker::Unpin for antecedent_model::compose::stacked::StackedDistribution [auto]
+impl core::marker::Unpin for antecedent_model::compose::stacked::StackedError [auto]
+impl core::marker::Unpin for antecedent_model::compose::stacked::StackedFinite [auto]
+impl core::marker::Unpin for antecedent_model::compose::stacked::StackedFitOptions [auto]
+impl core::marker::Unpin for antecedent_model::compose::stacked::StackedFunctionalUncertainty [auto]
+impl core::marker::Unpin for antecedent_model::compose::stacked::StackedLinearGaussian [auto]
+impl core::marker::Unpin for antecedent_model::compose::stacked::StackedProbability [auto]
+impl core::marker::Unpin for antecedent_model::compose::stacked::StackedWeights [auto]
 impl core::marker::Unpin for antecedent_model::compose::uncertainty::ParameterCovariance [auto]
 impl core::marker::Unpin for antecedent_model::continuous_cyclic::OdeParameter [auto]
 impl core::marker::Unpin for antecedent_model::continuous_cyclic::OdePolicy [auto]
@@ -3043,6 +3290,34 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::Sele
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::SelectionNodeDeclaration [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::TabularRow [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::UncertaintyMeaning [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::joint_pooling::DiagonalEstimator [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::joint_pooling::JointBetween [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::joint_pooling::JointPooled [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::joint_pooling::JointPoolingError [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::joint_pooling::JointUnit [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::pooling::ContinuityHandling [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::pooling::Exchangeability [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::pooling::FiniteUnit [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::pooling::LinearGaussianUnit [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::pooling::PooledMechanism [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::pooling::PooledMechanisms [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::pooling::PoolingError [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::pooling::PoolingOptions [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::pooling::PoolingTarget [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::pooling::PoolingTermSummary [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::pooling::PoolingUnit [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::pooling::TauTreatment [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::stacked::CandidateDependence [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::stacked::FiniteValidationRows [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::stacked::NormalMixture [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::stacked::StackedDistribution [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::stacked::StackedError [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::stacked::StackedFinite [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::stacked::StackedFitOptions [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::stacked::StackedFunctionalUncertainty [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::stacked::StackedLinearGaussian [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::stacked::StackedProbability [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::stacked::StackedWeights [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::uncertainty::ParameterCovariance [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::continuous_cyclic::OdeParameter [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_model::continuous_cyclic::OdePolicy [auto]
@@ -3364,6 +3639,34 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::Selecti
 impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::SelectionNodeDeclaration [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::TabularRow [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::UncertaintyMeaning [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::joint_pooling::DiagonalEstimator [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::joint_pooling::JointBetween [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::joint_pooling::JointPooled [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::joint_pooling::JointPoolingError [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::joint_pooling::JointUnit [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::pooling::ContinuityHandling [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::pooling::Exchangeability [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::pooling::FiniteUnit [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::pooling::LinearGaussianUnit [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::pooling::PooledMechanism [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::pooling::PooledMechanisms [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::pooling::PoolingError [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::pooling::PoolingOptions [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::pooling::PoolingTarget [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::pooling::PoolingTermSummary [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::pooling::PoolingUnit [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::pooling::TauTreatment [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::stacked::CandidateDependence [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::stacked::FiniteValidationRows [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::stacked::NormalMixture [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::stacked::StackedDistribution [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::stacked::StackedError [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::stacked::StackedFinite [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::stacked::StackedFitOptions [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::stacked::StackedFunctionalUncertainty [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::stacked::StackedLinearGaussian [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::stacked::StackedProbability [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::stacked::StackedWeights [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::uncertainty::ParameterCovariance [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_model::continuous_cyclic::OdeParameter [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_model::continuous_cyclic::OdePolicy [auto]
@@ -3812,6 +4115,14 @@ impl<M, G> core::marker::Sync for antecedent_model::local_cyclic::DynamicCyclicA
 impl<M, G> core::marker::Unpin for antecedent_model::local_cyclic::DynamicCyclicAdapter<M, G> where G: core::marker::Unpin, M: core::marker::Unpin [auto]
 impl<M, G> core::panic::unwind_safe::RefUnwindSafe for antecedent_model::local_cyclic::DynamicCyclicAdapter<M, G> where G: core::panic::unwind_safe::RefUnwindSafe, M: core::panic::unwind_safe::RefUnwindSafe [auto]
 impl<M, G> core::panic::unwind_safe::UnwindSafe for antecedent_model::local_cyclic::DynamicCyclicAdapter<M, G> where G: core::panic::unwind_safe::UnwindSafe, M: core::panic::unwind_safe::UnwindSafe [auto]
+impl<M: core::clone::Clone> core::clone::Clone for antecedent_model::compose::stacked::Candidate<M>
+impl<M: core::fmt::Debug> core::fmt::Debug for antecedent_model::compose::stacked::Candidate<M>
+impl<M> core::marker::Freeze for antecedent_model::compose::stacked::Candidate<M> where M: core::marker::Freeze [auto]
+impl<M> core::marker::Send for antecedent_model::compose::stacked::Candidate<M> where M: core::marker::Send [auto]
+impl<M> core::marker::Sync for antecedent_model::compose::stacked::Candidate<M> where M: core::marker::Sync [auto]
+impl<M> core::marker::Unpin for antecedent_model::compose::stacked::Candidate<M> where M: core::marker::Unpin [auto]
+impl<M> core::panic::unwind_safe::RefUnwindSafe for antecedent_model::compose::stacked::Candidate<M> where M: core::panic::unwind_safe::RefUnwindSafe [auto]
+impl<M> core::panic::unwind_safe::UnwindSafe for antecedent_model::compose::stacked::Candidate<M> where M: core::panic::unwind_safe::UnwindSafe [auto]
 pub const <antecedent_model::compose::CoherenceKind>::ALL: [antecedent_model::compose::CoherenceKind; 15]
 pub const <antecedent_model::cyclic_world::WorldMass>::FAILED: Self
 pub const <antecedent_model::cyclic_world::WorldMass>::SOLVED: Self
@@ -3998,6 +4309,14 @@ pub enum antecedent_model::compose::MechanismOrigin
 pub enum antecedent_model::compose::ParameterTerm
 pub enum antecedent_model::compose::PosteriorDependence
 pub enum antecedent_model::compose::UncertaintyMeaning
+pub enum antecedent_model::compose::joint_pooling::DiagonalEstimator
+pub enum antecedent_model::compose::joint_pooling::JointBetween
+pub enum antecedent_model::compose::pooling::ContinuityHandling
+pub enum antecedent_model::compose::pooling::Exchangeability
+pub enum antecedent_model::compose::pooling::PoolingTarget
+pub enum antecedent_model::compose::pooling::PoolingUnit
+pub enum antecedent_model::compose::pooling::TauTreatment
+pub enum antecedent_model::compose::stacked::CandidateDependence
 pub enum antecedent_model::continuous_cyclic::OdeParameter
 pub enum antecedent_model::cyclic_actions::EquilibriumAction
 pub enum antecedent_model::cyclic_world::CertificateDemand
@@ -4301,6 +4620,23 @@ pub field antecedent_model::compose::SelectionNodeDeclaration::name: alloc::stri
 pub field antecedent_model::compose::SelectionNodeDeclaration::points_into: alloc::vec::Vec<alloc::string::String>
 pub field antecedent_model::compose::TabularRow::parent_levels: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
 pub field antecedent_model::compose::TabularRow::probabilities: alloc::vec::Vec<(alloc::string::String, f64)>
+pub field antecedent_model::compose::joint_pooling::JointPooled::between: alloc::vec::Vec<f64>
+pub field antecedent_model::compose::joint_pooling::JointPooled::common_mean: alloc::vec::Vec<f64>
+pub field antecedent_model::compose::joint_pooling::JointPooled::common_mean_covariance: alloc::vec::Vec<f64>
+pub field antecedent_model::compose::joint_pooling::JointPooled::dimension: usize
+pub field antecedent_model::compose::joint_pooling::JointPooled::exchangeability: antecedent_model::compose::pooling::Exchangeability
+pub field antecedent_model::compose::joint_pooling::JointPooled::joint_covariance: alloc::vec::Vec<f64>
+pub field antecedent_model::compose::joint_pooling::JointPooled::means: alloc::vec::Vec<f64>
+pub field antecedent_model::compose::joint_pooling::JointPooled::own_weights: alloc::vec::Vec<alloc::vec::Vec<f64>>
+pub field antecedent_model::compose::joint_pooling::JointPooled::units: usize
+pub field antecedent_model::compose::joint_pooling::JointUnit::estimate: alloc::vec::Vec<f64>
+pub field antecedent_model::compose::joint_pooling::JointUnit::within: alloc::vec::Vec<f64>
+pub field antecedent_model::compose::pooling::JointScalarView::common_mean: f64
+pub field antecedent_model::compose::pooling::JointScalarView::common_mean_standard_error: f64
+pub field antecedent_model::compose::pooling::JointScalarView::own_weights: alloc::vec::Vec<f64>
+pub field antecedent_model::compose::pooling::JointScalarView::posterior_standard_errors: alloc::vec::Vec<f64>
+pub field antecedent_model::compose::pooling::JointScalarView::target: antecedent_model::compose::pooling::PoolingTarget
+pub field antecedent_model::compose::pooling::JointScalarView::tau_squared: f64
 pub field antecedent_model::compose::uncertainty::ParameterCovariance::covariance: alloc::vec::Vec<f64>
 pub field antecedent_model::compose::uncertainty::ParameterCovariance::dependence_label: &'static str
 pub field antecedent_model::compose::uncertainty::ParameterCovariance::parameters: alloc::vec::Vec<antecedent_model::compose::ParameterId>
@@ -4936,6 +5272,89 @@ pub fn <antecedent_model::compose::JointGaussian>::fn variables(&self) -> &[allo
 pub fn <antecedent_model::compose::JointGaussian>::fn variance_of(&self, variable: &str) -> core::option::Option<f64>
 pub fn <antecedent_model::compose::MechanismDescriptor>::fn canonical(&self) -> Self
 pub fn <antecedent_model::compose::MechanismForm>::fn family(&self) -> antecedent_model::compose::MechanismFamily
+pub fn <antecedent_model::compose::joint_pooling::JointPooled>::const fn total_dimension(&self) -> usize
+pub fn <antecedent_model::compose::joint_pooling::JointPooled>::fn marginal(&self, selection: &[usize]) -> core::result::Result<(alloc::vec::Vec<f64>, alloc::vec::Vec<f64>), antecedent_model::compose::joint_pooling::JointPoolingError>
+pub fn <antecedent_model::compose::pooling::FiniteUnit>::fn new(form: &antecedent_model::compose::MechanismForm, row_counts: &[f64]) -> core::result::Result<Self, antecedent_model::compose::pooling::PoolingError>
+pub fn <antecedent_model::compose::pooling::LinearGaussianUnit>::fn new(form: &antecedent_model::compose::MechanismForm, uncertainty: &antecedent_model::compose::MechanismUncertainty, log_sigma_se: core::option::Option<f64>) -> core::result::Result<Self, antecedent_model::compose::pooling::PoolingError>
+pub fn <antecedent_model::compose::pooling::PooledMechanism>::fn form(&self) -> &antecedent_model::compose::MechanismForm
+pub fn <antecedent_model::compose::pooling::PooledMechanism>::fn log_sigma_standard_error(&self) -> core::option::Option<f64>
+pub fn <antecedent_model::compose::pooling::PooledMechanism>::fn probability_standard_errors(&self) -> &[f64]
+pub fn <antecedent_model::compose::pooling::PooledMechanism>::fn uncertainty(&self) -> core::option::Option<&antecedent_model::compose::MechanismUncertainty>
+pub fn <antecedent_model::compose::pooling::PooledMechanisms>::fn children(&self) -> &[antecedent_model::compose::pooling::PooledMechanism]
+pub fn <antecedent_model::compose::pooling::PooledMechanisms>::fn exchangeability(&self) -> antecedent_model::compose::pooling::Exchangeability
+pub fn <antecedent_model::compose::pooling::PooledMechanisms>::fn parent(&self) -> &antecedent_model::compose::pooling::PooledMechanism
+pub fn <antecedent_model::compose::pooling::PooledMechanisms>::fn terms(&self) -> &[antecedent_model::compose::pooling::PoolingTermSummary]
+pub fn <antecedent_model::compose::pooling::PoolingOptions>::fn continuity(&self) -> antecedent_model::compose::pooling::ContinuityHandling
+pub fn <antecedent_model::compose::pooling::PoolingOptions>::fn new(tau: antecedent_model::compose::pooling::TauTreatment, continuity: antecedent_model::compose::pooling::ContinuityHandling) -> Self
+pub fn <antecedent_model::compose::pooling::PoolingOptions>::fn tau(&self) -> &antecedent_model::compose::pooling::TauTreatment
+pub fn <antecedent_model::compose::pooling::PoolingTermSummary>::fn common_mean(&self) -> f64
+pub fn <antecedent_model::compose::pooling::PoolingTermSummary>::fn common_mean_standard_error(&self) -> f64
+pub fn <antecedent_model::compose::pooling::PoolingTermSummary>::fn own_weights(&self) -> &[f64]
+pub fn <antecedent_model::compose::pooling::PoolingTermSummary>::fn posterior_standard_errors(&self) -> &[f64]
+pub fn <antecedent_model::compose::pooling::PoolingTermSummary>::fn target(&self) -> &antecedent_model::compose::pooling::PoolingTarget
+pub fn <antecedent_model::compose::pooling::PoolingTermSummary>::fn tau_squared(&self) -> f64
+pub fn <antecedent_model::compose::stacked::Candidate<M>>::fn label(&self) -> &str
+pub fn <antecedent_model::compose::stacked::Candidate<M>>::fn model(&self) -> &M
+pub fn <antecedent_model::compose::stacked::Candidate<M>>::fn new(label: impl core::convert::Into<alloc::string::String>, model: M) -> Self
+pub fn <antecedent_model::compose::stacked::CandidateDependence>::fn label(self) -> &'static str
+pub fn <antecedent_model::compose::stacked::FiniteValidationRows>::fn is_empty(&self) -> bool
+pub fn <antecedent_model::compose::stacked::FiniteValidationRows>::fn len(&self) -> usize
+pub fn <antecedent_model::compose::stacked::FiniteValidationRows>::fn new(variables: alloc::vec::Vec<alloc::string::String>, rows: alloc::vec::Vec<alloc::vec::Vec<alloc::string::String>>) -> core::result::Result<Self, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::NormalMixture>::fn cdf(&self, x: f64) -> f64
+pub fn <antecedent_model::compose::stacked::NormalMixture>::fn central_interval(&self, level: f64) -> core::result::Result<(f64, f64), antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::NormalMixture>::fn components(&self) -> &[(f64, f64, f64)]
+pub fn <antecedent_model::compose::stacked::NormalMixture>::fn mean(&self) -> f64
+pub fn <antecedent_model::compose::stacked::NormalMixture>::fn new(components: alloc::vec::Vec<(f64, f64, f64)>) -> core::result::Result<Self, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::NormalMixture>::fn quantile(&self, p: f64) -> core::result::Result<f64, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::NormalMixture>::fn variance(&self) -> f64
+pub fn <antecedent_model::compose::stacked::StackedDistribution>::fn candidate_probabilities(&self) -> &[alloc::vec::Vec<f64>]
+pub fn <antecedent_model::compose::stacked::StackedDistribution>::fn levels(&self) -> &[alloc::string::String]
+pub fn <antecedent_model::compose::stacked::StackedDistribution>::fn probabilities(&self) -> &[f64]
+pub fn <antecedent_model::compose::stacked::StackedDistribution>::fn weight_variance(&self) -> &[f64]
+pub fn <antecedent_model::compose::stacked::StackedFinite>::fn candidates(&self) -> &[antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedFinite>]
+pub fn <antecedent_model::compose::stacked::StackedFinite>::fn event_probability(&self, interventions: &[(&str, &str)], event: &[(&str, &str)], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::compose::stacked::StackedProbability, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedFinite>::fn fit(candidates: alloc::vec::Vec<antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedFinite>>, validation: &antecedent_model::compose::stacked::FiniteValidationRows, options: &antecedent_model::compose::stacked::StackedFitOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedFinite>::fn fit_from_log_densities(candidates: alloc::vec::Vec<antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedFinite>>, input: &antecedent_stats::stacking::StackingInput, options: &antecedent_model::compose::stacked::StackedFitOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedFinite>::fn new(candidates: alloc::vec::Vec<antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedFinite>>, weights: antecedent_model::compose::stacked::StackedWeights) -> core::result::Result<Self, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedFinite>::fn outcome_distribution(&self, interventions: &[(&str, &str)], outcome: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::compose::stacked::StackedDistribution, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedFinite>::fn sample(&self, interventions: &[(&str, &str)], n_rows: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<alloc::vec::Vec<usize>>, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedFinite>::fn weights(&self) -> &antecedent_model::compose::stacked::StackedWeights
+pub fn <antecedent_model::compose::stacked::StackedFitOptions>::fn new(replicates: usize, seed: u64) -> Self
+pub fn <antecedent_model::compose::stacked::StackedFitOptions>::fn replicates(&self) -> usize
+pub fn <antecedent_model::compose::stacked::StackedFitOptions>::fn seed(&self) -> u64
+pub fn <antecedent_model::compose::stacked::StackedFitOptions>::fn with_stacking(self, stacking: antecedent_stats::stacking::StackingOptions) -> Self
+pub fn <antecedent_model::compose::stacked::StackedFunctionalUncertainty>::fn candidate_points(&self) -> &[f64]
+pub fn <antecedent_model::compose::stacked::StackedFunctionalUncertainty>::fn candidate_variances(&self) -> &[f64]
+pub fn <antecedent_model::compose::stacked::StackedFunctionalUncertainty>::fn dependence(&self) -> antecedent_model::compose::stacked::CandidateDependence
+pub fn <antecedent_model::compose::stacked::StackedFunctionalUncertainty>::fn method(&self) -> &'static str
+pub fn <antecedent_model::compose::stacked::StackedFunctionalUncertainty>::fn point(&self) -> f64
+pub fn <antecedent_model::compose::stacked::StackedFunctionalUncertainty>::fn replicates(&self) -> usize
+pub fn <antecedent_model::compose::stacked::StackedFunctionalUncertainty>::fn standard_error(&self) -> f64
+pub fn <antecedent_model::compose::stacked::StackedFunctionalUncertainty>::fn variance(&self) -> f64
+pub fn <antecedent_model::compose::stacked::StackedFunctionalUncertainty>::fn weight_variance(&self) -> f64
+pub fn <antecedent_model::compose::stacked::StackedFunctionalUncertainty>::fn within_variance(&self) -> f64
+pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn candidate_mean_contrasts(&self, contrast: &antecedent_model::compose::MeanContrast) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn candidates(&self) -> &[antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedLinearGaussian>]
+pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn contrast_interval(&self, contrast: &antecedent_model::compose::MeanContrast, level: f64) -> core::result::Result<(f64, f64), antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn contrast_mixture(&self, contrast: &antecedent_model::compose::MeanContrast) -> core::result::Result<antecedent_model::compose::stacked::NormalMixture, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn fit(candidates: alloc::vec::Vec<antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedLinearGaussian>>, validation: &antecedent_model::compose::SampleTable, options: &antecedent_model::compose::stacked::StackedFitOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn fit_from_log_densities(candidates: alloc::vec::Vec<antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedLinearGaussian>>, input: &antecedent_stats::stacking::StackingInput, options: &antecedent_model::compose::stacked::StackedFitOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn mean_contrast_uncertainty(&self, contrast: &antecedent_model::compose::MeanContrast, dependence: antecedent_model::compose::stacked::CandidateDependence) -> core::result::Result<antecedent_model::compose::stacked::StackedFunctionalUncertainty, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn mixture_mean_contrast(&self, contrast: &antecedent_model::compose::MeanContrast) -> core::result::Result<f64, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn new(candidates: alloc::vec::Vec<antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedLinearGaussian>>, weights: antecedent_model::compose::stacked::StackedWeights) -> core::result::Result<Self, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn outcome_interval(&self, interventions: &[(&str, f64)], outcome: &str, level: f64) -> core::result::Result<(f64, f64), antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn outcome_mixture(&self, interventions: &[(&str, f64)], outcome: &str) -> core::result::Result<antecedent_model::compose::stacked::NormalMixture, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn sample(&self, interventions: &[(&str, f64)], n_rows: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::compose::SampleTable, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedLinearGaussian>::fn weights(&self) -> &antecedent_model::compose::stacked::StackedWeights
+pub fn <antecedent_model::compose::stacked::StackedProbability>::fn candidates(&self) -> &[f64]
+pub fn <antecedent_model::compose::stacked::StackedProbability>::fn point(&self) -> f64
+pub fn <antecedent_model::compose::stacked::StackedProbability>::fn weight_standard_error(&self) -> f64
+pub fn <antecedent_model::compose::stacked::StackedProbability>::fn weight_variance(&self) -> f64
+pub fn <antecedent_model::compose::stacked::StackedWeights>::fn bootstrap(&self) -> core::option::Option<&antecedent_stats::stacking::StackingBootstrap>
+pub fn <antecedent_model::compose::stacked::StackedWeights>::fn fit(&self) -> core::option::Option<&antecedent_stats::stacking::StackingFit>
+pub fn <antecedent_model::compose::stacked::StackedWeights>::fn from_fit(fit: antecedent_stats::stacking::StackingFit, bootstrap: core::option::Option<antecedent_stats::stacking::StackingBootstrap>) -> core::result::Result<Self, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedWeights>::fn from_weights(weights: alloc::vec::Vec<f64>, bootstrap: core::option::Option<antecedent_stats::stacking::StackingBootstrap>) -> core::result::Result<Self, antecedent_model::compose::stacked::StackedError>
+pub fn <antecedent_model::compose::stacked::StackedWeights>::fn weights(&self) -> &[f64]
 pub fn <antecedent_model::continuous_cyclic::OdeSystem>::fn drift(&self, state: &[f64]) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_model::nonlinear_equilibrium::EquilibriumError>
 pub fn <antecedent_model::continuous_cyclic::OdeSystem>::fn sensitivities(&self, initial: &[f64], times: &[f64], schedule: &[antecedent_model::continuous_cyclic::TimedClamp], parameters: &[antecedent_model::continuous_cyclic::OdeParameter], policy: antecedent_model::continuous_cyclic::OdePolicy, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::continuous_cyclic::OdeSensitivityTrajectory, antecedent_model::nonlinear_equilibrium::EquilibriumError>
 pub fn <antecedent_model::continuous_cyclic::OdeSystem>::fn trajectory(&self, initial: &[f64], times: &[f64], schedule: &[antecedent_model::continuous_cyclic::TimedClamp], policy: antecedent_model::continuous_cyclic::OdePolicy, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::continuous_cyclic::OdeTrajectory, antecedent_model::nonlinear_equilibrium::EquilibriumError>
@@ -5364,7 +5783,15 @@ pub fn antecedent_model::compose::coherence::is_positive_semidefinite(matrix: &[
 pub fn antecedent_model::compose::coherence::parameter_layout(spec: &antecedent_model::compose::ComposedModelSpec) -> alloc::vec::Vec<antecedent_model::compose::ParameterId>
 pub fn antecedent_model::compose::coherence::parameter_terms(descriptor: &antecedent_model::compose::MechanismDescriptor) -> alloc::vec::Vec<antecedent_model::compose::ParameterTerm>
 pub fn antecedent_model::compose::coherence::uncertainty_findings(spec: &antecedent_model::compose::ComposedModelSpec) -> alloc::vec::Vec<antecedent_model::compose::CoherenceFinding>
+pub fn antecedent_model::compose::joint_pooling::check_joint_covariance(matrix: &[f64], d: usize, what: &'static str) -> core::result::Result<(), antecedent_model::compose::joint_pooling::JointPoolingError>
+pub fn antecedent_model::compose::joint_pooling::joint_posterior_rows(mean: &[f64], covariance: &[f64], column_keys: &[alloc::string::String], n: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_model::compose::joint_pooling::JointPoolingError>
+pub fn antecedent_model::compose::joint_pooling::pool_joint(parent: &antecedent_model::compose::joint_pooling::JointUnit, children: &[antecedent_model::compose::joint_pooling::JointUnit], exchangeability: antecedent_model::compose::pooling::Exchangeability, between: &antecedent_model::compose::joint_pooling::JointBetween, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::compose::joint_pooling::JointPooled, antecedent_model::compose::joint_pooling::JointPoolingError>
 pub fn antecedent_model::compose::noise_stream_index(role: u64, name: &str) -> u64
+pub fn antecedent_model::compose::pooling::pool_mechanism_parameters(parent: &antecedent_model::compose::pooling::PoolingUnit, children: &[antecedent_model::compose::pooling::PoolingUnit], exchangeability: antecedent_model::compose::pooling::Exchangeability, options: &antecedent_model::compose::pooling::PoolingOptions) -> core::result::Result<antecedent_model::compose::pooling::PooledMechanisms, antecedent_model::compose::pooling::PoolingError>
+pub fn antecedent_model::compose::stacked::finite_held_out_log_probability(model: &antecedent_model::compose::ComposedFinite, rows: &antecedent_model::compose::stacked::FiniteValidationRows, label: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_model::compose::stacked::StackedError>
+pub fn antecedent_model::compose::stacked::finite_log_probability_matrix(candidates: &[antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedFinite>], rows: &antecedent_model::compose::stacked::FiniteValidationRows, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::stacking::StackingInput, antecedent_model::compose::stacked::StackedError>
+pub fn antecedent_model::compose::stacked::linear_gaussian_held_out_log_density(model: &antecedent_model::compose::ComposedLinearGaussian, rows: &antecedent_model::compose::SampleTable, label: &str) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_model::compose::stacked::StackedError>
+pub fn antecedent_model::compose::stacked::linear_gaussian_log_density_matrix(candidates: &[antecedent_model::compose::stacked::Candidate<antecedent_model::compose::ComposedLinearGaussian>], rows: &antecedent_model::compose::SampleTable, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::stacking::StackingInput, antecedent_model::compose::stacked::StackedError>
 pub fn antecedent_model::compose::uncertainty::assemble_parameter_covariance(spec: &antecedent_model::compose::ComposedModelSpec) -> core::result::Result<antecedent_model::compose::uncertainty::ParameterCovariance, alloc::vec::Vec<antecedent_model::compose::CoherenceFinding>>
 pub fn antecedent_model::cyclic_world::equilibrium_actions(model: &antecedent_model::nonlinear_equilibrium::EquilibriumModel, resolved: &antecedent_model::cyclic_world::ResolvedCyclicWorld) -> core::result::Result<alloc::vec::Vec<antecedent_model::cyclic_actions::EquilibriumAction>, antecedent_model::cyclic_world::CyclicInterventionRefusal>
 pub fn antecedent_model::cyclic_world::evaluate_continuous_time_world(spec: &antecedent_model::cyclic_world::ContinuousTimeSpecification, request: &antecedent_model::cyclic_world::CyclicWorldRequest, policy: antecedent_model::continuous_cyclic::OdePolicy, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::cyclic_world::CyclicWorldResult, antecedent_model::cyclic_world::CyclicInterventionRefusal>
@@ -5463,6 +5890,9 @@ pub mod antecedent_model::compose
 pub mod antecedent_model::compose::coherence
 pub mod antecedent_model::compose::descriptor
 pub mod antecedent_model::compose::gaussian
+pub mod antecedent_model::compose::joint_pooling
+pub mod antecedent_model::compose::pooling
+pub mod antecedent_model::compose::stacked
 pub mod antecedent_model::compose::tabular
 pub mod antecedent_model::compose::uncertainty
 pub mod antecedent_model::continuous_cyclic
@@ -5603,6 +6033,40 @@ pub struct antecedent_model::compose::SampleTable
 pub struct antecedent_model::compose::SelectionDiagramDeclaration
 pub struct antecedent_model::compose::SelectionNodeDeclaration
 pub struct antecedent_model::compose::TabularRow
+pub struct antecedent_model::compose::joint_pooling::JointPooled
+pub struct antecedent_model::compose::joint_pooling::JointUnit
+pub struct antecedent_model::compose::pooling::FiniteUnit
+pub struct antecedent_model::compose::pooling::FiniteUnit has private fields
+pub struct antecedent_model::compose::pooling::LinearGaussianUnit
+pub struct antecedent_model::compose::pooling::LinearGaussianUnit has private fields
+pub struct antecedent_model::compose::pooling::PooledMechanism
+pub struct antecedent_model::compose::pooling::PooledMechanism has private fields
+pub struct antecedent_model::compose::pooling::PooledMechanisms
+pub struct antecedent_model::compose::pooling::PooledMechanisms has private fields
+pub struct antecedent_model::compose::pooling::PoolingOptions
+pub struct antecedent_model::compose::pooling::PoolingOptions has private fields
+pub struct antecedent_model::compose::pooling::PoolingTermSummary
+pub struct antecedent_model::compose::pooling::PoolingTermSummary has private fields
+pub struct antecedent_model::compose::stacked::Candidate has private fields
+pub struct antecedent_model::compose::stacked::Candidate<M>
+pub struct antecedent_model::compose::stacked::FiniteValidationRows
+pub struct antecedent_model::compose::stacked::FiniteValidationRows has private fields
+pub struct antecedent_model::compose::stacked::NormalMixture
+pub struct antecedent_model::compose::stacked::NormalMixture has private fields
+pub struct antecedent_model::compose::stacked::StackedDistribution
+pub struct antecedent_model::compose::stacked::StackedDistribution has private fields
+pub struct antecedent_model::compose::stacked::StackedFinite
+pub struct antecedent_model::compose::stacked::StackedFinite has private fields
+pub struct antecedent_model::compose::stacked::StackedFitOptions
+pub struct antecedent_model::compose::stacked::StackedFitOptions has private fields
+pub struct antecedent_model::compose::stacked::StackedFunctionalUncertainty
+pub struct antecedent_model::compose::stacked::StackedFunctionalUncertainty has private fields
+pub struct antecedent_model::compose::stacked::StackedLinearGaussian
+pub struct antecedent_model::compose::stacked::StackedLinearGaussian has private fields
+pub struct antecedent_model::compose::stacked::StackedProbability
+pub struct antecedent_model::compose::stacked::StackedProbability has private fields
+pub struct antecedent_model::compose::stacked::StackedWeights
+pub struct antecedent_model::compose::stacked::StackedWeights has private fields
 pub struct antecedent_model::compose::uncertainty::ParameterCovariance
 pub struct antecedent_model::continuous_cyclic::OdePolicy
 pub struct antecedent_model::continuous_cyclic::OdeSensitivityTrajectory
@@ -6215,6 +6679,61 @@ pub variant antecedent_model::compose::PosteriorDependence::Joint { meaning: ant
 pub variant antecedent_model::compose::PosteriorDependence::Unknown
 pub variant antecedent_model::compose::UncertaintyMeaning::Posterior
 pub variant antecedent_model::compose::UncertaintyMeaning::SamplingDistribution
+pub variant antecedent_model::compose::joint_pooling::DiagonalEstimator::DerSimonianLaird
+pub variant antecedent_model::compose::joint_pooling::DiagonalEstimator::Reml
+pub variant antecedent_model::compose::joint_pooling::JointBetween::EstimatedDiagonal(antecedent_model::compose::joint_pooling::DiagonalEstimator)
+pub variant antecedent_model::compose::joint_pooling::JointBetween::Fixed(alloc::vec::Vec<f64>)
+pub variant antecedent_model::compose::joint_pooling::JointPoolingError::Cancelled
+pub variant antecedent_model::compose::joint_pooling::JointPoolingError::Draws(&'static str)
+pub variant antecedent_model::compose::joint_pooling::JointPoolingError::Estimation(antecedent_stats::synthesis::SynthesisError)
+pub variant antecedent_model::compose::joint_pooling::JointPoolingError::NonFinite(&'static str)
+pub variant antecedent_model::compose::joint_pooling::JointPoolingError::NotPositiveSemidefinite { what: &'static str, min_eigenvalue: f64 }
+pub variant antecedent_model::compose::joint_pooling::JointPoolingError::NotSymmetric { what: &'static str, asymmetry: f64 }
+pub variant antecedent_model::compose::joint_pooling::JointPoolingError::Numerical(&'static str)
+pub variant antecedent_model::compose::joint_pooling::JointPoolingError::Shape(&'static str)
+pub variant antecedent_model::compose::joint_pooling::JointPoolingError::Singular(&'static str)
+pub variant antecedent_model::compose::joint_pooling::JointPoolingError::TooFewUnits { got: usize }
+pub variant antecedent_model::compose::pooling::ContinuityHandling::HalfCount
+pub variant antecedent_model::compose::pooling::ContinuityHandling::Refuse
+pub variant antecedent_model::compose::pooling::Exchangeability::ChildrenAroundParent
+pub variant antecedent_model::compose::pooling::Exchangeability::ParentAndChildren
+pub variant antecedent_model::compose::pooling::PoolingError::BoundaryProbability { unit: usize, row: usize, level: alloc::string::String, probability: f64 }
+pub variant antecedent_model::compose::pooling::PoolingError::FamilyMismatch { unit: usize }
+pub variant antecedent_model::compose::pooling::PoolingError::InvalidCounts(&'static str)
+pub variant antecedent_model::compose::pooling::PoolingError::InvalidOption(&'static str)
+pub variant antecedent_model::compose::pooling::PoolingError::InvalidUncertainty(&'static str)
+pub variant antecedent_model::compose::pooling::PoolingError::MissingParameterVariance { term: alloc::string::String }
+pub variant antecedent_model::compose::pooling::PoolingError::NonFinite(&'static str)
+pub variant antecedent_model::compose::pooling::PoolingError::PartialSigmaStandardErrors
+pub variant antecedent_model::compose::pooling::PoolingError::StructureMismatch { unit: usize, reason: alloc::string::String }
+pub variant antecedent_model::compose::pooling::PoolingError::Synthesis(antecedent_stats::synthesis::SynthesisError)
+pub variant antecedent_model::compose::pooling::PoolingError::TooFewUnits { got: usize }
+pub variant antecedent_model::compose::pooling::PoolingTarget::Coefficient(alloc::string::String)
+pub variant antecedent_model::compose::pooling::PoolingTarget::Intercept
+pub variant antecedent_model::compose::pooling::PoolingTarget::LogRatio { parent_levels: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>, level: alloc::string::String }
+pub variant antecedent_model::compose::pooling::PoolingTarget::LogSigma
+pub variant antecedent_model::compose::pooling::PoolingUnit::Finite(antecedent_model::compose::pooling::FiniteUnit)
+pub variant antecedent_model::compose::pooling::PoolingUnit::LinearGaussian(antecedent_model::compose::pooling::LinearGaussianUnit)
+pub variant antecedent_model::compose::pooling::TauTreatment::DerSimonianLaird
+pub variant antecedent_model::compose::pooling::TauTreatment::Fixed(f64)
+pub variant antecedent_model::compose::pooling::TauTreatment::Prior(antecedent_stats::synthesis::TauPrior)
+pub variant antecedent_model::compose::pooling::TauTreatment::Reml
+pub variant antecedent_model::compose::stacked::CandidateDependence::AssumptionFreeBound
+pub variant antecedent_model::compose::stacked::CandidateDependence::DeclaredIndependent
+pub variant antecedent_model::compose::stacked::StackedError::Composition(antecedent_model::compose::CompositionError)
+pub variant antecedent_model::compose::stacked::StackedError::DuplicateLabel(alloc::string::String)
+pub variant antecedent_model::compose::stacked::StackedError::IncompatibleCandidate { candidate: alloc::string::String, reason: alloc::string::String }
+pub variant antecedent_model::compose::stacked::StackedError::InvalidWeights(&'static str)
+pub variant antecedent_model::compose::stacked::StackedError::MalformedRows(&'static str)
+pub variant antecedent_model::compose::stacked::StackedError::MissingVariable(alloc::string::String)
+pub variant antecedent_model::compose::stacked::StackedError::NonFiniteDensity { candidate: alloc::string::String, row: usize }
+pub variant antecedent_model::compose::stacked::StackedError::NonFiniteObservation { row: usize, variable: alloc::string::String }
+pub variant antecedent_model::compose::stacked::StackedError::SingularCandidate { candidate: alloc::string::String }
+pub variant antecedent_model::compose::stacked::StackedError::Stacking(antecedent_stats::stacking::StackingError)
+pub variant antecedent_model::compose::stacked::StackedError::TooFewCandidates { got: usize }
+pub variant antecedent_model::compose::stacked::StackedError::UnknownLevel { row: usize, variable: alloc::string::String, level: alloc::string::String }
+pub variant antecedent_model::compose::stacked::StackedError::Unsupported(alloc::string::String)
+pub variant antecedent_model::compose::stacked::StackedError::ZeroProbabilityCell { candidate: alloc::string::String, row: usize }
 pub variant antecedent_model::continuous_cyclic::OdeParameter::Decay { equation: usize }
 pub variant antecedent_model::continuous_cyclic::OdeParameter::ExpressionParameter { equation: usize, parameter: usize }
 pub variant antecedent_model::continuous_cyclic::OdeParameter::Intercept { equation: usize }

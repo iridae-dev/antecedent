@@ -4,6 +4,7 @@
 #[non_exhaustive] pub enum antecedent_state::GraphScoreFamily
 #[non_exhaustive] pub enum antecedent_state::InvalidationReason
 #[non_exhaustive] pub enum antecedent_state::StateError
+#[non_exhaustive] pub enum antecedent_state::UpdateRefusal
 impl !core::marker::Freeze for antecedent_state::SpillRegistry [auto]
 impl antecedent_state::Spillable for antecedent_state::ConjugateBlockRefresh
 impl antecedent_state::Spillable for antecedent_state::CovarianceRefresh
@@ -23,12 +24,20 @@ impl core::clone::Clone for antecedent_state::CovarianceSnapshot
 impl core::clone::Clone for antecedent_state::DataBatchRef
 impl core::clone::Clone for antecedent_state::DataCatalog
 impl core::clone::Clone for antecedent_state::DataVersion
+impl core::clone::Clone for antecedent_state::GaussianProposal
+impl core::clone::Clone for antecedent_state::GlmFamily
+impl core::clone::Clone for antecedent_state::GlmObservation
 impl core::clone::Clone for antecedent_state::GraphConstraintRecord
 impl core::clone::Clone for antecedent_state::GraphEvidenceRecord
 impl core::clone::Clone for antecedent_state::GraphEvidenceStore
 impl core::clone::Clone for antecedent_state::GraphScoreCacheKey
 impl core::clone::Clone for antecedent_state::GraphScoreData
 impl core::clone::Clone for antecedent_state::GraphScoreFamily
+impl core::clone::Clone for antecedent_state::GroupObservation
+impl core::clone::Clone for antecedent_state::GroupPosterior
+impl core::clone::Clone for antecedent_state::HierarchicalNormalSpec
+impl core::clone::Clone for antecedent_state::HierarchicalNormalState
+impl core::clone::Clone for antecedent_state::HierarchicalSummary
 impl core::clone::Clone for antecedent_state::InterventionRecord
 impl core::clone::Clone for antecedent_state::InvalidationEntry
 impl core::clone::Clone for antecedent_state::InvalidationLog
@@ -58,6 +67,9 @@ impl core::clone::Clone for antecedent_state::RefreshRow
 impl core::clone::Clone for antecedent_state::ResultPublication
 impl core::clone::Clone for antecedent_state::ResultStore
 impl core::clone::Clone for antecedent_state::RetentionPolicy
+impl core::clone::Clone for antecedent_state::ReweightedGlmSpec
+impl core::clone::Clone for antecedent_state::ReweightedGlmState
+impl core::clone::Clone for antecedent_state::ReweightedSummary
 impl core::clone::Clone for antecedent_state::RollingMechanismDiagnostics
 impl core::clone::Clone for antecedent_state::SpillHandle
 impl core::clone::Clone for antecedent_state::SpillStats
@@ -69,6 +81,7 @@ impl core::clone::Clone for antecedent_state::SuffStatStore
 impl core::clone::Clone for antecedent_state::TemporalDisposition
 impl core::clone::Clone for antecedent_state::TemporalFactor
 impl core::clone::Clone for antecedent_state::TemporalProduct
+impl core::clone::Clone for antecedent_state::UpdateRefusal
 impl core::clone::Clone for antecedent_state::WeightedLedger
 impl core::clone::Clone for antecedent_state::WeightedOlsRefresh
 impl core::clone::Clone for antecedent_state::WeightedRow
@@ -80,6 +93,7 @@ impl core::cmp::Eq for antecedent_state::ChangedInput
 impl core::cmp::Eq for antecedent_state::ConstraintId
 impl core::cmp::Eq for antecedent_state::DataBatchRef
 impl core::cmp::Eq for antecedent_state::DataVersion
+impl core::cmp::Eq for antecedent_state::GlmFamily
 impl core::cmp::Eq for antecedent_state::GraphConstraintRecord
 impl core::cmp::Eq for antecedent_state::GraphEvidenceRecord
 impl core::cmp::Eq for antecedent_state::GraphScoreCacheKey
@@ -105,6 +119,7 @@ impl core::cmp::Eq for antecedent_state::StateLimits
 impl core::cmp::Eq for antecedent_state::TemporalDisposition
 impl core::cmp::Eq for antecedent_state::TemporalFactor
 impl core::cmp::Eq for antecedent_state::TemporalProduct
+impl core::cmp::Eq for antecedent_state::UpdateRefusal
 impl core::cmp::Eq for antecedent_state::retention::RetainedOperation
 impl core::cmp::Eq for antecedent_state::retention::RetentionMode
 impl core::cmp::Eq for antecedent_state::retention::RetentionRefusal
@@ -120,10 +135,17 @@ impl core::cmp::PartialEq for antecedent_state::CovarianceRow
 impl core::cmp::PartialEq for antecedent_state::CovarianceSnapshot
 impl core::cmp::PartialEq for antecedent_state::DataBatchRef
 impl core::cmp::PartialEq for antecedent_state::DataVersion
+impl core::cmp::PartialEq for antecedent_state::GaussianProposal
+impl core::cmp::PartialEq for antecedent_state::GlmFamily
+impl core::cmp::PartialEq for antecedent_state::GlmObservation
 impl core::cmp::PartialEq for antecedent_state::GraphConstraintRecord
 impl core::cmp::PartialEq for antecedent_state::GraphEvidenceRecord
 impl core::cmp::PartialEq for antecedent_state::GraphScoreCacheKey
 impl core::cmp::PartialEq for antecedent_state::GraphScoreFamily
+impl core::cmp::PartialEq for antecedent_state::GroupObservation
+impl core::cmp::PartialEq for antecedent_state::GroupPosterior
+impl core::cmp::PartialEq for antecedent_state::HierarchicalNormalSpec
+impl core::cmp::PartialEq for antecedent_state::HierarchicalSummary
 impl core::cmp::PartialEq for antecedent_state::InterventionRecord
 impl core::cmp::PartialEq for antecedent_state::InvalidationEntry
 impl core::cmp::PartialEq for antecedent_state::InvalidationReason
@@ -144,6 +166,8 @@ impl core::cmp::PartialEq for antecedent_state::RefreshOutcome
 impl core::cmp::PartialEq for antecedent_state::RefreshRoute
 impl core::cmp::PartialEq for antecedent_state::RefreshRow
 impl core::cmp::PartialEq for antecedent_state::RetentionPolicy
+impl core::cmp::PartialEq for antecedent_state::ReweightedGlmSpec
+impl core::cmp::PartialEq for antecedent_state::ReweightedSummary
 impl core::cmp::PartialEq for antecedent_state::SpillStats
 impl core::cmp::PartialEq for antecedent_state::StateError
 impl core::cmp::PartialEq for antecedent_state::StateLimits
@@ -151,6 +175,7 @@ impl core::cmp::PartialEq for antecedent_state::StreamingCovariance
 impl core::cmp::PartialEq for antecedent_state::TemporalDisposition
 impl core::cmp::PartialEq for antecedent_state::TemporalFactor
 impl core::cmp::PartialEq for antecedent_state::TemporalProduct
+impl core::cmp::PartialEq for antecedent_state::UpdateRefusal
 impl core::cmp::PartialEq for antecedent_state::WeightedLedger
 impl core::cmp::PartialEq for antecedent_state::WeightedRow
 impl core::cmp::PartialEq for antecedent_state::WeightedSnapshot
@@ -176,6 +201,7 @@ impl core::default::Default for antecedent_state::disk_retention::SpillEncoder
 impl core::default::Default for antecedent_state::retention::RetentionMode
 impl core::error::Error for antecedent_state::PrunedHistory
 impl core::error::Error for antecedent_state::StateError
+impl core::error::Error for antecedent_state::UpdateRefusal
 impl core::error::Error for antecedent_state::retention::RetentionRefusal
 impl core::fmt::Debug for antecedent_state::CachedResult
 impl core::fmt::Debug for antecedent_state::CausalState
@@ -191,12 +217,20 @@ impl core::fmt::Debug for antecedent_state::CovarianceSnapshot
 impl core::fmt::Debug for antecedent_state::DataBatchRef
 impl core::fmt::Debug for antecedent_state::DataCatalog
 impl core::fmt::Debug for antecedent_state::DataVersion
+impl core::fmt::Debug for antecedent_state::GaussianProposal
+impl core::fmt::Debug for antecedent_state::GlmFamily
+impl core::fmt::Debug for antecedent_state::GlmObservation
 impl core::fmt::Debug for antecedent_state::GraphConstraintRecord
 impl core::fmt::Debug for antecedent_state::GraphEvidenceRecord
 impl core::fmt::Debug for antecedent_state::GraphEvidenceStore
 impl core::fmt::Debug for antecedent_state::GraphScoreCacheKey
 impl core::fmt::Debug for antecedent_state::GraphScoreData
 impl core::fmt::Debug for antecedent_state::GraphScoreFamily
+impl core::fmt::Debug for antecedent_state::GroupObservation
+impl core::fmt::Debug for antecedent_state::GroupPosterior
+impl core::fmt::Debug for antecedent_state::HierarchicalNormalSpec
+impl core::fmt::Debug for antecedent_state::HierarchicalNormalState
+impl core::fmt::Debug for antecedent_state::HierarchicalSummary
 impl core::fmt::Debug for antecedent_state::InterventionRecord
 impl core::fmt::Debug for antecedent_state::InvalidationEntry
 impl core::fmt::Debug for antecedent_state::InvalidationLog
@@ -226,6 +260,9 @@ impl core::fmt::Debug for antecedent_state::RefreshRow
 impl core::fmt::Debug for antecedent_state::ResultPublication
 impl core::fmt::Debug for antecedent_state::ResultStore
 impl core::fmt::Debug for antecedent_state::RetentionPolicy
+impl core::fmt::Debug for antecedent_state::ReweightedGlmSpec
+impl core::fmt::Debug for antecedent_state::ReweightedGlmState
+impl core::fmt::Debug for antecedent_state::ReweightedSummary
 impl core::fmt::Debug for antecedent_state::RollingMechanismDiagnostics
 impl core::fmt::Debug for antecedent_state::SpillHandle
 impl core::fmt::Debug for antecedent_state::SpillRegistry
@@ -238,6 +275,7 @@ impl core::fmt::Debug for antecedent_state::SuffStatStore
 impl core::fmt::Debug for antecedent_state::TemporalDisposition
 impl core::fmt::Debug for antecedent_state::TemporalFactor
 impl core::fmt::Debug for antecedent_state::TemporalProduct
+impl core::fmt::Debug for antecedent_state::UpdateRefusal
 impl core::fmt::Debug for antecedent_state::WeightedLedger
 impl core::fmt::Debug for antecedent_state::WeightedOlsRefresh
 impl core::fmt::Debug for antecedent_state::WeightedRow
@@ -249,6 +287,7 @@ impl core::fmt::Debug for antecedent_state::retention::RetentionRefusal
 impl core::fmt::Display for antecedent_state::InvalidationReason
 impl core::fmt::Display for antecedent_state::PrunedHistory
 impl core::fmt::Display for antecedent_state::StateError
+impl core::fmt::Display for antecedent_state::UpdateRefusal
 impl core::fmt::Display for antecedent_state::retention::RetainedOperation
 impl core::fmt::Display for antecedent_state::retention::RetentionMode
 impl core::fmt::Display for antecedent_state::retention::RetentionRefusal
@@ -267,6 +306,7 @@ impl core::hash::Hash for antecedent_state::retention::RetentionMode
 impl core::hash::Hash for antecedent_state::retention::RetentionRefusal
 impl core::marker::Copy for antecedent_state::ChangedInput
 impl core::marker::Copy for antecedent_state::DataVersion
+impl core::marker::Copy for antecedent_state::GlmFamily
 impl core::marker::Copy for antecedent_state::GraphScoreFamily
 impl core::marker::Copy for antecedent_state::InvalidationReason
 impl core::marker::Copy for antecedent_state::LgssmParams
@@ -301,12 +341,20 @@ impl core::marker::Freeze for antecedent_state::CovarianceSnapshot [auto]
 impl core::marker::Freeze for antecedent_state::DataBatchRef [auto]
 impl core::marker::Freeze for antecedent_state::DataCatalog [auto]
 impl core::marker::Freeze for antecedent_state::DataVersion [auto]
+impl core::marker::Freeze for antecedent_state::GaussianProposal [auto]
+impl core::marker::Freeze for antecedent_state::GlmFamily [auto]
+impl core::marker::Freeze for antecedent_state::GlmObservation [auto]
 impl core::marker::Freeze for antecedent_state::GraphConstraintRecord [auto]
 impl core::marker::Freeze for antecedent_state::GraphEvidenceRecord [auto]
 impl core::marker::Freeze for antecedent_state::GraphEvidenceStore [auto]
 impl core::marker::Freeze for antecedent_state::GraphScoreCacheKey [auto]
 impl core::marker::Freeze for antecedent_state::GraphScoreData [auto]
 impl core::marker::Freeze for antecedent_state::GraphScoreFamily [auto]
+impl core::marker::Freeze for antecedent_state::GroupObservation [auto]
+impl core::marker::Freeze for antecedent_state::GroupPosterior [auto]
+impl core::marker::Freeze for antecedent_state::HierarchicalNormalSpec [auto]
+impl core::marker::Freeze for antecedent_state::HierarchicalNormalState [auto]
+impl core::marker::Freeze for antecedent_state::HierarchicalSummary [auto]
 impl core::marker::Freeze for antecedent_state::InterventionRecord [auto]
 impl core::marker::Freeze for antecedent_state::InvalidationEntry [auto]
 impl core::marker::Freeze for antecedent_state::InvalidationLog [auto]
@@ -336,6 +384,9 @@ impl core::marker::Freeze for antecedent_state::RefreshRow [auto]
 impl core::marker::Freeze for antecedent_state::ResultPublication [auto]
 impl core::marker::Freeze for antecedent_state::ResultStore [auto]
 impl core::marker::Freeze for antecedent_state::RetentionPolicy [auto]
+impl core::marker::Freeze for antecedent_state::ReweightedGlmSpec [auto]
+impl core::marker::Freeze for antecedent_state::ReweightedGlmState [auto]
+impl core::marker::Freeze for antecedent_state::ReweightedSummary [auto]
 impl core::marker::Freeze for antecedent_state::RollingMechanismDiagnostics [auto]
 impl core::marker::Freeze for antecedent_state::SpillHandle [auto]
 impl core::marker::Freeze for antecedent_state::SpillStats [auto]
@@ -347,6 +398,7 @@ impl core::marker::Freeze for antecedent_state::SuffStatStore [auto]
 impl core::marker::Freeze for antecedent_state::TemporalDisposition [auto]
 impl core::marker::Freeze for antecedent_state::TemporalFactor [auto]
 impl core::marker::Freeze for antecedent_state::TemporalProduct [auto]
+impl core::marker::Freeze for antecedent_state::UpdateRefusal [auto]
 impl core::marker::Freeze for antecedent_state::WeightedLedger [auto]
 impl core::marker::Freeze for antecedent_state::WeightedOlsRefresh [auto]
 impl core::marker::Freeze for antecedent_state::WeightedRow [auto]
@@ -369,12 +421,20 @@ impl core::marker::Send for antecedent_state::CovarianceSnapshot [auto]
 impl core::marker::Send for antecedent_state::DataBatchRef [auto]
 impl core::marker::Send for antecedent_state::DataCatalog [auto]
 impl core::marker::Send for antecedent_state::DataVersion [auto]
+impl core::marker::Send for antecedent_state::GaussianProposal [auto]
+impl core::marker::Send for antecedent_state::GlmFamily [auto]
+impl core::marker::Send for antecedent_state::GlmObservation [auto]
 impl core::marker::Send for antecedent_state::GraphConstraintRecord [auto]
 impl core::marker::Send for antecedent_state::GraphEvidenceRecord [auto]
 impl core::marker::Send for antecedent_state::GraphEvidenceStore [auto]
 impl core::marker::Send for antecedent_state::GraphScoreCacheKey [auto]
 impl core::marker::Send for antecedent_state::GraphScoreData [auto]
 impl core::marker::Send for antecedent_state::GraphScoreFamily [auto]
+impl core::marker::Send for antecedent_state::GroupObservation [auto]
+impl core::marker::Send for antecedent_state::GroupPosterior [auto]
+impl core::marker::Send for antecedent_state::HierarchicalNormalSpec [auto]
+impl core::marker::Send for antecedent_state::HierarchicalNormalState [auto]
+impl core::marker::Send for antecedent_state::HierarchicalSummary [auto]
 impl core::marker::Send for antecedent_state::InterventionRecord [auto]
 impl core::marker::Send for antecedent_state::InvalidationEntry [auto]
 impl core::marker::Send for antecedent_state::InvalidationLog [auto]
@@ -404,6 +464,9 @@ impl core::marker::Send for antecedent_state::RefreshRow [auto]
 impl core::marker::Send for antecedent_state::ResultPublication [auto]
 impl core::marker::Send for antecedent_state::ResultStore [auto]
 impl core::marker::Send for antecedent_state::RetentionPolicy [auto]
+impl core::marker::Send for antecedent_state::ReweightedGlmSpec [auto]
+impl core::marker::Send for antecedent_state::ReweightedGlmState [auto]
+impl core::marker::Send for antecedent_state::ReweightedSummary [auto]
 impl core::marker::Send for antecedent_state::RollingMechanismDiagnostics [auto]
 impl core::marker::Send for antecedent_state::SpillHandle [auto]
 impl core::marker::Send for antecedent_state::SpillRegistry [auto]
@@ -416,6 +479,7 @@ impl core::marker::Send for antecedent_state::SuffStatStore [auto]
 impl core::marker::Send for antecedent_state::TemporalDisposition [auto]
 impl core::marker::Send for antecedent_state::TemporalFactor [auto]
 impl core::marker::Send for antecedent_state::TemporalProduct [auto]
+impl core::marker::Send for antecedent_state::UpdateRefusal [auto]
 impl core::marker::Send for antecedent_state::WeightedLedger [auto]
 impl core::marker::Send for antecedent_state::WeightedOlsRefresh [auto]
 impl core::marker::Send for antecedent_state::WeightedRow [auto]
@@ -432,10 +496,17 @@ impl core::marker::StructuralPartialEq for antecedent_state::CovarianceRow
 impl core::marker::StructuralPartialEq for antecedent_state::CovarianceSnapshot
 impl core::marker::StructuralPartialEq for antecedent_state::DataBatchRef
 impl core::marker::StructuralPartialEq for antecedent_state::DataVersion
+impl core::marker::StructuralPartialEq for antecedent_state::GaussianProposal
+impl core::marker::StructuralPartialEq for antecedent_state::GlmFamily
+impl core::marker::StructuralPartialEq for antecedent_state::GlmObservation
 impl core::marker::StructuralPartialEq for antecedent_state::GraphConstraintRecord
 impl core::marker::StructuralPartialEq for antecedent_state::GraphEvidenceRecord
 impl core::marker::StructuralPartialEq for antecedent_state::GraphScoreCacheKey
 impl core::marker::StructuralPartialEq for antecedent_state::GraphScoreFamily
+impl core::marker::StructuralPartialEq for antecedent_state::GroupObservation
+impl core::marker::StructuralPartialEq for antecedent_state::GroupPosterior
+impl core::marker::StructuralPartialEq for antecedent_state::HierarchicalNormalSpec
+impl core::marker::StructuralPartialEq for antecedent_state::HierarchicalSummary
 impl core::marker::StructuralPartialEq for antecedent_state::InterventionRecord
 impl core::marker::StructuralPartialEq for antecedent_state::InvalidationEntry
 impl core::marker::StructuralPartialEq for antecedent_state::InvalidationReason
@@ -455,6 +526,8 @@ impl core::marker::StructuralPartialEq for antecedent_state::RefreshOutcome
 impl core::marker::StructuralPartialEq for antecedent_state::RefreshRoute
 impl core::marker::StructuralPartialEq for antecedent_state::RefreshRow
 impl core::marker::StructuralPartialEq for antecedent_state::RetentionPolicy
+impl core::marker::StructuralPartialEq for antecedent_state::ReweightedGlmSpec
+impl core::marker::StructuralPartialEq for antecedent_state::ReweightedSummary
 impl core::marker::StructuralPartialEq for antecedent_state::SpillStats
 impl core::marker::StructuralPartialEq for antecedent_state::StateError
 impl core::marker::StructuralPartialEq for antecedent_state::StateLimits
@@ -462,6 +535,7 @@ impl core::marker::StructuralPartialEq for antecedent_state::StreamingCovariance
 impl core::marker::StructuralPartialEq for antecedent_state::TemporalDisposition
 impl core::marker::StructuralPartialEq for antecedent_state::TemporalFactor
 impl core::marker::StructuralPartialEq for antecedent_state::TemporalProduct
+impl core::marker::StructuralPartialEq for antecedent_state::UpdateRefusal
 impl core::marker::StructuralPartialEq for antecedent_state::WeightedLedger
 impl core::marker::StructuralPartialEq for antecedent_state::WeightedRow
 impl core::marker::StructuralPartialEq for antecedent_state::WeightedSnapshot
@@ -482,12 +556,20 @@ impl core::marker::Sync for antecedent_state::CovarianceSnapshot [auto]
 impl core::marker::Sync for antecedent_state::DataBatchRef [auto]
 impl core::marker::Sync for antecedent_state::DataCatalog [auto]
 impl core::marker::Sync for antecedent_state::DataVersion [auto]
+impl core::marker::Sync for antecedent_state::GaussianProposal [auto]
+impl core::marker::Sync for antecedent_state::GlmFamily [auto]
+impl core::marker::Sync for antecedent_state::GlmObservation [auto]
 impl core::marker::Sync for antecedent_state::GraphConstraintRecord [auto]
 impl core::marker::Sync for antecedent_state::GraphEvidenceRecord [auto]
 impl core::marker::Sync for antecedent_state::GraphEvidenceStore [auto]
 impl core::marker::Sync for antecedent_state::GraphScoreCacheKey [auto]
 impl core::marker::Sync for antecedent_state::GraphScoreData [auto]
 impl core::marker::Sync for antecedent_state::GraphScoreFamily [auto]
+impl core::marker::Sync for antecedent_state::GroupObservation [auto]
+impl core::marker::Sync for antecedent_state::GroupPosterior [auto]
+impl core::marker::Sync for antecedent_state::HierarchicalNormalSpec [auto]
+impl core::marker::Sync for antecedent_state::HierarchicalNormalState [auto]
+impl core::marker::Sync for antecedent_state::HierarchicalSummary [auto]
 impl core::marker::Sync for antecedent_state::InterventionRecord [auto]
 impl core::marker::Sync for antecedent_state::InvalidationEntry [auto]
 impl core::marker::Sync for antecedent_state::InvalidationLog [auto]
@@ -517,6 +599,9 @@ impl core::marker::Sync for antecedent_state::RefreshRow [auto]
 impl core::marker::Sync for antecedent_state::ResultPublication [auto]
 impl core::marker::Sync for antecedent_state::ResultStore [auto]
 impl core::marker::Sync for antecedent_state::RetentionPolicy [auto]
+impl core::marker::Sync for antecedent_state::ReweightedGlmSpec [auto]
+impl core::marker::Sync for antecedent_state::ReweightedGlmState [auto]
+impl core::marker::Sync for antecedent_state::ReweightedSummary [auto]
 impl core::marker::Sync for antecedent_state::RollingMechanismDiagnostics [auto]
 impl core::marker::Sync for antecedent_state::SpillHandle [auto]
 impl core::marker::Sync for antecedent_state::SpillRegistry [auto]
@@ -529,6 +614,7 @@ impl core::marker::Sync for antecedent_state::SuffStatStore [auto]
 impl core::marker::Sync for antecedent_state::TemporalDisposition [auto]
 impl core::marker::Sync for antecedent_state::TemporalFactor [auto]
 impl core::marker::Sync for antecedent_state::TemporalProduct [auto]
+impl core::marker::Sync for antecedent_state::UpdateRefusal [auto]
 impl core::marker::Sync for antecedent_state::WeightedLedger [auto]
 impl core::marker::Sync for antecedent_state::WeightedOlsRefresh [auto]
 impl core::marker::Sync for antecedent_state::WeightedRow [auto]
@@ -551,12 +637,20 @@ impl core::marker::Unpin for antecedent_state::CovarianceSnapshot [auto]
 impl core::marker::Unpin for antecedent_state::DataBatchRef [auto]
 impl core::marker::Unpin for antecedent_state::DataCatalog [auto]
 impl core::marker::Unpin for antecedent_state::DataVersion [auto]
+impl core::marker::Unpin for antecedent_state::GaussianProposal [auto]
+impl core::marker::Unpin for antecedent_state::GlmFamily [auto]
+impl core::marker::Unpin for antecedent_state::GlmObservation [auto]
 impl core::marker::Unpin for antecedent_state::GraphConstraintRecord [auto]
 impl core::marker::Unpin for antecedent_state::GraphEvidenceRecord [auto]
 impl core::marker::Unpin for antecedent_state::GraphEvidenceStore [auto]
 impl core::marker::Unpin for antecedent_state::GraphScoreCacheKey [auto]
 impl core::marker::Unpin for antecedent_state::GraphScoreData [auto]
 impl core::marker::Unpin for antecedent_state::GraphScoreFamily [auto]
+impl core::marker::Unpin for antecedent_state::GroupObservation [auto]
+impl core::marker::Unpin for antecedent_state::GroupPosterior [auto]
+impl core::marker::Unpin for antecedent_state::HierarchicalNormalSpec [auto]
+impl core::marker::Unpin for antecedent_state::HierarchicalNormalState [auto]
+impl core::marker::Unpin for antecedent_state::HierarchicalSummary [auto]
 impl core::marker::Unpin for antecedent_state::InterventionRecord [auto]
 impl core::marker::Unpin for antecedent_state::InvalidationEntry [auto]
 impl core::marker::Unpin for antecedent_state::InvalidationLog [auto]
@@ -586,6 +680,9 @@ impl core::marker::Unpin for antecedent_state::RefreshRow [auto]
 impl core::marker::Unpin for antecedent_state::ResultPublication [auto]
 impl core::marker::Unpin for antecedent_state::ResultStore [auto]
 impl core::marker::Unpin for antecedent_state::RetentionPolicy [auto]
+impl core::marker::Unpin for antecedent_state::ReweightedGlmSpec [auto]
+impl core::marker::Unpin for antecedent_state::ReweightedGlmState [auto]
+impl core::marker::Unpin for antecedent_state::ReweightedSummary [auto]
 impl core::marker::Unpin for antecedent_state::RollingMechanismDiagnostics [auto]
 impl core::marker::Unpin for antecedent_state::SpillHandle [auto]
 impl core::marker::Unpin for antecedent_state::SpillRegistry [auto]
@@ -598,6 +695,7 @@ impl core::marker::Unpin for antecedent_state::SuffStatStore [auto]
 impl core::marker::Unpin for antecedent_state::TemporalDisposition [auto]
 impl core::marker::Unpin for antecedent_state::TemporalFactor [auto]
 impl core::marker::Unpin for antecedent_state::TemporalProduct [auto]
+impl core::marker::Unpin for antecedent_state::UpdateRefusal [auto]
 impl core::marker::Unpin for antecedent_state::WeightedLedger [auto]
 impl core::marker::Unpin for antecedent_state::WeightedOlsRefresh [auto]
 impl core::marker::Unpin for antecedent_state::WeightedRow [auto]
@@ -621,12 +719,20 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::CovarianceSna
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::DataBatchRef [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::DataCatalog [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::DataVersion [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::GaussianProposal [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::GlmFamily [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::GlmObservation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::GraphConstraintRecord [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::GraphEvidenceRecord [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::GraphEvidenceStore [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::GraphScoreCacheKey [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::GraphScoreData [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::GraphScoreFamily [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::GroupObservation [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::GroupPosterior [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::HierarchicalNormalSpec [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::HierarchicalNormalState [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::HierarchicalSummary [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::InterventionRecord [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::InvalidationEntry [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::InvalidationLog [auto]
@@ -656,6 +762,9 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::RefreshRow [a
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::ResultPublication [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::ResultStore [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::RetentionPolicy [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::ReweightedGlmSpec [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::ReweightedGlmState [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::ReweightedSummary [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::RollingMechanismDiagnostics [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::SpillHandle [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::SpillRegistry [auto]
@@ -668,6 +777,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::SuffStatStore
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::TemporalDisposition [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::TemporalFactor [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::TemporalProduct [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::UpdateRefusal [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::WeightedLedger [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::WeightedOlsRefresh [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_state::WeightedRow [auto]
@@ -690,12 +800,20 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_state::CovarianceSnapsh
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::DataBatchRef [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::DataCatalog [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::DataVersion [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_state::GaussianProposal [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_state::GlmFamily [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_state::GlmObservation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::GraphConstraintRecord [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::GraphEvidenceRecord [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::GraphEvidenceStore [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::GraphScoreCacheKey [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::GraphScoreData [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::GraphScoreFamily [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_state::GroupObservation [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_state::GroupPosterior [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_state::HierarchicalNormalSpec [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_state::HierarchicalNormalState [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_state::HierarchicalSummary [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::InterventionRecord [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::InvalidationEntry [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::InvalidationLog [auto]
@@ -725,6 +843,9 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_state::RefreshRow [auto
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::ResultPublication [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::ResultStore [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::RetentionPolicy [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_state::ReweightedGlmSpec [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_state::ReweightedGlmState [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_state::ReweightedSummary [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::RollingMechanismDiagnostics [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::SpillHandle [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::SpillRegistry [auto]
@@ -737,6 +858,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_state::SuffStatStore [a
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::TemporalDisposition [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::TemporalFactor [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::TemporalProduct [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_state::UpdateRefusal [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::WeightedLedger [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::WeightedOlsRefresh [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_state::WeightedRow [auto]
@@ -764,6 +886,7 @@ impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_state::disk_retenti
 pub const <antecedent_state::InvalidationLog>::PRUNED_GENESIS: antecedent_core::identity::SemanticDigest
 pub const <antecedent_state::RefreshChange>::ALL: [Self; 10]
 pub const <antecedent_state::RefreshRoute>::ALL: [Self; 6]
+pub const <antecedent_state::RefreshRoute>::EVERY: &'static [Self]
 pub const <antecedent_state::StateLimits>::MAX_AUDIT_WINDOW_ENTRIES: usize
 pub const <antecedent_state::StateLimits>::MIN_AUDIT_WINDOW_ENTRIES: usize
 pub const <antecedent_state::TemporalProduct>::ALL: [Self; 5]
@@ -777,6 +900,7 @@ pub const antecedent_state::MERGE_REL_TOL: f64
 pub const antecedent_state::PARTICLE_BYTES: u64
 pub const fn antecedent_state::merge_within_tolerance(left: f64, right: f64) -> bool
 pub const fn antecedent_state::refresh_contract::route_contract(route: antecedent_state::RefreshRoute, change: antecedent_state::RefreshChange) -> antecedent_state::RefreshDisposition
+pub enum antecedent_state::GlmFamily
 pub enum antecedent_state::InvalidationTarget
 pub enum antecedent_state::LinearOlsDelta<'a>
 pub enum antecedent_state::ParentSetOp
@@ -832,6 +956,9 @@ pub field antecedent_state::DataBatchRef::nrows: u64
 pub field antecedent_state::DataCatalog::batches: alloc::vec::Vec<antecedent_state::DataBatchRef>
 pub field antecedent_state::DataCatalog::retention: antecedent_state::RetentionPolicy
 pub field antecedent_state::DataCatalog::version: antecedent_state::DataVersion
+pub field antecedent_state::GlmObservation::id: u64
+pub field antecedent_state::GlmObservation::x: alloc::vec::Vec<f64>
+pub field antecedent_state::GlmObservation::y: f64
 pub field antecedent_state::GraphConstraintRecord::fingerprint: u64
 pub field antecedent_state::GraphConstraintRecord::id: alloc::sync::Arc<str>
 pub field antecedent_state::GraphEvidenceRecord::bytes: u64
@@ -845,6 +972,19 @@ pub field antecedent_state::GraphScoreCacheKey::penalty_fingerprint: u64
 pub field antecedent_state::GraphScoreCacheKey::var_fingerprint: u64
 pub field antecedent_state::GraphScoreData::n_rows: usize
 pub field antecedent_state::GraphScoreData::n_vars: usize
+pub field antecedent_state::GroupObservation::group: alloc::sync::Arc<str>
+pub field antecedent_state::GroupObservation::id: u64
+pub field antecedent_state::GroupObservation::y: f64
+pub field antecedent_state::GroupPosterior::label: alloc::sync::Arc<str>
+pub field antecedent_state::GroupPosterior::mean: f64
+pub field antecedent_state::GroupPosterior::observations: u64
+pub field antecedent_state::GroupPosterior::variance: f64
+pub field antecedent_state::HierarchicalSummary::grand_mean: f64
+pub field antecedent_state::HierarchicalSummary::grand_mean_variance: f64
+pub field antecedent_state::HierarchicalSummary::groups: alloc::vec::Vec<antecedent_state::GroupPosterior>
+pub field antecedent_state::HierarchicalSummary::observations: usize
+pub field antecedent_state::HierarchicalSummary::tau_posterior: alloc::vec::Vec<f64>
+pub field antecedent_state::HierarchicalSummary::tau_support: alloc::vec::Vec<f64>
 pub field antecedent_state::InterventionRecord::fingerprint: u64
 pub field antecedent_state::InterventionRecord::id: alloc::sync::Arc<str>
 pub field antecedent_state::InvalidationEntry::at_version: antecedent_core::ids::StateVersion
@@ -899,6 +1039,11 @@ pub field antecedent_state::ResultPublication::identities: core::option::Option<
 pub field antecedent_state::ResultPublication::lineage: core::option::Option<antecedent_core::identity::SemanticDigest>
 pub field antecedent_state::ResultPublication::query: antecedent_core::ids::QueryId
 pub field antecedent_state::ResultStore::results: std::collections::hash::map::HashMap<antecedent_core::ids::QueryId, antecedent_state::CachedResult>
+pub field antecedent_state::ReweightedSummary::draws: usize
+pub field antecedent_state::ReweightedSummary::effective_sample_size: f64
+pub field antecedent_state::ReweightedSummary::mean: alloc::vec::Vec<f64>
+pub field antecedent_state::ReweightedSummary::observations: usize
+pub field antecedent_state::ReweightedSummary::standard_deviation: alloc::vec::Vec<f64>
 pub field antecedent_state::RollingMechanismDiagnostics::beta: alloc::vec::Vec<f64>
 pub field antecedent_state::RollingMechanismDiagnostics::bytes: u64
 pub field antecedent_state::RollingMechanismDiagnostics::data_version: u64
@@ -1013,8 +1158,23 @@ pub fn <antecedent_state::CovarianceRow>::const fn new(id: u64, z: alloc::vec::V
 pub fn <antecedent_state::DataCatalog>::fn new() -> Self
 pub fn <antecedent_state::DataVersion>::const fn next(self) -> Self
 pub fn <antecedent_state::DataVersion>::const fn raw(self) -> u64
+pub fn <antecedent_state::GaussianProposal>::fn new(mean: alloc::vec::Vec<f64>, covariance: &[f64]) -> core::result::Result<Self, antecedent_state::StateError>
 pub fn <antecedent_state::GraphScoreData>::const fn fingerprint(&self) -> u64
 pub fn <antecedent_state::GraphScoreData>::fn new(n_rows: usize, n_vars: usize, columns: alloc::sync::Arc<[f64]>) -> core::result::Result<Self, antecedent_state::StateError>
+pub fn <antecedent_state::HierarchicalNormalSpec>::const fn within_variance(&self) -> f64
+pub fn <antecedent_state::HierarchicalNormalSpec>::fn digest(&self) -> alloc::string::String
+pub fn <antecedent_state::HierarchicalNormalSpec>::fn new(within_variance: f64, grand_mean_prior: core::option::Option<(f64, f64)>, tau_support: alloc::vec::Vec<f64>, tau_probabilities: alloc::vec::Vec<f64>) -> core::result::Result<Self, antecedent_state::StateError>
+pub fn <antecedent_state::HierarchicalNormalState>::const fn spec(&self) -> &antecedent_state::HierarchicalNormalSpec
+pub fn <antecedent_state::HierarchicalNormalState>::fn check_against_fresh(&self) -> core::result::Result<(), antecedent_state::StateError>
+pub fn <antecedent_state::HierarchicalNormalState>::fn fresh_summary(&self) -> core::result::Result<antecedent_state::HierarchicalSummary, antecedent_state::StateError>
+pub fn <antecedent_state::HierarchicalNormalState>::fn group_count(&self) -> usize
+pub fn <antecedent_state::HierarchicalNormalState>::fn lineage(&self) -> &str
+pub fn <antecedent_state::HierarchicalNormalState>::fn observation_ids(&self) -> impl core::iter::traits::iterator::Iterator<Item = u64> + '_
+pub fn <antecedent_state::HierarchicalNormalState>::fn observations(&self) -> usize
+pub fn <antecedent_state::HierarchicalNormalState>::fn start(spec: antecedent_state::HierarchicalNormalSpec, lineage: &str, rows: &[antecedent_state::GroupObservation]) -> core::result::Result<Self, antecedent_state::StateError>
+pub fn <antecedent_state::HierarchicalNormalState>::fn summary(&self) -> core::result::Result<antecedent_state::HierarchicalSummary, antecedent_state::StateError>
+pub fn <antecedent_state::HierarchicalNormalState>::fn update(&mut self, lineage: &str, spec: &antecedent_state::HierarchicalNormalSpec, rows: &[antecedent_state::GroupObservation]) -> core::result::Result<(), antecedent_state::StateError>
+pub fn <antecedent_state::HierarchicalSummary>::fn group(&self, label: &str) -> core::option::Option<&antecedent_state::GroupPosterior>
 pub fn <antecedent_state::InvalidationEntry>::fn chained_onto(&self, head: antecedent_core::identity::SemanticDigest) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent_state::InvalidationEntry>::fn revalidation(&self) -> antecedent_core::recalc::Revalidation
 pub fn <antecedent_state::InvalidationLog>::fn entries_after(&self, since: antecedent_core::ids::StateVersion) -> core::result::Result<impl core::iter::traits::iterator::Iterator<Item = &antecedent_state::InvalidationEntry> + '_, antecedent_state::PrunedHistory>
@@ -1096,6 +1256,27 @@ pub fn <antecedent_state::RetentionPolicy>::const fn no_longer_serves(self) -> &
 pub fn <antecedent_state::RetentionPolicy>::const fn require(self, operation: antecedent_state::retention::RetainedOperation) -> core::result::Result<(), antecedent_state::retention::RetentionRefusal>
 pub fn <antecedent_state::RetentionPolicy>::const fn result_mode(self) -> antecedent_state::retention::RetentionMode
 pub fn <antecedent_state::RetentionPolicy>::const fn retains_fitted_state(self) -> bool
+pub fn <antecedent_state::ReweightedGlmSpec>::const fn family(&self) -> antecedent_state::GlmFamily
+pub fn <antecedent_state::ReweightedGlmSpec>::const fn n_draws(&self) -> usize
+pub fn <antecedent_state::ReweightedGlmSpec>::fn digest(&self) -> alloc::string::String
+pub fn <antecedent_state::ReweightedGlmSpec>::fn new(family: antecedent_state::GlmFamily, prior_mean: alloc::vec::Vec<f64>, prior_variance: alloc::vec::Vec<f64>, n_draws: usize, min_ess_fraction: f64) -> core::result::Result<Self, antecedent_state::StateError>
+pub fn <antecedent_state::ReweightedGlmSpec>::fn prior_mean(&self) -> &[f64]
+pub fn <antecedent_state::ReweightedGlmSpec>::fn prior_variance(&self) -> &[f64]
+pub fn <antecedent_state::ReweightedGlmSpec>::fn width(&self) -> usize
+pub fn <antecedent_state::ReweightedGlmState>::const fn n_draws(&self) -> usize
+pub fn <antecedent_state::ReweightedGlmState>::const fn spec(&self) -> &antecedent_state::ReweightedGlmSpec
+pub fn <antecedent_state::ReweightedGlmState>::fn check_against_fresh(&self) -> core::result::Result<(), antecedent_state::StateError>
+pub fn <antecedent_state::ReweightedGlmState>::fn coordinate_draws(&self, coordinate: usize) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_state::StateError>
+pub fn <antecedent_state::ReweightedGlmState>::fn fresh_log_weights(&self) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_state::StateError>
+pub fn <antecedent_state::ReweightedGlmState>::fn lineage(&self) -> &str
+pub fn <antecedent_state::ReweightedGlmState>::fn observation_ids(&self) -> impl core::iter::traits::iterator::Iterator<Item = u64> + '_
+pub fn <antecedent_state::ReweightedGlmState>::fn observations(&self) -> usize
+pub fn <antecedent_state::ReweightedGlmState>::fn probability_below(&self, coordinate: usize, threshold: f64) -> core::result::Result<f64, antecedent_state::StateError>
+pub fn <antecedent_state::ReweightedGlmState>::fn quantile(&self, coordinate: usize, probability: f64) -> core::result::Result<f64, antecedent_state::StateError>
+pub fn <antecedent_state::ReweightedGlmState>::fn start(spec: antecedent_state::ReweightedGlmSpec, lineage: &str, draws: alloc::sync::Arc<[f64]>, proposal: &antecedent_state::GaussianProposal, rows: &[antecedent_state::GlmObservation], cancelled: &dyn core::ops::function::Fn() -> bool) -> core::result::Result<Self, antecedent_state::StateError>
+pub fn <antecedent_state::ReweightedGlmState>::fn summary(&self) -> antecedent_state::ReweightedSummary
+pub fn <antecedent_state::ReweightedGlmState>::fn update(&mut self, lineage: &str, spec: &antecedent_state::ReweightedGlmSpec, rows: &[antecedent_state::GlmObservation], cancelled: &dyn core::ops::function::Fn() -> bool) -> core::result::Result<(), antecedent_state::StateError>
+pub fn <antecedent_state::ReweightedGlmState>::fn weights(&self) -> alloc::vec::Vec<f64>
 pub fn <antecedent_state::RollingMechanismDiagnostics>::fn append_batch(&mut self, rows_rowmajor: &[f64], y: &[f64]) -> core::result::Result<(), antecedent_state::StateError>
 pub fn <antecedent_state::RollingMechanismDiagnostics>::fn append_row(&mut self, row: &[f64], y: f64) -> core::result::Result<(), antecedent_state::StateError>
 pub fn <antecedent_state::RollingMechanismDiagnostics>::fn ncols(&self) -> usize
@@ -1198,12 +1379,14 @@ pub mod antecedent_state::disk_retention
 pub mod antecedent_state::error
 pub mod antecedent_state::event
 pub mod antecedent_state::graph_score
+pub mod antecedent_state::hierarchical_update
 pub mod antecedent_state::invalidation
 pub mod antecedent_state::mechanism_diag
 pub mod antecedent_state::ols_refresh
 pub mod antecedent_state::particle_filter
 pub mod antecedent_state::refresh_contract
 pub mod antecedent_state::retention
+pub mod antecedent_state::reweighted_update
 pub mod antecedent_state::state
 pub mod antecedent_state::store
 pub mod antecedent_state::suff_stats
@@ -1227,12 +1410,22 @@ pub struct antecedent_state::DataBatchRef
 pub struct antecedent_state::DataCatalog
 pub struct antecedent_state::DataVersion
 pub struct antecedent_state::DataVersion has private fields
+pub struct antecedent_state::GaussianProposal
+pub struct antecedent_state::GaussianProposal has private fields
+pub struct antecedent_state::GlmObservation
 pub struct antecedent_state::GraphConstraintRecord
 pub struct antecedent_state::GraphEvidenceRecord
 pub struct antecedent_state::GraphEvidenceStore
 pub struct antecedent_state::GraphScoreCacheKey
 pub struct antecedent_state::GraphScoreData
 pub struct antecedent_state::GraphScoreData has private fields
+pub struct antecedent_state::GroupObservation
+pub struct antecedent_state::GroupPosterior
+pub struct antecedent_state::HierarchicalNormalSpec
+pub struct antecedent_state::HierarchicalNormalSpec has private fields
+pub struct antecedent_state::HierarchicalNormalState
+pub struct antecedent_state::HierarchicalNormalState has private fields
+pub struct antecedent_state::HierarchicalSummary
 pub struct antecedent_state::InterventionRecord
 pub struct antecedent_state::InvalidationEntry
 pub struct antecedent_state::InvalidationLog
@@ -1263,6 +1456,11 @@ pub struct antecedent_state::QueryStore has private fields
 pub struct antecedent_state::RefreshRow
 pub struct antecedent_state::ResultPublication
 pub struct antecedent_state::ResultStore
+pub struct antecedent_state::ReweightedGlmSpec
+pub struct antecedent_state::ReweightedGlmSpec has private fields
+pub struct antecedent_state::ReweightedGlmState
+pub struct antecedent_state::ReweightedGlmState has private fields
+pub struct antecedent_state::ReweightedSummary
 pub struct antecedent_state::RollingMechanismDiagnostics
 pub struct antecedent_state::RollingMechanismDiagnostics has private fields
 pub struct antecedent_state::SpillHandle
@@ -1303,6 +1501,7 @@ pub use antecedent_state::disk_retention::SpillRegistry = antecedent_state::Spil
 pub use antecedent_state::disk_retention::SpillStats = antecedent_state::SpillStats
 pub use antecedent_state::disk_retention::Spillable = antecedent_state::Spillable
 pub use antecedent_state::error::StateError = antecedent_state::StateError
+pub use antecedent_state::error::UpdateRefusal = antecedent_state::UpdateRefusal
 pub use antecedent_state::event::StateEvent = antecedent_state::StateEvent
 pub use antecedent_state::graph_score::DEFAULT_LOCAL_SCORE_CACHE_BYTES = antecedent_state::DEFAULT_LOCAL_SCORE_CACHE_BYTES
 pub use antecedent_state::graph_score::GraphScoreCacheKey = antecedent_state::GraphScoreCacheKey
@@ -1311,6 +1510,11 @@ pub use antecedent_state::graph_score::GraphScoreFamily = antecedent_state::Grap
 pub use antecedent_state::graph_score::LocalScoreCache = antecedent_state::LocalScoreCache
 pub use antecedent_state::graph_score::ParentSetOp = antecedent_state::ParentSetOp
 pub use antecedent_state::graph_score::full_graph_score = antecedent_state::full_graph_score
+pub use antecedent_state::hierarchical_update::GroupObservation = antecedent_state::GroupObservation
+pub use antecedent_state::hierarchical_update::GroupPosterior = antecedent_state::GroupPosterior
+pub use antecedent_state::hierarchical_update::HierarchicalNormalSpec = antecedent_state::HierarchicalNormalSpec
+pub use antecedent_state::hierarchical_update::HierarchicalNormalState = antecedent_state::HierarchicalNormalState
+pub use antecedent_state::hierarchical_update::HierarchicalSummary = antecedent_state::HierarchicalSummary
 pub use antecedent_state::invalidation::ChangedInput = antecedent_state::ChangedInput
 pub use antecedent_state::invalidation::InvalidationEntry = antecedent_state::InvalidationEntry
 pub use antecedent_state::invalidation::InvalidationLog = antecedent_state::InvalidationLog
@@ -1336,6 +1540,12 @@ pub use antecedent_state::refresh_contract::RefreshChange = antecedent_state::Re
 pub use antecedent_state::refresh_contract::RefreshDisposition = antecedent_state::RefreshDisposition
 pub use antecedent_state::refresh_contract::RefreshRoute = antecedent_state::RefreshRoute
 pub use antecedent_state::retention::RetentionPolicy = antecedent_state::RetentionPolicy
+pub use antecedent_state::reweighted_update::GaussianProposal = antecedent_state::GaussianProposal
+pub use antecedent_state::reweighted_update::GlmFamily = antecedent_state::GlmFamily
+pub use antecedent_state::reweighted_update::GlmObservation = antecedent_state::GlmObservation
+pub use antecedent_state::reweighted_update::ReweightedGlmSpec = antecedent_state::ReweightedGlmSpec
+pub use antecedent_state::reweighted_update::ReweightedGlmState = antecedent_state::ReweightedGlmState
+pub use antecedent_state::reweighted_update::ReweightedSummary = antecedent_state::ReweightedSummary
 pub use antecedent_state::route_contract = antecedent_state::refresh_contract::route_contract
 pub use antecedent_state::state::CausalState = antecedent_state::CausalState
 pub use antecedent_state::state::ResultPublication = antecedent_state::ResultPublication
@@ -1369,6 +1579,8 @@ pub use antecedent_state::weighted_refresh::WeightedLedger = antecedent_state::W
 pub use antecedent_state::weighted_refresh::WeightedOlsRefresh = antecedent_state::WeightedOlsRefresh
 pub use antecedent_state::weighted_refresh::WeightedRow = antecedent_state::WeightedRow
 pub use antecedent_state::weighted_refresh::WeightedSnapshot = antecedent_state::WeightedSnapshot
+pub variant antecedent_state::GlmFamily::Logistic
+pub variant antecedent_state::GlmFamily::Poisson
 pub variant antecedent_state::GraphScoreFamily::GaussianBic
 pub variant antecedent_state::GraphScoreFamily::GaussianSignedUniform
 pub variant antecedent_state::GraphScoreFamily::LaplaceBic
@@ -1410,13 +1622,16 @@ pub variant antecedent_state::RefreshDisposition::ExactUpdate
 pub variant antecedent_state::RefreshDisposition::InvalidateAndRecompute { reason: &'static str }
 pub variant antecedent_state::RefreshDisposition::Refuse { premise: &'static str, next_attempt: &'static str }
 pub variant antecedent_state::RefreshDisposition::Unaffected
+pub variant antecedent_state::RefreshDisposition::UpdateOrRefit { refit_when: &'static str }
 pub variant antecedent_state::RefreshOutcome::Recomputed
 pub variant antecedent_state::RefreshOutcome::Updated
 pub variant antecedent_state::RefreshRoute::ConjugateGaussianPosterior
 pub variant antecedent_state::RefreshRoute::GraphScoreCache
+pub variant antecedent_state::RefreshRoute::HierarchicalNormalPosterior
 pub variant antecedent_state::RefreshRoute::LagIndexCache
 pub variant antecedent_state::RefreshRoute::LinearOlsGram
 pub variant antecedent_state::RefreshRoute::ParticleFilter
+pub variant antecedent_state::RefreshRoute::ReweightedGlmDraws
 pub variant antecedent_state::RefreshRoute::StreamingCovariance
 pub variant antecedent_state::RetentionPolicy::BoundedWindow { max_rows: u64 }
 pub variant antecedent_state::RetentionPolicy::RawHistory
@@ -1428,6 +1643,7 @@ pub variant antecedent_state::StateError::Numerical(alloc::string::String)
 pub variant antecedent_state::StateError::Shape(alloc::string::String)
 pub variant antecedent_state::StateError::StaleCache(alloc::string::String)
 pub variant antecedent_state::StateError::UnknownId(alloc::string::String)
+pub variant antecedent_state::StateError::UpdateRefused(antecedent_state::UpdateRefusal)
 pub variant antecedent_state::StateEvent::AddConstraint(antecedent_state::GraphConstraintRecord)
 pub variant antecedent_state::StateEvent::AddGraphEvidence(antecedent_state::GraphEvidenceRecord)
 pub variant antecedent_state::StateEvent::AppendData(antecedent_state::DataBatchRef)
@@ -1450,6 +1666,14 @@ pub variant antecedent_state::TemporalProduct::Evidence
 pub variant antecedent_state::TemporalProduct::Identification
 pub variant antecedent_state::TemporalProduct::Model
 pub variant antecedent_state::TemporalProduct::PriorRefresh
+pub variant antecedent_state::UpdateRefusal::Cancelled
+pub variant antecedent_state::UpdateRefusal::InvalidObservations { reason: &'static str }
+pub variant antecedent_state::UpdateRefusal::LikelihoodNotFinite
+pub variant antecedent_state::UpdateRefusal::LineageChanged
+pub variant antecedent_state::UpdateRefusal::ObservationsReused { count: usize }
+pub variant antecedent_state::UpdateRefusal::RequiresRefit { effective_milli: u64, required_milli: u64 }
+pub variant antecedent_state::UpdateRefusal::SpecificationChanged
+pub variant antecedent_state::UpdateRefusal::TooFewGroups { groups: usize }
 pub variant antecedent_state::retention::RetainedOperation::ExactRowEviction
 pub variant antecedent_state::retention::RetainedOperation::InPlaceColumnInsert
 pub variant antecedent_state::retention::RetainedOperation::InPlaceWeightOrMaskUpdate
