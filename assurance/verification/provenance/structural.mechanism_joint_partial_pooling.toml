@@ -1,0 +1,60 @@
+feature_id = "structural.mechanism_joint_partial_pooling"
+implementation_crate = "antecedent-model"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+  { title = "A Bayesian Approach to Multiparameter Estimation: The Multivariate Normal Hierarchical Model", citation_note = "Lindley and Smith, Bayes estimates for the linear model, Journal of the Royal Statistical Society B 34(1):1-41, 1972. Source of the normal hierarchical linear model with known covariances whose posterior mean is the shrinkage toward a common mean used here.", doi = "10.1111/j.2517-6161.1972.tb00885.x", sections = ["The exchangeable normal hierarchy with known covariance matrices and its posterior mean and covariance"] },
+  { title = "Bayesian Data Analysis", citation_note = "Gelman, Carlin, Stern, Dunson, Vehtari and Rubin, third edition, CRC Press, 2013, chapter 5 and section 3.5. A book: no DOI is recorded, so the correspondence is a primary-source review item. Chapter 5 gives the hierarchical normal model, section 3.5 the multivariate normal with known covariance.", sections = ["Chapter 5: hierarchical models, the normal model with known variance and its conditional and marginal posterior", "Section 3.5: multivariate normal with known variance"] },
+  { title = "Advanced statistical methods for the analysis of randomized trials and meta-analyses: a general approach for bivariate and multivariate random-effects meta-analysis", citation_note = "van Houwelingen, Arends and Stijnen, Statistics in Medicine 21(4):589-624, 2002. The multivariate random-effects model with within-study covariances known and a between-study covariance matrix.", doi = "10.1002/sim.1040", sections = ["The multivariate random-effects model with known within-study covariance matrices"] },
+  { title = "Multivariate random-effects meta-analysis with a fixed between-study covariance", citation_note = "Jackson, Riley and White, Multivariate meta-analysis: potential and promise, Statistics in Medicine 30(20):2481-2498, 2011. The multivariate model with the between-study covariance treated as given when the posterior is read.", doi = "10.1002/sim.4172", sections = ["The multivariate random-effects meta-analysis model and the conditional distribution of the pooled estimates given the between-study covariance"] },
+  { title = "A multivariate method for meta-analysis with moment estimation of the between-study covariance", citation_note = "Jackson, White and Thompson, Extending DerSimonian and Laird's methodology to perform multivariate random effects meta-analyses, Statistics in Medicine 29(12):1282-1297, 2010. The moment estimator whose diagonal case is the estimated treatment offered here.", doi = "10.1002/sim.3602", sections = ["The multivariate moment estimator of the between-study covariance"] },
+]
+
+implementation_deviations = [
+  "The within-context covariances are taken as known. The route does not propagate the sampling variability of the reported covariances.",
+  "The between-context covariance is a declared fixed matrix, or a diagonal plug-in by restricted maximum likelihood or the DerSimonian-Laird moment estimate of each coordinate. An unrestricted or uncertain between-context covariance is refused; a plug-in diagonal ignores the uncertainty of its own estimate and no coverage is claimed for it.",
+  "The published joint law is a set of Gaussian rows moment matched to the pooled posterior (the sample mean and the 1/n sample covariance of the rows equal the pooled ones), centred and whitened by the sample covariance and mapped by the symmetric square root of the posterior covariance; it is not a draw from a sampler.",
+  "Only linear-Gaussian mechanisms are pooled jointly; the cross-context covariance exists only through the common mean, and a declared dependence between contexts' evidence is refused.",
+  "Under the children-around-parent exchangeability the parent's own estimate and covariance are the multivariate normal prior of the common mean and the parent is returned unpooled, a different hierarchical model from the parent-and-children exchangeability.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+ "crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs (the hand-derived joint posterior of a diagonal and a correlated example, cross-parameter information, the composed contrast and a decision that depend on the covariance, the refusals, replay and tamper detection, claim revalidation, an estimated diagonal, children around the parent and the joint law)",
+ "crates/antecedent/tests/mechanism_revision_engineering.rs",
+ "crates/antecedent-model/src/compose/joint_pooling.rs (inline tests)",
+ "crates/antecedent-io-core/src/mechanism_revision_artifact.rs (inline tests)",
+]
+
+[method_review]
+status = "reviewed_with_limits"
+scope = "The multivariate normal hierarchical pooling of a parent and its specializations (crates/antecedent-model/src/compose/joint_pooling.rs) and the facade route that admits it on a declared exchangeability, the ledger's evidence independence and the declared covariances (the joint route of crates/antecedent/src/analysis/mechanism_revision/joint.rs). Not reviewed: the ledger's overlap decision, the lineage rules, the replay artifact and any claim built on a pooled mechanism."
+assumptions = ["The specializations are exchangeable around the parent: the route records the declaration and does not test it.", "The reported within-context covariances are the covariances of independent estimates fitted on disjoint observations; the ledger decides disjointness of observations.", "At a declared between-context covariance the pooled values are the posterior means of the multivariate normal hierarchy with a flat prior on the common mean."]
+historical_exposure = "Historical author exposure cannot be independently established from retained artifacts. This review read the product source named in its scope and compared results with the posterior derived by hand and by an independent inversion of the joint precision matrix; no upstream implementation or test source was consulted or copied. The cited publications were not retrieved in this review."
+redistribution = "No external reference script or fixture is bound: the comparison is the closed form written in the repository-authored verification test (MIT OR Apache-2.0)."
+limitations = "The comparison is two small fixtures with hand-derived rational values. The estimated diagonal, the children-around-parent model and larger coordinate counts are checked by hand values for small cases and by the fuzz and adversarial evidence, not by an independent executing reference. Coverage of the joint region and the decision attainment are claimed by the unit and scored by its measurement assays, not by this review."
+sources = ["crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs", "crates/antecedent-model/src/compose/joint_pooling.rs"]
+findings_resolved = []
+record_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-model/src/compose/joint_pooling.rs"
+items = ["module"]
+sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/mechanism_revision/joint.rs"
+items = ["module"]
+sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs"
+items = ["module"]
+sha256 = "0000000000000000000000000000000000000000000000000000000000000000"

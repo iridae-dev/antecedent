@@ -139,7 +139,7 @@ pub use super::{
     consume_learned_continuous_artifact,
 };
 pub use super::{
-    MechanismPoolingRequest, MechanismRevisionExport, MechanismRevisionReport,
+    JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec, MechanismPoolingRequest, MechanismRevisionExport, MechanismRevisionReport,
     MechanismRevisionSession, PooledMechanismSet, PoolingMemberSpec, RetainedDerivation,
     RevisionOptions, RevisionVerification, StackCandidate, StackValidation,
     StackedMechanismComposition, StackingConfig, consume_mechanism_revision_artifact,

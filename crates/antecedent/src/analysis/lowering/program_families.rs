@@ -1092,6 +1092,8 @@ macro_rules! program_families {
             MechanismRevisionStackedComposition => Structural;
             /// Partial pooling of a parent mechanism and its contextual specializations under a declared exchangeability.
             MechanismPartialPooling => Structural;
+            /// Joint partial pooling of related mechanisms over ordered parameter coordinates under a declared between-context covariance.
+            MechanismJointPartialPooling => Structural;
         }
     };
 }

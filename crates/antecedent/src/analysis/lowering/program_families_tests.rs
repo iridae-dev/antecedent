@@ -2393,6 +2393,12 @@ const PINNED: &[(C, R, &str, F)] = &[
         "MechanismPartialPooling",
         F::Structural,
     ),
+    (
+        C::MechanismJointPartialPooling,
+        R::MechanismJointPartialPooling,
+        "MechanismJointPartialPooling",
+        F::Structural,
+    ),
 ];
 
 #[test]

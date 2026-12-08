@@ -1389,6 +1389,65 @@ crate::support::statement! {
 }
 
 crate::support::statement! {
+    operation: crate::planner::PlanRoute::MechanismJointPartialPooling,
+    states: "Can related mechanisms of a parent and its contextual specializations be pooled \
+        jointly over an ordered vector of their parameters, and what is the joint pooled \
+        posterior? Estimand: The pooled mean vector and the joint posterior covariance of the \
+        parameters of the parent and of each specialization (every intercept and coefficient of \
+        every pooled mechanism), with the covariance among the parameters of one mechanism, \
+        between mechanisms of one context and between contexts (through the common mean), the \
+        between-context covariance used and each context's own-weight matrix. Graph: The \
+        parent's declared mechanisms; every specialization is the parent's quantity in another \
+        population or regime and has the same parents. Scope: The declared contexts and \
+        coordinates, linear-Gaussian mechanisms. The pooling is admitted only when the revision \
+        declares under a named assumption that the specializations are exchangeable around the \
+        parent, the ledger admits the evidence as pairwise independent, the within-context \
+        covariance is supplied or derived with every cross-mechanism block declared, and the \
+        between-context covariance is declared; an undeclared exchangeability, incompatible \
+        coordinates, a missing, non-finite, asymmetric, indefinite or singular covariance, \
+        overlapping or undecidable evidence, a declared dependence between contexts' evidence, a \
+        finite mechanism and a composition variable \
+        that is neither pooled nor declared independent each refuse; independence is never \
+        assumed, a covariance is never regularized and a cross covariance is never dropped. A \
+        multivariate normal hierarchical model with a between-context covariance T and known \
+        within-context covariances V_u shrinks each context toward a common mean with own weight \
+        T (V_u + T)^-1 (Lindley and Smith 1972; Gelman et al. 2013 ch. 5; van Houwelingen, \
+        Arends and Stijnen 2002; Jackson, Riley and White 2011). The pooled values are exact \
+        given the declared covariances. Claimed: at a declared fixed between-context \
+        covariance, the 95 percent ellipsoid of the pooled posterior of a context's coefficient \
+        vector covers that context's own parameters at the nominal level, and a decision made \
+        over the pooled joint belief attains the optimum of the planted truth at the declared \
+        design, when the within-context covariances are the sampling covariances of independent \
+        estimates and the contexts are exchangeable draws around the common mean. Documented \
+        approximations: an estimated diagonal between-context covariance (REML or \
+        DerSimonian-Laird) is a plug-in value that understates its own uncertainty, so no \
+        coverage is claimed for it; an unrestricted or uncertain between-context covariance is \
+        refused; the within-context covariances are themselves estimates taken as known; the \
+        published joint law is a moment-matched Gaussian set of rows. Publishes a joint region \
+        and a decision; nothing beyond the estimand and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::mechanism_revision::POOLING_EXCHANGEABILITY_UNDECLARED,
+        antecedent_core::reason_details::mechanism_revision::POOLING_COORDINATE_MISMATCH,
+        antecedent_core::reason_details::mechanism_revision::POOLING_EVIDENCE_DOUBLE_COUNTED,
+        antecedent_core::reason_details::mechanism_revision::POOLING_EVIDENCE_OVERLAP_UNKNOWN,
+        antecedent_core::reason_details::mechanism_revision::POOLING_SOURCE_RETIRED,
+        antecedent_core::reason_details::mechanism_revision::POOLING_INPUTS_INVALID,
+        antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COVARIANCE_MISSING,
+        antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COVARIANCE_SHAPE,
+        antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COVARIANCE_NOT_FINITE,
+        antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COVARIANCE_NOT_SYMMETRIC,
+        antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COVARIANCE_NOT_PSD,
+        antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COVARIANCE_SINGULAR,
+        antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COORDINATES_INCOMPATIBLE,
+        antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_DEPENDENCE_UNSUPPORTED,
+        antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_FAMILY_UNSUPPORTED,
+        antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_REPRESENTATION_UNSUPPORTED,
+        antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_DRAWS_INVALID,
+        antecedent_core::reason_details::mechanism_revision::PUBLICATION_NOT_SUPPORTED,
+    ],
+}
+
+crate::support::statement! {
     operation: crate::planner::PlanRoute::DiscretizedLinearGaussianBridge,
     states: "Can a composed linear-Gaussian mechanism model be discretized into an exact finite \
         SCM, with a computed bound on the error of a mean contrast, so finite-law routes can \

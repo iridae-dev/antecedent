@@ -72,6 +72,7 @@ from ._validate import finite_number as _number
 from ._validate import name as _name
 from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
+from .joint_distribution import JointDistributionArtifact
 from .mechanism_composition import (
     Dependence,
     MeanContrast,
@@ -99,6 +100,11 @@ __all__ = [
     "MechanismRevisionSession",
     "MechanismVersion",
     "MembershipFindings",
+    "JointBetween",
+    "JointMember",
+    "JointPooling",
+    "JointPosterior",
+    "JointWithin",
     "PoolingMember",
     "PoolingRequest",
     "PooledMechanisms",
@@ -1261,6 +1267,144 @@ class TauTreatment:
 
 
 @dataclass(frozen=True, slots=True)
+class JointBetween:
+    """How the between-context covariance of a joint pooling is obtained.
+
+    :meth:`fixed` states the covariance (row-major over the coordinates): the posterior is exact
+    given it. :meth:`reml` and :meth:`dersimonian_laird` estimate a diagonal covariance per
+    coordinate; the posterior then ignores the uncertainty of the estimate and no coverage is
+    claimed for it. :meth:`uncertain` names an unrestricted or uncertain covariance, which is
+    refused (``mechanism_revision.joint_pooling_covariance_treatment_unsupported``).
+    """
+
+    kind: str
+    values: tuple[float, ...] = ()
+
+    @classmethod
+    def fixed(cls, values: Sequence[float]) -> JointBetween:
+        """A declared between-context covariance."""
+        return cls("fixed", tuple(_number(v, "between-context covariance") for v in values))
+
+    @classmethod
+    def reml(cls) -> JointBetween:
+        """A diagonal plug-in by restricted maximum likelihood."""
+        return cls("reml")
+
+    @classmethod
+    def dersimonian_laird(cls) -> JointBetween:
+        """A diagonal plug-in by the DerSimonian-Laird moment estimate."""
+        return cls("dersimonian_laird")
+
+    def to_wire(self) -> dict[str, Any]:
+        """The declaration the native layer reads."""
+        return (
+            {"kind": self.kind, "values": list(self.values)}
+            if self.kind == "fixed"
+            else {"kind": self.kind}
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class JointWithin:
+    """How the within-context covariance of one context is declared.
+
+    :meth:`supplied` gives the full covariance over the coordinates from a joint fit.
+    :meth:`derived` assembles it from the versions' own reported parameter covariances; the
+    ``cross`` blocks give the covariance between the variables, and are zero only under a
+    justified ``independent_by_design``.
+    """
+
+    kind: str
+    values: tuple[float, ...] = ()
+    cross: tuple[Any, ...] = ()
+    independent_by_design: str | None = None
+
+    @classmethod
+    def supplied(cls, values: Sequence[float]) -> JointWithin:
+        """The full within-context covariance, row-major over the coordinates."""
+        return cls(
+            "supplied", values=tuple(_number(v, "within-context covariance") for v in values)
+        )
+
+    @classmethod
+    def derived(
+        cls, cross: Sequence[Any] = (), *, independent_by_design: str | None = None
+    ) -> JointWithin:
+        """The covariance assembled from the versions' reported covariances and ``cross``."""
+        return cls("derived", cross=tuple(cross), independent_by_design=independent_by_design)
+
+    def to_wire(self) -> dict[str, Any]:
+        """The declaration the native layer reads."""
+        if self.kind == "supplied":
+            return {"kind": "supplied", "values": list(self.values)}
+        return {
+            "kind": "derived",
+            "cross": [b.to_wire() for b in self.cross],
+            "independent_by_design": self.independent_by_design,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class JointMember:
+    """What a joint pooling needs of one context beyond its first :class:`PoolingMember` version.
+
+    ``more_versions`` are the context's other pooled variables. ``evidence_dependence`` is a
+    declared dependence of this context's evidence on the others'; the pooling likelihood does not
+    represent one, so a declaration is refused and ``None`` declares independence.
+    """
+
+    within: JointWithin
+    more_versions: tuple[str, ...] = ()
+    evidence_dependence: str | None = None
+
+    def to_wire(self) -> dict[str, Any]:
+        """The declaration the native layer reads."""
+        return {
+            "more_versions": [_hex(v, "version") for v in self.more_versions],
+            "within": self.within.to_wire(),
+            "evidence_dependence": self.evidence_dependence,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class JointPooling:
+    """The joint declaration of a :class:`PoolingRequest`: pool over ordered coordinates.
+
+    ``coordinates`` are :class:`~antecedent.mechanism_composition.ParameterTerm` owners as
+    ``(variable, term)`` pairs; ``None`` takes every parameter of every pooled variable, variables
+    in name order, each intercept then its coefficients by parent name. ``members`` has one entry
+    per context, parent first.
+    """
+
+    between: JointBetween
+    covariance_id: str
+    members: tuple[JointMember, ...]
+    coordinates: tuple[tuple[str, Any], ...] | None = None
+
+    def to_wire(self) -> dict[str, Any]:
+        """The declaration the native layer reads."""
+        wire: dict[str, Any] = {
+            "between": self.between.to_wire(),
+            "covariance_id": _name(self.covariance_id, "covariance_id"),
+            "members": [m.to_wire() for m in self.members],
+        }
+        if self.coordinates is not None:
+            wire["coordinates"] = [
+                {"mechanism": variable, "term": _term_wire(term)}
+                for variable, term in self.coordinates
+            ]
+        return wire
+
+
+def _term_wire(term: Any) -> dict[str, Any]:
+    return (
+        {"kind": "intercept"}
+        if term.kind == "intercept"
+        else {"kind": "coefficient", "parent": term.parent}
+    )
+
+
+@dataclass(frozen=True, slots=True)
 class PoolingRequest:
     """A parent mechanism, its contextual specializations and the pooling assumed over them.
 
@@ -1274,9 +1418,10 @@ class PoolingRequest:
     parent: PoolingMember
     children: tuple[PoolingMember, ...]
     exchangeability: str
-    tau: TauTreatment
+    tau: TauTreatment = field(default_factory=TauTreatment.reml)
     assumption_id: str | None = None
     continuity: str = "refuse"
+    joint: JointPooling | None = None
 
     def __post_init__(self) -> None:
         if self.exchangeability not in _EXCHANGEABILITY:
@@ -1287,7 +1432,7 @@ class PoolingRequest:
 
     def to_wire(self) -> dict[str, Any]:
         """The declaration the native layer reads."""
-        return {
+        wire: dict[str, Any] = {
             "parent": self.parent.to_wire(),
             "children": [c.to_wire() for c in self.children],
             "exchangeability": self.exchangeability,
@@ -1295,6 +1440,9 @@ class PoolingRequest:
             "tau": self.tau.to_wire(),
             "continuity": self.continuity,
         }
+        if self.joint is not None:
+            wire["joint"] = self.joint.to_wire()
+        return wire
 
 
 @dataclass(frozen=True, slots=True)
@@ -1312,6 +1460,26 @@ class PooledTerm:
     common_mean_standard_error: float
     own_weights: tuple[float, ...]
     posterior_standard_errors: tuple[float, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class JointPosterior:
+    """The joint pooling's pooled summaries over its ordered ``coordinates``.
+
+    ``between_covariance`` is the covariance used (row-major over the coordinates);
+    ``common_mean`` and ``common_mean_covariance`` its posterior; each of ``contexts`` (parent
+    first) has the posterior ``mean`` and ``covariance`` of its coordinates and the ``own_weights``
+    matrix it keeps on its own estimate.
+    """
+
+    identity: str
+    coordinates: tuple[tuple[str, Mapping[str, Any]], ...]
+    between_kind: str
+    covariance_id: str
+    between_covariance: tuple[float, ...]
+    common_mean: tuple[float, ...]
+    common_mean_covariance: tuple[float, ...]
+    contexts: tuple[Mapping[str, Any], ...]
 
 
 def _mechanism_of(wire: Mapping[str, Any]) -> Mechanism:
@@ -1385,13 +1553,108 @@ class PooledMechanisms(ScientificResult):
     exchangeability: str
     terms: tuple[PooledTerm, ...]
     _handle: Any = field(repr=False, compare=False)
+    joint: JointPosterior | None = None
 
     def parent_mechanism(self) -> Mechanism:
         """The pooled parent mechanism."""
+        if self.joint is not None:
+            return self.member_mechanisms(0)[0]
         return _mechanism_of(json.loads(self._handle.parent_json()))
+
+    def member_mechanisms(self, member: int) -> tuple[Mechanism, ...]:
+        """The pooled mechanisms of context ``member`` (parent first) of a joint pooling.
+
+        Each carries the joint posterior's marginal over its own parameters as its uncertainty;
+        compose them with :meth:`dependence` so the covariance between mechanisms is kept.
+        """
+        self._require_joint()
+        index = _count(
+            member, "member", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument"
+        )
+        return tuple(
+            _mechanism_of(w)
+            for w in json.loads(_unwrap(self._handle.member_mechanisms_json(index)))
+        )
+
+    def dependence(
+        self,
+        member: int,
+        variables: Sequence[str],
+        *,
+        independent_of: Mapping[str, Sequence[Any]] | None = None,
+    ) -> Dependence:
+        """The dependence a composition of ``variables`` in context ``member`` needs.
+
+        A variable the pooling does not cover is declared independent by naming it in
+        ``independent_of`` with its parameter terms; otherwise it is refused and cross terms are
+        never dropped.
+        """
+        self._require_joint()
+        index = _count(
+            member, "member", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument"
+        )
+        declared = (
+            None
+            if not independent_of
+            else _dumps(
+                [
+                    {"variable": name, "terms": [_term_wire(t) for t in terms]}
+                    for name, terms in independent_of.items()
+                ]
+            )
+        )
+        return Dependence(
+            json.loads(
+                _unwrap(self._handle.dependence_json(index, [str(v) for v in variables], declared))
+            )
+        )
+
+    def joint_law(
+        self, members: Sequence[int], *, draws: int, execution: Execution | None = None
+    ) -> JointDistributionArtifact:
+        """The joint posterior of the contexts ``members`` as aligned draws, for a decision or a
+        design ranking to read as a belief. ``draws`` must exceed the number of columns."""
+        self._require_joint()
+        execution = resolve_execution(execution)
+        indices = [
+            _count(m, "member", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument")
+            for m in members
+        ]
+        native = _unwrap(
+            self._handle.joint_law(
+                indices,
+                _count(
+                    draws, "draws", minimum=1, maximum=2**64 - 1, reason_code="invalid_argument"
+                ),
+                cancel=execution.cancel,
+            )
+        )
+        return JointDistributionArtifact._from_native(native)
+
+    def cross_covariance(self, a: int, b: int) -> tuple[float, ...]:
+        """The posterior covariance between the parameters of contexts ``a`` and ``b``."""
+        self._require_joint()
+        values = self._handle.joint_cross_covariance(
+            _count(a, "a", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument"),
+            _count(b, "b", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument"),
+        )
+        if values is None:
+            raise CausalValueError(
+                "a context that is not an exchangeable unit has no cross covariance"
+            )
+        return tuple(values)
+
+    def _require_joint(self) -> None:
+        if self.joint is None:
+            raise CausalValueError("the pooling is not joint")
 
     def child_mechanism(self, index: int) -> Mechanism:
         """The pooled specialization ``index`` (in the order of the request)."""
+        if self.joint is not None:
+            return self.member_mechanisms(
+                _count(index, "index", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument")
+                + 1
+            )[0]
         text = self._handle.child_json(
             _count(index, "index", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument")
         )
@@ -1414,22 +1677,49 @@ class PooledMechanisms(ScientificResult):
         )
 
 
+def _scalar_terms(terms: Mapping[str, Any]) -> tuple[PooledTerm, ...]:
+    return tuple(
+        PooledTerm(
+            target=t["target"],
+            tau_squared=float(t["tau_squared"]),
+            common_mean=float(t["common_mean"]),
+            common_mean_standard_error=float(t["common_mean_standard_error"]),
+            own_weights=tuple(float(w) for w in t["own_weights"]),
+            posterior_standard_errors=tuple(float(s) for s in t["posterior_standard_errors"]),
+        )
+        for t in terms["terms"]
+    )
+
+
+def _joint_pooled(handle: Any) -> PooledMechanisms:
+    wire = json.loads(handle.joint_json())
+    admission = json.loads(handle.admission_json())
+    return PooledMechanisms(
+        admission=admission,
+        exchangeability=wire["exchangeability"],
+        terms=_scalar_terms(json.loads(handle.terms_json())),
+        _handle=handle,
+        joint=JointPosterior(
+            identity=wire["identity"],
+            coordinates=tuple((c["mechanism"], c["term"]) for c in wire["coordinates"]),
+            between_kind=wire["between_kind"],
+            covariance_id=wire["covariance_id"],
+            between_covariance=tuple(float(v) for v in wire["between_covariance"] or ()),
+            common_mean=tuple(float(v) for v in wire["common_mean"] or ()),
+            common_mean_covariance=tuple(float(v) for v in wire["common_mean_covariance"] or ()),
+            contexts=tuple(wire["contexts"]),
+        ),
+    )
+
+
 def _pooled(handle: Any) -> PooledMechanisms:
+    if handle.is_joint():
+        return _joint_pooled(handle)
     terms = json.loads(handle.terms_json())
     return PooledMechanisms(
         admission=json.loads(handle.admission_json()),
         exchangeability=terms["exchangeability"],
-        terms=tuple(
-            PooledTerm(
-                target=t["target"],
-                tau_squared=float(t["tau_squared"]),
-                common_mean=float(t["common_mean"]),
-                common_mean_standard_error=float(t["common_mean_standard_error"]),
-                own_weights=tuple(float(w) for w in t["own_weights"]),
-                posterior_standard_errors=tuple(float(s) for s in t["posterior_standard_errors"]),
-            )
-            for t in terms["terms"]
-        ),
+        terms=_scalar_terms(terms),
         _handle=handle,
     )
 
@@ -1773,7 +2063,7 @@ def introduce(composition: PreparedMechanismComposition) -> MechanismRevisionSes
 class ConsumedRevision(ScientificResult):
     """A consumed artifact: the verified identity, the lineage and the replayed result.
 
-    ``payload`` has ``kind`` (``stacked`` or ``pooling``) and the replayed ``result``, with the
+    ``payload`` has ``kind`` (``stacked``, ``pooling`` or ``joint_pooling``) and the replayed ``result``, with the
     weights and the model ``family`` for a stack.
     """
 

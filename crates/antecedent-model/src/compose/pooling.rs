@@ -978,6 +978,57 @@ pub fn pool_mechanism_parameters(
     Ok(PooledMechanisms { parent, children: rest, terms, exchangeability })
 }
 
+/// One pooled scalar of a joint pooling, as the scalar summary reports it.
+#[doc(hidden)]
+#[derive(Clone, Debug)]
+pub struct JointScalarView {
+    /// The pooled scalar.
+    pub target: PoolingTarget,
+    /// Diagonal entry of the between-context covariance.
+    pub tau_squared: f64,
+    /// Posterior mean of the common mean of this coordinate.
+    pub common_mean: f64,
+    /// Posterior standard error of the common mean.
+    pub common_mean_standard_error: f64,
+    /// Own weight of each context (parent first), the diagonal of its own-weight matrix.
+    pub own_weights: Vec<f64>,
+    /// Marginal posterior standard error of each context.
+    pub posterior_standard_errors: Vec<f64>,
+}
+
+impl PooledMechanisms {
+    /// The scalar view of a joint pooling: each context's pooled form with its full marginal
+    /// posterior law, and the per-coordinate summaries. Assembled only by the joint route.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn from_joint_marginals(
+        exchangeability: Exchangeability,
+        mut contexts: Vec<(MechanismForm, MechanismUncertainty)>,
+        terms: Vec<JointScalarView>,
+    ) -> Self {
+        let wrap = |(form, uncertainty): (MechanismForm, MechanismUncertainty)| PooledMechanism {
+            form,
+            uncertainty: Some(uncertainty),
+            log_sigma_standard_error: None,
+            probability_standard_errors: Vec::new(),
+        };
+        let parent = wrap(contexts.remove(0));
+        let children = contexts.into_iter().map(wrap).collect();
+        let terms = terms
+            .into_iter()
+            .map(|t| PoolingTermSummary {
+                target: t.target,
+                tau_squared: t.tau_squared,
+                common_mean: t.common_mean,
+                common_mean_standard_error: t.common_mean_standard_error,
+                own_weights: t.own_weights,
+                posterior_standard_errors: t.posterior_standard_errors,
+            })
+            .collect();
+        Self { parent, children, terms, exchangeability }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

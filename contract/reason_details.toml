@@ -19996,3 +19996,69 @@ family = "mechanism_revision"
 codes = ["claim_revalidation_required"]
 meaning = "A claim that rests on a mechanism lineage is not still valid after a revision: it must be recomputed or it is withdrawn."
 
+
+[[detail]]
+id = "mechanism_revision.joint_pooling_covariance_missing"
+family = "mechanism_revision"
+codes = ["joint_law_required"]
+meaning = "A covariance the joint pooling needs is not declared: the between-context covariance, or the cross covariance between the variables of one context (independence must be declared with a justification, never assumed)."
+
+[[detail]]
+id = "mechanism_revision.joint_pooling_covariance_shape"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A covariance of a joint pooling does not have the dimension of the declared coordinates."
+
+[[detail]]
+id = "mechanism_revision.joint_pooling_covariance_not_finite"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A covariance or estimate of a joint pooling has a non-finite entry."
+
+[[detail]]
+id = "mechanism_revision.joint_pooling_covariance_not_symmetric"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A covariance of a joint pooling is not symmetric; it is not repaired."
+
+[[detail]]
+id = "mechanism_revision.joint_pooling_covariance_not_psd"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A covariance of a joint pooling has a negative eigenvalue; it is not repaired or regularized."
+
+[[detail]]
+id = "mechanism_revision.joint_pooling_covariance_singular"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A covariance of a joint pooling that must be inverted (the within-context plus the between-context covariance, the prior covariance of the common mean, or the precision of the common mean) is singular."
+
+[[detail]]
+id = "mechanism_revision.joint_pooling_coordinates_incompatible"
+family = "mechanism_revision"
+codes = ["quantity_semantics_mismatch"]
+meaning = "The coordinates of a joint pooling are repeated, do not cover every parameter of every pooled mechanism, or differ between contexts in variable, parameter or order."
+
+[[detail]]
+id = "mechanism_revision.joint_pooling_dependence_unsupported"
+family = "mechanism_revision"
+codes = ["evidence_double_counted"]
+meaning = "The evidence of the contexts of a joint pooling is declared dependent in a way the pooling likelihood does not represent; only pairwise independent evidence is pooled."
+
+[[detail]]
+id = "mechanism_revision.joint_pooling_family_unsupported"
+family = "mechanism_revision"
+codes = ["route_not_supported"]
+meaning = "A mechanism of a joint pooling is not linear-Gaussian; no covariance semantics are established for its parameters."
+
+[[detail]]
+id = "mechanism_revision.joint_pooling_representation_unsupported"
+family = "mechanism_revision"
+codes = ["joint_law_required"]
+meaning = "A downstream consumer cannot represent the pooled dependence, or a variable of the composition is neither pooled nor declared independent of the pooling; the cross covariance is never dropped."
+
+[[detail]]
+id = "mechanism_revision.joint_pooling_draws_invalid"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A joint law of a pooling was asked with too few rows, an empty selection or a context outside the exchangeable set."

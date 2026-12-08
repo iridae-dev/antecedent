@@ -1898,6 +1898,10 @@ name = "mechanism_partial_pooling_verification"
 path = "tests/mechanism_partial_pooling_verification.rs"
 
 [[test]]
+name = "mechanism_joint_partial_pooling_verification"
+path = "tests/mechanism_joint_partial_pooling_verification.rs"
+
+[[test]]
 name = "mechanism_composition_facade_truth"
 path = "tests/mechanism_composition_facade_truth.rs"
 

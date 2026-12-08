@@ -31,6 +31,20 @@
 //!   between-context variance is not scored: its interval is plug-in and no coverage is
 //!   claimed for it.
 //!
+//! * Joint partial pooling. Three contexts whose parameter vectors `(intercept, slope)` are
+//!   drawn around a common mean with a known between-context covariance
+//!   (`theta_j ~ N((0, 0.5), T)`, `T = [[0.04, 0.02], [0.02, 0.04]]`). Each context simulates `n`
+//!   rows `Y = theta_j0 + theta_j1 X + N(0, 1)` with `X ~ N(0, 1)` and the estimate and its full
+//!   covariance are fitted from them. The parent and two specializations are pooled at the true
+//!   `T` and the 95% ellipsoid of the first specialization's pooled posterior is scored against
+//!   that context's realized parameter vector, and its slope marginal interval is scored beside
+//!   it. A decision assay plants two contexts with the same coefficient vector `(0.8, 0.4)`
+//!   whose product is positive, pools their simulated estimates at a declared covariance and
+//!   scores whether the nonlinear contract `act: x_a x_b` over the pooled joint law chooses the
+//!   planted optimum (act). An exact fixture scores the pooled mean and covariance of a
+//!   correlated example against its hand values. An estimated diagonal between-context
+//!   covariance is not scored: it is plug-in and no coverage is claimed for it.
+//!
 //! Sample sizes are on the three-point grid around the base rows. Ignored tests run via
 //! `assurance/measurement.sh` (release build).
 //!
@@ -45,8 +59,10 @@
 
 mod common;
 
+use antecedent::analysis::design_ranking::{self, DesignRankingRequestWire};
 use antecedent::analysis::mechanism_revision::{
-    FiniteValidationRows, StackedDecisionState, StackedPriorConfig,
+    FiniteValidationRows, JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec,
+    StackedDecisionState, StackedPriorConfig,
 };
 use antecedent::{
     DependenceInput, EvidenceLedgerSession, MechanismCompositionRequest, MechanismInput,
@@ -62,15 +78,19 @@ use antecedent_contract::{
     MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
 };
 use antecedent_core::ExecutionContext;
+use antecedent_design::decision_artifact::contract_to_json;
 use antecedent_design::decision_structural::AtomEvidence;
+use antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire;
 use antecedent_design::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
 };
+use antecedent_io::quantity_wire::ScientificQuantityWire;
 use antecedent_io_core::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
     DistributionProvenance, DistributionTrust, DrawAlignment,
 };
 use antecedent_io_core::quantity_wire::DistributionMeaningWire;
+use antecedent_io_core::retained_artifact::RetainedArtifactIdentity;
 use antecedent_model::compose::pooling::{ContinuityHandling, Exchangeability, TauTreatment};
 use antecedent_model::compose::stacked::CandidateDependence;
 use antecedent_model::compose::{
@@ -81,10 +101,12 @@ use common::measurement::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian, grid_n,
     grid_seed, map_replicates, n_sim,
 };
+use serde_json::json;
 
 const BASE_ROWS: usize = 200;
 const SEED_STACKED: u64 = 0x4D52_0001;
 const SEED_POOLED: u64 = 0x4D52_0002;
+const SEED_JOINT: u64 = 0x4D52_0003;
 /// The generating slope of `Y` on `X`: the true contrast of `do(X = 1)` against `do(X = 0)`.
 const TRUE_SLOPE: f64 = 1.0;
 /// The 0.975 normal quantile.
@@ -644,6 +666,7 @@ fn pooled_band(n: usize, seed: u64) -> Option<Band> {
                 assumption_id: Some("contexts_are_exchangeable_draws_around_a_common_mean".into()),
                 tau: TauTreatment::Fixed(TAU_SQUARED),
                 continuity: ContinuityHandling::Refuse,
+                joint: None,
             },
             &ledger,
             &ctx(),
@@ -1000,6 +1023,393 @@ fn stacked_decision_prior_is_the_weighted_structure_states() {
             let first = prior.states_of(0).unwrap()[0];
             let second = prior.states_of(1).unwrap()[0];
             vec![weights[0], weights[1], first, second, weights[0] * first + weights[1] * second]
+        },
+        &truth,
+    );
+}
+
+// ------------------------------------------------------------------------- joint pooling
+
+/// The 0.95 quantile of a chi-square with two degrees of freedom, `-2 ln 0.05`.
+const CHI_SQUARED_2: f64 = 5.991_464_547_107_979;
+
+/// The joint pooling of `estimates` at the between-context covariance `between`.
+fn joint_pool(
+    n: usize,
+    estimates: &[(f64, f64, f64, [f64; 4])],
+    between: [f64; 4],
+) -> Option<antecedent::PooledMechanismSet> {
+    let mut ledger = StudyBuilder::evidence_ledger();
+    let rows = n as u64;
+    let contexts = estimates.len() as u64;
+    let sources: Vec<SourceId> = (0..contexts)
+        .map(|j| add(&mut ledger, &format!("context {j}"), j * rows..(j + 1) * rows))
+        .collect();
+    let cause = add(&mut ledger, "rows of the cause", contexts * rows..(contexts + 1) * rows);
+    let terms = vec![ParameterTerm::Intercept, ParameterTerm::Coefficient("X".into())];
+    let populations: Vec<String> = (0..estimates.len())
+        .map(|j| if j == 0 { "pop".into() } else { format!("pop_{j}") })
+        .collect();
+    let mechanism = |j: usize| {
+        let (intercept, slope, sigma, covariance) = &estimates[j];
+        linear(
+            "Y",
+            &populations[j],
+            *intercept,
+            *sigma,
+            &[("X", *slope)],
+            &format!("fit:Y:{j}"),
+            sources[j],
+            Some(uncertainty(terms.clone(), covariance.to_vec())),
+        )
+    };
+    let composition = StudyBuilder::mechanism_composition(
+        request(vec![linear("X", "pop", 0.0, 1.0, &[], "fit:X", cause, None), mechanism(0)], "pop"),
+        &ctx(),
+    )
+    .ok()?;
+    let mut session = MechanismRevisionSession::introduce(composition).ok()?;
+    let parent_version = session.version_of("Y")?;
+    let mut children = Vec::new();
+    for j in 1..estimates.len() {
+        let context = RevisionContext {
+            population_id: populations[j].clone(),
+            regime_id: "observational".into(),
+        };
+        let version = session
+            .specialize("Y", context, mechanism(j), &RevisionOptions::default())
+            .ok()?
+            .versions()[0];
+        children.push((version, sources[j]));
+    }
+    let member_spec = |version, evidence| PoolingMemberSpec {
+        version,
+        evidence: vec![evidence],
+        row_counts: Vec::new(),
+        log_sigma_standard_error: None,
+    };
+    let pooled = session
+        .pool(
+            &MechanismPoolingRequest {
+                parent: member_spec(parent_version, sources[0]),
+                children: children.iter().map(|(v, s)| member_spec(*v, *s)).collect(),
+                exchangeability: Exchangeability::ParentAndChildren,
+                assumption_id: Some("contexts_are_exchangeable_draws_around_a_common_mean".into()),
+                tau: TauTreatment::Fixed(TAU_SQUARED),
+                continuity: ContinuityHandling::Refuse,
+                joint: Some(JointPoolingSpec {
+                    coordinates: None,
+                    between: JointBetweenSpec::Fixed(between.to_vec()),
+                    covariance_id: "declared_between_context_covariance".into(),
+                    members: estimates
+                        .iter()
+                        .map(|(_, _, _, covariance)| JointMemberSpec {
+                            more_versions: Vec::new(),
+                            within: JointWithinSpec::Supplied(covariance.to_vec()),
+                            evidence_dependence: None,
+                        })
+                        .collect(),
+                }),
+            },
+            &ledger,
+            &ctx(),
+        )
+        .ok()?;
+    Some(pooled)
+}
+
+/// The mean vector and row-major covariance of context `member` of a joint pooling.
+fn joint_posterior_of(
+    n: usize,
+    estimates: &[(f64, f64, f64, [f64; 4])],
+    between: [f64; 4],
+    member: usize,
+) -> Option<(Vec<f64>, Vec<f64>)> {
+    joint_pool(n, estimates, between)?.joint()?.posterior(member)
+}
+
+/// The declared between-context covariance of the joint design.
+const JOINT_BETWEEN: [f64; 4] = [0.04, 0.02, 0.02, 0.04];
+
+/// One replicate of the joint design: the first specialization's pooled posterior and its
+/// realized parameter vector.
+fn joint_replicate(n: usize, seed: u64) -> Option<(Vec<f64>, Vec<f64>, [f64; 2])> {
+    let mut rng = gaussian(seed);
+    // The Cholesky factor of `JOINT_BETWEEN`: [[0.2, 0], [0.1, sqrt(0.03)]].
+    let (l00, l10, l11) = (0.2, 0.1, 0.03_f64.sqrt());
+    let mut truth = Vec::with_capacity(3);
+    let mut fits = Vec::with_capacity(3);
+    for _ in 0..3 {
+        let (z0, z1) = (rng(), rng());
+        let theta = [l00 * z0, COMMON_MEAN + l10 * z0 + l11 * z1];
+        let (x, y) = draw_with_intercept(n, &mut rng, theta);
+        fits.push(simple_ols(&x, &y)?);
+        truth.push(theta);
+    }
+    let (mean, covariance) = joint_posterior_of(n, &fits, JOINT_BETWEEN, 1)?;
+    Some((mean, covariance, truth[1]))
+}
+
+/// `n` rows of `X ~ N(0, 1)`, `Y = theta0 + theta1 X + N(0, 1)`.
+fn draw_with_intercept(
+    n: usize,
+    rng: &mut impl FnMut() -> f64,
+    theta: [f64; 2],
+) -> (Vec<f64>, Vec<f64>) {
+    let x: Vec<f64> = (0..n).map(|_| rng()).collect();
+    let y: Vec<f64> = x.iter().map(|v| theta[0] + theta[1] * v + rng()).collect();
+    (x, y)
+}
+
+/// The scored ellipsoid: the squared Mahalanobis distance of the realized vector from the pooled
+/// mean must not exceed the chi-square quantile; the interval is `[0, q]` on that distance.
+fn joint_region_band(n: usize, seed: u64) -> Option<Band> {
+    let (mean, covariance, truth) = joint_replicate(n, seed)?;
+    let det = covariance[0] * covariance[3] - covariance[1] * covariance[2];
+    if !(det > 0.0) {
+        return None;
+    }
+    let (d0, d1) = (truth[0] - mean[0], truth[1] - mean[1]);
+    let distance = (covariance[3] * d0 * d0 - (covariance[1] + covariance[2]) * d0 * d1
+        + covariance[0] * d1 * d1)
+        / det;
+    Some((0.0, CHI_SQUARED_2, distance))
+}
+
+fn joint_marginal_band(n: usize, seed: u64) -> Option<Band> {
+    let (mean, covariance, truth) = joint_replicate(n, seed)?;
+    let half = Z975 * covariance[3].sqrt();
+    Some((mean[1] - half, mean[1] + half, truth[1]))
+}
+
+fn joint_construction(query: &str, interval_method: &str, functional: &str) -> Construction {
+    construction(
+        query,
+        "Bayesian",
+        interval_method,
+        "mechanism_revision.joint_partial_pooling",
+        "posterior_covariance_at_fixed_between_context_covariance",
+        "full_parameter_covariance",
+        "multivariate_normal_hierarchy_flat_common_mean_fixed_covariance",
+        functional,
+    )
+}
+
+#[doc = "antecedent-measurement-group 2715 grid"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_joint_partial_pooling mechanism_revision.joint_partial_pooling.joint_region.1 cov.mechanism_joint_pooled_vector.dag.bayesian.posterior_normal_ellipsoid.l95.joint_pooled_region_covers_the_context_coefficient_vector.v2_validation_not_applicable"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn joint_pooled_region_covers_the_context_coefficient_vector() {
+    measure(
+        "joint_pooled_region_covers_the_context_coefficient_vector",
+        "hierarchical_multivariate_normal_vectors_fitted_from_rows_known_between_context_covariance",
+        "posterior_normal_ellipsoid",
+        "structural.mechanism_joint_partial_pooling",
+        "mechanism_revision.joint_partial_pooling.joint_region.1",
+        &joint_construction(
+            "MechanismJointPooledVector",
+            "posterior_normal_ellipsoid",
+            "pooled_parameter_vector_of_the_first_specialization",
+        ),
+        SEED_JOINT,
+        joint_region_band,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2716 grid"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_joint_partial_pooling mechanism_revision.joint_partial_pooling.joint_region.1 cov.mechanism_joint_pooled_slope.dag.bayesian.posterior_normal_wald.l95.joint_pooled_slope_interval_covers_the_context_slope.v2_validation_not_applicable"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn joint_pooled_slope_interval_covers_the_context_slope() {
+    measure(
+        "joint_pooled_slope_interval_covers_the_context_slope",
+        "hierarchical_multivariate_normal_vectors_fitted_from_rows_known_between_context_covariance",
+        "posterior_normal_wald",
+        "structural.mechanism_joint_partial_pooling",
+        "mechanism_revision.joint_partial_pooling.joint_region.1",
+        &joint_construction(
+            "MechanismJointPooledSlope",
+            "posterior_normal_wald",
+            "pooled_slope_of_the_first_specialization",
+        ),
+        SEED_JOINT + 0x1_0000,
+        joint_marginal_band,
+    );
+}
+
+/// The decision contract (hold: 0, act: x_a x_b) over the first member's two pooled parameters,
+/// the pooled joint law as its retained belief, and the ranking request that names them.
+struct JointDecisionOver {
+    decision: serde_json::Value,
+    state: serde_json::Value,
+    prior_id: String,
+    rows: Vec<[f64; 2]>,
+}
+
+fn joint_decision_over(law: &DistributionArtifact) -> JointDecisionOver {
+    let columns: Vec<ScientificQuantity> = law
+        .quantities()
+        .iter()
+        .cloned()
+        .map(|q| ScientificQuantity::try_from(q).unwrap())
+        .collect();
+    let action = |id: &str, inputs: Vec<ScientificQuantity>, utility: UtilityExpr| DecisionAction {
+        id: id.into(),
+        kind: ActionKind::Intervention,
+        inputs,
+        utility,
+    };
+    let product =
+        UtilityExpr::Mul(Box::new(UtilityExpr::Input(0)), Box::new(UtilityExpr::Input(1)));
+    let contract = DecisionContract {
+        actions: vec![
+            action(
+                "hold",
+                vec![columns[0].clone()],
+                UtilityExpr::Mul(
+                    Box::new(UtilityExpr::Input(0)),
+                    Box::new(UtilityExpr::Const(0.0)),
+                ),
+            ),
+            action("act", columns.clone(), product),
+        ],
+        utility_units: "utility".into(),
+        criterion: DecisionCriterion::PosteriorExpectedUtility,
+        constraints: vec![],
+        target_population: columns[0].population_id.clone(),
+        horizon: columns[0].horizon,
+        structural_policy: StructuralPolicy::ReportOnly,
+    };
+    let bytes = law.to_bytes("design-ranking-prior").unwrap();
+    let retained = RetainedArtifactIdentity::of_bytes(&bytes).to_hex();
+    let aligned = AlignedDecisionPriorWire {
+        contract: contract_to_json(&contract).unwrap(),
+        retained_identity: retained.clone(),
+        artifact: bytes,
+        identity: law.metadata().identity.clone(),
+    };
+    let state = serde_json::to_value(ScientificQuantityWire::from(&columns[0])).unwrap();
+    let rows: Vec<[f64; 2]> = law.draws().chunks_exact(2).map(|r| [r[0], r[1]]).collect();
+    let states: Vec<f64> = rows.iter().map(|r| r[0]).collect();
+    JointDecisionOver {
+        decision: json!({
+            "contract_identity": contract.identity().unwrap(),
+            "state_quantity": state,
+            "utility_unit": "utility",
+            "action_ids": ["hold", "act"],
+            "aligned_prior": serde_json::to_value(&aligned).unwrap(),
+            "prior": {"kind": "draws", "states": states},
+        }),
+        state,
+        prior_id: retained,
+        rows,
+    }
+}
+
+fn joint_ranking_request(over: &JointDecisionOver) -> DesignRankingRequestWire {
+    serde_json::from_value(json!({
+        "decision": over.decision,
+        "candidates": [{
+            "semantic_id": "study",
+            "sample_size": 4,
+            "cost": {"amount": 0.0, "unit": "utility"},
+            "signal": {
+                "prior_id": over.prior_id,
+                "state_quantity": over.state,
+                "observation_quantity": over.state,
+                "rng_seed": 7,
+                "evidence_lineage": ["follow-up"],
+                "conditional_independence": "iid_given_state",
+            },
+            "provider": {"kind": "gaussian_mean", "noise_variance": 1.0},
+        }],
+        "cost_map": {"cost_unit": "utility", "utility_unit": "utility", "utility_per_cost": 1.0},
+        "prior_observation_ids": ["obs-prior"],
+        "source_digests": ["digest-a"],
+        "rng_seed": 5,
+        "monte_carlo": {
+            "min_batches": 4,
+            "max_batches": 4,
+            "batch_size": 8,
+            "rank_uncertainty_threshold": 0.0,
+        },
+    }))
+    .unwrap()
+}
+
+#[doc = "antecedent-measurement-group 2717 once"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_joint_partial_pooling mechanism_revision.joint_partial_pooling.decision.1 cov.mechanism_joint_pooled_decision.not_applicable.frequentist.none.l95.joint_pooled_belief_decision_attains_the_planted_optimum.v2_validation_not_applicable.point"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn joint_pooled_belief_decision_attains_the_planted_optimum() {
+    // Two planted hierarchies: contexts with estimates (1, -0.1), within-context covariance
+    // [[2, s], [s, 2]] and between-context covariance 2 I pool to a belief with mean (1, -0.1) and
+    // covariance [[22/15, s 19/30], [s 19/30, 22/15]]. The contract (hold: 0, act: x_a x_b) is
+    // ranked through the design ranking entry over the retained rows: acting is worth
+    // E[a b] = -1/10 + s 19/30, which is 8/15 for s = 1 (the planted optimum is to act) and
+    // -11/15 for s = -1 (the planted optimum is to hold, worth 0).
+    let truth = [(8.0 / 15.0, 1e-6), (1.0, 0.0), (0.0, 1e-9), (0.0, 0.0)];
+    score(
+        "joint_pooled_belief_decision_attains_the_planted_optimum",
+        "point",
+        "mechanism_revision.joint_partial_pooling.decision.1",
+        "two_planted_correlations_fixed_between_context_covariance",
+        "MechanismJointPooledDecision",
+        "structural.mechanism_joint_partial_pooling",
+        200,
+        || {
+            let mut out = Vec::with_capacity(4);
+            for sign in [1.0, -1.0] {
+                let covariance = [2.0, sign, sign, 2.0];
+                let fits = [(1.0, -0.1, 1.0, covariance), (1.0, -0.1, 1.0, covariance)];
+                let pooled = joint_pool(100, &fits, [2.0, 0.0, 0.0, 2.0])
+                    .expect("the planted hierarchy pools");
+                let law = pooled.joint_law(&[0], 4000, &ctx()).expect("the joint law");
+                let over = joint_decision_over(&law);
+                let evaluated = design_ranking::evaluate(joint_ranking_request(&over), &ctx())
+                    .expect("the decision is ranked");
+                let value = evaluated.report().prior_expected_utility;
+                out.push(value);
+                out.push(if value > 0.0 { 1.0 } else { 0.0 });
+            }
+            out
+        },
+        &truth,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2718 once"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_joint_partial_pooling mechanism_revision.joint_partial_pooling.point.1 cov.mechanism_joint_pooled_point.not_applicable.frequentist.none.l95.joint_pooled_point_matches_the_hand_posterior.v2_validation_not_applicable.point"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn joint_pooled_point_matches_the_hand_posterior() {
+    // Two contexts with estimates (1, 0) and (0, 1), covariance [[2, 1], [1, 2]] each and a
+    // between-context covariance 2 I: the first context pools to (5/6, 1/6) with covariance
+    // [[22/15, 19/30], [19/30, 22/15]].
+    let covariance = [2.0, 1.0, 1.0, 2.0];
+    let truth = [
+        (5.0 / 6.0, 1e-9),
+        (1.0 / 6.0, 1e-9),
+        (22.0 / 15.0, 1e-9),
+        (19.0 / 30.0, 1e-9),
+        (19.0 / 30.0, 1e-9),
+        (22.0 / 15.0, 1e-9),
+    ];
+    score(
+        "joint_pooled_point_matches_the_hand_posterior",
+        "point",
+        "mechanism_revision.joint_partial_pooling.point.1",
+        "two_correlated_contexts_fixed_between_context_covariance",
+        "MechanismJointPooledPoint",
+        "structural.mechanism_joint_partial_pooling",
+        200,
+        || {
+            let fits = [(1.0, 0.0, 1.0, covariance), (0.0, 1.0, 1.0, covariance)];
+            let (mean, cov) = joint_posterior_of(100, &fits, [2.0, 0.0, 0.0, 2.0], 0)
+                .expect("the hand example pools");
+            let mut out = mean;
+            out.extend(cov);
+            out
         },
         &truth,
     );

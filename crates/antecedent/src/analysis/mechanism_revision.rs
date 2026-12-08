@@ -112,6 +112,8 @@ use antecedent_model::compose::{
 };
 use antecedent_stats::stacking::{StackingError, StackingInput, StackingOptions};
 
+mod joint;
+pub use joint::{JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec};
 mod voi;
 pub use voi::{
     StackedDecisionPrior, StackedDecisionState, StackedPriorConfig, StackedWeightBasis,
@@ -138,6 +140,8 @@ const STACKED_CELL: crate::planner::lowered::ProgramCell =
     crate::planner::lowered::ProgramCell::MechanismRevisionStackedComposition;
 const POOLING_CELL: crate::planner::lowered::ProgramCell =
     crate::planner::lowered::ProgramCell::MechanismPartialPooling;
+const JOINT_CELL: crate::planner::lowered::ProgramCell =
+    crate::planner::lowered::ProgramCell::MechanismJointPartialPooling;
 
 // ---------------------------------------------------------------------------- refusals
 
@@ -1088,6 +1092,9 @@ impl MechanismRevisionSession {
         ctx: &ExecutionContext,
     ) -> Result<PooledMechanismSet, Refusal> {
         check_cancelled(ctx)?;
+        if let Some(joint) = &request.joint {
+            return self.pool_joint(request, joint, ledger, ctx);
+        }
         let (parent, parent_input) = self.pooling_member(&request.parent)?;
         let mut children = Vec::with_capacity(request.children.len());
         let mut child_inputs = Vec::with_capacity(request.children.len());
@@ -1149,10 +1156,11 @@ impl MechanismRevisionSession {
                     pooled,
                     parent: parent_input.clone(),
                     children: child_inputs.iter().map(|i| (*i).clone()).collect(),
-                    premises,
+                    premises: Some(premises),
                     lineage: self.lineage.clone(),
                     parent_version: request.parent.version,
                     child_versions,
+                    joint: None,
                 })
             },
         )
@@ -1633,6 +1641,11 @@ pub struct MechanismPoolingRequest {
     pub tau: TauTreatment,
     /// What to do with a conditional probability of exactly zero or one.
     pub continuity: ContinuityHandling,
+    /// The joint declaration. With it the contexts are pooled jointly over an ordered coordinate
+    /// vector and `tau`, `continuity`, `row_counts` and `log_sigma_standard_error` are not read
+    /// (a joint pooling that supplies row counts or a residual-scale error is refused); without
+    /// it the pooling is the scalar one.
+    pub joint: Option<JointPoolingSpec>,
 }
 
 /// A partial pooling the gate admitted, with its pooled mechanisms.
@@ -1642,7 +1655,8 @@ pub struct PooledMechanismSet {
     pooled: PooledMechanisms,
     parent: MechanismInput,
     children: Vec<MechanismInput>,
-    premises: PoolingPremisesWire,
+    premises: Option<PoolingPremisesWire>,
+    joint: Option<Box<joint::JointState>>,
     lineage: MechanismLineage,
     parent_version: MechanismVersionId,
     child_versions: Vec<MechanismVersionId>,
@@ -1680,7 +1694,8 @@ impl PooledMechanismSet {
     }
 
     /// The pooled mechanisms and the per-term summaries (between-context variance, common
-    /// mean, each context's own weight).
+    /// mean, each context's own weight). For a joint pooling these are the marginal summaries of the
+    /// first pooled variable; the joint posterior is read through [`Self::joint`].
     #[must_use]
     pub const fn pooled(&self) -> &PooledMechanisms {
         &self.pooled
@@ -1697,9 +1712,8 @@ impl PooledMechanismSet {
     /// mechanism of a composition.
     #[must_use]
     pub fn child_input(&self, index: usize) -> Option<MechanismInput> {
-        let pooled = self.pooled.children().get(index)?;
         let template = self.children.get(index)?;
-        Some(pooled_input(template, pooled, &self.admission))
+        Some(pooled_input(template, self.pooled.children().get(index)?, &self.admission))
     }
 
     /// A claim resting on the pooled versions.
@@ -1712,9 +1726,12 @@ impl PooledMechanismSet {
             quantity,
             RevisionRoute::ModelConditional,
         );
-        claim.versions = std::iter::once(self.parent_version)
-            .chain(self.child_versions.iter().copied())
-            .collect();
+        claim.versions = match &self.joint {
+            Some(joint) => joint.admission.versions.iter().flatten().copied().collect(),
+            None => std::iter::once(self.parent_version)
+                .chain(self.child_versions.iter().copied())
+                .collect(),
+        };
         claim
     }
 
@@ -1727,14 +1744,23 @@ impl PooledMechanismSet {
         check_cancelled(ctx)?;
         publish_revision(
             Some(ctx),
-            POOLING_CELL,
+            if self.joint.is_some() { JOINT_CELL } else { POOLING_CELL },
             "antecedent.mechanism_revision.PooledMechanismSet.export",
             || {
-                let wire = MechanismRevisionArtifactWire::seal_pooling(
-                    &self.lineage,
-                    &[],
-                    self.premises.clone(),
-                )
+                let wire = match (&self.joint, &self.premises) {
+                    (Some(joint), _) => MechanismRevisionArtifactWire::seal_joint_pooling(
+                        &self.lineage,
+                        &[],
+                        joint.premises.clone(),
+                        ctx,
+                    ),
+                    (None, Some(premises)) => MechanismRevisionArtifactWire::seal_pooling(
+                        &self.lineage,
+                        &[],
+                        premises.clone(),
+                    ),
+                    (None, None) => return Err(unsupported("a pooling without premises")),
+                }
                 .map_err(|e| artifact_refusal(&e))?;
                 let bytes = wire.export().map_err(|e| artifact_refusal(&e))?;
                 Ok(MechanismRevisionExport { bytes, premises_digest: wire.premises_digest })
@@ -1820,6 +1846,31 @@ pub fn consume_mechanism_revision_artifact(
                     ledger.ledger(),
                     &parent,
                     &children,
+                    &DeclaredExchangeability::Declared {
+                        assumption_id: premises.assumption_id.clone(),
+                    },
+                )
+                .map_err(|r| from_contract(&r))?;
+            }
+            RevisionPayloadWire::JointPooling { premises, .. } => {
+                let evidence = premises.member_evidence().map_err(|e| artifact_refusal(&e))?;
+                let versions = premises.versions().map_err(|e| artifact_refusal(&e))?;
+                let mut members = Vec::new();
+                for (vs, sources) in versions.iter().zip(evidence) {
+                    let first = vs.first().copied().ok_or_else(|| unbound("a context"))?;
+                    let version =
+                        consumed.lineage.version(first).ok_or_else(|| unbound(first.to_hex()))?;
+                    members.push(PoolingMember {
+                        version: first,
+                        output: version.declaration.output.clone(),
+                        evidence: sources,
+                    });
+                }
+                let parent = members.remove(0);
+                check_pooling_admission(
+                    ledger.ledger(),
+                    &parent,
+                    &members,
                     &DeclaredExchangeability::Declared {
                         assumption_id: premises.assumption_id.clone(),
                     },

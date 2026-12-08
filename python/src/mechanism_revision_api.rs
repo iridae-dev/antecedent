@@ -17,12 +17,13 @@ use antecedent::analysis::evidence_ledger::SourceId;
 use antecedent::analysis::inverse_query::{AtomEvidence, DecisionContract};
 use antecedent::analysis::mechanism_revision::{
     CandidateDependence, ConsumedRevisionPayload, ContinuityHandling, EvidenceMembership,
-    EvidenceRole, FiniteValidationRows, MechanismPoolingRequest, MechanismRevisionReport,
-    MechanismRevisionSession, MechanismVersionId, ModelExchangeability, PooledMechanismSet,
-    PoolingMemberSpec, PoolingTarget, RevisionContext, RevisionOptions, RevisionVerification,
-    SampleTable, StackCandidate, StackValidation, StackedDecisionPrior, StackedDecisionState,
-    StackedMechanismComposition, StackedPriorConfig, StackedQueryWire, StackedWeightBasis,
-    StackingConfig, StateUncertainty, TauTreatment, consume_mechanism_revision_artifact,
+    EvidenceRole, FiniteValidationRows, JointBetweenSpec, JointMemberSpec, JointPoolingSpec,
+    JointWithinSpec, MechanismPoolingRequest, MechanismRevisionReport, MechanismRevisionSession,
+    MechanismVersionId, ModelExchangeability, PooledMechanismSet, PoolingMemberSpec, PoolingTarget,
+    RevisionContext, RevisionOptions, RevisionVerification, SampleTable, StackCandidate,
+    StackValidation, StackedDecisionPrior, StackedDecisionState, StackedMechanismComposition,
+    StackedPriorConfig, StackedQueryWire, StackedWeightBasis, StackingConfig, StateUncertainty,
+    TauTreatment, consume_mechanism_revision_artifact,
 };
 use antecedent::contract::ExternalRefusal;
 use antecedent::design::decision_artifact::contract_from_json_refusal;
@@ -42,8 +43,8 @@ use crate::measurement_model_api::{
 };
 use crate::mechanism_composition_api::{
     PreparedCompositionHandle, borrowed, parse_contrast, parse_dependence,
-    parse_finite_interventions, parse_interventions, parse_mechanism, parse_refit, refusal_json,
-    source_json, term_json,
+    parse_finite_interventions, parse_interventions, parse_mechanism, parse_parameter_id,
+    parse_refit, parse_terms, refusal_json, source_json, term_json,
 };
 use crate::transport_common::execution_context;
 
@@ -1286,7 +1287,116 @@ fn parse_pooling(text_json: &str) -> PyResult<MechanismPoolingRequest> {
         assumption_id: crate::measurement_model_api::opt_text(map, "assumption_id")?,
         tau: parse_tau(member(map, "tau")?)?,
         continuity,
+        joint: present(map, "joint").map(parse_joint).transpose()?,
     })
+}
+
+fn reals_of(map: &Map<String, Json>, key: &str) -> PyResult<Vec<f64>> {
+    crate::measurement_model_api::reals(map, key)
+}
+
+fn parse_joint(value: &Json) -> PyResult<JointPoolingSpec> {
+    let map = object(value, "joint pooling")?;
+    let between = {
+        let spec = object(member(map, "between")?, "between-context covariance")?;
+        match text(spec, "kind")?.as_str() {
+            "fixed" => JointBetweenSpec::Fixed(reals_of(spec, "values")?),
+            "reml" => JointBetweenSpec::EstimatedReml,
+            "dersimonian_laird" => JointBetweenSpec::EstimatedDersimonianLaird,
+            other => {
+                return Err(crate::value_err(format!(
+                    "unknown between-context treatment `{other}`"
+                )));
+            }
+        }
+    };
+    let coordinates = match present(map, "coordinates") {
+        None => None,
+        Some(_) => Some(
+            list(map, "coordinates")?
+                .iter()
+                .map(parse_parameter_id)
+                .collect::<PyResult<Vec<_>>>()?,
+        ),
+    };
+    let mut members = Vec::new();
+    for entry in list(map, "members")? {
+        let spec = object(entry, "joint pooling member")?;
+        let within = {
+            let within = object(member(spec, "within")?, "within-context covariance")?;
+            match text(within, "kind")?.as_str() {
+                "supplied" => JointWithinSpec::Supplied(reals_of(within, "values")?),
+                "derived" => {
+                    let mut cross = Vec::new();
+                    if present(within, "cross").is_some() {
+                        for block in list(within, "cross")? {
+                            let block = object(block, "cross-covariance block")?;
+                            cross.push(antecedent::gcm::compose::CrossCovarianceBlock {
+                                first: text(block, "first")?,
+                                second: text(block, "second")?,
+                                first_parameters: parse_terms(block, "first_parameters")?,
+                                second_parameters: parse_terms(block, "second_parameters")?,
+                                values: reals_of(block, "values")?,
+                            });
+                        }
+                    }
+                    JointWithinSpec::Derived {
+                        cross,
+                        independent_by_design: crate::measurement_model_api::opt_text(
+                            within,
+                            "independent_by_design",
+                        )?,
+                    }
+                }
+                other => {
+                    return Err(crate::value_err(format!(
+                        "unknown within-context covariance `{other}`"
+                    )));
+                }
+            }
+        };
+        members.push(JointMemberSpec {
+            more_versions: if present(spec, "more_versions").is_some() {
+                texts(spec, "more_versions")?
+                    .iter()
+                    .map(|hex| version_id(hex))
+                    .collect::<PyResult<Vec<_>>>()?
+            } else {
+                Vec::new()
+            },
+            within,
+            evidence_dependence: crate::measurement_model_api::opt_text(
+                spec,
+                "evidence_dependence",
+            )?,
+        });
+    }
+    Ok(JointPoolingSpec {
+        coordinates,
+        between,
+        covariance_id: text(map, "covariance_id")?,
+        members,
+    })
+}
+
+fn parameter_json(id: &antecedent::gcm::compose::ParameterId) -> Json {
+    json!({"mechanism": id.mechanism, "term": term_json(&id.term)})
+}
+
+fn dependence_wire(dependence: &antecedent::DependenceInput) -> Json {
+    match dependence {
+        antecedent::DependenceInput::CrossCovariance { blocks } => json!({
+            "kind": "cross_covariance",
+            "blocks": blocks.iter().map(|b| json!({
+                "first": b.first,
+                "second": b.second,
+                "first_parameters": b.first_parameters.iter().map(term_json).collect::<Vec<_>>(),
+                "second_parameters": b.second_parameters.iter().map(term_json).collect::<Vec<_>>(),
+                "values": b.values,
+            })).collect::<Vec<_>>(),
+        }),
+        _ => json!({"kind": "unknown"}),
+    }
 }
 
 fn target_json(target: &PoolingTarget) -> Json {
@@ -1325,9 +1435,9 @@ impl PooledHandle {
 
     /// The pooled summary of every scalar: the between-context variance used, the common
     /// mean and the weight each context keeps on its own estimate (parent first).
-    fn terms_json(&self) -> String {
+    fn terms_json(&self) -> PyResult<String> {
         let pooled = self.inner.pooled();
-        json!({
+        Ok(json!({
             "exchangeability": match pooled.exchangeability() {
                 ModelExchangeability::ParentAndChildren => "parent_and_children",
                 ModelExchangeability::ChildrenAroundParent => "children_around_parent",
@@ -1341,7 +1451,110 @@ impl PooledHandle {
                 "posterior_standard_errors": term.posterior_standard_errors(),
             })).collect::<Vec<_>>(),
         })
-        .to_string()
+        .to_string())
+    }
+
+    /// Whether the pooling is joint.
+    fn is_joint(&self) -> bool {
+        self.inner.joint().is_some()
+    }
+
+    /// The joint pooling's summaries: coordinates, admission, between-context covariance,
+    /// common mean, and per-context posterior mean, covariance and own weights.
+    fn joint_json(&self) -> PyResult<String> {
+        let joint =
+            self.inner.joint().ok_or_else(|| crate::value_err("the pooling is not joint"))?;
+        let admission = joint.admission();
+        let coordinates = joint.coordinates();
+        let contexts = self.inner.member_count();
+        let (mean, mean_covariance) = joint.common_mean();
+        Ok(json!({
+            "identity": admission.identity().to_hex(),
+            "exchangeability": match joint.exchangeability() {
+                ModelExchangeability::ChildrenAroundParent => "children_around_parent",
+                _ => "parent_and_children",
+            },
+            "coordinates": coordinates.iter().map(parameter_json).collect::<Vec<_>>(),
+            "between_kind": format!("{:?}", admission.between).to_lowercase(),
+            "covariance_id": admission.covariance_id,
+            "between_covariance": joint.between_covariance(),
+            "common_mean": mean,
+            "common_mean_covariance": mean_covariance,
+            "contexts": (0..contexts).map(|m| {
+                let posterior = joint.posterior(m);
+                json!({
+                    "mean": posterior.as_ref().map(|p| p.0.clone()),
+                    "covariance": posterior.as_ref().map(|p| p.1.clone()),
+                    "own_weights": joint.own_weights(m),
+                })
+            }).collect::<Vec<_>>(),
+        })
+        .to_string())
+    }
+
+    /// The posterior covariance between the parameters of contexts `a` and `b`.
+    fn joint_cross_covariance(&self, a: usize, b: usize) -> Option<Vec<f64>> {
+        self.inner.joint()?.cross_covariance(a, b)
+    }
+
+    /// The mechanisms of context `member` of a joint pooling, as numbers of a composition.
+    fn member_mechanisms_json(&self, member: usize) -> PyResult<Refused<String>> {
+        Ok(match self.inner.member_mechanisms(member) {
+            Ok(inputs) => (
+                Some(
+                    Json::Array(inputs.iter().map(mechanism_wire).collect::<Vec<_>>()).to_string(),
+                ),
+                None,
+            ),
+            Err(refusal) => refused(&refusal),
+        })
+    }
+
+    /// The dependence a composition of `variables` in context `member` needs.
+    #[pyo3(signature = (member, variables, independent_of_json=None))]
+    fn dependence_json(
+        &self,
+        member: usize,
+        variables: Vec<String>,
+        independent_of_json: Option<&str>,
+    ) -> PyResult<Refused<String>> {
+        let mut independent = Vec::new();
+        if let Some(text_json) = independent_of_json {
+            let value = parse(text_json, "independent variables")?;
+            for entry in value
+                .as_array()
+                .ok_or_else(|| crate::value_err("`independent_of` must be a list"))?
+            {
+                let map = object(entry, "independent variable")?;
+                independent.push((text(map, "variable")?, parse_terms(map, "terms")?));
+            }
+        }
+        Ok(match self.inner.dependence_for(member, &variables, &independent) {
+            Ok(dependence) => (Some(dependence_wire(&dependence).to_string()), None),
+            Err(refusal) => refused(&refusal),
+        })
+    }
+
+    /// The joint posterior of the contexts `members` as aligned joint rows.
+    #[pyo3(signature = (members, draws, *, cancel=None))]
+    fn joint_law(
+        &self,
+        py: Python<'_>,
+        members: Vec<usize>,
+        draws: usize,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Refused<PyJointDistributionArtifact>> {
+        let inner = self.inner.clone();
+        let outcome = crate::detach_catch(py, move || {
+            let ctx = execution_context(0, None, cancel);
+            Ok(inner.joint_law(&members, draws, &ctx))
+        })?;
+        Ok(match outcome {
+            Ok(artifact) => {
+                (Some(PyJointDistributionArtifact { artifact, source_claim: None }), None)
+            }
+            Err(refusal) => refused(&refusal),
+        })
     }
 
     /// The pooled parent as the numbers of a mechanism of a composition.
@@ -1434,6 +1647,10 @@ fn mechanism_revision_consume(
                 }),
                 ConsumedRevisionPayload::Pooling { result } => json!({
                     "kind": "pooling",
+                    "result": decode_bits(&serde_json::to_value(result).unwrap_or(Json::Null)),
+                }),
+                ConsumedRevisionPayload::JointPooling { result } => json!({
+                    "kind": "joint_pooling",
                     "result": decode_bits(&serde_json::to_value(result).unwrap_or(Json::Null)),
                 }),
             };

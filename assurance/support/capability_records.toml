@@ -34691,3 +34691,123 @@ acceptance_threshold = "The harness coverage band around nominal 0.95; a refusal
 truth_grid_allocation = "One hierarchy with three contexts; n = 100, 200, 400 rows per context (grid points around 200); n_sim datasets."
 allocated_coverage_records = ["cov.mechanism_pooled_coefficient.dag.bayesian.posterior_normal_wald.l95.pooled_interval_covers_the_context_coefficient_at_fixed_tau.v2_validation_not_applicable"]
 inherited_coverage_records = []
+
+[[record]]
+id = "structural.mechanism_joint_partial_pooling"
+capability = "structural.mechanism_joint_partial_pooling"
+evidence_family = "A parent mechanism and its contextual specializations, each fitted with its own evidence and a reported or derived within-context covariance over the pooled parameters, a declared exchangeability of the specializations around the parent, a declared between-context covariance, and ledger sources whose observations are known and pairwise disjoint."
+provider = "antecedent_model::compose::joint_pooling (multivariate normal hierarchical partial pooling); antecedent_contract::mechanism_revision (joint admission, lineage); antecedent_io_core::mechanism_revision_artifact (joint replay)."
+inference_claim = "interval"
+owners = ["antecedent-model", "antecedent-stats", "antecedent-contract", "antecedent-io-core"]
+identity_inputs = ["the parent and each specialization: output and parent coordinates, origin, artifact and evidence identities, parameters and reported covariances", "the ordered pooled coordinates", "the declared exchangeability and its assumption", "the between-context covariance and its treatment", "each context's within-context covariance and how it was declared", "the lineage identity and the ledger admission"]
+wire_changes = ["Additive: a joint pooling payload of mechanism_revision_v1 recording the coordinates, covariance inputs, assumptions, numerical configuration and the pooled joint result; the scalar pooling payload and its identity are unchanged."]
+compatibility = "Additive. No existing artifact, model or route changes; a scalar pooling keeps exactly the identity and numbers it had."
+search = false
+prerequisite_records = ["structural.mechanism_composition_acyclic_joint_model", "structural.mechanism_partial_pooling", "evidence_ledger.overlap_accounting", "composition.provenance", "composition.structured_refusals"]
+prerequisite_reason = "Joint pooling consumes the exact composition of the pooled mechanisms, the scalar pooling's exchangeability and evidence gate, the evidence ledger's overlap accounting, the ordered provenance chain and the structured refusal envelope. It inherits no coverage: the pooled mean vectors and joint covariance are exact given the declared covariances, and the unit's own joint region and decision are claimed and scored separately; an estimated diagonal between-context covariance is plugged in and no coverage is claimed for it."
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/mechanism_revision/joint.rs", "crates/antecedent/src/analysis/mechanism_revision.rs"]
+surface = ["python/antecedent/mechanism_revision.py"]
+surface_pyo3 = ["python/src/mechanism_revision_api.rs"]
+surface_values = ["JointPoolingSpec", "JointMemberSpec", "JointBetweenSpec", "JointWithinSpec", "MechanismPoolingRequest", "PooledMechanismSet", "JointPoolingAdmission", "JointPooling", "JointMember", "JointBetween", "JointWithin", "JointPosterior", "PooledMechanisms"]
+surface_internal = []
+refusals = [
+  { detail = "mechanism_revision.publication_not_supported", when = "The exact live Rust publisher lacks current scientific evidence." },
+  { detail = "mechanism_revision.pooling_exchangeability_undeclared", remedy = "Declare the exchangeability of the specializations around the parent under a named assumption." },
+  { detail = "mechanism_revision.pooling_coordinate_mismatch", remedy = "Make each specialization the parent quantity in another population or regime with the same variable, parents, units and transform." },
+  { detail = "mechanism_revision.pooling_evidence_double_counted", remedy = "Pool only mechanisms fitted on disjoint observations, or give the shared observations to one context." },
+  { detail = "mechanism_revision.pooling_evidence_overlap_unknown", remedy = "Declare the observations of each source in the evidence ledger so the overlap can be decided." },
+  { detail = "mechanism_revision.pooling_source_retired", remedy = "Replace the withdrawn or retired evidence source before pooling the mechanisms fitted on it." },
+  { detail = "mechanism_revision.pooling_inputs_invalid", remedy = "Supply finite reported variances and a between-context treatment the model admits." },
+  { detail = "mechanism_revision.joint_pooling_covariance_missing", remedy = "Declare the between-context covariance and a within-context covariance, supplied or derived with every cross-mechanism block." },
+  { detail = "mechanism_revision.joint_pooling_covariance_shape", remedy = "Supply a covariance whose length is the square of the number of pooled coordinates." },
+  { detail = "mechanism_revision.joint_pooling_covariance_not_finite", remedy = "Supply finite covariance entries." },
+  { detail = "mechanism_revision.joint_pooling_covariance_not_symmetric", remedy = "Supply a symmetric covariance; an asymmetric one is never symmetrized." },
+  { detail = "mechanism_revision.joint_pooling_covariance_not_psd", remedy = "Supply a positive semidefinite covariance; an indefinite one is never regularized." },
+  { detail = "mechanism_revision.joint_pooling_covariance_singular", remedy = "Supply covariances whose within-context plus between-context sum is nonsingular." },
+  { detail = "mechanism_revision.joint_pooling_coordinates_incompatible", remedy = "Pool contexts that share the declared ordered coordinates, each stated once." },
+  { detail = "mechanism_revision.joint_pooling_dependence_unsupported", remedy = "Pool contexts with independent evidence; a dependence between contexts is not represented." },
+  { detail = "mechanism_revision.joint_pooling_family_unsupported", remedy = "Pool linear-Gaussian mechanisms; finite mechanisms are pooled by the scalar route." },
+  { detail = "mechanism_revision.joint_pooling_representation_unsupported", remedy = "Pool every variable the composition varies, or declare the others independent with their parameter terms." },
+  { detail = "mechanism_revision.joint_pooling_draws_invalid", remedy = "Request more draws than the number of columns of the joint law, for contexts that are exchangeable units." },
+  { detail = "mechanism_revision.artifact_pooling_mismatch", remedy = "Regenerate the artifact; stored pooled parameters must be the replay of the stored estimates." },
+  { detail = "mechanism_revision.request_unsupported", remedy = "Restate the request inside the bounded family of the candidates and the query." },
+  { detail = "mechanism_revision.numerical_failure", remedy = "Inspect the named numerical condition and supply well-conditioned declared parameters." },
+  { detail = "mechanism_revision.cancelled", remedy = "Rerun without cancellation; the cancellation is not a verdict on the mechanisms." },
+  { detail = "mechanism_revision.version_unbound", remedy = "Name a version the lineage holds for every candidate and member." },
+  { detail = "mechanism_revision.artifact_kind_mismatch", remedy = "Supply a mechanism revision artifact." },
+  { detail = "mechanism_revision.artifact_premises_mismatch", remedy = "Supply the artifact that matches the retained premises digest, or regenerate it from the intended premises." },
+  { detail = "mechanism_revision.artifact_result_mismatch", remedy = "Regenerate the artifact from its premises and query; a stored result must be the replay of them." },
+  { detail = "mechanism_revision.artifact_unreplayable", remedy = "Supply an intact artifact of the supported layout whose lineage and payload rebuild." },
+]
+routes = [
+  { name = "antecedent_model.pool_joint", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent_contract.check_joint_pooling_admission", stage = "prepare", claim = "none" },
+  { name = "antecedent.mechanism_revision.MechanismRevisionSession.pool", stage = "evaluate", claim = "interval" },
+  { name = "antecedent.mechanism_revision.PooledMechanismSet.joint_law", stage = "representation", claim = "point_only" },
+  { name = "antecedent.mechanism_revision.PooledMechanismSet.export", stage = "representation", claim = "point_only" },
+  { name = "antecedent_io.consume_mechanism_revision_artifact", stage = "consume", claim = "point_only" },
+]
+fixtures = [
+  { id = "mechanism_joint_partial_pooling.correlated.truth", role = "truth", intent = "The pooled means and joint covariance of a correlated two-parameter example equal the posterior derived independently by inverting the joint precision." },
+  { id = "mechanism_joint_partial_pooling.invalid_covariance.negative", role = "negative", intent = "A covariance of the wrong shape, with a non-finite entry, asymmetric, indefinite or singular is refused with its reason." },
+  { id = "mechanism_joint_partial_pooling.overlapping_evidence.negative", role = "negative", intent = "Pooling contexts on overlapping or undecidable evidence, or with a declared dependence, is refused." },
+  { id = "mechanism_joint_partial_pooling.covariance_composes.positive", role = "positive", intent = "The pooled mechanisms compose with their cross covariance retained, and a decision over the joint law depends on it." },
+  { id = "mechanism_joint_partial_pooling.pooled_artifact.artifact", role = "artifact", intent = "An independent consumer replays the pooled joint result from the stored inputs and refuses unresealed and resealed edits." },
+  ]
+[[record.inference_outputs]]
+id = "mechanism_revision.joint_partial_pooling.point.1"
+fields = ["pooled mean vector of the parent and each specialization", "joint posterior covariance among all pooled parameters", "between-context covariance used", "each context own-weight matrix"]
+method = "Multivariate normal hierarchical partial pooling over an ordered coordinate vector with a declared between-context covariance and known within-context covariances: each context shrinks toward the common mean with own weight T (V + T)^-1, and the joint posterior covariance includes the cross-context covariance through the common mean. A diagonal between-context covariance may be estimated per coordinate by restricted maximum likelihood or the DerSimonian-Laird moment estimator."
+owner = "antecedent-model"
+operation_or_object = "antecedent_model::compose::joint_pooling"
+public_producers = ["antecedent.mechanism_revision.MechanismRevisionSession.pool"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-model/src/compose/joint_pooling.rs; crates/antecedent-stats/src/synthesis.rs"
+truth_design = "Closed forms registered by ADR 0048 and asserted by the verification tests of this unit, with the correlated example derived independently by inverting the joint precision; a finite fixture check, not a repeated-sampling study."
+truth_fixtures = ["mechanism_joint_partial_pooling.correlated.truth"]
+nominal_level = "none; a point product with no interval or coverage target"
+acceptance_threshold = "The asserted value comparisons of the verification tests; no sampling-coverage threshold applies to the point."
+allocated_coverage_records = []
+inherited_coverage_records = []
+boundary = "The pooled values are exact given the declared covariances, which are taken as known; the posterior does not carry uncertainty about the between-context covariance."
+truth_grid_allocation = "No repeated-sampling grid; the declared point checks are the cited fixtures."
+
+[[record.inference_outputs]]
+id = "mechanism_revision.joint_partial_pooling.joint_region.1"
+fields = ["the joint posterior of a context's parameter vector (mean and covariance), whose 95 percent ellipsoid is the published region"]
+method = "The ellipsoid of the pooled joint posterior of a context's parameter vector, {theta : (theta - m)' C^-1 (theta - m) <= chi2_d,0.95}, at a declared fixed between-context covariance; the within-context covariances are taken as known."
+owner = "antecedent-model"
+operation_or_object = "antecedent_model::compose::joint_pooling"
+public_producers = ["antecedent.mechanism_revision.MechanismRevisionSession.pool"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-model/src/compose/joint_pooling.rs; crates/antecedent-stats/src/synthesis.rs"
+truth_design = "Three contexts with parameter vectors theta_j ~ N(mu, T), mu = (0, 0.5), T = [[0.04, 0.02], [0.02, 0.04]]; each context simulates n rows Y = theta_j0 + theta_j1 X + N(0, 1), X ~ N(0, 1), and its estimate and covariance are fitted by least squares from them; pooled at the true T with the parent exchangeable with the specializations; the truth is the first specialization's realized parameter vector."
+truth_fixtures = ["crates/antecedent/tests/mechanism_revision_measurement.rs::joint_pooled_region_covers_the_context_coefficient_vector", "crates/antecedent/tests/mechanism_revision_measurement.rs::joint_pooled_slope_interval_covers_the_context_slope"]
+nominal_level = "0.95"
+boundary = "Posterior coverage of a context's parameter vector at 0.95 at a declared fixed between-context covariance, with a flat prior on the common mean, exchangeable contexts and independent estimates. The fitted covariances are estimates, which is the plug-in approximation. An estimated diagonal between-context covariance is plugged in and understates its own uncertainty: no coverage is claimed for it."
+acceptance_threshold = "The harness coverage band around nominal 0.95; a refusal counts as a miss."
+truth_grid_allocation = "One hierarchy with three contexts; n = 100, 200, 400 rows per context (grid points around 200); n_sim datasets."
+allocated_coverage_records = ["cov.mechanism_joint_pooled_vector.dag.bayesian.posterior_normal_ellipsoid.l95.joint_pooled_region_covers_the_context_coefficient_vector.v2_validation_not_applicable", "cov.mechanism_joint_pooled_slope.dag.bayesian.posterior_normal_wald.l95.joint_pooled_slope_interval_covers_the_context_slope.v2_validation_not_applicable"]
+inherited_coverage_records = []
+
+[[record.inference_outputs]]
+id = "mechanism_revision.joint_partial_pooling.decision.1"
+fields = ["PooledMechanismSet.joint_law", "the design ranking's prior expected utility and action over the pooled belief"]
+method = "The pooled joint posterior of a context's parameters, moment matched as aligned joint rows, is the retained belief of a nonlinear terminal contract declared to the design ranking; the ranking values each action over those rows and selects the one with the greater expected utility."
+owner = "antecedent-model"
+operation_or_object = "antecedent_model::compose::joint_pooling"
+public_producers = ["antecedent.mechanism_revision.PooledMechanismSet.joint_law"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-model/src/compose/joint_pooling.rs; crates/antecedent/src/analysis/mechanism_revision/joint.rs"
+truth_design = "Two planted hierarchies of two contexts with estimates (1, -0.1), within-context covariance [[2, s], [s, 2]] and between-context covariance 2 I, s = 1 and s = -1; the contract (hold: 0, act: x_a x_b) is ranked through the design ranking entry over the pooled joint law: acting is worth -1/10 + s 19/30, which is 8/15 (act) and -11/15 (hold, worth 0)."
+truth_fixtures = ["crates/antecedent/tests/mechanism_revision_measurement.rs::joint_pooled_belief_decision_attains_the_planted_optimum"]
+nominal_level = "none; a point product with no interval or coverage target"
+acceptance_threshold = "Every published component within the stated tolerance of the hand value."
+allocated_coverage_records = ["cov.mechanism_joint_pooled_decision.not_applicable.frequentist.none.l95.joint_pooled_belief_decision_attains_the_planted_optimum.v2_validation_not_applicable.point"]
+inherited_coverage_records = []
+boundary = "The decision is made over the moment matched belief at a declared fixed between-context covariance; the value of information over this belief is the design ranking's, scored and verified with that unit."
+truth_grid_allocation = "No repeated-sampling grid; the exact fixture is the assay."

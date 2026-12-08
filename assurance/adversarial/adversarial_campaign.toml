@@ -3103,6 +3103,24 @@ runner = "facade"
 test = "a_pooling_without_declared_exchangeability_or_with_shared_evidence_never_pools"
 
 [[cases]]
+id = "surface.mechanism_joint_pooling_covariance_refused"
+kind = "invalid"
+runner = "facade"
+test = "a_joint_pooling_with_an_invalid_covariance_or_shared_evidence_never_pools"
+
+[[cases]]
+id = "surface.mechanism_joint_pooling_artifact_changing"
+kind = "changing"
+runner = "facade"
+test = "a_joint_pooling_artifact_with_an_altered_covariance_is_refused"
+
+[[cases]]
+id = "surface.mechanism_joint_pooling_member_order_preserving"
+kind = "preserving"
+runner = "facade"
+test = "the_members_of_a_joint_pooling_may_be_reordered_without_changing_their_posteriors"
+
+[[cases]]
 id = "surface.mechanism_decision_prior_refused"
 kind = "invalid"
 runner = "facade"

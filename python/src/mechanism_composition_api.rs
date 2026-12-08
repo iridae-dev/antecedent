@@ -146,7 +146,7 @@ fn parse_term(value: &Json) -> PyResult<ParameterTerm> {
     }
 }
 
-fn parse_terms(map: &Map<String, Json>, key: &str) -> PyResult<Vec<ParameterTerm>> {
+pub(crate) fn parse_terms(map: &Map<String, Json>, key: &str) -> PyResult<Vec<ParameterTerm>> {
     list(map, key)?.iter().map(parse_term).collect()
 }
 
@@ -334,7 +334,7 @@ fn parse_admission(value: &Json) -> PyResult<TransportAdmission> {
     })
 }
 
-fn parse_parameter_id(value: &Json) -> PyResult<ParameterId> {
+pub(crate) fn parse_parameter_id(value: &Json) -> PyResult<ParameterId> {
     let map = object(value, "parameter id")?;
     Ok(ParameterId { mechanism: text(map, "mechanism")?, term: parse_term(member(map, "term")?)? })
 }
