@@ -30,8 +30,8 @@ What this is, and is not:
   held-out predictive density (Yao, Vehtari, Simpson and Gelman 2018) with Bayesian-bootstrap
   weight uncertainty, and answers intervention queries from the weighted mixture. The weights
   describe predictive fit on the retained rows; they are not posterior probabilities of the
-  structures. :meth:`StackedMechanismComposition.decide` reads them as the probabilities of a Bayes
-  decision over the structures.
+  structures. :meth:`StackedMechanismComposition.decide` weights a decision over the structures
+  by them and labels the result's ``weight_basis`` as ``predictive_stacking``.
 * **Partial pooling** (:meth:`MechanismRevisionSession.pool`) shrinks a parent mechanism and its
   specializations toward a common mean only under a declared exchangeability and evidence the
   ledger shows to be disjoint; otherwise it refuses.
@@ -1336,7 +1336,7 @@ class StackedMechanismComposition(ScientificResult):
     ) -> StackedDecisionPrior:
         """The structures as a belief over the scalar decision ``state``.
 
-        ``weights`` selects the structure probabilities: ``"point"`` (the stacking weights),
+        ``weights`` selects the stacking weights: ``"point"`` (the stacking weights),
         ``"replicate_mean"`` (the mean of the Bayesian-bootstrap replicates) or a replicate index
         (the weights of one replicate, to see how the value depends on the weights). Draws of a
         Gaussian state are keyed by the structure label and the seed of ``execution``, so they do

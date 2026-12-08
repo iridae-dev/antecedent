@@ -23,7 +23,7 @@
 //!
 //! one row per `(k, j)` with mass `w_k / m`; the structure of every row is retained. Drawing a
 //! Bayesian-bootstrap replicate and then a structure from it has the replicate mean as its
-//! marginal structure probability, so [`StackedWeightBasis::ReplicateMean`] is that law
+//! marginal mixture mass, so [`StackedWeightBasis::ReplicateMean`] is that law
 //! evaluated without the sampling noise of the structure label, and
 //! [`StackedWeightBasis::Replicate`] is the law at one replicate, for a sensitivity of the
 //! value to the weights. Draws of `theta` are keyed by the structure label and the draw
@@ -93,14 +93,14 @@ fn admit_belief(
 /// Stream role of the draws of a decision state.
 const STATE_ROLE: u64 = 4;
 
-/// Which structure probabilities the belief uses.
+/// Which stacking weights the belief uses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum StackedWeightBasis {
     /// The point stacking weights.
     Point,
-    /// The mean of the Bayesian-bootstrap replicates: the marginal structure probability of
-    /// drawing a replicate and then a structure from it.
+    /// The mean of the Bayesian-bootstrap replicates: the marginal mixture mass of drawing a
+    /// replicate and then a structure from it.
     ReplicateMean,
     /// The weights of one bootstrap replicate, for a sensitivity of the value to the weights.
     Replicate(usize),
@@ -141,7 +141,7 @@ pub enum StackedDecisionState {
 /// Controls of the stacked belief.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StackedPriorConfig {
-    /// Which structure probabilities the belief uses.
+    /// Which stacking weights the belief uses.
     pub weights: StackedWeightBasis,
     /// Draws of the state per structure when the state varies within a structure.
     pub draws_per_structure: usize,
@@ -176,11 +176,11 @@ pub struct StackedDecisionPrior {
 }
 
 impl StackedDecisionPrior {
-    /// A belief from explicit structure probabilities and draws of the state, one list of the
-    /// same non-zero length per structure.
+    /// A belief from explicit stacking weights and draws of the state, one list of the same
+    /// non-zero length per structure.
     ///
     /// # Errors
-    /// Fewer than two structures, repeated or blank labels, probabilities that are not finite,
+    /// Fewer than two structures, repeated or blank labels, weights that are not finite,
     /// nonnegative and summing to one, lists of unequal or zero length, a non-finite state, or
     /// a belief the execution's memory cannot admit.
     #[doc(hidden)]
@@ -193,7 +193,7 @@ impl StackedDecisionPrior {
         let k = labels.len();
         if k < 2 || weights.len() != k || states.len() != k {
             return Err(unsupported(
-                "a stacked belief needs one probability and one draw list per structure, and at least two structures",
+                "a stacked belief needs one stacking weight and one draw list per structure, and at least two structures",
             ));
         }
         let mut sorted: Vec<&String> = labels.iter().collect();
@@ -204,7 +204,7 @@ impl StackedDecisionPrior {
         if weights.iter().any(|w| !w.is_finite() || *w < 0.0)
             || (weights.iter().sum::<f64>() - 1.0).abs() > 1e-9
         {
-            return Err(unsupported("structure probabilities must be nonnegative and sum to one"));
+            return Err(unsupported("stacking weights must be nonnegative and sum to one"));
         }
         let m = states[0].len();
         if m == 0
@@ -231,7 +231,7 @@ impl StackedDecisionPrior {
         self.labels.iter().map(String::as_str).collect()
     }
 
-    /// The structure probabilities in candidate order.
+    /// The stacking weights in candidate order.
     #[must_use]
     pub fn structure_weights(&self) -> &[f64] {
         &self.weights
@@ -269,7 +269,7 @@ impl StackedDecisionPrior {
         }
     }
 
-    /// Digest of the labels, probabilities and draws.
+    /// Digest of the labels, stacking weights and draws.
     #[must_use]
     pub fn identity(&self) -> String {
         let mut writer =
