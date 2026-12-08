@@ -17,47 +17,47 @@ _BUNDLE_SOURCE = {
 # Pin the bodies so a changed success branch or missing verification reopens review.
 _REPLAY = {
     "CompiledAffineDecisionBundleRecomputation": (
-        "78aeb6c51ecc22f82176195279530b9f0ea940a87113d97e156da5f26f3b9ae7",
+        "34bb7ba16099cc1f1872b0d585b05e7038a0219fc8dfa5046757b90595f1aa52",
         "Checks the retained terminal fingerprint under the affine decision source authority",
     ),
     "CompiledBridgeBundleRecomputation": (
-        "f98a782a2a05572405cd33eb5d2d12de8aae609fb4b76bd7124311c52105ff14",
+        "a22fea3c8926d14bdcce9cecc58918f304890efe963c30481f544f6730197b82",
         "Compares the replayed bridge claim and artifact identities",
     ),
     "CompiledChainBundleRecomputation": (
-        "38b4adeb5822c3b05694b06ea550b9de4e9ebb7a2877b67722d7caf6ffcdc3dc",
+        "7d184f98533b4fb5b04b3d459ba8be0603e5cbf63a404442a7bb494d1da2e7f9",
         "Checks every dependency and compares the complete retained chain",
     ),
     "CompiledCyclicPosteriorBundleRecomputation": (
-        "4b0097836c906cb09850dec31a5115b63ba0602e219d2df5094e38b44b3f12ff",
+        "3223037a18e1c9b2d6070e31681fc0e3cc0559de1ea17c1c07f5da5aa7bd4680",
         "Compares the refitted producer chain to the bundle's retained terminal",
     ),
     "CompiledCyclicPosteriorNodeBundle": (
-        "846d440eceff3c750442654cf623a442a5f9b061f1c8f7735436d96fa6f7173a",
+        "dbcfe7fb3e596b068ee539d8c657323df1b2ded3212ecc1af0a3c1a612842323",
         "Checks the replayed posterior fit and terminal chain against the archived nodes",
     ),
     "CompiledDecisionBundleRecomputation": (
-        "7d1fa129784aad65e30a44d2a931fb286090eb54bd73b17288e88e792f316f6b",
+        "13bb67485bc7c9c3d5d1f3b549949f5137b918805562231248cc082f602bf9e8",
         "Checks the retained decision fingerprint against recomputed scoring",
     ),
     "CompiledGraphImputationTransportNodeBundle": (
-        "e7c5fc5bb7c4b0d7a6709b2e9cd3619811f782fcc1655274a869ffc52e7cffd8",
+        "b7301dff2a1c592bf15c7d3537a6069eed14874fa6b50fc8e49f250ee487e312",
         "Checks the refitted graph transport source against the archived chain terminal",
     ),
     "CompiledJointTransportEffectNodeBundle": (
-        "14a5328dbab28101299e6112ba08bfa78f412a0a5d40072647c70e043c027213",
+        "f7d67107de8a1c83bfaea1d7e88f54a803692a082066b6d632a56a3c8e0bdb73",
         "Checks the refitted joint transport source against the archived chain terminal",
     ),
     "CompiledPredictiveFitDecisionBundle": (
-        "47fe54d1ad490b8f0b891425791b8dd67cc88daa6ab9b26f8d8f17d649509f8d",
+        "600f3a3eea62abce8908c1db8612527bc0bf345ff1d700cd2e3b8e7af666a23d",
         "Checks the predictive chain and decision fingerprints against the fitted and terminal nodes",
     ),
     "CompiledSequentialReliabilityBundle": (
-        "2df7cf9050f7f38a2a78d6036b5c64cf61b38f1a27a2990e1c458c7e3253718c",
+        "040e1e0d94b57df115ec59a846442fc851962c09db38f609e9503adbbfbe80bc",
         "Checks the reassessed draw and reliability-report identities against all archived declarations",
     ),
     "CompiledTrialIpwNodeBundle": (
-        "2c5be39434dd897558b3b8272fe765a3f9b7d3cf877fa3a6d253b31478ee6f77",
+        "1e7a41937308875c845e05aad078be3b4b53cf25ed71df9002d6572c010ab824",
         "Checks the refitted trial source against the archived chain terminal",
     ),
 }

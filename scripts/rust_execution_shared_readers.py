@@ -130,14 +130,14 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/adaptive_inference.rs',
         'Reads the retained adaptive result after verifying the monitoring contract and numerical replay.',
-        '827da34c8290f4c9930cdbf5c371ba3745474dc7fc95cf5bba096e1e20d99bae',
+        '2fe709beb44ce1fe0b082fae381359049c35cb86a44de82bc5500b6d4c633fc0',
         {
             'antecedent::analysis::adaptive_inference::consume_adaptive_inference_result_artifact':
                 '8f5f1436800fa0991ff4efb65f2ef05452bb5d3e01adf819dbd5bb2994b42ba4',
         },
         {
             'crates/antecedent-io/src/adaptive_inference_result_artifact.rs':
-                'dc4a01eea278f60206bb91da7f065c12e6827c5c2861d92f23ecaec511af28bd',
+                '714b6c14ee9bef1ccba045c844d3b4a96d6e7bd2b8d76946c947e81aa62462af',
         },
     ),
     _review(
@@ -288,7 +288,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/sequential_evaluation.rs',
         'Checks the retained sequential evaluation against its expected identity and recomputed values.',
-        '3ddef6866e303fe4a9cb3cf84d2009f0e9bf2f3e92854d06ba3a0f343476182b',
+        'be62203f82145d4de705e39da228b1455a4ca185d0d6bbf760123f490b3f99bc',
         {
             'antecedent::analysis::sequential_evaluation::consume':
                 '34038ae4824029c44487643797f1ae3e26d0b76b67fb8c3484ec15f6d1770636',
@@ -309,7 +309,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent-design/src/repair_artifact.rs':
-                'f30e2f3b74a0af209d721b6373bcef5a1c3f23462043d1557aad1ff6219fcfe8',
+                '594100512c52e9d539577f4bc0899614b4c6d5314796a21ca70b64d58da7cfcd',
         },
         # The reader opens the `design_based.repair_search_receipt` publication around the replay,
         # so it publishes that unit rather than only consuming a retained result.
@@ -470,14 +470,14 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/compiled_study.rs',
         'Checks that the retained inputs reconstruct the executed contract, then archives the existing result.',
-        'f9d316ee1294d2ec67e02b2a7b365edeb8df7cb72f1da354c51becdf5d3c4f9c',
+        '5d3054c67ed11b116f670d7ad62e2e8e313e2ac4e4aa661eb883fb1b9e1cf27a',
         {
             'antecedent::PreparedStudy::save_compiled_study':
-                '44355af6c3c3cdbd65596016822e2fb7872343e1e1cfc56f2ec0c35c0d3c5c7f',
+                '0cb4f32f0b00504c168a864b3e191c85eb5c7f85566fca8319d0b32b3a13ac78',
         },
         {
             'crates/antecedent/src/analysis/compiled_study.rs':
-                'f4f1706e37e1140df79718afd2e06b81dcb33d1250dd6c3a67da8e0ae8ef12f5',
+                'c09e0e35cfc3811242fd786654086cb17f618adc15ad3b5968fd9b8b942f4887',
             'crates/antecedent/src/analysis/contract.rs':
                 'bfbdc3a5a6dca63c8dea54672c9699dca0ad8e39f7cda079f87cbab0abf81632',
             'crates/antecedent/src/analysis/contract/claim.rs':
@@ -550,7 +550,7 @@ _REVIEWS = (
             'crates/antecedent/src/analysis/sensitivity_source.rs':
                 '08aaacc1e55cd637f64055d2c1c0e5af711fe08184e0ba810e1cdc7d7ba92b58',
             'crates/antecedent/src/analysis/joint_sensitivity.rs':
-                '9a15aa44ef861c7953c5137cbbdcf0aef5daf5c0267b4c12cf18c76fa42e9c62',
+                '104565ef21aa69cbb9bd781a2f44a5943ba3bbf7dce2a2503f430baa88272cec',
         },
     ),
     _review(
@@ -586,14 +586,14 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/proposal_arrival.rs',
         'Checks retained proposal ownership and compares the result with a bounded recomputation.',
-        '9f69fb1b20c554291825a14f7c94dd06cbdc195fff6c68d4ed9f36528537fc3b',
+        'de214621dae4809699d047bb9f53711ed8ad470dcc4d0e8b94f8330b11e7967f',
         {
             'antecedent::analysis::proposal_arrival::ArrivalArtifact::consume_with_limits':
                 '82b0df5a94481583807ea75046aa1b4245da27971b990821a68039d305a12a5b',
         },
         {
             'crates/antecedent/src/analysis/proposal_arrival.rs':
-                '562043e2e59d38724dc679716268984d5495c637c49e5332a29e97140960334e',
+                '9d77b46a84f73362af53edd821dddb5160a3a70a2773826016c4d17721fcd2a5',
         },
     ),
     _review(
@@ -621,7 +621,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/analysis/transported_mechanism.rs':
-                'd58ff927b6324293605b5e3c48c68d2880dff85aa854a7db65cfbb7614edce48',
+                'b9ce702ad8262357950e8bbbe6ddbb98c6ac4570a3c2e313e58f2161d95718d4',
             'crates/antecedent-model/src/mechanism_transport.rs':
                 '6f6ddcd7a9df6f1ec70ace14571fdc9199953279932dbbc91ed99985830edd78',
         },
@@ -636,7 +636,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/analysis/transported_cohort.rs':
-                '2b491c8724d05e85935189cb47b6b4be8ca3e063f50fe9a9935ebc93726f6af6',
+                'b0935f51a3b0f27e5d287358fd481347d803048a00ebf912e936fc2667c86f5b',
             'crates/antecedent-learn/src/transported_effect.rs':
                 '53d41d5a9a77fd6c17d2b4ed16ac04278bb754f89ba4f837f11020a2ea300618',
         },
@@ -668,7 +668,7 @@ _REVIEWS = (
             'crates/antecedent/src/analysis/sensitivity_source.rs':
                 '08aaacc1e55cd637f64055d2c1c0e5af711fe08184e0ba810e1cdc7d7ba92b58',
             'crates/antecedent/src/analysis/joint_sensitivity.rs':
-                '9a15aa44ef861c7953c5137cbbdcf0aef5daf5c0267b4c12cf18c76fa42e9c62',
+                '104565ef21aa69cbb9bd781a2f44a5943ba3bbf7dce2a2503f430baa88272cec',
         },
     ),
     _review(

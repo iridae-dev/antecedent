@@ -90,7 +90,7 @@ def _record_helper(root, syntax: str) -> bool:
             "returnErr(TerminalError::Refused(record_needs_law(&handle.lowered().scientific().plan_id)));};"
             "let(scoped,publication)=crate::analysis::supplied_terminal::enter(ctx,handle)?;"
             "publication.finish(PreferenceDecisionArtifact::evaluate_with_context("
-            "contract.clone(),law,measure.clone(),options,&scoped).map_err(TerminalError::Kernel))"
+            "contract.clone(),law,measure.cloned(),options,&scoped).map_err(TerminalError::Kernel))"
         )
     )
 
@@ -108,7 +108,7 @@ def classify_tradeoff(root, index, fn, definition, body: str) -> dict | None:
     compact = _normalize(body)
     if fn.name == "record" and _record_helper(root, syntax):
         owner = (fn.impl_owner or "").rsplit("::", 1)[-1]
-        caller = "record_on_law(self,&self.contract,&self.measure,self.options,&self.source,ctx)"
+        caller = "record_on_law(self,&self.contract,self.measure.as_ref(),self.options,&self.source,ctx)"
         if owner in _HANDLES and compact == caller:
             return dict(disposition="computed", source=_SOURCE,
                         witness="The shared record evaluator gates and seals the receiving handle's declared law")

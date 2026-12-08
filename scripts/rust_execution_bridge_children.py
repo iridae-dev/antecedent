@@ -201,7 +201,7 @@ def _prepare_chain(root, robust: bool) -> bool:
             "Ok(ChainDecisionPlan{chain,contract,coordinates,lowered,action_worlds,input_methods:None})",
         )
         if _normalize(_local(root, _DECISION, "compile_chain_decision_with_worlds")) != (
-            "prepare_chain_decision(compile_propagation_chain(draft,ctx)?,contract,action_worlds)"
+            "prepare_chain_decision(&compile_propagation_chain(draft,ctx)?,contract,action_worlds)"
         ):
             return False
     return _entry(prepare, parts, _CHAIN_DECISION_CALLS, {"matches", "vec"}) and _chain_lowering(root)
@@ -394,7 +394,7 @@ def classify_bridge_children(root, fn, definition, body):
         return None
     if source == _ROBUST and name == "compile_chain_robust_decision":
         prepared = (
-            _normalize(body) == "prepare_robust_decision(compile_propagation_chain(draft,ctx)?,contract)"
+            _normalize(body) == "prepare_robust_decision(&compile_propagation_chain(draft,ctx)?,contract)"
             and _prepare_chain(root, robust=True)
         )
     elif source == _DECISION and name in {

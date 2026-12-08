@@ -3197,7 +3197,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::an_operation_without_what_it_needs_is_refused" },
     { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::a_refit_keeps_the_derivation_and_a_change_of_population_requires_reidentification" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_contract::mechanism_revision::MechanismLineage::apply", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -3235,7 +3235,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::intents_follow_the_operation_and_the_classification" },
     { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::a_refit_keeps_the_derivation_and_a_change_of_population_requires_reidentification" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_contract::mechanism_revision::classify_revision", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -3278,7 +3278,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::undecidable_overlap_outside_validation_stays_an_unresolved_issue" },
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::retired_and_unknown_sources_are_surfaced_or_refused" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_contract::mechanism_revision::check_memberships", bound_by = [] }
 obligations = [
     { obligation = "an overlap between proposal, fit or selection evidence that the ledger cannot decide stays an unresolved evidence-overlap issue of the report", carried_in = "unresolved" },
 ]
@@ -3312,7 +3312,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::an_undecided_overlap_is_carried_into_the_outcome" },
     { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::a_refit_keeps_the_derivation_and_a_change_of_population_requires_reidentification" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_contract::mechanism_revision::assess_revision", bound_by = [] }
 obligations = [
     { obligation = "the identification obligations of a derivation that cannot be reused stay open as one OpenIdentification issue naming each IdentificationObligation", carried_in = "obligations" },
     { obligation = "the evidence overlaps the membership report could not decide stay in the outcome as unresolved issues", carried_in = "unresolved" },
@@ -3357,7 +3357,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::partial_pooling_shrinks_a_specialization_and_composes_again" },
     { kind = "test", test = "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::the_admission_gate_refuses_each_unadmissible_pooling_with_its_reason" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_contract::mechanism_revision::check_pooling_admission", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -3406,7 +3406,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_scene_that_names_an_unknown_version_does_not_build" },
     { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::a_withdrawn_source_withdraws_dependent_claims_and_a_supersession_asks_for_recomputation" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_contract::mechanism_revision::revalidate_mechanism_revision", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -3450,7 +3450,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_verification.rs::symmetric_validation_rows_stack_to_equal_weights_and_a_zero_contrast" },
     { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_verification.rs::asymmetric_validation_rows_stack_to_the_closed_form_weight" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_stats::stacking::stacking_weights", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -3505,7 +3505,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::log_sigma_is_pooled_on_the_log_scale_from_its_standard_errors" },
     { kind = "test", test = "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::finite_rows_pool_on_the_log_ratio_scale_with_half_count_continuity" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_model::compose::pooling::pool_mechanism_parameters", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -3564,7 +3564,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::partial_pooling_shrinks_a_specialization_and_composes_again" },
     { kind = "test", test = "unit:crates/antecedent/tests/mechanism_partial_pooling_verification.rs::a_sealed_pooling_replays_to_the_same_bits_and_a_tampered_artifact_is_refused" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_io_core::MechanismRevisionArtifactWire::consume", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -3597,7 +3597,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::disjoint_roles_pass_and_report_nothing" },
     { kind = "test", test = "unit:crates/antecedent/tests/mechanism_revision_engineering.rs::a_stack_on_held_out_rows_weights_the_alternatives_and_decides_over_the_structures" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_contract::mechanism_revision::check_stacking_memberships", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -3625,7 +3625,7 @@ transformation = "Compare the two target identities and the two premises digests
 justification = [
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_derivation_is_reused_only_while_target_and_premises_hold" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_contract::mechanism_revision::check_identification_reuse", bound_by = [] }
 obligations = [
     { obligation = "a changed target identity or premises digest stays an identification obligation of the result until a new derivation is recorded", carried_in = "obligations" },
 ]
@@ -3656,7 +3656,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_derivation_is_reused_only_while_target_and_premises_hold" },
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_changed_admission_or_context_or_mechanism_set_is_a_named_obligation" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_contract::mechanism_revision::IdentificationBasis::reuse_against", bound_by = [] }
 obligations = [
     { obligation = "every named difference between the two premises stays an identification obligation of the result", carried_in = "obligations" },
 ]
@@ -3683,7 +3683,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_changed_admission_or_context_or_mechanism_set_is_a_named_obligation" },
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_derivation_is_reused_only_while_target_and_premises_hold" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_contract::mechanism_revision::MechanismPremises::from_plan", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -3708,7 +3708,7 @@ transformation = "Write the target context, then the admissions and every mechan
 justification = [
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_derivation_is_reused_only_while_target_and_premises_hold" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_contract::mechanism_revision::MechanismPremises::digest", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -3733,7 +3733,7 @@ transformation = "Compare the target context, then each variable's admissions, m
 justification = [
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_changed_admission_or_context_or_mechanism_set_is_a_named_obligation" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_contract::mechanism_revision::MechanismPremises::differences", bound_by = [] }
 obligations = [
     { obligation = "each named difference stays an identification obligation until a new derivation is recorded", carried_in = "out" },
 ]
@@ -3762,7 +3762,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_version_identity_ignores_labels_and_set_order" },
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_stored_lineage_is_rebuilt_and_a_tampered_version_is_refused" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_contract::mechanism_revision::mechanism_version_id", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -3789,7 +3789,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::the_lineage_identity_is_stable_across_construction_order_and_binds_model_routes_only" },
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_stored_lineage_is_rebuilt_and_a_tampered_version_is_refused" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_contract::mechanism_revision::MechanismLineage::identity", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -3817,7 +3817,7 @@ transformation = "Return the lineage identity for RevisionRoute::ModelConditiona
 justification = [
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::the_lineage_identity_is_stable_across_construction_order_and_binds_model_routes_only" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_contract::mechanism_revision::MechanismLineage::lineage_binding", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -3844,7 +3844,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::intents_follow_the_operation_and_the_classification" },
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::the_new_intents_have_consistent_layer_effects" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_contract::mechanism_revision::revision_intent", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -3876,7 +3876,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent-stats/src/stacking.rs::bootstrap_is_deterministic_in_the_seed" },
     { kind = "test", test = "unit:crates/antecedent-stats/src/stacking.rs::problem_and_replicate_sizes_are_bounded_by_the_execution_memory_budget_not_a_constant" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_stats::stacking::bootstrap_stacking_weights", bound_by = [] }
 obligations = [
     { obligation = "replicates whose fit did not converge are counted in the result", carried_in = "non_converged" },
 ]
@@ -3907,7 +3907,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::mixture_contrast_and_total_variance_match_hand_computation" },
     { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::fitting_puts_the_weight_on_the_candidate_that_explains_validation" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_model::compose::stacked::StackedLinearGaussian::mixture_mean_contrast", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -3938,7 +3938,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::without_replicates_the_weight_term_is_zero_and_point_weights_are_used" },
     { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::uncertainty_refuses_when_a_candidate_has_no_parameter_law" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_model::compose::stacked::StackedLinearGaussian::mean_contrast_uncertainty", bound_by = [] }
 obligations = [
     { obligation = "the declared candidate dependence under which the within-candidate variances were combined is reported with the variance", carried_in = "dependence" },
 ]
@@ -3969,7 +3969,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::outcome_interval_covers_the_mixture_of_candidate_laws" },
     { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::normal_mixture_quantiles_match_known_cases" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_model::compose::stacked::StackedLinearGaussian::outcome_mixture", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -3995,7 +3995,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::outcome_interval_covers_the_mixture_of_candidate_laws" },
     { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::normal_mixture_quantiles_match_known_cases" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_model::compose::stacked::StackedLinearGaussian::outcome_interval", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -4025,7 +4025,7 @@ justification = [
     { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::normal_mixture_quantiles_match_known_cases" },
     { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::mixture_contrast_and_total_variance_match_hand_computation" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_model::compose::stacked::StackedLinearGaussian::contrast_interval", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -4053,7 +4053,7 @@ transformation = "Draw each candidate's rows, assign every row to a candidate by
 justification = [
     { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::sampling_is_deterministic_and_degenerate_weights_select_one_candidate" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_model::compose::stacked::StackedLinearGaussian::sample", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -4080,7 +4080,7 @@ transformation = "The weighted sum of the candidates' level probabilities."
 justification = [
     { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::finite_scoring_stacking_and_queries_match_hand_computation" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_model::compose::stacked::StackedFinite::outcome_distribution", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -4107,7 +4107,7 @@ transformation = "The weighted sum of the candidates' event probabilities."
 justification = [
     { kind = "test", test = "unit:crates/antecedent-model/src/compose/stacked.rs::finite_scoring_stacking_and_queries_match_hand_computation" },
 ]
-implementation = { visibility = "crate", bound_by = [] }
+implementation = { public_path = "antecedent_model::compose::stacked::StackedFinite::event_probability", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",

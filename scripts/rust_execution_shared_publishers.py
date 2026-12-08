@@ -119,7 +119,7 @@ _NAMED_PROGRAM_GATE = (_GATE, None, 'gate_named_program',
 _PROGRAM_DECISION_GATE = (_GATE, None, 'gate_with_decision',
     '962b63fe39add7d342e96a5d647e1ebf9e757ac68e05fda04e0246300de69099')
 _PROGRAM_FINISH = (_GATE, 'ProgramPublication', 'finish',
-    '877445ed0ff46e5703946cefcb43e45da822ae017e35784431e394046eaa9198')
+    '33322f8727909335f0fe114f11b9c72a8d0f60e3281b791498fe88ac63b80395')
 _DISCOVERY_CHECK_PROGRAM = ('crates/antecedent/src/analysis/discovery_validation.rs', 'CompiledProgramHandleforCheckProgram', 'program',
     '541919353cf8ae0918cbd038fabdf3ac162a08e666a498a9118dcac64aff1f35')
 _LOWER_DISCOVERY_CHECK = ('crates/antecedent/src/analysis/lowering/discovery_validation.rs', None, 'lower',
@@ -139,13 +139,13 @@ _FIT_LATENT_LAW = ('crates/antecedent/src/analysis/latent_soft_intervention.rs',
 
 
 _FAMILY_ENTER = ('crates/antecedent/src/analysis/supplied_terminal.rs', None, 'enter_family',
-    '4e6b8ba4a20ba362e36067f22fcb187d6cb35cb25dfbc49802bd5355376c45ff')
+    '5bd1a76af8962f46bbfda53fe71b571701e8db55fd8f569d66ab92b33da56518')
 _FAMILY_FINISH = ('crates/antecedent/src/analysis/supplied_terminal.rs', 'FamilyPublication', 'finish',
-    'efe0ebf6bf5b6977b475e8f3da0cefb9cf8b6494512e0cf0de6ceee6cb128ae0')
+    '505d37145c827e6525bec756657e52a4de9be86816039b9912fe340a6d6acb6a')
 _ADAPTIVE_PUBLICATION = (_FAMILY_ENTER, _FAMILY_FINISH, _ADAPTIVE_REFUSAL)
 _LEDGER_PUBLICATION = (_FAMILY_ENTER, _FAMILY_FINISH, _LEDGER_COMMIT)
 _FAMILY_NESTED = ('crates/antecedent/src/analysis/supplied_terminal.rs', None, 'nested_family',
-    'dee55ec3123e4c5e3aa26747ddb7bc5cf4bbf2861a6b1b56a45bb67b96cd63a2')
+    '28d4b097653756d4cc5995080b826fea4d81a9051c1e83e80c0ba673655c9b4b')
 _COMPILED_PUBLICATION = (_PROGRAM_GATE, _NAMED_PROGRAM_GATE, _PROGRAM_DECISION_GATE, _PROGRAM_FINISH)
 
 _FAMILY_IMPORT = "use crate::analysis::supplied_terminal::{enter_family, rendered_question};"
@@ -735,7 +735,7 @@ _ENTRIES.update({
         'b3f6943734fd29ea6f7aa11bc8b5ffd338ee1d572ee7d88d9d1db90f1c8cda53',
         (_PROGRAM_GATE,
          _PROGRAM_FINISH,
-         ('crates/antecedent/src/analysis/transported_mechanism.rs', 'PreparedMechanismComposition', 'finish', '543927831c66da27b056c4b064e001f7b499b70b4bbb82b681402aceb111a9ca'),),
+         ('crates/antecedent/src/analysis/transported_mechanism.rs', 'PreparedMechanismComposition', 'finish', '272d2f8eb25b12398537a901b895f38713626993526368c0770721a9e79b9877'),),
         (),
         'computed',
         'Uses the admitted compiled mechanism transport and wraps its unchanged result with its declared bindings.',

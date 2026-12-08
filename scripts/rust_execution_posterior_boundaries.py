@@ -13,7 +13,7 @@ _SOURCE = "crates/antecedent/src/analysis/posterior_boundaries.rs"
 _ESTIMATE = "crates/antecedent-estimate/src/trajectory_survival.rs"
 _TERMINAL = "crates/antecedent/src/analysis/supplied_terminal.rs"
 _FAMILY_UNSCOPED = (_TERMINAL, None, "enter_family_unscoped",
-                    "3a95a057a86c13ee5cb1fda85f30f8f9603f2b2fae1744a0de075c4121935372")
+                    "fcf49ad5c819c1562faf018f8b6d9d3b3afba2c6540ce2bcdff96cd5e991ad95")
 _CONTRAST = (_ESTIMATE, None, "trajectory_survival_contrast",
              "e5b06ca2a52a5b7b59d760223ecf431180715acc1b66588d7a1e6ebbf0d88e40")
 _ENTRIES = {
@@ -27,7 +27,7 @@ _ENTRIES = {
         (
             _FAMILY_ENTER,
             (_TERMINAL, "FamilyPublication", "returned_interval",
-             "82111cd492400ff77724e898aa853e107d12655c83e112a8df8f9f7ab849d5dc"),
+             "d4bcacf40585320d46ac8245818c0f11c4feb4c05864d9f962d7da8a2bae03ec"),
             (_ESTIMATE, None, "trajectory_survival_bootstrap",
              "a602ea8e8abbcaeb980ce6ceb712e96339134daa22273d994905d746cd03fec2"),
             (_ESTIMATE, None, "trajectory_work_bytes",

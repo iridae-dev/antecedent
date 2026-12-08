@@ -21,7 +21,7 @@ _OWNER = "antecedent::PreparedSmoothedDose"
 _RETURNED = (_TERMINAL, "FamilyPublication", "returned",
              "b64a6594b8953836472086b30fa98459176f02939aeed35a10f3669d7a08dec7")
 _INTERVAL_RETURNED = (_TERMINAL, "FamilyPublication", "returned_interval",
-                      "82111cd492400ff77724e898aa853e107d12655c83e112a8df8f9f7ab849d5dc")
+                      "d4bcacf40585320d46ac8245818c0f11c4feb4c05864d9f962d7da8a2bae03ec")
 _POINT_KERNEL = (_ESTIMATE, None, "estimate_smoothed_dose",
                  "72b331442c15b7493c1216bc547d8f72d21dacd93c685383c76de755ec68bcc9")
 _DOSE_GATE = (_SOURCE, "PreparedSmoothedDose", "publish_dose",

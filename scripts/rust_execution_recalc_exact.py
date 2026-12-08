@@ -34,7 +34,7 @@ _ENTRIES = {
         '02a767ac8e0ab473cb6f0b07cc7a761bdc5399e661934bc3fdd0f21b3deadb17',
         (
             (_TERMINAL, None, 'enter_family',
-             '4e6b8ba4a20ba362e36067f22fcb187d6cb35cb25dfbc49802bd5355376c45ff'),
+             '5bd1a76af8962f46bbfda53fe71b571701e8db55fd8f569d66ab92b33da56518'),
             (_TERMINAL, 'FamilyPublication', 'returned',
              'b64a6594b8953836472086b30fa98459176f02939aeed35a10f3669d7a08dec7'),
             (_JOINT, 'JointBayesianRequest', 'validate',

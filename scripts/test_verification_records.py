@@ -378,13 +378,13 @@ class EarnedPublicationTests(Fixture):
                     ["capability", "example.sibling"],
                 ],
             }
-            self.assertEqual(ui.earned_publication_links({("capability", "example.exact"): {selector}}), {
+            self.assertEqual(ui.earned_publication_links({("capability", "example.exact"): {selector}}, self.root), {
                 selector: handed,
             })
-            self.assertEqual(ui.earned_publication_links({("capability", "example.refused"): {selector}}), {
+            self.assertEqual(ui.earned_publication_links({("capability", "example.refused"): {selector}}, self.root), {
                 selector: handed,
             })
-            self.assertEqual(ui.earned_publication_links({}), {selector: handed})
+            self.assertEqual(ui.earned_publication_links({}, self.root), {selector: handed})
             self.assertNotIn(["capability", "example.refused"], handed["returned"])
 
     def test_an_uncited_publication_keeps_the_unit_it_executed(self):
@@ -406,7 +406,7 @@ class EarnedPublicationTests(Fixture):
         }
         write_pass(self.root, ref, manifest)
         with patch.object(ui, "ROOT", self.root), patch.object(sr, "load_records", return_value={selector: record}):
-            self.assertEqual(ui.earned_publication_links({}), {
+            self.assertEqual(ui.earned_publication_links({}, self.root), {
                 selector: {
                     "declared": [["capability", "example.exact"]],
                     "returned": [["capability", "example.exact"]],
@@ -431,13 +431,13 @@ class EarnedPublicationTests(Fixture):
         with patch.object(ui, "ROOT", self.root), patch.object(sr, "load_records", return_value={selector: record}):
             cited = {("capability", "example.publisher"): {selector}}
             write_pass(self.root, ref, manifest)
-            self.assertEqual(ui.earned_publication_links(cited), {selector: {}})
+            self.assertEqual(ui.earned_publication_links(cited, self.root), {selector: {}})
             manifest["nix_build"] = {"schema": "nix-build-v1", "execution": "exact-binary"}
             write_pass(self.root, ref, manifest)
-            self.assertEqual(ui.earned_publication_links(cited), {
+            self.assertEqual(ui.earned_publication_links(cited, self.root), {
                 selector: {"cited": [["capability", "example.publisher"]]},
             })
-            self.assertEqual(ui.earned_publication_links({}), {})
+            self.assertEqual(ui.earned_publication_links({}, self.root), {})
 
 
 class CarryForwardTests(Fixture):
