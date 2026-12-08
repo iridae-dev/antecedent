@@ -35,7 +35,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, fields, is_dataclass
 from typing import TYPE_CHECKING, Any, Literal
 
-from .. import _native, _retained
+from .. import _native, _reason_details, _retained
 from .._artifact_protocol import (
     ExportedArtifact,
     artifact_export,
@@ -722,6 +722,30 @@ def _refuse_unused(mode: str, **given: object) -> None:
         raise CausalValueError(f"{', '.join(unused)} do not apply to {mode} ranking")
 
 
+def _refuse_non_finite_signal_table(candidates: Sequence[Any]) -> None:
+    """Refuse a supplied signal table that holds a non-finite number, as the table refusal."""
+    for candidate in candidates:
+        law = getattr(getattr(candidate, "provider", None), "law", None)
+        payload = getattr(law, "payload", None)
+        if not isinstance(payload, Mapping):
+            continue
+        try:
+            json.dumps(payload, allow_nan=False)
+        except ValueError:
+            raise_refusal(
+                json.dumps(
+                    {
+                        "code": "design_signal_invalid",
+                        "stage": "evaluate",
+                        "detail": _reason_details.signal_provider.INVALID_TABLE,
+                        "message": "non-finite state or statistic in a supplied signal table",
+                        "offending": str(getattr(candidate, "id", "")),
+                    }
+                ),
+                _refusal_type,
+            )
+
+
 def rank_designs(
     candidates: Sequence[DesignPlan] | Sequence[Candidate] | Sequence[StructuralCandidate],
     *,
@@ -1156,6 +1180,7 @@ def _rank_value(
     try:
         text = json.dumps(request, allow_nan=False)
     except ValueError as error:
+        _refuse_non_finite_signal_table(studies)
         raise CausalValueError("a declaration contains a non-finite number") from error
     body, artifact, refusal = _evaluate(
         text,

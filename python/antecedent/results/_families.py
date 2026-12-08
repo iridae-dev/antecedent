@@ -48,6 +48,33 @@ def _normalize(value: Any) -> Any:
     return value
 
 
+_LONGITUDINAL_REGIME_LIVE_ONLY = frozenset(
+    {
+        "observed_subjects",
+        "period_effects",
+        "period_intervals_95",
+        "rule_id",
+        "rule_provenance",
+        "rule_version",
+        "stabilizing_numerator_probabilities",
+        "standard_errors",
+        "support_status",
+    }
+)
+
+
+def _longitudinal_regime_live(section: Any) -> dict[str, Any]:
+    raw = (
+        _field_values(section)
+        if is_dataclass(section) and not isinstance(section, type)
+        else dict(section)
+    )
+    claim = {k: v for k, v in raw.items() if k not in _LONGITUDINAL_REGIME_LIVE_ONLY}
+    if raw.get("support_status") == "supported":
+        claim["graphless_support_status"] = "supported"
+    return claim
+
+
 class _FamilySpec:
     """How one structured family projects onto its canonical portable claim dict.
 
@@ -270,20 +297,11 @@ STRUCTURED_FAMILIES: dict[str, _FamilySpec] = {
     ),
     # The live dataclass and the wire body spell every field alike.
     "posterior_row": _FamilySpec(),
+    # The wire carries ``graphless_support_status`` only for a supported fit; the live
+    # estimate's ``support_status`` is that same reading, so a supported fit carries it
+    # on both sides and every other fit carries nothing on both.
     "longitudinal_regime": _FamilySpec(
-        exclude=frozenset(
-            {
-                "observed_subjects",
-                "period_effects",
-                "period_intervals_95",
-                "rule_id",
-                "rule_provenance",
-                "rule_version",
-                "stabilizing_numerator_probabilities",
-                "standard_errors",
-                "support_status",
-            }
-        ),
+        live_fn=_longitudinal_regime_live, exclude=_LONGITUDINAL_REGIME_LIVE_ONLY
     ),
     "sequential_contrast": _FamilySpec(
         exclude=frozenset(

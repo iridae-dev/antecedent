@@ -595,9 +595,30 @@ fn scenario_covariance_step(
             .fold(0u64, |total, (bytes, _)| total.saturating_add(bytes.as_bytes().len() as u64))
     });
     let intake = (spec_json.len() as u64).saturating_mul(8).saturating_add(delivered_bytes);
-    let intake_hold = ctx
-        .acquire_admission(0, intake)
-        .map_err(|e| crate::CausalResourceError::new_err(e.to_string()))?;
+    let intake_hold = match ctx.acquire_admission(0, intake) {
+        Ok(hold) => hold,
+        // Admission stops for a cancelled study; that is the cancellation refusal the step
+        // reports below, not a resource failure.
+        Err(_) if ctx.cancellation.is_cancelled() => {
+            let ordinary = work.is_none() && deliveries.as_ref().is_none_or(Vec::is_empty);
+            let detail = if ordinary {
+                antecedent::reason::reason_details::scenario_covariance::CANCELLED
+            } else {
+                antecedent::reason::reason_details::unit_checkpoint::CANCELLED
+            };
+            return Ok((
+                None,
+                None,
+                None,
+                Some(argument_refusal(
+                    reason_code!("cancelled_no_claim"),
+                    detail,
+                    "cancellation was observed; no result is claimed",
+                )),
+            ));
+        }
+        Err(e) => return Err(crate::CausalResourceError::new_err(e.to_string())),
+    };
     let spec: CovarianceSpec = match serde_json::from_str(spec_json) {
         Ok(spec) => spec,
         Err(e) => {

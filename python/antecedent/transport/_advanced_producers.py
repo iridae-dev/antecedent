@@ -396,7 +396,16 @@ def _nested_posterior_candidate(
     if candidate is not None:
         alpha, beta = prior._wire()
         native = call_native(
-            execution, candidate, *arguments, max_iterations, tolerance, alpha, beta, seed
+            execution,
+            candidate,
+            *arguments,
+            max_iterations,
+            tolerance,
+            alpha,
+            beta,
+            seed,
+            cancel=None,
+            memory=None,
         )
         return NestedMarkovPosteriorCandidate._from_native(native)
     _binary_nested_markov_scope(*arguments)

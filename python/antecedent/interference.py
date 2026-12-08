@@ -1031,6 +1031,25 @@ def _unsupported_dependent_declaration(message: str) -> StructuredRefusal:
     )
 
 
+def _dependent_refusal(error: Exception) -> Exception:
+    """Surface a native ``dependent_policy.*`` refusal with its typed ``detail``."""
+    import re
+
+    from . import _reason_details
+
+    match = re.search(r"(dependent_policy\.[a-z_]+): (.*)", str(error), re.DOTALL)
+    if match is None or match.group(1) not in _reason_details.ALL:
+        return error
+    return StructuredRefusal(
+        {
+            "code": "route_not_supported",
+            "detail": match.group(1),
+            "stage": "dependent_policy",
+            "message": match.group(2),
+        }
+    )
+
+
 def _dependent_column(
     columns: Mapping[str, Any], reference: str | Sequence[Any], name: str
 ) -> list[Any]:
@@ -1159,11 +1178,17 @@ def evaluate_dependent_policies(
             policy_value_quantity(str(name), population=population, units=outcome_units)
             for name in policies
         )
+        actions = tuple(
+            decision.Action(str(name), (coordinate,), decision.x(0))
+            for name, coordinate in zip(policies, coordinates, strict=True)
+        )
+        if len(actions) == 1:
+            # A decision compares two actions: a lone policy is compared with declining it,
+            # which has zero utility.
+            declined = str(actions[0].id) + ".declined"
+            actions += (decision.Action(declined, (coordinates[0],), decision.const(0.0)),)
         contract = decision.Contract(
-            actions=tuple(
-                decision.Action(str(name), (coordinate,), decision.x(0))
-                for name, coordinate in zip(policies, coordinates, strict=True)
-            ),
+            actions=actions,
             target_population=population,
             utility_units=outcome_units,
             criterion=decision.Criterion.expected_utility(),
@@ -1189,12 +1214,15 @@ def evaluate_dependent_policies(
     }
     policy = resolve_execution(execution)
     ordinary = contract._ordinary()
-    *produced, receipt = policy._call(
-        _native.dependent_policy_produce,
-        json.dumps(request),
-        json.dumps(ordinary._wire()),
-        policy.seed,
-    )
+    try:
+        *produced, receipt = policy._call(
+            _native.dependent_policy_produce,
+            json.dumps(request),
+            json.dumps(ordinary._wire()),
+            policy.seed,
+        )
+    except CausalValueError as error:
+        raise _dependent_refusal(error) from error
     data_bytes = bytes(receipt)
     return _dependent_policy_result(
         tuple(produced),  # type: ignore[arg-type]
@@ -1220,9 +1248,16 @@ def consume_dependent_policy_evaluation(
 
     policy = resolve_execution(execution)
     data = bytes(receipt)
-    produced = policy._call(
-        _native.dependent_policy_consume, data, retained_identity, policy.seed, structure_identity
-    )
+    try:
+        produced = policy._call(
+            _native.dependent_policy_consume,
+            data,
+            retained_identity,
+            policy.seed,
+            structure_identity,
+        )
+    except CausalValueError as error:
+        raise _dependent_refusal(error) from error
     return _dependent_policy_result(produced, receipt=data, retained=retained_identity)
 
 

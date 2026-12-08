@@ -10027,8 +10027,8 @@ def finite_joint_decision_produce(
     mapping_json: str | None = None,
 ) -> tuple[str, str, JointDistributionArtifact, list[int]]: ...
 def finite_joint_decision_consume(
-    receipt: bytes,
-    retained_identity: str,
+    bytes: bytes,
+    retained_text: str,
     seed: int,
     *,
     with_evidence: bool = False,
@@ -10049,8 +10049,8 @@ def joint_participant_decision_produce(
     request_json: str, contract_json: str, seed: int,
 ) -> tuple[str, str, JointDistributionArtifact, bytes, str]: ...
 def joint_participant_decision_consume(
-    receipt: bytes,
-    retained_identity: str,
+    bytes: bytes,
+    retained_text: str,
     seed: int,
     *,
     with_evidence: bool = False,

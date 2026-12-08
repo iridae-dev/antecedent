@@ -653,28 +653,43 @@ class ProposalBundle:
             _recompute_decision,
         )
 
+        if expected_proposal is not None and expected_proposal != self.identity:
+            raise CausalValueError("the loaded bundle differs from the retained proposal")
+        if expected_proposal is None and self._repair_artifact is None:
+            if isinstance(study, LongitudinalArrivedStudy):
+                raise CausalValueError(
+                    "longitudinal replay requires the retained proposal identity"
+                )
+            if isinstance(study, AdaptiveChoiceArrivedStudy):
+                raise CausalValueError(
+                    "adaptive choice replay requires the retained proposal identity"
+                )
+            if isinstance(study, AdaptiveArrivedStudy):
+                raise CausalValueError("adaptive replay requires the retained proposal identity")
         original_repair, original_ranking = self._arrival_artifacts(
             repair_artifact, ranking_artifact
         )
-        if expected_proposal is not None and expected_proposal != self.identity:
-            raise CausalValueError("the loaded bundle differs from the retained proposal")
         if isinstance(study, LongitudinalArrivedStudy):
-            if expected_proposal is None and self._repair_artifact is None:
-                raise CausalValueError("longitudinal replay requires the retained proposal identity")
             return _recompute_longitudinal_decision(
-                candidate_id, study, decision, original_repair, original_ranking,
-                self.identity if expected_proposal is None else expected_proposal, execution,
+                candidate_id,
+                study,
+                decision,
+                original_repair,
+                original_ranking,
+                self.identity if expected_proposal is None else expected_proposal,
+                execution,
             )
         if isinstance(study, AdaptiveChoiceArrivedStudy):
-            if expected_proposal is None and self._repair_artifact is None:
-                raise CausalValueError("adaptive choice replay requires the retained proposal identity")
             return _recompute_adaptive_choice_decision(
-                candidate_id, study, decision, original_repair, original_ranking,
-                self.identity if expected_proposal is None else expected_proposal, execution,
+                candidate_id,
+                study,
+                decision,
+                original_repair,
+                original_ranking,
+                self.identity if expected_proposal is None else expected_proposal,
+                execution,
             )
         if isinstance(study, AdaptiveArrivedStudy):
-            if expected_proposal is None and self._repair_artifact is None:
-                raise CausalValueError("adaptive replay requires the retained proposal identity")
             return _recompute_adaptive_decision(
                 candidate_id,
                 study,
