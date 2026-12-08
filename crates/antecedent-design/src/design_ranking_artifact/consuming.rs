@@ -755,23 +755,6 @@ pub fn consume_expecting(
     antecedent_io_core::load_expecting(bytes, retained, |bytes| consume(bytes, expectation))
 }
 
-/// [`consume_expecting`] charging each Monte Carlo replay against `work_limit` logical
-/// operations, normally the execution's `composition_work_limit()`.
-///
-/// # Errors
-///
-/// As [`consume_expecting`].
-pub fn consume_expecting_with_work_limit(
-    bytes: &[u8],
-    expectation: &ConsumeExpectation,
-    retained: &antecedent_io_core::RetainedArtifactIdentity,
-    work_limit: u64,
-) -> Result<ConsumedDesignRanking> {
-    antecedent_io_core::load_expecting(bytes, retained, |bytes| {
-        consume_with_work_limit(bytes, expectation, &DesignRankingReadLimits::default(), work_limit)
-    })
-}
-
 /// [`consume`] accepting the container and table sizes `limits` allows instead of the defaults.
 ///
 /// # Errors
@@ -824,11 +807,31 @@ pub fn consume_with_limits_expecting(
     })
 }
 
+/// [`consume_with_work_limit`], admitting only the artifact the consumer retained: the bytes
+/// bind to `retained` ([`antecedent_io_core::bind_retained_artifact`]) before they are read.
+///
+/// # Errors
+///
+/// As [`consume_with_work_limit`], and `external_binding_mismatch` when the bytes are not the
+/// retained artifact.
+pub fn consume_with_work_limit_expecting(
+    bytes: &[u8],
+    expectation: &ConsumeExpectation,
+    limits: &DesignRankingReadLimits,
+    work_limit: u64,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
+) -> Result<ConsumedDesignRanking> {
+    antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        consume_with_work_limit(bytes, expectation, limits, work_limit)
+    })
+}
+
 #[cfg(test)]
 mod retained_tests {
     use super::{
         ConsumeExpectation, DesignRankingArtifactWire, DesignRankingReadLimits, consume,
         consume_expecting, consume_with_limits, consume_with_limits_expecting,
+        consume_with_work_limit, consume_with_work_limit_expecting,
     };
     use crate::retained_test_support::{other_artifact, refused_as_not_retained, same_outcome};
     use antecedent_io_core::RetainedArtifactIdentity;
@@ -871,6 +874,24 @@ mod retained_tests {
             &bytes,
             &expectation,
             &limits,
+            &other_artifact(),
+        ));
+        let work_limit = 1_000;
+        same_outcome(
+            &consume_with_work_limit(&bytes, &expectation, &limits, work_limit),
+            &consume_with_work_limit_expecting(
+                &bytes,
+                &expectation,
+                &limits,
+                work_limit,
+                &retained,
+            ),
+        );
+        refused_as_not_retained(&consume_with_work_limit_expecting(
+            &bytes,
+            &expectation,
+            &limits,
+            work_limit,
             &other_artifact(),
         ));
     }

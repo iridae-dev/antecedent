@@ -85,17 +85,18 @@ pub fn consume(
 /// # Errors
 ///
 /// As [`consume_expecting`].
-pub fn consume_expecting_in(
+pub fn consume_in_expecting(
     bytes: &[u8],
     expectation: &ConsumeExpectation,
-    retained: &antecedent_io_core::RetainedArtifactIdentity,
     ctx: &ExecutionContext,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
 ) -> Result<ConsumedDesignRanking, DesignRankingArtifactError> {
-    antecedent_design::design_ranking_artifact::consume_expecting_with_work_limit(
+    antecedent_design::design_ranking_artifact::consume_with_work_limit_expecting(
         bytes,
         expectation,
-        retained,
+        &antecedent_design::design_ranking_artifact::DesignRankingReadLimits::default(),
         ctx.composition_work_limit(),
+        retained,
     )
 }
 pub use antecedent_design::ranking::{DesignRankingBasis, RankingRecord};
@@ -1243,4 +1244,27 @@ pub fn rank_structural(
         })
         .collect();
     Ok(RankingRecord::from_structural(&declared)?)
+}
+
+#[cfg(test)]
+mod retained_tests {
+    use super::{ConsumeExpectation, consume_in_expecting};
+    use antecedent_core::ExecutionContext;
+    use antecedent_io_core::RetainedArtifactIdentity;
+    use antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL;
+
+    #[test]
+    fn consume_in_expecting_binds_the_retained_bytes() {
+        let bytes = b"not an artifact".to_vec();
+        let retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let expectation = ConsumeExpectation::default();
+        let ctx = ExecutionContext::for_tests(7);
+        // The retained bytes are admitted past the binding and reach the decoder, which
+        // refuses them as malformed rather than as another artifact.
+        let admitted = consume_in_expecting(&bytes, &expectation, &ctx, &retained).unwrap_err();
+        assert!(!format!("{admitted:?}").contains(RETAINED_ARTIFACT_REFUSAL), "{admitted:?}");
+        let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
+        let refused = consume_in_expecting(&bytes, &expectation, &ctx, &other).unwrap_err();
+        assert!(format!("{refused:?}").contains(RETAINED_ARTIFACT_REFUSAL), "{refused:?}");
+    }
 }
