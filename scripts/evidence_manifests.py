@@ -264,7 +264,8 @@ def build_manifest_digest(data: bytes, target: str | None, implicit_file: bool =
     kept whole. `None` when the bytes are not a TOML manifest of that shape."""
     import tomllib
     try:
-        parsed = tomllib.loads(data.decode("utf-8"))
+        # One manifest is read for many targets: parsed once by content, a fresh copy each call.
+        parsed = _repo.parse_toml(data.decode("utf-8"))
         # Autodiscovery only selects executable targets. Compare the effective
         # declaration of the recorded target and retain every build option.
         auto = parsed["package"].pop("autotests", True)
@@ -1244,8 +1245,9 @@ def reachable_evidence(root: Path) -> set[str]:
     name. Every ledger that cites manifests counts."""
     from claim_passes import PASS_INDEX, pass_ref
     from measurement_judgments import references as measurement_judgment_references
-    checker = Checker(root)
+    checker = run_checker(root)
     reached: set[str] = set()
+    objects: set[str] = set()
     references = {ref for _, ref in inventory(root) if isinstance(ref, str)} | measurement_judgment_references(root)
     from formal_receipts import campaign_record
 
@@ -1265,10 +1267,12 @@ def reachable_evidence(root: Path) -> set[str]:
                 address = ref
             else:
                 continue
-            reached.update(f"{OBJECTS}/{a}" for a in reachable(checker.objects, address))
+            # A walk that fails adds nothing, so `objects` only ever holds whole closures.
+            objects |= reachable(checker.objects, address, objects)
         except (OSError, ValueError, KeyError, TypeError, AttributeError, InvalidManifest):
             # An unreadable manifest keeps what it names; its record reports the defect.
             continue
+    reached.update(f"{OBJECTS}/{a}" for a in objects)
     return reached
 
 
