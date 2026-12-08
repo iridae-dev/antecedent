@@ -2113,11 +2113,11 @@ recorded_at = "2026-12-08T21:22:48+00:00"
 [[record]]
 surface = "entry:JointParticipantInferenceDecision"
 evidence = "fuzz"
-fingerprint = "7cd53d0e64edc8fc946b2ddfd0b73a886611c3c17e0d633a8f0f8b5173e51609"
+fingerprint = "c4ad0d3166fa74fa3c6ab205778da5e2963430746e28195732a13692d1882172"
 outcome = "997cba2dcd4c7dce024c5bfd85e09e0b4f331ea1b5ad9c90e47228a849d2eef2"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"decision_design_entries\"]}"
-commit = "c51f462af35e37e8795d7e6e4d283f4553aa7d4f"
-recorded_at = "2026-12-08T19:33:29+00:00"
+commit = "8ba6a44db68aa31fdd4f821fb495c3a5fa56fa09"
+recorded_at = "2026-12-08T21:49:06+00:00"
 
 [[record]]
 surface = "entry:JointScenarioAttachedDecision"

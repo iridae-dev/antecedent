@@ -5,9 +5,7 @@ const FORMATS: &[FormatStanding] = &[
 ];
 
 const ENTRY_GROUPS: &[&str] = &[
-    "surface records not current for 1 entry surface(s) reaching this unit: entry:JointParticipantInferenceDecision (python3 scripts/surfaces.py report --owed)",
 ];
 
 const UNIT_ENTRIES: &[UnitEntries] = &[
-    UnitEntries { unit: "capability:structural.joint_participant_inference_decision", group: 0 },
 ];
