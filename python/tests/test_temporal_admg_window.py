@@ -171,7 +171,7 @@ def _autoregressive_graph(latent_w_cause: bool = False) -> antecedent.graph.Temp
 
 
 def test_a_licensed_window_reads_each_factor_on_its_window_parents() -> None:
-    # The outcome's history spans eight window coordinates; its parents are three (ADR 0035).
+    # The outcome's history spans eight window coordinates; its parents are three.
     pulse = antecedent.PulseEffect("x", "y", treatment_lag=1, horizon_steps=1)
     for latent, reading in ((False, "window parents"), (True, "does not license")):
         result = require_success(

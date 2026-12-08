@@ -146,7 +146,7 @@ _QUERY_PAYLOADS: dict[str, tuple[dict[str, object], list[str]]] = {
             "temporal_effect": {
                 "treatment": 0,
                 "outcome": 1,
-                # Single-step: multi-step Sustained is estimator-refused (ADR 0021).
+                # Single-step: multi-step Sustained is estimator-refused.
                 "policy": {"sustained": {"from": 0, "until": 0}},
                 "control": {"set": {"variable": 0, "value": {"float64": 0.0}}},
                 "active": {"set": {"variable": 0, "value": {"float64": 1.0}}},

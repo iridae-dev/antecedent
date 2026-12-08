@@ -2262,7 +2262,7 @@ class _PreparedEngine(Generic[ResultT]):
         """Everything known about this study, including cached identification.
 
         ``to_dict()`` gives the structured report; its ``contract`` field is the
-        study's domain-separated identities and reasoning slots (ADR 0022), and
+        study's domain-separated identities and reasoning slots, and
         its ``calibration`` is unavailable (``not_executed``) until an estimate
         runs. :meth:`preflight` is the cheap structural-only view.
         """

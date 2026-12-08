@@ -1,4 +1,4 @@
-//! Python bridge for result measurement (ADR 0045).
+//! Python bridge for result measurement.
 //!
 //! What the measurement records say about a unit's products is Rust's
 //! (`antecedent::Measurement`); Python receives JSON and builds one `Measurement` object.
