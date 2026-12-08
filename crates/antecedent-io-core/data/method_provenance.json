@@ -18911,7 +18911,7 @@
     "Only linear-Gaussian mechanisms are pooled jointly; the cross-context covariance exists only through the common mean, and a declared dependence between contexts' evidence is refused.",
     "Under the children-around-parent exchangeability the parent's own estimate and covariance are the multivariate normal prior of the common mean and the parent is returned unpooled, a different hierarchical model from the parent-and-children exchangeability."
    ],
-   "digest": "adc0c0e6e554862d1d234f8abf9109e698d156d175bcb4aad622ad9f07d688be",
+   "digest": "535e886b89cfc8fce262709a59db01604f9428d1fcdbd87c378cad6fc1b46b76",
    "id": "structural.mechanism_joint_partial_pooling",
    "review": "none",
    "scope_limits": [
@@ -18919,12 +18919,17 @@
    ],
    "sources": [
     {
+     "authors": [
+      "D. V. Lindley",
+      "A. F. M. Smith"
+     ],
      "doi": "10.1111/j.2517-6161.1972.tb00885.x",
-     "doi_verified": false,
+     "doi_verified": true,
      "sections": [
       "The exchangeable normal hierarchy with known covariance matrices and its posterior mean and covariance"
      ],
-     "title": "A Bayesian Approach to Multiparameter Estimation: The Multivariate Normal Hierarchical Model"
+     "title": "Bayes Estimates for the Linear Model",
+     "year": 1972
     },
     {
      "sections": [
@@ -18934,28 +18939,46 @@
      "title": "Bayesian Data Analysis"
     },
     {
+     "authors": [
+      "Hans C. van Houwelingen",
+      "Lidia R. Arends",
+      "Theo Stijnen"
+     ],
      "doi": "10.1002/sim.1040",
-     "doi_verified": false,
+     "doi_verified": true,
      "sections": [
       "The multivariate random-effects model with known within-study covariance matrices"
      ],
-     "title": "Advanced statistical methods for the analysis of randomized trials and meta-analyses: a general approach for bivariate and multivariate random-effects meta-analysis"
+     "title": "Advanced methods in meta-analysis: multivariate approach and meta-regression",
+     "year": 2002
     },
     {
+     "authors": [
+      "Dan Jackson",
+      "Richard Riley",
+      "Ian R. White"
+     ],
      "doi": "10.1002/sim.4172",
-     "doi_verified": false,
+     "doi_verified": true,
      "sections": [
       "The multivariate random-effects meta-analysis model and the conditional distribution of the pooled estimates given the between-study covariance"
      ],
-     "title": "Multivariate random-effects meta-analysis with a fixed between-study covariance"
+     "title": "Multivariate meta-analysis: Potential and promise",
+     "year": 2011
     },
     {
+     "authors": [
+      "Dan Jackson",
+      "Ian R. White",
+      "Simon G. Thompson"
+     ],
      "doi": "10.1002/sim.3602",
-     "doi_verified": false,
+     "doi_verified": true,
      "sections": [
       "The multivariate moment estimator of the between-study covariance"
      ],
-     "title": "A multivariate method for meta-analysis with moment estimation of the between-study covariance"
+     "title": "Extending DerSimonian and Laird's methodology to perform multivariate random effects meta-analyses",
+     "year": 2010
     }
    ]
   },
