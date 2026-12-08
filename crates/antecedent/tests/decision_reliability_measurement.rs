@@ -27,9 +27,33 @@ use antecedent_design::decision_reliability::{
     WithinStreamDependence,
 };
 use antecedent_kernels::{NORMAL_Q975, norm_inv, standard_normal};
-use common::measurement::{Construction, CoverageTally, RecordKey, SampleGrid, ScopeFacts, grid_n};
+use common::measurement::{
+    BASE_GRID_POINT, Construction, CoverageTally, GRID_POINTS, RecordKey, SampleGrid, ScopeFacts,
+    grid_for, grid_n,
+};
 
 const LEVEL: f64 = 0.95;
+
+fn within(returned: &[f64], truth: &[(f64, f64)]) -> bool {
+    returned.len() == truth.len()
+        && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol)
+}
+
+/// The fixture's returned values at the design's other sample sizes must match the same truth;
+/// they add no record. `at` gives the sample size of a grid point and `returned` the values
+/// computed at that size.
+fn assert_at_other_sizes(
+    label: &str,
+    at: impl Fn(usize) -> usize,
+    returned: impl Fn(usize) -> Vec<f64>,
+    truth: impl Fn(usize) -> Vec<(f64, f64)>,
+) {
+    for point in (0..GRID_POINTS).filter(|point| *point != BASE_GRID_POINT) {
+        let n = at(point);
+        let (values, truth) = (returned(n), truth(n));
+        assert!(within(&values, &truth), "{label} at {n} rows: {values:?} vs {truth:?}");
+    }
+}
 
 #[allow(
     clippy::too_many_arguments,
@@ -74,8 +98,7 @@ fn score_components(
     };
     {
         let returned = compute();
-        let matched = returned.len() == truth.len()
-            && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
+        let matched = within(&returned, truth);
         assert!(matched, "{label}: {returned:?} vs {truth:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
         tally.record_exact_fixture(&returned, matched);
@@ -126,7 +149,7 @@ fn wilson_half(n: usize) -> (f64, f64) {
     (center - margin, center + margin)
 }
 
-#[doc = "antecedent-measurement-group 1991 grid"]
+#[doc = "antecedent-measurement-group 1991 once"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.decision_draws_ranking decision_reliability.ranking_statement.1 cov.ranking_probability.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.ranking"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_derivation decision_reliability.derived_numerical_interval.values.1 cov.wilson_interval.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.wilson"]
 #[test]
@@ -134,18 +157,43 @@ fn wilson_half(n: usize) -> (f64, f64) {
 fn decision_reliability_matches_the_fixture() {
     // The four-state law is tiled so each grid point is a longer copy of the same
     // frequencies. Standard factors of base 8 are 4, 8 and 16, all multiples of 4.
-    let n = SampleGrid::STANDARD.n(8);
-    let draws = carrier(&[
-        ("A", tile(&[3.0, 3.0, 2.0, 2.0], n)),
-        ("B", tile(&[2.0, 1.0, 3.0, 2.0], n)),
-        ("C", tile(&[1.0, 2.0, 1.0, 2.0], n)),
-    ]);
-    let request = RankingRequest {
-        baseline: Some("B".into()),
-        top_k: vec![2],
-        batch_plan: BatchPlan::SquareRoot,
+    let ranking_values = |n: usize| {
+        let draws = carrier(&[
+            ("A", tile(&[3.0, 3.0, 2.0, 2.0], n)),
+            ("B", tile(&[2.0, 1.0, 3.0, 2.0], n)),
+            ("C", tile(&[1.0, 2.0, 1.0, 2.0], n)),
+        ]);
+        let request = RankingRequest {
+            baseline: Some("B".into()),
+            top_k: vec![2],
+            batch_plan: BatchPlan::SquareRoot,
+        };
+        let program = compile_decision_draws_ranking(draws, request, &ctx()).unwrap();
+        let report = program.execute(&ctx()).unwrap();
+        let get = |id: &str| report.statements.iter().find(|statement| statement.id == id).unwrap();
+        vec![
+            get("A").probability_best.value,
+            get("B").probability_best.value,
+            get("C").probability_best.value,
+            get("A").probability_top_k[0].estimate.value,
+            get("B").probability_top_k[0].estimate.value,
+            get("C").probability_top_k[0].estimate.value,
+            get("A").probability_better_than_baseline.unwrap().value,
+            get("C").probability_better_than_baseline.unwrap().value,
+        ]
     };
-    let program = compile_decision_draws_ranking(draws, request, &ctx()).unwrap();
+    let ranking_truth = [
+        (7.0 / 12.0, 1e-12),
+        (1.0 / 3.0, 1e-12),
+        (1.0 / 12.0, 1e-12),
+        (11.0 / 12.0, 1e-12),
+        (2.0 / 3.0, 1e-12),
+        (5.0 / 12.0, 1e-12),
+        (0.625, 1e-12),
+        (0.375, 1e-12),
+    ];
+    let ranking_at = |point: usize| SampleGrid::STANDARD.n_at(point, 8);
+    let n = ranking_at(BASE_GRID_POINT);
     score_components(
         "decision_reliability_matches_the_fixture",
         "ranking",
@@ -154,55 +202,47 @@ fn decision_reliability_matches_the_fixture() {
         "four_equally_likely_states",
         "RankingProbability",
         n as u64,
-        || {
-            let report = program.execute(&ctx()).unwrap();
-            let get =
-                |id: &str| report.statements.iter().find(|statement| statement.id == id).unwrap();
-            vec![
-                get("A").probability_best.value,
-                get("B").probability_best.value,
-                get("C").probability_best.value,
-                get("A").probability_top_k[0].estimate.value,
-                get("B").probability_top_k[0].estimate.value,
-                get("C").probability_top_k[0].estimate.value,
-                get("A").probability_better_than_baseline.unwrap().value,
-                get("C").probability_better_than_baseline.unwrap().value,
-            ]
-        },
-        &[
-            (7.0 / 12.0, 1e-12),
-            (1.0 / 3.0, 1e-12),
-            (1.0 / 12.0, 1e-12),
-            (11.0 / 12.0, 1e-12),
-            (2.0 / 3.0, 1e-12),
-            (5.0 / 12.0, 1e-12),
-            (0.625, 1e-12),
-            (0.375, 1e-12),
-        ],
+        || ranking_values(n),
+        &ranking_truth,
     );
+    assert_at_other_sizes("ranking", ranking_at, ranking_values, |_| ranking_truth.to_vec());
 
     // Half the trials succeed. Standard factors of base 100 are 50, 100 and 200.
-    let n = SampleGrid::STANDARD.n(100);
-    let wins = n / 2;
-    let (lower, upper) = wilson_half(n);
-    let series_a: Vec<f64> = (0..n).map(|i| if i < wins { 1.0 } else { 0.0 }).collect();
-    let series_b: Vec<f64> = (0..n).map(|i| if i < wins { 0.0 } else { 1.0 }).collect();
-    let draws = carrier(&[("A", series_a), ("B", series_b)]);
-    let wilson = compile_decision_reliability_derivation(
-        draws,
-        None,
-        ReliabilityRequest {
-            ranking: Some(RankingRequest {
-                baseline: Some("B".into()),
-                top_k: vec![],
-                batch_plan: BatchPlan::SquareRoot,
-            }),
-            ..ReliabilityRequest::expected_utility()
-        },
-        IntervalRequest::marginal(0.95),
-        &ctx(),
-    )
-    .unwrap();
+    let wilson_values = |n: usize| {
+        let wins = n / 2;
+        let series_a: Vec<f64> = (0..n).map(|i| if i < wins { 1.0 } else { 0.0 }).collect();
+        let series_b: Vec<f64> = (0..n).map(|i| if i < wins { 0.0 } else { 1.0 }).collect();
+        let draws = carrier(&[("A", series_a), ("B", series_b)]);
+        let wilson = compile_decision_reliability_derivation(
+            draws,
+            None,
+            ReliabilityRequest {
+                ranking: Some(RankingRequest {
+                    baseline: Some("B".into()),
+                    top_k: vec![],
+                    batch_plan: BatchPlan::SquareRoot,
+                }),
+                ..ReliabilityRequest::expected_utility()
+            },
+            IntervalRequest::marginal(0.95),
+            &ctx(),
+        )
+        .unwrap();
+        let derived = wilson.execute(&ctx()).unwrap();
+        let best = derived
+            .numerical
+            .probabilities
+            .iter()
+            .find(|p| p.id == "A" && p.quantity == ProbabilityQuantity::Best)
+            .unwrap();
+        vec![best.interval.lower, best.interval.upper]
+    };
+    let wilson_truth = |n: usize| {
+        let (lower, upper) = wilson_half(n);
+        vec![(lower, 1e-4), (upper, 1e-4)]
+    };
+    let wilson_at = |point: usize| SampleGrid::STANDARD.n_at(point, 100);
+    let n = wilson_at(BASE_GRID_POINT);
     score_components(
         "decision_reliability_matches_the_fixture",
         "wilson",
@@ -211,18 +251,10 @@ fn decision_reliability_matches_the_fixture() {
         "fifty_wins_of_one_hundred",
         "WilsonInterval",
         n as u64,
-        || {
-            let derived = wilson.execute(&ctx()).unwrap();
-            let best = derived
-                .numerical
-                .probabilities
-                .iter()
-                .find(|p| p.id == "A" && p.quantity == ProbabilityQuantity::Best)
-                .unwrap();
-            vec![best.interval.lower, best.interval.upper]
-        },
-        &[(lower, 1e-4), (upper, 1e-4)],
+        || wilson_values(n),
+        &wilson_truth(n),
     );
+    assert_at_other_sizes("wilson", wilson_at, wilson_values, wilson_truth);
 }
 
 #[doc = "antecedent-measurement-group 2001 once"]
@@ -298,7 +330,7 @@ fn tail(mass: f64) -> f64 {
     -norm_inv(mass)
 }
 
-#[doc = "antecedent-measurement-group 1992 grid"]
+#[doc = "antecedent-measurement-group 1992 once"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.values.1 cov.optimality_set.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.set"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.values.1 cov.selection_corrected.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.corrected"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_assessment decision_reliability.monte_carlo_error.1 cov.monte_carlo_error.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.monte_carlo"]
@@ -307,15 +339,27 @@ fn tail(mass: f64) -> f64 {
 fn decision_interval_matches_the_fixture() {
     // Even lengths, so the alternating series stays mean-centered. Standard factors
     // of base 100 are 50, 100 and 200; the standard error is 1/sqrt(n - 1).
-    let rows = SampleGrid::STANDARD.n(100);
-    let derived = compile_decision_reliability_derivation(
-        three(rows),
-        None,
-        ReliabilityRequest::expected_utility(),
-        IntervalRequest::marginal(0.95),
-        &ctx(),
-    )
-    .unwrap();
+    let rows_at = |point: usize| SampleGrid::STANDARD.n_at(point, 100);
+    let derive = |rows: usize| {
+        compile_decision_reliability_derivation(
+            three(rows),
+            None,
+            ReliabilityRequest::expected_utility(),
+            IntervalRequest::marginal(0.95),
+            &ctx(),
+        )
+        .unwrap()
+    };
+    let set_values = |rows: usize| {
+        let derived = derive(rows).execute(&ctx()).unwrap();
+        let set = &derived.selection.confidence_set;
+        let membership = f64::from(u8::from(
+            set.members == ["A".to_owned(), "B".to_owned()] && set.excluded == ["C".to_owned()],
+        ));
+        vec![set.critical_value, set.level, membership]
+    };
+    let set_truth = |_: usize| vec![(NORMAL_Q975, 1e-9), (0.95, 1e-12), (1.0, 0.0)];
+    let rows = rows_at(BASE_GRID_POINT);
     score_components(
         "decision_interval_matches_the_fixture",
         "set",
@@ -324,19 +368,37 @@ fn decision_interval_matches_the_fixture() {
         "three_alternating_candidates",
         "OptimalitySet",
         rows as u64,
-        || {
-            let derived = derived.execute(&ctx()).unwrap();
-            let set = &derived.selection.confidence_set;
-            let membership = f64::from(u8::from(
-                set.members == ["A".to_owned(), "B".to_owned()] && set.excluded == ["C".to_owned()],
-            ));
-            vec![set.critical_value, set.level, membership]
-        },
-        &[(NORMAL_Q975, 1e-9), (0.95, 1e-12), (1.0, 0.0)],
+        || set_values(rows),
+        &set_truth(rows),
     );
+    assert_at_other_sizes("set", rows_at, set_values, set_truth);
 
-    let se = (1.0 / (rows as f64 - 1.0)).sqrt();
-    let (ordinary, simultaneous) = (tail(0.025), tail(0.05 / 6.0));
+    let corrected_values = |rows: usize| {
+        let derived = derive(rows).execute(&ctx()).unwrap();
+        let corrected = derived.selection.corrected.as_ref().unwrap();
+        vec![
+            corrected.in_sample,
+            corrected.standard_error,
+            corrected.numerical_half_width,
+            corrected.selection_extra_half_width,
+            corrected.lower,
+            corrected.upper,
+            corrected.expected_bias_bound.unwrap(),
+        ]
+    };
+    let corrected_truth = |rows: usize| {
+        let se = (1.0 / (rows as f64 - 1.0)).sqrt();
+        let (ordinary, simultaneous) = (tail(0.025), tail(0.05 / 6.0));
+        vec![
+            (10.0, 1e-12),
+            (se, 1e-12),
+            (ordinary * se, 1e-9),
+            ((simultaneous - ordinary) * se, 1e-9),
+            (10.0 - simultaneous * se, 1e-9),
+            (10.0 + simultaneous * se, 1e-9),
+            (0.846_284_375_3 * se, 1e-6),
+        ]
+    };
     score_components(
         "decision_interval_matches_the_fixture",
         "corrected",
@@ -345,44 +407,43 @@ fn decision_interval_matches_the_fixture() {
         "three_alternating_candidates",
         "SelectionCorrected",
         rows as u64,
-        || {
-            let derived = derived.execute(&ctx()).unwrap();
-            let corrected = derived.selection.corrected.as_ref().unwrap();
-            vec![
-                corrected.in_sample,
-                corrected.standard_error,
-                corrected.numerical_half_width,
-                corrected.selection_extra_half_width,
-                corrected.lower,
-                corrected.upper,
-                corrected.expected_bias_bound.unwrap(),
-            ]
-        },
-        &[
-            (10.0, 1e-12),
-            (se, 1e-12),
-            (ordinary * se, 1e-9),
-            ((simultaneous - ordinary) * se, 1e-9),
-            (10.0 - simultaneous * se, 1e-9),
-            (10.0 + simultaneous * se, 1e-9),
-            (0.846_284_375_3 * se, 1e-6),
-        ],
+        || corrected_values(rows),
+        &corrected_truth(rows),
     );
+    assert_at_other_sizes("corrected", rows_at, corrected_values, corrected_truth);
 
-    let (phi, n) = (0.9_f64, grid_n(200_000));
-    let sigma2 = 1.0 / (1.0 - phi * phi);
-    let theory_se = (sigma2 * (1.0 + phi) / ((1.0 - phi) * n as f64)).sqrt();
-    let theory_ess = n as f64 * (1.0 - phi) / (1.0 + phi);
-    let stream = StreamId::new(20_240, StreamPurpose::Source, 11, "test_stream");
-    let mut rng = stream.rng();
-    let stationary_sd = (1.0 / (1.0 - phi * phi)).sqrt();
-    let mut previous = stationary_sd * standard_normal(&mut rng);
-    let values: Vec<f64> = (0..n)
-        .map(|_| {
-            previous = phi * previous + standard_normal(&mut rng);
-            previous
-        })
-        .collect();
+    let phi = 0.9_f64;
+    let monte_carlo_values = |n: usize| {
+        let stream = StreamId::new(20_240, StreamPurpose::Source, 11, "test_stream");
+        let mut rng = stream.rng();
+        let stationary_sd = (1.0 / (1.0 - phi * phi)).sqrt();
+        let mut previous = stationary_sd * standard_normal(&mut rng);
+        let values: Vec<f64> = (0..n)
+            .map(|_| {
+                previous = phi * previous + standard_normal(&mut rng);
+                previous
+            })
+            .collect();
+        let dependent = sampled_decision_estimate(
+            &values,
+            None,
+            WithinStreamDependence::Autocorrelated,
+            BatchPlan::SquareRoot,
+            &Functional::ExpectedUtility,
+            &ctx(),
+        )
+        .unwrap()
+        .estimate;
+        vec![dependent.standard_error, dependent.effective_sample_size]
+    };
+    let monte_carlo_truth = |n: usize| {
+        let sigma2 = 1.0 / (1.0 - phi * phi);
+        let theory_se = (sigma2 * (1.0 + phi) / ((1.0 - phi) * n as f64)).sqrt();
+        let theory_ess = n as f64 * (1.0 - phi) / (1.0 + phi);
+        vec![(theory_se, 0.20 * theory_se), (theory_ess, 0.20 * theory_ess)]
+    };
+    let monte_carlo_at = |point: usize| grid_for(200_000).n_at(point, 200_000);
+    let n = monte_carlo_at(BASE_GRID_POINT);
     score_components(
         "decision_interval_matches_the_fixture",
         "monte_carlo",
@@ -391,21 +452,10 @@ fn decision_interval_matches_the_fixture() {
         "ar1_phi_0_9",
         "MonteCarloError",
         n as u64,
-        || {
-            let dependent = sampled_decision_estimate(
-                &values,
-                None,
-                WithinStreamDependence::Autocorrelated,
-                BatchPlan::SquareRoot,
-                &Functional::ExpectedUtility,
-                &ctx(),
-            )
-            .unwrap()
-            .estimate;
-            vec![dependent.standard_error, dependent.effective_sample_size]
-        },
-        &[(theory_se, 0.20 * theory_se), (theory_ess, 0.20 * theory_ess)],
+        || monte_carlo_values(n),
+        &monte_carlo_truth(n),
     );
+    assert_at_other_sizes("monte_carlo", monte_carlo_at, monte_carlo_values, monte_carlo_truth);
 }
 
 // ---------------------------------------------------------------------------------------------
