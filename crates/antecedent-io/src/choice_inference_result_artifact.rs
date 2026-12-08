@@ -771,6 +771,18 @@ fn check(
     expected_identity: Option<&str>,
     ctx: &ExecutionContext,
 ) -> Result<ChoiceInferenceResultArtifact, Error> {
+    check_against(meta, expected_identity, ctx, None)
+}
+
+/// [`check`] with the result to compare against. `None` replays the stored declaration; `Some` is
+/// the result this call has just computed from the same declaration and request, so replaying it
+/// again would repeat the identical computation.
+fn check_against(
+    meta: &ChoiceResultMeta,
+    expected_identity: Option<&str>,
+    ctx: &ExecutionContext,
+    computed: Option<&ChoiceResult>,
+) -> Result<ChoiceInferenceResultArtifact, Error> {
     if meta.version != CHOICE_INFERENCE_RESULT_ARTIFACT_VERSION {
         return Err(Error::UnsupportedVersion { version: meta.version });
     }
@@ -786,8 +798,12 @@ fn check(
         return Err(Error::IdentityMismatch { field: "contract_identity" });
     }
     let spec = spec_from_wire(&meta.spec)?;
-    let recomputed =
-        replay_choice_result(&contract, &spec, ctx).map_err(|error| result_refusal(&error))?;
+    let recomputed = match computed {
+        Some(result) => result.clone(),
+        None => {
+            replay_choice_result(&contract, &spec, ctx).map_err(|error| result_refusal(&error))?
+        }
+    };
     if recomputed.method != meta.method
         || recomputed.unsupported_claim.map(str::to_owned) != meta.unsupported_claim
     {
@@ -1012,14 +1028,17 @@ impl ChoiceInferenceResultArtifact {
     ) -> Result<(Self, ChoiceResultMeta), Error> {
         let result =
             compute_choice_result(contract, spec, ctx).map_err(|error| result_refusal(&error))?;
-        Self::seal_result(contract, spec, ctx, &result)
+        Self::seal_result(contract, spec, ctx, &result, true)
     }
 
+    /// Seal `result`. `just_computed` says the result was produced in this call from `contract`
+    /// and `spec`, so the check compares against it instead of replaying the request again.
     fn seal_result(
         contract: &ChoiceDesignContract,
         spec: &ChoiceResultSpec,
         ctx: &ExecutionContext,
         result: &ChoiceResult,
+        just_computed: bool,
     ) -> Result<(Self, ChoiceResultMeta), Error> {
         let mut meta = ChoiceResultMeta {
             version: CHOICE_INFERENCE_RESULT_ARTIFACT_VERSION,
@@ -1035,7 +1054,7 @@ impl ChoiceInferenceResultArtifact {
             identity: String::new(),
         };
         meta.identity = compute_identity(&meta);
-        let artifact = check(&meta, None, ctx)?;
+        let artifact = check_against(&meta, None, ctx, just_computed.then_some(result))?;
         Ok((artifact, meta))
     }
 
@@ -1103,7 +1122,7 @@ impl ChoiceInferenceResultArtifact {
             })?;
             let result = replay_choice_result(contract, spec, ctx)
                 .map_err(|error| result_refusal(&error))?;
-            let (artifact, meta) = Self::seal_result(contract, spec, ctx, &result)?;
+            let (artifact, meta) = Self::seal_result(contract, spec, ctx, &result, true)?;
             Ok((artifact, encode_meta(&meta, artifact_id)?))
         };
         let (artifact, bytes) = seal().map_err(|error: Error| match error.refusal() {

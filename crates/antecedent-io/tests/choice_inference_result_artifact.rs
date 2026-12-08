@@ -593,3 +593,22 @@ fn the_live_hierarchical_interval_matches_independent_replay_byte_for_byte() {
         Artifact::measure_interval(&bytes, &ctx).expect("independent hierarchical replay");
     assert_eq!(live.export(), replayed.export());
 }
+
+#[test]
+fn a_live_seal_and_a_stored_replay_agree_on_every_value_bit() {
+    let contract = contract(repeated_two_options(false));
+    let spec = ChoiceResultSpec::Hierarchical {
+        look: 0,
+        shapes: vec![1.0; 2],
+        log_concentration_mean: 5f64.ln(),
+        log_concentration_sd: 1.0,
+    };
+    let ctx = ctx();
+    let computed = compute_choice_result(&contract, &spec, &ctx).expect("computed");
+    let (live, meta) = Artifact::seal(&contract, &spec, &ctx).expect("live seal");
+    let stored = Artifact::from_meta(&meta, None, &ctx).expect("stored replay");
+    let bits = |values: &[f64]| values.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+    assert_eq!(bits(&live.result().values), bits(&computed.values));
+    assert_eq!(bits(&live.result().values), bits(&stored.result().values));
+    assert_eq!(live.identity(), stored.identity());
+}

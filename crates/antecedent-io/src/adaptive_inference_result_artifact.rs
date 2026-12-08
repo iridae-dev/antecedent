@@ -808,6 +808,18 @@ fn check(
     expected_identity: Option<&str>,
     ctx: &ExecutionContext,
 ) -> Result<AdaptiveInferenceResultArtifact, Error> {
+    check_against(meta, expected_identity, ctx, None)
+}
+
+/// [`check`] with the result to compare against. `None` replays the stored contract and request;
+/// `Some` is the result this call has just computed from the same contract and request, so
+/// replaying it again would repeat the identical computation.
+fn check_against(
+    meta: &AdaptiveResultMeta,
+    expected_identity: Option<&str>,
+    ctx: &ExecutionContext,
+    computed: Option<&AdaptiveResult>,
+) -> Result<AdaptiveInferenceResultArtifact, Error> {
     if meta.version != ADAPTIVE_INFERENCE_RESULT_ARTIFACT_VERSION {
         return Err(Error::UnsupportedVersion { version: meta.version });
     }
@@ -823,8 +835,11 @@ fn check(
     if contract_artifact.paradigm() != spec.paradigm() {
         return Err(Error::ResultMismatch("paradigm"));
     }
-    let recomputed = replay_adaptive_result(contract_artifact.contract(), &spec, ctx)
-        .map_err(|error| result_refusal(&error))?;
+    let recomputed = match computed {
+        Some(result) => result.clone(),
+        None => replay_adaptive_result(contract_artifact.contract(), &spec, ctx)
+            .map_err(|error| result_refusal(&error))?,
+    };
     if recomputed.method != meta.method
         || recomputed.unsupported_claim.map(str::to_owned) != meta.unsupported_claim
     {
@@ -906,6 +921,8 @@ impl AdaptiveInferenceResultArtifact {
         Self::seal_result(contract, spec, ctx, &result)
     }
 
+    /// Seal `result`, which was produced in this call from `contract` and `spec`, so the check
+    /// compares against it instead of replaying the request again.
     fn seal_result(
         contract: &AdaptiveDesignContract,
         spec: &AdaptiveResultSpec,
@@ -927,7 +944,7 @@ impl AdaptiveInferenceResultArtifact {
             identity: String::new(),
         };
         meta.identity = compute_identity(&meta);
-        let artifact = check(&meta, None, ctx)?;
+        let artifact = check_against(&meta, None, ctx, Some(result))?;
         Ok((artifact, meta))
     }
 
@@ -981,7 +998,7 @@ impl AdaptiveInferenceResultArtifact {
         artifact_id: &str,
         ctx: &ExecutionContext,
     ) -> Result<crate::measured_inference::MeasuredInference, crate::IoError> {
-        let seal = || {
+        let seal = || -> Result<(Self, Vec<u8>), Error> {
             antecedent_io_core::unit_support::require_capability(
                 ctx,
                 "design_based.adaptive_result_interval",
@@ -996,10 +1013,10 @@ impl AdaptiveInferenceResultArtifact {
             })?;
             let result = replay_adaptive_result(contract, spec, ctx)
                 .map_err(|error| result_refusal(&error))?;
-            let (_, meta) = Self::seal_result(contract, spec, ctx, &result)?;
-            encode_meta(&meta, artifact_id)
+            let (artifact, meta) = Self::seal_result(contract, spec, ctx, &result)?;
+            Ok((artifact, encode_meta(&meta, artifact_id)?))
         };
-        let bytes = seal().map_err(|error| match error.refusal() {
+        let (artifact, bytes) = seal().map_err(|error| match error.refusal() {
             Some((code, detail, message)) => {
                 crate::IoError::Refused { code, message: format!("{detail}: {message}") }
             }
@@ -1008,7 +1025,7 @@ impl AdaptiveInferenceResultArtifact {
                 message: format!("adaptive_inference.input_invalid: {error}"),
             },
         })?;
-        Self::measure_interval(&bytes, ctx)
+        artifact.measure_checked_interval(bytes)
     }
 
     /// Consume an artifact by replay and recomputation.
