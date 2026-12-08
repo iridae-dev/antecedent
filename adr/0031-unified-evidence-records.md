@@ -104,13 +104,13 @@ judgment, `input_scope` and `covers`. There is never a chain of carries:
   last carry, and records them as `covers` so the span can be reviewed.
 - Output equivalence is proven against the earned digest, so a rerun that reproduces it moves
   the span's end and keeps the original earn as its start.
-- A span that owes its judgment ends at its earn (`owes = "span_judgment"`). It carries nothing
-  until one judgment is written over earn to tip. A chain is never turned into a span by
-  joining reasons.
+- A chain of earlier carries is converted by dropping its middle: the record keeps its earn and
+  one span runs from the earn to the chain's last end, with the last link's kind and every
+  link's reason kept, oldest first, in the span's reason. The conversion makes nothing owed.
 - A measurement's output equivalence is its probe attestation, which replays the earned digest.
   A measurement judgment is one span in the judgment ledger, anchored to the measurement
   receipt and any bounded probe receipt, and replaced by the next judgment.
-- Status reports carried records by span kind and lists those that owe a span judgment.
+- Status reports carried records by span kind and lists those a judgment carries.
 
 - A verification judgment binds the prior receipt, the assertion declaration and the
   receipt's current dependency projection. Rust item and resolution bindings use the same

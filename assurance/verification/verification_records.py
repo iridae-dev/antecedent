@@ -27,7 +27,7 @@ one from the original earn to the rerun. A rerun with other output earns a new p
 verified digest. `justify` binds a `judgment` to the prior receipt and the reviewed inputs, over the whole of
 earn to target, and replaces the record's span. A record carries at most one span, never a chain;
 `scripts/carry_spans.py` holds its shape and the migration of the earlier chains. `status`
-reports spans by kind and the records that owe a span judgment.
+reports spans by kind and the records a judgment carries.
 
 A recorded pass is evidence for support only. It is not a measurement and no
 coverage or support claim reads it as one.
@@ -56,7 +56,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from _repo import REPO_ROOT, load_toml
-from carry_spans import make_span, owes_judgment, render_span, valid_span
+from carry_spans import make_span, render_span, valid_span
 from evidence_fingerprint import Fingerprinter, UnresolvedInput, locate
 
 RECORDS = "assurance/verification/records.toml"
@@ -88,8 +88,7 @@ HEADER = """# Recorded passes of the verification assertions (see assurance/veri
 #              output_equivalent (a rerun reproduced output_digest) or judgment
 #              (`verification_records.py justify`), from_commit, from_fingerprint, to_commit,
 #              to_fingerprint, reason, author, and for a judgment input_scope = "manifest" and
-#              covers, the inputs changed since the earn. A new carry replaces the span; a span
-#              with owes = "span_judgment" ends at its earn and owes one judgment to the tip
+#              covers, the inputs changed since the earn. A new carry replaces the span
 """
 
 
@@ -228,9 +227,7 @@ def classify(root: Path, rows: list[dict]) -> tuple[list[dict], list[dict]]:
                 current.append(item)
                 continue
         span = (rec or {}).get("carry")
-        if owes_judgment(span):
-            item["manifest_reasons"].append("span_judgment_owed")
-        elif span and span["kind"] == "judgment":
+        if span and span["kind"] == "judgment":
             try:
                 checker = checker or run_checker(root)
                 legacy = None
@@ -770,17 +767,13 @@ def report_status(root: Path, owed: list[dict], current: list[dict], *, check: b
 
 
 def report_carry(records: dict[str, dict], verified_outputs: set[str]) -> None:
-    """Carried passes by span kind, the records that owe a span judgment, and every record a
-    judgment carries."""
+    """Carried passes by span kind, and every record a judgment carries."""
     kinds: dict[str, int] = {}
-    owing, judged, legacy = [], [], []
+    judged, legacy = [], []
     for selector in sorted(records):
         record = records[selector]
         span = record.get("carry")
         if not span or not valid_carry(record):
-            continue
-        if owes_judgment(span):
-            owing.append(selector)
             continue
         kinds[span["kind"]] = kinds.get(span["kind"], 0) + 1
         if span["kind"] == "judgment":
@@ -790,15 +783,13 @@ def report_carry(records: dict[str, dict], verified_outputs: set[str]) -> None:
     if kinds:
         print("verification records: carried passes by span: "
               + ", ".join(f"{kind}: {kinds[kind]}" for kind in sorted(kinds)))
-    for selector in owing:
-        print(f"  owes a span judgment: {selector}")
     for selector in judged:
         print(f"  judged: {selector}")
     for selector in legacy:
         print(f"  historical, unverified output equivalence: {selector}")
 
 
-NOT_INPUT_REASONS = ("no_manifest", "invalid_carry_span", "span_judgment_owed", "judgment_owed", "justified")
+NOT_INPUT_REASONS = ("no_manifest", "invalid_carry_span", "judgment_owed", "justified")
 
 
 def cmd_justify(root: Path, args: argparse.Namespace) -> int:

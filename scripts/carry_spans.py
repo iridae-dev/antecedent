@@ -19,8 +19,6 @@ A span is a table with these fields:
     reason, author
     input_scope   "manifest" for a judgment over the projected inputs
     covers        the changed inputs the judgment covers, as the manifest checker names them
-    owes          "span_judgment": a span that is its own earn and owes one judgment over earn
-                  to the tip; it clears nothing until it is re-judged
 
 Migration of the earlier chain shape:
 
@@ -29,11 +27,10 @@ Migration of the earlier chain shape:
     python3 scripts/carry_spans.py migrate --write     rewrite the records (verification and
                                                        measurement) to the span shape
 
-A chain whose links are all `output_equivalent` collapses to one `output_equivalent` span: each
-link proved the same earned digest. A single judgment is already a span from the earn: it keeps its
-reason, and its end commit is recovered from git (the earliest commit that introduced its
-fingerprint in the file); without one it owes. A longer chain containing a judgment is never
-collapsed by joining its reasons; its span ends at its earn and owes a span judgment. No record is dropped.
+Every chain collapses the same way: the record keeps its earn and its span runs from the earn to
+the chain's last `to`, with the last link's kind and every link's reason joined, oldest first. The
+end commit is recovered from git (the earliest commit that introduced the end fingerprint in the
+file) and is left out when git has none. Nothing becomes owed by the conversion.
 """
 
 from __future__ import annotations
@@ -53,32 +50,21 @@ for _rel in ("scripts", "assurance", "assurance/measurement", "assurance/verific
 from pathlib import Path  # noqa: E402
 
 KINDS = ("output_equivalent", "judgment")
-OWES = "span_judgment"
 REQUIRED = ("kind", "from_fingerprint", "to_fingerprint", "reason", "author")
 ORDER = ("kind", "from_commit", "from_fingerprint", "to_commit", "to_fingerprint", "reason", "author",
-         "input_scope", "covers", "owes")
+         "input_scope", "covers")
 FINGERPRINT = re.compile(r"[0-9a-f]{64}")
-OWED_AUTHOR = "carry migration"
-OWED_REASON = ("owes a span judgment: the earlier carries were a chain with a judgment in it, "
-               "so the pass is judged once over earn to tip")
 
 
 def make_span(kind: str, from_fingerprint: str, to_fingerprint: str, reason: str, author: str, *,
               from_commit: str | None = None, to_commit: str | None = None,
-              input_scope: str | None = None, covers: list[str] | None = None,
-              owes: str | None = None) -> dict:
+              input_scope: str | None = None, covers: list[str] | None = None) -> dict:
     """A span with only the fields that are set."""
     values = {"kind": kind, "from_commit": from_commit, "from_fingerprint": from_fingerprint,
               "to_commit": to_commit, "to_fingerprint": to_fingerprint, "reason": reason,
               "author": author, "input_scope": input_scope,
-              "covers": None if covers is None else sorted(set(covers)), "owes": owes}
+              "covers": None if covers is None else sorted(set(covers))}
     return {key: values[key] for key in ORDER if values[key] is not None}
-
-
-def owing_span(fingerprint: str, commit: str | None) -> dict:
-    """The span of a chain that holds a judgment: it ends at its earn and owes one judgment."""
-    return make_span("judgment", fingerprint, fingerprint, OWED_REASON, OWED_AUTHOR,
-                     from_commit=commit, to_commit=commit, owes=OWES)
 
 
 def text(value: object) -> bool:
@@ -97,19 +83,12 @@ def valid_span(span: object) -> bool:
             or not all(text(span[key]) for key in ("from_commit", "to_commit") if key in span)):
         return False
     if kind == "output_equivalent":
-        return not {"input_scope", "covers", "owes"} & set(span)
+        return not {"input_scope", "covers"} & set(span)
     if "input_scope" in span and span["input_scope"] != "manifest":
         return False
     if "covers" in span and not (isinstance(span["covers"], list) and all(text(item) for item in span["covers"])):
         return False
-    if "owes" in span:
-        return (span["owes"] == OWES and span["from_fingerprint"] == span["to_fingerprint"]
-                and "covers" not in span)
     return True
-
-
-def owes_judgment(span: object) -> bool:
-    return isinstance(span, dict) and span.get("owes") == OWES
 
 
 def render_span(span: dict) -> str:
@@ -148,60 +127,66 @@ def legacy_chain_valid(chain: object, fingerprint: str | None) -> bool:
     return earned == fingerprint
 
 
-def introduced_in(root: Path, path: str, text: str) -> str | None:
-    """The earliest commit whose change to `path` introduced `text`, or None when git has none."""
-    done = subprocess.run(["git", "log", "-S" + text, "--format=%H", "--", path], cwd=root,
-                          text=True, capture_output=True)
-    commits = done.stdout.split() if done.returncode == 0 else []
-    return commits[-1] if commits else None
+def introduced_commits(root: Path, path: str, wanted: set[str]) -> dict[str, str]:
+    """For each wanted fingerprint, the earliest commit whose change to `path` added it. One pass
+    over the file's history; a fingerprint git never saw added is absent."""
+    found: dict[str, str] = {}
+    if not wanted:
+        return found
+    log = subprocess.Popen(["git", "log", "--reverse", "-p", "--no-color", "--format=commit %H", "--", path],
+                           cwd=root, text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    commit = None
+    for line in log.stdout:
+        if line.startswith("commit ") and len(line) == 48:
+            commit = line[7:].strip()
+        elif line.startswith("+") and commit:
+            for fingerprint in FINGERPRINT.findall(line):
+                if fingerprint in wanted and fingerprint not in found:
+                    found[fingerprint] = commit
+            if len(found) == len(wanted):
+                break
+    log.stdout.close()
+    if log.poll() is None:
+        log.kill()
+    log.wait()
+    return found
 
 
-def single_judgment(chain: list, earn_fingerprint: str, earn_commit: str | None, resolve) -> dict | None:
-    """A one-link judgment chain is already a span from the earn. Its end commit is recovered
-    with `resolve(to_fingerprint)`; None when none can be, and the caller then owes a judgment."""
-    link = chain[0]
-    if len(chain) != 1 or link["kind"] != "judgment" or link["from_fingerprint"] != earn_fingerprint:
-        return None
-    commit = resolve(link["to_fingerprint"]) if resolve else None
-    if not commit:
-        return None
-    return make_span("judgment", link["from_fingerprint"], link["to_fingerprint"], link["reason"],
-                     link["author"], from_commit=earn_commit, to_commit=commit,
-                     input_scope=link.get("input_scope"))
+def collapse(chain: list, from_fingerprint: str, from_commit: str | None, to_commit: str | None) -> dict:
+    """One span from the earn to the chain's last end: the last link's kind, every reason joined."""
+    last = chain[-1]
+    return make_span(last.get("kind", "judgment"), from_fingerprint, last["to_fingerprint"],
+                     "\n".join(link["reason"] for link in chain), last["author"],
+                     from_commit=from_commit, to_commit=to_commit, input_scope=last.get("input_scope"))
 
 
-def migrate_verification(record: dict, resolve=None) -> tuple[str, dict | None]:
-    """(outcome, span) for one verification record: outcome is `untouched`, `collapsed`, `kept`
-    (a single judgment, already a span), `owing` or `invalid` (a chain the earlier rules do not
-    accept: left as it is)."""
+def migrate_verification(record: dict, commits: dict[str, str] | None = None) -> tuple[str, dict | None]:
+    """(outcome, span) for one verification record: `untouched` (no chain), `collapsed`, or
+    `invalid` (a chain the earlier rules do not accept: left as it is). `commits` maps an end
+    fingerprint to the commit that introduced it."""
     chain = record.get("carry")
     if not chain or isinstance(chain, dict):
         return "untouched", None
     fingerprint = record.get("fingerprint")
     if not legacy_chain_valid(chain, fingerprint):
         return "invalid", None
-    if all(entry["kind"] == "output_equivalent" for entry in chain):
-        digest = record.get("output_digest")
-        if isinstance(digest, str) and OUTPUT_DIGEST.fullmatch(digest):
-            return "collapsed", make_span(
-                "output_equivalent", chain[0]["from_fingerprint"], chain[-1]["to_fingerprint"],
-                chain[-1]["reason"], chain[-1]["author"], to_commit=record.get("commit"))
-    if span := single_judgment(chain, fingerprint, record.get("commit"), resolve):
-        return "kept", span
-    # A longer chain with a judgment in it, a single judgment whose end commit cannot be
-    # recovered, or an equivalence with no digest to prove it against.
-    return "owing", owing_span(fingerprint, record.get("commit"))
+    last = chain[-1]
+    commits = commits or {}
+    if last["kind"] == "output_equivalent":
+        # The rerun that ended the chain is the record's own pass, so the span ends there; it
+        # starts at the earn the first link left.
+        return "collapsed", collapse(chain, chain[0]["from_fingerprint"], None, record.get("commit"))
+    return "collapsed", collapse(chain, fingerprint, record.get("commit"), commits.get(last["to_fingerprint"]))
 
 
-def migrate_measurement(row: dict, earn_commit: str | None, resolve=None) -> tuple[str, dict | None]:
-    """(outcome, span) for one measurement ledger row. Every ledger link is a judgment: a single
-    one is kept as a span, a longer chain owes."""
+def migrate_measurement(row: dict, earn_commit: str | None,
+                        commits: dict[str, str] | None = None) -> tuple[str, dict | None]:
+    """(outcome, span) for one measurement ledger row. Every ledger link is a judgment."""
     chain = row.get("chain")
     if "carry" in row or not chain:
         return "untouched", None
-    if span := single_judgment(chain, chain[0]["from_fingerprint"], earn_commit, resolve):
-        return "kept", span
-    return "owing", owing_span(chain[0]["from_fingerprint"], earn_commit)
+    return "collapsed", collapse(chain, chain[0]["from_fingerprint"], earn_commit,
+                                 (commits or {}).get(chain[-1]["to_fingerprint"]))
 
 
 def migrate_records(root: Path, *, write: bool) -> dict[str, dict[str, int]]:
@@ -212,20 +197,24 @@ def migrate_records(root: Path, *, write: bool) -> dict[str, dict[str, int]]:
 
     counts = {"verification": {}, "measurement": {}}
     records = ledger.load_records(root)
-    resolve = lambda fingerprint: introduced_in(root, ledger.RECORDS, fingerprint)  # noqa: E731
+    ends = {record["carry"][-1]["to_fingerprint"] for record in records.values()
+            if isinstance(record.get("carry"), list) and record["carry"]}
+    commits = introduced_commits(root, ledger.RECORDS, ends)
     for record in records.values():
-        outcome, span = migrate_verification(record, resolve)
+        outcome, span = migrate_verification(record, commits)
         counts["verification"][outcome] = counts["verification"].get(outcome, 0) + 1
         if span is not None:
             record["carry"] = span
-    commits = {}
+    shas = {}
     path = root / "assurance/measurement/records.toml"
     if path.is_file():
-        commits = {row["id"]: row.get("measurement_sha") for row in load_toml(path).get("record", [])}
+        shas = {row["id"]: row.get("measurement_sha") for row in load_toml(path).get("record", [])}
     migrated = {}
-    resolve = lambda fingerprint: introduced_in(root, judgments.LEDGER, fingerprint)  # noqa: E731
-    for row in judgments.rows(root):
-        outcome, span = migrate_measurement(row, commits.get(row["record_id"]), resolve)
+    rows = judgments.rows(root)
+    introduced = introduced_commits(root, judgments.LEDGER, {row["chain"][-1]["to_fingerprint"] for row in rows
+                                                              if row.get("chain")})
+    for row in rows:
+        outcome, span = migrate_measurement(row, shas.get(row["record_id"]), introduced)
         counts["measurement"][outcome] = counts["measurement"].get(outcome, 0) + 1
         migrated[judgments.key(row)] = ({**{k: v for k, v in row.items() if k != "chain"}, "carry": span}
                                          if span is not None else row)

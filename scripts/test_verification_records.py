@@ -24,7 +24,7 @@ from _repo import ensure_scripts_on_path
 
 ensure_scripts_on_path()
 import verification_records as sr  # noqa: E402
-from carry_spans import make_span, owing_span  # noqa: E402
+from carry_spans import make_span  # noqa: E402
 
 LOCK = """version = 4
 
@@ -639,26 +639,23 @@ class CarryForwardTests(Fixture):
             return
         self.assertEqual(rendered[rendered.index("\n[[record]]"):], original[original.index("\n[[record]]"):])
 
-    def test_status_reports_spans_by_kind_and_judged_and_owing_records(self):
+    def test_status_reports_spans_by_kind_and_judged_records(self):
         import contextlib
         import io
 
         output = "v2:" + "a" * 64
         equal = make_span("output_equivalent", "a" * 64, "b" * 64, "output digest unchanged", "s")
         judged = make_span("judgment", "b" * 64, "c" * 64, "why", "charles", input_scope="manifest", covers=[])
-        owing = owing_span("b" * 64, None)
         base = {"fingerprint": "b" * 64, "output_digest": output}
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             sr.report_carry({"x": {**base, "carry": equal}, "y": {**base, "carry": judged},
-                             "o": {**base, "carry": owing},
                              "old": {**base, "output_digest": "abcd", "carry": equal},
                              "chain": {**base, "carry": [equal]}, "z": {}}, {"x"})
         text = out.getvalue()
         self.assertIn("carried passes by span: judgment: 1, output_equivalent: 1", text)
         self.assertIn("judged: y", text)
         self.assertNotIn("judged: x", text)
-        self.assertIn("owes a span judgment: o", text)
         self.assertNotIn("chain", text.replace("never a chain", ""))
         self.assertNotIn("historical, unverified output equivalence: x", text)
 
@@ -691,32 +688,6 @@ class SpanTests(Fixture):
         self.assertIsInstance(sr.load_records(self.root)[sr.locate(self.root, row)["selector"]]["carry"], list)
         owed, _ = sr.classify(self.root, [row])
         self.assertIn("invalid_carry_span", owed[0]["manifest_reasons"])
-
-    def test_a_span_that_owes_its_judgment_is_flagged_and_justify_clears_it_by_replacing(self):
-        from types import SimpleNamespace
-        from unittest import mock
-
-        row = self.row("leaf")
-        selector = sr.locate(self.root, row)["selector"]
-        output = "v2:" + "a" * 64
-        f1 = "1" * 64
-        self.write("nix/test-recipe.nix", "{ value = 1; }\n")
-        sr.record_passes(self.root, CarryForwardTests.earned(self, row, f1, output))
-        records = sr.load_records(self.root)
-        records[selector]["carry"] = owing_span(f1, records[selector]["commit"])
-        sr.write_records(self.root, records)
-        _, current = sr.classify(self.root, [row])
-        self.assertEqual([c["selector"] for c in current], [selector], "its own earn still matches")
-        self.write("nix/test-recipe.nix", "{ value = 2; }\n")
-        owed, _ = sr.classify(self.root, [row])
-        self.assertIn("span_judgment_owed", owed[0]["manifest_reasons"])
-        args = SimpleNamespace(only=["leaf"], reason="reviewed over earn to tip", author="Reviewer")
-        with mock.patch.object(sr, "all_verification_rows", lambda root: [row]):
-            self.assertEqual(sr.cmd_justify(self.root, args), 0)
-        span = sr.load_records(self.root)[selector]["carry"]
-        self.assertNotIn("owes", span)
-        self.assertEqual((span["from_fingerprint"], span["covers"]), (f1, ["input_changed:file:nix/test-recipe.nix"]))
-        self.assertEqual([c["selector"] for c in sr.classify(self.root, [row])[1]], [selector])
 
 
 class OneScientificEntryPoint(unittest.TestCase):

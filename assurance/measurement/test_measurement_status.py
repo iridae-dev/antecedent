@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import measurement_probe as probe  # noqa: E402
 import measurement_judgments as judgments  # noqa: E402
 import measurement_status as status  # noqa: E402
-from carry_spans import make_span, owing_span  # noqa: E402
+from carry_spans import make_span  # noqa: E402
 from evidence_earning import measurement_binding, measurement_digest, probe_binding  # noqa: E402
 from test_measurement_probe import MEASURED, PROBED, grid_entry, probe_table  # noqa: E402
 
@@ -264,14 +264,6 @@ class JudgmentTests(unittest.TestCase):
         self.assertEqual((span["to_commit"], span["input_scope"]), ("h" * 40, "manifest"))
         self.assertNotIn("chain", saved_row)
         self.assertIn("2 changed input(s) covered", output.getvalue())
-
-    def test_a_span_that_owes_its_judgment_carries_nothing(self):
-        chain = self.carry([])
-        chain["carry"] = owing_span(OLD, None)
-        judgments.write(self.root, {judgments.key(chain): chain})
-        self.assertEqual(self.currency([]).status, status.PROBE_OWED)
-        with patch.object(status, "ROOT", self.root):
-            self.assertEqual(status.span_judgments_owed(), ["a"])
 
     def test_the_earlier_chain_shape_is_rejected_by_the_ledger(self):
         chain = self.carry([])

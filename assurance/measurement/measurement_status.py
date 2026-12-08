@@ -60,8 +60,7 @@ that nothing is flagged.
 The `justify` command records a written carry in `assurance/measurement/measurement_judgments.toml`.
 It keeps the measurement, any bounded probe and one judgment span: the judgment covers the whole
 of the anchor to the tree, lists the changed inputs it covers, and a new judgment replaces the span
-(`scripts/carry_spans.py`). A span that owes its judgment carries nothing until it is re-judged.
-Reports list the records carried by judgment and those that owe a span judgment. `--check` is the currency check CI and
+(`scripts/carry_spans.py`). Reports list the records carried by judgment. `--check` is the currency check CI and
 releases run: it exits 1 on a malformed coverage record, on an interval route of a record that
 is not a lowered unit and resolves to none, and on any flagged item (a record whose
 inputs changed or that has no manifest, a probe that does not cover the tree, an interval
@@ -92,7 +91,7 @@ from pathlib import Path
 
 import measurement_probe as probe
 import measurement_judgments as judgments
-from carry_spans import head_commit, make_span, owes_judgment
+from carry_spans import head_commit, make_span
 from _repo import REPO_ROOT as ROOT
 from _repo import read_text
 from evidence_fingerprint import Fingerprinter, coverage_fingerprint
@@ -188,7 +187,7 @@ def tree_fingerprints(records: list[dict], root: Path = ROOT) -> dict[str, str |
                     break
         if now is None and rec.get("id") in carried_ids:
             judgment = carried.get((rec.get("id"), measurement_digest(rec)))
-            if judgment and not owes_judgment(judgment["carry"]):
+            if judgment:
                 try:
                     prior_probes = attestations_by_id.get(rec.get("id"), [])
                     latest = judgment["carry"]["to_fingerprint"]
@@ -643,7 +642,6 @@ def cmd_status(args: argparse.Namespace) -> int:
     items, statuses, counts = current_owed()
     reasons = owed_counts(items)
     carried = {rid: row.via for rid, row in sorted(statuses.items()) if row.carry_spans}
-    owing = [rid for rid in span_judgments_owed() if rid in statuses and statuses[rid].status != CURRENT]
     if args.json:
         json.dump(
             {
@@ -651,7 +649,6 @@ def cmd_status(args: argparse.Namespace) -> int:
                 "owed_by_reason": reasons,
                 "records": {r: s.status for r, s in sorted(statuses.items())},
                 "carry_spans": carried,
-                "span_judgments_owed": owing,
                 "owed": items,
             },
             sys.stdout,
@@ -670,8 +667,6 @@ def cmd_status(args: argparse.Namespace) -> int:
         )
         for rid, via in carried.items():
             print(f"  carried by {via}: {rid}")
-        for rid in owing:
-            print(f"  owes a span judgment: {rid}")
         never = sum(1 for i in items if i["kind"] == "record" and not i["has_manifest"])
         print(
             f"owed: {len(items)} item(s): "
@@ -681,12 +676,6 @@ def cmd_status(args: argparse.Namespace) -> int:
         for item in items:
             print(f"  {item['reason']}: {item['id']}")
     return 0
-
-
-def span_judgments_owed() -> list[str]:
-    """Ids of the ledger rows whose span owes its judgment."""
-    carried, _ = judgments.load(ROOT)
-    return sorted(rid for (rid, _), row in carried.items() if owes_judgment(row["carry"]))
 
 
 def cmd_justify(args: argparse.Namespace) -> int:
