@@ -1131,6 +1131,7 @@ fn proposal_arrival(r: &mut Reader) {
         },
         repair_report_digest: "repair".into(),
         ranking_digest: "ranking".into(),
+        arrival_requirement: None,
         identity: String::new(),
     }
     .sealed();
