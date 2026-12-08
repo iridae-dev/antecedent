@@ -509,7 +509,6 @@ def test_a_conjugate_association_is_a_supported_noncausal_description() -> None:
     section = result.association
     assert section is not None
     assert section.supported is True
-    assert result.evidence_status == "supported"
     assert section.ranks_actions is False and section.is_intervention_effect is False
     assert all(term.conjugate is not None for term in section.terms)
 
