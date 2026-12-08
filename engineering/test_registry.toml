@@ -25584,6 +25584,13 @@ path = "scripts/test_gate_carry.py"
 gates = ["inventory"]
 
 [[test]]
+id = "scripts-test-carry-spans"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_carry_spans.py"
+gates = ["inventory"]
+
+[[test]]
 id = "association-count-conjugate"
 crate = "antecedent"
 cargo_target = "association_count_conjugate"

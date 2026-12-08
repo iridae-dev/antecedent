@@ -58,8 +58,10 @@ that nothing is flagged.
     python3 assurance/measurement/measurement_status.py --check           # shape, and nothing flagged (exit 1 otherwise)
 
 The `justify` command records a written carry in `assurance/measurement/measurement_judgments.toml`.
-It keeps the measurement, any bounded probe and the full judgment chain. Reports
-include the lengths of current chains. `--check` is the currency check CI and
+It keeps the measurement, any bounded probe and one judgment span: the judgment covers the whole
+of the anchor to the tree, lists the changed inputs it covers, and a new judgment replaces the span
+(`scripts/carry_spans.py`). A span that owes its judgment carries nothing until it is re-judged.
+Reports list the records carried by judgment and those that owe a span judgment. `--check` is the currency check CI and
 releases run: it exits 1 on a malformed coverage record, on an interval route of a record that
 is not a lowered unit and resolves to none, and on any flagged item (a record whose
 inputs changed or that has no manifest, a probe that does not cover the tree, an interval
@@ -90,6 +92,7 @@ from pathlib import Path
 
 import measurement_probe as probe
 import measurement_judgments as judgments
+from carry_spans import head_commit, make_span, owes_judgment
 from _repo import REPO_ROOT as ROOT
 from _repo import read_text
 from evidence_fingerprint import Fingerprinter, coverage_fingerprint
@@ -109,7 +112,7 @@ JUDGED = re.compile(r"judgment:([1-9][0-9]*):[0-9a-f]{64}")
 class Status:
     status: str
     via: str  # "measurement" | "probe" | "judgment" | ""
-    chain_length: int = 0
+    carry_spans: int = 0
 
 
 def load_records(path: Path = RECORDS) -> list[dict]:
@@ -185,17 +188,16 @@ def tree_fingerprints(records: list[dict], root: Path = ROOT) -> dict[str, str |
                     break
         if now is None and rec.get("id") in carried_ids:
             judgment = carried.get((rec.get("id"), measurement_digest(rec)))
-            if judgment:
+            if judgment and not owes_judgment(judgment["carry"]):
                 try:
                     prior_probes = attestations_by_id.get(rec.get("id"), [])
-                    latest = judgment["chain"][-1]["to_fingerprint"]
+                    latest = judgment["carry"]["to_fingerprint"]
                     _, reviewed = judgments.review(checker, rec, judgment, prior_probes)
                     if reviewed != latest:
                         legacy_inputs = legacy_inputs or tree_fingerprinter(root)
                         _, reviewed = judgments.review(checker, rec, judgment, prior_probes, legacy=legacy_inputs)
                     if reviewed == latest:
-                        length = len(judgment["chain"]) + int("probe_receipt" in judgment)
-                        now = f"judgment:{length}:{reviewed}"
+                        now = f"judgment:1:{reviewed}"
                 except judgments.REVIEW_ERRORS:
                     pass
         out[str(rec.get("id"))] = decided[memo_key] = now
@@ -640,15 +642,16 @@ def current_owed() -> tuple[list[dict], dict[str, Status], dict[str, int]]:
 def cmd_status(args: argparse.Namespace) -> int:
     items, statuses, counts = current_owed()
     reasons = owed_counts(items)
-    chains = {rid: {"via": row.via, "length": row.chain_length}
-              for rid, row in sorted(statuses.items()) if row.chain_length}
+    carried = {rid: row.via for rid, row in sorted(statuses.items()) if row.carry_spans}
+    owing = [rid for rid in span_judgments_owed() if rid in statuses and statuses[rid].status != CURRENT]
     if args.json:
         json.dump(
             {
                 "counts": counts,
                 "owed_by_reason": reasons,
                 "records": {r: s.status for r, s in sorted(statuses.items())},
-                "carry_chains": chains,
+                "carry_spans": carried,
+                "span_judgments_owed": owing,
                 "owed": items,
             },
             sys.stdout,
@@ -665,8 +668,10 @@ def cmd_status(args: argparse.Namespace) -> int:
             f"{counts[PROBE_OWED]} probe flagged, "
             f"{counts[MEASUREMENT_OWED]} measurement flagged of {len(statuses)}"
         )
-        for rid, chain in chains.items():
-            print(f"  carried by {chain['via']}: {rid} (chain {chain['length']})")
+        for rid, via in carried.items():
+            print(f"  carried by {via}: {rid}")
+        for rid in owing:
+            print(f"  owes a span judgment: {rid}")
         never = sum(1 for i in items if i["kind"] == "record" and not i["has_manifest"])
         print(
             f"owed: {len(items)} item(s): "
@@ -678,8 +683,14 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def span_judgments_owed() -> list[str]:
+    """Ids of the ledger rows whose span owes its judgment."""
+    carried, _ = judgments.load(ROOT)
+    return sorted(rid for (rid, _), row in carried.items() if owes_judgment(row["carry"]))
+
+
 def cmd_justify(args: argparse.Namespace) -> int:
-    """Extend the chain of an existing, flagged measurement by written review."""
+    """Carry a flagged measurement by one written judgment over its whole span, replacing any earlier."""
     from evidence_earning import measurement_digest
     from evidence_manifests import Checker
 
@@ -699,6 +710,7 @@ def cmd_justify(args: argparse.Namespace) -> int:
     attestations = judgments.by_record(load_attestations())
     current = set(current_ids(records=records))
     checker = Checker(ROOT)
+    head = head_commit(ROOT)
     updates = {}
     for record in records:
         rid = record["id"]
@@ -708,13 +720,12 @@ def cmd_justify(args: argparse.Namespace) -> int:
             continue
         try:
             prior_probes = attestations.get(rid, [])
-            row = ledger.get(key) or judgments.new_chain(checker, record, prior_probes)
+            row = ledger.get(key) or judgments.new_anchor(checker, record, prior_probes)
             start, reviewed = judgments.review(checker, record, row, prior_probes)
-            chain = row["chain"]
-            predecessor = chain[-1]["to_fingerprint"] if chain else start
-            entry = dict(zip(judgments.CHAIN_FIELDS, (predecessor, reviewed, args.reason.strip(),
-                                                     args.author.strip()), strict=True))
-            updates[key] = {**row, "chain": [*chain, entry]}
+            span = make_span("judgment", start, reviewed, args.reason.strip(), args.author.strip(),
+                             from_commit=record.get("measurement_sha"), to_commit=head,
+                             input_scope="manifest", covers=judgments.changed_inputs(checker, record, row))
+            updates[key] = {**row, "carry": span}
         except judgments.REVIEW_ERRORS as error:
             problems.append(f"{rid}: {error}")
     if problems:
@@ -726,8 +737,7 @@ def cmd_justify(args: argparse.Namespace) -> int:
         print(f"FAIL: {error}", file=sys.stderr)
         return 1
     for row in updates.values():
-        length = len(row["chain"]) + int("probe_receipt" in row)
-        print(f"  justified: {row['record_id']} (chain {length})")
+        print(f"  justified: {row['record_id']} ({len(row['carry']['covers'])} changed input(s) covered)")
     return 0
 
 

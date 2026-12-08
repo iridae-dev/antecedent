@@ -1,4 +1,9 @@
-"""Written carries of a measurement, anchored to exact executed receipts."""
+"""Written carries of a measurement, anchored to exact executed receipts.
+
+A row holds the anchor receipts and at most one carry span (`scripts/carry_spans.py`): the
+judgment over the whole of the anchor to the tree it was written at. A new judgment replaces
+the span; a measurement's output equivalence is its probe attestation, which replays the digest.
+"""
 
 from __future__ import annotations
 
@@ -21,9 +26,9 @@ from pathlib import Path
 
 import measurement_probe as probe
 from _repo import load_toml
+from carry_spans import render_span, valid_span
 
 LEDGER = "assurance/measurement/measurement_judgments.toml"
-CHAIN_FIELDS = ("from_fingerprint", "to_fingerprint", "reason", "author")
 RECEIPT_FIELDS = ("measurement_receipt", "probe_receipt")
 REVIEW_ERRORS = (OSError, ValueError, TypeError, KeyError, subprocess.CalledProcessError)
 
@@ -38,21 +43,12 @@ def hex_digest(value: object) -> bool:
 
 
 def shape(row: dict) -> bool:
-    fields = {"record_id", "measurement_digest", "measurement_receipt", "chain"}
-    chain = row.get("chain")
+    fields = {"record_id", "measurement_digest", "measurement_receipt", "carry"}
     return (
         fields <= row.keys() <= fields | {"probe_receipt"}
         and isinstance(row["record_id"], str) and bool(row["record_id"])
         and all(hex_digest(row[key]) for key in (*RECEIPT_FIELDS, "measurement_digest") if key in row)
-        and isinstance(chain, list) and bool(chain)
-        and all(
-            isinstance(entry, dict) and entry.keys() == set(CHAIN_FIELDS)
-            and all(hex_digest(entry[key]) for key in CHAIN_FIELDS[:2])
-            and all(isinstance(entry[key], str) and entry[key].strip() for key in CHAIN_FIELDS[2:])
-            for entry in chain
-        )
-        and all(left["to_fingerprint"] == right["from_fingerprint"]
-                for left, right in zip(chain, chain[1:]))
+        and valid_span(row["carry"]) and row["carry"]["kind"] == "judgment"
     )
 
 
@@ -66,7 +62,7 @@ def load(root: Path) -> tuple[dict[tuple[str, str], dict], list[str]]:
     duplicates: set[tuple[str, str]] = set()
     for number, row in enumerate(rows(root), 1):
         if not isinstance(row, dict) or not shape(row):
-            problems.append(f"{LEDGER} row {number}: invalid anchored judgment chain")
+            problems.append(f"{LEDGER} row {number}: invalid anchored judgment span")
         elif key(row) in valid:
             duplicates.add(key(row))
             problems.append(f"{LEDGER} row {number}: duplicate judgment for {row['record_id']}")
@@ -139,8 +135,8 @@ def review(checker, record: dict, judgment: dict, attestations: list[dict], *,
         raise ValueError("the recorded probe found a mismatch")
     bound, reference = source_binding(checker, record, judgment)
     start = bound["fingerprint"]
-    if judgment["chain"] and judgment["chain"][0]["from_fingerprint"] != start:
-        raise ValueError("judgment chain does not begin at its prior receipt")
+    if "carry" in judgment and judgment["carry"]["from_fingerprint"] != start:
+        raise ValueError("judgment span does not begin at its prior receipt")
     context = [judgment["measurement_receipt"]]
     if legacy is not None:
         from evidence_fingerprint import coverage_fingerprint
@@ -155,14 +151,20 @@ def review(checker, record: dict, judgment: dict, attestations: list[dict], *,
     return start, reviewed
 
 
-def new_chain(checker, record: dict, attestations: list[dict]) -> dict:
+def changed_inputs(checker, record: dict, judgment: dict) -> list[str]:
+    """What changed since the anchor, as the manifest checker reports it over the receipt's own
+    inputs: the whole of anchor to tree, never the part since an earlier carry."""
+    bound, reference = source_binding(checker, record, judgment)
+    return list(checker.check(bound, reference).get("reasons", []))
+
+
+def new_anchor(checker, record: dict, attestations: list[dict]) -> dict:
     from evidence_earning import measurement_digest
 
     row = {
         "record_id": record["id"],
         "measurement_digest": measurement_digest(record),
         "measurement_receipt": receipt_address(checker, record.get("dependency_manifest") or ""),
-        "chain": [],
     }
     source_binding(checker, record, row)
     for attestation in sorted(attestations, key=lambda item: str(item.get("sha")), reverse=True):
@@ -185,11 +187,7 @@ def render(judgments: dict[tuple[str, str], dict]) -> str:
         for field in ("record_id", "measurement_digest", *RECEIPT_FIELDS):
             if field in row:
                 lines.append(f"{field} = {json.dumps(row[field])}")
-        lines.append("chain = [")
-        for entry in row["chain"]:
-            terms = ", ".join(f"{field} = {json.dumps(entry[field])}" for field in CHAIN_FIELDS)
-            lines.append(f"  {{ {terms} }},")
-        lines.append("]")
+        lines.append(f"carry = {render_span(row['carry'])}")
     return "\n".join(lines) + "\n"
 
 
@@ -205,9 +203,9 @@ def write(root: Path, updates: dict[tuple[str, str], dict]) -> None:
             if not shape(row) or key(row) != index:
                 raise ValueError("cannot save an invalid measurement judgment")
             earlier = existing.get(index)
-            expected = {**row, "chain": row["chain"][:-1]} if row["chain"][:-1] else None
-            if earlier != expected:
-                raise ValueError(f"{row['record_id']}: judgment chain changed during review")
+            anchors = ("measurement_receipt", "probe_receipt")
+            if earlier is not None and any(earlier.get(field) != row.get(field) for field in anchors):
+                raise ValueError(f"{row['record_id']}: judgment anchor changed during review")
         with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False, encoding="utf-8") as output:
             output.write(render(existing | updates))
         scratch = Path(output.name)
