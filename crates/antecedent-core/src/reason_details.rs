@@ -1620,6 +1620,9 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_revision.claim_not_valid",
     "mechanism_revision.decision_unsatisfied",
     "mechanism_revision.derivation_target_invalid",
+    "mechanism_revision.interventional_degenerate_row",
+    "mechanism_revision.interventional_regime_missing",
+    "mechanism_revision.interventional_unknown_variable",
     "mechanism_revision.joint_pooling_coordinates_incompatible",
     "mechanism_revision.joint_pooling_covariance_missing",
     "mechanism_revision.joint_pooling_covariance_not_finite",
@@ -4974,6 +4977,9 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_revision.claim_not_valid", &["claim_revalidation_required"]),
     ("mechanism_revision.decision_unsatisfied", &["decision_contract_unsatisfied", "invalid_argument"]),
     ("mechanism_revision.derivation_target_invalid", &["claim_revalidation_required"]),
+    ("mechanism_revision.interventional_degenerate_row", &["invalid_argument"]),
+    ("mechanism_revision.interventional_regime_missing", &["invalid_argument"]),
+    ("mechanism_revision.interventional_unknown_variable", &["unknown_variable"]),
     ("mechanism_revision.joint_pooling_coordinates_incompatible", &["quantity_semantics_mismatch"]),
     ("mechanism_revision.joint_pooling_covariance_missing", &["joint_law_required"]),
     ("mechanism_revision.joint_pooling_covariance_not_finite", &["invalid_argument"]),
@@ -10451,6 +10457,12 @@ pub mod mechanism_revision {
     pub const DECISION_UNSATISFIED: &str = "mechanism_revision.decision_unsatisfied";
     /// Detail `mechanism_revision.derivation_target_invalid`.
     pub const DERIVATION_TARGET_INVALID: &str = "mechanism_revision.derivation_target_invalid";
+    /// Detail `mechanism_revision.interventional_degenerate_row`.
+    pub const INTERVENTIONAL_DEGENERATE_ROW: &str = "mechanism_revision.interventional_degenerate_row";
+    /// Detail `mechanism_revision.interventional_regime_missing`.
+    pub const INTERVENTIONAL_REGIME_MISSING: &str = "mechanism_revision.interventional_regime_missing";
+    /// Detail `mechanism_revision.interventional_unknown_variable`.
+    pub const INTERVENTIONAL_UNKNOWN_VARIABLE: &str = "mechanism_revision.interventional_unknown_variable";
     /// Detail `mechanism_revision.joint_pooling_coordinates_incompatible`.
     pub const JOINT_POOLING_COORDINATES_INCOMPATIBLE: &str = "mechanism_revision.joint_pooling_coordinates_incompatible";
     /// Detail `mechanism_revision.joint_pooling_covariance_missing`.

@@ -14043,3 +14043,26 @@ routes = [
   { route = "antecedent.mechanism_revision.MechanismRevisionSession.propose_from_discovery", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.mechanism_revision.MechanismRevisionSession.accept_proposal", stage = "evaluate", status = "supported", claim = "none" },
 ]
+
+[[record]]
+id = "structural.mechanism_revision_interventional_stacking"
+lowered = true
+refusals = [
+  { code = "not_supported", detail = "mechanism_revision.publication_not_supported" },
+  { code = "unknown_variable", detail = "mechanism_revision.interventional_unknown_variable" },
+  { code = "invalid_argument", detail = "mechanism_revision.interventional_degenerate_row" },
+  { code = "invalid_argument", detail = "mechanism_revision.interventional_regime_missing" },
+  { code = "invalid_argument", detail = "mechanism_revision.membership_validation_missing" },
+  { code = "evidence_overlap_unknown", detail = "mechanism_revision.membership_validation_overlap_unknown" },
+  { code = "evidence_double_counted", detail = "mechanism_revision.proposal_lineage_overlap" },
+  { code = "invalid_argument", detail = "mechanism_revision.stacking_candidates_invalid" },
+  { code = "invalid_argument", detail = "mechanism_revision.stacking_validation_invalid" },
+  { code = "route_not_supported", detail = "mechanism_revision.request_unsupported" },
+  { code = "invalid_argument", detail = "mechanism_revision.numerical_failure" },
+  { code = "cancelled_no_claim", detail = "mechanism_revision.cancelled" },
+]
+routes = [
+  { route = "antecedent_model.linear_gaussian_log_density_matrix_under", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent_model.finite_log_probability_matrix_under", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.mechanism_revision.MechanismRevisionSession.stack_interventional", stage = "evaluate", status = "supported", claim = "interval" },
+]

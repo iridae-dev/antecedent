@@ -1865,6 +1865,9 @@
   "structural.mechanism_revision_discovery_proposals": [
    "structural.mechanism_revision_discovery_proposals"
   ],
+  "structural.mechanism_revision_interventional_stacking": [
+   "structural.mechanism_revision_interventional_stacking"
+  ],
   "structural.mechanism_revision_stacked_composition": [
    "structural.mechanism_revision_stacked_composition"
   ],
@@ -19092,6 +19095,55 @@
      ],
      "title": "The reusable holdout: Preserving validity in adaptive data analysis",
      "year": 2015
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "A row contributes the density (or cell probability) of its non-intervened variables only; the value recorded for an intervened variable is not scored. The papers state the factorization for a known intervention target; the route requires the target and the values to be declared for each row and never infers them.",
+    "The stack is scored on the held-out interventional log score as the observational stack is, not on a leave-one-out score, and the weights stay a predictive mixture: they are not posterior probabilities of the structures, and the interventional Markov equivalence class of the papers is not computed.",
+    "The Bayesian BIC graph posterior of the interventional-structure-learning papers is not provided; structures enter as alternatives the caller declares.",
+    "Rows observed in a regime in which the alternatives agree separate nothing; the route does not choose regimes that would."
+   ],
+   "digest": "ff407d78ed064f2f98c3bf9043b12626d0301977caebc055785600def71b94d4",
+   "id": "structural.mechanism_revision_interventional_stacking",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "Gregory F. Cooper",
+      "Changwon Yoo"
+     ],
+     "doi": "10.48550/arXiv.1301.6686",
+     "doi_verified": true,
+     "sections": [
+      "The likelihood of a case in which a variable was set by intervention omits that variable's own conditional distribution and conditions the others on its set value"
+     ],
+     "title": "Causal Discovery from a Mixture of Experimental and Observational Data",
+     "year": 2013
+    },
+    {
+     "sections": [
+      "Interventional Markov equivalence: DAGs with the same observational law but different interventional laws are distinguished by interventions",
+      "The likelihood of interventional data factorizes over the variables not intervened on"
+     ],
+     "title": "Characterization and Greedy Learning of Interventional Markov Equivalence Classes of Directed Acyclic Graphs"
+    },
+    {
+     "authors": [
+      "Yuling Yao",
+      "Aki Vehtari",
+      "Daniel Simpson",
+      "Andrew Gelman"
+     ],
+     "doi": "10.1214/17-BA1091",
+     "doi_verified": true,
+     "sections": [
+      "Section 2: the weights maximize the held-out log score of the predictive mixture over the simplex"
+     ],
+     "title": "Using Stacking to Average Bayesian Predictive Distributions (with Discussion)",
+     "year": 2018
     }
    ]
   },

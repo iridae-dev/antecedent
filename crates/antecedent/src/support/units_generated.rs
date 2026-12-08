@@ -915,6 +915,8 @@ pub(crate) const STRUCTURAL_MECHANISM_PARTIAL_POOLING: UnitId =
     UnitId::new("structural.mechanism_partial_pooling");
 pub(crate) const STRUCTURAL_MECHANISM_REVISION_DISCOVERY_PROPOSALS: UnitId =
     UnitId::new("structural.mechanism_revision_discovery_proposals");
+pub(crate) const STRUCTURAL_MECHANISM_REVISION_INTERVENTIONAL_STACKING: UnitId =
+    UnitId::new("structural.mechanism_revision_interventional_stacking");
 pub(crate) const STRUCTURAL_MECHANISM_REVISION_STACKED_COMPOSITION: UnitId =
     UnitId::new("structural.mechanism_revision_stacked_composition");
 pub(crate) const STRUCTURAL_MIXED_SOURCE_POINT: UnitId =

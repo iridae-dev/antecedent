@@ -20104,3 +20104,21 @@ id = "mechanism_revision.unresolved_structure"
 family = "mechanism_revision"
 codes = ["claim_revalidation_required"]
 meaning = "A discovered edge is not settled (a circle endpoint, a conflict, an unsettled adjacency, an absence a bounded search cannot establish or an orientation read under conflict) and no revision is proposed from it."
+
+[[detail]]
+id = "mechanism_revision.interventional_unknown_variable"
+family = "mechanism_revision"
+codes = ["unknown_variable"]
+meaning = "A validation row's regime fixes a variable the stacked compositions do not have."
+
+[[detail]]
+id = "mechanism_revision.interventional_degenerate_row"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A validation row's regime fixes every variable of the compositions, so the row carries no observed variable to score."
+
+[[detail]]
+id = "mechanism_revision.interventional_regime_missing"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "Interventional validation rows were declared without one regime for each row; a regime is never assumed and an observational row declares an empty regime."

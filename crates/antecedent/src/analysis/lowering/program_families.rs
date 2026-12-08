@@ -1096,6 +1096,8 @@ macro_rules! program_families {
             MechanismJointPartialPooling => Structural;
             /// Proposals of mechanism revisions from a discovered structure, values without standing that owe identification and validation.
             MechanismRevisionDiscoveryProposals => Structural;
+            /// Stacking of alternative compositions on validation rows observed under declared interventions, scored by the density of each row's non-intervened variables under its intervention.
+            MechanismRevisionInterventionalStacking => Structural;
         }
     };
 }

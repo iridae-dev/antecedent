@@ -104,7 +104,8 @@ use antecedent_model::compose::pooling::{
 use antecedent_model::compose::stacked::{
     Candidate, NormalMixture, StackedDistribution, StackedError, StackedFinite, StackedFitOptions,
     StackedFunctionalUncertainty, StackedLinearGaussian, StackedProbability, StackedWeights,
-    finite_log_probability_matrix, linear_gaussian_log_density_matrix,
+    finite_log_probability_matrix, finite_log_probability_matrix_under,
+    linear_gaussian_log_density_matrix, linear_gaussian_log_density_matrix_under,
 };
 pub use antecedent_model::compose::stacked::{CandidateDependence, FiniteValidationRows};
 use antecedent_model::compose::{
@@ -146,6 +147,8 @@ const STACKED_CELL: crate::planner::lowered::ProgramCell =
     crate::planner::lowered::ProgramCell::MechanismRevisionStackedComposition;
 const POOLING_CELL: crate::planner::lowered::ProgramCell =
     crate::planner::lowered::ProgramCell::MechanismPartialPooling;
+const INTERVENTIONAL_CELL: crate::planner::lowered::ProgramCell =
+    crate::planner::lowered::ProgramCell::MechanismRevisionInterventionalStacking;
 const PROPOSALS_CELL: crate::planner::lowered::ProgramCell =
     crate::planner::lowered::ProgramCell::MechanismRevisionDiscoveryProposals;
 const JOINT_CELL: crate::planner::lowered::ProgramCell =
@@ -235,6 +238,18 @@ fn stacked_refusal(error: StackedError) -> Refusal {
         | StackedError::ZeroProbabilityCell { .. }
         | StackedError::UnknownLevel { .. } => {
             refusal_of(invalid, "stack", detail::STACKING_VALIDATION_INVALID, error.to_string())
+        }
+        StackedError::RegimeCount { .. } => {
+            refusal_of(invalid, "stack", detail::INTERVENTIONAL_REGIME_MISSING, error.to_string())
+        }
+        StackedError::UnknownIntervenedVariable { .. } => refusal_of(
+            antecedent_core::reason_code!("unknown_variable"),
+            "stack",
+            detail::INTERVENTIONAL_UNKNOWN_VARIABLE,
+            error.to_string(),
+        ),
+        StackedError::DegenerateInterventionalRow { .. } => {
+            refusal_of(invalid, "stack", detail::INTERVENTIONAL_DEGENERATE_ROW, error.to_string())
         }
         StackedError::InvalidWeights(_) | StackedError::Unsupported(_) => {
             unsupported(error.to_string())
@@ -1033,64 +1048,96 @@ impl MechanismRevisionSession {
         ctx: &ExecutionContext,
     ) -> Result<StackedMechanismComposition, Refusal> {
         check_cancelled(ctx)?;
-        publish_revision(
-            Some(ctx),
-            STACKED_CELL,
-            "antecedent.mechanism_revision.MechanismRevisionSession.stack",
-            || {
-                // The gate reads the ledger only; running it here lets the unit publish its own
-                // overlap refusals.
-                let report = check_stacking_memberships(ledger.ledger(), &memberships)
-                    .map_err(|r| from_contract(&r))?;
-                self.audit.check(ledger.ledger(), &memberships)?;
-                let options = StackedFitOptions::new(config.replicates, config.seed)
-                    .with_stacking(config.stacking);
-                let (stack, density) = match &validation {
-                    StackValidation::Gaussian(table) => {
-                        let models: Vec<Candidate<ComposedLinearGaussian>> = candidates
-                            .iter()
-                            .map(|c| {
-                                Ok(Candidate::new(
-                                    c.label.clone(),
-                                    c.composition.gaussian()?.clone(),
-                                ))
-                            })
-                            .collect::<Result<_, Refusal>>()?;
-                        let density = linear_gaussian_log_density_matrix(&models, table, ctx)
-                            .map_err(stacked_refusal)?;
-                        let stack = StackedLinearGaussian::fit_from_log_densities(
-                            models, &density, &options, ctx,
-                        )
+        let (cell, entry) = match validation {
+            StackValidation::Gaussian(_) | StackValidation::Finite(_) => {
+                (STACKED_CELL, "antecedent.mechanism_revision.MechanismRevisionSession.stack")
+            }
+            StackValidation::GaussianInterventional { .. }
+            | StackValidation::FiniteInterventional { .. } => (
+                INTERVENTIONAL_CELL,
+                "antecedent.mechanism_revision.MechanismRevisionSession.stack_interventional",
+            ),
+        };
+        publish_revision(Some(ctx), cell, entry, || {
+            // The gate reads the ledger only; running it here lets the unit publish its own
+            // overlap refusals.
+            let report = check_stacking_memberships(ledger.ledger(), &memberships)
+                .map_err(|r| from_contract(&r))?;
+            self.audit.check(ledger.ledger(), &memberships)?;
+            let options = StackedFitOptions::new(config.replicates, config.seed)
+                .with_stacking(config.stacking);
+            let (stack, density) = match &validation {
+                StackValidation::Gaussian(table) => {
+                    let models: Vec<Candidate<ComposedLinearGaussian>> = candidates
+                        .iter()
+                        .map(|c| {
+                            Ok(Candidate::new(c.label.clone(), c.composition.gaussian()?.clone()))
+                        })
+                        .collect::<Result<_, Refusal>>()?;
+                    let density = linear_gaussian_log_density_matrix(&models, table, ctx)
                         .map_err(stacked_refusal)?;
-                        (Stack::Gaussian(stack), density)
-                    }
-                    StackValidation::Finite(rows) => {
-                        let models: Vec<Candidate<ComposedFinite>> = candidates
-                            .iter()
-                            .map(|c| {
-                                Ok(Candidate::new(c.label.clone(), c.composition.finite()?.clone()))
-                            })
-                            .collect::<Result<_, Refusal>>()?;
-                        let density = finite_log_probability_matrix(&models, rows, ctx)
+                    let stack = StackedLinearGaussian::fit_from_log_densities(
+                        models, &density, &options, ctx,
+                    )
+                    .map_err(stacked_refusal)?;
+                    (Stack::Gaussian(stack), density)
+                }
+                StackValidation::Finite(rows) => {
+                    let models: Vec<Candidate<ComposedFinite>> = candidates
+                        .iter()
+                        .map(|c| {
+                            Ok(Candidate::new(c.label.clone(), c.composition.finite()?.clone()))
+                        })
+                        .collect::<Result<_, Refusal>>()?;
+                    let density = finite_log_probability_matrix(&models, rows, ctx)
+                        .map_err(stacked_refusal)?;
+                    let stack =
+                        StackedFinite::fit_from_log_densities(models, &density, &options, ctx)
                             .map_err(stacked_refusal)?;
-                        let stack =
-                            StackedFinite::fit_from_log_densities(models, &density, &options, ctx)
-                                .map_err(stacked_refusal)?;
-                        (Stack::Finite(stack), density)
-                    }
-                };
-                self.audit.record(&memberships);
-                Ok(StackedMechanismComposition {
-                    stack,
-                    density,
-                    config,
-                    candidates,
-                    memberships,
-                    report,
-                    lineage: self.lineage.clone(),
-                })
-            },
-        )
+                    (Stack::Finite(stack), density)
+                }
+                StackValidation::GaussianInterventional { table, regimes } => {
+                    let models: Vec<Candidate<ComposedLinearGaussian>> = candidates
+                        .iter()
+                        .map(|c| {
+                            Ok(Candidate::new(c.label.clone(), c.composition.gaussian()?.clone()))
+                        })
+                        .collect::<Result<_, Refusal>>()?;
+                    let density =
+                        linear_gaussian_log_density_matrix_under(&models, table, regimes, ctx)
+                            .map_err(stacked_refusal)?;
+                    let stack = StackedLinearGaussian::fit_from_log_densities(
+                        models, &density, &options, ctx,
+                    )
+                    .map_err(stacked_refusal)?;
+                    (Stack::Gaussian(stack), density)
+                }
+                StackValidation::FiniteInterventional { rows, regimes } => {
+                    let models: Vec<Candidate<ComposedFinite>> = candidates
+                        .iter()
+                        .map(|c| {
+                            Ok(Candidate::new(c.label.clone(), c.composition.finite()?.clone()))
+                        })
+                        .collect::<Result<_, Refusal>>()?;
+                    let density = finite_log_probability_matrix_under(&models, rows, regimes, ctx)
+                        .map_err(stacked_refusal)?;
+                    let stack =
+                        StackedFinite::fit_from_log_densities(models, &density, &options, ctx)
+                            .map_err(stacked_refusal)?;
+                    (Stack::Finite(stack), density)
+                }
+            };
+            self.audit.record(&memberships);
+            Ok(StackedMechanismComposition {
+                stack,
+                density,
+                config,
+                candidates,
+                memberships,
+                report,
+                lineage: self.lineage.clone(),
+            })
+        })
     }
 
     // ------------------------------------------------------------------ pooling
@@ -1259,6 +1306,25 @@ pub enum StackValidation {
     Gaussian(SampleTable),
     /// Rows of level names of a finite family.
     Finite(FiniteValidationRows),
+    /// Rows of a linear-Gaussian family, each observed under the intervention its regime lists:
+    /// the variables fixed in that row and their values (empty for an observational row). A
+    /// row contributes the density of its non-intervened variables under that intervention;
+    /// the value recorded for an intervened variable is not scored.
+    GaussianInterventional {
+        /// The rows, keyed by variable.
+        table: SampleTable,
+        /// One regime per row.
+        regimes: Vec<Vec<(String, f64)>>,
+    },
+    /// Rows of level names of a finite family, each observed under the intervention its regime
+    /// lists; a row contributes the probability of its non-intervened cell under the
+    /// truncated factorization of that intervention.
+    FiniteInterventional {
+        /// The rows.
+        rows: FiniteValidationRows,
+        /// One regime per row: the variables fixed and the levels they were fixed at.
+        regimes: Vec<Vec<(String, String)>>,
+    },
 }
 
 /// Controls of the stacking fit.

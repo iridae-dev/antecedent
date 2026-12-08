@@ -2106,6 +2106,9 @@ class mechanism_revision:  # noqa: N801
     CLAIM_NOT_VALID: Final = "mechanism_revision.claim_not_valid"
     DECISION_UNSATISFIED: Final = "mechanism_revision.decision_unsatisfied"
     DERIVATION_TARGET_INVALID: Final = "mechanism_revision.derivation_target_invalid"
+    INTERVENTIONAL_DEGENERATE_ROW: Final = "mechanism_revision.interventional_degenerate_row"
+    INTERVENTIONAL_REGIME_MISSING: Final = "mechanism_revision.interventional_regime_missing"
+    INTERVENTIONAL_UNKNOWN_VARIABLE: Final = "mechanism_revision.interventional_unknown_variable"
     JOINT_POOLING_COORDINATES_INCOMPATIBLE: Final = (
         "mechanism_revision.joint_pooling_coordinates_incompatible"
     )
@@ -5921,6 +5924,9 @@ ALL: Final[tuple[str, ...]] = (
     "mechanism_revision.claim_not_valid",
     "mechanism_revision.decision_unsatisfied",
     "mechanism_revision.derivation_target_invalid",
+    "mechanism_revision.interventional_degenerate_row",
+    "mechanism_revision.interventional_regime_missing",
+    "mechanism_revision.interventional_unknown_variable",
     "mechanism_revision.joint_pooling_coordinates_incompatible",
     "mechanism_revision.joint_pooling_covariance_missing",
     "mechanism_revision.joint_pooling_covariance_not_finite",
@@ -9323,6 +9329,9 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
         "invalid_argument",
     ),
     "mechanism_revision.derivation_target_invalid": ("claim_revalidation_required",),
+    "mechanism_revision.interventional_degenerate_row": ("invalid_argument",),
+    "mechanism_revision.interventional_regime_missing": ("invalid_argument",),
+    "mechanism_revision.interventional_unknown_variable": ("unknown_variable",),
     "mechanism_revision.joint_pooling_coordinates_incompatible": ("quantity_semantics_mismatch",),
     "mechanism_revision.joint_pooling_covariance_missing": ("joint_law_required",),
     "mechanism_revision.joint_pooling_covariance_not_finite": ("invalid_argument",),

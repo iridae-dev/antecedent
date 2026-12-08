@@ -1482,6 +1482,58 @@ crate::support::statement! {
 }
 
 crate::support::statement! {
+    operation: crate::planner::PlanRoute::MechanismRevisionInterventionalStacking,
+    states: "Can alternative structures that are observationally equivalent be separated by \
+        validation rows observed under interventions, and what mixture of their interventional \
+        answers do those rows weight? Estimand: The stacking weights of the alternatives, with \
+        their Bayesian-bootstrap replicates, and the stacked answers under an intervention: the \
+        equal-tailed interval of the stacked contrast and of the stacked outcome law, the \
+        stacked decision verdict, and for a finite stack the exact event probability and \
+        distribution as the stacking-weighted mixture. Graph: The candidates' declared acyclic \
+        graphs, which must share variables, units, transforms and levels; one family per stack. \
+        Scope: The candidates' common target population. Each validation row declares the \
+        regime it was observed in: the variables fixed in the row and their values, empty for \
+        an observational row; a regime is never assumed. A row contributes the density of its \
+        non-intervened variables under that intervention, the marginal of the mutilated joint \
+        law on those coordinates (Cooper and Yoo 1999; Hauser and Buhlmann 2012), or for a \
+        finite stack the truncated-factorization probability of its observed cell; the value \
+        recorded for an intervened variable is not scored. The rows must be retained evidence \
+        that shares no observation with the fit, selection or proposal evidence of any \
+        candidate, nor with any role of any earlier step of the lineage once the lineage has \
+        proposed, decided by the evidence ledger; an overlap, or one the ledger cannot decide, \
+        refuses before any weight is formed. Yao, Vehtari, Simpson and Gelman (2018): the \
+        weights maximize the held-out log score of the predictive mixture, which here is the \
+        interventional log score of the rows in their regimes. The weights are not posterior \
+        probabilities of the structures and say nothing about which structure is true. A \
+        regime in which the alternatives agree separates nothing, and the weights then stay \
+        where the rows' other regimes put them. Claimed: the equal-tailed interval of the \
+        stacked contrast covers the true contrast at the nominal level when the candidates were \
+        fitted on evidence disjoint from each other and from the validation evidence and one \
+        candidate's structure is the generating one; the decision over the stacked structures \
+        attains the optimum planted in the generating model at the declared design. Documented \
+        approximations: as the observational stack. Publishes an interval; nothing beyond the \
+        estimand and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::mechanism_revision::INTERVENTIONAL_UNKNOWN_VARIABLE,
+        antecedent_core::reason_details::mechanism_revision::INTERVENTIONAL_DEGENERATE_ROW,
+        antecedent_core::reason_details::mechanism_revision::INTERVENTIONAL_REGIME_MISSING,
+        antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_MISSING,
+        antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAPS_FIT,
+        antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAPS_SELECTION,
+        antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAPS_PROPOSAL,
+        antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAP_UNKNOWN,
+        antecedent_core::reason_details::mechanism_revision::PROPOSAL_LINEAGE_OVERLAP,
+        antecedent_core::reason_details::mechanism_revision::STACKING_CANDIDATES_INVALID,
+        antecedent_core::reason_details::mechanism_revision::STACKING_VALIDATION_INVALID,
+        antecedent_core::reason_details::mechanism_revision::PUBLICATION_NOT_SUPPORTED,
+        antecedent_core::reason_details::mechanism_revision::DECISION_UNSATISFIED,
+        antecedent_core::reason_details::mechanism_revision::REQUEST_UNSUPPORTED,
+        antecedent_core::reason_details::mechanism_revision::NUMERICAL_FAILURE,
+        antecedent_core::reason_details::mechanism_revision::CANCELLED,
+    ],
+}
+
+crate::support::statement! {
     operation: crate::planner::PlanRoute::DiscretizedLinearGaussianBridge,
     states: "Can a composed linear-Gaussian mechanism model be discretized into an exact finite \
         SCM, with a computed bound on the error of a mean contrast, so finite-law routes can \
