@@ -175,8 +175,7 @@ impl MzTransportResult {
         &self.calibration
     }
 
-    /// What the measurement records say about the products of the unit this ran under
-    /// (ADR 0045); a replayed artifact has no publisher and states so.
+    /// What the measurement records say about the products of the unit this ran under; a replayed artifact has no publisher and states so.
     #[must_use = "the measurement is assembled on each call"]
     pub fn measurement(&self) -> crate::support::Measurement {
         crate::support::publication_measurement(self.publication_unit)

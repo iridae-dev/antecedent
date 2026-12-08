@@ -18,7 +18,7 @@ flagged: it needs a new run or a written justification. The recorded pass stays 
 derivation, then executes each assertion exactly. A rerun withdraws the old pass first, so a failed or
 interrupted run never leaves a superseded pass standing. `--all` reruns every selected assertion.
 
-A flagged pass is carried forward by the cheapest sufficient step (ADR 0031). A facade
+A flagged pass is carried forward by the cheapest sufficient step. A facade
 assertion with a complete, attributed trace binds its typed `output_digest` to the earned
 pass. The current encoding covers scalar, policy, and continuous-dose answers whose report
 layers can all be represented. A rerun

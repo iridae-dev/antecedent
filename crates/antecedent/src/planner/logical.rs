@@ -816,7 +816,7 @@ pub(crate) fn compile_logical_temporal_effect(
     )
 }
 
-/// Temporal dose-over-horizon / policy-path response (ADR 0021).
+/// Temporal dose-over-horizon / policy-path response.
 ///
 /// # Errors
 ///

@@ -2,7 +2,7 @@
 project = "dowhy"
 version = "0.14"
 commit = "178ecc9c690a02f2801c1f70da2695f5744186cc"
-notes = "Pinned per ADR 0009. Used only to interpret assurance/verification/conformance/**/expected.json reference blocks."
+notes = "Pinned release. Used only to interpret assurance/verification/conformance/**/expected.json reference blocks."
 
 # Executed comparison (python/tests/test_dowhy_comparison.py). Unlike the frozen reference blocks in
 # assurance/verification/conformance/**/expected.json, these values are computed by the pinned version at test time, so no

@@ -523,7 +523,7 @@ fn a_derivation_compiled_once_evaluates_every_law_bit_for_bit() {
     assert!(nulls > 0, "a law with a zero-mass treated mediator cell is evaluated by both");
 }
 
-/// ADR 0037: the front-door effect on the treated is neutral under `Dirichlet(counts)`, so its
+/// The front-door effect on the treated is neutral under `Dirichlet(counts)`, so its
 /// posterior mean is its value on the empirical law. A large-draw Monte Carlo mean of the
 /// effect over `Dirichlet(counts)` draws agrees with that plug-in within its Monte Carlo error,
 /// while a product reading one conditional twice is not neutral: the analysis rejects it, and

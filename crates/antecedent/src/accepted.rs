@@ -625,8 +625,8 @@ impl AcceptedGraph {
     /// artifact and held outside this value (for example a language binding's
     /// accepted-graph handle that re-binds the same structure).
     ///
-    /// Provenance only: the identification and program digests exclude it
-    /// (ADR 0022), so recording it never changes those identities.
+    /// Provenance only: the identification and program digests exclude it,
+    /// so recording it never changes those identities.
     #[must_use]
     pub fn with_discovery_algorithm(mut self, algorithm_id: impl Into<Arc<str>>) -> Self {
         self.algorithm_id = Some(algorithm_id.into());

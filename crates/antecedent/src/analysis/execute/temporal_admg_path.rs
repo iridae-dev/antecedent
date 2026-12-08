@@ -284,7 +284,7 @@ pub(super) fn window_disclosure(
 }
 
 /// `disclosure` with how the plug-in conditioned the factors of the identified functional: on
-/// their window parents (ADR 0035), or on the history the ID algorithm wrote, with the reason the
+/// their window parents, or on the history the ID algorithm wrote, with the reason the
 /// window graph refuses the parent-only reading.
 pub(super) fn with_window_conditioning(
     mut disclosure: Diagnostic,

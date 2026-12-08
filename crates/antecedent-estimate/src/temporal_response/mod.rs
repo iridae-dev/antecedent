@@ -1,4 +1,4 @@
-//! Temporal dose-over-horizon / policy-path response estimation (ADR 0021).
+//! Temporal dose-over-horizon / policy-path response estimation.
 //!
 //! Reuses temporal-backdoor identification and linear g-computation on the
 //! unfolded design. No new identification algorithm.
@@ -229,7 +229,7 @@ impl TemporalResponseEstimator {
         let temporal = query.temporal.as_ref().ok_or_else(|| {
             EstimationError::unsupported_coded(
                 antecedent_core::reason_code!("required_option_missing"),
-                "TemporalResponseEstimator requires ResponseQuery.temporal (ADR 0021)",
+                "TemporalResponseEstimator requires ResponseQuery.temporal",
             )
         })?;
         temporal.validate()?;

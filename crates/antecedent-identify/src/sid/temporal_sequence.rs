@@ -538,7 +538,7 @@ impl UnrolledSequence {
 }
 
 /// Unroll a lagged temporal template over two slices, reusing the
-/// finite unfolding of `TemporalDag` (ADR 0021): template edges are replicated
+/// finite unfolding of `TemporalDag`: template edges are replicated
 /// per slice and parents before the first slice are dropped, so the initial
 /// state is fixed rather than modelled. Template variables must be numbered
 /// `0..n` and include every covariate, the action and the outcome.

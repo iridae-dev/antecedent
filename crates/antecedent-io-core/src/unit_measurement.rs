@@ -1,5 +1,4 @@
-//! What the measurement records say about the published products of one evidence unit
-//! (ADR 0045).
+//! What the measurement records say about the published products of one evidence unit.
 //!
 //! Every result reads its measurement here, from the unit it ran under: the products the unit
 //! declares and the assay that measures each (`data/measurement_standing.rs`), whether that

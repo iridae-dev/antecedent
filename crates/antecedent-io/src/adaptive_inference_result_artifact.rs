@@ -1130,7 +1130,7 @@ mod retained_tests {
         let old = Artifact::from_bytes(golden, None, &ctx).unwrap();
         let live_calibration = adaptive_inference_calibration(old.spec());
 
-        // The reviewed ADR 0031 producer used the same v1 serializer and digest, and wrote
+        // The reviewed producer used the same v1 serializer and digest, and wrote
         // exactly this label for the Bayesian posterior request in the golden fixture.
         let mut meta = decode_meta(golden).unwrap();
         "measured_below_nominal".clone_into(&mut meta.calibration);

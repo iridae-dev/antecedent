@@ -1,6 +1,6 @@
 //! Causal-contract companion for [`Study`] / [`PreparedStudy`].
 //!
-//! ADR 0022: the practitioner handle stays [`PreparedStudy`]. This module
+//! The practitioner handle stays [`PreparedStudy`]. This module
 //! builds an inspectable contract from existing products. `inspect` is cheap
 //! structural classification; `contract` includes cached identification.
 //!
@@ -502,7 +502,7 @@ impl PreparedStudy {
     /// Cheap inspect of the bound study.
     ///
     /// Identification products are unavailable even when this handle has
-    /// cached them (ADR 0022, "Cheap inspection versus identification"); the
+    /// cached them; the
     /// record is the one [`Study::inspect`] returns before prepare. Use
     /// [`Self::contract`] for the prepared products.
     ///

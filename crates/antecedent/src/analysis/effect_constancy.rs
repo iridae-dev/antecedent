@@ -42,7 +42,7 @@ pub struct EffectConstancy {
 
 impl EffectConstancy {
     /// What the measurement records say about the products of
-    /// `temporal.effect_constancy_test` (ADR 0045).
+    /// `temporal.effect_constancy_test`.
     #[must_use = "the measurement is assembled on each call"]
     pub fn measurement(&self) -> crate::support::Measurement {
         crate::support::capability_measurement(

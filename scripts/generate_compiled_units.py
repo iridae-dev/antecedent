@@ -4,8 +4,8 @@
 Writes crates/antecedent/src/support/units_generated.rs: one `pub(crate) const` per capability
 unit a compiled route runs under, derived from the lowering registry execution dispatches
 through: every `program_families!` row, every `route_lowerings!` row marked `in capability` and
-the string-carrying routes, each under `<RouteFamily name>.<route in snake_case>` (ADR 0032,
-`canonical_unit!`). `unit_of` reads the same rows at run time (`capability_route_units`).
+the string-carrying routes, each under `<RouteFamily name>.<route in snake_case>`
+(`canonical_unit!`). `unit_of` reads the same rows at run time (`capability_route_units`).
 
 Writes assurance/support/generated/capability_units.toml: every capability unit derived from
 code, the units of the compiled routes above and of the raw native products (`raw_products!`).
@@ -58,7 +58,7 @@ def canonical_unit(route: str, family: str) -> str:
 
 def route_units(root=ROOT) -> dict[str, str]:
     """`PlanRoute::as_str` name -> capability unit, derived from the lowering registry rows: the
-    route's name and the `RouteFamily` that lowers it (ADR 0032; no row writes a unit)."""
+    route's name and the `RouteFamily` that lowers it (no row writes a unit)."""
     families = (root / FAMILIES.relative_to(ROOT)).read_text(encoding="utf-8")
     registry = (root / REGISTRY.relative_to(ROOT)).read_text(encoding="utf-8")
     plan_view = (root / PLAN_VIEW.relative_to(ROOT)).read_text(encoding="utf-8")

@@ -179,5 +179,7 @@ In project docs, "port" means capability parity, not source translation.
 - Implementation PRs cite papers, standards, or independent design notes.
 - Feature PRs that touch designated [hot paths](docs/hot_paths.md) include benchmarks, allocation
   assertions, and scalar-versus-optimized differential tests where applicable.
-- Changing an accepted [ADR](adr/README.md) requires a superseding ADR and migration analysis.
+- Changing an architectural rule means editing the [ADR](adr/README.md) that specifies it in
+  the same pull request, and saying why in the commit message. ADRs describe the current
+  architecture; they are not appended to or superseded.
 - Every commit carries the DCO sign-off, and the records the change owes are committed with it.

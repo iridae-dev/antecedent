@@ -422,7 +422,7 @@ pub enum EstimatorId {
     ResponseInterventionGcomp,
     /// Cell-saturated AIPW for discrete joint `Set` interventions.
     CellAipw,
-    /// Temporal dose-over-horizon / policy-path g-computation (ADR 0021).
+    /// Temporal dose-over-horizon / policy-path g-computation.
     TemporalResponseGcomp,
     /// Fitted additive GCM mechanisms with abduction–action–prediction ITE.
     GcmFit,
@@ -2381,7 +2381,7 @@ pub fn validate_path_specific_pair(
 }
 
 // What each identification step states wherever a recipe runs it; a step without a statement
-// states its variant doc (ADR 0034).
+// states its variant doc.
 
 crate::support::statement! {
     operation: IdentifierId::BackdoorAdjustment,
@@ -2566,7 +2566,7 @@ crate::support::statement! {
 }
 
 // What each estimator states wherever a recipe admits it, and under one inference where `when`
-// names it; an estimator without a statement states its variant doc (ADR 0034).
+// names it; an estimator without a statement states its variant doc.
 
 crate::support::statement! {
     operation: EstimatorId::LinearAdjustmentAte,
@@ -3330,7 +3330,7 @@ crate::support::statement! {
 
 crate::support::statement! {
     operation: EstimatorId::TemporalResponseGcomp,
-    states: "Temporal dose-over-horizon and policy-path g-computation (ADR 0021; \
+    states: "Temporal dose-over-horizon and policy-path g-computation (\
         TemporalResponseSpec required): the outcome at each horizon regressed on the lag-aligned \
         treatment and that horizon's certified adjustment and evaluated at the intervention \
         (curves, Set, Shift and Soft), or unfolded sequential g-computation for multi-step and \

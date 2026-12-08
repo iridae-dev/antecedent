@@ -231,7 +231,7 @@ def _validate_temporal(
     feedback: FeedbackMechanism | None = None,
 ) -> None:
     """Shared temporal-attachment validation for ``ResponseCurve`` and
-    ``InterventionResponse`` (ADR 0021). No-op when ``horizons`` is ``None``
+    ``InterventionResponse``. No-op when ``horizons`` is ``None``
     (the query is a static, non-temporal cell). Policy values come from
     :data:`temporal_response_spec`.
     """
@@ -759,7 +759,7 @@ class ResponseCurve:
     """Mean causal response ``a -> E[Y | do(A=a)]`` on an explicit grid.
 
     Keyword-only ``horizons`` / ``policy`` / ``max_history_lag`` attach a temporal
-    dose × horizon surface (ADR 0021). When set, analysis requires series data and
+    dose × horizon surface. When set, analysis requires series data and
     a ``TemporalDag``, ``TemporalCpdag``, or ``TemporalPag``. Class graphs retain
     per-completion responses and structural uncertainty. ``treatment_lag`` defaults to
     :attr:`temporal_response_spec.default_treatment_lag` (policy origin ``-lag``),
@@ -1069,8 +1069,8 @@ class ResponseJacobian:
 class InterventionResponse:
     """Mean outcome under an existing static, stochastic, or modified intervention.
 
-    Keyword-only ``horizons`` / ``policy`` attach a temporal intervention path
-    (ADR 0021), supported on ``TemporalDag``, ``TemporalCpdag``, and ``TemporalPag``.
+    Keyword-only ``horizons`` / ``policy`` attach a temporal intervention path,
+    supported on ``TemporalDag``, ``TemporalCpdag``, and ``TemporalPag``.
     Class graphs retain per-completion responses and structural uncertainty. Supported policies are
     Soft(``constant``/``additive_shift``/``multiplicative``/``truncated_shift``) and ``Sequence`` of those overlays
     (multi-step on one variable, or joint at one time when every coordinate

@@ -1,7 +1,7 @@
 //! Allocation-counting harness for the retarget hot path.
 //!
 //! Scoped to this integration-test binary so the rest of the workspace is not
-//! forced onto a `#[global_allocator]`. ADR 0011's allocation assertions for
+//! forced onto a `#[global_allocator]`. The allocation assertions for
 //! retarget are this count, not only the timed 10k×500 pin.
 //!
 //! Counts `antecedent_estimate::retarget` after prepare / warmup. Result

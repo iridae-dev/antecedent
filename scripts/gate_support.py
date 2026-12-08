@@ -1,6 +1,6 @@
 """One support rule for every supported unit, and the one support count.
 
-A unit is what the compiler lowers (ADR 0032), read from the generated unit files
+A unit is what the compiler lowers, read from the generated unit files
 (`derived_units`):
 
   matrix cell     generated/matrix_recipes.toml     a coordinate with a compile recipe
@@ -10,7 +10,7 @@ A unit is what the compiler lowers (ADR 0032), read from the generated unit file
   construction    generated/construction_units.toml a construction on a matrix cell
 
 What a unit states is its claim, composed from the statements of the operations it runs
-(`scripts/check_claims.py`, ADR 0034); a claim never decides support.
+(`scripts/check_claims.py`); a claim never decides support.
 
 One rule decides support for every unit:
 

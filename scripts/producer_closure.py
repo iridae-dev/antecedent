@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Producer closure: could every record that assurance owes be earned? (ADR 0031, 0032, 0033, 0029)
+"""Producer closure: could every record that assurance owes be earned?
 
     python3 scripts/producer_closure.py check            # exit 1 while any gap remains
     python3 scripts/producer_closure.py report [--json]  # every gap, by record and subject kind
@@ -31,7 +31,7 @@ What each record kind needs, and where its producer is found:
                 the recipes of the query each shard test runs.
                 `producer_closure.py verification-coverage` fails while any unit of the unit
                 index has none, listing them by kind; check_generated runs it. Every unit owes
-                verification (`unit_index.has_verification_claim`, ADR 0032): there is no
+                verification (`unit_index.has_verification_claim`): there is no
                 exemption.
   measurement   a measurement group declared on a Rust test (`antecedent-measurement-assay`,
                 read by `assurance/measurement/measurement_source_groups.py`) with an assay

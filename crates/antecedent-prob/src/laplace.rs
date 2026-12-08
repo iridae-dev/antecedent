@@ -1,4 +1,4 @@
-//! Native Laplace approximation for Bayesian GLMs (ADR 0006).
+//! Native Laplace approximation for Bayesian GLMs.
 //!
 //! MAP via damped Newton → Cholesky of −Hessian → MVN draws.
 //! Refuses to publish a posterior without convergence and curvature diagnostics.

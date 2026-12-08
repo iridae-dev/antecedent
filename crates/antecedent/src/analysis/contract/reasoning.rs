@@ -38,7 +38,7 @@ pub(super) fn reasoning_view(
     let assumptions = AssumptionSlot::new(obligations);
     if prepared.is_some() && cached.is_none() && identifies_per_execution(study) {
         // Sharp RD identifies from the running-variable design on every
-        // estimate click (ADR 0020 / 0022), so a prepared program has no
+        // estimate click, so a prepared program has no
         // identification product to report; each executed claim carries it.
         let mut view = ReasoningView::structural(support, assumptions);
         view.identification = SlotAvailability::unavailable(IDENTIFIED_PER_EXECUTION);

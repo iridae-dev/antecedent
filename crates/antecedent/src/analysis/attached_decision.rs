@@ -3,7 +3,7 @@
 //! A decision attached to a study, to several studies joined by a chain, to the structures of a
 //! graph posterior or to a compiled design reads the quantities those programs estimate. Each of
 //! them is a child program: it keeps its own route, its own unit and its own support gate. The
-//! decision is a parent program composed over them (ADR 0028 amends ADR 0022: a program may be
+//! decision is a parent program composed over them (a program may be
 //! composed over child programs). It is a six-layer program of its own family, so:
 //!
 //! * its route is bound to the decision's own support unit in `assurance/support/compiled_units.toml`, and

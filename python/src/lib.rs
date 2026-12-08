@@ -845,7 +845,7 @@ pub(crate) struct AteAnalysisResult {
     #[pyo3(get)]
     performance_assays: std::collections::BTreeMap<String, &'static str>,
     /// What the measurement records say about the products of the unit the result ran under,
-    /// as the JSON `antecedent.Measurement` reads (ADR 0045).
+    /// as the JSON `antecedent.Measurement` reads.
     #[pyo3(get)]
     measurement_json: String,
     /// What a development build ran although a release build would have refused it, as

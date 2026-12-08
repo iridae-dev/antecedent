@@ -907,7 +907,7 @@ fn retarget_distinct_lever_loop(n: usize, n_levers: u32, seed: u64, max_secs: f6
 
 #[test]
 fn retarget_hot_path_smoke_is_bounded() {
-    // Default smoke. The supported 10k×500 ADR 0011 measurement is the ignored
+    // Default smoke. The supported 10k×500 measurement is the ignored
     // timed harness below plus `retarget_alloc_count` (500 distinct levers).
     retarget_distinct_lever_loop(2_000, 50, 26, 2.0);
 }

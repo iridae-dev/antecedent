@@ -103,5 +103,5 @@ pub use antecedent_core::{
 pub use antecedent_core::{LocalBandwidthRule, LocalRatioOptions};
 /// Query submodule.
 pub use antecedent_core::{PredicateExpr, TargetPopulation};
-/// Temporal node identity and dense unfolding indexes (ADR 0005 / ).
+/// Temporal node identity and dense unfolding indexes.
 pub use antecedent_core::{TemporalIndexer, TemporalNodeKey};

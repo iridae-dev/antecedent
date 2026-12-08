@@ -1,4 +1,4 @@
-//! [`TableView`] trait — public causal table API (ADR 0004).
+//! [`TableView`] trait — public causal table API.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

@@ -8,7 +8,7 @@ keeps its record inline and names every other field by address, so inputs, build
 reviews that many passes share are stored once.
 
 The support units that cite those passes are joined in `assurance/unit_index.json`
-(`scripts/unit_index.py`, ADR 0031). Several units may cite one assertion; the pass is stored
+(`scripts/unit_index.py`). Several units may cite one assertion; the pass is stored
 once and each unit names it.
 
 The checker loads a `pass:` id from this file and compares digests the same way it compares

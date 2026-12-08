@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Operation statements and the claims composed from them (ADR 0032, 0034).
+"""Operation statements and the claims composed from them.
 
 A statement is written beside the code of the operation it is about, with the
 `support::statement!` macro (`crates/antecedent/src/support/statements.rs`). Only operations

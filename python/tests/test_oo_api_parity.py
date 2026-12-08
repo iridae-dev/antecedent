@@ -241,7 +241,7 @@ def test_antecedent_state_append_data():
     v_rep = state.replace_data(names, cols)
     assert v_rep > v1
     assert len(state.batch_ids()) == 1
-    # Replace invalidates registered query results until explicit refresh (ADR 0016).
+    # Replace invalidates registered query results until explicit refresh.
     assert state.stale_query_count() >= 1
     computed_at = state.version
     computed = [(qid, 1, 8)]

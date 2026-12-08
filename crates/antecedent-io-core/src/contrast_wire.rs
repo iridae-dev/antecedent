@@ -1,4 +1,4 @@
-//! Contrast / categorical coding wire (ADR 0003).
+//! Contrast / categorical coding wire.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

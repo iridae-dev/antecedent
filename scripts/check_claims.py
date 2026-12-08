@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Every reachable unit has a claim composed from the statements of the operations it runs
-(ADR 0032, 0034).
+"""Every reachable unit has a claim composed from the statements of the operations it runs.
 
 A claim is not written per unit. Each operation the compiler lowers states what it computes
 with `support::statement!`, beside its code; `scripts/operation_statements.py` reads the

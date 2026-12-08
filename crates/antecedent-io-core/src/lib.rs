@@ -432,9 +432,9 @@ pub mod admitted_json;
 /// The calibration state of each evidence unit, embedded from its coverage records.
 pub mod unit_calibration;
 
-/// The unit an exported analysis result ran under, read back as its measurement (ADR 0045).
+/// The unit an exported analysis result ran under, read back as its measurement.
 pub mod measurement_unit_section;
-/// What the measurement records say about the products of each evidence unit (ADR 0045).
+/// What the measurement records say about the products of each evidence unit.
 pub mod unit_measurement;
 pub use measurement_unit_section::{MEASUREMENT_UNIT_SECTION, carried_measurement};
 

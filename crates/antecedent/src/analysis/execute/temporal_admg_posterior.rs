@@ -67,7 +67,7 @@ struct AtomWindowInner {
     roles: Vec<VariableId>,
     used: Vec<VariableId>,
     treated: Vec<VariableId>,
-    /// The functional a contrast atom's plug-in evaluates (ADR 0035); `None` reads the proof's
+    /// The functional a contrast atom's plug-in evaluates; `None` reads the proof's
     /// own estimand.
     plug_in: Option<WindowPlugIn>,
     _lease: Arc<antecedent_core::execution::AdmissionLease>,

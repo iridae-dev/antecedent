@@ -193,7 +193,7 @@ def snapshot_ids(root: Path, skip: str | None = None) -> set[str]:
 
 def capability_claims(root: Path) -> dict[str, dict]:
     """Capability unit id -> the question, scope and guarantee of its claim composed from the
-    statements of the operations it runs (`scripts/check_claims.py`, ADR 0034): the question
+    statements of the operations it runs (`scripts/check_claims.py`): the question
     is the claim's opening sentence, the scope the routes that lower the unit, and the
     guarantee the unit id."""
     import operation_statements

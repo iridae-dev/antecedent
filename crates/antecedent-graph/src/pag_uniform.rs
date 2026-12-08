@@ -267,7 +267,7 @@ pub fn sample_pag_members(
             && keeps_skeleton_and_colliders(pag, &graph)
             && is_maximal_ancestral_graph(&graph)
         {
-            // One charged operation per class comparison (ADR 0039).
+            // One charged operation per class comparison.
             budget.charge(1, bytes).map_err(|stop| exhausted(members.len(), attempts, stop))?;
             if !mags_markov_equivalent(reference, &graph) {
                 return Err(PagUniformError::AmbiguousClass);

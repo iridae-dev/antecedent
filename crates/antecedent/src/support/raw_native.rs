@@ -478,7 +478,7 @@ fn release_requires_earned_raw_support_before_evaluating_inputs() {
     }
 }
 
-// What each raw native product states; its capability unit's claim is composed from it (ADR 0034).
+// What each raw native product states; its capability unit's claim is composed from it.
 
 crate::support::statement! {
     operation: RawNativeProduct::DifferenceInDifferences,

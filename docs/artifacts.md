@@ -89,7 +89,7 @@ fields when handing estimates to downstream applications.
 
 ## Container
 
-See ADR 0002 / 0017:
+See [ADR 0002](../adr/0002-artifact-encoding.md):
 
 ```text
 magic (CAUSAL\0\0) | container_version (u32 LE = 1)
@@ -395,8 +395,7 @@ estimating a pulse on the accepted graph never re-runs discovery.
 Discovery is always an explicit, executed step. `ant.prepare` and `ant.analyze` refuse an
 unexecuted discovery configuration and name `ant.discovery.discover` as the remedy; with
 `accept_discovered=False` pending review raises `ReviewRequired`. See
-`examples/python/discover_then_estimate.py` and `parity/discovery.toml` capability
-`discovery.ux.artifact_first`.
+`examples/python/discover_then_estimate.py`.
 
 ## Source-bound workflow artifacts
 

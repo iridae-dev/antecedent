@@ -627,7 +627,7 @@ fn plan_mean_mechanisms(
 /// `depth` counts levels of `Intervention::Sequence` nesting already entered.
 /// `resolve_sequence` is only reachable from a Sequence itself, so a `depth > 0`
 /// arrival there means a Sequence nested inside a Sequence — refused explicitly
-/// rather than silently recursing into a leaf (ADR 0021 fail-closed contract).
+/// rather than silently recursing into a leaf (the contract fails closed).
 pub(super) fn resolve_one(
     iv: &Intervention,
     depth: usize,

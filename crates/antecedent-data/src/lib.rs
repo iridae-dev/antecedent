@@ -1,7 +1,7 @@
 //! Library-owned causal data views and storage.
 //!
 //! Arrow adapters are optional (`arrow` feature) and never leak Arrow types
-//! into the public causal API (ADR 0004).
+//! into the public causal API.
 //!
 //! # Building tabular data
 //!

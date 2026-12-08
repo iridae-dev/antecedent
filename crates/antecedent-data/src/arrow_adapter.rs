@@ -1,4 +1,4 @@
-//! Arrow-backed adapters. Arrow types stay inside this module (ADR 0004).
+//! Arrow-backed adapters. Arrow types stay inside this module.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

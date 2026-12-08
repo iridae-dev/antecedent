@@ -1,7 +1,7 @@
 # Route inventory of the published predecessor release: every [[route]] record of its public
 # route manifest, with the fields the previous-release migration reads. Frozen; never edited,
 # except that `capability_record` names the current canonical units: a predecessor support
-# record renamed to its canonical id names that id, and one split per route (ADR 0032) names
+# record renamed to its canonical id names that id, and one split per route names
 # every unit it split into. The predecessor's record ids remain in `notes`.
 # The current methods are the support units (assurance/support/support_cells.toml,
 # support_graphless.toml, capability_records.toml); crates/antecedent-io/tests/

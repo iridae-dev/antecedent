@@ -143,7 +143,7 @@ impl AnalysisBinding {
     }
 
     /// What the measurement records say about the whole split method: the products of the
-    /// sample-split discovery unit (ADR 0045).
+    /// sample-split discovery unit.
     #[must_use = "the measurement is assembled on each call"]
     pub fn measurement(&self) -> crate::support::Measurement {
         crate::support::capability_measurement(
@@ -253,7 +253,7 @@ pub fn discover_on_split(
 
 impl SplitDiscovery {
     /// What the measurement records say about the whole split method: the products of the
-    /// sample-split discovery unit (ADR 0045).
+    /// sample-split discovery unit.
     #[must_use = "the measurement is assembled on each call"]
     pub fn measurement(&self) -> crate::support::Measurement {
         crate::support::capability_measurement(

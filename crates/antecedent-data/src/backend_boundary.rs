@@ -1,6 +1,6 @@
 //! Arrow feature boundary and the backends that are outside the contract.
 //!
-//! Arrow crate types stay in `arrow_adapter.rs` (ADR 0004). The C Data
+//! Arrow crate types stay in `arrow_adapter.rs`. The C Data
 //! Interface lives in `arrow_ffi.rs` and is compiled only with the optional
 //! `arrow` feature, which is also this crate's default. This module names no
 //! Arrow type, so it builds with `--no-default-features`.

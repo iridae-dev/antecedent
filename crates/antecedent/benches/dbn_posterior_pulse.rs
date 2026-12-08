@@ -1,4 +1,4 @@
-//! DBN-posterior Pulse hot path (ADR 0011).
+//! DBN-posterior Pulse hot path.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

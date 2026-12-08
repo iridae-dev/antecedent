@@ -1,4 +1,4 @@
-//! Prediction contract for Antecedent nuisance models (ADR 0023).
+//! Prediction contract for Antecedent nuisance models.
 //!
 //! This crate owns [`DesignView`], [`LearnerFactory`], and [`FittedPredictor`].
 //! It does not identify effects or compute orthogonal scores.

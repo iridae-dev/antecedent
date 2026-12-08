@@ -192,7 +192,7 @@ fn render_unit_identity() -> String {
          # never edited. Regenerate:\n\
          #   UPDATE_MATRIX_RECIPES=1 cargo test -p antecedent --test suite_engineering_07 matrix_recipes\n\
          #\n\
-         # A unit's id is a canonical function of its lowered program (ADR 0032). For a capability\n\
+         # A unit's id is a canonical function of its lowered program. For a capability\n\
          # route it is `<route family>.<route in snake_case>`; `current` is the id the route runs under\n\
          # until its records are carried. A matrix unit's canonical id is its coordinate, a\n\
          # construction's `<coordinate>#<key>`, a graphless unit's route key and a raw product's\n\

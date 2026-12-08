@@ -2,8 +2,7 @@
 
 The prediction contract for Antecedent's nuisance models: `DesignView`, `LearnerFactory` and
 `FittedPredictor`. The crate does not identify effects or compute orthogonal scores; causal
-estimation stays in `antecedent-estimate`
-([ADR 0023](https://github.com/iridae-dev/antecedent/blob/v3.0.0/adr/0023-learner-substrate.md)).
+estimation stays in `antecedent-estimate`.
 
 Optional learners: `ml-gbdt` (gradient-boosted trees), `ml-forest` (random forests), `ml-full`
 (both) and `ml-neural`, which enables `neural_net` through `antecedent-learn-burn` and is not

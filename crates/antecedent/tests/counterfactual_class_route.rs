@@ -491,7 +491,7 @@ fn two_outcomes_on_an_admg_carry_their_own_uncertainty() {
         .unwrap();
     let posterior = bayesian.posterior.as_ref().expect("a posterior");
     assert_eq!(posterior.summaries.mean.len(), 2, "one effect column per outcome");
-    // The front-door effect on the treated is neutral under Dirichlet(counts) (ADR 0037): each
+    // The front-door effect on the treated is neutral under Dirichlet(counts): each
     // outcome publishes its exact posterior mean, the point on the empirical law, which the
     // mean of the draws estimates within its Monte Carlo error.
     let disclosed = bayesian

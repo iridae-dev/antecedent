@@ -1011,7 +1011,7 @@ mod tests {
         let bytes = plan.export(&live, "trial-ipw-decision", &ctx).unwrap();
         let mut stored: Wire = antecedent_io::from_cbor(&bytes).unwrap();
 
-        // The reviewed ADR 0031 v1 writer recorded the capability's historical calibration
+        // The reviewed v1 writer recorded the capability's historical calibration
         // annotation at this field. The semantic program identity does not cover the annotation.
         "calibrated".clone_into(&mut stored.calibration);
         let historical = antecedent_io::to_cbor(&stored).unwrap();

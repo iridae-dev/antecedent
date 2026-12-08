@@ -241,7 +241,7 @@ impl Mixed {
     }
 
     /// The adjacencies and the unshielded colliders, one code per pair and per unshielded
-    /// triple. Markov equivalent MAGs share it (ADR 0039), so it buckets the candidates a class
+    /// triple. Markov equivalent MAGs share it, so it buckets the candidates a class
     /// can hold.
     fn skeleton_and_colliders(&self) -> Vec<u8> {
         let p = self.p;
@@ -650,7 +650,7 @@ pub fn exact_pag_posterior(
     let mag_weights = normalize_log_weights(&log_w)?;
     // Merge Markov-equivalent MAGs into classes, in first-seen order. Equivalent MAGs share
     // their adjacencies and unshielded colliders, so a graph is compared, by the graphical
-    // criterion (ADR 0039), only with the first member of each class in its bucket.
+    // criterion, only with the first member of each class in its bucket.
     let pags: Vec<Pag> = kept.iter().map(|(graph, _)| graph.to_pag()).collect();
     let mut buckets: HashMap<Vec<u8>, Vec<usize>> = HashMap::new();
     let mut members: Vec<Vec<usize>> = Vec::new();
@@ -906,7 +906,7 @@ fn completion_signature(
 /// Every maximal ancestral graph reachable from `seed` by single-pair moves through graphs
 /// Markov equivalent to it; `complete` is false when the exploration hit the cap.
 ///
-/// Equivalence is decided by the graphical criterion (ADR 0039), one charged `p^4` per
+/// Equivalence is decided by the graphical criterion, one charged `p^4` per
 /// candidate, where the m-separation signature it replaced charged every query and path step.
 fn complete_class(
     seed: &Mixed,

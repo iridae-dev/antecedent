@@ -446,7 +446,7 @@ pub(crate) fn identify_window_contrast_within(
 /// How the window plug-in conditions the factors of the identified functional.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum WindowConditioning {
-    /// Every factor reads its variables' window parents only (ADR 0035).
+    /// Every factor reads its variables' window parents only.
     Parents,
     /// The identified functional unchanged, every factor at the history the ID algorithm wrote;
     /// the reason the window graph does not license the parent-only reading.
@@ -476,7 +476,7 @@ pub(crate) struct WindowPlugIn {
     pub(crate) conditioning: WindowConditioning,
 }
 
-/// The parent-only reading of a window functional (ADR 0035), or the identified functional
+/// The parent-only reading of a window functional, or the identified functional
 /// unchanged with the reason the window graph refuses that reading.
 ///
 /// Every factor of an identified window functional is an observational conditional

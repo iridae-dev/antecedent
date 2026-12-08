@@ -8,8 +8,7 @@
 //! covariance among the coefficients of a mechanism, between mechanisms of one context and between
 //! contexts, and reaches composition ([`PooledMechanismSet::member_mechanisms`],
 //! [`PooledMechanismSet::dependence_for`]) and the decision and design-ranking contracts
-//! ([`PooledMechanismSet::joint_law`]) without the caller reassembling dependence. See ADR 0048
-//! for the model, its assumptions and what it does not claim.
+//! ([`PooledMechanismSet::joint_law`]) without the caller reassembling dependence.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

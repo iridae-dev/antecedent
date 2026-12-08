@@ -1,26 +1,10 @@
-# ADR 0023 — Learner substrate
+# ADR 0023: Learners and Bayesian backends
 
-- Status: Accepted
-- Date: 2026-09-20
-- Extends: [0001](0001-linear-algebra-backend.md)
+## Learner substrate
 
-## Context
-
-Antecedent already owns identification, orthogonal scores, sandwich
-covariance, and `ExecutionContext` (thread budget, RNG, memory, kernel
-policy). Nuisance fits are hard-coded GLM/OLS/GAM. Cross-fitted AIPW copies
-training rows. There is no pluggable prediction contract.
-
-The existing user problem is large tabular adjustment sets with nonlinear
-covariate relationships — EconML-like flexibility — without making
-Antecedent a Rust scikit-learn or a GPU tensor framework.
-
-ADR 0001 already chose faer as the dense linear-algebra backend behind
-library-owned views. A second LA or ndarray stack would fork that decision.
-
-## Decision
-
-Add `antecedent-learn` for **prediction**, not causality.
+`antecedent-learn` provides **prediction**, not causality. Antecedent owns identification,
+orthogonal scores, sandwich covariance and `ExecutionContext` (thread budget, RNG, memory,
+kernel policy); learners supply nuisance predictions inside them.
 
 ```text
 antecedent-estimate  →  LearnerFactory / FittedPredictor
@@ -28,62 +12,60 @@ antecedent-learn     →  DesignView + providers
 antecedent-stats     →  faer helpers (OLS, ridge, logistic, …)
 ```
 
-`antecedent-estimate` never names Forust, SmartCore, Linfa, or Burn.
+`antecedent-estimate` never names Forust, SmartCore, Linfa or Burn.
 
 ### Stack
 
-1. **faer** remains the statistical linear-algebra backend (ADR 0001).
-   Upgrade 0.21 → 0.24. Do not grow `DenseLinearAlgebra` into a generic
-   tensor API. Thin internal helpers wrap operations Antecedent actually
-   uses (`least_squares`, `weighted_least_squares`, `ridge_solve`, `gram`,
-   `crossprod`, `stable_rank`).
-2. **Antecedent-owned learner interface.** `LearnerSpec` is public
-   (`Linear`, `Ridge`, `Logistic`, `GradientBoostedTrees`, `RandomForest`,
-   `Auto`, `NeuralNet`). Resolution to a provider is internal. Provenance records
-   `implementation` and crate version. `NeuralNet` is optional (`ml-neural` →
-   `antecedent-learn-burn`) and is not part of `ml-full`.
-3. **Forust** is the first nonlinear provider: borrowed
-   column-major matrix plus row index vector; squared-loss and log-loss;
-   hidden behind `GradientBoostedTrees`.
-4. **SmartCore** is provider #2: forests / ExtraTrees only.
-   Not its linear algebra. Not its XGBoost (MSE-only objective).
+1. **faer** is the statistical linear-algebra backend (ADR 0004). It does not grow into a
+   generic tensor API; thin internal helpers wrap the operations Antecedent uses
+   (`least_squares`, `weighted_least_squares`, `ridge_solve`, `gram`, `crossprod`,
+   `stable_rank`). A second linear-algebra or ndarray stack would fork that decision.
+2. **Antecedent-owned learner interface.** `LearnerSpec` is public (`Linear`, `Ridge`,
+   `Logistic`, `GradientBoostedTrees`, `RandomForest`, `Auto`, `NeuralNet`). Resolution to a
+   provider is internal. Provenance records `implementation` and crate version.
+   `NeuralNet` is optional (`ml-neural`, `antecedent-learn-burn`) and not part of `ml-full`.
+3. **Forust** is the gradient-boosted provider: a borrowed column-major matrix plus a row
+   index vector, squared loss and log loss, hidden behind `GradientBoostedTrees`
+   (`ml-gbdt`).
+4. **SmartCore** is the forest provider: forests and ExtraTrees only, not its linear
+   algebra and not its XGBoost, whose objective is mean-squared error only (`ml-forest`).
 
-**Not foundational:** Linfa (MSRV 1.87, ndarray), Burn / Candle / CUDA /
-WGPU. GPU is a later optional provider that still emits `Vec<f64>` OOF
+Not foundational: Linfa (ndarray, a higher toolchain floor) and Burn, Candle, CUDA or WGPU
+as a core dependency. A GPU provider is optional and still emits `Vec<f64>` out-of-fold
 predictions into Antecedent scores.
 
 ### Interchange
 
-`DesignView` is the common matrix contract: borrowed dense (wrapping
-`F64MatrixView`) or sparse CSR, plus `RowSelection` (`&[u32]`). Adapters
-translate. `CompiledDesign` stays the causal design in `antecedent-stats`.
-
-`PredictionTask` is `Regression` or `BinaryProbability`. Capabilities are
-checked before fit.
-
-Learned preprocessing fits inside each cross-fit training fold.
-
-### Parallelism
-
-`ExecutionContext` remains the only budget owner. A later `ComputeLease`
-prevents fold × learner × faer oversubscription. An Antecedent-owned Rayon
-pool is a later investigation, not a prerequisite of A–C.
+- `DesignView` is the common matrix contract: borrowed dense (wrapping `F64MatrixView`)
+  or sparse CSR, plus `RowSelection` (`&[u32]`). Adapters translate.
+  `CompiledDesign` stays the causal design in `antecedent-stats`.
+- `PredictionTask` is `Regression` or `BinaryProbability`. Capabilities are checked before
+  fit.
+- Learned preprocessing fits inside each cross-fit training fold.
+- Public APIs never expose foreign matrix types.
 
 ### First-party models
 
-Antecedent implements OLS, WLS, ridge, logistic, elastic net, and basis
-regression — the models whose inference Antecedent must control. Flexible
-tree learners are adapters.
+Antecedent implements OLS, WLS, ridge, logistic, elastic net and basis regression itself:
+these are the models whose inference Antecedent must control. Flexible tree learners are
+adapters. The first-party models build without a feature flag, and the tree adapters sit
+behind `ml-gbdt` and `ml-forest` (together `ml-full`).
 
-## Consequences
+### Parallelism
 
-- New crate `antecedent-learn`. The first-party models build without a
-  feature flag (the `ml-faer` default flag first proposed here was later
-  removed); the tree adapters sit behind `ml-gbdt` / `ml-forest` (together
-  `ml-full`) and the CPU neural adapter behind `ml-neural`.
-- `antecedent-estimate` depends on `antecedent-learn` only when DML/DR
-  bind. The earlier substrate steps do not rewire AIPW.
-- Public APIs never expose foreign matrix types.
-- Learned transport routes consume this substrate; they do not invent a second
-  provider stack.
-- Comparison docs and CHANGELOG product claims wait until DML/DR bind the substrate.
+`ExecutionContext` is the only budget owner (ADR 0011). Fold × learner × linear-algebra
+oversubscription is prevented through it.
+
+### Consumers
+
+`antecedent-estimate` depends on `antecedent-learn` only where a learner-based estimator
+binds. Learned transport routes consume this substrate and do not invent a second provider
+stack.
+
+## Bayesian backends
+
+The Bayesian GLM uses a native Laplace approximation (MAP, Hessian factorization,
+multivariate-normal approximation) behind a backend-neutral inference interface. External
+probabilistic-programming adapters are optional features behind that interface. Priors and
+parametric restrictions are recorded as assumptions; they do not erase nonparametric
+non-identifiability.

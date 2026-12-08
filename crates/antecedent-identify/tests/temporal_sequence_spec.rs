@@ -1,6 +1,6 @@
 //! The explicit two-slice unrolling of one finite temporal transport sequence
 //! its frozen horizon, time order, alphabet and hard caps, and its
-//! construction from a lagged template through the ADR 0021 unfolding.
+//! construction from a lagged template through the finite unfolding of a template.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
