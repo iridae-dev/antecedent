@@ -20062,3 +20062,45 @@ id = "mechanism_revision.joint_pooling_draws_invalid"
 family = "mechanism_revision"
 codes = ["invalid_argument"]
 meaning = "A joint law of a pooling was asked with too few rows, an empty selection or a context outside the exchangeable set."
+
+[[detail]]
+id = "mechanism_revision.proposal_mismatch"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "The numbers given for a proposal do not have the coordinates the proposal names, or the proposal departs from a version the lineage no longer holds live."
+
+[[detail]]
+id = "mechanism_revision.proposal_source_unknown"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A discovery's proposals name no ledger source, or a source the ledger does not hold; a proposal without provenance is not accepted."
+
+[[detail]]
+id = "mechanism_revision.proposal_unknown_variable"
+family = "mechanism_revision"
+codes = ["unknown_variable"]
+meaning = "A discovered structure names a variable the lineage holds no live mechanism for."
+
+[[detail]]
+id = "mechanism_revision.proposal_unsupported_lag"
+family = "mechanism_revision"
+codes = ["route_not_supported"]
+meaning = "A discovered structure has a lagged node; a composition holds one mechanism per variable and requires a parent and its producer to share a horizon, so a lagged parent has no representation and is never narrowed away."
+
+[[detail]]
+id = "mechanism_revision.proposal_lineage_overlap"
+family = "mechanism_revision"
+codes = ["evidence_double_counted"]
+meaning = "Validation evidence shares observations with a role of an earlier step of the lineage; an observation that informed or validated an earlier step cannot validate a later one."
+
+[[detail]]
+id = "mechanism_revision.proposal_not_composable"
+family = "mechanism_revision"
+codes = ["mechanism_composition_incoherent"]
+meaning = "The numbers of an accepted proposal do not compose with the live mechanisms of the other variables."
+
+[[detail]]
+id = "mechanism_revision.unresolved_structure"
+family = "mechanism_revision"
+codes = ["claim_revalidation_required"]
+meaning = "A discovered edge is not settled (a circle endpoint, a conflict, an unsettled adjacency, an absence a bounded search cannot establish or an orientation read under conflict) and no revision is proposed from it."

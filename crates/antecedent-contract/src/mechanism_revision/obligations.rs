@@ -469,6 +469,13 @@ pub enum UnresolvedRevisionIssue {
         /// What is incompatible.
         detail: String,
     },
+    /// A discovered edge the search did not settle: no revision is proposed for it.
+    UnresolvedStructure {
+        /// The edges, as `a--b`.
+        edges: Vec<String>,
+        /// Why the edge is not settled (`snake_case`).
+        reason: String,
+    },
 }
 
 impl UnresolvedRevisionIssue {
@@ -481,6 +488,7 @@ impl UnresolvedRevisionIssue {
             Self::UnsupportedSpecialization { .. } => "unsupported_specialization",
             Self::EvidenceOverlap { .. } => "evidence_overlap",
             Self::IncompatibleJointLaw { .. } => "incompatible_joint_law",
+            Self::UnresolvedStructure { .. } => "unresolved_structure",
         }
     }
 
@@ -521,6 +529,12 @@ impl UnresolvedRevisionIssue {
                 UNRESOLVED_INCOMPATIBLE_JOINT_LAW,
                 detail.clone(),
                 "supply an aligned joint parameter law over the revised mechanisms"
+            ),
+            Self::UnresolvedStructure { edges, .. } => refuse!(
+                "claim_revalidation_required",
+                UNRESOLVED_STRUCTURE,
+                edges.join(","),
+                "settle the edge with more evidence or a larger search; no revision is proposed from it"
             ),
         }
     }

@@ -2178,6 +2178,12 @@ class mechanism_revision:  # noqa: N801
     POOLING_MEMBER_REPEATED: Final = "mechanism_revision.pooling_member_repeated"
     POOLING_NO_CHILDREN: Final = "mechanism_revision.pooling_no_children"
     POOLING_SOURCE_RETIRED: Final = "mechanism_revision.pooling_source_retired"
+    PROPOSAL_LINEAGE_OVERLAP: Final = "mechanism_revision.proposal_lineage_overlap"
+    PROPOSAL_MISMATCH: Final = "mechanism_revision.proposal_mismatch"
+    PROPOSAL_NOT_COMPOSABLE: Final = "mechanism_revision.proposal_not_composable"
+    PROPOSAL_SOURCE_UNKNOWN: Final = "mechanism_revision.proposal_source_unknown"
+    PROPOSAL_UNKNOWN_VARIABLE: Final = "mechanism_revision.proposal_unknown_variable"
+    PROPOSAL_UNSUPPORTED_LAG: Final = "mechanism_revision.proposal_unsupported_lag"
     PUBLICATION_NOT_SUPPORTED: Final = "mechanism_revision.publication_not_supported"
     REQUEST_UNSUPPORTED: Final = "mechanism_revision.request_unsupported"
     REUSE_INVARIANCE_CHANGED: Final = "mechanism_revision.reuse_invariance_changed"
@@ -2196,6 +2202,7 @@ class mechanism_revision:  # noqa: N801
         "mechanism_revision.unresolved_incompatible_joint_law"
     )
     UNRESOLVED_OPEN_IDENTIFICATION: Final = "mechanism_revision.unresolved_open_identification"
+    UNRESOLVED_STRUCTURE: Final = "mechanism_revision.unresolved_structure"
     UNRESOLVED_UNSUPPORTED_SPECIALIZATION: Final = (
         "mechanism_revision.unresolved_unsupported_specialization"
     )
@@ -5958,6 +5965,12 @@ ALL: Final[tuple[str, ...]] = (
     "mechanism_revision.pooling_member_repeated",
     "mechanism_revision.pooling_no_children",
     "mechanism_revision.pooling_source_retired",
+    "mechanism_revision.proposal_lineage_overlap",
+    "mechanism_revision.proposal_mismatch",
+    "mechanism_revision.proposal_not_composable",
+    "mechanism_revision.proposal_source_unknown",
+    "mechanism_revision.proposal_unknown_variable",
+    "mechanism_revision.proposal_unsupported_lag",
     "mechanism_revision.publication_not_supported",
     "mechanism_revision.request_unsupported",
     "mechanism_revision.reuse_invariance_changed",
@@ -5974,6 +5987,7 @@ ALL: Final[tuple[str, ...]] = (
     "mechanism_revision.unresolved_evidence_overlap",
     "mechanism_revision.unresolved_incompatible_joint_law",
     "mechanism_revision.unresolved_open_identification",
+    "mechanism_revision.unresolved_structure",
     "mechanism_revision.unresolved_unsupported_specialization",
     "mechanism_revision.version_unbound",
     "mechanism_selection.constraint_contradictory",
@@ -9353,6 +9367,12 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "mechanism_revision.pooling_member_repeated": ("invalid_argument",),
     "mechanism_revision.pooling_no_children": ("invalid_argument",),
     "mechanism_revision.pooling_source_retired": ("evidence_source_withdrawn",),
+    "mechanism_revision.proposal_lineage_overlap": ("evidence_double_counted",),
+    "mechanism_revision.proposal_mismatch": ("invalid_argument",),
+    "mechanism_revision.proposal_not_composable": ("mechanism_composition_incoherent",),
+    "mechanism_revision.proposal_source_unknown": ("invalid_argument",),
+    "mechanism_revision.proposal_unknown_variable": ("unknown_variable",),
+    "mechanism_revision.proposal_unsupported_lag": ("route_not_supported",),
     "mechanism_revision.publication_not_supported": ("not_supported",),
     "mechanism_revision.request_unsupported": ("route_not_supported",),
     "mechanism_revision.reuse_invariance_changed": ("claim_revalidation_required",),
@@ -9369,6 +9389,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "mechanism_revision.unresolved_evidence_overlap": ("evidence_double_counted",),
     "mechanism_revision.unresolved_incompatible_joint_law": ("joint_law_required",),
     "mechanism_revision.unresolved_open_identification": ("claim_revalidation_required",),
+    "mechanism_revision.unresolved_structure": ("claim_revalidation_required",),
     "mechanism_revision.unresolved_unsupported_specialization": ("claim_support_withdrawn",),
     "mechanism_revision.version_unbound": ("invalid_argument",),
     "mechanism_selection.constraint_contradictory": ("invalid_argument",),

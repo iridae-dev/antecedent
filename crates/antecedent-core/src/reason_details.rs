@@ -1664,6 +1664,12 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_revision.pooling_member_repeated",
     "mechanism_revision.pooling_no_children",
     "mechanism_revision.pooling_source_retired",
+    "mechanism_revision.proposal_lineage_overlap",
+    "mechanism_revision.proposal_mismatch",
+    "mechanism_revision.proposal_not_composable",
+    "mechanism_revision.proposal_source_unknown",
+    "mechanism_revision.proposal_unknown_variable",
+    "mechanism_revision.proposal_unsupported_lag",
     "mechanism_revision.publication_not_supported",
     "mechanism_revision.request_unsupported",
     "mechanism_revision.reuse_invariance_changed",
@@ -1680,6 +1686,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_revision.unresolved_evidence_overlap",
     "mechanism_revision.unresolved_incompatible_joint_law",
     "mechanism_revision.unresolved_open_identification",
+    "mechanism_revision.unresolved_structure",
     "mechanism_revision.unresolved_unsupported_specialization",
     "mechanism_revision.version_unbound",
     "mechanism_selection.constraint_contradictory",
@@ -5011,6 +5018,12 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_revision.pooling_member_repeated", &["invalid_argument"]),
     ("mechanism_revision.pooling_no_children", &["invalid_argument"]),
     ("mechanism_revision.pooling_source_retired", &["evidence_source_withdrawn"]),
+    ("mechanism_revision.proposal_lineage_overlap", &["evidence_double_counted"]),
+    ("mechanism_revision.proposal_mismatch", &["invalid_argument"]),
+    ("mechanism_revision.proposal_not_composable", &["mechanism_composition_incoherent"]),
+    ("mechanism_revision.proposal_source_unknown", &["invalid_argument"]),
+    ("mechanism_revision.proposal_unknown_variable", &["unknown_variable"]),
+    ("mechanism_revision.proposal_unsupported_lag", &["route_not_supported"]),
     ("mechanism_revision.publication_not_supported", &["not_supported"]),
     ("mechanism_revision.request_unsupported", &["route_not_supported"]),
     ("mechanism_revision.reuse_invariance_changed", &["claim_revalidation_required"]),
@@ -5027,6 +5040,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_revision.unresolved_evidence_overlap", &["evidence_double_counted"]),
     ("mechanism_revision.unresolved_incompatible_joint_law", &["joint_law_required"]),
     ("mechanism_revision.unresolved_open_identification", &["claim_revalidation_required"]),
+    ("mechanism_revision.unresolved_structure", &["claim_revalidation_required"]),
     ("mechanism_revision.unresolved_unsupported_specialization", &["claim_support_withdrawn"]),
     ("mechanism_revision.version_unbound", &["invalid_argument"]),
     ("mechanism_selection.constraint_contradictory", &["invalid_argument"]),
@@ -10525,6 +10539,18 @@ pub mod mechanism_revision {
     pub const POOLING_NO_CHILDREN: &str = "mechanism_revision.pooling_no_children";
     /// Detail `mechanism_revision.pooling_source_retired`.
     pub const POOLING_SOURCE_RETIRED: &str = "mechanism_revision.pooling_source_retired";
+    /// Detail `mechanism_revision.proposal_lineage_overlap`.
+    pub const PROPOSAL_LINEAGE_OVERLAP: &str = "mechanism_revision.proposal_lineage_overlap";
+    /// Detail `mechanism_revision.proposal_mismatch`.
+    pub const PROPOSAL_MISMATCH: &str = "mechanism_revision.proposal_mismatch";
+    /// Detail `mechanism_revision.proposal_not_composable`.
+    pub const PROPOSAL_NOT_COMPOSABLE: &str = "mechanism_revision.proposal_not_composable";
+    /// Detail `mechanism_revision.proposal_source_unknown`.
+    pub const PROPOSAL_SOURCE_UNKNOWN: &str = "mechanism_revision.proposal_source_unknown";
+    /// Detail `mechanism_revision.proposal_unknown_variable`.
+    pub const PROPOSAL_UNKNOWN_VARIABLE: &str = "mechanism_revision.proposal_unknown_variable";
+    /// Detail `mechanism_revision.proposal_unsupported_lag`.
+    pub const PROPOSAL_UNSUPPORTED_LAG: &str = "mechanism_revision.proposal_unsupported_lag";
     /// Detail `mechanism_revision.publication_not_supported`.
     pub const PUBLICATION_NOT_SUPPORTED: &str = "mechanism_revision.publication_not_supported";
     /// Detail `mechanism_revision.request_unsupported`.
@@ -10557,6 +10583,8 @@ pub mod mechanism_revision {
     pub const UNRESOLVED_INCOMPATIBLE_JOINT_LAW: &str = "mechanism_revision.unresolved_incompatible_joint_law";
     /// Detail `mechanism_revision.unresolved_open_identification`.
     pub const UNRESOLVED_OPEN_IDENTIFICATION: &str = "mechanism_revision.unresolved_open_identification";
+    /// Detail `mechanism_revision.unresolved_structure`.
+    pub const UNRESOLVED_STRUCTURE: &str = "mechanism_revision.unresolved_structure";
     /// Detail `mechanism_revision.unresolved_unsupported_specialization`.
     pub const UNRESOLVED_UNSUPPORTED_SPECIALIZATION: &str = "mechanism_revision.unresolved_unsupported_specialization";
     /// Detail `mechanism_revision.version_unbound`.
