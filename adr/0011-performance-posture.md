@@ -1,31 +1,59 @@
-# ADR 0011: Performance posture
+# ADR 0011: Performance and execution resources
 
-- Status: Accepted
-- Date: 2026-07-21
+## Posture
 
-## Decision
+Correctness and performance are co-equal from the start. There is no late project-wide
+optimization phase. Hot paths require, from the first implementation:
 
-Correctness and performance are co-equal from the start. There is no late
-project-wide optimization phase. Hot paths require, from initial
-implementation:
-
-- prepared / batch APIs;
+- prepared and batch APIs;
 - reusable workspaces;
 - memory plans;
 - scalar reference implementations;
 - optimized differential tests;
 - benchmark gates and baselines.
 
-## Consequences
+A feature that touches a designated hot path is incomplete without representative
+benchmarks and allocation assertions. An optimization never silently changes statistical
+semantics.
 
-- Feature PRs are incomplete without representative benchmarks and allocation
- assertions for designated hot paths.
-- Optimizations must not silently change statistical semantics.
-- Parallelism is explicit and bounded via `ExecutionContext`.
-- User-path latency is the latency of `Study::run` at library defaults, and that includes
-  refutation. A `user_path` bench that sets `RefuteSuite::None` measures the estimator, not what
-  a user waits for. Every route a user can reach with a default refutation suite has a
-  `user_path_refutation` bench with the Full and the Cheap suite, at the row count of the
-  route's measurement test, recorded in the `user_path_refutation` baseline
-  (`scripts/record_user_path_refutation.py`) and compared by `scripts/bench_regression.py`.
-  A new route lands with its entry there.
+## User-path latency
+
+User-path latency is the latency of `Study::run` at library defaults, and that includes
+refutation. A `user_path` bench that sets `RefuteSuite::None` measures the estimator, not
+what a user waits for. Every route a user can reach with a default refutation suite has a
+`user_path_refutation` bench with the Full and the Cheap suite, at the row count of the
+route's measurement test. The benches are recorded in the `user_path_refutation` baseline
+(`scripts/record_user_path_refutation.py`) and compared by `scripts/bench_regression.py`.
+A new route lands with its entry there.
+
+## Execution resources
+
+`ExecutionContext` owns every execution resource. Parallelism, caching and budgets are
+explicit and bounded through it.
+
+### Threads
+
+- `ExecutionContext` is the only thread-budget owner. Core algorithms do not create a
+  global pool, an implicit global RNG or a process-wide parallelism setting.
+- Parallel maps run on `std::thread::scope` through `map_indexed`. Nested work takes
+  `serial_inner`, so an outer map that already fills the budget does not start another
+  pool. Results return in index order. A failure returns the lowest-index error and skips
+  later work.
+- The default user thread count is `available_parallelism` clamped to
+  `DEFAULT_USER_THREAD_CAP`. An explicit thread count may exceed the cap. `threads = 1` is
+  a serial pin.
+- An Antecedent-owned Rayon pool is not part of the design.
+
+### Retention
+
+Retention is an execution fact. It rides the execution identity (ADR 0022) and adds no
+identity domain.
+
+- Semantic caches obey `CachePolicy` and `CacheBudget` on `ExecutionContext`. A cache hit
+  preserves the scientific identity of the retained product and grants no new support.
+- Score tables, folds, posterior draws and credible-draw vectors stay on the layer that
+  produced them. They are not identification products.
+- Published endpoints are the values already computed. Dropping an in-process draw vector
+  does not rewrite them.
+- An optimization that retains fewer indexes or copies preserves replicate rules, seeds,
+  cancellation and stopping.
