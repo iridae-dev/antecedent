@@ -635,14 +635,12 @@ def _stat_signature(path: Path) -> tuple | None:
 
 def _close_reader(reader: subprocess.Popen) -> None:
     for stream in (reader.stdin, reader.stdout):
-        try:
+        with contextlib.suppress(OSError):
             stream.close()
-        except OSError:
-            pass
     reader.wait()
 
 
-def run_checker(root: Path) -> "Checker":
+def run_checker(root: Path) -> Checker:
     """The checker of the current `frozen_sources` run: every reader of one unchanged tree
     shares its loaded manifests, validated receipts and input digests. Outside a frozen run
     each call builds its own."""

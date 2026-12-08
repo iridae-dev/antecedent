@@ -113,7 +113,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import tomllib
 from pathlib import Path
 
 import measurement_decision as coverage_decision
@@ -122,8 +121,7 @@ import measurement_family
 import measurement_probe
 import measurement_status
 from _repo import REPO_ROOT as ROOT
-from _repo import load_toml, read_text, strict_git_head, write_text
-from _repo import parse_toml
+from _repo import load_toml, parse_toml, read_text, strict_git_head, write_text
 
 # The schema reader consumes this module's historical configuration reader.
 coverage_family = measurement_family

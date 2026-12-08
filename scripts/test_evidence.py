@@ -45,7 +45,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tomllib
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -54,12 +53,11 @@ from pathlib import Path
 import _py_closure
 import _rust_source as _rust
 from _repo import REPO_ROOT as ROOT
-from _repo import cargo_target_feature_args, load_toml
+from _repo import cargo_target_feature_args, load_toml, parse_toml
 from _repo import test_target as cargo_test_target
 from _source_cache import sorted_glob, source_cache
 from detail_constants import resolve_rust
 from evidence_kinds import KNOWN_TRUTH_KINDS, fixture_kind_problems
-from _repo import parse_toml
 
 PARSE_MARKERS = re.compile(
     r"serde_json::from_str|serde_json::from_slice|from_str::<|json\.loads|"

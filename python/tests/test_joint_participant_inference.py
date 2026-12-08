@@ -316,7 +316,9 @@ def test_unidentified_inconsistent_and_unsupported_evidence_is_refused():
     assert _run(declared, contract)[1].overlaps == ()
 
     clash = _source("clash", "choice_responses", [2], [("a", [2.4], {})])
-    with pytest.raises(CausalError, match=reason_details.joint_participant.INCONSISTENT_PARTICIPANT):
+    with pytest.raises(
+        CausalError, match=reason_details.joint_participant.INCONSISTENT_PARTICIPANT
+    ):
         bridge.joint_participant_decision(_request([survey, clash], quantities), contract)
 
     duplicate = deepcopy(survey)
@@ -335,13 +337,17 @@ def test_unidentified_inconsistent_and_unsupported_evidence_is_refused():
         bridge.joint_participant_decision(ordinal, contract)
 
     unknown = _request([_source("s", "wearable_stream", [2], [("a", [1.0], {})])], quantities)
-    with pytest.raises(CausalError, match=reason_details.joint_participant.INVALID_DECLARATION) as invalid:
+    with pytest.raises(
+        CausalError, match=reason_details.joint_participant.INVALID_DECLARATION
+    ) as invalid:
         bridge.joint_participant_decision(unknown, contract)
     assert invalid.value.reason_code == "invalid_argument"
 
     wrong_mean = _request([survey], quantities)
     wrong_mean["projections"][1]["quantity"] = quantities[0]._wire()
-    with pytest.raises(CausalError, match=reason_details.joint_participant.PROJECTION_MISMATCH) as mismatch:
+    with pytest.raises(
+        CausalError, match=reason_details.joint_participant.PROJECTION_MISMATCH
+    ) as mismatch:
         bridge.joint_participant_decision(wrong_mean, contract)
     assert mismatch.value.reason_code == "quantity_semantics_mismatch"
 

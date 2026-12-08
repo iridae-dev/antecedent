@@ -91,9 +91,7 @@ def _positive(value: object, what: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise CausalTypeError(f"{what} must be an integer")
     if value < 1:
-        raise _refusal(
-            reason_details.unit_checkpoint.INVALID_WORK, f"{what} must be at least one"
-        )
+        raise _refusal(reason_details.unit_checkpoint.INVALID_WORK, f"{what} must be at least one")
     return value
 
 

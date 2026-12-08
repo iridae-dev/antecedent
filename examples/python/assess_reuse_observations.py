@@ -82,9 +82,7 @@ def run() -> dict:
         PriorCatalog([source]),
         query=query,
         sources=[
-            design.PriorSignalSource(
-                "observed-fit", "ate", "target", ("observed-study",), obs_ids
-            )
+            design.PriorSignalSource("observed-fit", "ate", "target", ("observed-study",), obs_ids)
         ],
         signal=design.GaussianMeanSignal(4.0),
         state=state,
@@ -103,9 +101,7 @@ def run() -> dict:
         target_population="target",
         horizon=0,
     )
-    problem = design.DesignDecision.from_contract(
-        terminal, prior=checked.prior, state=state
-    )
+    problem = design.DesignDecision.from_contract(terminal, prior=checked.prior, state=state)
     spec = design.SignalSpec("observed-prior", state, state, ("independent-trial",))
     ranking = require_success(
         design.rank_designs(
@@ -153,9 +149,7 @@ def run() -> dict:
         estimate = sum(estimates) / 2.0
         likelihood = [
             el.StudySummary(source, estimate, trial_variance)
-            for source, estimate in zip(
-                trial_sources[start : start + 2], estimates, strict=True
-            )
+            for source, estimate in zip(trial_sources[start : start + 2], estimates, strict=True)
         ]
 
         def fit(
@@ -167,9 +161,7 @@ def run() -> dict:
                 )
             ).value
 
-        borrowed = fit(
-            f"borrow-{effect}", el.MeanPrior.normal(mean, variance), (prior_source,)
-        )
+        borrowed = fit(f"borrow-{effect}", el.MeanPrior.normal(mean, variance), (prior_source,))
         weak = fit(f"weak-{effect}", el.MeanPrior.normal(0.0, 100.0))
         trial_only = fit(f"trial-{effect}", el.MeanPrior.flat())
         return {
@@ -237,9 +229,7 @@ def run() -> dict:
 
 def main() -> None:
     result = run()
-    print(
-        f"Raw association {result['raw']:.3f}; adjusted effect {result['adjusted']:.3f}"
-    )
+    print(f"Raw association {result['raw']:.3f}; adjusted effect {result['adjusted']:.3f}")
     print("Identification:", result["assumptions"])
     print("Assumptions:", result["assumption_report"])
     print("Preflight blocking:", result["preflight"].blocking)

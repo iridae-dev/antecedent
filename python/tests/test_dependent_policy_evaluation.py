@@ -163,7 +163,10 @@ def test_no_interference_evaluation_ranks_policies_wrongly_and_is_refused_for_ne
 
     with pytest.raises(CausalError) as refused:
         _evaluate(labels, treatment, outcome, policies, response_model="no_interference")
-    assert refused.value.detail == reason_details.dependent_policy.NO_INTERFERENCE_MODEL_FOR_NETWORK_RESPONSE
+    assert (
+        refused.value.detail
+        == reason_details.dependent_policy.NO_INTERFERENCE_MODEL_FOR_NETWORK_RESPONSE
+    )
 
 
 def _cluster_bootstrap_se(labels, treatment, outcome, probability, draws, seed):
@@ -222,8 +225,14 @@ def test_undeclared_structure_and_unsupported_exposure_are_refused():
         ({"clusters": None}, reason_details.dependent_policy.UNDECLARED_CLUSTER_STRUCTURE),
         ({"network": None}, reason_details.dependent_policy.UNDECLARED_NETWORK_STRUCTURE),
         ({"network": [(0, SIZE)]}, reason_details.dependent_policy.EDGE_CROSSES_CLUSTERS),
-        ({"exposure": WeightedNeighborExposure()}, reason_details.dependent_policy.INVALID_DECLARATION),
-        ({"network": [NetworkEdge(0, 1, 0.5)]}, reason_details.dependent_policy.INVALID_DECLARATION),
+        (
+            {"exposure": WeightedNeighborExposure()},
+            reason_details.dependent_policy.INVALID_DECLARATION,
+        ),
+        (
+            {"network": [NetworkEdge(0, 1, 0.5)]},
+            reason_details.dependent_policy.INVALID_DECLARATION,
+        ),
     ):
         with pytest.raises(CausalError) as refused:
             _evaluate(labels, treatment, outcome, {"half": 0.5}, **override)

@@ -49,8 +49,8 @@ from collections import defaultdict
 from functools import cache
 from pathlib import Path
 
-from _source_cache import frozen_sources
 import derived_outputs
+from _source_cache import frozen_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))

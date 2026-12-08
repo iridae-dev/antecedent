@@ -77,8 +77,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import _repo
-from _source_cache import run_memo
 from _repo import cargo_target_feature_args, scientific_target_feature_args, test_target
+from _source_cache import run_memo
 
 SKIP_DIRS = {"__pycache__", "target", ".venv", "node_modules", ".git", ".pytest_cache"}
 TEXT_SUFFIXES = {".py", ".pyi", ".rs", ".toml", ".json", ".txt", ".csv", ".cfg", ".ini", ".md", ".yaml", ".yml", ".lock"}

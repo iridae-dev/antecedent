@@ -9572,7 +9572,9 @@ def estimate_proposal_arrival(
 def require_arrival_variable_schema(repair: bytes, graph_names: list[str]) -> None: ...
 def adaptive_arrival_plan_identity(plan_json: str) -> str: ...
 def longitudinal_arrival_plan_identity(plan_json: str) -> str: ...
-def replay_longitudinal_episode_ids(artifact: bytes, retained_id: str, namespace: str, seed: int) -> list[str]: ...
+def replay_longitudinal_episode_ids(
+    artifact: bytes, retained_id: str, namespace: str, seed: int
+) -> list[str]: ...
 def checked_longitudinal_proposal_arrival_decision(
     repair: bytes,
     ranking: bytes,
@@ -10044,9 +10046,10 @@ def dependent_policy_consume(
     seed: int,
     expected_structure: str | None = None,
 ) -> tuple[str, str, JointDistributionArtifact, str]: ...
-
 def joint_participant_decision_produce(
-    request_json: str, contract_json: str, seed: int,
+    request_json: str,
+    contract_json: str,
+    seed: int,
 ) -> tuple[str, str, JointDistributionArtifact, bytes, str]: ...
 def joint_participant_decision_consume(
     bytes: bytes,

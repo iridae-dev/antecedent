@@ -814,8 +814,12 @@ class BinaryPrevalenceRows:
     validation: BinaryValidationRows | None = None
 
     def to_wire(self) -> dict[str, Any]:
-        return {"kind": "binary_prevalence_rows", "namespace": self.namespace, "rows": list(self.rows),
-                "validation": None if self.validation is None else self.validation.to_wire()}
+        return {
+            "kind": "binary_prevalence_rows",
+            "namespace": self.namespace,
+            "rows": list(self.rows),
+            "validation": None if self.validation is None else self.validation.to_wire(),
+        }
 
 
 @dataclass(frozen=True, slots=True)

@@ -32,9 +32,7 @@ def _study(name: str, slope: float, prefix: str):
     data = {
         "t": treatment,
         name: response,
-        "unit": np.array(
-            [f"{prefix}-{i}" for i in range(len(treatment))], dtype=object
-        ),
+        "unit": np.array([f"{prefix}-{i}" for i in range(len(treatment))], dtype=object),
     }
     prepared = ant.prepare(
         data,
@@ -53,18 +51,14 @@ def _study(name: str, slope: float, prefix: str):
 
 
 def _coordinate(name: str, dose: int) -> ScientificQuantity:
-    return ScientificQuantity(
-        name, name, "outcome", "points", "target", f"do(t={dose})", 0, "mean"
-    )
+    return ScientificQuantity(name, name, "outcome", "points", "target", f"do(t={dose})", 0, "mean")
 
 
 def evaluate(*, budget: float = BUDGET, alternatives=None):
     """Compile and execute the declared menu; return its independent enumerated reference."""
     study_a, means_a = _study("outcome_a", 2.0, "a")
     study_b, means_b = _study("outcome_b", 1.5, "b")
-    pairs = (
-        tuple(product(DOSES, repeat=2)) if alternatives is None else tuple(alternatives)
-    )
+    pairs = tuple(product(DOSES, repeat=2)) if alternatives is None else tuple(alternatives)
     a = decision.attribute("outcome_a", units="points")
     b = decision.attribute("outcome_b", units="points")
     spend = decision.attribute("total_cost", units="usd")

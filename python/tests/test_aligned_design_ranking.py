@@ -42,7 +42,8 @@ def test_study_ranking_replays_the_full_joint_utility_on_repeated_signal_states(
         causal_contract_id="declared-joint-contract",
     )
     law = JointDistributionArtifact(
-        identity, np.array([[0.25, -8], [0.25, 0], [0.75, 4], [0.75, 0]], dtype=float),
+        identity,
+        np.array([[0.25, -8], [0.25, 0], [0.75, 4], [0.75, 0]], dtype=float),
         weights=weights,
     )
     terminal = decision.Contract(

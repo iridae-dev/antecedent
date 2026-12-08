@@ -41,9 +41,7 @@ def assess_held_out(*, fit_ids=TRAIN_IDS, target=None):
         for group in (0, 1)
     )
     behavior = target or pa.Target("behavior", "target-population", "probability")
-    observations = pa.Observations(
-        behavior, HELD_IDS, "category", [y for _, y in HELD_OUT]
-    )
+    observations = pa.Observations(behavior, HELD_IDS, "category", [y for _, y in HELD_OUT])
     predictor = pa.Predictor(
         "behavioral-link",
         [pa.Bernoulli(rates[x]) for x, _ in HELD_OUT],
@@ -74,9 +72,7 @@ def measurement_transport(*, include_invariance=True, include_inputs=False):
     sensitivity = sum(true_ones) / len(true_ones)
     specificity = 1 - sum(true_zeros) / len(true_zeros)
     model = mm.MeasurementModel(
-        indicator=mm.MeasurementVariable(
-            "survey_response", "noisy_misclassified", "binary"
-        ),
+        indicator=mm.MeasurementVariable("survey_response", "noisy_misclassified", "binary"),
         construct=mm.MeasurementVariable("preference", "latent_scientific", "binary"),
         parameters=mm.BinaryParameters(
             (
@@ -122,9 +118,7 @@ def measurement_transport(*, include_invariance=True, include_inputs=False):
                     "people",
                     [
                         (str(16 + i), bool(reference), bool(recorded))
-                        for i, (reference, recorded) in enumerate(
-                            MEASUREMENT_VALIDATION
-                        )
+                        for i, (reference, recorded) in enumerate(MEASUREMENT_VALIDATION)
                     ],
                 ),
             ),
@@ -160,8 +154,7 @@ def bridge_contract(assessment_identity, *, include_transport=True):
     groups = tuple([y for x, y in TRAIN if x == group] for group in (0, 1))
     rates = tuple(sum(group) / len(group) for group in groups)
     variances = tuple(
-        rate * (1 - rate) / len(group)
-        for rate, group in zip(rates, groups, strict=True)
+        rate * (1 - rate) / len(group) for rate, group in zip(rates, groups, strict=True)
     )
     fit_scope = sb.Scope("training-population", "observational")
     target_scope = sb.Scope("target-population", "observational")
@@ -223,9 +216,7 @@ def run():
         transport_identity=measurement.identity,
     )
     claim.propagated_uncertainty()
-    consumed = prepared.consume_measurement(
-        receipt, retained_identity=artifact_identity(receipt)
-    )
+    consumed = prepared.consume_measurement(receipt, retained_identity=artifact_identity(receipt))
     choice = decision.Contract(
         actions=(
             decision.Action("hold", (target,), 0.0 * decision.x(0)),
@@ -247,10 +238,7 @@ if __name__ == "__main__":
     print("selected:", verdict.selected)
 
     # Independent references, computed from the raw rows rather than the library's outputs.
-    rate = {
-        g: sum(y for x, y in TRAIN if x == g) / sum(x == g for x, _ in TRAIN)
-        for g in (0, 1)
-    }
+    rate = {g: sum(y for x, y in TRAIN if x == g) / sum(x == g for x, _ in TRAIN) for g in (0, 1)}
     assert rate == {0: 0.25, 1: 0.75}
     brier = sum((rate[x] - y) ** 2 for x, y in HELD_OUT) / len(HELD_OUT)
     assert abs(brier - 3 / 16) < 1e-12
@@ -260,9 +248,7 @@ if __name__ == "__main__":
     specificity = 1 - sum(r for t, r in MEASUREMENT_VALIDATION if not t) / sum(
         not t for t, _ in MEASUREMENT_VALIDATION
     )
-    prevalence = (sum(SURVEY) / len(SURVEY) + specificity - 1) / (
-        sensitivity + specificity - 1
-    )
+    prevalence = (sum(SURVEY) / len(SURVEY) + specificity - 1) / (sensitivity + specificity - 1)
     expected_mean = rate[0] + (rate[1] - rate[0]) * prevalence
     assert abs(expected_mean - 0.5) < 1e-12
     assert abs(claim.value - expected_mean) < 1e-9

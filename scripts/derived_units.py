@@ -31,9 +31,9 @@ _assurance_sys.path.extend(
 )
 
 
-import tomllib
 from functools import cache
 from pathlib import Path
+
 from _repo import parse_toml
 
 ROOT = Path(__file__).resolve().parents[1]

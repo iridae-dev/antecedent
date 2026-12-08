@@ -266,18 +266,14 @@ def _engine_posteriors(replicates, seed=17):
 
 
 def _engine(y, posterior, *, weights=PRIOR_MASS, **law_options):
-    law = design.ExternalLaw.posterior_rows(
-        STATES, weights, y, posterior, **law_options
-    )
+    law = design.ExternalLaw.posterior_rows(STATES, weights, y, posterior, **law_options)
     return design.ExternalSignal("design-engine", "boed-object", "v1", "snapshot", "lab-qa", law)
 
 
 def test_engine_posteriors_are_revalued_under_the_constraint_and_replayed_from_the_artifact():
     valuation, signal = _constrained_decision()
     y, posterior = _engine_posteriors(3_000)
-    candidate = design.Candidate(
-        "engine", N, _engine(y, posterior), cost=0, cost_unit="utility"
-    )
+    candidate = design.Candidate("engine", N, _engine(y, posterior), cost=0, cost_unit="utility")
     ranking = _ranked(candidate, valuation, signal)
     row = ranking.candidates[0]
 

@@ -168,7 +168,9 @@ class AdaptiveArrivalPlan:
         """
         from .repair import ArrivalRequirement
 
-        quantities = tuple(q for q in (self.active_quantity, self.control_quantity) if q is not None)
+        quantities = tuple(
+            q for q in (self.active_quantity, self.control_quantity) if q is not None
+        )
         if self.include_contrast:
             quantities += (self.quantity,)
         return ArrivalRequirement(
@@ -310,7 +312,8 @@ class AdaptiveChoiceLog:
             }
             if r.selection is not None:
                 row["selection"] = [
-                    {"task": int(t), "probability": float(p)} for t, p in sorted(r.selection.items())
+                    {"task": int(t), "probability": float(p)}
+                    for t, p in sorted(r.selection.items())
                 ]
             rows.append(row)
         wire = {"participants": list(self.participants), "rows": rows}
@@ -326,7 +329,9 @@ class AdaptiveChoiceArrivedStudy:
     retained_artifact: str
 
     @classmethod
-    def from_log(cls, plan: AdaptiveChoicePlan, log: AdaptiveChoiceLog) -> AdaptiveChoiceArrivedStudy:
+    def from_log(
+        cls, plan: AdaptiveChoicePlan, log: AdaptiveChoiceLog
+    ) -> AdaptiveChoiceArrivedStudy:
         """Serialize a log and retain its identity; the host should keep that identity itself."""
         from .artifacts import artifact_identity
 
@@ -470,7 +475,9 @@ def _recompute_adaptive_choice_decision(
     from .decision import Contract, Decision
 
     if not isinstance(study.plan, AdaptiveChoicePlan) or not isinstance(contract, Contract):
-        raise CausalTypeError("adaptive choice arrival needs an AdaptiveChoicePlan and decision.Contract")
+        raise CausalTypeError(
+            "adaptive choice arrival needs an AdaptiveChoicePlan and decision.Contract"
+        )
     policy = resolve_execution(execution)
     _check_cancelled(policy)
     ordinary = contract._ordinary()

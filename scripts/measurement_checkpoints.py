@@ -15,9 +15,8 @@ import json
 import re
 import subprocess
 import tarfile
-from pathlib import Path
-
 import tomllib
+from pathlib import Path
 
 
 def _digest(data: bytes) -> str:

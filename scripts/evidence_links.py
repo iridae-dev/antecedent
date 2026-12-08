@@ -58,15 +58,13 @@ import subprocess
 import sys
 import tempfile
 import time
-import tomllib
 from collections import defaultdict
 from contextlib import contextmanager
 from pathlib import Path
 
 import derived_outputs
-from _repo import test_target
+from _repo import parse_toml, test_target
 from evidence_trace_receipts import TraceInputs, digest, observations
-from _repo import parse_toml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))

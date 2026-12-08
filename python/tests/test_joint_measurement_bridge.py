@@ -313,15 +313,21 @@ print(result.choice)
         )
 
     duplicate = {**request, "rows": [*rows, rows[8]]}
-    with pytest.raises(CausalError, match=reason_details.finite_joint_observation.DUPLICATE_PARTICIPANT):
+    with pytest.raises(
+        CausalError, match=reason_details.finite_joint_observation.DUPLICATE_PARTICIPANT
+    ):
         bridge.finite_joint_decision(duplicate, terminal, **inputs)
     foreign = deepcopy(request)
     foreign["rows"][8]["values"][0] = 1 - rows[8]["values"][0]
-    with pytest.raises(CausalError, match=reason_details.finite_joint_observation.MEASUREMENT_MISMATCH):
+    with pytest.raises(
+        CausalError, match=reason_details.finite_joint_observation.MEASUREMENT_MISMATCH
+    ):
         bridge.finite_joint_decision(foreign, terminal, **inputs)
     changed_transport = deepcopy(request)
     changed_transport["hypotheses"][0][1] = _joint_table(0.6, 0.6, 0.75, [0.1, 0.3, 0.6, 0.85])
-    with pytest.raises(CausalError, match=reason_details.finite_joint_observation.TRANSPORT_INVARIANCE):
+    with pytest.raises(
+        CausalError, match=reason_details.finite_joint_observation.TRANSPORT_INVARIANCE
+    ):
         bridge.finite_joint_decision(changed_transport, terminal, **inputs)
     with pytest.raises(CausalError):
         bridge.consume_finite_joint_decision(

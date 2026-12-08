@@ -38,7 +38,9 @@ def test_heldout_bridge_measurement_transport_and_decision_replay():
     assert set(measurement_replay.observation_ids) == set(EXAMPLE["SURVEY_IDS"])
     assert set(measurement_replay.observation_ids).isdisjoint(EXAMPLE["TRAIN_IDS"])
     assert set(measurement_replay.validation_observation_ids) == set(EXAMPLE["MEASUREMENT_IDS"])
-    assert set(measurement_replay.observation_ids).isdisjoint(measurement_replay.validation_observation_ids)
+    assert set(measurement_replay.observation_ids).isdisjoint(
+        measurement_replay.validation_observation_ids
+    )
     # Independent delta method: survey binomial variation plus two independently
     # validated error rates; all gradients have magnitude one at this fixture.
     source_variance = (1 / 4 / 8) / (1 / 2) ** 2 + 2 * (3 / 4 * 1 / 4 / 4)
@@ -50,8 +52,11 @@ def test_heldout_bridge_measurement_transport_and_decision_replay():
     # For A + B X, the fitted A and B have covariance -3/64; X is
     # independent of the fit. Include Var(B) Var(X), not only delta terms.
     expected_variance = (
-        3 / 64 + (1 / 2) ** 2 * 6 / 64 + 2 * (1 / 2) * (-3 / 64)
-        + (1 / 2) ** 2 * source_variance + (6 / 64) * source_variance
+        3 / 64
+        + (1 / 2) ** 2 * 6 / 64
+        + 2 * (1 / 2) * (-3 / 64)
+        + (1 / 2) ** 2 * source_variance
+        + (6 / 64) * source_variance
     )
     assert claim.propagated_variance == pytest.approx(expected_variance)
     assert bridge_replay.propagated_variance == pytest.approx(expected_variance)
@@ -137,10 +142,15 @@ claim = sb.prepare_scientific_bridge(contract).consume_measurement(
 )
 print(claim.claim_id)
 """
-    example_path = Path(__file__).resolve().parents[2] / "examples/python/heldout_preference_bridge.py"
+    example_path = (
+        Path(__file__).resolve().parents[2] / "examples/python/heldout_preference_bridge.py"
+    )
     resumed = subprocess.run(
         [sys.executable, "-c", worker, str(example_path), str(path), artifact_identity(receipt)],
-        check=True, capture_output=True, text=True, timeout=30,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=30,
     )
     assert resumed.stdout.strip() == claim.claim_id
     with pytest.raises(CausalValueError):

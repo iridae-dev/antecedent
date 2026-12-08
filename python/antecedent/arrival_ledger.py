@@ -771,7 +771,10 @@ def register_arrival_decision(
     ledger: el.EvidenceLedger,
     bundle: ProposalBundle,
     candidate_id: str,
-    study: ArrivedStudy | AdaptiveArrivedStudy | AdaptiveChoiceArrivedStudy | LongitudinalArrivedStudy,
+    study: ArrivedStudy
+    | AdaptiveArrivedStudy
+    | AdaptiveChoiceArrivedStudy
+    | LongitudinalArrivedStudy,
     decision: Contract,
     *,
     failure: HedgeContract | None = None,

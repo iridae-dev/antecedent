@@ -47,9 +47,7 @@ def _ledger() -> tuple[el.EvidenceLedger, dict[str, str]]:
     return ledger, sources
 
 
-def _mechanism(
-    variable: str, evidence: str, artifact: str, slope: float | None
-) -> mc.Mechanism:
+def _mechanism(variable: str, evidence: str, artifact: str, slope: float | None) -> mc.Mechanism:
     def quantity(name: str) -> mc.Quantity:
         role = "treatment" if name == "X" else "outcome"
         return mc.Quantity(name, units="u", population_id="pop", role=role)
@@ -76,17 +74,13 @@ def main() -> None:
             _mechanism("Y", source["fit"], "fit:Y", 1.0),
         ],
         target_population_id="pop",
-        dependence=mc.Dependence.independent_by_design(
-            "estimated from disjoint evidence"
-        ),
+        dependence=mc.Dependence.independent_by_design("estimated from disjoint evidence"),
         admit_declared_mechanisms=True,
     )
     session = mr.introduce(composition)
     first = session.version_of("Y")
     claims = [
-        mr.Claim.model_conditional(
-            "effect", identity="1" * 64, quantity="2" * 64, versions=[first]
-        )
+        mr.Claim.model_conditional("effect", identity="1" * 64, quantity="2" * 64, versions=[first])
     ]
     before = session.scene(claims)
 
@@ -101,9 +95,7 @@ def main() -> None:
     )
     report = session.refit([refit], ledger=ledger)
     assert report.derivation_reusable and report.settled
-    assert math.isclose(
-        require_success(session.composition().mean_contrast(slope)), 1.5
-    )
+    assert math.isclose(require_success(session.composition().mean_contrast(slope)), 1.5)
     print("Refit reuses the derivation; slope", 1.5)
 
     # The claim that rested on the earlier version must be recomputed.
@@ -117,13 +109,9 @@ def main() -> None:
     ).versions[0]
     candidates = [
         mr.StackCandidate("positive", session.composition(), session.version_of("Y")),
-        mr.StackCandidate(
-            "negative", session.composition_with([alternative]), alternative
-        ),
+        mr.StackCandidate("negative", session.composition_with([alternative]), alternative),
     ]
-    held_out = mr.StackValidation.gaussian(
-        {"X": [1.0, 1.0, 1.0], "Y": [1.0, -1.0, 1.0]}
-    )
+    held_out = mr.StackValidation.gaussian({"X": [1.0, 1.0, 1.0], "Y": [1.0, -1.0, 1.0]})
     evidence = [
         mr.EvidenceMembership("fit", [source["fit"], source["refit"]]),
         mr.EvidenceMembership("validation", [source["held_out"]]),
@@ -154,9 +142,7 @@ def main() -> None:
         raise AssertionError("overlapping validation evidence was stacked")
 
     # The stack seals into an artifact a consumer replays to the same weights.
-    query = mr.StackedQuery.mixture_mean_contrast(
-        mc.MeanContrast.mean_at("Y", {"X": 1.0})
-    )
+    query = mr.StackedQuery.mixture_mean_contrast(mc.MeanContrast.mean_at("Y", {"X": 1.0}))
     sealed = stacked.export(query)
     consumed = require_success(
         mr.consume_mechanism_revision_artifact(

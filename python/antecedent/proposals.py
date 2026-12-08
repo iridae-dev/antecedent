@@ -649,8 +649,8 @@ class ProposalBundle:
             LongitudinalArrivedStudy,
             _recompute_adaptive_choice_decision,
             _recompute_adaptive_decision,
-            _recompute_longitudinal_decision,
             _recompute_decision,
+            _recompute_longitudinal_decision,
         )
 
         if expected_proposal is not None and expected_proposal != self.identity:
