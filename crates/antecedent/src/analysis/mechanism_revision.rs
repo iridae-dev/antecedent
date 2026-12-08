@@ -34,10 +34,11 @@
 //! stacking (Yao, Vehtari, Simpson and Gelman 2018) on validation evidence retained apart from
 //! the fit, the selection and the proposal evidence. The ledger decides the independence;
 //! an overlap, or one the ledger cannot compute, is refused before any weight is formed. The
-//! stack is a predictive mixture, not a posterior model probability. Its weights are exposed as
-//! the probabilities of [`StructuralAtom`]s, and
+//! stack is a predictive mixture, not a posterior model probability. Its weights have their own
+//! basis, [`StructuralWeightBasis::PredictiveStacking`](crate::result::StructuralWeightBasis::PredictiveStacking), and
 //! [`StackedMechanismComposition::decide`] evaluates a decision contract over the structures with
-//! `evaluate_structural` under `BayesOverStructures`.
+//! `evaluate_structural`, weighting each structure by its stacking weight and reporting that
+//! basis. The structures without weights are [`StackedMechanismComposition::structural_scenarios`].
 //!
 //! # Value of information
 //!
@@ -1581,11 +1582,16 @@ impl StackedMechanismComposition {
     /// structure and its stacking weight is its probability. `evidence` is the evidence under
     /// each structure, one entry per candidate in candidate order.
     ///
-    /// The probabilities are stacking weights, a predictive mixture on validation evidence,
-    /// not posterior model probabilities.
+    /// The probabilities are stacking weights ([`StructuralWeightBasis::PredictiveStacking`](crate::result::StructuralWeightBasis::PredictiveStacking)),
+    /// a predictive mixture on validation evidence, not posterior model probabilities and never
+    /// the probability that a structure is true. They belong to [`Self::decide`], which labels
+    /// its result with that basis; the atoms are not an input of the inverse query or of the
+    /// robust adapters, which read the structures without weights
+    /// ([`Self::structural_scenarios`]).
     ///
     /// # Errors
     /// An evidence list of another length than the candidates.
+    #[doc(hidden)]
     pub fn structural_atoms(
         &self,
         evidence: Vec<AtomEvidence>,

@@ -1422,7 +1422,7 @@ impl StudyResult {
     /// What the measurement records say about the products of [`Self::unit`]: for each
     /// product, the kind of measurement, its target, what was measured, over which grid and
     /// replicates, under which record, and whether that record is current; or, when nothing
-    /// is measured, why (ADR 0045). Read from the unit's records, never computed per family.
+    /// is measured, why. Read from the unit's records, never computed per family.
     #[must_use = "the measurement is assembled on each call"]
     pub fn measurement(&self) -> crate::support::Measurement {
         crate::support::measurement_of(self.unit())
@@ -2103,6 +2103,7 @@ mod weight_basis_tests {
             StructuralWeightBasis::CallerSuppliedClassPrior,
             StructuralWeightBasis::PosteriorWithDeclaredClassPrior,
             StructuralWeightBasis::SampledClassMeasure,
+            StructuralWeightBasis::PredictiveStacking,
         ] {
             let wire = antecedent_io::StructuralWeightBasisWire::from(basis);
             assert_eq!(serde_json::to_value(wire).unwrap(), basis.as_str());

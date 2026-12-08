@@ -969,10 +969,12 @@ def _dependence(dependence: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class StructuralDecision:
-    """A Bayes decision over the structures of a stack, each weighted by its stacking weight.
+    """A decision over the structures of a stack, each weighted by its stacking weight.
 
-    ``atoms`` has one entry per candidate (``id``, ``probability`` = its weight, ``status`` and,
-    when evaluated, the value of each action). ``actions`` has the weighted value of every action
+    ``weight_basis`` is ``"predictive_stacking"``: the weights are the shares of a predictive
+    mixture fitted on validation evidence, never posterior probabilities or probabilities that a
+    structure is true. ``atoms`` has one entry per candidate (``id``, ``probability`` = its
+    stacking weight, ``status`` and, when evaluated, the value of each action). ``actions`` has the weighted value of every action
     (``weighted_value``, ``per_atom``, ``range``, ``mass_where_best``). ``verdict`` is the
     structural verdict (``kind`` such as ``invariant_best``, ``bayes_choice`` or
     ``report_only``, with ``action`` and ``leaders``).
@@ -986,6 +988,7 @@ class StructuralDecision:
     unevaluated_mass: float | None
     evaluated_mass: float | None
     verdict: Mapping[str, Any]
+    weight_basis: str = "predictive_stacking"
 
 
 @dataclass(frozen=True, slots=True)
@@ -1323,6 +1326,7 @@ class StackedMechanismComposition(ScientificResult):
             unevaluated_mass=body["unevaluated_mass"],
             evaluated_mass=body["evaluated_mass"],
             verdict=body["verdict"],
+            weight_basis=body["weight_basis"],
         )
 
     @outcome_operation

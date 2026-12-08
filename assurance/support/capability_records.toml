@@ -1,7 +1,7 @@
 # Capability records: what each capability is built from and how it is checked, beside the
 # compiled route it runs under. A record is not a unit and states no support: a unit is what the
 # compiler lowers (assurance/support/generated/capability_units.toml), what it claims is composed
-# from the statement beside its lowering (ADR 0034), and its support is a recipe plus a current
+# from the statement beside its lowering, and its support is a recipe plus a current
 # verification pass. A record whose id no compiled route runs under is operation assurance (its checks are
 # kept here) or, when it states a `closed_question`, a capability not built yet; its claim text
 # stays on the record. Routes listed below are entry points, never a support count of their own.
@@ -461,7 +461,7 @@ inference_claim = "point_only"
 owners = ["antecedent-core", "antecedent-identify", "antecedent-estimate", "antecedent-io", "antecedent", "python/antecedent/transport"]
 identity_inputs = ["unrolled graph (edges, selection targets, slots)", "horizon (=2)", "ordered action sequence", "action alphabet (coordinate domains)", "variable names, domains and units", "question (source and target population)", "search budget (operations, depth, memory) and evaluation limits", "evidence catalog and law snapshot ids (data identity: bound by a separate data digest, refresh-replaceable, outside the premises digest)"]
 wire_changes = ["Additive: temporal transport sequence artifact v1 (feature temporal_transport_sequence_v1) recording horizon, ordered sequence, slots, the checked derivation, history/horizon-local support, per-slice invariances used, per-slice evidence with a cited_by_derivation flag, time-varying confounders, the search limits and a data digest binding catalog and law snapshot identities."]
-compatibility = "No change to temporal response artifacts (ADR 0021) or static transport artifacts; existing behavior is unchanged."
+compatibility = "No change to temporal response artifacts or static transport artifacts; existing behavior is unchanged."
 coverage_records = []
 search = true
 search_impl = ["crates/antecedent-identify/src/sid/temporal_sequence.rs", "crates/antecedent-identify/src/sid.rs"]
@@ -519,9 +519,9 @@ fixtures = [
   { id = "transport.two_step_temporal.mechanism_change_scm.positive", role = "positive", intent = "Known temporal SCM with source/target mechanism changes at the initial state and at step 2, two latent confounders and a time-varying confounder; the exact target response of all four sequences equals the enumerated truth." },
   { id = "transport.two_step_temporal.time_varying_confounder.truth", role = "truth", intent = "The whole sequence is identified as one intervention; transporting each step alone and combining them differs from the truth." },
   { id = "transport.two_step_temporal.invariances.positive", role = "positive", intent = "Time-varying confounders, every mechanism assumption per time slice, whether the proof borrows it from the source, and the evidence each slice has are reported." },
-  { id = "transport.two_step_temporal.template_end_to_end.positive", role = "positive", intent = "A lagged TemporalDag template unrolled by unroll_two_slice (ADR 0021 unfolding) identifies, prepares and evaluates all four sequences against the enumerated truth of a known model (Rust route; the template constructor is not exposed to Python)." },
+  { id = "transport.two_step_temporal.template_end_to_end.positive", role = "positive", intent = "A lagged TemporalDag template unrolled by unroll_two_slice identifies, prepares and evaluates all four sequences against the enumerated truth of a known model (Rust route; the template constructor is not exposed to Python)." },
   { id = "transport.two_step_temporal.categorical_alphabet.positive", role = "positive", intent = "A three-level action alphabet executes through identification, preparation and evaluation against the enumerated truth, and an action outside it refuses." },
-  { id = "transport.two_step_temporal.unrolling.positive", role = "positive", intent = "A lagged TemporalDag template unrolls into the two-slice diagram through the ADR 0021 unfolding and builds a specification." },
+  { id = "transport.two_step_temporal.unrolling.positive", role = "positive", intent = "A lagged TemporalDag template unrolls into the two-slice diagram through the two-slice unfolding and builds a specification." },
   { id = "transport.two_step_temporal.history_support.negative", role = "negative", intent = "A reached history with no source law refuses with temporal_transport.history_outside_support (code transport_support_failure), naming the history." },
   { id = "transport.two_step_temporal.unreached_history_support.negative", role = "negative", intent = "A complete history the target never reaches still refuses with temporal_transport.history_outside_support when no source law serves it, since the exact evaluator reads the whole lattice; served, it is reported unreached and the answer is the truth." },
   { id = "transport.two_step_temporal.support_derived.negative", role = "negative", intent = "A source law with no interventions, or one intervening only on the actions, serves no complete history the proof cites: the support report is history-local and refuses with temporal_transport.history_outside_support instead of counting the law as vacuously consistent." },
@@ -34478,7 +34478,7 @@ public_producers = ["antecedent.mechanism_revision.MechanismRevisionSession.stac
 closed_producers = []
 independent_consumers = []
 method_source = "crates/antecedent-stats/src/stacking.rs; crates/antecedent-model/src/compose/stacked.rs"
-truth_design = "Hand-computed closed forms registered by ADR 0047 and asserted by the verification tests of this unit; a finite fixture check, not a repeated-sampling study."
+truth_design = "Hand-computed closed forms registered with the unit and asserted by the verification tests of this unit; a finite fixture check, not a repeated-sampling study."
 truth_fixtures = ["mechanism_revision_stacked_composition.symmetric_rows.truth", "mechanism_revision_stacked_composition.closed_form_weight.truth"]
 nominal_level = "none; a point product with no interval or coverage target"
 acceptance_threshold = "The asserted value comparisons of the verification tests; no sampling-coverage threshold applies to the point."
@@ -34664,7 +34664,7 @@ public_producers = ["antecedent.mechanism_revision.MechanismRevisionSession.pool
 closed_producers = []
 independent_consumers = []
 method_source = "crates/antecedent-model/src/compose/pooling.rs; crates/antecedent-stats/src/synthesis.rs"
-truth_design = "Hand-computed closed forms registered by ADR 0047 and asserted by the verification tests of this unit; a finite fixture check, not a repeated-sampling study."
+truth_design = "Hand-computed closed forms registered with the unit and asserted by the verification tests of this unit; a finite fixture check, not a repeated-sampling study."
 truth_fixtures = ["mechanism_partial_pooling.fixed_tau.truth"]
 nominal_level = "none; a point product with no interval or coverage target"
 acceptance_threshold = "The asserted value comparisons of the verification tests; no sampling-coverage threshold applies to the point."
@@ -34765,7 +34765,7 @@ public_producers = ["antecedent.mechanism_revision.MechanismRevisionSession.pool
 closed_producers = []
 independent_consumers = []
 method_source = "crates/antecedent-model/src/compose/joint_pooling.rs; crates/antecedent-stats/src/synthesis.rs"
-truth_design = "Closed forms registered by ADR 0048 and asserted by the verification tests of this unit, with the correlated example derived independently by inverting the joint precision; a finite fixture check, not a repeated-sampling study."
+truth_design = "Closed forms registered with the unit and asserted by the verification tests of this unit, with the correlated example derived independently by inverting the joint precision; a finite fixture check, not a repeated-sampling study."
 truth_fixtures = ["mechanism_joint_partial_pooling.correlated.truth"]
 nominal_level = "none; a point product with no interval or coverage target"
 acceptance_threshold = "The asserted value comparisons of the verification tests; no sampling-coverage threshold applies to the point."

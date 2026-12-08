@@ -454,6 +454,7 @@ pub const fn weight_basis_name(basis: StructuralWeightBasisWire) -> &'static str
             "posterior_with_declared_class_prior"
         }
         StructuralWeightBasisWire::SampledClassMeasure => "sampled_class_measure",
+        StructuralWeightBasisWire::PredictiveStacking => "predictive_stacking",
     }
 }
 

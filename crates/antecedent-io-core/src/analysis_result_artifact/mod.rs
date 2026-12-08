@@ -122,6 +122,9 @@ pub enum StructuralWeightBasisWire {
     /// Graph-posterior atom probability times each member's share of a uniform sample of
     /// its equivalence class: a Monte Carlo estimate of a declared measure.
     SampledClassMeasure,
+    /// Predictive stacking weight over alternative compositions: a share of a mixture fitted
+    /// on validation evidence, not a probability that a structure is true.
+    PredictiveStacking,
 }
 
 /// One graph/completion response atom.

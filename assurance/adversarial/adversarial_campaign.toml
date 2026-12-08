@@ -3175,6 +3175,12 @@ runner = "facade"
 test = "candidates_the_validation_cannot_tell_apart_refuse_a_belief_and_a_decision_that_would_split_them"
 
 [[cases]]
+id = "surface.mechanism_stacking_weight_basis_refused"
+kind = "invalid"
+runner = "facade"
+test = "the_structures_of_a_stack_reach_the_inverse_query_and_the_adapters_without_a_probability"
+
+[[cases]]
 id = "surface.mechanism_stacking_declared_split_changing"
 kind = "changing"
 runner = "facade"

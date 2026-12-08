@@ -57,7 +57,7 @@ use antecedent_model::compose::{COMPOSITION_STREAM_DOMAIN, MeanContrast, noise_s
 
 use antecedent_design::DecisionContract;
 use antecedent_design::decision_structural::{
-    AtomEvidence, AtomStatus, StructuralDecisionResult, evaluate_structural,
+    AtomEvidence, AtomStatus, StructuralAtom, StructuralDecisionResult, evaluate_structural,
 };
 use antecedent_stats::stacking::StackingFit;
 
@@ -468,6 +468,24 @@ impl StackedMechanismComposition {
                 .map(<[f64]>::to_vec)
                 .ok_or_else(|| unsupported(format!("the stack has no replicate {index}"))),
         }
+    }
+
+    /// The structures of the stack as weightless scenarios: one atom per candidate with no
+    /// probability, `evidence` being the evidence under each structure in candidate order. This
+    /// is the form in which the structures enter the inverse query and the robust adapters,
+    /// which answer for every structure and read no mass from a stacking weight.
+    ///
+    /// # Errors
+    /// An evidence list of another length than the candidates.
+    pub fn structural_scenarios(
+        &self,
+        evidence: Vec<AtomEvidence>,
+    ) -> Result<Vec<StructuralAtom>, Refusal> {
+        let mut atoms = self.structural_atoms(evidence)?;
+        for atom in &mut atoms {
+            atom.probability = None;
+        }
+        Ok(atoms)
     }
 
     /// The structures of the stack as a belief over the decision state `state`; its

@@ -1309,7 +1309,15 @@ impl StackedHandle {
             });
         }
         Ok(match self.inner.decide(&contract, atoms) {
-            Ok(result) => (Some(crate::decision_api::structural_json(&result).to_string()), None),
+            Ok(result) => {
+                // The weights of a stack are a fitted predictive mixture; the payload says so
+                // beside the weights it carries.
+                let mut body = crate::decision_api::structural_json(&result);
+                body["weight_basis"] = serde_json::json!(
+                    antecedent::StructuralWeightBasis::PredictiveStacking.as_str()
+                );
+                (Some(body.to_string()), None)
+            }
             Err(refusal) => refused(&refusal),
         })
     }

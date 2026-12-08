@@ -970,6 +970,65 @@ mod value_of_information {
     }
 
     #[test]
+    fn the_structures_of_a_stack_reach_the_inverse_query_and_the_adapters_without_a_probability() {
+        use antecedent_design::decision_adapters::{
+            AdapterError, ClaimProbability, SuppliedClaim, adapt_graph_dependent_claims,
+        };
+        use antecedent_design::decision_robustness::AtomSupport;
+        use antecedent_design::inverse_query::{
+            Comparison, ForwardEvidence, GridScope, InverseConstraint, InverseQuery, SelectionRule,
+            evaluate_inverse_query,
+        };
+
+        let fx = fixture();
+        let stacked = stack_slopes(&fx, (1.0, -1.0), None, vec![1.0, -1.0]);
+        let evidence =
+            || vec![AtomEvidence::Evaluated(law(5.0, 3.0)), AtomEvidence::Evaluated(law(1.0, 4.0))];
+        let scenarios = stacked.structural_scenarios(evidence()).unwrap();
+        assert_eq!(scenarios.len(), 2);
+        assert!(scenarios.iter().all(|atom| atom.probability.is_none()));
+
+        let query = InverseQuery {
+            contract: contract(),
+            grid_order: vec!["A".into(), "B".into()],
+            grid_scope: GridScope::FiniteEnumeration,
+            constraints: vec![InverseConstraint::TargetMean {
+                target: 2.0,
+                comparison: Comparison::AtLeast,
+            }],
+            selection: SelectionRule::FirstInGridOrder,
+            tolerance: 1e-12,
+            max_evaluations: None,
+        };
+        let forward = ForwardEvidence { scenarios: Some(scenarios.clone()), ..Default::default() };
+        let result = evaluate_inverse_query(&query, &forward).unwrap();
+        for action in &result.actions {
+            assert!(action.all_scenario.is_some());
+            assert!(
+                action.posterior_probability.is_none(),
+                "a stacking weight is not a posterior probability"
+            );
+        }
+
+        // The robust adapters read the same structures as claims without a probability; a Bayes
+        // policy over them is refused, never answered from the stacking weights.
+        let claims = scenarios
+            .into_iter()
+            .map(|atom| SuppliedClaim {
+                id: atom.id,
+                probability: ClaimProbability::Unspecified,
+                evidence: atom.evidence,
+                support: AtomSupport::uniform(antecedent_core::SupportStatus::Supported),
+            })
+            .collect();
+        assert_eq!(
+            adapt_graph_dependent_claims(claims, StructuralPolicy::BayesOverStructures)
+                .unwrap_err(),
+            AdapterError::ProbabilitiesRequired
+        );
+    }
+
+    #[test]
     fn a_declared_class_measure_splits_the_candidates_the_validation_cannot_tell_apart() {
         use antecedent::ClassPrior;
         use antecedent::analysis::mechanism_revision::candidate_class_key;

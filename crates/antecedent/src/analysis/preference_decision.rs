@@ -264,7 +264,9 @@ pub(crate) fn decide_with_context(
 /// each class atom ([`StructuralWeightBasis::PosteriorWithDeclaredClassPrior`]), under that
 /// declaration; caller-supplied class priors are declared weights ([`adapt_finite_scenarios`]);
 /// completion-enumeration weights are not probabilities, so completions are graph-dependent
-/// claims without weights ([`adapt_graph_dependent_claims`]). Weights of sampled class members
+/// claims without weights ([`adapt_graph_dependent_claims`]); predictive stacking weights
+/// ([`StructuralWeightBasis::PredictiveStacking`]) are a fitted mixture, not probabilities that a
+/// structure is true, so they read the same way and a Bayes policy over them is refused. Weights of sampled class members
 /// ([`StructuralWeightBasis::SampledClassMeasure`]) are a Monte Carlo estimate of a declared
 /// measure, from which no verdict over every member follows: they are read only under
 /// `ReportOnly` here, and decided by a compiled decision over the sampled class, which states
@@ -377,9 +379,8 @@ fn claims_of_structures(
         | StructuralWeightBasis::PosteriorWithDeclaredClassPrior
         | StructuralWeightBasis::SampledClassMeasure => adapt_weighted_graph_atoms(claims, policy),
         StructuralWeightBasis::CallerSuppliedClassPrior => adapt_finite_scenarios(claims, policy),
-        StructuralWeightBasis::CompletionEnumeration => {
-            adapt_graph_dependent_claims(claims, policy)
-        }
+        StructuralWeightBasis::CompletionEnumeration
+        | StructuralWeightBasis::PredictiveStacking => adapt_graph_dependent_claims(claims, policy),
     }
     .map_err(|e| e.to_refusal())
 }
