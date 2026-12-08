@@ -28,8 +28,9 @@ signatures, and callers outside the facade take that risk.
 The facade (crate `antecedent`) and the Python package are the analysis surface. A facade
 or Python path that reaches a scientific computation without the compiler is a deprecated
 wrapper toward its compiled replacement (ADR 0022). The facade re-exports a kernel run
-entry only as such a wrapper. Hidden (`#[doc(hidden)]`) engines are deprecated shims and
-live behind the `measurement-internal` feature.
+entry only as such a wrapper. A hidden (`#[doc(hidden)]`) engine is a deprecated shim, and
+an engine that only the measurement harness needs is compiled behind the
+`measurement-internal` feature.
 
 A compiled replacement calls the same kernel function as the path it replaces, so
 migration changes no number. A twin-equality test asserts a bit-identical point estimate,
