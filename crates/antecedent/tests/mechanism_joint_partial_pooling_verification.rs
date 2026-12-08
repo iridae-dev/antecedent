@@ -1199,6 +1199,14 @@ fn the_covariance_survives_a_composed_contrast() {
         }),
     };
     let pooled = session.pool(&request, &fx.ledger, &ctx()).unwrap();
+    assert_composed_contrast(&pooled, &fx);
+}
+
+/// Composes the pooled `M` and `Y` with the root `X` and checks the contrast of `X` on `Y`.
+fn assert_composed_contrast(
+    pooled: &antecedent::analysis::mechanism_revision::PooledMechanismSet,
+    fx: &Fixture,
+) {
     // The slopes are item 2: pooled (5/6, 1/6) with covariance 22/15 and cross 19/30.
     // X is fitted on separate rows, so its independence of the pooled M and Y is declared.
     let dependence = pooled

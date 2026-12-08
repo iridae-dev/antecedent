@@ -1020,11 +1020,6 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
             }
         };
         let k = states.len();
-        #[allow(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "next_f64 is in [0, 1), so the product is a non-negative value below k"
-        )]
         let mut scale = 1.0;
         let truth = if let Some(prior) = prior_weights {
             // The exact expectation over the m positive-mass states costs m likelihood passes
@@ -1043,7 +1038,7 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
                         .iter()
                         .enumerate()
                         .filter(|(_, weight)| **weight > 0.0)
-                        .nth(slot as usize)
+                        .nth(usize::try_from(slot).unwrap_or(usize::MAX))
                         .map_or(k - 1, |(position, _)| position);
                     #[allow(
                         clippy::cast_precision_loss,
@@ -1075,7 +1070,14 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
                 }
             }
         } else {
-            ((rng.next_f64() * k as f64) as usize).min(k - 1)
+            #[allow(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "next_f64 is in [0, 1), so the product is a non-negative value below k; \
+                          no checked conversion from a float to an index exists"
+            )]
+            let drawn = (rng.next_f64() * k as f64) as usize;
+            drawn.min(k - 1)
         };
         let statistic = self.signal.sample_statistic(&states[truth], n, rng)?;
         log_lik.clear();
