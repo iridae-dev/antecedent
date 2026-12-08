@@ -47,6 +47,7 @@ from pathlib import Path
 
 from _repo import REPO_ROOT as ROOT
 from _repo import read_text
+from _repo import parse_toml
 
 CAPABILITY_RECORDS = "assurance/support/capability_records.toml"
 COMPILED_PATH = "assurance/support/compiled_path.toml"
@@ -287,7 +288,7 @@ def _publisher_entries(root: Path) -> list[Entry]:
 def _manifest_entries(root: Path, route_units: dict, capabilities: set[str]) -> list[Entry]:
     from surfaces import _resolve_unit
 
-    manifest = tomllib.loads(read_text(root / COMPILED_PATH))
+    manifest = parse_toml(read_text(root / COMPILED_PATH))
     rows = {row["path"]: row for row in manifest.get("row", [])}
     out = []
     for row in manifest.get("row", []):
@@ -363,7 +364,7 @@ def load_code(root: Path = ROOT) -> Code:
 
 
 def load_capability(root: Path = ROOT) -> list[dict]:
-    return tomllib.loads(read_text(root / CAPABILITY_RECORDS)).get("record", [])
+    return parse_toml(read_text(root / CAPABILITY_RECORDS)).get("record", [])
 
 
 def checkout_resolutions(root: Path = ROOT) -> list[Resolution]:

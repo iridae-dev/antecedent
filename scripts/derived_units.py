@@ -34,6 +34,7 @@ _assurance_sys.path.extend(
 import tomllib
 from functools import cache
 from pathlib import Path
+from _repo import parse_toml
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATED = Path("assurance/support/generated")
@@ -49,7 +50,7 @@ KINDS = ("matrix", "construction", "graphless", "capability")
 
 @cache
 def _read(root: Path, rel: Path) -> dict:
-    return tomllib.loads((root / rel).read_text(encoding="utf-8"))
+    return parse_toml((root / rel).read_text(encoding="utf-8"))
 
 
 def cell_ident(cell: dict) -> str:

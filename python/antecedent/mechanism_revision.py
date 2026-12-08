@@ -1119,7 +1119,9 @@ class StackedMechanismComposition(ScientificResult):
                         "structure evidence is a JointDistributionArtifact, None or a reason"
                     )
                 wire.append(("evaluated", native, None))
-        body = json.loads(_unwrap(self._handle.decide(_contract(contract)._declaration(), wire)))
+        body = json.loads(
+            _unwrap(self._handle.decide(json.dumps(_contract(contract).contract._wire()), wire))
+        )
         return StructuralDecision(
             contract_identity=body["contract_identity"],
             policy=body["policy"],

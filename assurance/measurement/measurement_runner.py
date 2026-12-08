@@ -55,6 +55,7 @@ import time
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+from _repo import parse_toml
 
 GROUPS = "assurance/measurement/measurement_groups.toml"
 ACCEPTANCE = "release/acceptance_manifest.toml"
@@ -108,7 +109,7 @@ def load_groups(root: Path) -> list[GroupSpec]:
     from measurement_source_groups import source_groups
 
     LOAD_GROUPS_CALLS[0] += 1
-    table = tomllib.loads((root / GROUPS).read_text(encoding="utf-8"))
+    table = parse_toml((root / GROUPS).read_text(encoding="utf-8"))
     slots = group_slots(table, source_groups(root))
     return [GroupSpec(index=i, label=r["label"], package=r["package"], target=r["target"],
                       features=tuple(r.get("features", ())),
@@ -144,7 +145,7 @@ class Acceptance:
 
     @classmethod
     def load(cls, root: Path) -> Acceptance:
-        cases = tomllib.loads((root / ACCEPTANCE).read_text(encoding="utf-8"))["case"]
+        cases = parse_toml((root / ACCEPTANCE).read_text(encoding="utf-8"))["case"]
         bound = [c for c in cases
                  if c["expected"]["kind"] in _REPLICATED and c["evidence"]["status"] == "bound"]
         name = lambda case: case["evidence"]["test"].rsplit("::", 1)[1]  # noqa: E731

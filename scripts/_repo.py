@@ -8,12 +8,15 @@ round-trip the support-matrix times sign. Go through these helpers (or pass
 
 from __future__ import annotations
 
+import pickle
 import re
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
 from typing import Any
+
+from _source_cache import frozen, sorted_glob  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -62,8 +65,40 @@ def write_text(path: Path | str, data: str) -> int:
     return Path(path).write_text(data, encoding="utf-8", newline="\n")
 
 
+_FILE_TEXTS: dict[str, tuple[tuple[int, int, int], str]] = {}
+
+
+def read_text_stamped(path: Path | str) -> str:
+    """UTF-8 text of a file, re-read only when its mtime, size or inode changes."""
+    path = Path(path)
+    info = path.stat()
+    stamp = info.st_mtime_ns, info.st_size, info.st_ino
+    key = str(path)
+    saved = _FILE_TEXTS.get(key)
+    if saved is None or saved[0] != stamp:
+        saved = _FILE_TEXTS[key] = stamp, read_text(path)
+    return saved[1]
+
+
+_TOML_PARSES: dict[str, bytes] = {}
+
+
+def parse_toml(text: str) -> dict[str, Any]:
+    """``tomllib.loads`` memoized by content for the life of the process.
+
+    Tooling parses the same large manifests and ledgers hundreds of times in one
+    run. The key is the text itself, so an edited file never sees a stale parse.
+    Each caller gets a fresh copy (rebuilt from a pickle), so one that mutates
+    its result cannot corrupt another's.
+    """
+    saved = _TOML_PARSES.get(text)
+    if saved is None:
+        saved = _TOML_PARSES[text] = pickle.dumps(tomllib.loads(text), pickle.HIGHEST_PROTOCOL)
+    return pickle.loads(saved)
+
+
 def load_toml(path: Path | str) -> dict[str, Any]:
-    return tomllib.loads(read_text(path))
+    return parse_toml(read_text_stamped(path))
 
 
 REPOSITORY_URL = "https://github.com/iridae-dev/antecedent"
@@ -223,20 +258,29 @@ def test_target(crate: str, stem: str, root: Path = REPO_ROOT) -> tuple[str, str
     or an explicitly declared integration target runs under its module prefix.
     """
     crate_dir = root / "crates" / crate
-    suites = sorted((crate_dir / "tests").glob("suite_*.rs"))
-    # Cached per state of the manifest and the suite files: a status check asks this of
-    # every row, and the manifests of large crates take most of that time to parse.
-    state = tuple((str(path), _stat_state(path)) for path in (crate_dir / "Cargo.toml", *suites))
-    key = (str(crate_dir), stem, state)
+    suites = sorted_glob(crate_dir / "tests", "suite_*.rs")
+    # One index per crate, rebuilt only when the manifest, a suite, or a declared
+    # target file changes: a status check asks this of every row, and the manifests of
+    # large crates take most of that time to parse.
+    key = str(crate_dir)
     cached = _TEST_TARGETS.get(key)
-    if cached is None or any(_stat_state(path) != prior for path, prior in cached[1]):
-        resolution, inspected = _test_target(crate_dir, stem, suites)
-        cached = resolution, tuple((path, _stat_state(path)) for path in inspected)
-        _TEST_TARGETS[key] = cached
-    return cached[0]
+    if cached is not None:
+        inspected, index, _ = cached
+        if frozen() or inspected == _stat_states(crate_dir, suites, cached[2]):
+            return index.get(stem, (stem, ""))
+    index, declared = _test_target_index(crate_dir, suites)
+    _TEST_TARGETS[key] = (
+        _stat_states(crate_dir, suites, declared), index, declared,
+    )
+    return index.get(stem, (stem, ""))
 
 
-_TEST_TARGETS: dict[tuple, tuple[tuple[str, str], tuple]] = {}
+_TEST_TARGETS: dict[str, tuple] = {}
+
+
+def _stat_states(crate_dir: Path, suites: list[Path], declared) -> tuple:
+    paths = (crate_dir / "Cargo.toml", *suites, *declared)
+    return tuple((str(path), _stat_state(path)) for path in paths)
 
 
 def _stat_state(path: Path) -> tuple[int, int, int] | None:
@@ -247,28 +291,42 @@ def _stat_state(path: Path) -> tuple[int, int, int] | None:
     return info.st_mtime_ns, info.st_size, info.st_ino
 
 
-def _test_target(
-    crate_dir: Path, stem: str, suites: list[Path],
-) -> tuple[tuple[str, str], list[Path]]:
+_INCLUDE = re.compile(r'#\[path\s*=\s*"([^"]+)\.rs"\]\s*mod\s+(\1)\s*;')
+
+
+def _includes(path: Path) -> list[str]:
+    """Stems of every `#[path = "X.rs"] mod X;` in a file."""
+    return [match.group(1) for match in _INCLUDE.finditer(read_text(path))]
+
+
+def _test_target_index(
+    crate_dir: Path, suites: list[Path],
+) -> tuple[dict[str, tuple[str, str]], list[Path]]:
+    """Map each stem to (target, prefix), and the declared files the answer depends on.
+
+    Precedence per stem: its own `[[test]]` target, then the first suite (sorted) that
+    includes it, then, when `autotests` is off, the first declared target that does.
+    """
     manifest = load_toml(crate_dir / "Cargo.toml")
-    declared = {}
+    index: dict[str, tuple[str, str]] = {}
+    declared: dict[Path, str] = {}
     for entry in manifest.get("test", []):
         path = entry.get("path", f"tests/{entry['name']}.rs")
-        if path == f"tests/{stem}.rs":
-            return (entry["name"], ""), []
+        if path.startswith("tests/") and path.endswith(".rs"):
+            index.setdefault(path[len("tests/"):-len(".rs")], (entry["name"], ""))
         if Path(path).parent == Path("tests"):
             declared[crate_dir / path] = entry["name"]
-    include = re.compile(rf'#\[path\s*=\s*"{re.escape(stem)}\.rs"\]\s*mod\s+{re.escape(stem)}\s*;')
     for suite in suites:
-        if include.search(suite.read_text(encoding="utf-8")):
-            return (suite.stem, f"{stem}::"), []
+        for stem in _includes(suite):
+            index.setdefault(stem, (suite.stem, f"{stem}::"))
+    inspected: list[Path] = []
     if manifest.get("package", {}).get("autotests") is False:
         inspected = [path for path in declared if path not in suites]
         for path in inspected:
-            if path.is_file() and include.search(path.read_text(encoding="utf-8")):
-                return (declared[path], f"{stem}::"), inspected
-        return (stem, ""), inspected
-    return (stem, ""), []
+            if path.is_file():
+                for stem in _includes(path):
+                    index.setdefault(stem, (declared[path], f"{stem}::"))
+    return index, inspected
 
 
 install_import_paths()

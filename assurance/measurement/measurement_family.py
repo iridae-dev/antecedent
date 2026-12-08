@@ -32,6 +32,7 @@ import measurement_allocations as allocations
 import measurement_decision as decision
 from _repo import REPO_ROOT as ROOT
 from _rust_source import lex
+from _repo import parse_toml
 
 MANIFEST_PATH = "assurance/measurement/measurement_family_manifest.json"
 AUDIT_PATH = "assurance/measurement/measurement_family_labels.json"
@@ -625,7 +626,7 @@ def gate_roster(gate: bytes, acceptance: bytes, declarations: dict[int, dict] | 
     """The complete roster: the group table's rows, or an earlier shell driver's dry run."""
     if not gate.startswith(b"#!"):
         import tomllib
-        slots = group_slots(tomllib.loads(gate.decode("utf-8")), declarations)
+        slots = group_slots(parse_toml(gate.decode("utf-8")), declarations)
         groups = [{"index": i, "label": row["label"], "grid": bool(row["grid"])} if row is not None
                   else {"index": i, "label": f"reserved slot {i}", "grid": False} for i, row in slots]
         return _complete_roster(groups)

@@ -203,13 +203,22 @@ def test_the_cross_covariance_survives_a_composed_contrast_and_is_never_dropped(
     evidence = Evidence()
     within = (1.0, 0.0, 0.0, 2.0)
     root = declared("X", evidence.fit_x)
+    cross = mc.CrossCovarianceBlock(
+        "M",
+        "Y",
+        (mc.ParameterTerm.intercept(), mc.ParameterTerm.coefficient("X")),
+        (mc.ParameterTerm.intercept(), mc.ParameterTerm.coefficient("M")),
+        (0.0, 0.0, 0.0, 1.0),
+    )
+    # M and Y are estimated on the same rows, so their dependence is declared, never independent.
     session = mr.introduce(
         compose(
             [
                 root,
                 declared("M", evidence.fit0, parents={"X": 1.0}, covariance=within),
                 declared("Y", evidence.fit0, parents={"M": 0.0}, covariance=within),
-            ]
+            ],
+            mc.Dependence.cross_covariance([cross]),
         )
     )
     parent_m, parent_y = session.version_of("M"), session.version_of("Y")
@@ -224,13 +233,6 @@ def test_the_cross_covariance_survives_a_composed_contrast_and_is_never_dropped(
         context,
         declared("Y", evidence.fit1, parents={"M": 1.0}, population="pop_b", covariance=within),
     ).versions[0]
-    cross = mc.CrossCovarianceBlock(
-        "M",
-        "Y",
-        (mc.ParameterTerm.intercept(), mc.ParameterTerm.coefficient("X")),
-        (mc.ParameterTerm.intercept(), mc.ParameterTerm.coefficient("M")),
-        (0.0, 0.0, 0.0, 1.0),
-    )
     derived = mr.JointWithin.derived([cross])
     between = [0.0] * 16
     between[5] = between[15] = 2.0

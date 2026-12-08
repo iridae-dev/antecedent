@@ -18,7 +18,13 @@ from ._native import (
     estimate_observational_network_exposure as _estimate_observational_network_exposure,
 )
 from ._native import estimate_saturation_interference as _estimate_saturation_interference
-from .errors import CausalEstimateError, CausalTypeError, CausalValueError, StructuredRefusal
+from .errors import (
+    CausalEstimateError,
+    CausalSerializationError,
+    CausalTypeError,
+    CausalValueError,
+    StructuredRefusal,
+)
 from .execution import Execution, native_controls
 
 if TYPE_CHECKING:
@@ -1186,7 +1192,7 @@ def evaluate_dependent_policies(
             # A decision compares two actions: a lone policy is compared with declining it,
             # which has zero utility.
             declined = str(actions[0].id) + ".declined"
-            actions += (decision.Action(declined, (coordinates[0],), decision.const(0.0)),)
+            actions += (decision.Action(declined, (coordinates[0],), decision.x(0) * 0.0),)
         contract = decision.Contract(
             actions=actions,
             target_population=population,
@@ -1221,7 +1227,7 @@ def evaluate_dependent_policies(
             json.dumps(ordinary._wire()),
             policy.seed,
         )
-    except CausalValueError as error:
+    except (CausalValueError, CausalSerializationError) as error:
         raise _dependent_refusal(error) from error
     data_bytes = bytes(receipt)
     return _dependent_policy_result(
@@ -1256,7 +1262,7 @@ def consume_dependent_policy_evaluation(
             policy.seed,
             structure_identity,
         )
-    except CausalValueError as error:
+    except (CausalValueError, CausalSerializationError) as error:
         raise _dependent_refusal(error) from error
     return _dependent_policy_result(produced, receipt=data, retained=retained_identity)
 

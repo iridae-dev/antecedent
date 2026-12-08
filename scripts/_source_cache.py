@@ -18,6 +18,50 @@ _validation: dict = {}
 # top-level cached call. An entry validated in the current generation was checked
 # against the same stat results, so nested lookups skip re-checking its dependencies.
 _generation = [0]
+# Set by `frozen_sources()`: a generator that only reads the tree for one run does
+# not need every cached lookup to re-stat its dependencies.
+_frozen = [False]
+_globs: dict[tuple[Path, str], list[Path]] = {}
+
+
+@contextmanager
+def frozen_sources():
+    """Treat the tree as unchanged for the duration of a read-only generator run.
+
+    Stat results and directory listings are taken once and reused; cached readers are
+    validated against that one snapshot instead of re-statting every dependency on
+    every lookup. Not for code that rewrites files it later re-reads, nor for tests
+    that edit sources between calls.
+    """
+    if _frozen[0]:
+        yield
+        return
+    _validation.clear()
+    _globs.clear()
+    _generation[0] += 1
+    _frozen[0] = True
+    try:
+        yield
+    finally:
+        _frozen[0] = False
+        _validation.clear()
+        _globs.clear()
+        _generation[0] += 1
+
+
+def frozen() -> bool:
+    return _frozen[0]
+
+
+def sorted_glob(directory: Path, pattern: str) -> list[Path]:
+    """`sorted(directory.glob(pattern))`, listed once per run under `frozen_sources`."""
+    if not _frozen[0]:
+        return sorted(directory.glob(pattern))
+    key = directory, pattern
+    found = _globs.get(key)
+    if found is None:
+        found = _globs[key] = sorted(directory.glob(pattern))
+    return list(found)
 
 
 def signature(path: Path):
@@ -58,7 +102,7 @@ def source_cache(function):
 
     @functools.wraps(function)
     def wrapped(*args, **kwargs):
-        if not _active:
+        if not _active and not _frozen[0]:
             _validation.clear()
             _generation[0] += 1
         key = args, tuple(sorted(kwargs.items()))

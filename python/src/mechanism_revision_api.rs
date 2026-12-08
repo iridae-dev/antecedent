@@ -862,7 +862,10 @@ impl StackedHandle {
                 "candidates": bootstrap.candidates(),
                 "seed": bootstrap.seed(),
                 "non_converged": bootstrap.non_converged(),
-                "weights": bootstrap.weights_matrix(),
+                "weights": bootstrap
+                    .weights_matrix()
+                    .chunks_exact(bootstrap.candidates().max(1))
+                    .collect::<Vec<_>>(),
                 "mean": bootstrap.mean(),
                 "std_dev": bootstrap.std_dev(),
                 "quantiles": ([0.05_f64, 0.5, 0.95].iter().filter_map(|p| {
