@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import measurement_probe as probe  # noqa: E402
 import measurement_judgments as judgments  # noqa: E402
 import measurement_status as status  # noqa: E402
+from carry_spans import make_span  # noqa: E402
 from evidence_earning import measurement_binding, measurement_digest, probe_binding  # noqa: E402
 from test_measurement_probe import MEASURED, PROBED, grid_entry, probe_table  # noqa: E402
 
@@ -156,10 +157,10 @@ class JudgmentTests(unittest.TestCase):
         return manifest
 
     def carry(self, attestations):
-        anchored = judgments.new_chain(self.checker, self.record, attestations)
+        anchored = judgments.new_anchor(self.checker, self.record, attestations)
         start, reviewed = judgments.review(self.checker, self.record, anchored, attestations)
-        anchored["chain"].append(dict(zip(judgments.CHAIN_FIELDS,
-            [start, reviewed, "Reviewed the revised implementation.", "reviewer"], strict=True)))
+        anchored["carry"] = make_span("judgment", start, reviewed, "Reviewed the revised implementation.",
+                                      "reviewer", input_scope="manifest", covers=[])
         return anchored
 
     def currency(self, attestation):
@@ -206,12 +207,12 @@ class JudgmentTests(unittest.TestCase):
         ):
             chain = self.carry([self.probe])
             self.assertEqual(chain["probe_receipt"], self.probe_address)
-            self.assertEqual(chain["chain"][0]["from_fingerprint"], self.probe["fingerprint"])
+            self.assertEqual(chain["carry"]["from_fingerprint"], self.probe["fingerprint"])
             judgments.write(self.root, {judgments.key(chain): chain})
-            self.assertEqual(self.currency([self.probe]), status.Status(status.CURRENT, "judgment", 2))
+            self.assertEqual(self.currency([self.probe]), status.Status(status.CURRENT, "judgment", 1))
             mismatch = self.probe | {"result": "mismatch"}
             self.assertEqual(self.currency([mismatch]).status, status.PROBE_OWED)
-            chain["chain"][0]["from_fingerprint"] = OLD
+            chain["carry"]["from_fingerprint"] = OLD
             with self.assertRaisesRegex(ValueError, "does not begin"):
                 judgments.review(self.checker, self.record, chain, [])
         self.assertEqual(judgments.references(self.root), {self.measurement_address, self.probe_address})
@@ -219,9 +220,9 @@ class JudgmentTests(unittest.TestCase):
     def test_disconnected_or_unexecuted_provenance_is_refused(self):
         self.manifests[self.measurement_address]["nix_build"] = {}
         with self.assertRaisesRegex(ValueError, "exact binary"):
-            judgments.new_chain(self.checker, self.record, [])
+            judgments.new_anchor(self.checker, self.record, [])
         self.manifests[self.measurement_address]["nix_build"] = {"execution": "exact-binary"}
-        chain = judgments.new_chain(self.checker, self.record, []) | {"probe_receipt": self.probe_address}
+        chain = judgments.new_anchor(self.checker, self.record, []) | {"probe_receipt": self.probe_address}
         self.manifests[self.probe_address]["record"]["measurement_digest"] = OLD
         with self.assertRaisesRegex(ValueError, "exact measurement"):
             judgments.source_binding(self.checker, self.record, chain)
@@ -231,31 +232,46 @@ class JudgmentTests(unittest.TestCase):
         for change in ({"direct_performance": {}}, {"test": "tests/test_point.py::test_point"}):
             with patch.dict(self.record, change):
                 with self.assertRaisesRegex(ValueError, "Rust assay"):
-                    judgments.new_chain(self.checker, self.record, [self.probe])
+                    judgments.new_anchor(self.checker, self.record, [self.probe])
                 self.assertNotEqual(self.currency([self.probe]).status, status.CURRENT)
 
-    def test_justify_extends_a_saved_chain_and_reports_its_length(self):
+    def test_justify_replaces_the_saved_span_and_never_appends(self):
         output = io.StringIO()
         command = ["justify", "--record", "a", "--reason", "Reviewed.", "--author", "Reviewer"]
+        self.checker.check.return_value = {"current": False, "reasons": ["input_changed:file:x.rs"]}
         with (
             patch.object(status, "ROOT", self.root),
             patch.object(status, "load_records", return_value=[self.record]),
             patch.object(status, "load_attestations", return_value=[]),
             patch.object(status, "current_ids", return_value=[]),
             patch("evidence_manifests.Checker", return_value=self.checker),
+            patch.object(status, "head_commit", return_value="h" * 40),
             redirect_stdout(output),
         ):
             self.assertEqual(status.main(command), 0)
             revised = "f6" * 32
             self.checker.judgment_fingerprint.return_value = revised
+            self.checker.check.return_value = {"current": False, "reasons": ["input_changed:file:x.rs",
+                                                                           "input_changed:file:y.rs"]}
             self.assertEqual(status.main(command), 0)
         saved, problems = judgments.load(self.root)
         self.assertEqual(problems, [])
         (saved_row,) = saved.values()
-        chain = saved_row["chain"]
-        self.assertEqual([item["from_fingerprint"] for item in chain], [OLD, self.reviewed])
-        self.assertEqual([item["to_fingerprint"] for item in chain], [self.reviewed, revised])
-        self.assertIn("(chain 2)", output.getvalue())
+        span = saved_row["carry"]
+        self.assertEqual((span["from_fingerprint"], span["to_fingerprint"]), (OLD, revised),
+                         "the second judgment spans from the anchor, not from the first one's end")
+        self.assertEqual(span["covers"], ["input_changed:file:x.rs", "input_changed:file:y.rs"])
+        self.assertEqual((span["to_commit"], span["input_scope"]), ("h" * 40, "manifest"))
+        self.assertNotIn("chain", saved_row)
+        self.assertIn("2 changed input(s) covered", output.getvalue())
+
+    def test_the_earlier_chain_shape_is_rejected_by_the_ledger(self):
+        chain = self.carry([])
+        old = {**{k: v for k, v in chain.items() if k != "carry"},
+               "chain": [{"from_fingerprint": OLD, "to_fingerprint": self.reviewed, "reason": "r", "author": "a"}]}
+        self.assertFalse(judgments.shape(old))
+        self.assertFalse(judgments.shape({**chain, "carry": [chain["carry"]]}))
+        self.assertTrue(judgments.shape(chain))
 
 
 class CommandTests(unittest.TestCase):

@@ -22,10 +22,12 @@ A flagged pass is carried forward by the cheapest sufficient step. A facade
 assertion with a complete, attributed trace binds its typed `output_digest` to the earned
 pass. The current encoding covers scalar, policy, and continuous-dose answers whose report
 layers can all be represented. A rerun
-that reproduces a verified digest extends the carry chain with an `output_equivalent` entry.
-A rerun with other output earns a new pass. `run --carry` selects only flagged rows with a
-verified digest. `justify` binds a `judgment` to the prior receipt and the reviewed inputs.
-`status` reports carry lengths and judged records.
+that reproduces a verified digest replaces the record's carry span with an `output_equivalent`
+one from the original earn to the rerun. A rerun with other output earns a new pass. `run --carry` selects only flagged rows with a
+verified digest. `justify` binds a `judgment` to the prior receipt and the reviewed inputs, over the whole of
+earn to target, and replaces the record's span. A record carries at most one span, never a chain;
+`scripts/carry_spans.py` holds its shape and the migration of the earlier chains. `status`
+reports spans by kind and the records a judgment carries.
 
 A recorded pass is evidence for support only. It is not a measurement and no
 coverage or support claim reads it as one.
@@ -54,6 +56,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from _repo import REPO_ROOT, load_toml
+from carry_spans import make_span, render_span, valid_span
 from evidence_fingerprint import Fingerprinter, UnresolvedInput, locate
 
 RECORDS = "assurance/verification/records.toml"
@@ -81,57 +84,33 @@ HEADER = """# Recorded passes of the verification assertions (see assurance/veri
 # recorded_at  UTC time of the pass
 # dependency_manifest  pass:verification:<selector>, the standing pass file
 # output_digest  digest of the typed results bound by the pass receipt (facade tests only)
-# carry        how the pass was carried forward since it was earned, oldest first: kind
+# carry        at most one span that carries the pass forward from its earn: kind
 #              output_equivalent (a rerun reproduced output_digest) or judgment
-#              (`verification_records.py justify`), from_fingerprint, to_fingerprint,
-#              reason, author, and input_scope = "manifest" for projected judgments
+#              (`verification_records.py justify`), from_commit, from_fingerprint, to_commit,
+#              to_fingerprint, reason, author, and for a judgment input_scope = "manifest" and
+#              covers, the inputs changed since the earn. A new carry replaces the span
 """
 
 
-CARRY_FIELDS = ("kind", "from_fingerprint", "to_fingerprint", "reason", "author")
 FINGERPRINT = re.compile(r"[0-9a-f]{64}")
 OUTPUT_DIGEST = re.compile(r"v2:[0-9a-f]{64}")
 TRACE_UNIT_KINDS = {"matrix", "construction", "graphless", "capability"}
 
 
-def render_carry(entry: dict) -> str:
-    fields = (*CARRY_FIELDS, "input_scope") if "input_scope" in entry else CARRY_FIELDS
-    return "{ " + ", ".join(f"{field} = {json.dumps(entry[field])}" for field in fields) + " }"
-
-
-def carry_entry(kind: str, old: str, new: str, reason: str, author: str, *, projected=False) -> dict:
-    entry = dict(zip(CARRY_FIELDS, (kind, old, new, reason, author), strict=True))
-    if projected:
-        entry["input_scope"] = "manifest"
-    return entry
-
-
-def carried_from(record: dict) -> str:
-    """The fingerprint a record's pass was last carried to (its own when never carried)."""
-    chain = record.get("carry") or []
-    return chain[-1]["to_fingerprint"] if chain else record["fingerprint"]
-
-
-def valid_carry_chain(record: dict) -> bool:
-    chain = record.get("carry", [])
-    if not isinstance(chain, list):
+def valid_carry(record: dict) -> bool:
+    """A record carries no span or one span that says what its own earn can support."""
+    span = record.get("carry")
+    if span is None:
+        return True
+    if not valid_span(span):
         return False
-    earned = current = None
-    for entry in chain:
-        if (not isinstance(entry, dict) or set(entry) - {"input_scope"} != set(CARRY_FIELDS)
-                or not all(isinstance(value, str) and value.strip() for value in entry.values())
-                or entry["kind"] not in ("output_equivalent", "judgment")
-                or ("input_scope" in entry
-                    and (entry["kind"], entry["input_scope"]) != ("judgment", "manifest"))
-                or not all(FINGERPRINT.fullmatch(entry[key]) for key in ("from_fingerprint", "to_fingerprint"))
-                or (current is not None and entry["from_fingerprint"] != current)):
-            return False
-        if earned is None:
-            earned = entry["from_fingerprint"]
-        current = entry["to_fingerprint"]
-        if entry["kind"] == "output_equivalent":
-            earned = current
-    return not chain or earned == record.get("fingerprint")
+    if span["kind"] == "output_equivalent":
+        digest = record.get("output_digest")
+        return (isinstance(digest, str) and bool(OUTPUT_DIGEST.fullmatch(digest))
+                and span["to_fingerprint"] == record.get("fingerprint")
+                and span.get("to_commit", record.get("commit")) == record.get("commit"))
+    return (span["from_fingerprint"] == record.get("fingerprint")
+            and span.get("from_commit", record.get("commit")) == record.get("commit"))
 
 
 def prior_binding(selector: str, record: dict) -> dict:
@@ -140,8 +119,8 @@ def prior_binding(selector: str, record: dict) -> dict:
 
     fingerprint = record.get("fingerprint")
     if (record.get("passed") is not True or not isinstance(fingerprint, str)
-            or not FINGERPRINT.fullmatch(fingerprint) or not valid_carry_chain(record)):
-        raise ValueError("no valid recorded pass or carry chain")
+            or not FINGERPRINT.fullmatch(fingerprint) or not valid_carry(record)):
+        raise ValueError("no valid recorded pass or carry span")
     return binding("verification", selector, fingerprint)
 
 
@@ -203,8 +182,7 @@ def write_records(root: Path, records: dict[str, dict]) -> None:
             f"recorded_at = {json.dumps(r['recorded_at'])}\n"
             + (f"dependency_manifest = {json.dumps(r['dependency_manifest'])}\n" if r.get("dependency_manifest") else "")
             + (f"output_digest = {json.dumps(r['output_digest'])}\n" if r.get("output_digest") else "")
-            + ("carry = [\n" + "".join(f"  {render_carry(entry)},\n" for entry in r["carry"]) + "]\n"
-               if r.get("carry") else "")
+            + (f"carry = {render_span(r['carry'])}\n" if r.get("carry") else "")
         )
     (root / RECORDS).parent.mkdir(parents=True, exist_ok=True)
     (root / RECORDS).write_text("".join(out), encoding="utf-8", newline="\n")
@@ -232,8 +210,8 @@ def classify(root: Path, rows: list[dict]) -> tuple[list[dict], list[dict]]:
         info = locate(root, row)
         rec = records.get(info["selector"])
         item = {**row, "selector": info["selector"], "fingerprint": None, "manifest_reasons": ["no_manifest"]}
-        if rec and not valid_carry_chain(rec):
-            item["manifest_reasons"] = ["invalid_carry_chain"]
+        if rec and not valid_carry(rec):
+            item["manifest_reasons"] = ["invalid_carry_span"]
             owed.append(item)
             continue
         if rec and rec.get("passed") is True and rec.get("dependency_manifest"):
@@ -248,19 +226,19 @@ def classify(root: Path, rows: list[dict]) -> tuple[list[dict], list[dict]]:
             if status["current"]:
                 current.append(item)
                 continue
-        chain = (rec or {}).get("carry") or []
-        if chain and chain[-1]["kind"] == "judgment":
+        span = (rec or {}).get("carry")
+        if span and span["kind"] == "judgment":
             try:
                 checker = checker or run_checker(root)
                 legacy = None
-                if "input_scope" not in chain[-1]:
+                if "input_scope" not in span:
                     fp = legacy = fp or current_fingerprinter(root)
                 reviewed = reviewed_fingerprint(checker, info["selector"], rec, row, legacy)
             except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
                 item["manifest_reasons"].append(f"judgment_owed:{error}")
                 owed.append(item)
                 continue
-            if reviewed == chain[-1]["to_fingerprint"]:
+            if reviewed == span["to_fingerprint"]:
                 item.update(fingerprint=rec.get("fingerprint"), manifest_reasons=[*item["manifest_reasons"], "justified"])
                 current.append(item)
                 continue
@@ -273,16 +251,20 @@ def current_fingerprinter(root: Path) -> Fingerprinter:
     return Fingerprinter(root, platform=False, environ={}, verification_build=True)
 
 
-def carry_chain(old: dict | None, item: dict) -> list[dict]:
-    """A new pass's chain: the old one extended when the rerun reproduced its output, else none."""
+def carry_span(old: dict | None, item: dict, commit: str) -> dict | None:
+    """The span of a new pass: its rerun reproduced the earned output, else none. The span
+    starts at the original earn, so a further rerun replaces its end and never lengthens it."""
     digest = item.get("output_digest")
     if not old or not digest or not OUTPUT_DIGEST.fullmatch(digest) or old.get("output_digest") != digest:
-        return []
-    previous = carried_from(old)
-    if previous == item["fingerprint"]:
-        return old.get("carry", [])
-    return [*(old.get("carry") or []), carry_entry("output_equivalent", previous, item["fingerprint"],
-                                                   "output digest unchanged", "verification_records.py")]
+        return None
+    span = old.get("carry")
+    earn = span if span and span["kind"] == "output_equivalent" else old
+    origin = earn["from_fingerprint"] if earn is span else old["fingerprint"]
+    if origin == item["fingerprint"]:
+        return None
+    return make_span("output_equivalent", origin, item["fingerprint"], "output digest unchanged",
+                     "verification_records.py", to_commit=commit,
+                     from_commit=span.get("from_commit") if earn is span else old.get("commit"))
 
 
 def record_passes(root: Path, items: list[dict], *, source_state: tuple[str, bool] | None = None,
@@ -309,8 +291,8 @@ def record_passes(root: Path, items: list[dict], *, source_state: tuple[str, boo
         }
         if item.get("output_digest"):
             record["output_digest"] = item["output_digest"]
-        if chain := carry_chain(old, item):
-            record["carry"] = chain
+        if span := carry_span(old, item, commit):
+            record["carry"] = span
         records[item["selector"]] = record
     write_records(root, records)
     return len(items)
@@ -482,7 +464,7 @@ def earn_rust(root: Path, items: list[dict], run=subprocess.run, *,
     One Nix derivation builds the owed targets. Each assertion then runs exactly.
     The ledger is written as each target finishes, so an interrupted run keeps what
     it finished. Returns the number of failures. `previous` (default: the ledger now)
-    holds the records whose verified carry chains the new passes may extend."""
+    holds the records whose verified carry spans the new passes may replace."""
     root = root.resolve()
     from evidence_earning import require_compile_environment
     require_compile_environment(root)
@@ -785,28 +767,29 @@ def report_status(root: Path, owed: list[dict], current: list[dict], *, check: b
 
 
 def report_carry(records: dict[str, dict], verified_outputs: set[str]) -> None:
-    """Carried passes by chain length, and every record a judgment carries."""
-    lengths: dict[int, int] = {}
-    legacy = []
-    judged = []
+    """Carried passes by span kind, and every record a judgment carries."""
+    kinds: dict[str, int] = {}
+    judged, legacy = [], []
     for selector in sorted(records):
         record = records[selector]
-        chain = record.get("carry") or []
-        if not chain or not valid_carry_chain(record):
+        span = record.get("carry")
+        if not span or not valid_carry(record):
             continue
-        if any(entry["kind"] == "judgment" for entry in chain):
-            judged.append((selector, len(chain)))
-        if any(entry["kind"] == "output_equivalent" for entry in chain) and selector not in verified_outputs:
-            legacy.append((selector, len(chain)))
-            continue
-        lengths[len(chain)] = lengths.get(len(chain), 0) + 1
-    if lengths:
-        print("verification records: carried passes by chain length: "
-              + ", ".join(f"{length}: {lengths[length]}" for length in sorted(lengths)))
-    for selector, length in judged:
-        print(f"  judged: {selector} (chain {length})")
-    for selector, length in legacy:
-        print(f"  historical, unverified output equivalence: {selector} (chain {length})")
+        kinds[span["kind"]] = kinds.get(span["kind"], 0) + 1
+        if span["kind"] == "judgment":
+            judged.append(selector)
+        elif selector not in verified_outputs:
+            legacy.append(selector)
+    if kinds:
+        print("verification records: carried passes by span: "
+              + ", ".join(f"{kind}: {kinds[kind]}" for kind in sorted(kinds)))
+    for selector in judged:
+        print(f"  judged: {selector}")
+    for selector in legacy:
+        print(f"  historical, unverified output equivalence: {selector}")
+
+
+NOT_INPUT_REASONS = ("no_manifest", "invalid_carry_span", "judgment_owed", "justified")
 
 
 def cmd_justify(root: Path, args: argparse.Namespace) -> int:
@@ -823,6 +806,7 @@ def cmd_justify(root: Path, args: argparse.Namespace) -> int:
         return 2
     records = load_records(root)
     checker = Checker(root)
+    commit = git_state(root)[0]
     updates = {}
     refused = []
     for item in selected:
@@ -831,8 +815,10 @@ def cmd_justify(root: Path, args: argparse.Namespace) -> int:
         row = {k: v for k, v in item.items() if k not in ("selector", "fingerprint", "manifest_reasons")}
         try:
             reviewed = reviewed_fingerprint(checker, selector, record, row)
-            updates[selector] = carry_entry("judgment", carried_from(record), reviewed,
-                                            args.reason, args.author, projected=True)
+            changed = [reason for reason in item["manifest_reasons"] if not reason.startswith(NOT_INPUT_REASONS)]
+            updates[selector] = make_span("judgment", record["fingerprint"], reviewed, args.reason, args.author,
+                                          from_commit=record.get("commit"), to_commit=commit,
+                                          input_scope="manifest", covers=changed)
         except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
             refused.append(f"{selector}: {error}")
     if refused:
@@ -840,8 +826,8 @@ def cmd_justify(root: Path, args: argparse.Namespace) -> int:
         return 1
     for selector, entry in updates.items():
         record = records[selector]
-        record["carry"] = [*(record.get("carry") or []), entry]
-        print(f"  justified: {selector} (chain {len(record['carry'])})")
+        record["carry"] = entry
+        print(f"  justified: {selector} ({len(entry['covers'])} changed input(s) covered)")
     write_records(root, records)
     print(f"verification records: justified {len(selected)} pass(es)")
     return 0

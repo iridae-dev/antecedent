@@ -88,10 +88,29 @@ unit's standing, so the run-time check reads a constant and never looks a record
 A flagged record is cleared by the cheapest sufficient step:
 
 1. **Output equivalence.** The flagged test or probe re-runs and its output digest equals the
-   recorded one. The record is rebound with no judgment.
-2. **Judgment.** A justification records `from_fingerprint`, `to_fingerprint`, `reason` and
-   `author`. Carry chains are reported with their length.
+   earned one. The record is rebound with no judgment.
+2. **Judgment.** A justification records a written review of the inputs that changed.
 3. **Re-earn.**
+
+A carry is one span, for verification and measurement alike. A record holds its earn (commit,
+fingerprint or manifest, `passed`, `output_digest`) and at most one `carry`: `from` is the earn
+commit and fingerprint, `to` is the commit and fingerprint or manifest the record is claimed
+current at, with `kind` (`output_equivalent` or `judgment`), `reason`, `author` and, for a
+judgment, `input_scope` and `covers`. There is never a chain of carries:
+
+- A new carry replaces the span's end. It never appends a link.
+- A judgment covers the whole of earn to target. The tooling computes the inputs that changed
+  over the record's own manifest, with the manifest checker, never only the change since the
+  last carry, and records them as `covers` so the span can be reviewed.
+- Output equivalence is proven against the earned digest, so a rerun that reproduces it moves
+  the span's end and keeps the original earn as its start.
+- A chain of earlier carries is converted by dropping its middle: the record keeps its earn and
+  one span runs from the earn to the chain's last end, with the last link's kind and every
+  link's reason kept, oldest first, in the span's reason. The conversion makes nothing owed.
+- A measurement's output equivalence is its probe attestation, which replays the earned digest.
+  A measurement judgment is one span in the judgment ledger, anchored to the measurement
+  receipt and any bounded probe receipt, and replaced by the next judgment.
+- Status reports carried records by span kind and lists those a judgment carries.
 
 - A verification judgment binds the prior receipt, the assertion declaration and the
   receipt's current dependency projection. Rust item and resolution bindings use the same

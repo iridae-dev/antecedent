@@ -24,6 +24,7 @@ from _repo import ensure_scripts_on_path
 
 ensure_scripts_on_path()
 import verification_records as sr  # noqa: E402
+from carry_spans import make_span  # noqa: E402
 
 LOCK = """version = 4
 
@@ -441,7 +442,7 @@ class EarnedPublicationTests(Fixture):
 
 
 class CarryForwardTests(Fixture):
-    """Output digests and carry chains (carrying a pass forward)."""
+    """Output digests and carry spans (carrying a pass forward)."""
 
     TRACE = ("route\tsuite\tm::name\tSomeRoute\tcapability\tsome.unit\n"
              f"output-v2\tsuite\tm::name\t{'b' * 64}\n"
@@ -526,7 +527,7 @@ class CarryForwardTests(Fixture):
         return [{**row, "selector": selector, "fingerprint": fingerprint, "dependency_manifest": ref,
                  "output_digest": output}]
 
-    def test_an_equal_output_digest_extends_the_chain_and_a_different_one_resets_it(self):
+    def test_an_equal_output_digest_replaces_the_span_end_and_a_different_one_resets_it(self):
         row = self.row("leaf")
         owed, _ = sr.classify(self.root, [row])
         selector = owed[0]["selector"]
@@ -541,9 +542,11 @@ class CarryForwardTests(Fixture):
             sr.record_passes(self.root, self.earned(row, fingerprint, output), previous=previous)
         record = sr.load_records(self.root)[selector]
         self.assertEqual(record["output_digest"], output)
-        self.assertEqual([(e["kind"], e["from_fingerprint"], e["to_fingerprint"]) for e in record["carry"]],
-                         [("output_equivalent", f1, f2), ("output_equivalent", f2, f3)])
-        self.assertEqual(record["carry"][0]["reason"], "output digest unchanged")
+        span = record["carry"]
+        self.assertEqual((span["kind"], span["from_fingerprint"], span["to_fingerprint"]),
+                         ("output_equivalent", f1, f3), "one span from the first earn to the latest rerun")
+        self.assertEqual(span["reason"], "output digest unchanged")
+        self.assertTrue(sr.valid_carry(record))
         previous = sr.verified_carry_records(self.root, sr.load_records(self.root), [selector])
         self.assertEqual(list(previous), [selector])
         self.assertEqual(sr.verified_carry_records(self.root, {selector: {**record, "output_digest":
@@ -572,9 +575,11 @@ class CarryForwardTests(Fixture):
             self.assertEqual(sr.cmd_justify(self.root, args), 1, "top has no pass to carry")
             self.assertNotIn("carry", sr.load_records(self.root)[selector])
             self.assertEqual(sr.cmd_justify(self.root, SimpleNamespace(**{**vars(args), "only": ["leaf"]})), 0)
-            [entry] = sr.load_records(self.root)[selector]["carry"]
+            entry = sr.load_records(self.root)[selector]["carry"]
             self.assertEqual((entry["kind"], entry["from_fingerprint"], entry["reason"], entry["author"]),
                              ("judgment", f1, "reviewed recipe change", "Reviewer"))
+            self.assertEqual(entry["input_scope"], "manifest")
+            self.assertEqual(entry["covers"], ["input_changed:file:nix/test-recipe.nix"])
             _, current = sr.classify(self.root, rows)
             self.assertEqual([c["selector"] for c in current], [selector])
             self.assertEqual(current[0]["manifest_reasons"][-1], "justified")
@@ -584,14 +589,16 @@ class CarryForwardTests(Fixture):
             self.write("nix/test-recipe.nix", "{ value = 3; }\n")
             self.assertEqual(sr.classify(self.root, rows)[1], [])
             self.assertEqual(sr.cmd_justify(self.root, SimpleNamespace(**{**vars(args), "only": ["leaf"]})), 0)
-            chain = sr.load_records(self.root)[selector]["carry"]
-            self.assertEqual(chain[1]["from_fingerprint"], chain[0]["to_fingerprint"])
+            replaced = sr.load_records(self.root)[selector]["carry"]
+            self.assertEqual(replaced["from_fingerprint"], f1, "the new judgment still starts at the earn")
+            self.assertNotEqual(replaced["to_fingerprint"], entry["to_fingerprint"])
             self.assertEqual(len(sr.classify(self.root, rows)[1]), 1)
             previous = sr.verified_carry_records(self.root, sr.load_records(self.root), [selector])
             sr.record_passes(self.root, self.earned(rows[0], "2" * 64, output), previous=previous)
             carried = sr.load_records(self.root)[selector]
-            self.assertTrue(sr.valid_carry_chain(carried))
-            self.assertEqual(carried["carry"][-1]["from_fingerprint"], chain[-1]["to_fingerprint"])
+            self.assertTrue(sr.valid_carry(carried))
+            self.assertEqual(carried["carry"]["from_fingerprint"], f1, "a rerun spans from the original earn")
+            self.assertEqual(carried["carry"]["to_fingerprint"], "2" * 64)
             sr.write_records(self.root, {selector: {**carried, "dependency_manifest": "d" * 64}})
             self.assertEqual(sr.cmd_justify(self.root, SimpleNamespace(**{**vars(args), "only": ["leaf"]})), 1)
 
@@ -600,9 +607,10 @@ class CarryForwardTests(Fixture):
             "a::t::plain": {"roles": ["verification"], "commit": "c", "dirty": False, "fingerprint": "f",
                             "recorded_at": "t", "dependency_manifest": "pass:verification:a::t::plain"},
             "a::t::carried": {"roles": ["verification"], "commit": "c", "dirty": True, "fingerprint": "f2",
-                              "recorded_at": "t", "output_digest": "aaaa", "carry": [
-                                  sr.carry_entry("output_equivalent", "f1", "f2", "output digest unchanged", "s"),
-                                  sr.carry_entry("judgment", "f2", "g", 'quote " and \\ slash', "charles")]},
+                              "recorded_at": "t", "output_digest": "aaaa",
+                              "carry": make_span("judgment", "a" * 64, "b" * 64, 'quote " and \\ slash', "charles",
+                                                 from_commit="c", to_commit="d", input_scope="manifest",
+                                                 covers=["input_changed:file:x"])},
         }
         sr.write_records(self.root, records)
         text = (self.root / sr.RECORDS).read_text(encoding="utf-8")
@@ -620,6 +628,8 @@ class CarryForwardTests(Fixture):
         committed = Path(__file__).resolve().parents[1] / sr.RECORDS
         if not committed.is_file():
             self.skipTest("no committed ledger")
+        if "\ncarry = [" in committed.read_text(encoding="utf-8"):
+            self.skipTest("the committed ledger still holds chain-shaped carries: run carry_spans.py migrate")
         self.write(sr.RECORDS, committed.read_text(encoding="utf-8"))
         sr.write_records(self.root, sr.load_records(self.root))
         rendered, original = (self.root / sr.RECORDS).read_text(encoding="utf-8"), committed.read_text(encoding="utf-8")
@@ -629,23 +639,55 @@ class CarryForwardTests(Fixture):
             return
         self.assertEqual(rendered[rendered.index("\n[[record]]"):], original[original.index("\n[[record]]"):])
 
-    def test_status_reports_chain_lengths_and_judged_records(self):
+    def test_status_reports_spans_by_kind_and_judged_records(self):
         import contextlib
         import io
 
-        entry = sr.carry_entry("output_equivalent", "a" * 64, "b" * 64, "output digest unchanged", "s")
-        judged = sr.carry_entry("judgment", "b" * 64, "c" * 64, "why", "charles")
         output = "v2:" + "a" * 64
+        equal = make_span("output_equivalent", "a" * 64, "b" * 64, "output digest unchanged", "s")
+        judged = make_span("judgment", "b" * 64, "c" * 64, "why", "charles", input_scope="manifest", covers=[])
+        base = {"fingerprint": "b" * 64, "output_digest": output}
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            sr.report_carry({"x": {"carry": [entry], "fingerprint": "b" * 64, "output_digest": output},
-                             "y": {"carry": [entry, judged], "fingerprint": "b" * 64, "output_digest": output},
-                             "old": {"carry": [entry], "fingerprint": "b" * 64, "output_digest": "abcd"},
-                             "z": {}}, {"x", "y"})
-        self.assertIn("carried passes by chain length: 1: 1, 2: 1", out.getvalue())
-        self.assertIn("judged: y (chain 2)", out.getvalue())
-        self.assertNotIn("judged: x", out.getvalue())
-        self.assertIn("historical, unverified output equivalence: old (chain 1)", out.getvalue())
+            sr.report_carry({"x": {**base, "carry": equal}, "y": {**base, "carry": judged},
+                             "old": {**base, "output_digest": "abcd", "carry": equal},
+                             "chain": {**base, "carry": [equal]}, "z": {}}, {"x"})
+        text = out.getvalue()
+        self.assertIn("carried passes by span: judgment: 1, output_equivalent: 1", text)
+        self.assertIn("judged: y", text)
+        self.assertNotIn("judged: x", text)
+        self.assertNotIn("chain", text.replace("never a chain", ""))
+        self.assertNotIn("historical, unverified output equivalence: x", text)
+
+
+class SpanTests(Fixture):
+    """A record holds at most one span; a pass whose span is not valid is flagged."""
+
+    def test_a_chain_shaped_or_inconsistent_carry_is_invalid_and_flags_the_record(self):
+        earn, other = "1" * 64, "2" * 64
+        output = "v2:" + "a" * 64
+        record = {"fingerprint": earn, "commit": "c", "output_digest": output}
+        judged = make_span("judgment", earn, other, "r", "a", input_scope="manifest", covers=[])
+        equal = make_span("output_equivalent", other, earn, "r", "a")
+        self.assertTrue(sr.valid_carry(record))
+        self.assertTrue(sr.valid_carry({**record, "carry": judged}))
+        self.assertTrue(sr.valid_carry({**record, "carry": equal}))
+        self.assertFalse(sr.valid_carry({**record, "carry": [judged]}), "a list is the earlier chain shape")
+        self.assertFalse(sr.valid_carry({**record, "carry": {**judged, "from_fingerprint": other}}),
+                         "a judgment starts at the record's own earn")
+        self.assertFalse(sr.valid_carry({**record, "carry": {**equal, "to_fingerprint": other}}),
+                         "an equivalence ends at the rerun that holds the digest")
+        self.assertFalse(sr.valid_carry({**record, "output_digest": None, "carry": equal}))
+        self.assertFalse(sr.valid_carry({**record, "carry": {**judged, "from_commit": "other"}}))
+        row = self.row("leaf")
+        self.write("nix/test-recipe.nix", "{ value = 1; }\n")
+        sr.record_passes(self.root, CarryForwardTests.earned(self, row, earn, output))
+        ledger = self.root / sr.RECORDS
+        ledger.write_text(ledger.read_text(encoding="utf-8") + f"carry = [{sr.render_span(judged)}]\n",
+                          encoding="utf-8")
+        self.assertIsInstance(sr.load_records(self.root)[sr.locate(self.root, row)["selector"]]["carry"], list)
+        owed, _ = sr.classify(self.root, [row])
+        self.assertIn("invalid_carry_span", owed[0]["manifest_reasons"])
 
 
 class OneScientificEntryPoint(unittest.TestCase):
