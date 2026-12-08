@@ -41,69 +41,114 @@ pub fn refute_path(
     full: bool,
     ctx: &ExecutionContext,
 ) -> Result<Vec<RefutationReport>, ValidationError> {
+    refute_path_slots(
+        data,
+        query,
+        identification,
+        estimand,
+        original,
+        if full { PATH_SLOTS.len() } else { 1 },
+        ctx,
+        |_, compute| compute(),
+    )
+}
+
+/// The subset probes of [`refute_path`], in slot order: the fraction each keeps and the report id.
+const PATH_SLOTS: [(f64, &str); 2] = [(0.8, "path.subset"), (0.5, "path.half_sample")];
+
+/// The first `slots` reports of [`refute_path`] (one for the 80% subsets, two with the 50% half
+/// samples). A slot's report reads only the data, the query, the identified functional, `original`
+/// and the context: its streams are keyed by the slot and replicate alone, so it does not depend
+/// on `slots` or on the other slots. `resolve(slot, compute)` returns the slot's report: it may
+/// return a report kept for the same inputs, or call `compute` to produce it. The functional is
+/// prepared when the first `compute` runs, so a caller served every slot prepares nothing.
+///
+/// Internal to compiled execution; not a supported entry point.
+///
+/// # Errors
+///
+/// The error of the first slot that fails, as [`refute_path`] returns it.
+#[doc(hidden)]
+#[allow(clippy::too_many_arguments, reason = "the refuter's inputs and the slot resolver")]
+pub fn refute_path_slots(
+    data: &TabularData,
+    query: &PathSpecificEffectQuery,
+    identification: &IdentificationResult,
+    estimand: &IdentifiedEstimand,
+    original: f64,
+    slots: usize,
+    ctx: &ExecutionContext,
+    mut resolve: impl FnMut(
+        usize,
+        &mut dyn FnMut() -> Result<RefutationReport, ValidationError>,
+    ) -> Result<RefutationReport, ValidationError>,
+) -> Result<Vec<RefutationReport>, ValidationError> {
     let mut extra = vec![query.treatment, query.outcome];
     extra.extend(query.path_nodes.iter().copied());
     let estimator = FunctionalEffect::new();
-    let whole = estimator
-        .prepare(
-            data,
-            estimand,
-            &identification.arena,
-            identification.required_assumptions.clone(),
-            &extra,
-        )
-        .ok();
-    let law = whole
-        .as_ref()
-        .and_then(|prepared| FunctionalCellLaw::new(&[prepared], None))
-        .filter(|law| usize::try_from(law.base().rows()).ok() == Some(data.row_count()));
+    let whole = std::cell::OnceCell::new();
+    let law = std::cell::OnceCell::new();
     let mut reports = Vec::new();
-    for (slot, &(fraction, id)) in (if full {
-        &[(0.8, "path.subset"), (0.5, "path.half_sample")][..]
-    } else {
-        &[(0.8, "path.subset")][..]
-    })
-    .iter()
-    .enumerate()
-    {
-        let values = map_replicates(
-            ctx,
-            STABILITY_REPLICATES,
-            || (),
-            |(), ctx, replicate| {
-                let replicate = u64::from(replicate);
-                let stream = subset_stream(crate::streams::FUNCTIONAL_SUBSET_80, slot, replicate);
-                if let Some(law) = &law {
-                    // The mask `with_row_subset` draws: one uniform per row of the stream.
-                    let mut rng = ctx.rng.stream(stream);
-                    let kept =
-                        law.kept_rows((0..data.row_count()).map(|_| rng.next_f64() < fraction));
-                    if let Some(value) = kept
-                        .and_then(|kept| law.evaluate(&kept).ok())
-                        .and_then(|values| values.first().copied().flatten())
-                    {
-                        return Ok(value);
+    for (slot, &(fraction, id)) in PATH_SLOTS.iter().enumerate().take(slots) {
+        let mut compute = || {
+            let whole = whole.get_or_init(|| {
+                estimator
+                    .prepare(
+                        data,
+                        estimand,
+                        &identification.arena,
+                        identification.required_assumptions.clone(),
+                        &extra,
+                    )
+                    .ok()
+            });
+            let law = law.get_or_init(|| {
+                whole
+                    .as_ref()
+                    .and_then(|prepared| FunctionalCellLaw::new(&[prepared], None))
+                    .filter(|law| usize::try_from(law.base().rows()).ok() == Some(data.row_count()))
+            });
+            let values = map_replicates(
+                ctx,
+                STABILITY_REPLICATES,
+                || (),
+                |(), ctx, replicate| {
+                    let replicate = u64::from(replicate);
+                    let stream =
+                        subset_stream(crate::streams::FUNCTIONAL_SUBSET_80, slot, replicate);
+                    if let Some(law) = law {
+                        // The mask `with_row_subset` draws: one uniform per row of the stream.
+                        let mut rng = ctx.rng.stream(stream);
+                        let kept =
+                            law.kept_rows((0..data.row_count()).map(|_| rng.next_f64() < fraction));
+                        if let Some(value) = kept
+                            .and_then(|kept| law.evaluate(&kept).ok())
+                            .and_then(|values| values.first().copied().flatten())
+                        {
+                            return Ok(value);
+                        }
                     }
-                }
-                let subset = with_row_subset(data, fraction, ctx, stream)?;
-                let prepared = estimator.prepare(
-                    &subset,
-                    estimand,
-                    &identification.arena,
-                    identification.required_assumptions.clone(),
-                    &extra,
-                )?;
-                Ok(estimator
-                    .estimate(&prepared, &mut FunctionalDistributionWorkspace::default(), ctx)?
-                    .ate)
-            },
-        )?;
-        // Subsample refits are centred on the full-sample estimate by construction and
-        // `original` is judged against single-replicate spread, so this cannot fail for a
-        // wrong estimate: a pipeline stability check, not evidence for the effect.
-        reports.push(finish_p_report(id, original, &values, original, STABILITY_ALPHA, |_, _| {
-            "subsampled natural path contrast is unstable".to_owned()
-        })?);
+                    let subset = with_row_subset(data, fraction, ctx, stream)?;
+                    let prepared = estimator.prepare(
+                        &subset,
+                        estimand,
+                        &identification.arena,
+                        identification.required_assumptions.clone(),
+                        &extra,
+                    )?;
+                    Ok(estimator
+                        .estimate(&prepared, &mut FunctionalDistributionWorkspace::default(), ctx)?
+                        .ate)
+                },
+            )?;
+            // Subsample refits are centred on the full-sample estimate by construction and
+            // `original` is judged against single-replicate spread, so this cannot fail for a
+            // wrong estimate: a pipeline stability check, not evidence for the effect.
+            finish_p_report(id, original, &values, original, STABILITY_ALPHA, |_, _| {
+                "subsampled natural path contrast is unstable".to_owned()
+            })
+        };
+        reports.push(resolve(slot, &mut compute)?);
     }
     Ok(reports)
 }

@@ -523,9 +523,10 @@ pub(crate) fn run_functional_sharing_base(
 
 /// [`antecedent_validate::functional::refute_path`] of `original` on `table`, served from a
 /// prepared handle's base fits when that handle already refuted the same inputs, computed
-/// otherwise. The key names every input the refuter reads: the rows, the query, the estimand
-/// and the arena and assumptions it prepares from, the original value, the suite and the
-/// numerical settings of `ctx`.
+/// otherwise. Each slot of the refuter (the 80% subsets, then with the full suite the 50% half
+/// samples) is kept under its own site: a slot's report reads the rows, the query, the estimand
+/// and the arena and assumptions it prepares from, the original value and the numerical settings
+/// of `ctx`, and not the suite, so the cheap suite's report is the full suite's first.
 #[allow(clippy::too_many_arguments, reason = "the key names every input the refuter is handed")]
 pub(crate) fn refute_path_sharing_base(
     table: &antecedent_data::TabularData,
@@ -536,32 +537,33 @@ pub(crate) fn refute_path_sharing_base(
     full: bool,
     ctx: &ExecutionContext,
 ) -> Result<Vec<antecedent_validate::RefutationReport>, CausalError> {
-    crate::analysis::prepared::base_reuse::reuse(
-        "refute_path",
-        |key| {
-            key.debug("schema", table.schema())
-                .bytes("rows", &table.storage().content_digest())
-                .debug("query", query)
-                .debug("estimand", estimand)
-                .arena("arena", &identification.arena)
-                .debug("assumptions", &identification.required_assumptions)
-                .bytes("original", &original.to_bits().to_le_bytes())
-                .debug("full", &full)
-                .context(ctx);
-        },
-        || {
-            antecedent_validate::functional::refute_path(
-                table,
-                query,
-                identification,
-                estimand,
-                original,
-                full,
-                ctx,
+    const SITES: [&str; 2] = ["refute_path.subset", "refute_path.half_sample"];
+    antecedent_validate::functional::refute_path_slots(
+        table,
+        query,
+        identification,
+        estimand,
+        original,
+        if full { SITES.len() } else { 1 },
+        ctx,
+        |slot, compute| {
+            crate::analysis::prepared::base_reuse::reuse(
+                SITES[slot],
+                |key| {
+                    key.debug("schema", table.schema())
+                        .bytes("rows", &table.storage().content_digest())
+                        .debug("query", query)
+                        .debug("estimand", estimand)
+                        .arena("arena", &identification.arena)
+                        .debug("assumptions", &identification.required_assumptions)
+                        .bytes("original", &original.to_bits().to_le_bytes())
+                        .context(ctx);
+                },
+                compute,
             )
-            .map_err(CausalError::from)
         },
     )
+    .map_err(CausalError::from)
 }
 
 /// Tail shared by the checked functional, path, distribution, and ADMG-response executes.

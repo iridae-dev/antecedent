@@ -1203,6 +1203,9 @@ impl super::Study {
                         prepared,
                         fitted.0.ate,
                         super::functional_bayesian_draws(&self.settings.inference)?,
+                        // The retained fit was prepared before this call, on inputs this site
+                        // does not hold, so it has no identity to key a memo by.
+                        None,
                         ctx,
                     );
                 }
