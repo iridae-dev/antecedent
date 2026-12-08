@@ -120,6 +120,18 @@ pub(crate) trait ChainTarget {
     /// Log target of `node` having parent set `parents`; `None` when that is invalid. The sum
     /// over a valid graph's nodes is [`Self::score`].
     fn node_score(&mut self, node: usize, parents: &AdjacencyMask) -> Option<f64>;
+    /// [`Self::node_score`] of the parent set at position `index` of one fixed list of sets for
+    /// `node`. The list is the same on every call of one target, so a target may keep the value
+    /// by position instead of resolving the set again.
+    fn listed_node_score(
+        &mut self,
+        node: usize,
+        index: usize,
+        parents: &AdjacencyMask,
+    ) -> Option<f64> {
+        let _ = index;
+        self.node_score(node, parents)
+    }
     /// [`Self::score`] of `mask`, which the caller has established is a DAG, reusing the
     /// per-node terms in `from` for every node whose parent set `mask` leaves as it was, and
     /// leaving `mask`'s own terms in `into`. Equal to [`Self::score`] bit for bit.
@@ -178,6 +190,8 @@ pub(crate) struct ScoredTarget<'a> {
     cache: LocalScoreCache,
     prior: &'a GraphPriorTable,
     parents: Vec<u32>,
+    /// [`ChainTarget::listed_node_score`] by node and position; `Unknown` is not yet computed.
+    listed: Vec<Vec<ListedScore>>,
 }
 
 impl<'a> ScoredTarget<'a> {
@@ -193,6 +207,7 @@ impl<'a> ScoredTarget<'a> {
             cache: LocalScoreCache::new(graph_score_cache_key(family, n, data.n_rows)),
             prior,
             parents: Vec::with_capacity(n),
+            listed: vec![Vec::new(); n],
         }
     }
 }
@@ -248,6 +263,35 @@ impl ChainTarget for ScoredTarget<'_> {
             self.cache.local_score(self.data, crate::indexing::dense_u32(node), &set).ok()?;
         local.is_finite().then_some(prior + local)
     }
+
+    fn listed_node_score(
+        &mut self,
+        node: usize,
+        index: usize,
+        parents: &AdjacencyMask,
+    ) -> Option<f64> {
+        match self.listed.get(node).and_then(|row| row.get(index)).copied() {
+            Some(ListedScore::Refused) => return None,
+            Some(ListedScore::Scored(score)) => return Some(score),
+            Some(ListedScore::Unknown) | None => {}
+        }
+        let value = self.node_score(node, parents);
+        if let Some(row) = self.listed.get_mut(node) {
+            if row.len() <= index {
+                row.resize(index + 1, ListedScore::Unknown);
+            }
+            row[index] = value.map_or(ListedScore::Refused, ListedScore::Scored);
+        }
+        value
+    }
+}
+
+/// One cell of the per-node score table: not yet asked, asked and refused, or asked and scored.
+#[derive(Clone, Copy)]
+enum ListedScore {
+    Unknown,
+    Refused,
+    Scored(f64),
 }
 
 /// A [`ChainTarget`] several replicas of one chain share, so they share its score cache.
@@ -266,6 +310,15 @@ impl<T: ChainTarget> ChainTarget for SharedTarget<T> {
 
     fn node_score(&mut self, node: usize, parents: &AdjacencyMask) -> Option<f64> {
         self.0.borrow_mut().node_score(node, parents)
+    }
+
+    fn listed_node_score(
+        &mut self,
+        node: usize,
+        index: usize,
+        parents: &AdjacencyMask,
+    ) -> Option<f64> {
+        self.0.borrow_mut().listed_node_score(node, index, parents)
     }
 
     fn score_dag_reusing(
@@ -371,6 +424,51 @@ mod tests {
 
     use super::*;
     use crate::adjacency_mask::mask_is_dag;
+
+    /// A parent set looked up by its position in a list gives `node_score` bit for bit, on the
+    /// first ask and from the table afterwards, whether the score is finite or refused.
+    #[test]
+    fn listed_node_scores_match_node_score_bit_for_bit() {
+        let n = 4;
+        let mut source = CausalRng::from_seed(9);
+        let cols: Vec<Vec<f64>> =
+            (0..n).map(|_| (0..60).map(|_| source.next_f64() * 2.0 - 1.0).collect()).collect();
+        let names: Vec<String> = (0..n).map(|i| format!("v{i}")).collect();
+        let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+        let table = crate::test_tables::continuous_table(&refs, cols);
+        let vars: Vec<VariableId> =
+            (0..n).map(|i| VariableId::from_raw(u32::try_from(i).unwrap())).collect();
+        let data = tabular_score_data(&table, &vars).unwrap();
+        let mut prior = GraphPrior::uniform();
+        prior.edge_inclusion = Some(0.3);
+        prior.constraints.forbidden = Arc::from([crate::graph_posterior::static_link(&vars, 2, 1)]);
+        let prior_table = GraphPriorTable::new(n, &prior, &vars);
+        let mut direct = ScoredTarget::new(n, &data, GraphScoreFamily::GaussianBic, &prior_table);
+        let mut listed = ScoredTarget::new(n, &data, GraphScoreFamily::GaussianBic, &prior_table);
+        let sets: Vec<AdjacencyMask> = (0..1u32 << n)
+            .map(|bits| {
+                let mut set = AdjacencyMask::EMPTY;
+                for p in (0..n).filter(|p| bits & (1 << p) != 0) {
+                    set.set_bit(u32::try_from(p).unwrap(), true);
+                }
+                set
+            })
+            .collect();
+        for _ in 0..2 {
+            for node in 0..n {
+                for (index, set) in sets.iter().enumerate() {
+                    // A node is never its own parent; the prior counts candidates without it.
+                    if set.bit(u32::try_from(node).unwrap()) {
+                        continue;
+                    }
+                    assert_eq!(
+                        direct.node_score(node, set).map(f64::to_bits),
+                        listed.listed_node_score(node, index, set).map(f64::to_bits),
+                    );
+                }
+            }
+        }
+    }
 
     /// Along a walk of one-edge moves (adds, deletions, reversals, kept or discarded), scoring a
     /// DAG from the previous graph's per-node terms gives the full rescore bit for bit, under a

@@ -241,6 +241,9 @@ impl OrderMcmc {
                 let target = SharedTarget(std::rc::Rc::new(std::cell::RefCell::new(
                     ScoredTarget::new(n, &score_data, score_family, &prior_table),
                 )));
+                // The replicas of one chain share the memo of the order counts, as they share
+                // the score cache: the count is a function of the graph alone.
+                let counts = SharedOrderCounts::default();
                 // The first chain starts at the required-edge graph; every other chain at an
                 // overdispersed draw (a random compatible order and prior-rate forward edges), so
                 // chains that have not crossed between the posterior's modes disagree and the
@@ -264,7 +267,7 @@ impl OrderMcmc {
                         pending_order: start_order.clone(),
                         pending_mask: start_mask.clone(),
                         pos_scratch: Vec::with_capacity(n),
-                        dp: OrderCountScratch::default(),
+                        dp: counts.clone(),
                         terms: NodeTerms::default(),
                         pending_terms: NodeTerms::default(),
                         max_parents: prior.constraints.max_parents,
@@ -328,8 +331,8 @@ struct OrderWalker<T> {
     pending_order: Vec<usize>,
     pending_mask: AdjacencyMask,
     pos_scratch: Vec<usize>,
-    /// The subset DP's buffers, reused across proposals instead of a fresh `2^n` table per step.
-    dp: OrderCountScratch,
+    /// The subset DP's buffers and the memo of its results, shared by the replicas of a chain.
+    dp: SharedOrderCounts,
     /// Per-node terms of `mask` and of the last scored proposal: a move rescores only the
     /// nodes whose parents it changes.
     terms: NodeTerms,
@@ -586,18 +589,48 @@ fn log_topological_order_count(mask: &AdjacencyMask, n: usize) -> f64 {
     OrderCountScratch::default().log_count(mask, n)
 }
 
-/// The buffers of [`log_topological_order_count`], kept on a walker so each proposal reuses
-/// them. The values are those of the one-shot function: the table is zeroed before every count.
+/// The buffers of [`log_topological_order_count`], kept so each count reuses them, and a memo of
+/// the counts already made. The values are those of the one-shot function: the table is zeroed
+/// before every count, and a memoized value is the `f64` an earlier count of the same graph
+/// returned.
 #[derive(Default)]
 struct OrderCountScratch {
     parents: Vec<usize>,
     ways: Vec<u64>,
+    /// Counts by graph, for graphs on `memo_nodes` nodes.
+    memo: std::collections::HashMap<AdjacencyMask, f64>,
+    memo_nodes: usize,
 }
 
 impl OrderCountScratch {
     fn log_count(&mut self, mask: &AdjacencyMask, n: usize) -> f64 {
-        let Self { parents, ways } = self;
-        count_topological_orders(mask, n, parents, ways)
+        if self.memo_nodes != n {
+            self.memo.clear();
+            self.memo_nodes = n;
+        }
+        if let Some(&known) = self.memo.get(mask) {
+            return known;
+        }
+        let Self { parents, ways, memo, .. } = self;
+        let value = count_topological_orders(mask, n, parents, ways);
+        // The memo holds at most as many graphs as the subset DP has states, which bounds its
+        // memory by the same budget; when it is full it starts over, and a graph that is not
+        // remembered is counted again.
+        if memo.len() >= ORDER_DP_MAX_STATES {
+            memo.clear();
+        }
+        memo.insert(mask.clone(), value);
+        value
+    }
+}
+
+/// An [`OrderCountScratch`] the replicas of one chain share.
+#[derive(Clone, Default)]
+struct SharedOrderCounts(std::rc::Rc<std::cell::RefCell<OrderCountScratch>>);
+
+impl SharedOrderCounts {
+    fn log_count(&self, mask: &AdjacencyMask, n: usize) -> f64 {
+        self.0.borrow_mut().log_count(mask, n)
     }
 }
 
@@ -677,6 +710,8 @@ mod tests {
             let reused = scratch.log_count(&mask, n);
             let fresh = log_topological_order_count(&mask, n);
             assert_eq!(reused.to_bits(), fresh.to_bits(), "n={n}");
+            // A second ask is answered from the memo with the same bits.
+            assert_eq!(scratch.log_count(&mask, n).to_bits(), fresh.to_bits(), "n={n}");
         }
     }
 
@@ -715,7 +750,7 @@ mod tests {
                         pending_order: (0..n).collect(),
                         pending_mask: AdjacencyMask::EMPTY,
                         pos_scratch: Vec::with_capacity(n),
-                        dp: OrderCountScratch::default(),
+                        dp: SharedOrderCounts::default(),
                         terms: NodeTerms::default(),
                         pending_terms: NodeTerms::default(),
                         // The forest law caps every node at one parent: the parent exchange

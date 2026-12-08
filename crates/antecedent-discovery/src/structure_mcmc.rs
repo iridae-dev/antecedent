@@ -478,11 +478,11 @@ impl<T: ChainTarget> StructureWalker<'_, T> {
     ) -> Vec<PairOption> {
         let other_bit = crate::indexing::dense_u32(other);
         let mut options = Vec::new();
-        for set in &catalog.sets[node] {
+        for (index, set) in catalog.sets[node].iter().enumerate() {
             if set.intersects(own) {
                 continue;
             }
-            if let Some(log_target) = self.target.node_score(node, set) {
+            if let Some(log_target) = self.target.listed_node_score(node, index, set) {
                 options.push(PairOption {
                     reaches: set.intersects(across) || set.bit(other_bit),
                     set: set.clone(),
