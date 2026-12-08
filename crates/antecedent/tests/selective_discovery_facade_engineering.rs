@@ -15,6 +15,10 @@ use antecedent_contract::composition_verification::{
 };
 use antecedent_core::{ExecutionContext, SemanticDigest, VariableId};
 use antecedent_data::TabularData;
+use antecedent_discovery::selective::{
+    FixedKind, FixedStatement, ScopeJustification, ScopeReceipt, ScopedDiscoveryContract,
+    run_scoped_static,
+};
 use antecedent_io::selective_discovery_artifact::SelectiveDiscoveryArtifact;
 use antecedent_stats::{
     CiBatchRequest, CiBatchResult, CiResult, CiWorkspace, ConditionalIndependenceTest,
@@ -320,4 +324,168 @@ fn a_fresh_process_resumes_from_the_artifact_only_with_the_raw_data() {
     );
     // And a consumer that retained the identity refuses the resealed artifact outright.
     assert!(SelectiveDiscoveryArtifact::from_bytes(&edited_bytes, Some(&retained)).is_err());
+}
+
+// -- scoped search ---------------------------------------------------------------------------------
+
+fn assumed(a: u32, b: u32, kind: FixedKind) -> FixedStatement {
+    FixedStatement {
+        a: VariableId::from_raw(a),
+        b: VariableId::from_raw(b),
+        kind,
+        justification: ScopeJustification::Assumption("declared".into()),
+    }
+}
+
+fn collider_scope() -> ScopeReceipt {
+    // a -> c <- b, c -> d; the scope affects d and fixes the pairs among a, b and c.
+    ScopeReceipt::new(
+        &vars(4),
+        vec![VariableId::from_raw(3)],
+        vec![
+            assumed(0, 1, FixedKind::Absent { separating_set: Some(vec![]) }),
+            assumed(0, 2, FixedKind::Present),
+            assumed(1, 2, FixedKind::Present),
+        ],
+    )
+    .unwrap()
+}
+
+fn marked(outcome: &DiscoveryOutcome) -> Vec<(u32, u32, String, String)> {
+    outcome
+        .structure
+        .edges()
+        .iter()
+        .map(|e| (e.a.variable, e.b.variable, format!("{:?}", e.at_a), format!("{:?}", e.at_b)))
+        .collect()
+}
+
+#[test]
+fn a_scoped_oracle_search_equals_the_full_oracle_search_and_runs_fewer_tests() {
+    let data = table(50, 1);
+    let mut adapter = StaticSelectiveDiscovery::new();
+    let full = adapter.run(&collider(), &data, &ctx()).unwrap();
+    let scoped = ScopedDiscoveryContract { contract: collider(), scope: collider_scope() };
+    let (outcome, report) = run_scoped_static(&scoped, &data, &ctx()).unwrap();
+    assert_eq!(marked(&outcome), marked(adapter.outcome().unwrap()));
+    assert!(report.work.ci_tests_attempted < full.work.ci_tests_attempted);
+}
+
+#[test]
+fn a_scoped_search_is_deterministic_and_its_scope_changes_the_identity() {
+    let data = table(50, 1);
+    let scoped = ScopedDiscoveryContract { contract: collider(), scope: collider_scope() };
+    let (first, _) = run_scoped_static(&scoped, &data, &ctx()).unwrap();
+    let (second, _) = run_scoped_static(&scoped, &data, &ctx()).unwrap();
+    assert_eq!(first.result_identity, second.result_identity);
+    let other = ScopeReceipt::new(
+        &vars(4),
+        vec![VariableId::from_raw(3)],
+        vec![assumed(0, 2, FixedKind::Present)],
+    )
+    .unwrap();
+    assert_ne!(other.identity(), collider_scope().identity());
+    // The order the statements are given in does not change the receipt.
+    let reordered = ScopeReceipt::new(
+        &vars(4),
+        vec![VariableId::from_raw(3)],
+        vec![
+            assumed(2, 1, FixedKind::Present),
+            assumed(2, 0, FixedKind::Present),
+            assumed(1, 0, FixedKind::Absent { separating_set: Some(vec![]) }),
+        ],
+    )
+    .unwrap();
+    assert_eq!(reordered.identity(), collider_scope().identity());
+}
+
+#[test]
+fn a_malformed_scope_is_refused_by_name() {
+    use antecedent_core::reason_details::selective_discovery as detail;
+    let id = VariableId::from_raw;
+    let refused = |affected: Vec<VariableId>, fixed: Vec<FixedStatement>| {
+        ScopeReceipt::new(&vars(4), affected, fixed).unwrap_err().detail()
+    };
+    assert_eq!(refused(vec![], vec![]), Some(detail::SCOPE_EMPTY));
+    assert_eq!(refused(vec![id(9)], vec![]), Some(detail::SCOPE_UNKNOWN_VARIABLE));
+    assert_eq!(
+        refused(vec![id(3)], vec![assumed(0, 9, FixedKind::Present)]),
+        Some(detail::SCOPE_UNKNOWN_VARIABLE)
+    );
+    assert_eq!(
+        refused(vec![id(3)], vec![assumed(0, 3, FixedKind::Present)]),
+        Some(detail::SCOPE_FIXED_CONTRADICTION)
+    );
+    assert_eq!(
+        refused(
+            vec![id(3)],
+            vec![
+                assumed(0, 1, FixedKind::Present),
+                assumed(1, 0, FixedKind::Absent { separating_set: None })
+            ]
+        ),
+        Some(detail::SCOPE_FIXED_CONTRADICTION)
+    );
+    for set in [vec![id(0)], vec![id(2), id(2)], vec![id(9)]] {
+        assert_eq!(
+            refused(
+                vec![id(3)],
+                vec![assumed(0, 1, FixedKind::Absent { separating_set: Some(set) })]
+            ),
+            Some(detail::SCOPE_SEPARATION_INVALID)
+        );
+    }
+}
+
+#[test]
+fn a_scope_that_contradicts_the_contracts_own_knowledge_is_refused() {
+    use antecedent_core::reason_details::selective_discovery as detail;
+    let mut contract = collider();
+    contract.constraints.max_parents = Some(2);
+    let scoped = ScopedDiscoveryContract { contract, scope: collider_scope() };
+    let error = run_scoped_static(&scoped, &table(50, 1), &ctx()).unwrap_err();
+    assert_eq!(error.detail(), Some(detail::SCOPE_FIXED_CONTRADICTION));
+}
+
+#[test]
+fn a_false_fixed_pair_changes_the_scoped_structure() {
+    let data = table(50, 1);
+    // Fixing the true edge a - c absent removes it from the result.
+    let false_scope = ScopeReceipt::new(
+        &vars(4),
+        vec![VariableId::from_raw(3)],
+        vec![
+            assumed(0, 1, FixedKind::Absent { separating_set: Some(vec![]) }),
+            assumed(0, 2, FixedKind::Absent { separating_set: Some(vec![]) }),
+            assumed(1, 2, FixedKind::Present),
+        ],
+    )
+    .unwrap();
+    let true_run = ScopedDiscoveryContract { contract: collider(), scope: collider_scope() };
+    let false_run = ScopedDiscoveryContract { contract: collider(), scope: false_scope };
+    let (kept, _) = run_scoped_static(&true_run, &data, &ctx()).unwrap();
+    let (dropped, _) = run_scoped_static(&false_run, &data, &ctx()).unwrap();
+    assert_ne!(marked(&kept), marked(&dropped));
+    assert!(marked(&kept).iter().any(|e| (e.0, e.1) == (0, 2)));
+    assert!(!marked(&dropped).iter().any(|e| (e.0, e.1) == (0, 2)));
+}
+
+#[test]
+fn the_order_of_fixed_statements_does_not_change_the_scoped_search() {
+    let data = table(50, 1);
+    let reordered = ScopeReceipt::new(
+        &vars(4),
+        vec![VariableId::from_raw(3)],
+        vec![
+            assumed(1, 2, FixedKind::Present),
+            assumed(0, 2, FixedKind::Present),
+            assumed(0, 1, FixedKind::Absent { separating_set: Some(vec![]) }),
+        ],
+    )
+    .unwrap();
+    let first = ScopedDiscoveryContract { contract: collider(), scope: collider_scope() };
+    let second = ScopedDiscoveryContract { contract: collider(), scope: reordered };
+    let (a, _) = run_scoped_static(&first, &data, &ctx()).unwrap();
+    let (b, _) = run_scoped_static(&second, &data, &ctx()).unwrap();
+    assert_eq!(a.result_identity, b.result_identity);
 }

@@ -9,6 +9,11 @@
 //!   is the structural Hamming distance between each population's marked edges, as the
 //!   per-population report lines them up, and the Markov-equivalence class of its own planted
 //!   graph (the chain class keeps both edges undirected, the collider compels both).
+//! * `ScopedStaticSearch`: PC on a table generated from `v0 -> v1 -> v2 <- v3` under a scope that
+//!   affects `v3` and fixes the three pairs among `v0, v1, v2` as the planted structure has
+//!   them; the score is the structural Hamming distance of the scoped result to the planted
+//!   class `v0 - v1`, `v1 -> v2 <- v3`, and, at conditioning size zero, the difference between
+//!   the number of tests run and the hand count `C(4,2) - C(3,2) = 3`.
 //! * `SampleSplitDiscovery`: the same PC contract on the discovery part of a seeded row split of
 //!   a collider `x -> z <- y`; the score is the structural Hamming distance between the
 //!   structure on the discovery part and the planted collider class.
@@ -46,6 +51,10 @@ use antecedent::analysis::compiled_per_population_discovery::PerPopulationSearch
 use antecedent::analysis::discovery_validation::{DiscoveryCheck, DiscoveryCheckReport};
 use antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest;
 use antecedent::analysis::sample_split_analysis::{SplitRule, discover_on_split};
+use antecedent::analysis::selective_discovery::{
+    FixedKind, FixedStatement, ScopeJustification, ScopeReceipt, ScopedDiscoveryContract,
+    scoped_static_search,
+};
 use antecedent::discovery::{BackgroundKnowledge, DiscoverParams, MultiDatasetConstraints};
 use antecedent::discovery_defaults::{DEFAULT_MAX_COND_SIZE, resolve_ci};
 use antecedent_core::{CausalRng, ExecutionContext, VariableId};
@@ -558,6 +567,131 @@ fn learned_rpcmci_recovers_the_planted_regime_graphs() {
         &construction("LearnedRpcmci", "TemporalCpdag", "series", RPCMCI_UNIT),
         rows,
         "regime_labels_and_directed_links_match_the_planted_regimes",
+        outcomes,
+    );
+}
+
+// ---------------------------------------------------------------------------------------------
+// ScopedStaticSearch
+// ---------------------------------------------------------------------------------------------
+
+const SCOPED_UNIT: &str = "discovery.scoped_static_search";
+
+/// `v0 -> v1 -> v2 <- v3`.
+fn scoped_table(rows: usize, seed: u64) -> TabularData {
+    let mut rng = Lcg(seed);
+    let (mut a, mut b, mut c, mut d) = (vec![], vec![], vec![], vec![]);
+    for _ in 0..rows {
+        let v0 = rng.normal();
+        let v1 = 0.8 * v0 + 0.6 * rng.normal();
+        let v3 = rng.normal();
+        let v2 = 0.7 * v1 + 0.7 * v3 + 0.5 * rng.normal();
+        a.push(v0);
+        b.push(v1);
+        c.push(v2);
+        d.push(v3);
+    }
+    TabularData::from_f64_columns([("v0", &a), ("v1", &b), ("v2", &c), ("v3", &d)]).unwrap()
+}
+
+fn scoped_request(seed: u64, max_cond: usize) -> ScopedDiscoveryContract {
+    let mut contract = StaticDiscoveryContract::new(
+        StaticAlgorithm::Pc,
+        (0..4).map(v).collect(),
+        CiTestSpec::named("parcorr"),
+        seed,
+    );
+    contract.fdr = None;
+    contract.constraints.alpha = 0.001;
+    contract.constraints.max_cond_size = max_cond;
+    let fixed = |a: u32, b: u32, kind: FixedKind| FixedStatement {
+        a: v(a),
+        b: v(b),
+        kind,
+        justification: ScopeJustification::Assumption("the planted structure".into()),
+    };
+    let scope = ScopeReceipt::new(
+        &contract.variables,
+        vec![v(3)],
+        vec![
+            fixed(0, 1, FixedKind::Present),
+            fixed(1, 2, FixedKind::Present),
+            fixed(0, 2, FixedKind::Absent { separating_set: Some(vec![v(1)]) }),
+        ],
+    )
+    .unwrap();
+    ScopedDiscoveryContract { contract, scope }
+}
+
+fn scoped_class_replicate(rows: usize, seed: u64) -> Scored {
+    let ctx = ExecutionContext::for_tests(seed);
+    let data = scoped_table(rows, stream_seed(seed, 1));
+    let Ok(result) = scoped_static_search(&scoped_request(seed, 3), &data, &ctx) else {
+        return Scored::MISS;
+    };
+    if result.outcome.search_incomplete || result.outcome.orientation_conflict {
+        return Scored::MISS;
+    }
+    let found: Vec<MarkedEdge> = result
+        .outcome
+        .structure
+        .edges()
+        .iter()
+        .map(|edge| (edge.a.variable, edge.b.variable, mark_code(edge.at_a), mark_code(edge.at_b)))
+        .collect();
+    // v0 - v1 undirected, v1 -> v2 <- v3 compelled.
+    let planted: [MarkedEdge; 3] = [(0, 1, 0, 0), (1, 2, 0, 1), (2, 3, 1, 0)];
+    Scored::by_distance(symmetric_difference(&found, &planted))
+}
+
+fn scoped_work_replicate(rows: usize, seed: u64) -> Scored {
+    let ctx = ExecutionContext::for_tests(seed);
+    let data = scoped_table(rows, stream_seed(seed, 1));
+    let Ok(result) = scoped_static_search(&scoped_request(seed, 0), &data, &ctx) else {
+        return Scored::MISS;
+    };
+    Scored::by_distance(result.report.work.ci_tests_attempted.abs_diff(3) as usize)
+}
+
+/// The scoped search recovers the planted class restricted to the scope: its structural Hamming
+/// distance to the planted marked edges is zero.
+#[doc = "antecedent-measurement-group 2722 grid"]
+#[doc = "antecedent-measurement-assay capability:discovery.scoped_static_search discovery.scoped_static_search.class_recovery.1 cov.scoped_static_search.cpdag.frequentist.none.l95.scoped_search_recovers_the_planted_class_restricted_to_the_scope.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn scoped_search_recovers_the_planted_class_restricted_to_the_scope() {
+    antecedent::evidence_unit!("capability", "discovery.scoped_static_search");
+    let rows = grid_n(1000);
+    let outcomes =
+        map_replicates(n_sim(), |rep| scoped_class_replicate(rows, replicate_seed(0x2722, rep)));
+    score(
+        "scoped_search_recovers_the_planted_class_restricted_to_the_scope",
+        SCOPED_UNIT,
+        "discovery.scoped_static_search.class_recovery.1",
+        &construction("ScopedStaticSearch", "Cpdag", "tabular", SCOPED_UNIT),
+        rows,
+        "structural_hamming_distance_to_the_planted_class_is_zero",
+        outcomes,
+    );
+}
+
+/// The scoped search runs the hand-counted number of depth-zero tests, three of the six pairs.
+#[doc = "antecedent-measurement-group 2723 grid"]
+#[doc = "antecedent-measurement-assay capability:discovery.scoped_static_search discovery.scoped_static_search.work_count.1 cov.scoped_static_search.cpdag.frequentist.none.l95.scoped_search_runs_the_hand_counted_work.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn scoped_search_runs_the_hand_counted_work() {
+    antecedent::evidence_unit!("capability", "discovery.scoped_static_search");
+    let rows = grid_n(1000);
+    let outcomes =
+        map_replicates(n_sim(), |rep| scoped_work_replicate(rows, replicate_seed(0x2723, rep)));
+    score(
+        "scoped_search_runs_the_hand_counted_work",
+        SCOPED_UNIT,
+        "discovery.scoped_static_search.work_count.1",
+        &construction("ScopedStaticSearch", "Cpdag", "tabular", SCOPED_UNIT),
+        rows,
+        "tests_run_equal_the_hand_count_of_three",
         outcomes,
     );
 }

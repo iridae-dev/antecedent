@@ -672,6 +672,9 @@
   "discovery.sample_split_discovery": [
    "discovery.sample_split_discovery"
   ],
+  "discovery.scoped_static_search": [
+   "discovery.scoped_static_search"
+  ],
   "discovery.selective_reuse": [
    "discovery.selective_reuse"
   ],
@@ -7697,7 +7700,7 @@
    ],
    "digest": "7125b3b9ac3e77022e833a13c5e40a866cd166e8626d4df1e7f30485a855fd51",
    "id": "discovery.rfci",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the default conditioning bound, of five or more nodes, where RFCI may keep extra adjacencies that FCI removes, of the Lemma 3.2 check beyond the exercised graphs, of the discriminating-path budget, or of finite-sample CI errors"
    ],
@@ -7781,6 +7784,47 @@
    ]
   },
   {
+   "deviations": [
+    "A pair a scope fixes absent is removed without a test and its separating set is the one the caller declares. The route does not verify the set: if the earlier search that produced it was wrong, the orientation of the triples through the pair is wrong, and that shows as a structure that differs from the full search's.",
+    "A pair a scope fixes present is kept without a test and without a direction; it is not lowered to a required link, which would also fix an orientation. A fixed presence is refused when the contract caps the parents of a variable, because the cap could drop it.",
+    "The equality with the full search holds under true fixed statements and correct conditional-independence tests on a d-separation oracle; with finite-sample tests the scoped and full searches can differ because the pairs the scope fixes are not re-tested, and no error rate is stated for that difference.",
+    "A fixed absence without a separating set leaves each unshielded triple through the pair unresolved; it never defaults to a collider or a non-collider.",
+    "The run keeps no statistic store: the stage inputs of a retained state do not carry the scope, so reuse across scopes would be unsound. The saving is the observed number of conditional-independence tests."
+   ],
+   "digest": "720f29304f2e1bc860414c8e9fef5f06ebf4bbce3fc9afdd83c3d119fd9d7f70",
+   "id": "discovery.scoped_static_search",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "Peter Spirtes",
+      "Clark Glymour",
+      "Richard Scheines"
+     ],
+     "doi": "10.7551/mitpress/1754.001.0001",
+     "doi_verified": true,
+     "sections": [
+      "the PC algorithm: adjacency removal by conditional independence at growing conditioning-set size, and collider orientation from the recorded separating sets"
+     ],
+     "title": "Causation, Prediction, and Search",
+     "year": 2001
+    },
+    {
+     "authors": [
+      "Christopher Meek"
+     ],
+     "doi": "10.48550/arXiv.1302.4972",
+     "doi_verified": true,
+     "sections": [
+      "Background knowledge as required and forbidden edges, and the orientation rules that follow from it"
+     ],
+     "title": "Causal Inference and Causal Explanation with Background Knowledge",
+     "year": 2013
+    }
+   ]
+  },
+  {
    "covered_by": [
     "discovery.pc",
     "discovery.fci"
@@ -7792,7 +7836,7 @@
    ],
    "digest": "5c421bb3547b4525e09b37fc5a15de29db9a6df722fac9cf3e5e026ccf1e3fff",
    "id": "discovery.selective_reuse",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },

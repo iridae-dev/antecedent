@@ -2823,6 +2823,27 @@ path = "antecedent_discovery::selective::populations::PerPopulationDiscovery::ru
 disposition = "forwarder"
 unit = "PerPopulationStructureSearch"
 [[row]]
+path = "antecedent::analysis::structure_route::selective_route::scoped_static_search"
+disposition = "owner"
+unit = "ScopedStaticSearch"
+route = "ScopedStaticSearch"
+[[row]]
+path = "antecedent_discovery::selective::run_scoped_static"
+disposition = "forwarder"
+unit = "ScopedStaticSearch"
+[[row]]
+path = "antecedent_discovery::selective::lower_scope"
+disposition = "not_scientific"
+reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
+[[row]]
+path = "antecedent_discovery::selective::scope::ScopeReceipt::new"
+disposition = "not_scientific"
+reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
+[[row]]
+path = "antecedent::analysis::structure_route::selective_route::check_scope_independence"
+disposition = "not_scientific"
+reason = "a gating check: compares the ledger sources that justify a scope with the sources of the data and computes no estimate, identification, structure or ranking"
+[[row]]
 path = "antecedent_discovery::selective::request_selection_diagram"
 disposition = "not_scientific"
 reason = "a typed refusal: it returns an error for every input and computes no estimate, identification, structure or ranking"

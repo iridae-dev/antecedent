@@ -1918,6 +1918,10 @@ name = "mechanism_revision_interventional_verification"
 path = "tests/mechanism_revision_interventional_verification.rs"
 
 [[test]]
+name = "scoped_static_search_verification"
+path = "tests/scoped_static_search_verification.rs"
+
+[[test]]
 name = "mechanism_composition_facade_truth"
 path = "tests/mechanism_composition_facade_truth.rs"
 

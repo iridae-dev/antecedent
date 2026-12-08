@@ -6504,3 +6504,21 @@ id = "surface.compiled_aligned_arrival_posterior_refuses_more_successes_than_res
 kind = "invalid"
 runner = "rust"
 test = "compiled_aligned_arrival_posterior_refuses_more_successes_than_responses"
+
+[[cases]]
+id = "surface.scoped_search_malformed_scope_refused"
+kind = "invalid"
+runner = "facade"
+test = "a_malformed_scope_is_refused_by_name"
+
+[[cases]]
+id = "surface.scoped_search_false_fixed_pair_changing"
+kind = "changing"
+runner = "facade"
+test = "a_false_fixed_pair_changes_the_scoped_structure"
+
+[[cases]]
+id = "surface.scoped_search_fixed_order_preserving"
+kind = "preserving"
+runner = "facade"
+test = "the_order_of_fixed_statements_does_not_change_the_scoped_search"

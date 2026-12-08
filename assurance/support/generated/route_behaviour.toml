@@ -14066,3 +14066,24 @@ routes = [
   { route = "antecedent_model.finite_log_probability_matrix_under", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.mechanism_revision.MechanismRevisionSession.stack_interventional", stage = "evaluate", status = "supported", claim = "interval" },
 ]
+
+[[record]]
+id = "discovery.scoped_static_search"
+lowered = true
+refusals = [
+  { code = "unknown_variable", detail = "selective_discovery.scope_unknown_variable" },
+  { code = "invalid_argument", detail = "selective_discovery.scope_empty" },
+  { code = "invalid_argument", detail = "selective_discovery.scope_fixed_contradiction" },
+  { code = "route_not_supported", detail = "selective_discovery.scope_algorithm_unsupported" },
+  { code = "invalid_argument", detail = "selective_discovery.scope_separation_invalid" },
+  { code = "evidence_double_counted", detail = "selective_discovery.knowledge_from_same_data" },
+  { code = "evidence_overlap_unknown", detail = "selective_discovery.knowledge_overlap_undecidable" },
+]
+routes = [
+  { route = "antecedent_discovery.selective.run_scoped_static", stage = "evaluate", status = "supported", claim = "none" },
+  { route = "antecedent_discovery.selective.ScopeReceipt.new", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.selective_discovery.scoped_static_search", stage = "evaluate", status = "supported", claim = "none" },
+  { route = "antecedent.selective_discovery.check_scope_independence", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.DiscoverySpec.scoped_static", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.python.selective_discovery.scoped_search", stage = "evaluate", status = "supported", claim = "none" },
+]

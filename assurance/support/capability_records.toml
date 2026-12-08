@@ -34955,3 +34955,51 @@ acceptance_threshold = "The rate of attaining the planted optimum over the repli
 truth_grid_allocation = "One design; n = 100, 200, 400 rows per sample; n_sim datasets."
 allocated_coverage_records = []
 inherited_coverage_records = []
+
+[[record]]
+id = "discovery.scoped_static_search"
+capability = "discovery.scoped_static_search"
+evidence_family = "One static selective discovery contract, a table, and a scope that names the affected variables and fixes the other pairs present or absent, each with a justification."
+provider = "antecedent_discovery::selective::scope::ScopeReceipt; antecedent_discovery::static_skeleton (fixed pairs); antecedent_discovery::{pc, fci} (run with fixed separations)."
+inference_claim = "none"
+owners = ["antecedent-discovery", "antecedent"]
+identity_inputs = ["the contract's identity", "the affected variables", "each fixed pair with its kind, separating set and justification", "the table's data identity"]
+wire_changes = ["None. Library-level; the scope receipt's identity enters the specification's configuration digest only when a scope is present, so a full search keeps the digest it had."]
+compatibility = "Additive. A search without a scope runs the same code and returns the same structure, identity and counts."
+search = true
+prerequisite_records = ["discovery.selective_reuse"]
+prerequisite_reason = "The scoped search is the selective adapter's static PC or FCI run with the pairs of a scope removed from the test schedule; it reuses the contract, the conditional-independence test resolution and the outcome."
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent-discovery/src/selective/scope.rs", "crates/antecedent/src/analysis/structure_route/selective_route.rs"]
+surface = ["python/antecedent/selective_discovery.py"]
+surface_pyo3 = ["python/src/selective_discovery_api.rs"]
+surface_values = ["ScopeReceipt", "FixedPair", "FixedStatement", "ScopedRun"]
+surface_internal = []
+refusals = [
+  { detail = "selective_discovery.scope_unknown_variable", remedy = "Name only variables the contract searches." },
+  { detail = "selective_discovery.scope_empty", remedy = "Name at least one affected variable." },
+  { detail = "selective_discovery.scope_fixed_contradiction", remedy = "Fix only pairs with no affected endpoint, once each, and consistently with the contract's own background knowledge." },
+  { detail = "selective_discovery.scope_algorithm_unsupported", remedy = "Scope a static PC or FCI search; a temporal algorithm searches in full." },
+  { detail = "selective_discovery.scope_separation_invalid", remedy = "Give a separating set of distinct searched variables other than the pair, or none." },
+  { detail = "selective_discovery.knowledge_from_same_data", remedy = "Derive the fixed statements from observations the search does not read." },
+  { detail = "selective_discovery.knowledge_overlap_undecidable", remedy = "Record the observation identities of the source and of the data in the evidence ledger." },
+]
+routes = [
+  { name = "antecedent_discovery.selective.run_scoped_static", stage = "evaluate", claim = "none" },
+  { name = "antecedent_discovery.selective.ScopeReceipt.new", stage = "prepare", claim = "none" },
+  { name = "antecedent.selective_discovery.scoped_static_search", stage = "evaluate", claim = "none" },
+  { name = "antecedent.selective_discovery.check_scope_independence", stage = "prepare", claim = "none" },
+  { name = "antecedent.DiscoverySpec.scoped_static", stage = "prepare", claim = "none" },
+  { name = "antecedent.python.selective_discovery.scoped_search", stage = "evaluate", claim = "none" },
+]
+fixtures = [
+  { id = "discovery.scoped.oracle_equals_full_restricted.truth", role = "truth", intent = "On a d-separation oracle the scoped search equals the full search restricted to the scope when the fixed statements are true." },
+  { id = "discovery.scoped.hand_counted_depth_zero_tests.truth", role = "truth", intent = "The scoped search runs C(p,2) - C(p-a,2) tests at depth zero for p variables and a affected." },
+  { id = "discovery.scoped.false_fixed_statement.negative", role = "negative", intent = "A false fixed statement is reported as a structure that differs from the full search's and is not honoured silently." },
+  { id = "discovery.scoped.absent_without_separating_set.truth", role = "truth", intent = "A fixed absence with no separating set leaves its unshielded triples unresolved." },
+  { id = "discovery.scoped.same_rows_justification.negative", role = "negative", intent = "A justification from the same rows, or one the ledger cannot decide, is refused by name." },
+]
+inference_outputs = [
+  { id = "discovery.scoped_static_search.class_recovery.1", fields = ["discovery.scoped_static_search.class_recovery.1"], method = "The route publishes this product; the measurement scores it against the planted or hand-derived truth named in truth_design.", owner = "antecedent", operation_or_object = "discovery.scoped_static_search", public_producers = [], closed_producers = [], independent_consumers = [], truth_design = "A planted chain in which one variable gains a second cause: the structure over the pairs the scope searches equals the planted class restricted to the scope.", nominal_level = "not_applicable", acceptance_threshold = "Frozen measurement floor and band of the harness at the recorded level; a refusal or non-report is a miss.", boundary = "The fixture of the assay; no claim beyond the declared construction.", allocated_coverage_records = ["cov.scoped_static_search.cpdag.frequentist.none.l95.scoped_search_recovers_the_planted_class_restricted_to_the_scope.v2_validation_not_applicable"], inherited_coverage_records = [] },
+  { id = "discovery.scoped_static_search.work_count.1", fields = ["discovery.scoped_static_search.work_count.1"], method = "The route publishes this product; the measurement scores it against the planted or hand-derived truth named in truth_design.", owner = "antecedent", operation_or_object = "discovery.scoped_static_search", public_producers = [], closed_producers = [], independent_consumers = [], truth_design = "The hand-counted number of depth-zero conditional-independence tests of a scope that affects a of p variables.", nominal_level = "not_applicable", acceptance_threshold = "Frozen measurement floor and band of the harness at the recorded level; a refusal or non-report is a miss.", boundary = "The fixture of the assay; no claim beyond the declared construction.", allocated_coverage_records = ["cov.scoped_static_search.cpdag.frequentist.none.l95.scoped_search_runs_the_hand_counted_work.v2_validation_not_applicable"], inherited_coverage_records = [] },
+]

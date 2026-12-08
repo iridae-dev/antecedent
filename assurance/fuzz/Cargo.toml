@@ -234,6 +234,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "scoped_search"
+path = "fuzz_targets/scoped_search.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "selective_discovery"
 path = "fuzz_targets/selective_discovery.rs"
 test = false

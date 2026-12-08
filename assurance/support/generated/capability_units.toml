@@ -201,6 +201,7 @@ units = [
   "discovery.learned_rpcmci_discovery",
   "discovery.per_population_structure_search",
   "discovery.sample_split_discovery",
+  "discovery.scoped_static_search",
   "discovery.structure_stability_frequencies",
   "graph_imputation.graph_imputation",
   "graph_imputation.graph_imputation_bernoulli_predictive_cluster_bootstrap_decision",
@@ -1006,6 +1007,7 @@ ScenarioEnvelopeEstimate = "structural.scenario_envelope_estimate"
 ScenarioInvarianceReport = "structural.scenario_invariance_report"
 ScientificBridgeClaim = "propagation_chain.scientific_bridge_claim"
 ScientificBridgeInterval = "propagation_chain.scientific_bridge_interval"
+ScopedStaticSearch = "discovery.scoped_static_search"
 SensitivityDecision = "propagation_chain.sensitivity_decision"
 SequentialPolicyEvaluation = "structural.sequential_policy_evaluation"
 SequentialPolicyReliability = "design_based.sequential_policy_reliability"
