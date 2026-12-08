@@ -952,7 +952,13 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
                 return Err(DesignError::Cancelled);
             }
             let mut rng = evsi_replicate_rng(&ctx.rng, replicate);
-            acc.push(self.draw_evsi_replicate(n, &mut rng, &mut log_lik, &mut weights)?);
+            acc.push(self.draw_evsi_replicate_in(
+                n,
+                &mut rng,
+                &mut log_lik,
+                &mut weights,
+                Some((replicate, replicates)),
+            )?);
         }
         if ctx.cancellation.is_cancelled() {
             return Err(DesignError::Cancelled);
@@ -978,6 +984,20 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
         rng: &mut CausalRng,
         log_lik: &mut Vec<f64>,
         weights: &mut Vec<f64>,
+    ) -> Result<f64, DesignError> {
+        self.draw_evsi_replicate_in(n, rng, log_lik, weights, None)
+    }
+
+    /// One replicate; `stratum` is `(index, count)` of a fixed-size run, whose weighted-belief
+    /// state is then drawn from the `index`-th of `count` equal slices of the prior CDF, so
+    /// the states occur in a run in proportion to their mass at the cost of one draw each.
+    fn draw_evsi_replicate_in(
+        &self,
+        n: u64,
+        rng: &mut CausalRng,
+        log_lik: &mut Vec<f64>,
+        weights: &mut Vec<f64>,
+        stratum: Option<(u64, u64)>,
     ) -> Result<f64, DesignError> {
         let (states, gaps, n_admissible, prior_weights) = match &self.model {
             Model::Draws { states, gaps, n_admissible, prior_weights } => {
@@ -1005,21 +1025,55 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
             clippy::cast_sign_loss,
             reason = "next_f64 is in [0, 1), so the product is a non-negative value below k"
         )]
+        let mut scale = 1.0;
         let truth = if let Some(prior) = prior_weights {
-            // The true state is drawn from the prior weights by the cumulative inverse CDF. The
-            // exact expectation over the m positive-mass states would cost m likelihood
-            // evaluations over k states per replicate (m*k); the same work buys m sampled
-            // replicates, whose mean is at least as precise in practice, so sampling the state
-            // keeps a replicate at O(k).
-            let uniform = rng.next_f64();
-            let mut cumulative = 0.0;
-            prior
-                .iter()
-                .position(|weight| {
-                    cumulative += *weight;
-                    cumulative > uniform
-                })
-                .unwrap_or(k - 1)
+            // The exact expectation over the m positive-mass states costs m likelihood passes
+            // over k states per replicate (m*k); one replicate must cost one pass. A run with
+            // at least one replicate per state gives each state its own replicates, each
+            // weighted by the state's mass over its share of the run, so the run mean is the
+            // exact expectation over the state and only the signal is sampled. A shorter run
+            // draws the state from the prior by the cumulative inverse CDF, stratified over the
+            // run, so the states occur in proportion to their mass.
+            let positive = prior.iter().filter(|&&weight| weight > 0.0).count() as u64;
+            match stratum {
+                Some((index, count)) if positive > 0 && positive <= count => {
+                    let slot = index % positive;
+                    let share = count / positive + u64::from(slot < count % positive);
+                    let state = prior
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, weight)| **weight > 0.0)
+                        .nth(slot as usize)
+                        .map_or(k - 1, |(position, _)| position);
+                    #[allow(
+                        clippy::cast_precision_loss,
+                        reason = "a replicate count far below 2^53"
+                    )]
+                    {
+                        scale = prior[state] * count as f64 / share as f64;
+                    }
+                    state
+                }
+                _ => {
+                    let draw = rng.next_f64();
+                    #[allow(
+                        clippy::cast_precision_loss,
+                        reason = "a replicate index and count far below 2^53"
+                    )]
+                    let uniform = match stratum {
+                        Some((index, count)) => (index as f64 + draw) / count as f64,
+                        None => draw,
+                    };
+                    let mut cumulative = 0.0;
+                    prior
+                        .iter()
+                        .position(|weight| {
+                            cumulative += *weight;
+                            cumulative > uniform
+                        })
+                        .unwrap_or(k - 1)
+                }
+            }
         } else {
             ((rng.next_f64() * k as f64) as usize).min(k - 1)
         };
@@ -1031,7 +1085,7 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
             // Normalize log joint masses, not likelihoods alone: an impossible
             // prior state must never determine the numerical scaling.
             *weights = update_finite_belief(prior, log_lik)?;
-            return Ok(best_gap(gaps, *n_admissible, weights));
+            return Ok(scale * best_gap(gaps, *n_admissible, weights));
         }
         let Some(max_ll) = finite_max(log_lik)? else {
             return Err(DesignError::Numerical(format!(
