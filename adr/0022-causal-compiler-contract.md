@@ -265,6 +265,19 @@ are separate states. Checksums establish integrity, not the validity of assumpti
   suite, and export refuses a result from another program, another snapshot, or no prepared
   handle.
 
+## Uncertainty vocabularies
+
+- The result uncertainty vocabulary is `ResponseUncertainty`: `None`, `Scalar`,
+  `PointwiseBand`, `SimultaneousBand`, `IdentifiedEnvelopeBand` and `Posterior`. Pointwise and
+  simultaneous bands are distinct types. `IdentifiedEnvelopeBand` is a band around an
+  identified envelope, and the envelope itself is a separate value. Every interval carries
+  `IntervalInterpretation`: `confidence` or `credible`.
+- Decision requirements use `UncertaintyKind`: `Point`, `StructuralEnvelope`, `Credible`. A
+  requirement matches only its own kind: a structural envelope is a set, and a credible claim
+  is a probability.
+- The tolerance classes of fixtures (ADR 0042) are comparison classes, not result uncertainty
+  types.
+
 ## Additive compatibility
 
 Inventory public structs before adding fields. Prefer accessors, companion records and
