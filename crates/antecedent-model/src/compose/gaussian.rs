@@ -17,10 +17,10 @@ use std::collections::BTreeMap;
 use antecedent_core::ExecutionContext;
 use antecedent_kernels::standard_normal;
 
-use super::coherence::{CoherenceFinding, CoherenceKind, check_composition};
+use super::coherence::{CoherenceFinding, CoherenceKind, check_composition, parameter_terms};
 use super::descriptor::{
-    ComposedModelSpec, Domain, MechanismFamily, MechanismForm, ParameterId, ParameterTerm,
-    UncertaintyMeaning,
+    ComposedModelSpec, Domain, MechanismFamily, MechanismForm, MechanismUncertainty, ParameterId,
+    ParameterTerm, UncertaintyMeaning,
 };
 use super::uncertainty::assemble_parameter_covariance;
 use super::{
@@ -751,8 +751,6 @@ impl ComposedLinearGaussian {
         &self,
         contrast: &MeanContrast,
     ) -> Result<FunctionalUncertainty, CompositionError> {
-        let assembled = assemble_parameter_covariance(&self.spec)
-            .map_err(|findings| CompositionError::Incoherent { findings })?;
         let n = self.variables.len();
         let Some(outcome) = self.variables.iter().position(|v| *v == contrast.outcome) else {
             return Err(CompositionError::Unsupported {
@@ -799,6 +797,31 @@ impl ComposedLinearGaussian {
                 }
             }
         }
+        // A mechanism whose parameters do not enter the contrast (an intervened root, or a
+        // variable that does not feed the outcome) has a zero gradient, so its parameter law
+        // contributes nothing to the variance and need not be reported. A mechanism that does
+        // enter the contrast must still report its law.
+        let mut spec = self.spec.clone();
+        for mechanism in &mut spec.mechanisms {
+            if mechanism.uncertainty.is_none() {
+                let terms = parameter_terms(mechanism);
+                let unused = terms.iter().all(|term| {
+                    let id =
+                        ParameterId { mechanism: mechanism.variable.clone(), term: term.clone() };
+                    gradient.get(&id).copied().unwrap_or(0.0) == 0.0
+                });
+                if unused {
+                    let width = terms.len();
+                    mechanism.uncertainty = Some(MechanismUncertainty {
+                        meaning: UncertaintyMeaning::Posterior,
+                        parameters: terms,
+                        covariance: vec![0.0; width * width],
+                    });
+                }
+            }
+        }
+        let assembled = assemble_parameter_covariance(&spec)
+            .map_err(|findings| CompositionError::Incoherent { findings })?;
         let k = assembled.parameters.len();
         let g: Vec<f64> = assembled
             .parameters
