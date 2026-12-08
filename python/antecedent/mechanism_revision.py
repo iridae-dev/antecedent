@@ -190,13 +190,34 @@ def _memberships(memberships: Sequence[EvidenceMembership]) -> list[dict[str, An
     return [m.to_wire() for m in listed]
 
 
-def _options(memberships: Sequence[EvidenceMembership], require_derivation_reuse: bool) -> str:
-    return _dumps(
-        {
-            "memberships": _memberships(memberships),
-            "require_derivation_reuse": bool(require_derivation_reuse),
-        }
-    )
+def _derivation(derivation: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    if derivation is None:
+        return None
+    if (
+        not isinstance(derivation, Mapping)
+        or set(derivation) != {"target", "product"}
+        or not all(isinstance(derivation[key], Mapping) for key in ("target", "product"))
+    ):
+        raise CausalTypeError(
+            "derivation must map 'target' and 'product' to the scientific target and compiled "
+            "identification wire forms the library wrote"
+        )
+    return {"target": dict(derivation["target"]), "product": dict(derivation["product"])}
+
+
+def _options(
+    memberships: Sequence[EvidenceMembership],
+    require_derivation_reuse: bool,
+    derivation: Mapping[str, Any] | None = None,
+) -> str:
+    wire: dict[str, Any] = {
+        "memberships": _memberships(memberships),
+        "require_derivation_reuse": bool(require_derivation_reuse),
+    }
+    retained = _derivation(derivation)
+    if retained is not None:
+        wire["derivation"] = retained
+    return _dumps(wire)
 
 
 def _interventions(interventions: Mapping[str, float] | None) -> str:
@@ -1934,7 +1955,10 @@ class MechanismRevisionSession:
     the revision rests on), ``ledger`` (the :class:`~antecedent.evidence_ledger.EvidenceLedger`
     they are checked against; without one, only undeclared sharing between the declared sources
     themselves is caught) and ``require_derivation_reuse`` (refuse the revision instead of
-    reporting that the identification derivation must be repeated).
+    reporting that the identification derivation must be repeated). ``derivation`` is the
+    identification derivation retained for the session's current mechanisms, a mapping of
+    ``"target"`` and ``"product"`` to the scientific target and compiled identification forms the
+    library wrote; with it a revision is judged against that derivation's own premises.
     """
 
     __slots__ = ("_handle",)
@@ -1986,6 +2010,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
+        derivation: Mapping[str, Any] | None = None,
         ledger: Any = None,
         execution: Execution | None = None,
     ) -> RevisionReport:
@@ -2002,7 +2027,7 @@ class MechanismRevisionSession:
                 self._handle.refit(
                     _dumps([r.to_wire() for r in refits]),
                     None if dependence is None else _dumps(dependence.to_wire()),
-                    _options(memberships, require_derivation_reuse),
+                    _options(memberships, require_derivation_reuse, derivation),
                     _ledger_handle(ledger),
                     cancel=execution.cancel,
                 )
@@ -2017,6 +2042,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
+        derivation: Mapping[str, Any] | None = None,
         ledger: Any = None,
     ) -> RevisionReport:
         """A version of the mechanism of ``variable`` for another population or regime.
@@ -2031,7 +2057,7 @@ class MechanismRevisionSession:
                     _name(variable, "variable"),
                     _dumps(context.to_wire()),
                     _dumps(mechanism.to_wire()),
-                    _options(memberships, require_derivation_reuse),
+                    _options(memberships, require_derivation_reuse, derivation),
                     _ledger_handle(ledger),
                 )
             )
@@ -2044,6 +2070,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
+        derivation: Mapping[str, Any] | None = None,
         ledger: Any = None,
     ) -> RevisionReport:
         """A second live version of the mechanism of ``variable``, kept beside the current one.
@@ -2056,7 +2083,7 @@ class MechanismRevisionSession:
                 self._handle.add_alternative(
                     _name(variable, "variable"),
                     _dumps(mechanism.to_wire()),
-                    _options(memberships, require_derivation_reuse),
+                    _options(memberships, require_derivation_reuse, derivation),
                     _ledger_handle(ledger),
                 )
             )
@@ -2069,6 +2096,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
+        derivation: Mapping[str, Any] | None = None,
         ledger: Any = None,
         execution: Execution | None = None,
     ) -> RevisionReport:
@@ -2079,7 +2107,7 @@ class MechanismRevisionSession:
                 self._handle.merge(
                     [_hex(p, "version") for p in parents],
                     _dumps(mechanism.to_wire()),
-                    _options(memberships, require_derivation_reuse),
+                    _options(memberships, require_derivation_reuse, derivation),
                     _ledger_handle(ledger),
                     cancel=execution.cancel,
                 )
@@ -2093,6 +2121,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
+        derivation: Mapping[str, Any] | None = None,
         ledger: Any = None,
         execution: Execution | None = None,
     ) -> RevisionReport:
@@ -2103,7 +2132,7 @@ class MechanismRevisionSession:
                 self._handle.supersede(
                     _hex(target, "target"),
                     _hex(by, "by"),
-                    _options(memberships, require_derivation_reuse),
+                    _options(memberships, require_derivation_reuse, derivation),
                     _ledger_handle(ledger),
                     cancel=execution.cancel,
                 )
@@ -2116,6 +2145,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
+        derivation: Mapping[str, Any] | None = None,
         ledger: Any = None,
     ) -> RevisionReport:
         """Retire the live version ``target``."""
@@ -2123,7 +2153,7 @@ class MechanismRevisionSession:
             _unwrap(
                 self._handle.retire(
                     _hex(target, "target"),
-                    _options(memberships, require_derivation_reuse),
+                    _options(memberships, require_derivation_reuse, derivation),
                     _ledger_handle(ledger),
                 )
             )
@@ -2267,6 +2297,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
+        derivation: Mapping[str, Any] | None = None,
         ledger: Any,
         execution: Execution | None = None,
     ) -> RevisionReport:
@@ -2291,7 +2322,7 @@ class MechanismRevisionSession:
                     proposal._handle,
                     proposal._index,
                     [_dumps(m.to_wire()) for m in mechanisms],
-                    _options(memberships, require_derivation_reuse),
+                    _options(memberships, require_derivation_reuse, derivation),
                     _ledger_handle(ledger, required=True),
                     cancel=execution.cancel,
                 )

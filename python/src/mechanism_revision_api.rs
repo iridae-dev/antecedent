@@ -13,6 +13,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent::PreparedMechanismComposition;
 use antecedent::analysis::evidence_ledger::SourceId;
 use antecedent::analysis::inverse_query::{AtomEvidence, DecisionContract};
 use antecedent::analysis::mechanism_revision::{
@@ -21,15 +22,19 @@ use antecedent::analysis::mechanism_revision::{
     FiniteValidationRows, JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec,
     MechanismPoolingRequest, MechanismRevisionReport, MechanismRevisionSession, MechanismVersionId,
     ModelExchangeability, PooledMechanismSet, PoolingMemberSpec, PoolingTarget, ProposalReport,
-    RevisionContext, RevisionOptions, RevisionVerification, SampleTable, StackCandidate,
-    StackValidation, StackedDecisionPrior, StackedDecisionState, StackedMechanismComposition,
-    StackedPriorConfig, StackedQueryWire, StackedWeightBasis, StackingConfig, StateUncertainty,
-    TauTreatment, consume_mechanism_revision_artifact,
+    RetainedDerivation, RevisionContext, RevisionOptions, RevisionVerification, SampleTable,
+    StackCandidate, StackValidation, StackedDecisionPrior, StackedDecisionState,
+    StackedMechanismComposition, StackedPriorConfig, StackedQueryWire, StackedWeightBasis,
+    StackingConfig, StateUncertainty, TauTreatment, consume_mechanism_revision_artifact,
 };
 use antecedent::contract::ExternalRefusal;
 use antecedent::design::decision_artifact::contract_from_json_refusal;
 use antecedent::gcm::compose::{Domain, MechanismUncertainty, UncertaintyMeaning};
+use antecedent::identify::CompiledIdentificationProduct;
+use antecedent::io::compiled_identification_wire::CompiledIdentificationWire;
 use antecedent::io::quantity_wire::ScientificQuantityWire;
+use antecedent::io::scientific_target_wire::ScientificTargetWire;
+use antecedent::scientific::ScientificTarget;
 use antecedent::scientific::SemanticDigest;
 use antecedent::{EvidenceLedgerSession, MechanismCompositionRefusal, MechanismInput};
 use pyo3::prelude::*;
@@ -119,6 +124,9 @@ fn parse_memberships(value: &Json) -> PyResult<Vec<EvidenceMembership>> {
 struct OptionsWire {
     memberships: Vec<EvidenceMembership>,
     require_derivation_reuse: bool,
+    /// The identification derivation retained for the session's current composition, with the
+    /// target it was derived for.
+    derivation: Option<(ScientificTarget, CompiledIdentificationProduct)>,
 }
 
 impl OptionsWire {
@@ -131,17 +139,50 @@ impl OptionsWire {
                 Some(memberships) => parse_memberships(memberships)?,
             },
             require_derivation_reuse: flag(map, "require_derivation_reuse")?,
+            derivation: match present(map, "derivation") {
+                None => None,
+                Some(value) => Some(parse_derivation(value)?),
+            },
         })
     }
 
-    fn options<'a>(&self, ledger: Option<&'a EvidenceLedgerSession>) -> RevisionOptions<'a> {
+    /// `derived_for` is the composition the retained derivation was made for: the session's
+    /// composition before the revision.
+    fn options<'a>(
+        &'a self,
+        ledger: Option<&'a EvidenceLedgerSession>,
+        derived_for: Option<&'a PreparedMechanismComposition>,
+    ) -> RevisionOptions<'a> {
         RevisionOptions {
             memberships: self.memberships.clone(),
             ledger,
+            derivation: self.derivation.as_ref().zip(derived_for).map(
+                |((target, product), derived_for)| RetainedDerivation {
+                    product,
+                    target,
+                    derived_for,
+                },
+            ),
             require_derivation_reuse: self.require_derivation_reuse,
-            ..RevisionOptions::default()
         }
     }
+}
+
+/// A retained derivation: `{"target": <scientific target wire>, "product": <compiled
+/// identification wire>}`, both as the library writes them.
+fn parse_derivation(value: &Json) -> PyResult<(ScientificTarget, CompiledIdentificationProduct)> {
+    let map = object(value, "derivation")?;
+    let target: ScientificTargetWire = serde_json::from_value(member(map, "target")?.clone())
+        .map_err(|e| crate::value_err(format!("derivation target: {e}")))?;
+    let target =
+        target.to_domain().map_err(|e| crate::value_err(format!("derivation target: {e}")))?;
+    let product: CompiledIdentificationWire =
+        serde_json::from_value(member(map, "product")?.clone())
+            .map_err(|e| crate::value_err(format!("derivation product: {e}")))?;
+    let product = product
+        .to_domain(&target)
+        .map_err(|e| crate::value_err(format!("derivation product: {e}")))?;
+    Ok((target, product))
 }
 
 fn parse_context(text_json: &str) -> PyResult<RevisionContext> {
@@ -506,7 +547,8 @@ impl MechanismRevisionSessionHandle {
         let ledger = ledger.map(|handle| handle.session().clone());
         let (working, outcome) = crate::detach_catch(py, move || {
             let ctx = execution_context(0, None, cancel);
-            let options = options.options(ledger.as_ref());
+            let derived_for = working.composition().ok().cloned();
+            let options = options.options(ledger.as_ref(), derived_for.as_ref());
             let outcome = revision(&mut working, &options, &ctx);
             Ok((working, outcome))
         })?;

@@ -174,3 +174,11 @@ def test_an_edge_in_a_search_state_proposes_nothing_however_its_marks_read():
         structure(1), sources=[world.discovery], ledger=world.ledger
     )
     assert open_edge.proposals == ()
+
+
+def test_a_retained_derivation_must_name_its_target_and_product():
+    assert mr._derivation(None) is None
+    with pytest.raises(mr.CausalTypeError):
+        mr._derivation({"target": {}})
+    wire = mr._derivation({"target": {"a": 1}, "product": {"b": 2}})
+    assert wire == {"target": {"a": 1}, "product": {"b": 2}}

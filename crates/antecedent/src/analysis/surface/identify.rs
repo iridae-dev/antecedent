@@ -11,6 +11,9 @@ pub use antecedent_identify::{
     TransportIdentifier,
 };
 
+/// The compiled product a retained derivation carries.
+pub use antecedent_identify::CompiledIdentificationProduct;
+
 pub use antecedent_identify::sid::{
     SHedgeCertificate, SHedgeRecord, SelectionForest, SelectionForestRecord, SidDerivationRecord,
     SidStepRecord, verify_s_hedge,
