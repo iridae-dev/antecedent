@@ -69,7 +69,7 @@ that only works inside it cannot be supported.
 - Graph and query identity are frozen on the handle, so a cache never crosses structural or
   estimand coordinates. Prepared-versus-fresh equality is an execution invariant.
 - Graph posterior is a `structure` value, not a `GraphClass`. Priors never upgrade
-  identification. A graph-posterior response with unidentified mass is not applicable.
+  identification.
 
 ### Settings
 
