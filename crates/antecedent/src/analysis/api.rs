@@ -125,8 +125,8 @@ pub use super::{
 };
 pub use super::{CpdagEvaluation, EmpiricalScenarioInput, EvidenceSearch, SequenceEndpoints};
 pub use super::{
-    DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView, JointBetweenSpec,
-    JointMemberSpec, JointPoolingSpec, JointWithinSpec, MechanismPoolingRequest,
+    DecisionArm, DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView,
+    JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec, MechanismPoolingRequest,
     MechanismRevisionExport, MechanismRevisionReport, MechanismRevisionSession, PooledMechanismSet,
     PoolingMemberSpec, ProposalKind, ProposalReport, ProposedChange, ProposedMechanism,
     RetainedDerivation, RevisionOptions, RevisionProposal, RevisionProposalId,

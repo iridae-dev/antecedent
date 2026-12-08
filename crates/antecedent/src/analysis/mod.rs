@@ -528,8 +528,8 @@ pub use mechanism_composition::{
     MechanismSource, PreparedMechanismComposition, consume_mechanism_composition_artifact,
 };
 pub use mechanism_revision::{
-    DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView, JointBetweenSpec,
-    JointMemberSpec, JointPoolingSpec, JointWithinSpec, MechanismPoolingRequest,
+    DecisionArm, DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView,
+    JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec, MechanismPoolingRequest,
     MechanismRevisionExport, MechanismRevisionReport, MechanismRevisionSession, PooledMechanismSet,
     PoolingMemberSpec, ProposalKind, ProposalReport, ProposedChange, ProposedMechanism,
     RetainedDerivation, RevisionOptions, RevisionProposal, RevisionProposalId,

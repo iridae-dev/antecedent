@@ -68,6 +68,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use antecedent_contract::ExternalRefusal;
+use antecedent_contract::ScientificQuantity;
 use antecedent_contract::evidence_ledger::SourceId;
 use antecedent_contract::mechanism_revision::LineageStep;
 pub use antecedent_contract::mechanism_revision::{
@@ -78,11 +79,10 @@ use antecedent_contract::mechanism_revision::{
     IdentificationReuse, MechanismLineage, MechanismPremises, MechanismRevision,
     MechanismRevisionRefusal, MechanismRevisionRevalidation, MechanismRevisionScene,
     MembershipReport, PoolingAdmission, PoolingMember, RevisionClaim, RevisionClaimKind,
-    RevisionClaimRevalidation, RevisionOutcome, RevisionRoute,
-    UnresolvedRevisionIssue, assess_revision, check_lineage_memberships, check_memberships,
-    check_pooling_admission, check_stacking_memberships, classify_retirement, classify_revision,
-    declaration_obligations, mechanism_structure_identity, revalidate_mechanism_revision,
-    revision_graph_refusal,
+    RevisionClaimRevalidation, RevisionOutcome, RevisionRoute, UnresolvedRevisionIssue,
+    assess_revision, check_lineage_memberships, check_memberships, check_pooling_admission,
+    check_stacking_memberships, classify_retirement, classify_revision, declaration_obligations,
+    mechanism_structure_identity, revalidate_mechanism_revision, revision_graph_refusal,
 };
 use antecedent_core::{CanonicalWriter, ExecutionContext, ScientificTarget, SemanticDigest};
 use antecedent_design::decision_structural::{
@@ -90,6 +90,11 @@ use antecedent_design::decision_structural::{
 };
 use antecedent_design::{DecisionContract, StructuralPolicy};
 use antecedent_identify::CompiledIdentificationProduct;
+use antecedent_io::distribution_artifact::{
+    DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
+    DistributionProvenance, DistributionTrust, DrawAlignment,
+};
+use antecedent_io::quantity_wire::DistributionMeaningWire;
 use antecedent_io_core::mechanism_revision_artifact::{
     MECHANISM_REVISION_ARTIFACT_FEATURE, MechanismRevisionArtifactError,
     MechanismRevisionArtifactWire, PoolingPremisesWire, PoolingUnitWire, RevisionPayloadWire,
@@ -1593,6 +1598,18 @@ pub struct StackCandidate {
     pub version: Option<MechanismVersionId>,
 }
 
+impl StackCandidate {
+    /// The identity of the structure the candidate stands for: its declared graph and the
+    /// composition compiled for it. The label is a display name and never an identity.
+    fn atom_id(&self) -> Result<String, Refusal> {
+        let graph = self.composition.accepted_graph()?;
+        let structure = super::structure_members::DeclaredStructure::graph(graph)
+            .identity()
+            .map_err(|e| unsupported(e.to_string()))?;
+        Ok(format!("{}:{}", structure.to_hex(), self.composition.bound_identity_hex()))
+    }
+}
+
 /// The retained validation evidence.
 #[derive(Clone, Debug)]
 pub enum StackValidation {
@@ -1663,6 +1680,16 @@ pub struct StackedMechanismComposition {
     history: Vec<LineageStep>,
     /// A candidate rests on a version made from a discovered structure.
     selection_dependent: bool,
+}
+
+/// One action of a decision over a stack: the regime its outcome column is read under and the
+/// hard interventions that realize it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DecisionArm {
+    /// The regime of the outcome under this action, as the decision contract names it.
+    pub regime_id: String,
+    /// `(variable, value)` hard interventions.
+    pub interventions: Vec<(String, f64)>,
 }
 
 /// An exported revision artifact.
@@ -1893,15 +1920,27 @@ impl StackedMechanismComposition {
         )
     }
 
+    /// The identity of the composition a candidate was compiled to: the snapshot identity the
+    /// evidence under that candidate carries.
+    #[must_use]
+    pub fn candidate_identity(&self, index: usize) -> Option<String> {
+        self.candidates.get(index).map(|c| c.composition.bound_identity_hex())
+    }
+
     /// The structures of the stack as atoms of a structural decision: each candidate is one
     /// structure and its stacking weight is its probability. `evidence` is the evidence under
-    /// each structure, one entry per candidate in candidate order.
+    /// each structure, one entry per candidate in candidate order. Evaluated evidence names the
+    /// composition of its candidate as its snapshot identity ([`Self::candidate_identity`]), so
+    /// the draws of one structure are never read under another; [`Self::decide_over_arms`]
+    /// builds that evidence from the compositions themselves.
     ///
     /// The probabilities are stacking weights, a predictive mixture on validation evidence,
-    /// not posterior model probabilities.
+    /// not posterior model probabilities. Each atom is identified by the identity of its
+    /// declared structure; the label is a display name only.
     ///
     /// # Errors
-    /// An evidence list of another length than the candidates.
+    /// An evidence list of another length than the candidates, or evaluated evidence bound to
+    /// another composition than its candidate's.
     pub fn structural_atoms(
         &self,
         evidence: Vec<AtomEvidence>,
@@ -1910,17 +1949,135 @@ impl StackedMechanismComposition {
         if evidence.len() != self.candidates.len() || weights.len() != self.candidates.len() {
             return Err(unsupported("one evidence entry per candidate is required"));
         }
-        Ok(self
-            .candidates
-            .iter()
-            .zip(weights)
-            .zip(evidence)
-            .map(|((candidate, weight), evidence)| StructuralAtom {
-                id: candidate.label.clone(),
+        let mut atoms = Vec::with_capacity(evidence.len());
+        for ((candidate, weight), evidence) in self.candidates.iter().zip(weights).zip(evidence) {
+            if let AtomEvidence::Evaluated(artifact) = &evidence {
+                if artifact.metadata().identity.snapshot_id
+                    != candidate.composition.bound_identity_hex()
+                {
+                    return Err(refusal_of(
+                        antecedent_core::reason_code!("invalid_argument"),
+                        "decide",
+                        antecedent_core::reason_details::mechanism_revision::ATOM_EVIDENCE_UNBOUND,
+                        candidate.label.clone(),
+                    ));
+                }
+            }
+            atoms.push(StructuralAtom {
+                id: candidate.atom_id()?,
                 probability: Some(*weight),
                 evidence,
-            })
-            .collect())
+            });
+        }
+        Ok(atoms)
+    }
+
+    /// The evidence under each structure drawn from that structure's own composition: for each
+    /// arm the `outcome` under the arm's hard interventions, as one column of an aligned joint
+    /// law whose rows share the noise of every variable (the noise of a variable is keyed by
+    /// its name), bound to the candidate's composition by its snapshot identity.
+    ///
+    /// # Errors
+    /// A non-Gaussian stack, an outcome the composition does not hold, a size outside the
+    /// execution's admission, or cancellation.
+    pub fn arm_evidence(
+        &self,
+        outcome: &ScientificQuantity,
+        arms: &[DecisionArm],
+        draws: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<AtomEvidence>, Refusal> {
+        check_cancelled(ctx)?;
+        self.gaussian()?;
+        publish_revision(
+            Some(ctx),
+            STACKED_CELL,
+            "antecedent.mechanism_revision.StackedMechanismComposition.arm_evidence",
+            || {
+                let invalid = |why: String| unsupported(&why);
+                let columns: Vec<ScientificQuantity> = arms
+                    .iter()
+                    .map(|arm| {
+                        let mut q = outcome.clone();
+                        q.regime_id = arm.regime_id.clone();
+                        q
+                    })
+                    .collect();
+                let mut all = Vec::with_capacity(self.candidates.len());
+                for candidate in &self.candidates {
+                    let identity = candidate.composition.bound_identity_hex();
+                    let mut per_arm: Vec<Vec<f64>> = Vec::with_capacity(arms.len());
+                    for arm in arms {
+                        let interventions: Vec<(&str, f64)> =
+                            arm.interventions.iter().map(|(n, v)| (n.as_str(), *v)).collect();
+                        let table = candidate.composition.sample(&interventions, draws, ctx)?;
+                        let position = table
+                            .variables
+                            .iter()
+                            .position(|v| *v == outcome.variable_id)
+                            .ok_or_else(|| {
+                                invalid(format!("no variable {}", outcome.variable_id))
+                            })?;
+                        per_arm.push(table.columns[position].clone());
+                    }
+                    let mut rows = Vec::with_capacity(draws * arms.len());
+                    for row in 0..draws {
+                        for column in &per_arm {
+                            rows.push(column[row]);
+                        }
+                    }
+                    let provenance = DistributionProvenance {
+                        source_id: identity.clone(),
+                        provider_id: "antecedent.mechanism_revision.stack_candidate".to_owned(),
+                        rng_id: "noise_keyed_by_variable_name".to_owned(),
+                        snapshot_id: identity,
+                        causal_contract_id: "none_declared".to_owned(),
+                    };
+                    let law_identity = DistributionIdentity::new(
+                        DistributionMeaningWire::InterventionalPredictive,
+                        &columns,
+                        DrawAlignment::Joint,
+                        provenance,
+                    )
+                    .map_err(|e| invalid(e.to_string()))?;
+                    let artifact = DistributionArtifact::new(
+                        DistributionMetadata {
+                            version: 1,
+                            identity: law_identity,
+                            axes: ["draw".to_owned(), "quantity".to_owned()],
+                            shape: [draws, arms.len()],
+                            weights: None,
+                            supported: None,
+                            calibration: DistributionCalibration::NotMeasured,
+                            trust: DistributionTrust::Unverified,
+                            legacy_posterior: None,
+                            legacy_bindings: None,
+                        },
+                        rows,
+                    )
+                    .map_err(|e| invalid(e.to_string()))?;
+                    all.push(AtomEvidence::Evaluated(Box::new(artifact)));
+                }
+                Ok(all)
+            },
+        )
+    }
+
+    /// Decide over the stack with the evidence of each structure drawn from its own
+    /// composition ([`Self::arm_evidence`]).
+    ///
+    /// # Errors
+    /// As [`Self::arm_evidence`] and [`Self::decide`].
+    pub fn decide_over_arms(
+        &self,
+        contract: &DecisionContract,
+        outcome: &ScientificQuantity,
+        arms: &[DecisionArm],
+        draws: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<StructuralDecisionResult, Refusal> {
+        let evidence = self.arm_evidence(outcome, arms, draws, ctx)?;
+        self.decide(contract, evidence)
     }
 
     /// The structures of the stack as the declared-structure carrier every structural route

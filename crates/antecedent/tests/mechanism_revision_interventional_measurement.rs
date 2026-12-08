@@ -379,7 +379,7 @@ fn two_action_contract() -> DecisionContract {
     }
 }
 
-fn exact_law(a: f64, b: f64) -> Box<DistributionArtifact> {
+fn exact_law(a: f64, b: f64, snapshot: &str) -> Box<DistributionArtifact> {
     let q = |variable: &str, regime: &str| ScientificQuantity {
         regime_id: regime.into(),
         ..quantity(variable, "target")
@@ -393,7 +393,7 @@ fn exact_law(a: f64, b: f64) -> Box<DistributionArtifact> {
             source_id: "structure".into(),
             provider_id: "exact-law".into(),
             rng_id: "deterministic_exact".into(),
-            snapshot_id: "enumeration".into(),
+            snapshot_id: snapshot.into(),
             causal_contract_id: "checked".into(),
         },
     )
@@ -416,6 +416,20 @@ fn exact_law(a: f64, b: f64) -> Box<DistributionArtifact> {
         )
         .unwrap(),
     )
+}
+
+/// The evidence under each structure of `stacked`, bound to that structure's composition.
+fn bound(
+    stacked: &antecedent::StackedMechanismComposition,
+    pairs: &[(f64, f64)],
+) -> Vec<AtomEvidence> {
+    pairs
+        .iter()
+        .enumerate()
+        .map(|(i, (a, b))| {
+            AtomEvidence::Evaluated(exact_law(*a, *b, &stacked.candidate_identity(i).unwrap()))
+        })
+        .collect()
 }
 
 #[doc = "antecedent-measurement-group 2720 once"]
@@ -463,13 +477,7 @@ fn interventional_stack_attains_the_planted_optimal_action() {
     };
     let stacked = stacked_replicate(BASE_ROWS, SEED).expect("the planted design stacks");
     let result = stacked
-        .decide(
-            &two_action_contract(),
-            vec![
-                AtomEvidence::Evaluated(exact_law(5.0, 3.0)),
-                AtomEvidence::Evaluated(exact_law(1.0, 4.0)),
-            ],
-        )
+        .decide(&two_action_contract(), bound(&stacked, &[(5.0, 3.0), (1.0, 4.0)]))
         .expect("the decision is formed");
     let a = result.actions[0].weighted_value.expect("a weighted value");
     let b = result.actions[1].weighted_value.expect("a weighted value");

@@ -20200,3 +20200,9 @@ id = "mechanism_revision.pooling_members_not_comparable"
 family = "mechanism_revision"
 codes = ["quantity_semantics_mismatch"]
 meaning = "A pooled specialization differs from its parent in structure, context or horizon; only the population and regime of one mechanism are pooled."
+
+[[detail]]
+id = "mechanism_revision.atom_evidence_unbound"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "Evidence supplied for a structure of a stack names another composition than the structure's own; the draws of one structure are never read under another."

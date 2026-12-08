@@ -1616,6 +1616,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_revision.artifact_result_mismatch",
     "mechanism_revision.artifact_unreplayable",
     "mechanism_revision.artifact_weights_mismatch",
+    "mechanism_revision.atom_evidence_unbound",
     "mechanism_revision.cancelled",
     "mechanism_revision.claim_not_valid",
     "mechanism_revision.claim_route_unfounded",
@@ -4986,6 +4987,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_revision.artifact_result_mismatch", &["external_binding_mismatch"]),
     ("mechanism_revision.artifact_unreplayable", &["invalid_argument"]),
     ("mechanism_revision.artifact_weights_mismatch", &["external_binding_mismatch"]),
+    ("mechanism_revision.atom_evidence_unbound", &["invalid_argument"]),
     ("mechanism_revision.cancelled", &["cancelled_no_claim"]),
     ("mechanism_revision.claim_not_valid", &["claim_revalidation_required"]),
     ("mechanism_revision.claim_route_unfounded", &["invalid_argument"]),
@@ -10475,6 +10477,8 @@ pub mod mechanism_revision {
     pub const ARTIFACT_UNREPLAYABLE: &str = "mechanism_revision.artifact_unreplayable";
     /// Detail `mechanism_revision.artifact_weights_mismatch`.
     pub const ARTIFACT_WEIGHTS_MISMATCH: &str = "mechanism_revision.artifact_weights_mismatch";
+    /// Detail `mechanism_revision.atom_evidence_unbound`.
+    pub const ATOM_EVIDENCE_UNBOUND: &str = "mechanism_revision.atom_evidence_unbound";
     /// Detail `mechanism_revision.cancelled`.
     pub const CANCELLED: &str = "mechanism_revision.cancelled";
     /// Detail `mechanism_revision.claim_not_valid`.

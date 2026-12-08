@@ -277,7 +277,7 @@ fn phi(x: f64) -> f64 {
     (-0.5 * x * x).exp() / (2.0 * std::f64::consts::PI).sqrt()
 }
 
-fn law(a: f64, b: f64) -> Box<DistributionArtifact> {
+fn law(a: f64, b: f64, snapshot: &str) -> Box<DistributionArtifact> {
     let q = |variable: &str, regime: &str| ScientificQuantity {
         regime_id: regime.into(),
         ..quantity(variable, "target")
@@ -291,7 +291,7 @@ fn law(a: f64, b: f64) -> Box<DistributionArtifact> {
             source_id: "structure".into(),
             provider_id: "exact-law".into(),
             rng_id: "deterministic_exact".into(),
-            snapshot_id: "enumeration".into(),
+            snapshot_id: snapshot.into(),
             causal_contract_id: "checked".into(),
         },
     )
@@ -314,6 +314,20 @@ fn law(a: f64, b: f64) -> Box<DistributionArtifact> {
         )
         .unwrap(),
     )
+}
+
+/// The evidence under each structure of `stacked`, bound to that structure's composition.
+fn bound(
+    stacked: &antecedent::StackedMechanismComposition,
+    pairs: &[(f64, f64)],
+) -> Vec<AtomEvidence> {
+    pairs
+        .iter()
+        .enumerate()
+        .map(|(i, (a, b))| {
+            AtomEvidence::Evaluated(law(*a, *b, &stacked.candidate_identity(i).unwrap()))
+        })
+        .collect()
 }
 
 fn contract() -> DecisionContract {
@@ -416,12 +430,7 @@ fn a_stack_on_held_out_rows_weights_the_alternatives_and_decides_over_the_struct
     ));
 
     // The weights are the probabilities of the structures of a Bayes decision.
-    let result = stacked
-        .decide(
-            &contract(),
-            vec![AtomEvidence::Evaluated(law(5.0, 3.0)), AtomEvidence::Evaluated(law(1.0, 4.0))],
-        )
-        .unwrap();
+    let result = stacked.decide(&contract(), bound(&stacked, &[(5.0, 3.0), (1.0, 4.0)])).unwrap();
     assert_eq!(result.actions.len(), 2);
     assert!(
         matches!(&result.verdict, StructuralVerdict::BayesChoice { action, .. } if action == "A")

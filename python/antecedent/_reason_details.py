@@ -2102,6 +2102,7 @@ class mechanism_revision:  # noqa: N801
     ARTIFACT_RESULT_MISMATCH: Final = "mechanism_revision.artifact_result_mismatch"
     ARTIFACT_UNREPLAYABLE: Final = "mechanism_revision.artifact_unreplayable"
     ARTIFACT_WEIGHTS_MISMATCH: Final = "mechanism_revision.artifact_weights_mismatch"
+    ATOM_EVIDENCE_UNBOUND: Final = "mechanism_revision.atom_evidence_unbound"
     CANCELLED: Final = "mechanism_revision.cancelled"
     CLAIM_NOT_VALID: Final = "mechanism_revision.claim_not_valid"
     CLAIM_ROUTE_UNFOUNDED: Final = "mechanism_revision.claim_route_unfounded"
@@ -5933,6 +5934,7 @@ ALL: Final[tuple[str, ...]] = (
     "mechanism_revision.artifact_result_mismatch",
     "mechanism_revision.artifact_unreplayable",
     "mechanism_revision.artifact_weights_mismatch",
+    "mechanism_revision.atom_evidence_unbound",
     "mechanism_revision.cancelled",
     "mechanism_revision.claim_not_valid",
     "mechanism_revision.claim_route_unfounded",
@@ -9348,6 +9350,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "mechanism_revision.artifact_result_mismatch": ("external_binding_mismatch",),
     "mechanism_revision.artifact_unreplayable": ("invalid_argument",),
     "mechanism_revision.artifact_weights_mismatch": ("external_binding_mismatch",),
+    "mechanism_revision.atom_evidence_unbound": ("invalid_argument",),
     "mechanism_revision.cancelled": ("cancelled_no_claim",),
     "mechanism_revision.claim_not_valid": ("claim_revalidation_required",),
     "mechanism_revision.claim_route_unfounded": ("invalid_argument",),
