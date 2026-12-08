@@ -188,26 +188,27 @@ impl Rollout<'_> {
             }
             pending = still;
             let forced = compiled.crossed_boundary(&belief);
-            let action =
-                if let Some(boundary) = forced {
-                    compiled.boundaries[boundary].stop_action
-                } else {
-                    let distribution = self.policy.distribution(&history).ok_or_else(|| {
-                    refusal!("invalid_argument", "sequential_evaluation.policy_incomplete",
+            let action = if let Some(boundary) = forced {
+                compiled.boundaries[boundary].stop_action
+            } else {
+                let distribution = self.policy.distribution(&history).ok_or_else(|| {
+                    refusal!(
+                        "invalid_argument",
+                        antecedent_core::reason_details::sequential_evaluation::POLICY_INCOMPLETE,
                         format!(
                             "the policy declares no decision for the reachable history {history}"
                         ),
                         "declare an action for every history the policy can reach",
                     )
                 })?;
-                    let weights: Vec<f64> = distribution.iter().map(|(_, p)| *p).collect();
-                    let chosen = pick(&weights, self.uniform(time, StreamRole::PolicyChoice));
-                    distribution[chosen].0
-                };
+                let weights: Vec<f64> = distribution.iter().map(|(_, p)| *p).collect();
+                let chosen = pick(&weights, self.uniform(time, StreamRole::PolicyChoice));
+                distribution[chosen].0
+            };
             let spec = compiled.actions.get(action).ok_or_else(|| {
                 refusal!(
                     "invalid_argument",
-                    "sequential_evaluation.action_index",
+                    antecedent_core::reason_details::sequential_evaluation::ACTION_INDEX,
                     format!("action {action} is not declared"),
                     "name a declared action",
                 )
@@ -215,7 +216,7 @@ impl Rollout<'_> {
             if forced.is_none() && !compiled.support.is_supported(&history, action) {
                 return Err(refusal!(
                     "history_support_violated",
-                    "sequential_evaluation.action_not_supported",
+                    antecedent_core::reason_details::sequential_evaluation::ACTION_NOT_SUPPORTED,
                     format!(
                         "the policy takes `{}` in the reachable history {history}, where the model declares no support",
                         spec.label
@@ -227,7 +228,7 @@ impl Rollout<'_> {
             if compiled.budget.is_some_and(|budget| resource > budget + 1e-12) {
                 return Err(refusal!(
                     "invalid_argument",
-                    "sequential_evaluation.resource_budget_exceeded",
+                    antecedent_core::reason_details::sequential_evaluation::RESOURCE_BUDGET_EXCEEDED,
                     format!("`{}` exceeds the declared resource budget", spec.label),
                     "restrict the policy to the declared resource budget",
                 ));
@@ -250,7 +251,7 @@ impl Rollout<'_> {
                         branch_for(compiled, &belief, action, symbol).ok_or_else(|| {
                             refusal!(
                                 "invalid_argument",
-                                "sequential_evaluation.rollout_belief",
+                                antecedent_core::reason_details::sequential_evaluation::ROLLOUT_BELIEF,
                                 "a simulated observation has zero probability under the belief",
                                 "the model laws are inconsistent; revalidate the model",
                             )
@@ -266,7 +267,7 @@ impl Rollout<'_> {
             } else if compiled.censoring == CensoringRule::Refuse {
                 return Err(refusal!(
                     "invalid_argument",
-                    "sequential_evaluation.delayed_outcome_beyond_horizon",
+                    antecedent_core::reason_details::sequential_evaluation::DELAYED_OUTCOME_BEYOND_HORIZON,
                     "an outcome falls due after the horizon in a simulated history",
                     "extend the horizon, or declare the censoring rule `forfeit`",
                 ));
@@ -280,7 +281,7 @@ fn check_config(config: RolloutConfig) -> SequentialResult<()> {
     if config.rollouts == 0 {
         return Err(refusal!(
             "invalid_argument",
-            "sequential_evaluation.rollouts",
+            antecedent_core::reason_details::sequential_evaluation::ROLLOUTS,
             "at least one rollout is required",
             "request a positive number of rollouts",
         ));
@@ -309,7 +310,7 @@ fn simulate_units(
         if index >= config.rollouts {
             return Err(refusal!(
                 "invalid_argument",
-                "sequential_evaluation.rollouts",
+                antecedent_core::reason_details::sequential_evaluation::ROLLOUTS,
                 "a rollout index lies outside the declared rollouts",
                 "request only rollouts the configuration declares",
             ));
@@ -408,7 +409,7 @@ fn reduce(
     {
         return Err(refusal!(
             "invalid_argument",
-            "sequential_evaluation.rollouts",
+            antecedent_core::reason_details::sequential_evaluation::ROLLOUTS,
             "the rollout totals are not one finite value per declared rollout",
             "reduce every declared rollout, each with a finite total",
         ));

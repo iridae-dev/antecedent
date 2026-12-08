@@ -342,18 +342,21 @@ fn compiled_rollout_checkpoint_resumes_exactly_once_per_stream() {
         }));
         let error = second.advance(Some(2), &implementation, &delivered, &cancelling).unwrap_err();
         assert_eq!(error.code, "cancelled_no_claim");
-        assert_eq!(error.detail, "unit_checkpoint.cancelled");
+        assert_eq!(error.detail, antecedent_core::reason_details::unit_checkpoint::CANCELLED);
         assert!(observed.load(Ordering::SeqCst) < available);
         assert_eq!(pool.available().bytes(), available);
     }
 
     let other_build = second.advance(Some(2), &[8; 32], &delivered, &execution).unwrap_err();
-    assert_eq!(other_build.detail, "unit_checkpoint.binding_mismatch");
+    assert_eq!(
+        other_build.detail,
+        antecedent_core::reason_details::unit_checkpoint::BINDING_MISMATCH
+    );
     let mut tampered = held.bytes.clone();
     *tampered.last_mut().unwrap() ^= 1;
     let edited = [(tampered.as_slice(), held.identity.as_str())];
     let forged = second.advance(Some(2), &implementation, &edited, &execution).unwrap_err();
-    assert_eq!(forged.detail, "unit_checkpoint.binding_mismatch");
+    assert_eq!(forged.detail, antecedent_core::reason_details::unit_checkpoint::BINDING_MISMATCH);
     let next = pending(second.advance(Some(2), &implementation, &delivered, &execution).unwrap());
     assert_eq!(next.completed, 5);
     let retry = pending(second.advance(Some(2), &implementation, &delivered, &execution).unwrap());
@@ -370,7 +373,7 @@ fn compiled_rollout_checkpoint_resumes_exactly_once_per_stream() {
     };
     assert_eq!(resumed, first.evaluate(&execution).unwrap());
     let no_work = second.advance(Some(0), &implementation, &[], &execution).unwrap_err();
-    assert_eq!(no_work.detail, "unit_checkpoint.invalid_work");
+    assert_eq!(no_work.detail, antecedent_core::reason_details::unit_checkpoint::INVALID_WORK);
 }
 
 #[test]

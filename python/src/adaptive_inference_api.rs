@@ -478,7 +478,7 @@ fn adaptive_monitoring_contract_consume(
         (_, None) => consume_adaptive_monitoring_contract_artifact(artifact, expected_identity),
         (None, Some(_)) => Err(AdaptiveInferenceRefusal {
             code: antecedent::reason::reason_code!("invalid_argument"),
-            detail: "adaptive_inference.input_invalid".into(),
+            detail: antecedent::reason::reason_details::adaptive_inference::INPUT_INVALID.into(),
             message: "a bound source requires a separately retained artifact identity".into(),
         }),
     };

@@ -192,9 +192,10 @@ fn estimate_proposal_arrival(
     crate::repair_api::check_schema_names(&stored, &names)?;
     if names != graph.names {
         return Err(with_reason_code(
-            value_err(
-                "proposal_arrival.original_consumer_refused: repair coordinate names differ from the supplied graph",
-            ),
+            value_err(format!(
+                "{}: repair coordinate names differ from the supplied graph",
+                antecedent::reason::reason_details::proposal_arrival::ORIGINAL_CONSUMER_REFUSED
+            )),
             reason_code!("invalid_argument"),
         ));
     }
@@ -235,7 +236,9 @@ fn estimate_proposal_arrival(
 #[pyfunction]
 fn require_arrival_variable_schema(repair: &[u8], graph_names: Vec<String>) -> PyResult<()> {
     if repair.len() > 8 * 1024 * 1024 {
-        return Err(value_err("proposal_arrival.bounds_exceeded"));
+        return Err(value_err(
+            antecedent::reason::reason_details::proposal_arrival::BOUNDS_EXCEEDED,
+        ));
     }
     let (names, inner) = crate::transport_common::unframe_named_artifact(
         crate::repair_api::REPAIR_PREFIX,

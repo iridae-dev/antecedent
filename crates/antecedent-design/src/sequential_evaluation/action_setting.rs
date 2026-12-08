@@ -36,7 +36,7 @@ struct SettingWire {
 fn invalid(message: &str) -> super::SequentialEvaluationError {
     refusal!(
         "invalid_argument",
-        "sequential_evaluation.action_label",
+        antecedent_core::reason_details::sequential_evaluation::ACTION_LABEL,
         message,
         "declare one finite in-range value per named action setting with consistent parameter units and bounds",
     )

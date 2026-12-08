@@ -800,14 +800,25 @@ mod checkpoint_tests {
         *edited.last_mut().unwrap() ^= 1;
         let held = [(edited.as_slice(), first.identity.as_str())];
         let error = compiled.advance(Some(1), &IMPLEMENTATION, &held, &ctx).unwrap_err();
-        assert!(detail(&error).starts_with("unit_checkpoint.binding_mismatch"), "{error:?}");
+        assert!(
+            detail(&error)
+                .starts_with(antecedent_core::reason_details::unit_checkpoint::BINDING_MISMATCH),
+            "{error:?}"
+        );
         let held = [(first.bytes.as_slice(), first.identity.as_str())];
         let error = compiled.advance(Some(1), &[1; 32], &held, &ctx).unwrap_err();
-        assert!(detail(&error).starts_with("unit_checkpoint.binding_mismatch"), "{error:?}");
+        assert!(
+            detail(&error)
+                .starts_with(antecedent_core::reason_details::unit_checkpoint::BINDING_MISMATCH),
+            "{error:?}"
+        );
         let cancelled = ExecutionContext::for_tests(0);
         cancelled.cancellation.cancel();
         let error = compiled.advance(Some(3), &IMPLEMENTATION, &held, &cancelled).unwrap_err();
-        assert!(detail(&error).starts_with("unit_checkpoint.cancelled"), "{error:?}");
+        assert!(
+            detail(&error).starts_with(antecedent_core::reason_details::unit_checkpoint::CANCELLED),
+            "{error:?}"
+        );
     }
 
     /// A checkpoint of every unit under the genuine binding of `header` (the first 40 bytes of a
@@ -859,10 +870,18 @@ mod checkpoint_tests {
             let (bytes, identity) = resealed(&first.bytes, &vec![payload; 4]);
             let held = [(bytes.as_slice(), identity.as_str())];
             let error = compiled.advance(Some(1), &IMPLEMENTATION, &held, &ctx).unwrap_err();
-            assert!(detail(&error).starts_with("unit_checkpoint.malformed"), "{error:?}");
+            assert!(
+                detail(&error)
+                    .starts_with(antecedent_core::reason_details::unit_checkpoint::MALFORMED),
+                "{error:?}"
+            );
             let error =
                 compiled.advance_measured(Some(1), &IMPLEMENTATION, &held, &ctx).unwrap_err();
-            assert!(detail(&error).starts_with("unit_checkpoint.malformed"), "{error:?}");
+            assert!(
+                detail(&error)
+                    .starts_with(antecedent_core::reason_details::unit_checkpoint::MALFORMED),
+                "{error:?}"
+            );
         }
     }
 }

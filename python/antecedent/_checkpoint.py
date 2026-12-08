@@ -19,6 +19,7 @@ from functools import cache
 from typing import TYPE_CHECKING, Any, cast
 
 from . import _native
+from . import _reason_details as reason_details
 from ._refusal import raise_refusal
 from .errors import CausalTypeError, StructuredRefusal
 
@@ -32,7 +33,7 @@ POLICY_ROLLOUT = "policy_rollout"
 
 OPERATIONS = frozenset({SCENARIO_COVARIANCE, NESTED_MARKOV_POSTERIOR, POLICY_ROLLOUT})
 _INVARIANT_MAGIC = b"ANTCHECKPOINT1\0"
-_BINDING_MISMATCH = "unit_checkpoint.binding_mismatch"
+_BINDING_MISMATCH = reason_details.unit_checkpoint.BINDING_MISMATCH
 _FAMILY = "unit_checkpoint."
 
 
@@ -90,7 +91,9 @@ def _positive(value: object, what: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise CausalTypeError(f"{what} must be an integer")
     if value < 1:
-        raise _refusal("unit_checkpoint.invalid_work", f"{what} must be at least one")
+        raise _refusal(
+            reason_details.unit_checkpoint.INVALID_WORK, f"{what} must be at least one"
+        )
     return value
 
 

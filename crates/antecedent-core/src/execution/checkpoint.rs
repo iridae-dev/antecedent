@@ -26,15 +26,16 @@ use crate::identity::CanonicalWriter;
 pub const UNIT_CHECKPOINT_TAG: &str = "antecedent.execution.unit_checkpoint.v1";
 
 /// Detail of an operation that does not declare the guarantees a checkpoint needs.
-pub const DETAIL_NOT_ELIGIBLE: &str = "unit_checkpoint.not_eligible";
+pub const DETAIL_NOT_ELIGIBLE: &str = crate::reason_details::unit_checkpoint::NOT_ELIGIBLE;
 /// Detail of state that is not the retained checkpoint of this operation.
-pub const DETAIL_BINDING_MISMATCH: &str = "unit_checkpoint.binding_mismatch";
+pub const DETAIL_BINDING_MISMATCH: &str = crate::reason_details::unit_checkpoint::BINDING_MISMATCH;
 /// Detail of state that does not decode.
-pub const DETAIL_MALFORMED: &str = "unit_checkpoint.malformed";
+pub const DETAIL_MALFORMED: &str = crate::reason_details::unit_checkpoint::MALFORMED;
 /// Detail of two deliveries of one unit that disagree.
-pub const DETAIL_CONFLICTING_DELIVERY: &str = "unit_checkpoint.conflicting_delivery";
+pub const DETAIL_CONFLICTING_DELIVERY: &str =
+    crate::reason_details::unit_checkpoint::CONFLICTING_DELIVERY;
 /// Detail of a request for no work, or for work an unfinished checkpoint cannot publish.
-pub const DETAIL_INVALID_WORK: &str = "unit_checkpoint.invalid_work";
+pub const DETAIL_INVALID_WORK: &str = crate::reason_details::unit_checkpoint::INVALID_WORK;
 
 /// Whether the operation's work divides into independently reproducible units.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

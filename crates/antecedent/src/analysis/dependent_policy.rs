@@ -65,7 +65,7 @@ impl std::fmt::Display for Refusal {
 impl std::error::Error for Refusal {}
 
 fn invalid(detail: impl Into<String>) -> Refusal {
-    Refusal::new("dependent_policy.invalid_declaration", detail)
+    Refusal::new(antecedent_core::reason_details::dependent_policy::INVALID_DECLARATION, detail)
 }
 
 /// How a unit's exposure is summarised from its neighbours' treatment.
@@ -233,19 +233,19 @@ fn treated_count_law(probabilities: impl Iterator<Item = f64>, degree: usize) ->
 fn validate(request: &Request, ctx: &ExecutionContext) -> Result<Frame, Refusal> {
     let Some(clusters) = request.clusters.as_ref() else {
         return Err(Refusal::new(
-            "dependent_policy.undeclared_cluster_structure",
+            antecedent_core::reason_details::dependent_policy::UNDECLARED_CLUSTER_STRUCTURE,
             "a dependent policy needs the cluster label of every unit; none was declared",
         ));
     };
     let Some(neighborhood) = request.neighborhood.as_ref() else {
         return Err(Refusal::new(
-            "dependent_policy.undeclared_network_structure",
+            antecedent_core::reason_details::dependent_policy::UNDECLARED_NETWORK_STRUCTURE,
             "a dependent policy needs a declared neighbourhood (within_cluster or edges)",
         ));
     };
     if request.resampling == Resampling::Unit {
         return Err(Refusal::new(
-            "dependent_policy.unit_resampling_under_clustering",
+            antecedent_core::reason_details::dependent_policy::UNIT_RESAMPLING_UNDER_CLUSTERING,
             "clusters are declared, so uncertainty must resample whole clusters, not units",
         ));
     }
@@ -253,7 +253,7 @@ fn validate(request: &Request, ctx: &ExecutionContext) -> Result<Frame, Refusal>
         && request.response_model == ResponseModel::NoInterference
     {
         return Err(Refusal::new(
-            "dependent_policy.no_interference_model_for_network_response",
+            antecedent_core::reason_details::dependent_policy::NO_INTERFERENCE_MODEL_FOR_NETWORK_RESPONSE,
             "responses are declared network-dependent, so a no-interference response model \
              would rank policies by their own-treatment effect alone",
         ));
@@ -331,7 +331,7 @@ fn validate(request: &Request, ctx: &ExecutionContext) -> Result<Frame, Refusal>
                 }
                 if cluster_of[source] != cluster_of[target] {
                     return Err(Refusal::new(
-                        "dependent_policy.edge_crosses_clusters",
+                        antecedent_core::reason_details::dependent_policy::EDGE_CROSSES_CLUSTERS,
                         format!(
                             "edge {source}->{target} leaves its cluster; resampling clusters \
                              would cut the network"
@@ -666,7 +666,7 @@ fn evaluate_rows(request: &Request, ctx: &ExecutionContext) -> Result<Evaluation
             Ok(value) => point.push(value),
             Err((unit, own, exposure)) => {
                 return Err(Refusal::new(
-                    "dependent_policy.exposure_outside_support",
+                    antecedent_core::reason_details::dependent_policy::EXPOSURE_OUTSIDE_SUPPORT,
                     format!(
                         "policy {} induces own treatment {} at exposure {exposure} for unit \
                          {unit}, which the observed rows do not support for the fitted response",
@@ -714,7 +714,7 @@ fn evaluate_rows(request: &Request, ctx: &ExecutionContext) -> Result<Evaluation
     }
     if kept < 2 || dropped as f64 > MAX_DROPPED_SHARE * f64::from(request.resamples) {
         return Err(Refusal::new(
-            "dependent_policy.exposure_outside_support",
+            antecedent_core::reason_details::dependent_policy::EXPOSURE_OUTSIDE_SUPPORT,
             format!(
                 "{dropped} of {} cluster resamples left a policy's induced exposure unsupported \
                  (more than {:.0}% would condition the bootstrap); the observed clusters do not \
@@ -1043,18 +1043,32 @@ mod tests {
         let code = |request: &Request| evaluate(request, &ctx).err().map(|r| r.code());
         let mut r = request(ResponseModel::ExposureCells, Dependence::NetworkDependent);
         r.clusters = None;
-        assert_eq!(code(&r), Some("dependent_policy.undeclared_cluster_structure"));
+        assert_eq!(
+            code(&r),
+            Some(antecedent_core::reason_details::dependent_policy::UNDECLARED_CLUSTER_STRUCTURE)
+        );
         let mut r = request(ResponseModel::ExposureCells, Dependence::NetworkDependent);
         r.neighborhood = None;
-        assert_eq!(code(&r), Some("dependent_policy.undeclared_network_structure"));
+        assert_eq!(
+            code(&r),
+            Some(antecedent_core::reason_details::dependent_policy::UNDECLARED_NETWORK_STRUCTURE)
+        );
         let mut r = request(ResponseModel::ExposureCells, Dependence::NetworkDependent);
         r.resampling = Resampling::Unit;
-        assert_eq!(code(&r), Some("dependent_policy.unit_resampling_under_clustering"));
+        assert_eq!(
+            code(&r),
+            Some(
+                antecedent_core::reason_details::dependent_policy::UNIT_RESAMPLING_UNDER_CLUSTERING
+            )
+        );
         let r = request(ResponseModel::NoInterference, Dependence::NetworkDependent);
-        assert_eq!(code(&r), Some("dependent_policy.no_interference_model_for_network_response"));
+        assert_eq!(code(&r), Some(antecedent_core::reason_details::dependent_policy::NO_INTERFERENCE_MODEL_FOR_NETWORK_RESPONSE));
         let mut r = request(ResponseModel::ExposureCells, Dependence::NetworkDependent);
         r.neighborhood = Some(Neighborhood::Edges(vec![[0, 4]]));
-        assert_eq!(code(&r), Some("dependent_policy.edge_crosses_clusters"));
+        assert_eq!(
+            code(&r),
+            Some(antecedent_core::reason_details::dependent_policy::EDGE_CROSSES_CLUSTERS)
+        );
         // With nobody treated in the rows, any policy that treats someone induces an own
         // treatment and exposure no row supports.
         let mut r = request(ResponseModel::ExposureCells, Dependence::NetworkDependent);
@@ -1064,13 +1078,16 @@ mod tests {
         for y in &mut r.outcome {
             *y = 0.0;
         }
-        assert_eq!(code(&r), Some("dependent_policy.exposure_outside_support"));
+        assert_eq!(
+            code(&r),
+            Some(antecedent_core::reason_details::dependent_policy::EXPOSURE_OUTSIDE_SUPPORT)
+        );
         // A work ceiling below what the declaration implies refuses before any evaluation.
         let r = request(ResponseModel::ExposureCells, Dependence::NetworkDependent);
         let limited = ctx.with_composition_work_limit(1);
         assert_eq!(
             evaluate(&r, &limited).err().map(|e| e.code()),
-            Some("dependent_policy.invalid_declaration")
+            Some(antecedent_core::reason_details::dependent_policy::INVALID_DECLARATION)
         );
     }
 

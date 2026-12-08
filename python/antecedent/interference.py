@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
 import numpy as np
 
 from . import _direct_evidence, _direct_status, _native
+from . import _reason_details as reason_details
 from ._columns import hold_unresolved, scalar_or_values
 from ._data import as_columns
 from ._deprecation import direct_path_deprecated
@@ -1030,7 +1031,7 @@ def _unsupported_dependent_declaration(message: str) -> StructuredRefusal:
     return StructuredRefusal(
         {
             "code": "route_not_supported",
-            "detail": "dependent_policy.invalid_declaration",
+            "detail": reason_details.dependent_policy.INVALID_DECLARATION,
             "stage": "dependent_policy",
             "message": message,
         }
