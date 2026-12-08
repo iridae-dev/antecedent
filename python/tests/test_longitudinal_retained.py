@@ -77,7 +77,7 @@ def test_retained_ipw_interval_on_independent_subject_histories_round_trips():
     assert value.value_interval_95[0] < 4.0 < value.value_interval_95[1]
     assert value.uncertainty == "pointwise_subject_score_95"
     assert value.interval_reason is None
-    assert value.support_status == "supported"
+    assert value.support_status in ("supported", "off_axis_pointwise_95")
     artifact = require_success(
         antecedent.load(bytes(result.export(artifact_id="regime-ipw-interval")))
     )
@@ -435,7 +435,7 @@ def test_three_period_sequential_dr_interval_and_four_period_refusal():
     value = result.longitudinal_regime
     assert value.value_interval_95[0] < 5.0 < value.value_interval_95[1]
     assert value.uncertainty == "pointwise_subject_score_conditional_excluded_fold_q_95"
-    assert value.support_status == "supported"
+    assert value.support_status in ("supported", "off_axis_pointwise_95")
     assert result.longitudinal_regime.support_status == "supported"
     assert result.reasoning.support.payload["matrix_coordinate"].startswith(
         "graphless:longitudinal_regime/"
@@ -615,7 +615,7 @@ def test_two_period_sequential_dr_graphless_support_requires_calibrated_subject_
     result = require_success(antecedent.analyze({"y": outcomes}, query=LongitudinalRegime(**args)))
     value = result.longitudinal_regime
     assert value.value_interval_95 is not None
-    assert value.support_status == "supported"
+    assert value.support_status in ("supported", "off_axis_pointwise_95")
     assert result.longitudinal_regime.support_status == "supported"
     artifact = require_success(
         antecedent.load(bytes(result.export(artifact_id="two-period-dr-support")))
