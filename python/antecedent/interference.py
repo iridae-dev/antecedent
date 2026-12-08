@@ -1168,7 +1168,7 @@ def evaluate_dependent_policies(
     for name, probability in policies.items():
         values = (
             [float(probability)] * n
-            if isinstance(probability, Real)
+            if isinstance(probability, (int, float, Real))
             else [float(value) for value in probability]
         )
         declared.append(
