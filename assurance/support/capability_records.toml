@@ -34459,7 +34459,7 @@ fixtures = [
   { id = "mechanism_revision_stacked_composition.symmetric_rows.truth", role = "truth", intent = "Two alternatives that differ in the sign of one slope, scored on validation rows (x=1, y=1) and (x=1, y=-1), stack to the equal weights one half and a zero mixture contrast." },
   { id = "mechanism_revision_stacked_composition.closed_form_weight.truth", role = "truth", intent = "Validation rows y = (1, -1, 1) at x = 1 stack to the closed-form weight (2u - v) / (3 (u - v)) with u the standard normal density at 0 and v at 2, and a mixture contrast of twice the weight minus one." },
   { id = "mechanism_revision_stacked_composition.validation_overlaps_fit.negative", role = "negative", intent = "Validation rows that share an observation with the fit evidence are refused before any weight is formed." },
-  { id = "mechanism_revision_stacked_composition.stacked_decision.positive", role = "positive", intent = "A decision contract is evaluated over the stacked structures with the stacking weights as structure probabilities." },
+  { id = "mechanism_revision_stacked_composition.stacked_decision.positive", role = "positive", intent = "A decision contract is evaluated over the stacked structures with the stacking weights as predictive-mixture weights, never as probabilities that a structure is true." },
   { id = "mechanism_revision_stacked_composition.stacked_artifact.artifact", role = "artifact", intent = "An independent consumer replays the stacking weights and the stacked result from the stored log densities and refuses unresealed and resealed edits." },
   ]
 [[record.inference_outputs]]
@@ -34472,7 +34472,7 @@ public_producers = ["antecedent.mechanism_revision.MechanismRevisionSession.stac
 closed_producers = []
 independent_consumers = []
 method_source = "crates/antecedent-stats/src/stacking.rs; crates/antecedent-model/src/compose/stacked.rs"
-truth_design = "Hand-computed closed forms asserted by the verification tests of this unit; a finite fixture check, not a repeated-sampling study."
+truth_design = "Hand-computed closed forms registered with the unit and asserted by the verification tests of this unit; a finite fixture check, not a repeated-sampling study."
 truth_fixtures = ["mechanism_revision_stacked_composition.symmetric_rows.truth", "mechanism_revision_stacked_composition.closed_form_weight.truth"]
 nominal_level = "none; a point product with no interval or coverage target"
 acceptance_threshold = "The asserted value comparisons of the verification tests; no sampling-coverage threshold applies to the point."
@@ -34503,7 +34503,7 @@ truth_grid_allocation = "No repeated-sampling grid; the exact fixture is the ass
 [[record.inference_outputs]]
 id = "mechanism_revision.stacked_composition.decision.1"
 fields = ["StackedMechanismComposition.decide"]
-method = "The weighted value of each action over the structures, with the stacking weights as structure probabilities, and the action it selects."
+method = "The weighted value of each action over the structures, with the stacking weights as predictive-mixture weights, and the action it selects."
 owner = "antecedent-model"
 operation_or_object = "antecedent_model::compose::stacked"
 public_producers = ["antecedent.mechanism_revision.StackedMechanismComposition.decide"]
@@ -34658,7 +34658,7 @@ public_producers = ["antecedent.mechanism_revision.MechanismRevisionSession.pool
 closed_producers = []
 independent_consumers = []
 method_source = "crates/antecedent-model/src/compose/pooling.rs; crates/antecedent-stats/src/synthesis.rs"
-truth_design = "Hand-computed closed forms asserted by the verification tests of this unit; a finite fixture check, not a repeated-sampling study."
+truth_design = "Hand-computed closed forms registered with the unit and asserted by the verification tests of this unit; a finite fixture check, not a repeated-sampling study."
 truth_fixtures = ["mechanism_partial_pooling.fixed_tau.truth"]
 nominal_level = "none; a point product with no interval or coverage target"
 acceptance_threshold = "The asserted value comparisons of the verification tests; no sampling-coverage threshold applies to the point."
@@ -34759,7 +34759,7 @@ public_producers = ["antecedent.mechanism_revision.MechanismRevisionSession.pool
 closed_producers = []
 independent_consumers = []
 method_source = "crates/antecedent-model/src/compose/joint_pooling.rs; crates/antecedent-stats/src/synthesis.rs"
-truth_design = "Closed forms asserted by the verification tests of this unit, with the correlated example derived independently by inverting the joint precision; a finite fixture check, not a repeated-sampling study."
+truth_design = "Closed forms registered with the unit and asserted by the verification tests of this unit, with the correlated example derived independently by inverting the joint precision; a finite fixture check, not a repeated-sampling study."
 truth_fixtures = ["mechanism_joint_partial_pooling.correlated.truth"]
 nominal_level = "none; a point product with no interval or coverage target"
 acceptance_threshold = "The asserted value comparisons of the verification tests; no sampling-coverage threshold applies to the point."

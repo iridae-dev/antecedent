@@ -24,6 +24,12 @@ pub enum StructuralWeightBasis {
     /// a declared uniform class measure, not that measure over every member. A reader may not
     /// take a minimum over the structures or a verdict over every member from it.
     SampledClassMeasure,
+    /// Predictive stacking weights over alternative compositions: the shares of a mixture
+    /// fitted on validation evidence. Not a posterior and not a probability that a structure is
+    /// true; the mixture is closed over the proposed candidates and says nothing of structures
+    /// that were not proposed. The weights carry no `Genuine` claim probability in a decision
+    /// adapter and never feed a posterior-labelled output.
+    PredictiveStacking,
 }
 
 impl StructuralWeightBasis {
@@ -36,6 +42,7 @@ impl StructuralWeightBasis {
             Self::CallerSuppliedClassPrior => "caller_supplied_class_prior",
             Self::PosteriorWithDeclaredClassPrior => "posterior_with_declared_class_prior",
             Self::SampledClassMeasure => "sampled_class_measure",
+            Self::PredictiveStacking => "predictive_stacking",
         }
     }
 }
@@ -50,6 +57,7 @@ impl From<StructuralWeightBasis> for antecedent_io::StructuralWeightBasisWire {
                 Self::PosteriorWithDeclaredClassPrior
             }
             StructuralWeightBasis::SampledClassMeasure => Self::SampledClassMeasure,
+            StructuralWeightBasis::PredictiveStacking => Self::PredictiveStacking,
         }
     }
 }

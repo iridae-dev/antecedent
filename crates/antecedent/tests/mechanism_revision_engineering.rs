@@ -845,10 +845,16 @@ mod value_of_information {
 
     fn belief_json(prior: &StackedDecisionPrior) -> serde_json::Value {
         match prior.state_prior() {
-            PriorDeclWire::WeightedDraws { states, weights, identity } => {
-                json!({"kind": "weighted_draws", "states": states, "weights": weights, "identity": identity})
+            PriorDeclWire::StackedStructures { labels, weights, draws_per_structure, states } => {
+                json!({
+                    "kind": "stacked_structures",
+                    "labels": labels,
+                    "weights": weights,
+                    "draws_per_structure": draws_per_structure,
+                    "states": states,
+                })
             }
-            other => panic!("the stack is a weighted belief, not {other:?}"),
+            other => panic!("the stack is a stack of structures, not {other:?}"),
         }
     }
 
@@ -861,6 +867,16 @@ mod value_of_information {
         sample_size: u64,
         prior_id: &str,
     ) -> DesignRankingRequestWire {
+        rank_wire_under(belief_json(prior), threshold, provider, sample_size, prior_id)
+    }
+
+    fn rank_wire_under(
+        belief: serde_json::Value,
+        threshold: f64,
+        provider: &serde_json::Value,
+        sample_size: u64,
+        prior_id: &str,
+    ) -> DesignRankingRequestWire {
         serde_json::from_value(json!({
             "decision": {
                 "contract_identity": "contract-1",
@@ -868,7 +884,7 @@ mod value_of_information {
                 "action_ids": ["stay", "treat"],
                 "intercepts": [0.0, -threshold],
                 "slopes": [0.0, 1.0],
-                "prior": belief_json(prior),
+                "prior": belief,
             },
             "candidates": [{
                 "semantic_id": "study",
@@ -1018,6 +1034,303 @@ mod value_of_information {
             format!("{refusal:?}").contains("does not identify the declared belief"),
             "{refusal:?}"
         );
+    }
+
+    /// A stack validated at `X = 0`, where every slope predicts the same `Y`: its candidates
+    /// cannot be told apart by the validation rows.
+    fn stack_at_zero(fx: &Fixture, slopes: (f64, f64)) -> antecedent::StackedMechanismComposition {
+        let (session, candidates) = stack_parts(fx, slopes, None);
+        session
+            .stack(
+                candidates,
+                StackValidation::Gaussian(SampleTable {
+                    variables: vec!["X".into(), "Y".into()],
+                    columns: vec![vec![0.0; 3], vec![0.5, -0.5, 0.2]],
+                }),
+                vec![
+                    EvidenceMembership::new(EvidenceRole::Fit, [fx.fit0, fx.fit1]),
+                    EvidenceMembership::new(EvidenceRole::Validation, [fx.valid]),
+                ],
+                &fx.ledger,
+                StackingConfig::new(0, 3),
+                &ctx(),
+            )
+            .unwrap()
+    }
+
+    fn tied_details(refusal: &antecedent::MechanismCompositionRefusal) -> bool {
+        details(refusal).contains(
+            &antecedent_core::reason_details::mechanism_revision::STACKING_CANDIDATES_INVALID,
+        )
+    }
+
+    #[test]
+    fn candidates_the_validation_cannot_tell_apart_refuse_a_belief_and_a_decision_that_would_split_them()
+     {
+        let fx = fixture();
+        let stacked = stack_at_zero(&fx, (1.0, -1.0));
+        // The tie-break is the even split; it must not stand in for a measure nobody declared.
+        near(stacked.weights().weights()[0], 0.5);
+        let refusal =
+            stacked.decision_prior(&slope_state(), StackedPriorConfig::new(1), &ctx()).unwrap_err();
+        assert!(tied_details(&refusal), "{refusal:?}");
+        let disagree =
+            vec![AtomEvidence::Evaluated(law(5.0, 3.0)), AtomEvidence::Evaluated(law(1.0, 4.0))];
+        let refusal = stacked.decide(&contract(), disagree).unwrap_err();
+        assert!(tied_details(&refusal), "{refusal:?}");
+        // Members that imply the same decision are decided: the split cannot change it.
+        let agree =
+            vec![AtomEvidence::Evaluated(law(5.0, 3.0)), AtomEvidence::Evaluated(law(5.0, 3.0))];
+        let result = stacked.decide(&contract(), agree).unwrap();
+        assert!(
+            matches!(&result.verdict, StructuralVerdict::BayesChoice { action, .. } if action == "A")
+        );
+    }
+
+    #[test]
+    fn the_structures_of_a_stack_reach_the_inverse_query_and_the_adapters_without_a_probability() {
+        use antecedent_design::decision_adapters::{
+            AdapterError, ClaimProbability, SuppliedClaim, adapt_graph_dependent_claims,
+        };
+        use antecedent_design::decision_robustness::AtomSupport;
+        use antecedent_design::inverse_query::{
+            Comparison, ForwardEvidence, GridScope, InverseConstraint, InverseQuery, SelectionRule,
+            evaluate_inverse_query,
+        };
+
+        let fx = fixture();
+        let stacked = stack_slopes(&fx, (1.0, -1.0), None, vec![1.0, -1.0]);
+        let evidence =
+            || vec![AtomEvidence::Evaluated(law(5.0, 3.0)), AtomEvidence::Evaluated(law(1.0, 4.0))];
+        let scenarios = stacked.structural_scenarios(evidence()).unwrap();
+        assert_eq!(scenarios.len(), 2);
+        assert!(scenarios.iter().all(|atom| atom.probability.is_none()));
+
+        let query = InverseQuery {
+            contract: contract(),
+            grid_order: vec!["A".into(), "B".into()],
+            grid_scope: GridScope::FiniteEnumeration,
+            constraints: vec![InverseConstraint::TargetMean {
+                target: 2.0,
+                comparison: Comparison::AtLeast,
+            }],
+            selection: SelectionRule::FirstInGridOrder,
+            tolerance: 1e-12,
+            max_evaluations: None,
+        };
+        let forward = ForwardEvidence { scenarios: Some(scenarios.clone()), ..Default::default() };
+        let result = evaluate_inverse_query(&query, &forward).unwrap();
+        for action in &result.actions {
+            assert!(action.all_scenario.is_some());
+            assert!(
+                action.posterior_probability.is_none(),
+                "a stacking weight is not a posterior probability"
+            );
+        }
+
+        // The robust adapters read the same structures as claims without a probability; a Bayes
+        // policy over them is refused, never answered from the stacking weights.
+        let claims = scenarios
+            .into_iter()
+            .map(|atom| SuppliedClaim {
+                id: atom.id,
+                probability: ClaimProbability::Unspecified,
+                evidence: atom.evidence,
+                support: AtomSupport::uniform(antecedent_core::SupportStatus::Supported),
+            })
+            .collect();
+        assert_eq!(
+            adapt_graph_dependent_claims(claims, StructuralPolicy::BayesOverStructures)
+                .unwrap_err(),
+            AdapterError::ProbabilitiesRequired
+        );
+    }
+
+    #[test]
+    #[allow(clippy::too_many_lines, reason = "one stack from belief to sealed, replayed ranking")]
+    fn a_stack_belief_is_sealed_as_a_stack_and_altered_weights_never_replay() {
+        use antecedent::analysis::design_ranking::{ConsumeExpectation, consume_wire};
+        use antecedent_design::design_ranking_artifact::{
+            PREDICTIVE_STACKING_PRIOR_ASSUMPTION, PriorWire,
+        };
+
+        let fx = fixture();
+        let stacked = stack_slopes(&fx, (1.0, -1.0), None, vec![1.0, -1.0, 1.0]);
+        let prior = belief(&stacked);
+        let evaluation = rank(&prior, 0.0, &ctx());
+
+        // The sealed prior keeps its kind, and the identity every signal names is the one its
+        // parts recompute to.
+        let artifact = evaluation.artifact();
+        let PriorWire::StackedStructures { labels, weights, draws_per_structure, states } =
+            artifact.decision.prior.clone()
+        else {
+            panic!("a stack is sealed as a stack, not as weighted draws");
+        };
+        assert_eq!(labels, vec!["first".to_owned(), "second".to_owned()]);
+        assert_eq!(weights, prior.structure_weights());
+        assert_eq!(draws_per_structure, 1);
+        assert_eq!(artifact.decision.prior.stacked_identity().unwrap(), prior.identity());
+        for candidate in &artifact.candidates {
+            assert_eq!(candidate.request.prior_id, prior.identity());
+            assert!(
+                candidate.assumptions.contains(&PREDICTIVE_STACKING_PRIOR_ASSUMPTION.to_owned())
+            );
+            assert!(!candidate.assumptions.iter().any(|a| a == "prior:weighted_draws"));
+        }
+
+        // The value is the weighted-draws value: only the declaration changed.
+        let (rows, masses) = prior.weighted_rows();
+        let weighted = json!({
+            "kind": "weighted_draws",
+            "states": rows,
+            "weights": masses,
+            "identity": prior.identity(),
+        });
+        let same =
+            evaluate(rank_wire_under(weighted, 0.0, &gaussian(), 4, &prior.identity()), &ctx())
+                .unwrap();
+        assert_eq!(evsi_of(&same).to_bits(), evsi_of(&evaluation).to_bits());
+        assert_eq!(evpi_of(&same).to_bits(), evpi_of(&evaluation).to_bits());
+        let consumed = consume_wire(artifact, &ConsumeExpectation::default()).unwrap();
+        assert_eq!(consumed.ranking.entries[0].evsi.to_bits(), evsi_of(&evaluation).to_bits());
+
+        // Weights altered under the stack's own identity, with the digest resealed, are refused.
+        let mut altered = artifact.clone();
+        altered.decision.prior = PriorWire::StackedStructures {
+            labels: labels.clone(),
+            weights: vec![weights[1], weights[0]],
+            draws_per_structure,
+            states: states.clone(),
+        };
+        altered.reseal().unwrap();
+        assert!(consume_wire(&altered, &ConsumeExpectation::default()).is_err());
+
+        // A stack presented as anonymous weighted draws, or weighted draws claiming the stack's
+        // assumption, are refused too.
+        let mut anonymous = artifact.clone();
+        anonymous.decision.prior = PriorWire::WeightedDraws {
+            states,
+            weights: weights.iter().map(|w| w / draws_per_structure as f64).collect(),
+        };
+        anonymous.reseal().unwrap();
+        assert!(consume_wire(&anonymous, &ConsumeExpectation::default()).is_err());
+    }
+
+    #[test]
+    fn a_stack_never_answers_a_contract_that_declared_another_policy_as_a_bayes_choice() {
+        let fx = fixture();
+        let stacked = stack_slopes(&fx, (1.0, -1.0), None, vec![1.0, -1.0]);
+        for policy in [StructuralPolicy::ReportOnly, StructuralPolicy::MaximinOverStructures] {
+            let declared = DecisionContract { structural_policy: policy, ..contract() };
+            let evidence = vec![
+                AtomEvidence::Evaluated(law(5.0, 3.0)),
+                AtomEvidence::Evaluated(law(1.0, 4.0)),
+            ];
+            // Refused, or evaluated under the declared policy; never a Bayes choice over the
+            // stacking weights.
+            if let Ok(result) = stacked.decide(&declared, evidence) {
+                assert_eq!(result.policy, policy);
+                assert!(!matches!(result.verdict, StructuralVerdict::BayesChoice { .. }));
+            }
+        }
+    }
+
+    #[test]
+    fn a_declared_class_measure_splits_the_candidates_the_validation_cannot_tell_apart() {
+        use antecedent::ClassPrior;
+        use antecedent::analysis::mechanism_revision::candidate_class_key;
+
+        let fx = fixture();
+        let stacked = stack_at_zero(&fx, (1.0, -1.0));
+        let uniform = ClassPrior::uniform("assumption.uniform_within_indistinguishable").unwrap();
+        let belief = stacked
+            .decision_prior_with_class_measure(
+                &slope_state(),
+                StackedPriorConfig::new(1),
+                &uniform,
+                &ctx(),
+            )
+            .unwrap();
+        near(belief.structure_weights()[0], 0.5);
+        // A measure that names no assumption is not a declaration.
+        let keyed = ClassPrior::from_pairs(vec![
+            (candidate_class_key("first"), 0.3),
+            (candidate_class_key("second"), 0.7),
+        ])
+        .unwrap();
+        assert!(
+            stacked
+                .decision_prior_with_class_measure(
+                    &slope_state(),
+                    StackedPriorConfig::new(1),
+                    &keyed,
+                    &ctx()
+                )
+                .is_err()
+        );
+        let keyed = keyed.with_assumption("assumption.declared_split").unwrap();
+        let belief = stacked
+            .decision_prior_with_class_measure(
+                &slope_state(),
+                StackedPriorConfig::new(1),
+                &keyed,
+                &ctx(),
+            )
+            .unwrap();
+        near(belief.structure_weights()[0], 0.3);
+        near(belief.structure_weights()[1], 0.7);
+        // The declared split reaches the decision: 0.3 * A(5) + 0.7 * A(1) against B.
+        let disagree =
+            vec![AtomEvidence::Evaluated(law(5.0, 3.0)), AtomEvidence::Evaluated(law(1.0, 4.0))];
+        let result = stacked.decide_with_class_measure(&contract(), disagree, &keyed).unwrap();
+        near(result.actions[0].weighted_value.unwrap(), 0.3 * 5.0 + 0.7 * 1.0);
+        near(result.actions[1].weighted_value.unwrap(), 0.3 * 3.0 + 0.7 * 4.0);
+    }
+
+    #[test]
+    fn candidates_composed_for_another_population_never_stack() {
+        let fx = fixture();
+        let (session, mut candidates) = stack_parts(&fx, (1.0, -1.0), None);
+        let elsewhere = StudyBuilder::mechanism_composition(
+            request(
+                vec![
+                    linear("X", "elsewhere", 0.0, 1.0, &[], "fit:X:elsewhere", fx.fit_x, None),
+                    linear(
+                        "Y",
+                        "elsewhere",
+                        0.0,
+                        1.0,
+                        &[("X", 1.0)],
+                        "fit:Y:elsewhere",
+                        fx.fit1,
+                        None,
+                    ),
+                ],
+                "elsewhere",
+            ),
+            &ctx(),
+        )
+        .unwrap();
+        candidates[1] =
+            StackCandidate { label: "second".into(), composition: elsewhere, version: None };
+        let refusal = session
+            .stack(
+                candidates,
+                StackValidation::Gaussian(SampleTable {
+                    variables: vec!["X".into(), "Y".into()],
+                    columns: vec![vec![1.0; 3], vec![1.0, -1.0, 0.5]],
+                }),
+                vec![
+                    EvidenceMembership::new(EvidenceRole::Fit, [fx.fit0, fx.fit1]),
+                    EvidenceMembership::new(EvidenceRole::Validation, [fx.valid]),
+                ],
+                &fx.ledger,
+                StackingConfig::new(0, 3),
+                &ctx(),
+            )
+            .unwrap_err();
+        assert!(tied_details(&refusal), "{refusal:?}");
     }
 
     #[test]

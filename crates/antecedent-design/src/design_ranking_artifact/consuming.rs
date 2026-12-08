@@ -27,7 +27,9 @@ fn check_bounds(wire: &DesignRankingArtifactWire, limits: &DesignRankingReadLimi
         return Err(DesignRankingArtifactError::Bounds("actions"));
     }
     let states = match &wire.decision.prior {
-        PriorWire::Draws { states } | PriorWire::WeightedDraws { states, .. } => states.len(),
+        PriorWire::Draws { states }
+        | PriorWire::WeightedDraws { states, .. }
+        | PriorWire::StackedStructures { states, .. } => states.len(),
         PriorWire::Normal { .. } => 1,
     };
     if states == 0
@@ -76,9 +78,23 @@ fn check_decision(decision: &DecisionWire) -> Result<()> {
     {
         return Err(bad("weighted decision prior"));
     }
+    if let PriorWire::StackedStructures { labels, weights, .. } = &decision.prior {
+        let distinct: BTreeSet<&String> = labels.iter().collect();
+        let masses = decision.prior.stacked_row_masses();
+        if distinct.len() != labels.len()
+            || labels.iter().any(|label| is_blank(label))
+            || weights.iter().any(|w| !w.is_finite() || *w < 0.0)
+            || (weights.iter().sum::<f64>() - 1.0).abs() > 1e-9
+            || masses.is_none()
+        {
+            return Err(bad("stacked decision prior"));
+        }
+    }
     match (&decision.prior, &decision.utility) {
         (
-            PriorWire::Draws { states } | PriorWire::WeightedDraws { states, .. },
+            PriorWire::Draws { states }
+            | PriorWire::WeightedDraws { states, .. }
+            | PriorWire::StackedStructures { states, .. },
             UtilityWire::Table { rows },
         ) => {
             if !states.iter().all(|s| s.is_finite())
@@ -121,7 +137,9 @@ fn check_decision(decision: &DecisionWire) -> Result<()> {
         let masses = match &decision.prior {
             PriorWire::Draws { states } => vec![1.0; states.len()],
             PriorWire::WeightedDraws { weights, .. } => weights.clone(),
-            PriorWire::Normal { .. } => return Err(bad("aligned prior")),
+            PriorWire::Normal { .. } | PriorWire::StackedStructures { .. } => {
+                return Err(bad("aligned prior"));
+            }
         };
         let feasible =
             crate::preposterior::posterior_feasible_actions(&constraints, rows.len(), &masses)
@@ -138,6 +156,32 @@ fn check_decision(decision: &DecisionWire) -> Result<()> {
                         .map_err(|_| bad("aligned perfect information feasibility"))?;
                 }
             }
+        }
+    }
+    Ok(())
+}
+
+/// A ranking over a stacked belief names that belief as the prior of every signal and states the
+/// stacking assumption; no other ranking states it. The identity is recomputed from the sealed
+/// labels, weights and draws, so altered weights do not carry the identity of the stack.
+fn check_stacked_binding(wire: &DesignRankingArtifactWire) -> Result<()> {
+    let stated = |candidate: &EvsiCandidateWire| {
+        candidate.assumptions.iter().any(|a| a == super::PREDICTIVE_STACKING_PRIOR_ASSUMPTION)
+    };
+    let Some(identity) = wire.decision.prior.stacked_identity() else {
+        if wire.candidates.iter().any(stated) {
+            return Err(DesignRankingArtifactError::InvalidWire(
+                "stacking assumption without a stacked prior",
+            ));
+        }
+        return Ok(());
+    };
+    for candidate in &wire.candidates {
+        if candidate.request.prior_id != identity {
+            return Err(DesignRankingArtifactError::InvalidWire("stacked prior signal identity"));
+        }
+        if !stated(candidate) || candidate.assumptions.iter().any(|a| a == "prior:weighted_draws") {
+            return Err(DesignRankingArtifactError::InvalidWire("stacked prior assumption"));
         }
     }
     Ok(())
@@ -634,6 +678,7 @@ pub fn consume_wire_with_work_limit(
         return Err(DesignRankingArtifactError::InvalidWire("tolerances"));
     }
     check_decision(&wire.decision)?;
+    check_stacked_binding(wire)?;
     if let Some(state) = &wire.decision.state_quantity {
         let state = ScientificQuantity::try_from(state.clone())
             .map_err(|_| DesignRankingArtifactError::InvalidWire("decision state quantity"))?;

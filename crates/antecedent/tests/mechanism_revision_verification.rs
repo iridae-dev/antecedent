@@ -982,7 +982,7 @@ fn contract() -> DecisionContract {
 
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
-fn the_stack_decides_over_its_structures_with_the_weights_as_probabilities() {
+fn the_stack_decides_over_its_structures_with_the_stacking_weights_as_mixture_weights() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_stacked_composition");
     let fx = fixture();
     let (u, v) = (phi(0.0), phi(2.0));

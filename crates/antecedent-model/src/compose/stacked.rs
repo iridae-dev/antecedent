@@ -64,7 +64,7 @@ use antecedent_stats::stacking::{
 };
 use thiserror::Error;
 
-use super::descriptor::MechanismForm;
+use super::descriptor::{MechanismContext, MechanismForm};
 use super::gaussian::{ComposedLinearGaussian, MeanContrast, SampleTable, cholesky_lower};
 use super::tabular::ComposedFinite;
 use super::{COMPOSITION_STREAM_DOMAIN, CompositionError, noise_stream_index};
@@ -904,6 +904,23 @@ fn interleave(columns: &[Vec<f64>]) -> Result<StackingInput, StackedError> {
     Ok(StackingInput::new(flat, n, k)?)
 }
 
+/// Candidates of one stack answer for one population and regime: a mixture of compositions
+/// built for different contexts would be scored on one validation set as if the contexts were
+/// exchangeable, which stacking does not establish.
+fn check_same_target(
+    first: &MechanismContext,
+    other: &MechanismContext,
+    label: &str,
+) -> Result<(), StackedError> {
+    if first == other {
+        return Ok(());
+    }
+    Err(StackedError::IncompatibleCandidate {
+        candidate: label.to_owned(),
+        reason: "the target population or regime differs from the first candidate's".into(),
+    })
+}
+
 fn check_linear_gaussian_compatible(
     candidates: &[Candidate<ComposedLinearGaussian>],
 ) -> Result<(), StackedError> {
@@ -916,6 +933,7 @@ fn check_linear_gaussian_compatible(
     };
     let first = signature(&candidates[0].model);
     for c in &candidates[1..] {
+        check_same_target(&candidates[0].model.spec().target, &c.model.spec().target, &c.label)?;
         let sig = signature(&c.model);
         if sig != first {
             let reason =
@@ -1371,6 +1389,7 @@ fn check_finite_compatible(candidates: &[Candidate<ComposedFinite>]) -> Result<(
     };
     let first = signature(&candidates[0].model);
     for c in &candidates[1..] {
+        check_same_target(&candidates[0].model.spec().target, &c.model.spec().target, &c.label)?;
         let sig = signature(&c.model);
         if sig != first {
             let reason = if sig.iter().map(|s| &s.0).eq(first.iter().map(|s| &s.0)) {
@@ -1791,6 +1810,22 @@ mod tests {
         ));
         assert!(StackedWeights::from_weights(vec![0.5, 0.6], None).is_err());
         assert!(StackedWeights::from_weights(vec![1.0, f64::NAN], None).is_err());
+    }
+
+    #[test]
+    fn candidates_for_another_population_or_regime_are_refused() {
+        let w = StackedWeights::from_weights(vec![0.5, 0.5], None).unwrap();
+        for (population, regime) in [("other", "observational"), ("pop", "do(X)")] {
+            let mut spec = spec_of(vec![lg("X", 1.0, 1.0, &[], None)]);
+            spec.target = MechanismContext { population: population.into(), regime: regime.into() };
+            let other = ComposedLinearGaussian::compile(&spec).unwrap();
+            let mixed =
+                vec![Candidate::new("a", x_model(0.0, 1.0, None)), Candidate::new("b", other)];
+            assert!(matches!(
+                StackedLinearGaussian::new(mixed, w.clone()),
+                Err(StackedError::IncompatibleCandidate { candidate, .. }) if candidate == "b"
+            ));
+        }
     }
 
     fn two_candidate_stack(

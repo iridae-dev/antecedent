@@ -170,13 +170,15 @@ class StatePrior:
     causal structures used by the identification ranking.
     """
 
-    kind: Literal["draws", "weighted_draws", "normal"]
+    kind: Literal["draws", "weighted_draws", "stacked_structures", "normal"]
     states: tuple[float, ...] = ()
     mean: float | None = None
     variance: float | None = None
     _checked: _CheckedPriorSignal | None = field(default=None, repr=False)
     weights: tuple[float, ...] = ()
     identity: str | None = None
+    labels: tuple[str, ...] = ()
+    draws_per_structure: int = 0
 
     @classmethod
     def draws(cls, states: Sequence[float]) -> StatePrior:
@@ -209,11 +211,14 @@ class StatePrior:
         """The structures of a stacked mechanism composition as a belief about the state.
 
         ``prior`` is the :class:`~antecedent.mechanism_revision.StackedDecisionPrior` that
-        ``StackedMechanismComposition.decision_prior`` returns (or its outcome). Each row is one draw of the state under one structure with mass
-        ``weights[k] / draws_per_structure``, so the value of a study is the design engine's value on
-        the mixture; the weights are a predictive mixture on validation evidence, not posterior
-        model probabilities. The belief's ``identity`` is the ``prior_id`` every candidate's
-        :class:`SignalSpec` must name.
+        ``StackedMechanismComposition.decision_prior`` returns (or its outcome). The belief keeps
+        its kind, ``"stacked_structures"``: the labels, one stacking weight per structure and the
+        draws of the state under each. Each row carries mass ``weights[k] / draws_per_structure``,
+        so the value of a study is the design engine's value on the mixture; the weights are a
+        predictive mixture on validation evidence, not posterior model probabilities. The engine
+        recomputes the belief's identity from those parts and every candidate's
+        :class:`SignalSpec` must name it as its ``prior_id`` (``identity`` is that digest); a
+        sealed ranking states the assumption ``prior:predictive_stacking_mixture``.
 
         Raises:
             CausalTypeError: ``prior`` is not a stacked decision prior.
@@ -223,11 +228,13 @@ class StatePrior:
         prior = require_success(prior)
         if not isinstance(prior, StackedDecisionPrior):
             raise CausalTypeError("from_stack needs a mechanism_revision.StackedDecisionPrior")
-        draws = prior.draws_per_structure
-        return cls.weighted_draws(
-            [state for row in prior.states for state in row],
-            [weight / draws for weight in prior.weights for _ in range(draws)],
+        return cls(
+            "stacked_structures",
+            states=tuple(_floats([state for row in prior.states for state in row], "prior draws")),
+            weights=tuple(_floats(prior.weights, "prior weights")),
             identity=prior.identity,
+            labels=tuple(prior.labels),
+            draws_per_structure=int(prior.draws_per_structure),
         )
 
     @classmethod
@@ -296,6 +303,14 @@ class StatePrior:
                 "states": list(self.states),
                 "weights": list(self.weights),
                 "identity": self.identity,
+            }
+        if self.kind == "stacked_structures":
+            return {
+                "kind": "stacked_structures",
+                "labels": list(self.labels),
+                "weights": list(self.weights),
+                "draws_per_structure": self.draws_per_structure,
+                "states": list(self.states),
             }
         return {"kind": "normal", "mean": self.mean, "variance": self.variance}
 
@@ -575,6 +590,14 @@ class DesignDecision:
             elif prior_wire["kind"] == "weighted_draws":
                 prior = StatePrior.weighted_draws(
                     prior_wire["states"], prior_wire["weights"], identity=prior_wire.get("identity")
+                )
+            elif prior_wire["kind"] == "stacked_structures":
+                prior = StatePrior(
+                    "stacked_structures",
+                    states=tuple(_floats(prior_wire["states"], "prior draws")),
+                    weights=tuple(_floats(prior_wire["weights"], "prior weights")),
+                    labels=tuple(prior_wire["labels"]),
+                    draws_per_structure=int(prior_wire["draws_per_structure"]),
                 )
             elif prior_wire["kind"] == "normal":
                 prior = StatePrior.normal(prior_wire["mean"], prior_wire["variance"])

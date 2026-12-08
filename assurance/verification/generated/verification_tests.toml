@@ -5206,8 +5206,8 @@ fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
-evidence_assertion = "the_stack_decides_over_its_structures_with_the_weights_as_probabilities"
-basis = ["declares", "returns"]
+evidence_assertion = "the_stack_decides_over_its_structures_with_the_stacking_weights_as_mixture_weights"
+basis = ["declares"]
 fixtures = []
 
 [[test]]

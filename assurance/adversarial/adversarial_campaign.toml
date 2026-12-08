@@ -3199,6 +3199,42 @@ runner = "facade"
 test = "a_study_that_does_not_name_the_stack_belief_is_refused"
 
 [[cases]]
+id = "surface.mechanism_stacking_tie_refused"
+kind = "invalid"
+runner = "facade"
+test = "candidates_the_validation_cannot_tell_apart_refuse_a_belief_and_a_decision_that_would_split_them"
+
+[[cases]]
+id = "surface.mechanism_stacking_weight_basis_refused"
+kind = "invalid"
+runner = "facade"
+test = "the_structures_of_a_stack_reach_the_inverse_query_and_the_adapters_without_a_probability"
+
+[[cases]]
+id = "surface.mechanism_stacked_belief_binding_changing"
+kind = "changing"
+runner = "facade"
+test = "a_stack_belief_is_sealed_as_a_stack_and_altered_weights_never_replay"
+
+[[cases]]
+id = "surface.mechanism_stacking_declared_policy_preserved"
+kind = "changing"
+runner = "facade"
+test = "a_stack_never_answers_a_contract_that_declared_another_policy_as_a_bayes_choice"
+
+[[cases]]
+id = "surface.mechanism_stacking_declared_split_changing"
+kind = "changing"
+runner = "facade"
+test = "a_declared_class_measure_splits_the_candidates_the_validation_cannot_tell_apart"
+
+[[cases]]
+id = "surface.mechanism_stacking_context_mix_refused"
+kind = "invalid"
+runner = "facade"
+test = "candidates_composed_for_another_population_never_stack"
+
+[[cases]]
 id = "surface.binary_iv_law_refused"
 kind = "invalid"
 runner = "rust"
