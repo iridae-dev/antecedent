@@ -273,6 +273,21 @@ impl super::Study {
                         &prepared,
                         fitted.0.ate,
                         super::functional_bayesian_draws(&self.settings.inference)?,
+                        crate::analysis::prepared::base_reuse::identity(
+                            "class_path_specific.completion",
+                            |key| {
+                                key.debug("schema", data.schema())
+                                    .bytes("rows", &data.storage().content_digest())
+                                    .debug("estimand", &estimand)
+                                    .arena("arena", &case.result.arena)
+                                    .debug("assumptions", &case.result.required_assumptions)
+                                    .debug("status", &case.result.status)
+                                    .debug("roles", &roles)
+                                    .debug("fitter", &fitter)
+                                    .debug("inference", &self.settings.inference)
+                                    .context(ctx);
+                            },
+                        ),
                         ctx,
                     );
                 }

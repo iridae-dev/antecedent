@@ -389,6 +389,49 @@ mod cell_refits {
         }
     }
 
+    /// The per-fit values of a cell refit are served from the handle's store to a later refit of
+    /// the same counts, and every refit value is bit-identical with and without the store.
+    #[test]
+    fn bayesian_cell_refit_values_served_from_the_store_equal_fresh_ones() {
+        use crate::analysis::prepared::base_reuse::{BaseFits, served_values, within};
+        let data = routed(3000.0);
+        let ctx = ExecutionContext::for_tests(7_301);
+        let inference =
+            InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(20).prior_scale(10.0));
+        let prepared = class_study(&data, inference, &ctx);
+        let result = prepared.estimate(&data, &ctx).unwrap();
+        let config = TargetRefutationConfig::default();
+        let perturbations: [PerturbationCase; 4] = [
+            ("placebo treatment", |replicate| TargetPerturbation::PlaceboTreatment { replicate }),
+            ("placebo outcome", |replicate| TargetPerturbation::PlaceboOutcome { replicate }),
+            ("subset", |replicate| TargetPerturbation::Subset { replicate, fraction: 0.8 }),
+            ("bootstrap", |replicate| TargetPerturbation::Bootstrap { replicate }),
+        ];
+        let run = || {
+            let cells = refit(&prepared, &result, &data, &config, &ctx);
+            let mut out = Vec::new();
+            for (_, perturbation) in perturbations {
+                for replicate in 0..8_u32 {
+                    let mut rng = CausalRng::from_seed(11 + u64::from(replicate));
+                    let refitted =
+                        cells.tabular_refit(&data, perturbation(replicate), &mut rng, &ctx);
+                    out.extend(bits(&refitted.unwrap()));
+                }
+            }
+            assert!(matches!(cells.cells.get(), Some(Some(_))), "the target refits as cell counts");
+            out
+        };
+        let fresh = run();
+        let fits = Arc::new(BaseFits::default());
+        let first = within(&fits, run);
+        assert!(fits.kept_values() > 0, "the values were kept");
+        let served = served_values();
+        let second = within(&fits, run);
+        assert!(served_values() > served, "the second pass was served");
+        assert_eq!(fresh, first);
+        assert_eq!(fresh, second);
+    }
+
     #[test]
     fn class_path_cell_refits_follow_the_law_of_row_refits() {
         same_law_as_row_refits(InferenceMode::Frequentist, 7_001);
@@ -414,7 +457,7 @@ mod cell_refits {
         let refit = refit(&prepared, &result, &data, &TargetRefutationConfig::default(), &ctx);
         let laws = refit.cell_laws(&data, &ctx).expect("the class target refits as cell counts");
         let base = laws.rows.base();
-        let value = laws.evaluate(&laws.rows, &base, &ctx).unwrap();
+        let value = laws.evaluate("rows", &laws.rows, &base, &ctx).unwrap();
         assert!(
             (value[0] - refit.original[0]).abs() <= 1e-9 * refit.original[0].abs().max(1.0),
             "{} vs {}",

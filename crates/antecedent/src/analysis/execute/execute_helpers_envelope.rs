@@ -51,6 +51,20 @@ impl super::Study {
             .map_err(CausalError::from)
         };
         let inference = &self.settings.inference;
+        // Every input the fit is handed: what the prepared functional is built from and how
+        // it is run.
+        let inputs = |key: &mut crate::analysis::prepared::base_reuse::FitKey| {
+            key.debug("schema", data.schema())
+                .bytes("rows", &data.storage().content_digest())
+                .debug("estimand", estimand)
+                .arena("arena", &identification.arena)
+                .debug("assumptions", &identification.required_assumptions)
+                .debug("status", &identification.status)
+                .debug("extra", &extra)
+                .debug("fitter", &est)
+                .debug("inference", inference)
+                .context(ctx);
+        };
         if crate::analysis::target_validation::capturing() {
             // A target-native refuter is reading which functionals this program fits.
             let prepared = prepare()?;
@@ -60,26 +74,17 @@ impl super::Study {
                 &prepared,
                 fitted.0.ate,
                 functional_bayesian_draws(inference)?,
+                crate::analysis::prepared::base_reuse::identity(
+                    "estimate_functional_effect",
+                    inputs,
+                ),
                 ctx,
             );
             return Ok(fitted);
         }
-        crate::analysis::prepared::base_reuse::reuse(
-            "estimate_functional_effect",
-            |key| {
-                key.debug("schema", data.schema())
-                    .bytes("rows", &data.storage().content_digest())
-                    .debug("estimand", estimand)
-                    .arena("arena", &identification.arena)
-                    .debug("assumptions", &identification.required_assumptions)
-                    .debug("status", &identification.status)
-                    .debug("extra", &extra)
-                    .debug("fitter", &est)
-                    .debug("inference", inference)
-                    .context(ctx);
-            },
-            || run_functional(&est, &prepare()?, inference, identification.status, ctx),
-        )
+        crate::analysis::prepared::base_reuse::reuse("estimate_functional_effect", inputs, || {
+            run_functional(&est, &prepare()?, inference, identification.status, ctx)
+        })
     }
 }
 

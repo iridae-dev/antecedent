@@ -58,6 +58,8 @@ struct CapturedFit {
     exchangeable: bool,
     /// Posterior draws of a Bayesian fit; `None` for a plug-in.
     n_draws: Option<usize>,
+    /// The digest of every input the fit was prepared and run from, where its site holds them.
+    identity: Option<[u8; 32]>,
 }
 
 type DisagreementPredicate = Box<dyn Fn(&[f64]) -> bool>;
@@ -123,11 +125,14 @@ pub(in crate::analysis) fn capturing() -> bool {
 }
 
 /// Record a functional fit: `prepared`, the fit `fitter` ran, returned `value` to its route.
+/// `identity` is the digest of every input `prepared` was built from and run under, or `None`
+/// where the site cannot name them (the refit's values are then never kept).
 pub(in crate::analysis) fn record_fit(
     fitter: &FunctionalEffect,
     prepared: &PreparedFunctionalEffect,
     value: f64,
     n_draws: Option<usize>,
+    identity: Option<[u8; 32]>,
     ctx: &ExecutionContext,
 ) {
     if !capturing() {
@@ -148,7 +153,8 @@ pub(in crate::analysis) fn record_fit(
     let plug_in = FunctionalEffect::new()
         .estimate(prepared, &mut FunctionalDistributionWorkspace::default(), &ctx.with_point_only())
         .map_or(f64::NAN, |estimate| estimate.ate);
-    let fit = CapturedFit { prepared: prepared.clone(), value, plug_in, exchangeable, n_draws };
+    let fit =
+        CapturedFit { prepared: prepared.clone(), value, plug_in, exchangeable, n_draws, identity };
     CAPTURE.with(|slot| {
         if let Some(capture) = slot.borrow_mut().as_mut() {
             capture.fits.push(fit);
@@ -205,11 +211,48 @@ pub(super) struct CellRefit {
     n_draws: Option<usize>,
     /// What the program's fits read for the outcome, from the run that built these laws.
     outcome_reads: Option<Vec<VariableId>>,
+    /// The digest of everything the laws are built from (every fit's identity, the permuted
+    /// columns, the draw count); `None` where a fit has none, and the values are not kept.
+    identity: Option<[u8; 32]>,
 }
 
 impl CellRefit {
-    /// The refitted target on the counts `counts` of `law`'s cells.
+    /// The refitted target on the counts `counts` of `law`'s cells; `kind` names which of the
+    /// laws `law` is.
+    ///
+    /// The per-fit values are a function of the laws, the kind, the counts, the draw count and
+    /// the context's numerical settings alone: the Bayesian stream is opened here from the
+    /// context's seed, never taken from the caller's stream, so a handle's store serves them
+    /// to a later refit of the same counts.
     pub(super) fn evaluate(
+        &self,
+        kind: &'static str,
+        law: &FunctionalCellLaw<'static>,
+        counts: &CellCounts,
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<f64>, TargetRefitError> {
+        let values = match self.identity {
+            Some(identity) => crate::analysis::prepared::base_reuse::reuse_values(
+                |key| {
+                    key.bytes("laws", &identity)
+                        .debug("kind", &kind)
+                        .words("counts", counts.as_slice())
+                        .context(ctx);
+                },
+                ctx,
+                || self.values(law, counts, ctx),
+            )?,
+            None => self.values(law, counts, ctx)?,
+        };
+        combine(self.class.as_ref(), &values).map(|value| vec![value]).ok_or_else(|| {
+            failed(&CausalError::Compile {
+                message: "the cell refit lost a completion of its class combination".into(),
+            })
+        })
+    }
+
+    /// The value of every fit on the counts `counts` of `law`'s cells.
+    fn values(
         &self,
         law: &FunctionalCellLaw<'static>,
         counts: &CellCounts,
@@ -228,11 +271,7 @@ impl CellRefit {
                 .map(|value| value.map_err(|error| estimation(EstimationError::Evaluation(error))))
                 .collect::<Result<Vec<f64>, _>>()?,
         };
-        combine(self.class.as_ref(), &values).map(|value| vec![value]).ok_or_else(|| {
-            failed(&CausalError::Compile {
-                message: "the cell refit lost a completion of its class combination".into(),
-            })
-        })
+        Ok(values)
     }
 }
 
@@ -260,13 +299,16 @@ impl PreparedRefit<'_> {
         ctx: &ExecutionContext,
     ) -> Option<Result<Vec<f64>, TargetRefitError>> {
         let laws = self.cells.get_or_init(|| self.cell_laws(data, ctx)).as_ref()?;
+        let mut kind = "rows";
         let (law, counts) = match perturbation {
             TargetPerturbation::PlaceboTreatment { .. } => {
                 let law = laws.treatment.as_ref()?;
+                kind = "treatment";
                 (law, law.permute(&law.base(), rng)?)
             }
             TargetPerturbation::PlaceboOutcome { .. } => {
                 let law = laws.outcome.as_ref()?;
+                kind = "outcome";
                 (law, law.permute(&law.base(), rng)?)
             }
             TargetPerturbation::Subset { fraction, .. } => {
@@ -289,7 +331,7 @@ impl PreparedRefit<'_> {
             }
             _ => return None,
         };
-        Some(laws.evaluate(law, &counts, ctx))
+        Some(laws.evaluate(kind, law, &counts, ctx))
     }
 
     /// The variables the program's own functional fits read for the outcome, from one run on
@@ -351,6 +393,23 @@ impl PreparedRefit<'_> {
             captured.fits.iter().map(|fit| fit.prepared.conditioning_of(self.outcome)),
         );
         let plug_ins: Vec<f64> = captured.fits.iter().map(|fit| fit.plug_in).collect();
+        // The laws are built from the fits alone, in order, split on the treatment and the
+        // outcome; the draw count is shared by every fit.
+        let identity = captured
+            .fits
+            .iter()
+            .map(|fit| fit.identity)
+            .collect::<Option<Vec<[u8; 32]>>>()
+            .and_then(|fits| {
+                crate::analysis::prepared::base_reuse::identity("cell_refit.laws", |key| {
+                    for fit in &fits {
+                        key.bytes("fit", fit);
+                    }
+                    key.debug("treatment", &self.treatment)
+                        .debug("outcome", &self.outcome)
+                        .debug("n_draws", &n_draws);
+                })
+            });
         let prepared: Vec<PreparedFunctionalEffect> =
             captured.fits.into_iter().map(|fit| fit.prepared).collect();
         // One evaluator set serves the three laws, which hold none of the fits' rows.
@@ -374,6 +433,6 @@ impl PreparedRefit<'_> {
         if reproduced.len() != plug_ins.len() || !agrees {
             return None;
         }
-        Some(CellRefit { rows, treatment, outcome, class, n_draws, outcome_reads })
+        Some(CellRefit { rows, treatment, outcome, class, n_draws, outcome_reads, identity })
     }
 }

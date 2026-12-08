@@ -270,7 +270,7 @@ fn execute_checked_counterfactual_plan(
         dirichlet_counterfactual_estimate(&refit, ite, *draws, ctx)?
     } else if let CounterfactualProcedure::RowBootstrap { replicates } = &plan.procedure {
         let (estimate, note) = bootstrap_counterfactual_estimate(&refit, &ite, *replicates, ctx)?;
-        bootstrap_note = Some(note);
+        bootstrap_note = note;
         (estimate, None, ite)
     } else {
         (
@@ -473,11 +473,24 @@ fn bootstrap_counterfactual_estimate(
     ite: &crate::gcm::IteResult,
     replicates: u32,
     ctx: &ExecutionContext,
-) -> Result<(EffectEstimate, Diagnostic), CausalError> {
+) -> Result<(EffectEstimate, Option<Diagnostic>), CausalError> {
     let CounterfactualRefit { data, fitted, contrast, assumptions, status: _ } = *refit;
     let UnitContrast { treatment, outcome, active, control } = contrast;
     let n = data.row_count();
     let _admitted = super::gcm_bootstrap::admit_replicates(ctx, replicates, 1, n)?;
+    // A point-only refit reads the unit effects and their mean, never the bootstrap standard
+    // error, so it draws no replicates. The admission above is kept so a refused replicate
+    // buffer is reported as before; each replicate has its own keyed streams, so no other
+    // draw moves.
+    if ctx.point_only() {
+        let estimate = EffectEstimate::new(
+            ite.mean_ite,
+            f64::NAN,
+            assumptions.clone(),
+            OverlapPolicy::ExplicitOverride,
+        );
+        return Ok((estimate, None));
+    }
     let registry = crate::gcm::MechanismRegistry::with_heterogeneity_families();
     let cancelled = || ctx.cancellation.is_cancelled();
     let mut values = Vec::with_capacity(usize::try_from(replicates).unwrap_or(0));
@@ -542,7 +555,7 @@ fn bootstrap_counterfactual_estimate(
         "mean ITE over the observed units (per-unit intervals are not formed)",
         &accounting,
     );
-    Ok((estimate, note))
+    Ok((estimate, Some(note)))
 }
 
 /// Explains why no frequentist interval exists, or what the Bayesian interval does and does not carry.
@@ -1533,6 +1546,48 @@ mod tests {
             "{:?}",
             fitted.iter().map(|a| (a.variable, a.selected)).collect::<Vec<_>>()
         );
+    }
+
+    /// A point-only run of the frequentist bootstrap publishes the full run's unit effects and
+    /// mean bit for bit, with no replicate accounting and no bootstrap note.
+    #[test]
+    fn point_only_bootstrap_keeps_the_point_and_skips_the_replicates() {
+        use antecedent_core::{CausalQuery, CounterfactualQuery, Intervention, Value};
+        let (data, graph) = exp_modifier_table(300, 5);
+        let query = CounterfactualQuery::new(
+            var_id(2),
+            vec![Intervention::set(var_id(1), Value::f64(1.0))],
+        )
+        .with_control_level(0.0);
+        let ctx = ExecutionContext::for_tests(31);
+        let prepared = crate::Study::tabular(data.clone())
+            .graph(graph)
+            .query(CausalQuery::Counterfactual(query))
+            .inference(InferenceMode::Frequentist)
+            .refute(crate::RefuteSuite::None)
+            .bootstrap_replicates(20)
+            .build()
+            .unwrap()
+            .prepare(&ctx)
+            .unwrap();
+        let full = prepared.estimate(&data, &ctx).unwrap();
+        let point = prepared.estimate(&data, &ctx.with_point_only()).unwrap();
+        let (full_ite, point_ite) =
+            (full.counterfactual().unwrap(), point.counterfactual().unwrap());
+        assert_eq!(full_ite.mean_ite.to_bits(), point_ite.mean_ite.to_bits());
+        let bits = |values: &[f64]| values.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+        assert_eq!(bits(&full_ite.unit_effects), bits(&point_ite.unit_effects));
+        let (full_effect, point_effect) =
+            (full.estimate.as_effect().unwrap(), point.estimate.as_effect().unwrap());
+        assert_eq!(full_effect.ate.to_bits(), point_effect.ate.to_bits());
+        assert!(full_effect.uncertainty.bootstrap.replicates_ok.is_some());
+        assert_eq!(point_effect.uncertainty.bootstrap.replicates_ok, None);
+        assert_eq!(point_effect.uncertainty.bootstrap.replicates_failed, None);
+        let code = |result: &crate::StudyResult, code: &str| {
+            result.diagnostics.iter().any(|d| d.code.as_ref() == code)
+        };
+        assert!(!code(&full, "gcm.counterfactual.uncertainty_unavailable"));
+        assert!(code(&point, "gcm.counterfactual.uncertainty_unavailable"));
     }
 
     /// A single-parent outcome cannot fit any cross-parent product: the richer

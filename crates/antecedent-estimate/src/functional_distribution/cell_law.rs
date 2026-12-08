@@ -287,6 +287,12 @@ impl CellCounts {
     pub fn rows(&self) -> u64 {
         self.0.iter().sum()
     }
+
+    /// The count of every cell, in cell order.
+    #[must_use]
+    pub fn as_slice(&self) -> &[u64] {
+        &self.0
+    }
 }
 
 /// The cell-count law of one or more prepared functionals over the same complete discrete table

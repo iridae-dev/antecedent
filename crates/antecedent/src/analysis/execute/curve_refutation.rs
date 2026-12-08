@@ -1000,7 +1000,8 @@ impl super::Study {
                 if !extra.is_empty() {
                     return None;
                 }
-                let refit = route(&quiet, perturbed, rctx).ok()?;
+                // The refit is read only for its curve, never for an interval.
+                let refit = route(&quiet, perturbed, &rctx.with_point_only()).ok()?;
                 let (refit_grid, curve) = result_curve(&refit)?;
                 let same = refit_grid.len() == grid.len()
                     && refit_grid

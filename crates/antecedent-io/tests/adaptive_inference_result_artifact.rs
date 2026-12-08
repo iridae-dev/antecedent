@@ -384,3 +384,19 @@ fn a_consumer_that_retained_the_identity_refuses_another_experiment() {
     assert_eq!(code, "route_not_supported");
     assert_eq!(detail, antecedent_core::reason_details::adaptive_inference::WRONG_CONTRACT);
 }
+
+#[test]
+fn a_live_seal_and_a_stored_replay_agree_on_every_value_bit() {
+    let contract = contract(thompson());
+    let specs = [posterior(0), posterior(1)];
+    let bits = |values: &[f64]| values.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+    for spec in &specs {
+        let ctx = ctx();
+        let computed = compute_adaptive_result(&contract, spec, &ctx).expect("computed");
+        let (live, meta) = Artifact::seal(&contract, spec, &ctx).expect("live seal");
+        let stored = Artifact::from_meta(&meta, None, &ctx).expect("stored replay");
+        assert_eq!(bits(&live.result().values), bits(&computed.values));
+        assert_eq!(bits(&live.result().values), bits(&stored.result().values));
+        assert_eq!(live.identity(), stored.identity());
+    }
+}

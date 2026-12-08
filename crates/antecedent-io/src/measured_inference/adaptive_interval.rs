@@ -464,6 +464,15 @@ impl AdaptiveInferenceResultArtifact {
                 },
             )
         })?;
+        artifact.measure_checked_interval(bytes.to_vec())
+    }
+
+    /// Build the same measured envelope from the artifact that has already been checked.
+    pub(crate) fn measure_checked_interval(
+        &self,
+        bytes: Vec<u8>,
+    ) -> Result<MeasuredInference, IoError> {
+        let artifact = self;
         let contract = artifact.contract().contract();
         let spec = artifact.spec();
         let values = &artifact.result().values;
@@ -488,14 +497,14 @@ impl AdaptiveInferenceResultArtifact {
         };
         let premises =
             crate::digest_hex(IdentityDomain::Claim, &(reading.cell, artifact.identity()))?;
-        let data = crate::identity::digest_canonical(IdentityDomain::Claim, bytes).to_hex();
+        let data = crate::identity::digest_canonical(IdentityDomain::Claim, &bytes).to_hex();
         let mut scope = reading.scope;
         if let Some(map) = scope.as_object_mut() {
             map.insert("cell".into(), serde_json::Value::from(reading.cell));
         }
         authorize_adaptive(
             owner,
-            bytes.to_vec(),
+            bytes,
             &premises,
             &data,
             scope,

@@ -470,6 +470,12 @@ impl CheckedAttributionOperation {
         observed: Option<&super::super::temporal_attribution::CompleteWindowInput>,
         ctx: &ExecutionContext,
     ) -> Result<(), CausalError> {
+        // A point-only refit reads the fitted model's point answer, never the bootstrap standard
+        // error, so it refits no replicates. Each replicate has its own keyed stream, so no
+        // other draw moves.
+        if ctx.point_only() {
+            return Ok(());
+        }
         let draws = usize::try_from(replicates).unwrap_or(usize::MAX);
         let outcome = self.attribute_replicates(query, data, draws, false, observed, ctx)?;
         let diagnostic = disclose_model_bootstrap(

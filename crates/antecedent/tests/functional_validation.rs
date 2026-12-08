@@ -575,3 +575,101 @@ fn a_temporal_conditional_pulse_is_refuted_on_the_series_for_a_dag_and_its_class
         assert!((subset.refuted_ate - truth).abs() < 0.15, "{}", subset.refuted_ate);
     }
 }
+
+/// A path-specific study run under several suites against one prepared handle returns, for every
+/// suite and in every order, the refutation reports its own run returns.
+mod path_refute_slot_reuse {
+    use antecedent::{EstimatorId, IdentifierId, RefuteSuite, Study};
+    use antecedent_core::{CausalQuery, ExecutionContext, PathSpecificEffectQuery, VariableId};
+    use antecedent_data::TabularData;
+    use antecedent_graph::{Dag, DenseNodeId};
+
+    /// Binary treatment, mediator and outcome with a direct and a mediated path.
+    fn fixture() -> (TabularData, Dag, PathSpecificEffectQuery) {
+        let mut state = 91_u64;
+        let mut uniform = || {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            (state >> 11) as f64 / (1_u64 << 53) as f64
+        };
+        let (mut t, mut m, mut y) = (Vec::new(), Vec::new(), Vec::new());
+        for _ in 0..600 {
+            let treated = f64::from(uniform() < 0.5);
+            let mediator = f64::from(uniform() < 0.25 + 0.4 * treated);
+            let outcome = f64::from(uniform() < 0.2 + 0.3 * treated + 0.3 * mediator);
+            t.push(treated);
+            m.push(mediator);
+            y.push(outcome);
+        }
+        let data = TabularData::from_f64_columns([
+            ("t", t.as_slice()),
+            ("m", m.as_slice()),
+            ("y", y.as_slice()),
+        ])
+        .unwrap();
+        let mut dag = Dag::with_variables(3);
+        for (from, to) in [(0, 1), (0, 2), (1, 2)] {
+            dag.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)).unwrap();
+        }
+        let query =
+            PathSpecificEffectQuery::binary(VariableId::from_raw(0), VariableId::from_raw(2))
+                .with_path_nodes(vec![VariableId::from_raw(1)]);
+        (data, dag, query)
+    }
+
+    fn study(
+        (data, dag, query): &(TabularData, Dag, PathSpecificEffectQuery),
+        suite: RefuteSuite,
+    ) -> Study {
+        Study::tabular(data.clone())
+            .graph(dag.clone())
+            .query(CausalQuery::PathSpecific(query.clone()))
+            .identifier(IdentifierId::PathSpecificNatural)
+            .estimator(EstimatorId::FunctionalEffect)
+            .refute(suite)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap()
+    }
+
+    /// Every report field, floats through their shortest round-tripping rendering.
+    fn reports(result: &antecedent::StudyResult) -> Vec<String> {
+        result.refutations.iter().map(|report| format!("{report:?}")).collect()
+    }
+
+    #[test]
+    fn suites_sharing_a_prepared_handle_return_their_own_reports_in_every_order() {
+        let inputs = fixture();
+        let ctx = ExecutionContext::for_tests(2_123);
+        let own = |suite| reports(&study(&inputs, suite).run(&ctx).unwrap());
+        let (cheap, full) = (own(RefuteSuite::Cheap), own(RefuteSuite::Full));
+        assert_eq!(cheap.len(), 1);
+        assert_eq!(full.len(), 2);
+        // The producing run's identity differs by suite; everything the report says does not.
+        let content = |report: &str| report.split(", produced_by").next().unwrap().to_owned();
+        assert_eq!(
+            content(&cheap[0]),
+            content(&full[0]),
+            "the cheap suite's report is the full suite's first"
+        );
+        let orders: [&[RefuteSuite]; 4] = [
+            &[RefuteSuite::Cheap, RefuteSuite::Full, RefuteSuite::None, RefuteSuite::Full],
+            &[RefuteSuite::Full, RefuteSuite::Cheap, RefuteSuite::None, RefuteSuite::Cheap],
+            &[RefuteSuite::None, RefuteSuite::Full],
+            &[RefuteSuite::Cheap, RefuteSuite::Cheap],
+        ];
+        for order in orders {
+            let prepared = study(&inputs, RefuteSuite::None).prepare_deferred(&ctx).unwrap();
+            for &suite in order {
+                let shared = prepared.run_sharing_base(&study(&inputs, suite), &ctx).unwrap();
+                let expected = match suite {
+                    RefuteSuite::Cheap => &cheap[..],
+                    RefuteSuite::Full => &full[..],
+                    _ => &[],
+                };
+                assert_eq!(reports(&shared), expected, "{suite:?} after {order:?}");
+            }
+        }
+    }
+}

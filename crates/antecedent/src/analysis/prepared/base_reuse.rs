@@ -14,10 +14,16 @@
 //! ([`within`]); everywhere else a site computes exactly as before and nothing is kept. A
 //! failed fit is never kept.
 //!
+//! The same store also keeps the per-fit values a cell-count refit computes
+//! ([`reuse_values`]): small vectors, keyed by the identity of the fits the cell law was built
+//! from ([`identity`]), the law's kind, the drawn counts, and the numerical settings. They live
+//! under the same scope as the fits and are bounded by the context's byte limit, not by a count.
+//!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use std::any::Any;
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::sync::{Arc, Mutex};
 
@@ -34,16 +40,24 @@ struct Entry {
     value: Arc<dyn Any + Send + Sync>,
 }
 
+/// The per-fit value vectors of a handle's cell-count refits, with the bytes they hold.
+#[derive(Default)]
+struct Values {
+    entries: HashMap<[u8; 32], Vec<f64>>,
+    bytes: u64,
+}
+
 /// The base fits of one prepared handle.
 #[derive(Default)]
 pub(crate) struct BaseFits {
     entries: Mutex<Vec<Entry>>,
+    values: Mutex<Values>,
 }
 
 impl std::fmt::Debug for BaseFits {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let kept = self.entries.lock().map_or(0, |entries| entries.len());
-        f.debug_struct("BaseFits").field("kept", &kept).finish()
+        f.debug_struct("BaseFits").field("kept", &kept).finish_non_exhaustive()
     }
 }
 
@@ -71,6 +85,31 @@ impl BaseFits {
     #[cfg(test)]
     pub(crate) fn kept(&self) -> usize {
         self.entries.lock().map_or(0, |entries| entries.len())
+    }
+
+    fn get_values(&self, key: &[u8; 32]) -> Option<Vec<f64>> {
+        self.values.lock().ok()?.entries.get(key).cloned()
+    }
+
+    /// Keep `values` under `key` unless the context's byte limit would be exceeded.
+    fn insert_values(&self, key: [u8; 32], values: &[f64], limit: Option<u64>) {
+        let Ok(mut kept) = self.values.lock() else {
+            return;
+        };
+        let width = size_of::<[u8; 32]>() + size_of::<Vec<f64>>() + std::mem::size_of_val(values);
+        let width = u64::try_from(width).unwrap_or(u64::MAX);
+        let held = kept.bytes.saturating_add(width);
+        if limit.is_some_and(|limit| held > limit) || kept.entries.contains_key(&key) {
+            return;
+        }
+        kept.entries.insert(key, values.to_vec());
+        kept.bytes = held;
+    }
+
+    /// Number of kept value vectors.
+    #[cfg(test)]
+    pub(crate) fn kept_values(&self) -> usize {
+        self.values.lock().map_or(0, |kept| kept.entries.len())
     }
 }
 
@@ -118,6 +157,17 @@ impl FitKey {
         // Writing into a hasher cannot fail.
         let _ = write!(sink, "{value:?}");
         self.0.update(&[0xff]);
+        self
+    }
+
+    /// One input given as machine words (a vector of counts).
+    pub(crate) fn words(&mut self, label: &str, value: &[u64]) -> &mut Self {
+        self.0.update(label.as_bytes());
+        self.0.update(&[0]);
+        self.0.update(&u64::try_from(value.len()).unwrap_or(u64::MAX).to_le_bytes());
+        for word in value {
+            self.0.update(&word.to_le_bytes());
+        }
         self
     }
 
@@ -222,10 +272,7 @@ where
     let Some(fits) = ACTIVE.with(|active| active.borrow().clone()) else {
         return compute();
     };
-    let mut inputs = FitKey(blake3::Hasher::new());
-    inputs.bytes("site", site.as_bytes());
-    key(&mut inputs);
-    let key = *inputs.0.finalize().as_bytes();
+    let key = digest(site, key);
     if let Some(value) = fits.get::<T>(site, &key) {
         #[cfg(test)]
         SERVED.with(|served| served.set(served.get() + 1));
@@ -234,6 +281,58 @@ where
     let value = compute()?;
     fits.insert(site, key, value.clone());
     Ok(value)
+}
+
+/// The digest of `site`'s inputs, hashed as [`reuse`] hashes them.
+fn digest(site: &'static str, key: impl FnOnce(&mut FitKey)) -> [u8; 32] {
+    let mut inputs = FitKey(blake3::Hasher::new());
+    inputs.bytes("site", site.as_bytes());
+    key(&mut inputs);
+    *inputs.0.finalize().as_bytes()
+}
+
+/// The identity of the fit `site` runs on `key`'s inputs: the digest [`reuse`] keys it by, or
+/// `None` outside a store's scope (nothing is hashed there, and nothing is kept either).
+pub(crate) fn identity(site: &'static str, key: impl FnOnce(&mut FitKey)) -> Option<[u8; 32]> {
+    ACTIVE.with(|active| active.borrow().is_some()).then(|| digest(site, key))
+}
+
+/// The value vector `compute` returns, served from the thread's store when a vector with the
+/// same inputs (`key`) was kept, and kept for a later execution otherwise (while it fits the
+/// byte limit of `ctx`). Outside a store's scope, `compute()` and nothing else. A failed
+/// computation is not kept.
+///
+/// # Errors
+///
+/// `compute`'s error.
+pub(crate) fn reuse_values<E>(
+    key: impl FnOnce(&mut FitKey),
+    ctx: &ExecutionContext,
+    compute: impl FnOnce() -> Result<Vec<f64>, E>,
+) -> Result<Vec<f64>, E> {
+    let Some(fits) = ACTIVE.with(|active| active.borrow().clone()) else {
+        return compute();
+    };
+    let key = digest("cell_refit.values", key);
+    if let Some(values) = fits.get_values(&key) {
+        #[cfg(test)]
+        SERVED_VALUES.with(|served| served.set(served.get() + 1));
+        return Ok(values);
+    }
+    let values = compute()?;
+    fits.insert_values(key, &values, ctx.memory_limit_bytes());
+    Ok(values)
+}
+
+#[cfg(test)]
+thread_local! {
+    static SERVED_VALUES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Value vectors this thread was served from a store.
+#[cfg(test)]
+pub(crate) fn served_values() -> usize {
+    SERVED_VALUES.with(std::cell::Cell::get)
 }
 
 #[cfg(test)]
@@ -303,6 +402,42 @@ mod tests {
         let failed: Result<u32, &str> = within(&fits, || reuse("test.fail", |_| {}, || Err("no")));
         assert_eq!(failed, Err("no"));
         assert_eq!(fits.kept(), 0);
+    }
+
+    #[test]
+    fn values_are_kept_inside_a_scope_by_key_and_never_on_failure() {
+        let ctx = ExecutionContext::for_tests(1);
+        let calls = std::cell::Cell::new(0);
+        let values = |input: u32| {
+            reuse_values(
+                |key| {
+                    key.debug("input", &input);
+                },
+                &ctx,
+                || {
+                    calls.set(calls.get() + 1);
+                    if input == 0 { Err("no") } else { Ok(vec![f64::from(input), -0.0]) }
+                },
+            )
+        };
+        assert_eq!(values(2), Ok(vec![2.0, -0.0]));
+        assert_eq!(values(2), Ok(vec![2.0, -0.0]));
+        assert_eq!(calls.get(), 2, "outside a scope every computation runs");
+        let fits = Arc::new(BaseFits::default());
+        within(&fits, || {
+            assert_eq!(values(2).map(|v| v[1].to_bits()), Ok((-0.0_f64).to_bits()));
+            assert_eq!(values(2), Ok(vec![2.0, -0.0]));
+            assert_eq!(values(0), Err("no"));
+            assert_eq!(values(0), Err("no"));
+        });
+        assert_eq!(calls.get(), 5, "the repeat was served and the failure computed twice");
+        assert_eq!(fits.kept_values(), 1);
+        let limited = ExecutionContext::for_tests(1).with_memory_limit(Some(1));
+        let fits = Arc::new(BaseFits::default());
+        within(&fits, || {
+            reuse_values::<()>(|_| {}, &limited, || Ok(vec![1.0])).unwrap();
+        });
+        assert_eq!(fits.kept_values(), 0, "a value past the context's byte limit is not kept");
     }
 
     #[test]
