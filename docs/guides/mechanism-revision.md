@@ -90,6 +90,18 @@ The weights are a stacked predictive mixture. They are not posterior model proba
 
 `structural_atoms` turns each candidate into a structure whose probability is its stacking weight, and `decide` evaluates a decision contract over them with `BayesOverStructures` (see [decisions](../decisions.md)). You supply the evidence under each structure, for example the interventional law each candidate gives. The result reports each action's weighted value and the verdict. Because the probabilities are stacking weights, the decision is a predictive-mixture decision, not a decision under posterior model probabilities.
 
+### Stack on rows observed under interventions
+
+Structures that agree on every observational law cannot be told apart by observational rows: they score alike. Rows observed under an intervention can. Declare the regime of each validation row, one mapping per row of the variables fixed in that row and the values they were fixed at (an empty mapping is an observational row):
+
+```python
+rows = mr.StackValidation.gaussian(
+    {"X": [1.0, 1.0], "Y": [1.0, -0.5]}, regimes=[{"X": 1.0}, {"X": 1.0}]
+)
+```
+
+A row then contributes the density of its other variables under that intervention, the marginal of the mutilated joint law (Cooper and Yoo 1999; Hauser and Buhlmann 2012), or for a finite stack the truncated-factorization probability of its observed cell. The value recorded for a fixed variable is not scored. A regime is never assumed: a missing regime, a regime that fixes a variable the compositions do not have, and a regime that fixes every variable are refused by name (`mechanism_revision.interventional_*`). The weights remain a predictive mixture on the retained rows; a regime in which the alternatives agree separates nothing. Validation evidence is checked against the ledger as for any stack, and against every role of every earlier step once the lineage has proposed revisions.
+
 ## Partially pool related mechanisms
 
 A parent mechanism and its contextual specializations can be pooled by a hierarchical normal model: each specialization's coefficient is a draw around the parent's with a between-context variance, and each context's data inform its own coefficient and, through the parent, the others. Linear-Gaussian coefficients and the intercept are pooled from their reported variances; finite tables are pooled on the additive log-ratio scale from per-row observation counts.

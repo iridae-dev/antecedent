@@ -1635,3 +1635,222 @@ mod discovery_proposals {
         assert_eq!(one.proposals().len(), two.proposals().len());
     }
 }
+
+/// Stacking on rows observed under declared interventions.
+mod interventional_stacking {
+    use antecedent::{
+        DependenceInput, EvidenceLedgerSession, MechanismCompositionRequest, MechanismInput,
+        MechanismRevisionSession, MechanismSource, RevisionOptions, StackCandidate,
+        StackValidation, StackingConfig, StudyBuilder,
+    };
+    use antecedent_contract::evidence_ledger::{
+        ObservationId, SourceDeclaration, SourceId, SourceKind,
+    };
+    use antecedent_contract::mechanism_revision::{EvidenceMembership, EvidenceRole};
+    use antecedent_contract::{
+        MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
+    };
+    use antecedent_core::ExecutionContext;
+    use antecedent_core::reason_details::mechanism_revision as reason;
+    use antecedent_model::compose::{Domain, SampleTable};
+
+    fn ctx() -> ExecutionContext {
+        ExecutionContext::for_tests(5)
+    }
+
+    fn quantity(variable: &str) -> ScientificQuantity {
+        ScientificQuantity {
+            variable_id: variable.into(),
+            variable_name: variable.into(),
+            role: if variable == "X" { QuantityRole::Treatment } else { QuantityRole::Outcome },
+            units: "u".into(),
+            population_id: "pop".into(),
+            regime_id: "observational".into(),
+            horizon: 0,
+            functional_id: "realization".into(),
+            conditioning: Vec::new(),
+            transform_id: "identity".into(),
+        }
+    }
+
+    fn linear(
+        variable: &str,
+        parent: Option<(&str, f64)>,
+        sigma: f64,
+        evidence: SourceId,
+        artifact: &str,
+    ) -> MechanismInput {
+        MechanismInput {
+            declaration: MechanismDeclaration {
+                output: quantity(variable),
+                parents: parent.iter().map(|(p, _)| quantity(p)).collect(),
+                conditioning_variable_ids: parent.iter().map(|(p, _)| (*p).to_owned()).collect(),
+                origin: MechanismOriginKind::Fitted,
+                artifact_id: artifact.into(),
+                evidence_id: evidence.to_hex(),
+                latent_causes: Vec::new(),
+            },
+            source: MechanismSource::FittedLinear {
+                intercept: 0.0,
+                sigma,
+                coefficients: parent.iter().map(|(p, c)| ((*p).to_owned(), *c)).collect(),
+            },
+            output_support: Domain::Real,
+            parent_domains: parent.iter().map(|(p, _)| ((*p).to_owned(), Domain::Real)).collect(),
+            uncertainty: None,
+            latent_loadings: Vec::new(),
+        }
+    }
+
+    fn add(
+        ledger: &mut EvidenceLedgerSession,
+        label: &str,
+        rows: std::ops::Range<u64>,
+    ) -> SourceId {
+        ledger
+            .add_source(
+                SourceDeclaration::new(label, SourceKind::ObservationSet).with_observations(
+                    rows.map(|i| ObservationId::from_key("unit", &i.to_le_bytes())),
+                ),
+            )
+            .unwrap()
+    }
+
+    struct World {
+        ledger: EvidenceLedgerSession,
+        memberships: Vec<EvidenceMembership>,
+        session: MechanismRevisionSession,
+        candidates: Vec<StackCandidate>,
+    }
+
+    fn world() -> World {
+        let mut ledger = StudyBuilder::evidence_ledger();
+        let fit_a = add(&mut ledger, "fit rows of A", 0..100);
+        let fit_b = add(&mut ledger, "fit rows of B", 100..200);
+        let valid = add(&mut ledger, "validation rows", 200..300);
+        let request = MechanismCompositionRequest {
+            target_population_id: "pop".into(),
+            target_regime_id: "observational".into(),
+            mechanisms: vec![
+                linear("X", None, 1.0, fit_a, "A:X"),
+                linear("Y", Some(("X", 1.0)), 1.0, fit_a, "A:Y"),
+            ],
+            edges: vec![("X".into(), "Y".into())],
+            admissions: Vec::new(),
+            dependence: DependenceInput::IndependentByDesign {
+                justification: "estimated from disjoint evidence".into(),
+            },
+            admit_declared_mechanisms: false,
+        };
+        let mut session = MechanismRevisionSession::introduce(
+            StudyBuilder::mechanism_composition(request, &ctx()).unwrap(),
+        )
+        .unwrap();
+        let live = session.version_of("X").unwrap();
+        let options = RevisionOptions::default();
+        let vx = session
+            .add_alternative(
+                "X",
+                linear("X", Some(("Y", 0.5)), 0.5_f64.sqrt(), fit_b, "B:X"),
+                &options,
+            )
+            .unwrap()
+            .versions()[0];
+        let vy = session
+            .add_alternative("Y", linear("Y", None, 2.0_f64.sqrt(), fit_b, "B:Y"), &options)
+            .unwrap()
+            .versions()[0];
+        let candidates = vec![
+            StackCandidate {
+                label: "A".into(),
+                composition: session.composition().unwrap().clone(),
+                version: Some(live),
+            },
+            StackCandidate {
+                label: "B".into(),
+                composition: session.composition_with(&[vx, vy], &ctx()).unwrap(),
+                version: Some(vx),
+            },
+        ];
+        let memberships = vec![
+            EvidenceMembership::new(EvidenceRole::Fit, [fit_a, fit_b]),
+            EvidenceMembership::new(EvidenceRole::Validation, [valid]),
+        ];
+        World { ledger, memberships, session, candidates }
+    }
+
+    fn rows(ys: &[f64]) -> SampleTable {
+        SampleTable {
+            variables: vec!["X".into(), "Y".into()],
+            columns: vec![vec![1.0; ys.len()], ys.to_vec()],
+        }
+    }
+
+    fn weights_of(w: &World, ys: &[f64], regimes: Vec<Vec<(String, f64)>>) -> Vec<f64> {
+        w.session
+            .stack(
+                w.candidates.clone(),
+                StackValidation::GaussianInterventional { table: rows(ys), regimes },
+                w.memberships.clone(),
+                &w.ledger,
+                StackingConfig::new(0, 1),
+                &ctx(),
+            )
+            .unwrap()
+            .weights()
+            .weights()
+            .to_vec()
+    }
+
+    fn do_x1(n: usize) -> Vec<Vec<(String, f64)>> {
+        (0..n).map(|_| vec![("X".to_owned(), 1.0)]).collect()
+    }
+
+    #[test]
+    fn a_regime_that_is_missing_unknown_or_fixes_every_variable_is_refused_by_name() {
+        let w = world();
+        let stack = |regimes: Vec<Vec<(String, f64)>>| {
+            w.session.stack(
+                w.candidates.clone(),
+                StackValidation::GaussianInterventional { table: rows(&[1.0, 0.0]), regimes },
+                w.memberships.clone(),
+                &w.ledger,
+                StackingConfig::new(0, 1),
+                &ctx(),
+            )
+        };
+        let refusal = stack(do_x1(1)).unwrap_err();
+        assert!(refusal.details().contains(&reason::INTERVENTIONAL_REGIME_MISSING));
+        let refusal = stack(vec![vec![("W".to_owned(), 1.0)], Vec::new()]).unwrap_err();
+        assert!(refusal.details().contains(&reason::INTERVENTIONAL_UNKNOWN_VARIABLE));
+        let both = vec![("X".to_owned(), 1.0), ("Y".to_owned(), 0.0)];
+        let refusal = stack(vec![both, Vec::new()]).unwrap_err();
+        assert!(refusal.details().contains(&reason::INTERVENTIONAL_DEGENERATE_ROW));
+    }
+
+    #[test]
+    fn declaring_the_regime_changes_the_weights_of_observationally_equivalent_structures() {
+        let w = world();
+        let ys = [1.0, -0.5, 1.2, -0.4];
+        let observational = weights_of(&w, &ys, vec![Vec::new(); ys.len()]);
+        let interventional = weights_of(&w, &ys, do_x1(ys.len()));
+        assert!((observational[0] - interventional[0]).abs() > 1e-3, "{observational:?}");
+    }
+
+    #[test]
+    fn the_order_of_rows_with_their_regimes_does_not_change_the_weights() {
+        let w = world();
+        let ys = [1.0, -0.5, 1.2, -0.4];
+        let regimes = vec![
+            vec![("X".to_owned(), 1.0)],
+            vec![("X".to_owned(), -1.0)],
+            vec![("X".to_owned(), 1.0)],
+            vec![("X".to_owned(), -1.0)],
+        ];
+        let forward = weights_of(&w, &ys, regimes.clone());
+        let reversed_ys: Vec<f64> = ys.iter().rev().copied().collect();
+        let reversed_regimes: Vec<_> = regimes.into_iter().rev().collect();
+        let backward = weights_of(&w, &reversed_ys, reversed_regimes);
+        assert!((forward[0] - backward[0]).abs() < 1e-9, "{forward:?} {backward:?}");
+    }
+}

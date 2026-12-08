@@ -34874,3 +34874,84 @@ allocated_coverage_records = []
 inherited_coverage_records = []
 boundary = "The proposals are exact given the discovered structure as read; nothing is claimed that a discovered edge is a cause or that the discovery found the generating structure."
 truth_grid_allocation = "No repeated-sampling grid; the declared exact fixture is the cited truth."
+
+[[record]]
+id = "structural.mechanism_revision_interventional_stacking"
+capability = "structural.mechanism_revision_interventional_stacking"
+evidence_family = "Alternative composed linear-Gaussian or finite compositions, and retained validation rows each observed under a declared intervention, with ledger sources whose observations are known and disjoint from the fit, selection and proposal evidence of the candidates and of every earlier step of the lineage."
+provider = "antecedent_model::compose::stacked (interventional held-out density, truncated factorization); antecedent_stats::stacking (stacking weights); antecedent::analysis::mechanism_revision (membership gate, lineage audit)."
+inference_claim = "interval"
+owners = ["antecedent-model", "antecedent-stats", "antecedent-contract", "antecedent"]
+identity_inputs = ["the candidates' labels, versions and compositions", "the validation rows and the regime declared for each row", "the evidence memberships and the ledger admission", "the number of Bayesian-bootstrap replicates, the seed and the candidate dependence", "the lineage identity"]
+wire_changes = ["None: the sealed stack records the held-out density matrix the regimes produced, so the stacked artifact and its identity are unchanged in layout."]
+compatibility = "Additive. A stack scored on observational rows keeps exactly the numbers, identity and refusals it had."
+search = false
+prerequisite_records = ["structural.mechanism_revision_stacked_composition", "structural.mechanism_composition_acyclic_joint_model", "evidence_ledger.overlap_accounting", "composition.provenance", "composition.structured_refusals"]
+prerequisite_reason = "Interventional stacking consumes the observational stack's weights, bootstrap and mixture queries, the exact composition under an intervention, the evidence ledger's overlap accounting and the structured refusal envelope. Its coverage of the stacked contrast and its decision are claimed and scored separately."
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/mechanism_revision.rs", "crates/antecedent-model/src/compose/stacked.rs"]
+surface = ["python/antecedent/mechanism_revision.py"]
+surface_pyo3 = ["python/src/mechanism_revision_api.rs"]
+surface_values = ["StackValidation"]
+surface_internal = []
+refusals = [
+  { detail = "mechanism_revision.publication_not_supported", when = "The exact live Rust publisher lacks current scientific evidence." },
+  { detail = "mechanism_revision.interventional_unknown_variable", remedy = "Fix only variables the compositions have in each row's regime." },
+  { detail = "mechanism_revision.interventional_degenerate_row", remedy = "Leave at least one variable of every row unfixed; a row that fixes every variable carries nothing to score." },
+  { detail = "mechanism_revision.interventional_regime_missing", remedy = "Declare one regime for each row; an observational row declares an empty regime." },
+  { detail = "mechanism_revision.membership_validation_missing", remedy = "Retain validation evidence disjoint from fit and selection and declare it." },
+  { detail = "mechanism_revision.membership_validation_overlap_unknown", remedy = "Register both sources with row-level observations so the overlap can be decided." },
+  { detail = "mechanism_revision.proposal_lineage_overlap", remedy = "Validate on observations no earlier step of the lineage used in any role." },
+  { detail = "mechanism_revision.stacking_candidates_invalid", remedy = "Stack two or more labelled compositions of one family that share variables, units, transforms and levels." },
+  { detail = "mechanism_revision.stacking_validation_invalid", remedy = "Supply finite rows of the variables of the compositions, and levels the compositions have." },
+  { detail = "mechanism_revision.request_unsupported", remedy = "Restate the request inside the bounded family of the candidates and the query." },
+  { detail = "mechanism_revision.numerical_failure", remedy = "Inspect the named numerical condition and supply well-conditioned declared parameters." },
+  { detail = "mechanism_revision.cancelled", remedy = "Rerun without cancellation; the cancellation is not a verdict on the mechanisms." },
+]
+routes = [
+  { name = "antecedent_model.linear_gaussian_log_density_matrix_under", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent_model.finite_log_probability_matrix_under", stage = "evaluate", claim = "point_only" },
+  { name = "antecedent.mechanism_revision.MechanismRevisionSession.stack_interventional", stage = "evaluate", claim = "interval" },
+]
+fixtures = [
+  { id = "mechanism_revision_interventional.equivalent_structures.truth", role = "truth", intent = "Two structures with the same observational law are separated by rows observed under an intervention, and the stacking weight equals the closed form of the held-out log score of the mutilated laws." },
+  { id = "mechanism_revision_interventional.finite_truncated_factorization.truth", role = "truth", intent = "A finite stack scored on interventional rows follows the truncated-factorization weights." },
+  { id = "mechanism_revision_interventional.degenerate_regime.negative", role = "negative", intent = "A regime that fixes every variable, an unknown variable or a missing regime is refused by name." },
+]
+[[record.inference_outputs]]
+id = "mechanism_revision.interventional_stack.interval.1"
+fields = ["the equal-tailed interval of the stacked contrast under an intervention"]
+method = "The stacking weights fitted on the interventional log score of the validation rows in their declared regimes, with Bayesian-bootstrap weight replicates, give the stacked contrast as the mixture of the candidates' contrasts; the interval is the equal-tailed quantile interval of that mixture of normals."
+owner = "antecedent-model"
+operation_or_object = "antecedent_model::compose::stacked"
+public_producers = ["antecedent.mechanism_revision.MechanismRevisionSession.stack"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-model/src/compose/stacked.rs"
+truth_design = "Two structures of Y given X, the generating one with the effect of X; X is also set by intervention in a share of the validation rows. The truth of the contrast is the generating slope."
+truth_fixtures = ["crates/antecedent/tests/mechanism_revision_interventional_measurement.rs::interventional_stacked_contrast_interval_covers_the_true_contrast"]
+nominal_level = "0.95"
+boundary = "Coverage of the stacked contrast at 0.95 when one candidate's structure is the generating one, the candidates and the validation rows are on disjoint observations and the regime of each row is as declared; a refusal counts as a miss."
+acceptance_threshold = "The harness coverage band around nominal 0.95; a refusal counts as a miss."
+truth_grid_allocation = "One design; n = 100, 200, 400 rows per sample (grid points around 200); n_sim datasets."
+allocated_coverage_records = []
+inherited_coverage_records = []
+
+[[record.inference_outputs]]
+id = "mechanism_revision.interventional_stack.decision.1"
+fields = ["the action a decision contract chooses over the stacked structures"]
+method = "The stacking weights fitted on interventional rows are read as the probabilities of a Bayes decision over the structures; the decision maximizes the expected utility under those weights."
+owner = "antecedent-model"
+operation_or_object = "antecedent_model::compose::stacked"
+public_producers = ["antecedent.mechanism_revision.MechanismRevisionSession.stack"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-model/src/compose/stacked.rs; crates/antecedent/src/analysis/mechanism_revision/voi.rs"
+truth_design = "Two structures that agree observationally and disagree about the effect of an intervention, with a contract whose optimal action differs between them; the planted optimum is the action under the generating structure."
+truth_fixtures = ["crates/antecedent/tests/mechanism_revision_interventional_measurement.rs::interventional_stack_attains_the_planted_optimal_action"]
+nominal_level = "none; a rate of attaining the planted optimum, not a coverage level"
+boundary = "The decision attains the planted optimum at the declared design when the rows are observed in the declared regimes; the rate is reported and no band is asserted."
+acceptance_threshold = "The rate of attaining the planted optimum over the replicates at the declared design; a refusal counts as a miss."
+truth_grid_allocation = "One design; n = 100, 200, 400 rows per sample; n_sim datasets."
+allocated_coverage_records = []
+inherited_coverage_records = []

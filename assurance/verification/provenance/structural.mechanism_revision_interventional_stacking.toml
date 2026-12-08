@@ -1,0 +1,50 @@
+feature_id = "structural.mechanism_revision_interventional_stacking"
+implementation_crate = "antecedent-model"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+  { title = "Causal Discovery from a Mixture of Experimental and Observational Data", citation_note = "Cooper and Yoo, Proceedings of the Fifteenth Conference on Uncertainty in Artificial Intelligence, 1999. The likelihood of data observed partly under interventions factorizes over the non-intervened variables: an intervened variable contributes no conditional term.", doi = "10.48550/arXiv.1301.6686", sections = ["The likelihood of a case in which a variable was set by intervention omits that variable's own conditional distribution and conditions the others on its set value"] },
+  { title = "Characterization and Greedy Learning of Interventional Markov Equivalence Classes of Directed Acyclic Graphs", citation_note = "Hauser and Buhlmann, Journal of Machine Learning Research 13:2409-2464, 2012. A journal article without a DOI: the correspondence is a primary-source review item. Structures that are observationally equivalent are separated by interventional data, and the likelihood of interventional data is the truncated factorization over the non-intervened variables.", sections = ["Interventional Markov equivalence: DAGs with the same observational law but different interventional laws are distinguished by interventions", "The likelihood of interventional data factorizes over the variables not intervened on"] },
+  { title = "Using Stacking to Average Bayesian Predictive Distributions (with Discussion)", citation_note = "Yao, Vehtari, Simpson and Gelman, Bayesian Analysis 13(3):917-1007, 2018. The weights maximize the held-out log score of the predictive mixture; here the score of a row is its interventional log score in its regime.", doi = "10.1214/17-BA1091", sections = ["Section 2: the weights maximize the held-out log score of the predictive mixture over the simplex"] },
+]
+
+implementation_deviations = [
+  "A row contributes the density (or cell probability) of its non-intervened variables only; the value recorded for an intervened variable is not scored. The papers state the factorization for a known intervention target; the route requires the target and the values to be declared for each row and never infers them.",
+  "The stack is scored on the held-out interventional log score as the observational stack is, not on a leave-one-out score, and the weights stay a predictive mixture: they are not posterior probabilities of the structures, and the interventional Markov equivalence class of the papers is not computed.",
+  "The Bayesian BIC graph posterior of the interventional-structure-learning papers is not provided; structures enter as alternatives the caller declares.",
+  "Rows observed in a regime in which the alternatives agree separate nothing; the route does not choose regimes that would.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+ "crates/antecedent/tests/mechanism_revision_interventional_verification.rs (the closed-form weight of two observationally equivalent structures separated by an intervention, the finite truncated-factorization weights, and the refusals of an unknown, degenerate or missing regime)",
+ "crates/antecedent/tests/mechanism_revision_engineering.rs",
+ "crates/antecedent-model/src/compose/stacked.rs (inline tests)",
+]
+
+[method_review]
+status = "reviewed_with_limits"
+scope = "linear_gaussian_held_out_log_density_under and finite_held_out_log_probability_under in crates/antecedent-model/src/compose/stacked.rs and the facade stack route that scores validation rows in their declared regimes."
+assumptions = ["The regime of each row is as declared: the route records the declaration and does not test it.", "The candidates are exact given their declared mechanisms; a candidate without a declared parameter law carries no parameter uncertainty."]
+historical_exposure = "Historical author exposure cannot be independently established from retained artifacts. This review read the product source named in its scope and compared results with closed forms derived by hand; no upstream implementation or test source was consulted or copied. The cited publications were not retrieved in this review: the correspondence is between the product code and the standard definitions those works state."
+redistribution = "No external reference script or fixture is bound: the comparison is the closed form written in the repository-authored verification test (MIT OR Apache-2.0)."
+limitations = "The comparison is small fixtures with hand-derived values; larger designs are covered by the measurement assays."
+sources = ["crates/antecedent/tests/mechanism_revision_interventional_verification.rs", "crates/antecedent-model/src/compose/stacked.rs"]
+findings_resolved = []
+record_sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-model/src/compose/stacked.rs"
+items = ["module"]
+sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/mechanism_revision_interventional_verification.rs"
+items = ["module"]
+sha256 = "0000000000000000000000000000000000000000000000000000000000000000"

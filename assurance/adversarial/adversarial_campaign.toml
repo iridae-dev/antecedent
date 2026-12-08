@@ -3139,6 +3139,24 @@ runner = "facade"
 test = "the_order_of_a_discovery_does_not_change_its_proposals"
 
 [[cases]]
+id = "surface.mechanism_interventional_regime_refused"
+kind = "invalid"
+runner = "facade"
+test = "a_regime_that_is_missing_unknown_or_fixes_every_variable_is_refused_by_name"
+
+[[cases]]
+id = "surface.mechanism_interventional_regime_changing"
+kind = "changing"
+runner = "facade"
+test = "declaring_the_regime_changes_the_weights_of_observationally_equivalent_structures"
+
+[[cases]]
+id = "surface.mechanism_interventional_row_order_preserving"
+kind = "preserving"
+runner = "facade"
+test = "the_order_of_rows_with_their_regimes_does_not_change_the_weights"
+
+[[cases]]
 id = "surface.mechanism_decision_prior_refused"
 kind = "invalid"
 runner = "facade"

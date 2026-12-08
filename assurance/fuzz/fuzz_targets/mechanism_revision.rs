@@ -10,7 +10,8 @@
 //! discovered over the session's variables (marks, lags, an unknown variable, sources and
 //! passes from the input), accepted with fitted numbers from the input. Every input is refused
 //! with a typed refusal or admitted; a pooling or stack that is admitted is queried, sealed and
-//! consumed again.
+//! consumed again. A stack may also be scored on rows observed under declared interventions,
+//! with regimes of any count and any fixed variable.
 #![no_main]
 
 use antecedent::analysis::mechanism_revision::{
@@ -409,7 +410,21 @@ fn stacking(r: &mut Reader) {
     let ragged = usize::from(flags >> 2 & 3);
     let x: Vec<f64> = (0..rows).map(|_| r.float()).collect();
     let y: Vec<f64> = (0..rows + ragged).map(|_| r.float()).collect();
+    // Regimes from the input: a count that may differ from the rows, a variable the models do
+    // not have, one that fixes every variable, and any value.
+    let regimes: Vec<Vec<(String, f64)>> = (0..rows + usize::from(r.byte() % 3 == 0))
+        .map(|_| match r.byte() % 4 {
+            0 => Vec::new(),
+            1 => vec![("X".to_owned(), r.float())],
+            2 => vec![("X".to_owned(), r.float()), ("Y".to_owned(), r.float())],
+            _ => vec![("W".to_owned(), r.float())],
+        })
+        .collect();
     let validation = match flags >> 4 & 3 {
+        0 if flags & 64 != 0 && flags & 1 == 0 => StackValidation::GaussianInterventional {
+            table: SampleTable { variables: vec!["X".into(), "Y".into()], columns: vec![x, y] },
+            regimes,
+        },
         0 => StackValidation::Gaussian(SampleTable {
             variables: vec!["X".into(), "Y".into()],
             columns: vec![x, y],

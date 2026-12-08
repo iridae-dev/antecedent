@@ -3650,6 +3650,19 @@
     "url": "https://api.datacite.org/dois/10.48550/arxiv.1206.6876",
     "year": 2012
   },
+  "10.48550/arxiv.1301.6686": {
+    "authors": [
+      "Gregory F. Cooper",
+      "Changwon Yoo"
+    ],
+    "doi": "10.48550/arxiv.1301.6686",
+    "response_sha256": "3139ead1827e4ce1428ed569fbe8b56833557303a53d908fa84a509d562b2b4b",
+    "titles": [
+      "Causal Discovery from a Mixture of Experimental and Observational Data"
+    ],
+    "url": "https://api.datacite.org/dois/10.48550/arxiv.1301.6686",
+    "year": 2013
+  },
   "10.48550/arxiv.1301.7374": {
     "authors": [
       "Nir Friedman",
