@@ -128,6 +128,14 @@ claim about which structure is true.
 
 Stacking weights reuse the numerical machinery of structural weights and never its scientific meaning. A weight is the share of a predictive mixture fitted on validation evidence; it is not a posterior and not a probability that a structure is true. The weight has its own basis, `StructuralWeightBasis::PredictiveStacking` (wire spelling `predictive_stacking`), and every result, payload and sealed artifact that carries a stack's weights names that basis: the structural decision of a stack reports `weight_basis: predictive_stacking`. The stack's structures enter the inverse query and the robust adapters without weights, as scenarios, so a stacking weight is never read as a `posterior_probability` and never profiled as a credible probability; under a decision adapter a `predictive_stacking` basis is a claim without a probability, and a Bayes policy over it is refused. All candidates of a stack share the composition's target population and regime; a candidate composed for another context is refused with `IncompatibleCandidate`, because one validation set scored against compositions of different contexts would read as an exchangeability that stacking does not establish. The fit reports the groups of candidates the validation rows cannot tell apart (equal held-out densities on every scored unit), because the optimum is then not unique and the returned split is only the limit of the iteration from the uniform start. A decision or a belief refuses when the members of such a group disagree on the decision-relevant quantity, since their split would act as an undeclared within-class measure. The remedy is a class measure declared under a named assumption, which replaces the split inside each group and keeps the group's total weight, or interventional validation that separates the candidates. When the members agree, the split cannot change the decision and the stack proceeds.
 
+A stack's structures enter a structural decision as atoms identified by the identity of the
+declared structure and of the composition compiled for it; a candidate's label is a display
+name. Evidence under a structure is bound to its composition by the snapshot identity it carries:
+evidence that names another composition is refused, and a decision over arms draws each
+structure's evidence from that structure's own composition. The decision is evaluated under the
+caller's declared structural policy; only a Bayes policy reads the stacking weights as
+probabilities.
+
 ### Value of information over stacked structures
 
 The stacked structures are a belief over a decision state, and the existing expected value of

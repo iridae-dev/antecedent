@@ -529,9 +529,11 @@ fn partial_pooling_shrinks_a_specialization_and_composes_again() {
     let refusal = session
         .pool(&pooling(Some("regions_are_exchangeable"), fx.overlap_fit), &fx.ledger, &ctx())
         .expect_err("overlapping evidence");
-    assert!(details(&refusal).contains(
-        &antecedent_core::reason_details::mechanism_revision::POOLING_EVIDENCE_DOUBLE_COUNTED
-    ));
+    assert!(
+        details(&refusal).contains(
+            &antecedent_core::reason_details::mechanism_revision::POOLING_EVIDENCE_UNBOUND
+        )
+    );
 
     let pooled = session
         .pool(&pooling(Some("regions_are_exchangeable"), fx.fit1), &fx.ledger, &ctx())
@@ -578,6 +580,51 @@ fn partial_pooling_shrinks_a_specialization_and_composes_again() {
 }
 
 #[test]
+fn a_context_fitted_on_evidence_shared_with_the_parent_is_counted_twice() {
+    use antecedent_core::reason_details::mechanism_revision as detail;
+    let fx = fixture();
+    let mut mechanisms = vec![linear("X", "pop", 0.0, 1.0, &[], "fit:X", fx.fit_x, None)];
+    mechanisms.push(with_uncertainty(0.5, 0.2, 0.01, "pop", "fit:Y", fx.fit0));
+    let composition =
+        StudyBuilder::mechanism_composition(request(mechanisms, "pop"), &ctx()).unwrap();
+    let mut session = MechanismRevisionSession::introduce(composition).unwrap();
+    let parent = session.version_of("Y").unwrap();
+    let pop_b =
+        RevisionContext { population_id: "pop_b".into(), regime_id: "observational".into() };
+    let child = session
+        .specialize(
+            "Y",
+            pop_b,
+            with_uncertainty(0.9, 0.6, 0.04, "pop_b", "fit:Y:pop_b", fx.overlap_fit),
+            &RevisionOptions::default(),
+        )
+        .unwrap()
+        .versions()[0];
+    let member = |version, evidence| PoolingMemberSpec {
+        version,
+        evidence: vec![evidence],
+        row_counts: Vec::new(),
+        log_sigma_standard_error: None,
+    };
+    let refusal = session
+        .pool(
+            &MechanismPoolingRequest {
+                parent: member(parent, fx.fit0),
+                children: vec![member(child, fx.overlap_fit)],
+                exchangeability: Exchangeability::ParentAndChildren,
+                assumption_id: Some("exchangeable".into()),
+                tau: TauTreatment::Fixed(0.04),
+                continuity: ContinuityHandling::Refuse,
+                joint: None,
+            },
+            &fx.ledger,
+            &ctx(),
+        )
+        .expect_err("shared evidence is counted twice");
+    assert!(details(&refusal).contains(&detail::POOLING_EVIDENCE_DOUBLE_COUNTED), "{refusal:?}");
+}
+
+#[test]
 fn a_pooling_without_declared_exchangeability_or_with_shared_evidence_never_pools() {
     use antecedent_core::reason_details::mechanism_revision as detail;
     let fx = fixture();
@@ -621,8 +668,9 @@ fn a_pooling_without_declared_exchangeability_or_with_shared_evidence_never_pool
     let blank = refused(&pooling(Some("  "), fixed(), fx.fit1));
     assert!(details(&blank).contains(&detail::POOLING_EXCHANGEABILITY_UNDECLARED), "{blank:?}");
     // Evidence shared by the parent and a context is counted twice.
-    let shared = refused(&pooling(Some("exchangeable"), fixed(), fx.overlap_fit));
-    assert!(details(&shared).contains(&detail::POOLING_EVIDENCE_DOUBLE_COUNTED), "{shared:?}");
+    // Evidence the version was not fitted on is no evidence of its pooling.
+    let unbound = refused(&pooling(Some("exchangeable"), fixed(), fx.overlap_fit));
+    assert!(details(&unbound).contains(&detail::POOLING_EVIDENCE_UNBOUND), "{unbound:?}");
     // A between-context variance outside its domain, of either sign of non-finiteness.
     for tau in [-0.1, f64::NAN, f64::INFINITY] {
         let refusal = refused(&pooling(Some("exchangeable"), TauTreatment::Fixed(tau), fx.fit1));
@@ -1372,11 +1420,11 @@ fn a_joint_pooling_with_an_invalid_covariance_or_shared_evidence_never_pools() {
         joint.members[1].within = JointWithinSpec::Supplied(vec![3.0, 1.0, 1.0, 3.0]);
     }
     assert!(session.pool(&mismatched, &fx.ledger, &ctx()).is_err());
-    // Evidence shared by two contexts is counted twice.
+    // Evidence the context was not fitted on is no evidence of its pooling.
     let mut shared = fixed(vec![2.0, 0.0, 0.0, 2.0]);
     shared.children[0].evidence = vec![fx.overlap_fit];
     let refusal = refused(&shared);
-    assert!(details(&refusal).contains(&detail::POOLING_EVIDENCE_DOUBLE_COUNTED), "{refusal:?}");
+    assert!(details(&refusal).contains(&detail::POOLING_EVIDENCE_UNBOUND), "{refusal:?}");
 }
 
 #[test]

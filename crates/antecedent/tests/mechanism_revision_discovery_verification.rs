@@ -11,12 +11,16 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::analysis::mechanism_revision::{
+    ClassVerdict, DecisionArm, MechanismPoolingRequest, PoolingMemberSpec, RevisionContext,
+};
+use antecedent::analysis::mechanism_revision::{
     DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView,
     EvidenceMembership, EvidenceRole, ProposalKind, ProposalReport,
 };
 use antecedent::{
     DependenceInput, EvidenceLedgerSession, MechanismCompositionRequest, MechanismInput,
-    MechanismRevisionSession, MechanismSource, RevisionOptions, StudyBuilder,
+    MechanismRevisionSession, MechanismSource, RevisionOptions, SourceRevision, StackCandidate,
+    StackValidation, StackingConfig, StudyBuilder,
 };
 use antecedent_contract::evidence_ledger::{
     ObservationId, SourceDeclaration, SourceId, SourceKind,
@@ -26,8 +30,17 @@ use antecedent_contract::{
     MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
 };
 use antecedent_core::ExecutionContext;
+use antecedent_core::SemanticDigest;
 use antecedent_core::reason_details::mechanism_revision as reason;
-use antecedent_model::compose::Domain;
+use antecedent_design::decision_structural::StructuralVerdict;
+use antecedent_design::{
+    ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
+};
+use antecedent_model::compose::pooling::{ContinuityHandling, Exchangeability, TauTreatment};
+use antecedent_model::compose::{
+    CrossCovarianceBlock, Domain, MechanismUncertainty, ParameterTerm, SampleTable,
+    UncertaintyMeaning,
+};
 
 const REASON: &str = "verification: earn through assurance/verification/verification_records.py";
 
@@ -479,4 +492,378 @@ fn a_study_binding_follows_the_structure_of_the_live_mechanisms() {
         .unwrap();
     // An alternative beside the live version leaves the study's structure as it was.
     assert_eq!(session.study_binding_hex(), before);
+}
+
+/// Validation rows of `X`, `Z` and `M` with `M = 0.4 X + 0.1 Z` and a deterministic residual.
+fn validation_rows() -> SampleTable {
+    let n = 60;
+    let x: Vec<f64> = (0..n).map(|i| (f64::from(i) * 0.37).sin() * 2.0).collect();
+    let z: Vec<f64> = (0..n).map(|i| (f64::from(i) * 0.91).cos() * 2.0).collect();
+    let m: Vec<f64> = (0..n)
+        .map(|i| 0.4 * x[i as usize] + 0.1 * z[i as usize] + 0.3 * (f64::from(i) * 1.7).sin())
+        .collect();
+    SampleTable { variables: vec!["X".into(), "Z".into(), "M".into()], columns: vec![x, z, m] }
+}
+
+fn decision() -> DecisionContract {
+    let action = |id: &str, regime: &str| DecisionAction {
+        id: id.into(),
+        kind: ActionKind::Intervention,
+        inputs: vec![ScientificQuantity { regime_id: regime.into(), ..quantity("M") }],
+        utility: UtilityExpr::Input(0),
+    };
+    DecisionContract {
+        actions: vec![action("A", "do(X=1)"), action("B", "do(X=0)")],
+        utility_units: "u".into(),
+        criterion: DecisionCriterion::PosteriorExpectedUtility,
+        constraints: vec![],
+        target_population: "pop".into(),
+        horizon: 0,
+        structural_policy: StructuralPolicy::BayesOverStructures,
+    }
+}
+
+fn arms() -> Vec<DecisionArm> {
+    vec![
+        DecisionArm { regime_id: "do(X=1)".into(), interventions: vec![("X".into(), 1.0)] },
+        DecisionArm { regime_id: "do(X=0)".into(), interventions: vec![("X".into(), 0.0)] },
+    ]
+}
+
+/// Discover `structure`, accept the one proposal with `fitted` numbers, compose the accepted
+/// versions, stack them against the live composition and decide over the stack.
+fn through_the_stack(
+    fx: &Fixture,
+    structure: &DiscoveredStructureView,
+    fitted: Vec<MechanismInput>,
+) -> (antecedent::StackedMechanismComposition, MechanismRevisionSession) {
+    let mut session = session(fx);
+    let report = propose(&session, fx, structure);
+    let live_m = session.version_of("M").unwrap();
+    let options = RevisionOptions { ledger: Some(&fx.ledger), ..RevisionOptions::default() };
+    let accepted = session
+        .accept_proposal(&report.proposals()[0], fitted, &options, &ctx())
+        .expect("the fitted numbers are accepted");
+    let composed = session.composition_with(accepted.versions(), &ctx()).unwrap();
+    let stacked = session
+        .stack(
+            vec![
+                StackCandidate {
+                    label: "live".into(),
+                    composition: session.composition().unwrap().clone(),
+                    version: Some(live_m),
+                },
+                StackCandidate {
+                    label: "discovered".into(),
+                    composition: composed,
+                    version: Some(accepted.versions()[0]),
+                },
+            ],
+            StackValidation::Gaussian(validation_rows()),
+            vec![
+                EvidenceMembership::new(EvidenceRole::Fit, [fx.fit]),
+                EvidenceMembership::new(EvidenceRole::Validation, [fx.fresh]),
+            ],
+            &fx.ledger,
+            StackingConfig::new(0, 7),
+            &ctx(),
+        )
+        .expect("the stack is fitted on fresh validation rows");
+    (stacked, session)
+}
+
+fn decide_over(stacked: &antecedent::StackedMechanismComposition) {
+    // The candidates are two different structures, identified by their structure and
+    // composition and not by their labels.
+    assert_ne!(stacked.candidate_identity(0), stacked.candidate_identity(1));
+    stacked.declared_structure().expect("the stack's structures are declared graphs");
+    let result = stacked
+        .decide_over_arms(&decision(), &quantity("M"), &arms(), 64, &ctx())
+        .expect("evidence drawn from each candidate's own composition decides");
+    assert_eq!(result.actions.len(), 2);
+    assert!(matches!(result.verdict, StructuralVerdict::BayesChoice { .. }));
+}
+
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn a_discovered_added_parent_composes_stacks_and_decides() {
+    antecedent::evidence_unit!("capability", "structural.mechanism_revision_discovery_proposals");
+    let fx = fixture();
+    let (stacked, _) = through_the_stack(
+        &fx,
+        &view(&["X", "Z", "M"], vec![arrow("X", "M"), arrow("Z", "M")]),
+        vec![mechanism("M", &[("X", 0.4), ("Z", 0.1)], fx.fit, "M2")],
+    );
+    decide_over(&stacked);
+}
+
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn a_discovered_reversal_composes_stacks_and_decides() {
+    antecedent::evidence_unit!("capability", "structural.mechanism_revision_discovery_proposals");
+    let fx = fixture();
+    let (stacked, _) = through_the_stack(
+        &fx,
+        &view(&["X", "Z", "M"], vec![arrow("M", "X")]),
+        vec![mechanism("M", &[], fx.fit, "M2"), mechanism("X", &[("M", 0.5)], fx.fit, "X2")],
+    );
+    decide_over(&stacked);
+}
+
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn a_new_collider_is_not_a_member_of_the_discovered_class() {
+    antecedent::evidence_unit!("capability", "structural.mechanism_revision_discovery_proposals");
+    let fx = fixture();
+    let session = session(&fx);
+    // X - M - Z with both edges undirected: M -> X and M -> Z are members (a fork), and so is
+    // the chain X -> M -> Z; X -> M <- Z is a new collider and is not.
+    let structure = view(
+        &["X", "Z", "M"],
+        vec![
+            edge("X", "M", DiscoveredMark::Tail, DiscoveredMark::Tail),
+            edge("Z", "M", DiscoveredMark::Tail, DiscoveredMark::Tail),
+        ],
+    );
+    let report = propose(&session, &fx, &structure);
+    let mut members = 0;
+    for proposal in report.proposals() {
+        let Some(verdict) = proposal.class_verdict() else { continue };
+        if parents_of(proposal) == ["X", "Z"] {
+            assert_eq!(verdict, ClassVerdict::Outside);
+        } else {
+            assert_eq!(verdict, ClassVerdict::Member);
+            members += 1;
+        }
+    }
+    assert!(members > 0);
+}
+
+fn digest(byte: u8) -> SemanticDigest {
+    SemanticDigest::from_bytes([byte; 32])
+}
+
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn retiring_a_version_shared_by_every_candidate_withdraws_the_stacked_claim() {
+    antecedent::evidence_unit!("capability", "structural.mechanism_revision_discovery_proposals");
+    let fx = fixture();
+    let (stacked, mut session) = through_the_stack(
+        &fx,
+        &view(&["X", "Z", "M"], vec![arrow("X", "M"), arrow("Z", "M")]),
+        vec![mechanism("M", &[("X", 0.4), ("Z", 0.1)], fx.fit, "M2")],
+    );
+    // The claim rests on every version the candidates compose, the shared `X` and `Z` included.
+    let claim = stacked.claim("stacked", digest(1));
+    let shared = session.version_of("X").unwrap();
+    assert!(claim.versions.contains(&shared));
+    let previous = session.scene(vec![claim.clone()]);
+    let unchanged = session.revalidate(&previous, vec![claim.clone()], &fx.ledger).unwrap();
+    assert_eq!(unchanged.classify("stacked").unwrap().class.as_str(), "still_valid");
+    session.retire(shared, &RevisionOptions::default()).unwrap();
+    let after = session.revalidate(&previous, vec![claim], &fx.ledger).unwrap();
+    assert_eq!(after.classify("stacked").unwrap().class.as_str(), "withdrawn");
+}
+
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn a_structurally_different_successor_withdraws_what_rests_on_the_superseded_version() {
+    antecedent::evidence_unit!("capability", "structural.mechanism_revision_discovery_proposals");
+    let fx = fixture();
+    let mut session = session(&fx);
+    let live = session.version_of("M").unwrap();
+    let claim = |session: &MechanismRevisionSession| {
+        session.model_conditional_claim("effect", digest(1), digest(2), vec![live])
+    };
+    let previous = session.scene(vec![claim(&session)]);
+    let report =
+        propose(&session, &fx, &view(&["X", "Z", "M"], vec![arrow("X", "M"), arrow("Z", "M")]));
+    let options = RevisionOptions { ledger: Some(&fx.ledger), ..RevisionOptions::default() };
+    let alternative = session
+        .accept_proposal(
+            &report.proposals()[0],
+            vec![mechanism("M", &[("X", 0.4), ("Z", 0.1)], fx.fit, "M2")],
+            &options,
+            &ctx(),
+        )
+        .unwrap()
+        .versions()[0];
+    session.supersede(live, alternative, &options, &ctx()).unwrap();
+    let after = session.revalidate(&previous, vec![claim(&session)], &fx.ledger).unwrap();
+    assert_eq!(after.classify("effect").unwrap().class.as_str(), "withdrawn");
+}
+
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn withdrawing_the_rows_a_derived_fit_source_came_from_withdraws_the_claim() {
+    antecedent::evidence_unit!("capability", "structural.mechanism_revision_discovery_proposals");
+    let mut fx = fixture();
+    let derived = fx
+        .ledger
+        .add_source(
+            antecedent_contract::evidence_ledger::SourceDeclaration::new(
+                "fit derived from the fit rows",
+                SourceKind::FittedModel,
+            )
+            .with_lineage(
+                antecedent_contract::evidence_ledger::Lineage::DerivedFromUsedData {
+                    inputs: vec![fx.fit],
+                },
+            ),
+        )
+        .unwrap();
+    let mechanisms = vec![
+        mechanism("X", &[], derived, "X"),
+        mechanism("Z", &[], derived, "Z"),
+        mechanism("M", &[("X", 0.5)], derived, "M"),
+    ];
+    let request = MechanismCompositionRequest {
+        target_population_id: "pop".into(),
+        target_regime_id: "observational".into(),
+        edges: vec![("X".into(), "M".into())],
+        mechanisms,
+        admissions: Vec::new(),
+        dependence: DependenceInput::IndependentByDesign {
+            justification: "estimated from disjoint evidence".into(),
+        },
+        admit_declared_mechanisms: false,
+    };
+    let session = MechanismRevisionSession::introduce(
+        StudyBuilder::mechanism_composition(request, &ctx()).unwrap(),
+    )
+    .unwrap();
+    let version = session.version_of("M").unwrap();
+    let claim = || session.model_conditional_claim("effect", digest(1), digest(2), vec![version]);
+    let previous = session.scene(vec![claim()]);
+    let mut withdrawn = fx.ledger.clone();
+    withdrawn
+        .revise_source(SourceRevision::Withdraw { target: fx.fit, reason: "retracted".into() })
+        .unwrap();
+    let after = session.revalidate(&previous, vec![claim()], &withdrawn).unwrap();
+    assert_eq!(after.classify("effect").unwrap().class.as_str(), "withdrawn");
+}
+
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn a_decision_under_a_non_bayes_policy_keeps_the_declared_policy_and_no_probabilities() {
+    antecedent::evidence_unit!("capability", "structural.mechanism_revision_discovery_proposals");
+    let fx = fixture();
+    let (stacked, _) = through_the_stack(
+        &fx,
+        &view(&["X", "Z", "M"], vec![arrow("X", "M"), arrow("Z", "M")]),
+        vec![mechanism("M", &[("X", 0.4), ("Z", 0.1)], fx.fit, "M2")],
+    );
+    let mut contract = decision();
+    contract.structural_policy = StructuralPolicy::Maximin;
+    let result = stacked
+        .decide_over_arms(&contract, &quantity("M"), &arms(), 64, &ctx())
+        .expect("the declared policy is evaluated as declared");
+    assert!(!matches!(result.verdict, StructuralVerdict::BayesChoice { .. }));
+}
+
+fn uncertain(variable: &str, parents: &[(&str, f64)], evidence: SourceId) -> MechanismInput {
+    let tag = format!("{variable}:u{}", parents.iter().map(|p| p.1).sum::<f64>());
+    let mut input = mechanism(variable, parents, evidence, &tag);
+    let mut terms = vec![ParameterTerm::Intercept];
+    terms.extend(parents.iter().map(|(p, _)| ParameterTerm::Coefficient((*p).to_owned())));
+    let k = terms.len();
+    let covariance =
+        (0..k * k).map(|i| if i / k == i % k { 0.01 } else { 0.0 }).collect::<Vec<f64>>();
+    input.uncertainty = Some(MechanismUncertainty {
+        meaning: UncertaintyMeaning::SamplingDistribution,
+        parameters: terms,
+        covariance,
+    });
+    input
+}
+
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn swapping_merging_or_superseding_estimates_under_a_joint_law_is_refused() {
+    antecedent::evidence_unit!("capability", "structural.mechanism_revision_discovery_proposals");
+    let fx = fixture();
+    let m_terms = vec![ParameterTerm::Intercept, ParameterTerm::Coefficient("X".into())];
+    let request = MechanismCompositionRequest {
+        target_population_id: "pop".into(),
+        target_regime_id: "observational".into(),
+        edges: vec![("X".into(), "M".into())],
+        mechanisms: vec![uncertain("X", &[], fx.fit), uncertain("M", &[("X", 0.5)], fx.fit)],
+        admissions: Vec::new(),
+        dependence: DependenceInput::CrossCovariance {
+            blocks: vec![CrossCovarianceBlock {
+                first: "M".into(),
+                second: "X".into(),
+                first_parameters: m_terms,
+                second_parameters: vec![ParameterTerm::Intercept],
+                values: vec![0.0, 0.0],
+            }],
+        },
+        admit_declared_mechanisms: false,
+    };
+    let mut session = MechanismRevisionSession::introduce(
+        StudyBuilder::mechanism_composition(request, &ctx()).unwrap(),
+    )
+    .unwrap();
+    let live = session.version_of("M").unwrap();
+    let options = RevisionOptions::default();
+    let other = session
+        .add_alternative("M", uncertain("M", &[("X", 0.7)], fx.fit), &options)
+        .unwrap()
+        .versions()[0];
+    // The cross-covariance describes the estimates it was declared for, not their replacements.
+    let swapped = session.composition_with(&[other], &ctx()).unwrap_err();
+    assert_eq!(swapped.code(), "joint_law_required");
+    let superseded = session.supersede(live, other, &options, &ctx()).unwrap_err();
+    assert_eq!(superseded.code(), "joint_law_required");
+    let merged = session
+        .merge(vec![live, other], uncertain("M", &[("X", 0.6)], fx.fit), &options, &ctx())
+        .unwrap_err();
+    assert_eq!(merged.code(), "joint_law_required");
+}
+
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn a_specialization_with_another_parent_set_is_not_poolable_with_its_parent() {
+    antecedent::evidence_unit!("capability", "structural.mechanism_revision_discovery_proposals");
+    let fx = fixture();
+    let mut session = session(&fx);
+    let parent = session.version_of("M").unwrap();
+    let in_b = |mut input: MechanismInput| {
+        input.declaration.output.population_id = "pop_b".into();
+        for quantity in &mut input.declaration.parents {
+            quantity.population_id = "pop_b".into();
+        }
+        input
+    };
+    let child = session
+        .specialize(
+            "M",
+            RevisionContext { population_id: "pop_b".into(), regime_id: "observational".into() },
+            in_b(mechanism("M", &[("X", 0.4), ("Z", 0.1)], fx.validation, "M:pop_b")),
+            &RevisionOptions::default(),
+        )
+        .unwrap()
+        .versions()[0];
+    let member = |version, evidence| PoolingMemberSpec {
+        version,
+        evidence: vec![evidence],
+        row_counts: Vec::new(),
+        log_sigma_standard_error: None,
+    };
+    let refusal = session
+        .pool(
+            &MechanismPoolingRequest {
+                parent: member(parent, fx.fit),
+                children: vec![member(child, fx.validation)],
+                exchangeability: Exchangeability::ParentAndChildren,
+                assumption_id: Some("exchangeable".into()),
+                tau: TauTreatment::Fixed(0.04),
+                continuity: ContinuityHandling::Refuse,
+                joint: None,
+            },
+            &fx.ledger,
+            &ctx(),
+        )
+        .unwrap_err();
+    assert!(refusal.details().contains(&reason::POOLING_MEMBERS_NOT_COMPARABLE));
 }
