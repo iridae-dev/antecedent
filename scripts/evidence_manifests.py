@@ -988,7 +988,13 @@ class Checker:
     def prior_receipt(self, binding: dict, ref: object) -> dict:
         """Validate a stored pass even when the checkout has moved past its inputs."""
         manifest = self.load(ref)
-        validate(manifest, binding, prior=True)
+        # A loaded manifest is shared and immutable, so one that validated for a binding
+        # validates again; only successes are remembered.
+        validated = self.__dict__.setdefault("_prior_validated", set())
+        key = ref, canonical(binding)
+        if key not in validated:
+            validate(manifest, binding, prior=True)
+            validated.add(key)
         if manifest["analyzer"] not in ANALYZERS:
             raise InvalidManifest("unrecognized prior analyzer policy")
         for entry in manifest["inputs"]:

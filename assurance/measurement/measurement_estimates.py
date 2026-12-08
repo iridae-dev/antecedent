@@ -32,6 +32,7 @@ import tomllib
 from pathlib import Path
 
 from _repo import REPO_ROOT
+from _repo import parse_toml
 
 GROUPS = "assurance/measurement/measurement_groups.toml"
 
@@ -59,7 +60,7 @@ def main() -> int:
     parser.add_argument("model", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    labels = {g["label"] for g in tomllib.loads((REPO_ROOT / GROUPS).read_text(encoding="utf-8"))["group"]}
+    labels = {g["label"] for g in parse_toml((REPO_ROOT / GROUPS).read_text(encoding="utf-8"))["group"]}
     rows, unknown = estimate_rows(json.loads(args.model.read_text(encoding="utf-8")), labels)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     header = "# Duration ESTIMATES (seconds, one thread) from a cost model, not measurements. Ordering hint only.\n"

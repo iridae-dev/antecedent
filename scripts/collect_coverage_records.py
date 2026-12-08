@@ -123,6 +123,7 @@ import measurement_probe
 import measurement_status
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml, read_text, strict_git_head, write_text
+from _repo import parse_toml
 
 # The schema reader consumes this module's historical configuration reader.
 coverage_family = measurement_family
@@ -465,7 +466,7 @@ def required_records_at(sha: str) -> dict[str, list[str]]:
         # revision. A failed git read cannot waive a registered requirement.
         if not subprocess.check_output(["git", "ls-tree", sha, "--", path], cwd=ROOT):
             return {}
-        obligations = tomllib.loads(measurement_family.read_source(ROOT, path, sha).decode())
+        obligations = parse_toml(measurement_family.read_source(ROOT, path, sha).decode())
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         raise SystemExit(f"cannot read measurement obligations at {sha}: {error}") from error
     return {

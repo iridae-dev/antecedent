@@ -93,6 +93,7 @@ import measurement_judgments as judgments
 from _repo import REPO_ROOT as ROOT
 from _repo import read_text
 from evidence_fingerprint import Fingerprinter, coverage_fingerprint
+from _repo import parse_toml
 
 RECORDS = ROOT / "assurance" / "measurement" / "records.toml"
 
@@ -113,13 +114,13 @@ class Status:
 def load_records(path: Path = RECORDS) -> list[dict]:
     if not path.is_file():
         return []
-    return tomllib.loads(read_text(path)).get("record", [])
+    return parse_toml(read_text(path)).get("record", [])
 
 
 def load_attestations(path: Path = probe.ATTESTATIONS) -> list[dict]:
     if not path.is_file():
         return []
-    return tomllib.loads(read_text(path)).get("attestation", [])
+    return parse_toml(read_text(path)).get("attestation", [])
 
 
 def tree_fingerprinter(
@@ -439,7 +440,7 @@ def interval_routes(
 
 
 def cmd_intervals(args: argparse.Namespace) -> int:
-    capability = tomllib.loads(read_text(CAPABILITY_RECORDS)).get("record", [])
+    capability = parse_toml(read_text(CAPABILITY_RECORDS)).get("record", [])
     records = load_records()
     index = load_unit_index() or {}
     candidate_ids = set()
@@ -566,7 +567,7 @@ def ledger_rows(root: Path = ROOT) -> list[dict]:
     for name, table, identify in sources:
         path = root / name
         if path.is_file():
-            for row in tomllib.loads(read_text(path)).get(table, []):
+            for row in parse_toml(read_text(path)).get(table, []):
                 rows.append({"id": identify(row), "groups": [str(g) for g in row.get("groups", [])]})
     return rows
 
@@ -612,7 +613,7 @@ def current_owed() -> tuple[list[dict], dict[str, Status], dict[str, int]]:
     attestations = load_attestations()
     fingerprints = tree_fingerprints(records)
     statuses = classify(records, attestations, fingerprints)
-    capability = tomllib.loads(read_text(CAPABILITY_RECORDS)).get("record", [])
+    capability = parse_toml(read_text(CAPABILITY_RECORDS)).get("record", [])
     route_rows = interval_routes(
         capability, records, load_unit_index(), {rid for rid, row in statuses.items() if row.status == CURRENT},
         lowered_units(),
@@ -826,7 +827,7 @@ def cmd_readiness(args: argparse.Namespace) -> int:
 
 
 def cmd_plan(args: argparse.Namespace) -> int:
-    capability = tomllib.loads(read_text(CAPABILITY_RECORDS)).get("record", [])
+    capability = parse_toml(read_text(CAPABILITY_RECORDS)).get("record", [])
     records = load_records()
     statuses = classify(
         records, load_attestations(), tree_fingerprints(records)
@@ -1125,7 +1126,7 @@ def shape_problems(root: Path = ROOT) -> list[str]:
     path = root / "assurance" / "measurement" / "records.toml"
     if not path.is_file():
         return ["assurance/measurement/records.toml missing"]
-    records = tomllib.loads(read_text(path)).get("record", [])
+    records = parse_toml(read_text(path)).get("record", [])
     problems: list[str] = []
     resolves = functools.cache(_resolves)
     for rec in records:

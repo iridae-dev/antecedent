@@ -66,6 +66,7 @@ from pathlib import Path
 import derived_outputs
 from _repo import test_target
 from evidence_trace_receipts import TraceInputs, digest, observations
+from _repo import parse_toml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -106,7 +107,7 @@ def facade_targets() -> dict[str, str]:
 def crate_targets(crate: str) -> dict[str, str]:
     """`crate`'s integration test targets and its `lib`, by name -> source path. A target of a
     crate below the facade is named `<crate>/<target>`."""
-    cargo = tomllib.loads((ROOT / "crates" / crate / "Cargo.toml").read_text(encoding="utf-8"))
+    cargo = parse_toml((ROOT / "crates" / crate / "Cargo.toml").read_text(encoding="utf-8"))
     prefix = "" if crate == FACADE else f"{crate}/"
     out = {f"{prefix}{t['name']}": f"crates/{crate}/" + t.get("path", f"tests/{t['name']}.rs")
            for t in cargo.get("test", [])}
@@ -150,7 +151,7 @@ def workspace_features(crate: str) -> frozenset[str]:
         if (owner, feature) in seen:
             continue
         seen.add((owner, feature))
-        cargo = tomllib.loads((ROOT / "crates" / owner / "Cargo.toml").read_text(encoding="utf-8"))
+        cargo = parse_toml((ROOT / "crates" / owner / "Cargo.toml").read_text(encoding="utf-8"))
         pending += [f for f in cargo.get("features", {}).get(feature, []) if "/" in f]
         pending += [f"{owner}/{f}" for f in cargo.get("features", {}).get(feature, []) if "/" not in f]
     return frozenset(feature for owner, feature in seen if owner == crate)
@@ -394,7 +395,7 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 @functools.cache
 def compiler_pin() -> dict:
-    return tomllib.loads((ROOT / "tools/evidence-analyzer/pin.toml").read_text(encoding="utf-8"))
+    return parse_toml((ROOT / "tools/evidence-analyzer/pin.toml").read_text(encoding="utf-8"))
 
 
 def pinned_tools(tools: dict) -> bool:
@@ -472,7 +473,7 @@ def carried_trace(receipt: dict, source: str, review: dict) -> bool:
 def trace_reviews(path: Path) -> dict[str, dict]:
     if not path.is_file():
         return {}
-    rows = tomllib.loads(path.read_text(encoding="utf-8"))["carry"]
+    rows = parse_toml(path.read_text(encoding="utf-8"))["carry"]
     reviews = {}
     for number, row in enumerate(rows, 1):
         if (
@@ -545,7 +546,7 @@ LEDGERS = {
 
 @functools.cache
 def registry(name: str) -> list[dict]:
-    return tomllib.loads((ROOT / LEDGERS[name]).read_text(encoding="utf-8")).get("record", [])
+    return parse_toml((ROOT / LEDGERS[name]).read_text(encoding="utf-8")).get("record", [])
 
 
 @functools.cache
