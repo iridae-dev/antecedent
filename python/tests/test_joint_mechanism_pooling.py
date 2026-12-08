@@ -22,7 +22,7 @@ from antecedent import evidence_ledger as el
 from antecedent import mechanism_composition as mc
 from antecedent import mechanism_revision as mr
 from antecedent.artifacts import artifact_identity
-from antecedent.errors import CausalValueError
+from antecedent.mechanism_revision import MechanismRevisionRefusal
 from antecedent.outcomes import require_success
 
 from test_mechanism_revision import DETAIL, Evidence, refusal_of
@@ -257,7 +257,7 @@ def test_the_cross_covariance_survives_a_composed_contrast_and_is_never_dropped(
     contrast = mc.MeanContrast.ate("Y", "X", 1.0, 0.0)
     # X is fitted on separate rows, so its independence of the pooled M and Y is declared.
     dependence = pooled.dependence(
-        0, ["M", "Y"], independent_of={"X": [mc.ParameterTerm.intercept()]}
+        0, ["X", "M", "Y"], independent_of={"X": [mc.ParameterTerm.intercept()]}
     )
     kept = compose(mechanisms, dependence)
     assert require_success(kept.mean_contrast(contrast)) == pytest.approx(5 / 36, abs=TOL)
@@ -265,8 +265,9 @@ def test_the_cross_covariance_survives_a_composed_contrast_and_is_never_dropped(
         667 / 540, abs=TOL
     )
     # A variable the pooling does not cover is refused unless it is declared independent.
-    with pytest.raises(CausalValueError):
+    with pytest.raises(MechanismRevisionRefusal) as refused:
         pooled.dependence(0, ["M", "Z"])
+    assert refused.value.details == ("mechanism_revision.joint_pooling_representation_unsupported",)
 
 
 def test_a_joint_pooling_is_refused_for_each_unrepresentable_input():

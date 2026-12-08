@@ -580,8 +580,8 @@ def test_path_specific_and_distribution_queries():
         ),
         (
             "binary_nested_markov",
-            "graph regimes max_iterations tolerance prior execution",
-            "MeasuredInference",
+            "graph regimes max_iterations tolerance prior work checkpoint execution",
+            "MeasuredInference | Checkpoint",
         ),
         (
             "binary_nested_markov_fisher_interval",
