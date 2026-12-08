@@ -1119,7 +1119,7 @@ mod value_of_information {
     fn a_stack_never_answers_a_contract_that_declared_another_policy_as_a_bayes_choice() {
         let fx = fixture();
         let stacked = stack_slopes(&fx, (1.0, -1.0), None, vec![1.0, -1.0]);
-        for policy in [StructuralPolicy::ReportOnly, StructuralPolicy::Maximin] {
+        for policy in [StructuralPolicy::ReportOnly, StructuralPolicy::MaximinOverStructures] {
             let declared = DecisionContract { structural_policy: policy, ..contract() };
             let evidence = vec![
                 AtomEvidence::Evaluated(law(5.0, 3.0)),
