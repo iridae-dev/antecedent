@@ -318,13 +318,17 @@ _NAMED = re.compile(rb'"(?:@|table)":"([0-9a-f]{64})"|"@chunks":\[([^\]]*)\]')
 _ADDRESS = re.compile(rb"[0-9a-f]{64}")
 
 
-def reachable(store: Store, address: str) -> set[str]:
+def reachable(store: Store, address: str, known: set[str] | frozenset[str] = frozenset()) -> set[str]:
     """`address` and every stored object its bytes name, transitively: references, and the
-    item tables input entries name by address."""
+    item tables input entries name by address.
+
+    `known` holds objects whose own closure the caller already has (the union of earlier
+    results): they are neither walked again nor returned, so records that share objects
+    read each shared object once."""
     reached, todo = set(), [address]
     while todo:
         current = todo.pop()
-        if current in reached or not store.has(current):
+        if current in reached or current in known or not store.has(current):
             continue
         reached.add(current)
         for one, chunks in _NAMED.findall(store.get(current)):

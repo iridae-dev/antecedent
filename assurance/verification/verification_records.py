@@ -742,9 +742,13 @@ def force_all(args: argparse.Namespace | None = None) -> bool:
 
 
 def cmd_status(root: Path, args: argparse.Namespace) -> int:
-    rows = all_verification_rows(root)
-    owed, current = classify(root, rows)
-    return report_status(root, owed, current, check=args.check)
+    from _source_cache import frozen_sources
+
+    # Status only reads: one snapshot of the tree serves every row.
+    with frozen_sources():
+        rows = all_verification_rows(root)
+        owed, current = classify(root, rows)
+        return report_status(root, owed, current, check=args.check)
 
 
 def report_status(root: Path, owed: list[dict], current: list[dict], *, check: bool) -> int:

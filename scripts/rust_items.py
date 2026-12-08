@@ -524,8 +524,18 @@ def use_bindings(text: str) -> tuple[frozenset[str], bool]:
 def scope_entries(file: File, module: Node, names, traits: bool) -> list:
     """What decides how `names` (and, with `traits`, which traits) resolve in `module`.
 
-    `names` is any container of identifiers.
+    `names` is any container of identifiers. The entries of a hashable one are kept per file
+    and module: every item selected under one name filter resolves in the same scopes.
+    Callers do not mutate the result.
     """
+    cache = file.__dict__.setdefault("_scope_entries", {})
+    try:
+        key = id(module), traits, names
+        found = cache.get(key)
+    except TypeError:
+        key = found = None
+    if found is not None:
+        return found
     entries = []
     for kind, value, bound, fixed in _scope_children(file, module):
         if kind == "use":
@@ -535,6 +545,8 @@ def scope_entries(file: File, module: Node, names, traits: bool) -> list:
             entries.append(value)
         if traits and kind == "trait":
             entries.append(["trait", value[1], value[2]])
+    if key is not None:
+        cache[key] = entries
     return entries
 
 
