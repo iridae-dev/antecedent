@@ -26,7 +26,9 @@ pub(super) struct Baseline {
 fn finite_rows(decision: &DecisionWire) -> Option<(&[Vec<f64>], usize)> {
     match (&decision.prior, &decision.utility) {
         (
-            PriorWire::Draws { states } | PriorWire::WeightedDraws { states, .. },
+            PriorWire::Draws { states }
+            | PriorWire::WeightedDraws { states, .. }
+            | PriorWire::StackedStructures { states, .. },
             UtilityWire::Table { rows },
         ) => Some((rows.as_slice(), states.len())),
         _ => None,
@@ -38,6 +40,11 @@ fn prior_weights(decision: &DecisionWire, k: usize) -> Vec<f64> {
         PriorWire::WeightedDraws { weights, .. } => {
             let sum: f64 = weights.iter().sum();
             weights.iter().map(|w| w / sum).collect()
+        }
+        PriorWire::StackedStructures { .. } => {
+            let masses = decision.prior.stacked_row_masses().unwrap_or_default();
+            let sum: f64 = masses.iter().sum();
+            masses.iter().map(|w| w / sum).collect()
         }
         _ => vec![1.0 / k as f64; k],
     }
@@ -267,7 +274,9 @@ fn resimulate_constrained(
     else {
         return Ok(None);
     };
-    let (PriorWire::Draws { states } | PriorWire::WeightedDraws { states, .. }) = &decision.prior
+    let (PriorWire::Draws { states }
+    | PriorWire::WeightedDraws { states, .. }
+    | PriorWire::StackedStructures { states, .. }) = &decision.prior
     else {
         return Ok(None);
     };
@@ -318,7 +327,8 @@ fn posterior_rows_value(
     let prior = prior_weights(decision, k);
     // The posterior columns are the decision prior's rows, in its order.
     let (PriorWire::Draws { states: prior_states }
-    | PriorWire::WeightedDraws { states: prior_states, .. }) = &decision.prior
+    | PriorWire::WeightedDraws { states: prior_states, .. }
+    | PriorWire::StackedStructures { states: prior_states, .. }) = &decision.prior
     else {
         return None;
     };
@@ -442,8 +452,9 @@ pub(super) fn recompute(
             })
         }
         (LawWire::Binomial, IntegrationMethod::Exact) => {
-            let (PriorWire::Draws { states } | PriorWire::WeightedDraws { states, .. }) =
-                &decision.prior
+            let (PriorWire::Draws { states }
+            | PriorWire::WeightedDraws { states, .. }
+            | PriorWire::StackedStructures { states, .. }) = &decision.prior
             else {
                 return Err("law");
             };
@@ -485,7 +496,10 @@ pub(super) fn recompute(
             LawWire::FinitePosterior { statistics, predictive, posterior },
             IntegrationMethod::Exact,
         ) => {
-            if matches!(decision.prior, PriorWire::WeightedDraws { .. }) {
+            if matches!(
+                decision.prior,
+                PriorWire::WeightedDraws { .. } | PriorWire::StackedStructures { .. }
+            ) {
                 return Err("weighted_external_posterior");
             }
             if statistics.len() != predictive.len() || statistics.is_empty() {

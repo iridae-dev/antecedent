@@ -167,6 +167,20 @@ pub enum PriorWire {
         /// Paired prior masses.
         weights: Vec<f64>,
     },
+    /// The structures of a stacked composition as a belief over the decision state: one weight
+    /// per structure, `draws_per_structure` draws of the state under each, structure-major.
+    /// Each row carries mass `weights[k] / draws_per_structure`. The weights are a predictive
+    /// mixture fitted on validation evidence, never probabilities that a structure is true.
+    StackedStructures {
+        /// Structure labels in candidate order.
+        labels: Vec<String>,
+        /// One stacking weight per structure, summing to one.
+        weights: Vec<f64>,
+        /// Draws of the state under each structure.
+        draws_per_structure: u64,
+        /// Draws of the state, `labels.len() * draws_per_structure` of them.
+        states: Vec<f64>,
+    },
     /// Conjugate normal belief on the scalar decision state.
     Normal {
         /// Prior mean.
@@ -174,6 +188,61 @@ pub enum PriorWire {
         /// Prior variance.
         variance: f64,
     },
+}
+
+/// The assumption a ranking over a stacked belief states in place of `prior:weighted_draws`.
+pub const PREDICTIVE_STACKING_PRIOR_ASSUMPTION: &str = "prior:predictive_stacking_mixture";
+
+/// Identity of a stacked belief: a digest of its labels, stacking weights and draws. A belief
+/// that carries this identity as its `prior_id` is the one these parts describe.
+#[must_use]
+pub fn stacked_structures_identity(
+    labels: &[String],
+    weights: &[f64],
+    draws_per_structure: u64,
+    states: &[f64],
+) -> String {
+    let mut writer = antecedent_core::CanonicalWriter::new(
+        "antecedent.mechanism_revision.stacked_decision_prior",
+    );
+    writer.word(labels.len() as u64).word(draws_per_structure);
+    for label in labels {
+        writer.text(label);
+    }
+    writer.reals(weights).reals(states);
+    writer.finish_hex()
+}
+
+impl PriorWire {
+    /// Whether the belief is a stack of structures.
+    #[must_use]
+    pub const fn is_stacked(&self) -> bool {
+        matches!(self, Self::StackedStructures { .. })
+    }
+
+    /// The identity a stacked belief carries, recomputed from its parts.
+    #[must_use]
+    pub fn stacked_identity(&self) -> Option<String> {
+        match self {
+            Self::StackedStructures { labels, weights, draws_per_structure, states } => {
+                Some(stacked_structures_identity(labels, weights, *draws_per_structure, states))
+            }
+            _ => None,
+        }
+    }
+
+    /// The mass of every draw of a stacked belief, `weights[k] / draws_per_structure`, when the
+    /// shape is coherent.
+    pub(crate) fn stacked_row_masses(&self) -> Option<Vec<f64>> {
+        let Self::StackedStructures { labels, weights, draws_per_structure, states } = self else {
+            return None;
+        };
+        let m = usize::try_from(*draws_per_structure).ok().filter(|m| *m > 0)?;
+        (labels.len() >= 2
+            && weights.len() == labels.len()
+            && states.len() == labels.len().checked_mul(m)?)
+        .then(|| weights.iter().flat_map(|w| std::iter::repeat_n(w / m as f64, m)).collect())
+    }
 }
 
 /// The decision table.

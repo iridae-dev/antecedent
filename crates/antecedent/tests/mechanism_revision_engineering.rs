@@ -743,10 +743,16 @@ mod value_of_information {
 
     fn belief_json(prior: &StackedDecisionPrior) -> serde_json::Value {
         match prior.state_prior() {
-            PriorDeclWire::WeightedDraws { states, weights, identity } => {
-                json!({"kind": "weighted_draws", "states": states, "weights": weights, "identity": identity})
+            PriorDeclWire::StackedStructures { labels, weights, draws_per_structure, states } => {
+                json!({
+                    "kind": "stacked_structures",
+                    "labels": labels,
+                    "weights": weights,
+                    "draws_per_structure": draws_per_structure,
+                    "states": states,
+                })
             }
-            other => panic!("the stack is a weighted belief, not {other:?}"),
+            other => panic!("the stack is a stack of structures, not {other:?}"),
         }
     }
 
@@ -759,6 +765,16 @@ mod value_of_information {
         sample_size: u64,
         prior_id: &str,
     ) -> DesignRankingRequestWire {
+        rank_wire_under(belief_json(prior), threshold, provider, sample_size, prior_id)
+    }
+
+    fn rank_wire_under(
+        belief: serde_json::Value,
+        threshold: f64,
+        provider: &serde_json::Value,
+        sample_size: u64,
+        prior_id: &str,
+    ) -> DesignRankingRequestWire {
         serde_json::from_value(json!({
             "decision": {
                 "contract_identity": "contract-1",
@@ -766,7 +782,7 @@ mod value_of_information {
                 "action_ids": ["stay", "treat"],
                 "intercepts": [0.0, -threshold],
                 "slopes": [0.0, 1.0],
-                "prior": belief_json(prior),
+                "prior": belief,
             },
             "candidates": [{
                 "semantic_id": "study",
@@ -1026,6 +1042,77 @@ mod value_of_information {
                 .unwrap_err(),
             AdapterError::ProbabilitiesRequired
         );
+    }
+
+    #[test]
+    #[allow(clippy::too_many_lines, reason = "one stack from belief to sealed, replayed ranking")]
+    fn a_stack_belief_is_sealed_as_a_stack_and_altered_weights_never_replay() {
+        use antecedent::analysis::design_ranking::{ConsumeExpectation, consume_wire};
+        use antecedent_design::design_ranking_artifact::{
+            PREDICTIVE_STACKING_PRIOR_ASSUMPTION, PriorWire,
+        };
+
+        let fx = fixture();
+        let stacked = stack_slopes(&fx, (1.0, -1.0), None, vec![1.0, -1.0, 1.0]);
+        let prior = belief(&stacked);
+        let evaluation = rank(&prior, 0.0, &ctx());
+
+        // The sealed prior keeps its kind, and the identity every signal names is the one its
+        // parts recompute to.
+        let artifact = evaluation.artifact();
+        let PriorWire::StackedStructures { labels, weights, draws_per_structure, states } =
+            artifact.decision.prior.clone()
+        else {
+            panic!("a stack is sealed as a stack, not as weighted draws");
+        };
+        assert_eq!(labels, vec!["first".to_owned(), "second".to_owned()]);
+        assert_eq!(weights, prior.structure_weights());
+        assert_eq!(draws_per_structure, 1);
+        assert_eq!(artifact.decision.prior.stacked_identity().unwrap(), prior.identity());
+        for candidate in &artifact.candidates {
+            assert_eq!(candidate.request.prior_id, prior.identity());
+            assert!(
+                candidate.assumptions.contains(&PREDICTIVE_STACKING_PRIOR_ASSUMPTION.to_owned())
+            );
+            assert!(!candidate.assumptions.iter().any(|a| a == "prior:weighted_draws"));
+        }
+
+        // The value is the weighted-draws value: only the declaration changed.
+        let (rows, masses) = prior.weighted_rows();
+        let weighted = json!({
+            "kind": "weighted_draws",
+            "states": rows,
+            "weights": masses,
+            "identity": prior.identity(),
+        });
+        let same =
+            evaluate(rank_wire_under(weighted, 0.0, &gaussian(), 4, &prior.identity()), &ctx())
+                .unwrap();
+        assert_eq!(evsi_of(&same).to_bits(), evsi_of(&evaluation).to_bits());
+        assert_eq!(evpi_of(&same).to_bits(), evpi_of(&evaluation).to_bits());
+        let consumed = consume_wire(artifact, &ConsumeExpectation::default()).unwrap();
+        assert_eq!(consumed.ranking.entries[0].evsi.to_bits(), evsi_of(&evaluation).to_bits());
+
+        // Weights altered under the stack's own identity, with the digest resealed, are refused.
+        let mut altered = artifact.clone();
+        altered.decision.prior = PriorWire::StackedStructures {
+            labels: labels.clone(),
+            weights: vec![weights[1], weights[0]],
+            draws_per_structure,
+            states: states.clone(),
+        };
+        altered.reseal().unwrap();
+        assert!(consume_wire(&altered, &ConsumeExpectation::default()).is_err());
+
+        // A stack presented as anonymous weighted draws, or weighted draws claiming the stack's
+        // assumption, are refused too.
+        let mut anonymous = artifact.clone();
+        anonymous.decision.prior = PriorWire::WeightedDraws {
+            states,
+            weights: weights.iter().map(|w| w / draws_per_structure as f64).collect(),
+        };
+        anonymous.reseal().unwrap();
+        assert!(consume_wire(&anonymous, &ConsumeExpectation::default()).is_err());
     }
 
     #[test]

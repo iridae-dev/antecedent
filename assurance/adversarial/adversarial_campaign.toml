@@ -3181,6 +3181,12 @@ runner = "facade"
 test = "the_structures_of_a_stack_reach_the_inverse_query_and_the_adapters_without_a_probability"
 
 [[cases]]
+id = "surface.mechanism_stacked_belief_binding_changing"
+kind = "changing"
+runner = "facade"
+test = "a_stack_belief_is_sealed_as_a_stack_and_altered_weights_never_replay"
+
+[[cases]]
 id = "surface.mechanism_stacking_declared_split_changing"
 kind = "changing"
 runner = "facade"

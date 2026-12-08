@@ -197,6 +197,19 @@ impl StackedDecisionPrior {
         states: Vec<Vec<f64>>,
         ctx: &ExecutionContext,
     ) -> Result<Self, Refusal> {
+        let m = states.first().map_or(0, Vec::len);
+        // The one flat copy of the draws the belief keeps.
+        let _flat = admit_belief(ctx, labels.len().checked_mul(m), 1, "stacked belief")?;
+        Self::validated(labels, weights, states)
+    }
+
+    /// The belief of a declaration that already holds its draws: the checks of
+    /// [`Self::from_structures`] without the admission of a copy the caller's own wire paid for.
+    pub(crate) fn validated(
+        labels: Vec<String>,
+        weights: Vec<f64>,
+        states: Vec<Vec<f64>>,
+    ) -> Result<Self, Refusal> {
         let k = labels.len();
         if k < 2 || weights.len() != k || states.len() != k {
             return Err(unsupported(
@@ -222,8 +235,6 @@ impl StackedDecisionPrior {
                 "every structure needs the same non-zero number of finite state draws",
             ));
         }
-        // The one flat copy of the draws the belief keeps.
-        let _flat = admit_belief(ctx, k.checked_mul(m), 1, "stacked belief")?;
         Ok(Self {
             labels,
             weights,
@@ -263,30 +274,38 @@ impl StackedDecisionPrior {
         (row < self.states.len()).then(|| self.labels[row / self.draws_per_structure].as_str())
     }
 
-    /// The belief as the prior of a design-ranking request: weighted draws of the state, one
-    /// row per structure draw, in the structure-major order of [`Self::structure_of_row`].
+    /// The belief as the prior of a design-ranking request: a stack of structures, one weight
+    /// per structure and its draws of the state in the structure-major order of
+    /// [`Self::structure_of_row`]. The ranking rebuilds the belief from these parts and
+    /// recomputes its identity; a belief is never declared by a claimed identity.
     #[must_use]
     pub fn state_prior(&self) -> PriorDeclWire {
-        let m = self.draws_per_structure;
-        let weights = self.weights.iter().flat_map(|w| std::iter::repeat_n(w / m as f64, m));
-        PriorDeclWire::WeightedDraws {
+        PriorDeclWire::StackedStructures {
+            labels: self.labels.clone(),
+            weights: self.weights.clone(),
+            draws_per_structure: self.draws_per_structure,
             states: self.states.clone(),
-            weights: weights.collect(),
-            identity: Some(self.identity()),
         }
+    }
+
+    /// The draws of the state and the mass of every draw, `w_k / m`, in structure-major order.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn weighted_rows(&self) -> (Vec<f64>, Vec<f64>) {
+        let m = self.draws_per_structure;
+        let masses = self.weights.iter().flat_map(|w| std::iter::repeat_n(w / m as f64, m));
+        (self.states.clone(), masses.collect())
     }
 
     /// Digest of the labels, stacking weights and draws.
     #[must_use]
     pub fn identity(&self) -> String {
-        let mut writer =
-            CanonicalWriter::new("antecedent.mechanism_revision.stacked_decision_prior");
-        writer.word(self.labels.len() as u64).word(self.draws_per_structure as u64);
-        for label in &self.labels {
-            writer.text(label);
-        }
-        writer.reals(&self.weights).reals(&self.states);
-        writer.finish_hex()
+        antecedent_design::design_ranking_artifact::stacked_structures_identity(
+            &self.labels,
+            &self.weights,
+            self.draws_per_structure as u64,
+            &self.states,
+        )
     }
 }
 
@@ -631,8 +650,9 @@ mod tests {
         .unwrap();
         assert_eq!(ok.structure_of_row(3), Some("b"));
         assert_eq!(ok.states_of(0), Some(&[1.0, 2.0][..]));
-        let PriorDeclWire::WeightedDraws { weights, .. } = ok.state_prior() else { panic!() };
-        assert_eq!(weights, vec![0.125, 0.125, 0.375, 0.375]);
+        let PriorDeclWire::StackedStructures { weights, .. } = ok.state_prior() else { panic!() };
+        assert_eq!(weights, vec![0.25, 0.75]);
+        assert_eq!(ok.weighted_rows().1, vec![0.125, 0.125, 0.375, 0.375]);
         for (weights, states) in [
             (vec![0.5, 0.6], vec![vec![1.0], vec![2.0]]),
             (vec![0.5, 0.5], vec![vec![1.0], vec![2.0, 3.0]]),

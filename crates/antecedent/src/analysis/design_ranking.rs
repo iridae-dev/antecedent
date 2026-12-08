@@ -50,6 +50,7 @@ use antecedent_design::{
 use antecedent_io::quantity_wire::ScientificQuantityWire;
 use serde::Deserialize;
 
+use crate::analysis::mechanism_revision::StackedDecisionPrior;
 use crate::analysis::supplied_terminal::{FamilyPublication, enter_family, rendered_question};
 use crate::planner::PhysicalExecutionPlan;
 use crate::planner::lowered::ProgramCell;
@@ -133,6 +134,22 @@ pub enum PriorDeclWire {
         /// signal must name it as its prior.
         #[serde(default)]
         identity: Option<String>,
+    },
+    /// The structures of a stacked composition as a belief over the decision state: one
+    /// stacking weight per structure and `draws_per_structure` draws of the state under each,
+    /// structure-major, every row carrying mass `weights[k] / draws_per_structure`. The engine
+    /// rebuilds the belief from these parts and computes its identity itself; every candidate's
+    /// signal must name that identity as its prior. The weights are a predictive mixture fitted
+    /// on validation evidence, not probabilities that a structure is true.
+    StackedStructures {
+        /// Structure labels in candidate order.
+        labels: Vec<String>,
+        /// One stacking weight per structure, summing to one.
+        weights: Vec<f64>,
+        /// Draws of the state under each structure.
+        draws_per_structure: usize,
+        /// The draws, `labels.len() * draws_per_structure` of them.
+        states: Vec<f64>,
     },
     /// Conjugate normal belief; needs a Gaussian-mean signal and no constraints.
     Normal {
@@ -759,6 +776,41 @@ impl Utility<usize, f64> for AlignedUtility {
     }
 }
 
+impl DecisionDeclWire {
+    /// A stack-of-structures belief becomes the weighted draws it stands for, under the identity
+    /// the engine recomputes from its labels, weights and draws; the stack is returned beside it
+    /// so the sealed ranking keeps its kind.
+    fn lower_stacked_structures(
+        mut self,
+    ) -> Result<(Self, Option<StackedDecisionPrior>), DesignRankingError> {
+        let placeholder = PriorDeclWire::Draws { states: Vec::new() };
+        match std::mem::replace(&mut self.prior, placeholder) {
+            PriorDeclWire::StackedStructures { labels, weights, draws_per_structure, states } => {
+                let m = draws_per_structure;
+                if m == 0 || labels.len().checked_mul(m) != Some(states.len()) {
+                    return Err(invalid(
+                        "a stacked belief carries draws_per_structure draws for every label",
+                    ));
+                }
+                let nested: Vec<Vec<f64>> = states.chunks_exact(m).map(<[f64]>::to_vec).collect();
+                let belief = StackedDecisionPrior::validated(labels, weights, nested)
+                    .map_err(|e| invalid(format!("stacked belief: {e:?}")))?;
+                let (states, weights) = belief.weighted_rows();
+                self.prior = PriorDeclWire::WeightedDraws {
+                    states,
+                    weights,
+                    identity: Some(belief.identity()),
+                };
+                Ok((self, Some(belief)))
+            }
+            other => {
+                self.prior = other;
+                Ok((self, None))
+            }
+        }
+    }
+}
+
 impl TryFrom<DecisionDeclWire> for Decision {
     type Error = DesignRankingError;
 
@@ -839,6 +891,9 @@ impl TryFrom<DecisionDeclWire> for Decision {
                 DecisionPrior::WeightedDraws { states, weights }
             }
             PriorDeclWire::Normal { mean, variance } => DecisionPrior::Normal { mean, variance },
+            PriorDeclWire::StackedStructures { .. } => {
+                return Err(invalid("a stacked belief is lowered before the decision is built"));
+            }
         };
         let state_quantity = state_quantity.map(quantity).transpose()?;
         Ok(Self {
@@ -857,6 +912,8 @@ impl TryFrom<DecisionDeclWire> for Decision {
 struct Prepared {
     problem: DecisionProblem<usize, f64>,
     prior: DecisionPrior<f64>,
+    /// The stack of structures the belief is, when it is one.
+    stacked: Option<StackedDecisionPrior>,
     request: EvsiRequest,
     source_digests: Vec<String>,
     state_quantity: Option<ScientificQuantity>,
@@ -902,9 +959,12 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
             max_candidates,
             monte_carlo,
         } = wire;
+        let (decision, stacked) = decision.lower_stacked_structures()?;
         let belief_identity = match &decision.prior {
             PriorDeclWire::WeightedDraws { identity, .. } => identity.clone(),
-            PriorDeclWire::Draws { .. } | PriorDeclWire::Normal { .. } => None,
+            PriorDeclWire::Draws { .. }
+            | PriorDeclWire::Normal { .. }
+            | PriorDeclWire::StackedStructures { .. } => None,
         };
         let Decision {
             problem,
@@ -985,6 +1045,7 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
         Ok(Self {
             problem,
             prior,
+            stacked,
             request,
             source_digests,
             state_quantity,
@@ -1218,12 +1279,54 @@ fn seal_prepared(
         artifact.reseal().map_err(DesignRankingArtifactError::from)?;
     }
     let ranking = RankingRecord::from_evsi(report, &prepared.source_digests)?;
-    Ok(DesignRankingEvaluation {
-        report: evaluation.into_report(),
-        ranking,
-        wire: artifact,
-        lowered_program,
-    })
+    let mut report = evaluation.into_report();
+    if let Some(stack) = &prepared.stacked {
+        keep_stack_kind(&mut artifact, &mut report, stack)?;
+        artifact.reseal().map_err(DesignRankingArtifactError::from)?;
+    }
+    Ok(DesignRankingEvaluation { report, ranking, wire: artifact, lowered_program })
+}
+
+/// A ranking over a stack of structures is sealed as that stack, not as anonymous weighted
+/// draws: the sealed prior holds the labels, weights and draws the identity is recomputed from,
+/// and every candidate states the predictive stacking assumption in place of the weighted-draws
+/// one. The value is the weighted-draws value; only what it is a statement about is declared.
+fn keep_stack_kind(
+    artifact: &mut DesignRankingArtifactWire,
+    report: &mut EvsiReport,
+    stack: &StackedDecisionPrior,
+) -> Result<(), DesignRankingError> {
+    use antecedent_design::design_ranking_artifact::{
+        PREDICTIVE_STACKING_PRIOR_ASSUMPTION, PriorWire,
+    };
+    let (states, masses) = stack.weighted_rows();
+    let sealed_as_draws = matches!(
+        &artifact.decision.prior,
+        PriorWire::WeightedDraws { states: s, weights: w } if *s == states && *w == masses
+    );
+    if !sealed_as_draws {
+        return Err(invalid("the sealed belief differs from the stack it was lowered from"));
+    }
+    artifact.decision.prior = PriorWire::StackedStructures {
+        labels: stack.labels().into_iter().map(str::to_owned).collect(),
+        weights: stack.structure_weights().to_vec(),
+        draws_per_structure: stack.draws_per_structure() as u64,
+        states,
+    };
+    let restate = |assumptions: &mut Vec<String>| {
+        for assumption in assumptions.iter_mut() {
+            if assumption == "prior:weighted_draws" {
+                PREDICTIVE_STACKING_PRIOR_ASSUMPTION.clone_into(assumption);
+            }
+        }
+    };
+    for candidate in &mut artifact.candidates {
+        restate(&mut candidate.assumptions);
+    }
+    for row in &mut report.candidates {
+        restate(&mut row.assumptions);
+    }
+    Ok(())
 }
 
 /// The structural ordering when no probabilistic model is supported: verified structural
