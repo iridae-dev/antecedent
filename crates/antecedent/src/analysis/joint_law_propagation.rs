@@ -379,7 +379,7 @@ pub fn published_interventional_probability_above(
 /// The equal-tailed interval of mass `mass` of one posterior-draw coordinate.
 ///
 /// A causal-functional posterior publishes `propagation_chain.posterior_interval_aligned_draws`; every other
-/// meaning publishes `propagation_chain.interventional_probability_above`. The interval is a diagnostic of the draws, not
+/// meaning publishes `propagation_chain.posterior_interval_meaning`. The interval is a diagnostic of the draws, not
 /// an interval claim of the unit.
 ///
 /// # Errors
