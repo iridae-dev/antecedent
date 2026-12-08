@@ -14022,3 +14022,24 @@ routes = [
   { route = "antecedent.mechanism_revision.PooledMechanismSet.export", stage = "representation", status = "supported", claim = "point_only" },
   { route = "antecedent_io.consume_mechanism_revision_artifact", stage = "consume", status = "supported", claim = "point_only" },
 ]
+
+[[record]]
+id = "structural.mechanism_revision_discovery_proposals"
+lowered = true
+refusals = [
+  { code = "not_supported", detail = "mechanism_revision.publication_not_supported" },
+  { code = "invalid_argument", detail = "mechanism_revision.proposal_mismatch" },
+  { code = "invalid_argument", detail = "mechanism_revision.proposal_source_unknown" },
+  { code = "unknown_variable", detail = "mechanism_revision.proposal_unknown_variable" },
+  { code = "route_not_supported", detail = "mechanism_revision.proposal_unsupported_lag" },
+  { code = "evidence_double_counted", detail = "mechanism_revision.proposal_lineage_overlap" },
+  { code = "mechanism_composition_incoherent", detail = "mechanism_revision.proposal_not_composable" },
+  { code = "claim_revalidation_required", detail = "mechanism_revision.unresolved_structure" },
+  { code = "evidence_overlap_unknown", detail = "mechanism_revision.membership_validation_overlap_unknown" },
+]
+routes = [
+  { route = "antecedent_contract.propose_revisions", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent_contract.check_lineage_memberships", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.mechanism_revision.MechanismRevisionSession.propose_from_discovery", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.mechanism_revision.MechanismRevisionSession.accept_proposal", stage = "evaluate", status = "supported", claim = "none" },
+]

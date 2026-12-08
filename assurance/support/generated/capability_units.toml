@@ -493,6 +493,7 @@ units = [
   "structural.mechanism_composition_acyclic_joint_model",
   "structural.mechanism_joint_partial_pooling",
   "structural.mechanism_partial_pooling",
+  "structural.mechanism_revision_discovery_proposals",
   "structural.mechanism_revision_stacked_composition",
   "structural.mixed_source_point",
   "structural.multi_source_limited_experiment_bayesian",
@@ -872,6 +873,7 @@ MechanismDiscrepancyBayesian = "design_based.mechanism_discrepancy_bayesian"
 MechanismDiscrepancyDiagnostic = "propagation_chain.mechanism_discrepancy_diagnostic"
 MechanismJointPartialPooling = "structural.mechanism_joint_partial_pooling"
 MechanismPartialPooling = "structural.mechanism_partial_pooling"
+MechanismRevisionDiscoveryProposals = "structural.mechanism_revision_discovery_proposals"
 MechanismRevisionStackedComposition = "structural.mechanism_revision_stacked_composition"
 MissingOutcomeDepartureSensitivity = "design_based.missing_outcome_departure_sensitivity"
 MixedSourceIdentification = "design_based.mixed_source_identification"

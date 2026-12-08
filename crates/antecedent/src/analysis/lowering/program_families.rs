@@ -1094,6 +1094,8 @@ macro_rules! program_families {
             MechanismPartialPooling => Structural;
             /// Joint partial pooling of related mechanisms over ordered parameter coordinates under a declared between-context covariance.
             MechanismJointPartialPooling => Structural;
+            /// Proposals of mechanism revisions from a discovered structure, values without standing that owe identification and validation.
+            MechanismRevisionDiscoveryProposals => Structural;
         }
     };
 }

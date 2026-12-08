@@ -1862,6 +1862,9 @@
   "structural.mechanism_partial_pooling": [
    "structural.mechanism_partial_pooling"
   ],
+  "structural.mechanism_revision_discovery_proposals": [
+   "structural.mechanism_revision_discovery_proposals"
+  ],
   "structural.mechanism_revision_stacked_composition": [
    "structural.mechanism_revision_stacked_composition"
   ],
@@ -18919,12 +18922,17 @@
    ],
    "sources": [
     {
+     "authors": [
+      "D. V. Lindley",
+      "A. F. M. Smith"
+     ],
      "doi": "10.1111/j.2517-6161.1972.tb00885.x",
      "doi_verified": false,
      "sections": [
       "The exchangeable normal hierarchy with known covariance matrices and its posterior mean and covariance"
      ],
-     "title": "A Bayesian Approach to Multiparameter Estimation: The Multivariate Normal Hierarchical Model"
+     "title": "A Bayesian Approach to Multiparameter Estimation: The Multivariate Normal Hierarchical Model",
+     "year": 1972
     },
     {
      "sections": [
@@ -18934,28 +18942,46 @@
      "title": "Bayesian Data Analysis"
     },
     {
+     "authors": [
+      "Hans C. van Houwelingen",
+      "Lidia R. Arends",
+      "Theo Stijnen"
+     ],
      "doi": "10.1002/sim.1040",
      "doi_verified": false,
      "sections": [
       "The multivariate random-effects model with known within-study covariance matrices"
      ],
-     "title": "Advanced statistical methods for the analysis of randomized trials and meta-analyses: a general approach for bivariate and multivariate random-effects meta-analysis"
+     "title": "Advanced statistical methods for the analysis of randomized trials and meta-analyses: a general approach for bivariate and multivariate random-effects meta-analysis",
+     "year": 2002
     },
     {
+     "authors": [
+      "Dan Jackson",
+      "Richard Riley",
+      "Ian R. White"
+     ],
      "doi": "10.1002/sim.4172",
      "doi_verified": false,
      "sections": [
       "The multivariate random-effects meta-analysis model and the conditional distribution of the pooled estimates given the between-study covariance"
      ],
-     "title": "Multivariate random-effects meta-analysis with a fixed between-study covariance"
+     "title": "Multivariate random-effects meta-analysis with a fixed between-study covariance",
+     "year": 2011
     },
     {
+     "authors": [
+      "Dan Jackson",
+      "Ian R. White",
+      "Simon G. Thompson"
+     ],
      "doi": "10.1002/sim.3602",
      "doi_verified": false,
      "sections": [
       "The multivariate moment estimator of the between-study covariance"
      ],
-     "title": "A multivariate method for meta-analysis with moment estimation of the between-study covariance"
+     "title": "A multivariate method for meta-analysis with moment estimation of the between-study covariance",
+     "year": 2010
     }
    ]
   },
@@ -19008,6 +19034,64 @@
       "Chapter 12: multilevel linear models with varying intercepts and slopes, partial pooling as precision-weighted shrinkage toward the group mean"
      ],
      "title": "Data Analysis Using Regression and Multilevel/Hierarchical Models"
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "A proposal reads only the marks at the two endpoints of each discovered edge. It does not re-derive the equivalence class from the skeleton and separating sets, so an undirected edge is reported as the two orientations of the class the discovery returned and nothing of the class beyond the edge.",
+    "The lineage-wide rule is stricter than the within-step rule of the evidence roles: an observation used in any role of any earlier step is refused as validation of a later step. The paper on adaptive reuse of a holdout bounds the bias of reuse; this route refuses reuse and does not estimate or correct its bias.",
+    "A structure with a lagged node is refused: a composition holds one mechanism per variable and requires a parent to share its producer's horizon, so a lagged parent has no representation here.",
+    "An edge with a circle, a conflict or an unsettled adjacency proposes nothing; no member of its equivalence class is chosen."
+   ],
+   "digest": "52237f8b369a9c1658d727d6b5f5fdca9102d5931b2f8e5518f8c058bfecc443",
+   "id": "structural.mechanism_revision_discovery_proposals",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "Christopher Meek"
+     ],
+     "doi": "10.48550/arXiv.1302.4972",
+     "doi_verified": true,
+     "sections": [
+      "The rules that orient the edges of a pattern: an edge undirected in the completed graph is oriented differently in members of the class"
+     ],
+     "title": "Causal Inference and Causal Explanation with Background Knowledge",
+     "year": 2013
+    },
+    {
+     "authors": [
+      "Yuling Yao",
+      "Aki Vehtari",
+      "Daniel Simpson",
+      "Andrew Gelman"
+     ],
+     "doi": "10.1214/17-BA1091",
+     "doi_verified": true,
+     "sections": [
+      "Section 2: the weights maximize the held-out log score of the predictive mixture"
+     ],
+     "title": "Using Stacking to Average Bayesian Predictive Distributions (with Discussion)",
+     "year": 2018
+    },
+    {
+     "authors": [
+      "Cynthia Dwork",
+      "Vitaly Feldman",
+      "Moritz Hardt",
+      "Toniann Pitassi",
+      "Omer Reingold",
+      "Aaron Roth"
+     ],
+     "doi": "10.1126/science.aaa9375",
+     "doi_verified": true,
+     "sections": [
+      "Adaptive reuse of a holdout set invalidates the held-out estimate; the lineage rule refuses the reuse instead of correcting for it"
+     ],
+     "title": "The reusable holdout: Preserving validity in adaptive data analysis",
+     "year": 2015
     }
    ]
   },

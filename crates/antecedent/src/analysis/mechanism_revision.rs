@@ -113,7 +113,13 @@ use antecedent_model::compose::{
 use antecedent_stats::stacking::{StackingError, StackingInput, StackingOptions};
 
 mod joint;
+mod proposals;
 pub use joint::{JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec};
+use proposals::LineageAudit;
+pub use proposals::{
+    DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView, ProposalKind,
+    ProposalReport, ProposedChange, ProposedMechanism, RevisionProposal, RevisionProposalId,
+};
 mod voi;
 pub use voi::{
     StackedDecisionPrior, StackedDecisionState, StackedPriorConfig, StackedWeightBasis,
@@ -140,6 +146,8 @@ const STACKED_CELL: crate::planner::lowered::ProgramCell =
     crate::planner::lowered::ProgramCell::MechanismRevisionStackedComposition;
 const POOLING_CELL: crate::planner::lowered::ProgramCell =
     crate::planner::lowered::ProgramCell::MechanismPartialPooling;
+const PROPOSALS_CELL: crate::planner::lowered::ProgramCell =
+    crate::planner::lowered::ProgramCell::MechanismRevisionDiscoveryProposals;
 const JOINT_CELL: crate::planner::lowered::ProgramCell =
     crate::planner::lowered::ProgramCell::MechanismJointPartialPooling;
 
@@ -479,6 +487,7 @@ pub struct MechanismRevisionSession {
     current: BTreeMap<String, MechanismVersionId>,
     base: MechanismCompositionRequest,
     composition: Option<PreparedMechanismComposition>,
+    audit: LineageAudit,
 }
 
 fn rebuild(
@@ -519,7 +528,14 @@ impl MechanismRevisionSession {
             inputs.insert(id, input.clone());
         }
         let composition = composition.with_lineage(&lineage);
-        Ok(Self { lineage, inputs, current, base, composition: Some(composition) })
+        Ok(Self {
+            lineage,
+            inputs,
+            current,
+            base,
+            composition: Some(composition),
+            audit: LineageAudit::default(),
+        })
     }
 
     /// The lineage.
@@ -584,6 +600,13 @@ impl MechanismRevisionSession {
             .ok_or_else(|| unbound("composition"))
     }
 
+    /// Refuse validation evidence an earlier step of this lineage used in any role.
+    fn audit_options(&self, options: &RevisionOptions<'_>) -> Result<(), Refusal> {
+        options
+            .ledger
+            .map_or(Ok(()), |ledger| self.audit.check(ledger.ledger(), &options.memberships))
+    }
+
     fn rebind(&mut self) {
         if let Some(composition) = self.composition.take() {
             self.composition = Some(composition.with_lineage(&self.lineage));
@@ -622,6 +645,7 @@ impl MechanismRevisionSession {
         check_cancelled(ctx)?;
         options.check_derivation()?;
         let membership = options.membership_report()?;
+        self.audit_options(options)?;
         let before = self.composition()?.clone();
         let (next, _) = before.refit_mechanisms(refits.clone(), dependence, ctx)?;
         let target = options.target_identity();
@@ -664,6 +688,7 @@ impl MechanismRevisionSession {
         self.current = current;
         self.composition = Some(next);
         self.rebind();
+        self.audit.record(&options.memberships);
         Ok(MechanismRevisionReport { outcomes })
     }
 
@@ -687,6 +712,7 @@ impl MechanismRevisionSession {
     ) -> Result<MechanismRevisionReport, Refusal> {
         options.check_derivation()?;
         let membership = options.membership_report()?;
+        self.audit_options(options)?;
         let (base_id, base_input) = self.current_input(variable)?;
         let previous = declaration_of(base_input);
         let revised = declaration_of(&input);
@@ -700,6 +726,7 @@ impl MechanismRevisionSession {
         self.lineage = lineage;
         self.inputs.insert(id, input);
         self.rebind();
+        self.audit.record(&options.memberships);
         Ok(MechanismRevisionReport { outcomes: vec![outcome] })
     }
 
@@ -718,6 +745,7 @@ impl MechanismRevisionSession {
     ) -> Result<MechanismRevisionReport, Refusal> {
         options.check_derivation()?;
         let membership = options.membership_report()?;
+        self.audit_options(options)?;
         let (base_id, base_input) = self.current_input(variable)?;
         let previous = declaration_of(base_input);
         let revised = declaration_of(&input);
@@ -731,6 +759,7 @@ impl MechanismRevisionSession {
         self.lineage = lineage;
         self.inputs.insert(id, input);
         self.rebind();
+        self.audit.record(&options.memberships);
         Ok(MechanismRevisionReport { outcomes: vec![outcome] })
     }
 
@@ -752,6 +781,7 @@ impl MechanismRevisionSession {
         check_cancelled(ctx)?;
         options.check_derivation()?;
         let membership = options.membership_report()?;
+        self.audit_options(options)?;
         let revised = declaration_of(&input);
         let variable = revised.output.variable_id.clone();
         let mut previous = Vec::with_capacity(parents.len());
@@ -782,6 +812,7 @@ impl MechanismRevisionSession {
         self.current = current;
         self.composition = composition;
         self.rebind();
+        self.audit.record(&options.memberships);
         Ok(MechanismRevisionReport { outcomes })
     }
 
@@ -801,6 +832,7 @@ impl MechanismRevisionSession {
         check_cancelled(ctx)?;
         options.check_derivation()?;
         let membership = options.membership_report()?;
+        self.audit_options(options)?;
         let old_input = self.inputs.get(&target).ok_or_else(|| unbound(target.to_hex()))?;
         let new_input = self.inputs.get(&by).ok_or_else(|| unbound(by.to_hex()))?;
         let previous = declaration_of(old_input);
@@ -835,6 +867,7 @@ impl MechanismRevisionSession {
         self.current = current;
         self.composition = composition;
         self.rebind();
+        self.audit.record(&options.memberships);
         Ok(MechanismRevisionReport { outcomes: vec![outcome] })
     }
 
@@ -852,6 +885,7 @@ impl MechanismRevisionSession {
     ) -> Result<MechanismRevisionReport, Refusal> {
         options.check_derivation()?;
         let membership = options.membership_report()?;
+        self.audit_options(options)?;
         let input = self.inputs.get(&target).ok_or_else(|| unbound(target.to_hex()))?;
         let variable = input.declaration.output.variable_id.clone();
         let mut lineage = self.lineage.clone();
@@ -882,6 +916,7 @@ impl MechanismRevisionSession {
         }
         self.lineage = lineage;
         self.rebind();
+        self.audit.record(&options.memberships);
         Ok(MechanismRevisionReport { outcomes: vec![outcome] })
     }
 
@@ -1007,6 +1042,7 @@ impl MechanismRevisionSession {
                 // overlap refusals.
                 let report = check_stacking_memberships(ledger.ledger(), &memberships)
                     .map_err(|r| from_contract(&r))?;
+                self.audit.check(ledger.ledger(), &memberships)?;
                 let options = StackedFitOptions::new(config.replicates, config.seed)
                     .with_stacking(config.stacking);
                 let (stack, density) = match &validation {
@@ -1043,6 +1079,7 @@ impl MechanismRevisionSession {
                         (Stack::Finite(stack), density)
                     }
                 };
+                self.audit.record(&memberships);
                 Ok(StackedMechanismComposition {
                     stack,
                     density,

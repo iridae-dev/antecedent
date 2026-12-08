@@ -528,10 +528,13 @@ pub use mechanism_composition::{
     MechanismSource, PreparedMechanismComposition, consume_mechanism_composition_artifact,
 };
 pub use mechanism_revision::{
-    JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec, MechanismPoolingRequest, MechanismRevisionExport, MechanismRevisionReport,
-    MechanismRevisionSession, PooledMechanismSet, PoolingMemberSpec, RetainedDerivation,
-    RevisionOptions, RevisionVerification, StackCandidate, StackValidation,
-    StackedMechanismComposition, StackingConfig, consume_mechanism_revision_artifact,
+    DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView, JointBetweenSpec,
+    JointMemberSpec, JointPoolingSpec, JointWithinSpec, MechanismPoolingRequest,
+    MechanismRevisionExport, MechanismRevisionReport, MechanismRevisionSession, PooledMechanismSet,
+    PoolingMemberSpec, ProposalKind, ProposalReport, ProposedChange, ProposedMechanism,
+    RetainedDerivation, RevisionOptions, RevisionProposal, RevisionProposalId,
+    RevisionVerification, StackCandidate, StackValidation, StackedMechanismComposition,
+    StackingConfig, consume_mechanism_revision_artifact,
 };
 pub use missing_support::{
     MissingInference, MissingModality, MissingRouteCell, MissingRouteSupport,

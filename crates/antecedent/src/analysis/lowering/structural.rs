@@ -1448,6 +1448,40 @@ crate::support::statement! {
 }
 
 crate::support::statement! {
+    operation: crate::planner::PlanRoute::MechanismRevisionDiscoveryProposals,
+    states: "Which revisions of the live mechanisms does a discovered structure propose, and what \
+        would each owe before it could stand for a claim? Estimand: The proposals of a discovery \
+        over the lineage's live mechanisms, each a value with a content identity and no standing: \
+        the changed mechanisms' output and parent coordinates, the live version each departs from, \
+        its revision classification and the identification obligations it owes, the equivalence \
+        class of an undirected edge, the latent cause of a bidirected edge, and the discovery's \
+        edges that settle nothing, reported with the reason. Graph: The discovered structure over \
+        the lineage's variables, read as the output of the discovery that produced it; a lagged \
+        node, which a composition cannot hold as a parent, is refused and never narrowed away. \
+        Scope: The structure's population and regime; a population other than the lineage's is \
+        proposed as a specialization. A proposal names what a discovery found and claims neither \
+        that the discovered edge is a cause nor that the revised mechanism fits; it becomes a \
+        version only when numbers fitted for it are declared as an alternative or specialization, \
+        and it stands for a claim only through the stacking weight those versions earn on \
+        validation rows that share no observation with the proposal, fit, selection or \
+        validation evidence of any earlier step of the lineage, decided by the evidence ledger, \
+        an overlap the ledger cannot decide refusing. A proposal read from observations an \
+        earlier discovery read carries the count of those passes and no interval claim. Publishes \
+        a point; nothing beyond the estimand and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::mechanism_revision::PROPOSAL_MISMATCH,
+        antecedent_core::reason_details::mechanism_revision::PROPOSAL_SOURCE_UNKNOWN,
+        antecedent_core::reason_details::mechanism_revision::PROPOSAL_UNKNOWN_VARIABLE,
+        antecedent_core::reason_details::mechanism_revision::PROPOSAL_UNSUPPORTED_LAG,
+        antecedent_core::reason_details::mechanism_revision::PROPOSAL_LINEAGE_OVERLAP,
+        antecedent_core::reason_details::mechanism_revision::PROPOSAL_NOT_COMPOSABLE,
+        antecedent_core::reason_details::mechanism_revision::UNRESOLVED_STRUCTURE,
+        antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAP_UNKNOWN,
+        antecedent_core::reason_details::mechanism_revision::PUBLICATION_NOT_SUPPORTED,
+    ],
+}
+
+crate::support::statement! {
     operation: crate::planner::PlanRoute::DiscretizedLinearGaussianBridge,
     states: "Can a composed linear-Gaussian mechanism model be discretized into an exact finite \
         SCM, with a computed bound on the error of a mean contrast, so finite-law routes can \
