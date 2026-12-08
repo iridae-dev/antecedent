@@ -197,6 +197,7 @@ fn at_one() -> MeanContrast {
 struct Fixture {
     ledger: EvidenceLedgerSession,
     fit0: SourceId,
+    root: SourceId,
     fit1: SourceId,
     fit2: SourceId,
     valid: SourceId,
@@ -217,6 +218,8 @@ fn add(ledger: &mut EvidenceLedgerSession, label: &str, rows: std::ops::Range<u6
 fn fixture() -> Fixture {
     let mut ledger = StudyBuilder::evidence_ledger();
     let fit0 = add(&mut ledger, "fit rows", 0..100);
+    // The root mechanism is estimated from rows no other mechanism or validation set uses.
+    let root = add(&mut ledger, "root mechanism rows", 600..700);
     let fit1 = add(&mut ledger, "second population rows", 100..200);
     let valid = add(&mut ledger, "held-out rows", 200..300);
     let overlap_fit = add(&mut ledger, "rows overlapping both fits", 50..150);
@@ -226,20 +229,27 @@ fn fixture() -> Fixture {
     let opaque = ledger
         .add_source(SourceDeclaration::new("rows never listed", SourceKind::ObservationSet))
         .unwrap();
-    Fixture { ledger, fit0, fit1, fit2, valid, overlap_fit, overlap_valid, opaque }
+    Fixture { ledger, fit0, root, fit1, fit2, valid, overlap_fit, overlap_valid, opaque }
 }
 
 /// `X ~ N(0, 1)`, `Y = slope * X + N(0, 1)` in population `pop`.
-fn model(slope: f64, evidence: SourceId, artifact: &str) -> Vec<MechanismInput> {
+fn model(slope: f64, root: SourceId, evidence: SourceId, artifact: &str) -> Vec<MechanismInput> {
     vec![
-        linear("X", "pop", 0.0, 1.0, &[], "fit:X", evidence, None),
+        linear("X", "pop", 0.0, 1.0, &[], "fit:X", root, None),
         linear("Y", "pop", 0.0, 1.0, &[("X", slope)], artifact, evidence, None),
     ]
 }
 
-fn prepared(slope: f64, evidence: SourceId) -> antecedent::PreparedMechanismComposition {
-    StudyBuilder::mechanism_composition(request(model(slope, evidence, "fit:Y"), "pop"), &ctx())
-        .unwrap()
+fn prepared(
+    slope: f64,
+    root: SourceId,
+    evidence: SourceId,
+) -> antecedent::PreparedMechanismComposition {
+    StudyBuilder::mechanism_composition(
+        request(model(slope, root, evidence, "fit:Y"), "pop"),
+        &ctx(),
+    )
+    .unwrap()
 }
 
 fn details(refusal: &antecedent::MechanismCompositionRefusal) -> Vec<&str> {
@@ -303,7 +313,7 @@ fn stack_two(
     ys: Vec<f64>,
     validation: SourceId,
 ) -> Result<antecedent::StackedMechanismComposition, antecedent::MechanismCompositionRefusal> {
-    let mut session = MechanismRevisionSession::introduce(prepared(1.0, fx.fit0)).unwrap();
+    let mut session = MechanismRevisionSession::introduce(prepared(1.0, fx.root, fx.fit0)).unwrap();
     let alternative = linear("Y", "pop", 0.0, 1.0, &[("X", -1.0)], "fit:Y:negative", fx.fit1, None);
     let alt =
         session.add_alternative("Y", alternative, &RevisionOptions::default()).unwrap().versions()
@@ -373,7 +383,7 @@ fn gaussian_stack(
         1.0,
         &[],
         "fit:X",
-        fx.fit0,
+        fx.root,
         uncertain.then(|| diagonal(&[(ParameterTerm::Intercept, 0.02)])),
     );
     let composition = StudyBuilder::mechanism_composition(
@@ -429,7 +439,7 @@ fn gaussian_stack(
 /// `Y` with probability 0.8 and candidate `B` flips it with probability 0.8. `rows` are the
 /// held-out `(x, y)` levels.
 fn finite_stack(fx: &Fixture, rows: &[(&str, &str)], replicates: usize, seed: u64) -> Built {
-    let fair = || table("X", &[], &[(&[], [0.5, 0.5])], "fit:X", fx.fit0);
+    let fair = || table("X", &[], &[(&[], [0.5, 0.5])], "fit:X", fx.root);
     let copies = |artifact: &str, evidence| {
         table("Y", &["X"], &[(&["0"], [0.8, 0.2]), (&["1"], [0.2, 0.8])], artifact, evidence)
     };
@@ -1255,7 +1265,7 @@ fn a_tampered_or_mismatched_stacked_artifact_is_refused_by_name() {
     );
 
     // An artifact of another kind is named as such.
-    let composition = prepared(1.0, fx.fit0)
+    let composition = prepared(1.0, fx.root, fx.fit0)
         .export(
             CompositionQueryWire::GaussianInterventionLaw {
                 interventions: vec![("X".into(), 1.0)],
