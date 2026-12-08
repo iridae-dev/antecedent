@@ -89,7 +89,11 @@ fn a_constrained_continuous_value_is_re_simulated_from_its_seed_and_replicate_co
 
     // A replicate count too large to replay within the consumer's bounds is bound but not
     // re-simulated, and is never reported as recomputed.
-    let huge = altered(sealed, |w| w.candidates[0].replicates = 1 << 40);
+    // The producer states that count and seals the ranking identity over it, so the artifact is
+    // internally consistent and only the replay bound decides what the consumer does.
+    let mut huge = sealed.clone();
+    huge.candidates[0].replicates = 1 << 40;
+    huge.reseal_ranking().expect("the ranking identity reseals over the stated count");
     let consumed = consume_wire(&huge, &ConsumeExpectation::default()).unwrap();
     assert_eq!(consumed.candidates[0].replay, ReplayKind::MonteCarloNotReplayed);
 }
