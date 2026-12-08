@@ -122,6 +122,8 @@ pub use proposals::{
     ProposalReport, ProposedChange, ProposedMechanism, RevisionProposal, RevisionProposalId,
 };
 mod voi;
+#[doc(hidden)]
+pub use voi::candidate_class_key;
 pub use voi::{
     StackedDecisionPrior, StackedDecisionState, StackedPriorConfig, StackedWeightBasis,
     StateUncertainty,
@@ -1624,7 +1626,12 @@ impl StackedMechanismComposition {
             None,
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.decide",
-            || evaluate_structural(&contract, &atoms).map_err(|e| structural_refusal(&e)),
+            || {
+                let result =
+                    evaluate_structural(&contract, &atoms).map_err(|e| structural_refusal(&e))?;
+                self.refuse_disagreeing_decisions(&result)?;
+                Ok(result)
+            },
         )
     }
 

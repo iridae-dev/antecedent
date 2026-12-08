@@ -918,6 +918,154 @@ mod value_of_information {
         );
     }
 
+    /// A stack validated at `X = 0`, where every slope predicts the same `Y`: its candidates
+    /// cannot be told apart by the validation rows.
+    fn stack_at_zero(fx: &Fixture, slopes: (f64, f64)) -> antecedent::StackedMechanismComposition {
+        let (session, candidates) = stack_parts(fx, slopes, None);
+        session
+            .stack(
+                candidates,
+                StackValidation::Gaussian(SampleTable {
+                    variables: vec!["X".into(), "Y".into()],
+                    columns: vec![vec![0.0; 3], vec![0.5, -0.5, 0.2]],
+                }),
+                vec![
+                    EvidenceMembership::new(EvidenceRole::Fit, [fx.fit0, fx.fit1]),
+                    EvidenceMembership::new(EvidenceRole::Validation, [fx.valid]),
+                ],
+                &fx.ledger,
+                StackingConfig::new(0, 3),
+                &ctx(),
+            )
+            .unwrap()
+    }
+
+    fn tied_details(refusal: &antecedent::MechanismCompositionRefusal) -> bool {
+        details(refusal).contains(
+            &antecedent_core::reason_details::mechanism_revision::STACKING_CANDIDATES_INVALID,
+        )
+    }
+
+    #[test]
+    fn candidates_the_validation_cannot_tell_apart_refuse_a_belief_and_a_decision_that_would_split_them()
+     {
+        let fx = fixture();
+        let stacked = stack_at_zero(&fx, (1.0, -1.0));
+        // The tie-break is the even split; it must not stand in for a measure nobody declared.
+        near(stacked.weights().weights()[0], 0.5);
+        let refusal =
+            stacked.decision_prior(&slope_state(), StackedPriorConfig::new(1), &ctx()).unwrap_err();
+        assert!(tied_details(&refusal), "{refusal:?}");
+        let disagree =
+            vec![AtomEvidence::Evaluated(law(5.0, 3.0)), AtomEvidence::Evaluated(law(1.0, 4.0))];
+        let refusal = stacked.decide(&contract(), disagree).unwrap_err();
+        assert!(tied_details(&refusal), "{refusal:?}");
+        // Members that imply the same decision are decided: the split cannot change it.
+        let agree =
+            vec![AtomEvidence::Evaluated(law(5.0, 3.0)), AtomEvidence::Evaluated(law(5.0, 3.0))];
+        let result = stacked.decide(&contract(), agree).unwrap();
+        assert!(
+            matches!(&result.verdict, StructuralVerdict::BayesChoice { action, .. } if action == "A")
+        );
+    }
+
+    #[test]
+    fn a_declared_class_measure_splits_the_candidates_the_validation_cannot_tell_apart() {
+        use antecedent::ClassPrior;
+        use antecedent::analysis::mechanism_revision::candidate_class_key;
+
+        let fx = fixture();
+        let stacked = stack_at_zero(&fx, (1.0, -1.0));
+        let uniform = ClassPrior::uniform("assumption.uniform_within_indistinguishable").unwrap();
+        let belief = stacked
+            .decision_prior_with_class_measure(
+                &slope_state(),
+                StackedPriorConfig::new(1),
+                &uniform,
+                &ctx(),
+            )
+            .unwrap();
+        near(belief.structure_weights()[0], 0.5);
+        // A measure that names no assumption is not a declaration.
+        let keyed = ClassPrior::from_pairs(vec![
+            (candidate_class_key("first"), 0.3),
+            (candidate_class_key("second"), 0.7),
+        ])
+        .unwrap();
+        assert!(
+            stacked
+                .decision_prior_with_class_measure(
+                    &slope_state(),
+                    StackedPriorConfig::new(1),
+                    &keyed,
+                    &ctx()
+                )
+                .is_err()
+        );
+        let keyed = keyed.with_assumption("assumption.declared_split").unwrap();
+        let belief = stacked
+            .decision_prior_with_class_measure(
+                &slope_state(),
+                StackedPriorConfig::new(1),
+                &keyed,
+                &ctx(),
+            )
+            .unwrap();
+        near(belief.structure_weights()[0], 0.3);
+        near(belief.structure_weights()[1], 0.7);
+        // The declared split reaches the decision: 0.3 * A(5) + 0.7 * A(1) against B.
+        let disagree =
+            vec![AtomEvidence::Evaluated(law(5.0, 3.0)), AtomEvidence::Evaluated(law(1.0, 4.0))];
+        let result = stacked.decide_with_class_measure(&contract(), disagree, &keyed).unwrap();
+        near(result.actions[0].weighted_value.unwrap(), 0.3 * 5.0 + 0.7 * 1.0);
+        near(result.actions[1].weighted_value.unwrap(), 0.3 * 3.0 + 0.7 * 4.0);
+    }
+
+    #[test]
+    fn candidates_composed_for_another_population_never_stack() {
+        let fx = fixture();
+        let (session, mut candidates) = stack_parts(&fx, (1.0, -1.0), None);
+        let elsewhere = StudyBuilder::mechanism_composition(
+            request(
+                vec![
+                    linear("X", "elsewhere", 0.0, 1.0, &[], "fit:X:elsewhere", fx.fit_x, None),
+                    linear(
+                        "Y",
+                        "elsewhere",
+                        0.0,
+                        1.0,
+                        &[("X", 1.0)],
+                        "fit:Y:elsewhere",
+                        fx.fit1,
+                        None,
+                    ),
+                ],
+                "elsewhere",
+            ),
+            &ctx(),
+        )
+        .unwrap();
+        candidates[1] =
+            StackCandidate { label: "second".into(), composition: elsewhere, version: None };
+        let refusal = session
+            .stack(
+                candidates,
+                StackValidation::Gaussian(SampleTable {
+                    variables: vec!["X".into(), "Y".into()],
+                    columns: vec![vec![1.0; 3], vec![1.0, -1.0, 0.5]],
+                }),
+                vec![
+                    EvidenceMembership::new(EvidenceRole::Fit, [fx.fit0, fx.fit1]),
+                    EvidenceMembership::new(EvidenceRole::Validation, [fx.valid]),
+                ],
+                &fx.ledger,
+                StackingConfig::new(0, 3),
+                &ctx(),
+            )
+            .unwrap_err();
+        assert!(tied_details(&refusal), "{refusal:?}");
+    }
+
     #[test]
     fn structures_that_disagree_on_the_best_action_have_positive_value() {
         let fx = fixture();

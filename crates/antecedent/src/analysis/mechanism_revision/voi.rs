@@ -55,10 +55,17 @@ use antecedent_core::{CanonicalWriter, ExecutionContext, derive_stream, mix64};
 use antecedent_kernels::standard_normal;
 use antecedent_model::compose::{COMPOSITION_STREAM_DOMAIN, MeanContrast, noise_stream_index};
 
+use antecedent_design::DecisionContract;
+use antecedent_design::decision_structural::{
+    AtomEvidence, AtomStatus, StructuralDecisionResult, evaluate_structural,
+};
+use antecedent_stats::stacking::StackingFit;
+
 use super::{
     Refusal, STACKED_CELL, Stack, StackedMechanismComposition, check_cancelled, model_refusal,
-    publish_revision, search_refusal, unsupported,
+    publish_revision, refusal_of, search_refusal, structural_refusal, unsupported,
 };
+use crate::ClassPrior;
 use crate::analysis::design_ranking::PriorDeclWire;
 
 /// Admit `words` eight-byte values per belief row (`rows` is the structure count times the draws
@@ -283,7 +290,170 @@ impl StackedDecisionPrior {
     }
 }
 
+const NO_GROUPS: &[Vec<usize>] = &[];
+
+/// Relative tolerance under which two quantities of indistinguishable candidates agree.
+const GROUP_AGREEMENT_TOLERANCE: f64 = 1e-9;
+
+fn agree(a: f64, b: f64) -> bool {
+    (a - b).abs() <= GROUP_AGREEMENT_TOLERANCE * (1.0 + a.abs().max(b.abs()))
+}
+
+/// The key of a candidate in a declared class measure: the first eight bytes of the digest of
+/// its label, so a measure keyed by candidate names it the way a measure over graph-class members
+/// names a member by fingerprint.
+#[doc(hidden)]
+#[must_use]
+pub fn candidate_class_key(label: &str) -> u64 {
+    let mut writer = CanonicalWriter::new("antecedent.mechanism_revision.stack_candidate_key");
+    writer.text(label);
+    let digest = writer.finish();
+    let mut key = [0_u8; 8];
+    key.copy_from_slice(&digest[..8]);
+    u64::from_le_bytes(key)
+}
+
 impl StackedMechanismComposition {
+    /// The groups of candidates the validation evidence cannot tell apart, as candidate
+    /// indices. Empty for a stack whose weights were retained without their fit.
+    fn indistinguishable_groups(&self) -> &[Vec<usize>] {
+        self.weights_of().fit().map_or(NO_GROUPS, StackingFit::indistinguishable_groups)
+    }
+
+    /// Refuse when two members of one indistinguishable group differ in `disagree`, the
+    /// decision-relevant quantity the caller compares. The split of weight inside such a group
+    /// is the limit of an iteration from the uniform start, not something the evidence
+    /// determined: it would act as a within-class measure nobody declared.
+    fn refuse_disagreeing_groups(
+        &self,
+        stage: &'static str,
+        disagree: impl Fn(usize, usize) -> bool,
+    ) -> Result<(), Refusal> {
+        for group in self.indistinguishable_groups() {
+            let first = group[0];
+            if let Some(&other) = group[1..].iter().find(|&&member| disagree(first, member)) {
+                return Err(refusal_of(
+                    antecedent_core::reason_code!("invalid_argument"),
+                    stage,
+                    antecedent_core::reason_details::mechanism_revision::STACKING_CANDIDATES_INVALID,
+                    format!(
+                        "candidates `{}` and `{}` cannot be told apart on the validation evidence \
+                         but imply different values of the decision quantity, so the split of \
+                         weight between them would be an undeclared measure; declare the measure \
+                         over them (a class prior under a named assumption) or validate on \
+                         interventional rows that separate them",
+                        self.candidates[first].label, self.candidates[other].label
+                    ),
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Refuse a decision whose per-structure results differ inside an indistinguishable group.
+    pub(super) fn refuse_disagreeing_decisions(
+        &self,
+        result: &StructuralDecisionResult,
+    ) -> Result<(), Refusal> {
+        let same_status = |a: usize, b: usize| {
+            matches!(
+                (&result.atoms[a].status, &result.atoms[b].status),
+                (AtomStatus::Evaluated(_), AtomStatus::Evaluated(_))
+                    | (AtomStatus::Unidentified, AtomStatus::Unidentified)
+                    | (AtomStatus::Unevaluated(_), AtomStatus::Unevaluated(_))
+            )
+        };
+        let same_values = |a: usize, b: usize| {
+            result.actions.iter().all(|action| match (action.per_atom[a], action.per_atom[b]) {
+                (Some(x), Some(y)) => agree(x, y),
+                (None, None) => true,
+                _ => false,
+            })
+        };
+        self.refuse_disagreeing_groups("decide", |a, b| !(same_status(a, b) && same_values(a, b)))
+    }
+
+    /// The stacking weights with the split inside every indistinguishable group replaced by the
+    /// conditional masses of the declared `measure`, each group keeping its total weight.
+    fn declared_split(
+        &self,
+        mut weights: Vec<f64>,
+        measure: &ClassPrior,
+    ) -> Result<Vec<f64>, Refusal> {
+        if measure.assumption().is_none() {
+            return Err(unsupported(
+                "a measure over indistinguishable candidates is declared under a named assumption",
+            ));
+        }
+        for group in self.indistinguishable_groups() {
+            let keys: Vec<u64> =
+                group.iter().map(|&k| candidate_class_key(&self.candidates[k].label)).collect();
+            let masses = measure.conditional_masses(&keys).map_err(|_| {
+                unsupported(
+                    "the declared measure gives no mass to every candidate of an indistinguishable group",
+                )
+            })?;
+            let total: f64 = group.iter().map(|&k| weights[k]).sum();
+            for (&k, mass) in group.iter().zip(masses) {
+                weights[k] = total * mass;
+            }
+        }
+        Ok(weights)
+    }
+
+    /// The structures of the stack as a belief over the decision state `state`, with the split
+    /// of weight inside every group of indistinguishable candidates taken from the declared
+    /// class `measure` instead of refused. The measure names its assumption; the belief's
+    /// identity covers the weights it produced.
+    ///
+    /// # Errors
+    /// As [`Self::decision_prior`], a measure that names no assumption, or one that gives no
+    /// mass to every candidate of a group.
+    pub fn decision_prior_with_class_measure(
+        &self,
+        state: &StackedDecisionState,
+        config: StackedPriorConfig,
+        measure: &ClassPrior,
+        ctx: &ExecutionContext,
+    ) -> Result<StackedDecisionPrior, Refusal> {
+        check_cancelled(ctx)?;
+        publish_revision(
+            Some(ctx),
+            STACKED_CELL,
+            "antecedent.mechanism_revision.StackedMechanismComposition.decision_prior",
+            || self.build_prior(state, config, Some(measure), ctx),
+        )
+    }
+
+    /// Evaluate `contract` over the structures of the stack with the split of weight inside every
+    /// group of indistinguishable candidates taken from the declared class `measure`. The
+    /// contract is evaluated under the policy it declares.
+    ///
+    /// # Errors
+    /// As [`Self::decide`], a measure that names no assumption, or one that gives no mass to
+    /// every candidate of a group.
+    pub fn decide_with_class_measure(
+        &self,
+        contract: &DecisionContract,
+        evidence: Vec<AtomEvidence>,
+        measure: &ClassPrior,
+    ) -> Result<StructuralDecisionResult, Refusal> {
+        let mut atoms = self.structural_atoms(evidence)?;
+        let weights = self.declared_split(
+            atoms.iter().map(|a| a.probability.unwrap_or(0.0)).collect(),
+            measure,
+        )?;
+        for (atom, weight) in atoms.iter_mut().zip(weights) {
+            atom.probability = Some(weight);
+        }
+        publish_revision(
+            None,
+            STACKED_CELL,
+            "antecedent.mechanism_revision.StackedMechanismComposition.decide",
+            || evaluate_structural(contract, &atoms).map_err(|e| structural_refusal(&e)),
+        )
+    }
+
     fn belief_weights(&self, basis: StackedWeightBasis) -> Result<Vec<f64>, Refusal> {
         let weights = self.weights_of();
         match basis {
@@ -322,7 +492,7 @@ impl StackedMechanismComposition {
             Some(ctx),
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.decision_prior",
-            || self.build_prior(state, config, ctx),
+            || self.build_prior(state, config, None, ctx),
         )
     }
 
@@ -330,12 +500,16 @@ impl StackedMechanismComposition {
         &self,
         state: &StackedDecisionState,
         config: StackedPriorConfig,
+        measure: Option<&ClassPrior>,
         ctx: &ExecutionContext,
     ) -> Result<StackedDecisionPrior, Refusal> {
         if config.draws_per_structure == 0 {
             return Err(unsupported("draws_per_structure must be positive"));
         }
-        let weights = self.belief_weights(config.weights)?;
+        let mut weights = self.belief_weights(config.weights)?;
+        if let Some(measure) = measure {
+            weights = self.declared_split(weights, measure)?;
+        }
         let labels: Vec<String> = self.candidates.iter().map(|c| c.label.clone()).collect();
         // The draws of every structure, at most `draws_per_structure` each, before any is drawn.
         let _draws = admit_belief(
@@ -394,6 +568,11 @@ impl StackedMechanismComposition {
                 let value = list[0];
                 list.resize(m, value);
             }
+        }
+        if measure.is_none() {
+            self.refuse_disagreeing_groups("decide", |a, b| {
+                states[a].iter().zip(&states[b]).any(|(x, y)| !agree(*x, *y))
+            })?;
         }
         StackedDecisionPrior::from_structures(labels, weights, states, ctx)
     }

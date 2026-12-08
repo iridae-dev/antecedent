@@ -292,6 +292,33 @@ pub struct StackingFit {
     iterations: usize,
     converged: bool,
     candidate_scores: Vec<f64>,
+    indistinguishable: Vec<Vec<usize>>,
+}
+
+/// Relative tolerance under which two held-out log densities of one unit are the same density.
+const INDISTINGUISHABLE_TOLERANCE: f64 = 1e-10;
+
+/// Groups of candidates, of two or more, whose held-out log densities agree on every scored
+/// unit (positive unit weight), each in ascending candidate order and the groups in order of
+/// their first member. Such candidates are interchangeable in the objective, so the optimum
+/// is not unique along the split among them.
+fn indistinguishable_groups(input: &StackingInput, units: &[f64]) -> Vec<Vec<usize>> {
+    let k = input.k;
+    let same = |a: usize, b: usize| {
+        (0..input.n).filter(|&i| units[i] > 0.0).all(|i| {
+            let row = input.row(i);
+            (row[a] - row[b]).abs() <= INDISTINGUISHABLE_TOLERANCE * (1.0 + row[a].abs())
+        })
+    };
+    let mut groups: Vec<Vec<usize>> = Vec::new();
+    for j in 0..k {
+        match groups.iter_mut().find(|group| same(group[0], j)) {
+            Some(group) => group.push(j),
+            None => groups.push(vec![j]),
+        }
+    }
+    groups.retain(|group| group.len() > 1);
+    groups
 }
 
 impl StackingFit {
@@ -325,6 +352,17 @@ impl StackingFit {
     #[must_use]
     pub fn candidate_scores(&self) -> &[f64] {
         &self.candidate_scores
+    }
+
+    /// The groups of candidates the validation units cannot tell apart: candidate indices, in
+    /// ascending order, of candidates whose held-out log densities agree on every scored unit
+    /// (to a relative `1e-10`). The objective depends on the weights of such a group only
+    /// through their sum, so the split inside a group is the limit of the iteration from the
+    /// uniform start, not something the evidence determined. Groups of one candidate are not
+    /// listed; the list is empty when every candidate is distinguished.
+    #[must_use]
+    pub fn indistinguishable_groups(&self) -> &[Vec<usize>] {
+        &self.indistinguishable
     }
 }
 
@@ -416,7 +454,15 @@ fn fit_normalized(
     let candidate_scores: Vec<f64> = (0..k)
         .map(|j| (0..n).map(|i| units[i] * input.log_density[i * k + j]).sum::<f64>())
         .collect();
-    Ok(StackingFit { weights: w, objective, iterations, converged, candidate_scores })
+    let indistinguishable = indistinguishable_groups(input, units);
+    Ok(StackingFit {
+        weights: w,
+        objective,
+        iterations,
+        converged,
+        candidate_scores,
+        indistinguishable,
+    })
 }
 
 /// Stacking weights of `input` with equal unit weights.
@@ -732,6 +778,30 @@ mod tests {
         let fit = stacking_weights(&input, &StackingOptions::default(), &ctx()).unwrap();
         assert!((fit.weights()[0] - 0.5).abs() < 1e-12);
         assert!((fit.weights()[1] - 0.5).abs() < 1e-12);
+    }
+
+    #[test]
+    fn candidates_with_equal_densities_on_every_unit_form_a_group() {
+        let input = StackingInput::from_rows(&[
+            vec![-1.0, -1.0, -3.0],
+            vec![-2.0, -2.0, -0.5],
+            vec![-0.7, -0.7, -1.1],
+        ])
+        .unwrap();
+        let fit = stacking_weights(&input, &StackingOptions::default(), &ctx()).unwrap();
+        assert_eq!(fit.indistinguishable_groups(), &[vec![0, 1]]);
+        let apart = input_from_densities(&[[0.9, 0.1], [0.8, 0.2]]);
+        let fit = stacking_weights(&apart, &StackingOptions::default(), &ctx()).unwrap();
+        assert!(fit.indistinguishable_groups().is_empty());
+    }
+
+    #[test]
+    fn a_unit_with_no_weight_does_not_separate_candidates() {
+        let input = StackingInput::from_rows(&[vec![-1.0, -1.0], vec![-2.0, -9.0]]).unwrap();
+        let weighted =
+            stacking_weights_weighted(&input, &[1.0, 0.0], &StackingOptions::default(), &ctx())
+                .unwrap();
+        assert_eq!(weighted.indistinguishable_groups(), &[vec![0, 1]]);
     }
 
     #[test]
