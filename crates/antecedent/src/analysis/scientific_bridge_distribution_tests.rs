@@ -597,7 +597,9 @@ fn an_exact_map_publishes_its_interval_as_an_exact_transform_and_a_line_of_few_t
     // Five validation trials are outside a record that measured twenty: reported, annotated
     // not calibrated, while the same supplied record calibrates the twenty-trial line.
     // The five-trial line keeps its original trials; the twenty-trial line is a denser set on
-    // the same relation. Both are validated with the same requirements (five trials, R^2 0.9).
+    // the same relation, spanning 0.5 to 2.5 so that every draw near two lies inside the
+    // validated surrogate range. Both are validated with the same requirements (five trials,
+    // R^2 0.9).
     let pairs = |count: usize| -> Vec<TrialEffectPair> {
         if count == 5 {
             return [(0.0, 0.1), (1.0, 1.1), (2.0, 1.9), (3.0, 3.2), (4.0, 3.9)]
@@ -607,7 +609,7 @@ fn an_exact_map_publishes_its_interval_as_an_exact_transform_and_a_line_of_few_t
         }
         (0..count)
             .map(|i| {
-                let x = 0.5 + 1.5 * f64::from(u32::try_from(i).unwrap()) / (count as f64 - 1.0);
+                let x = 0.5 + 2.0 * f64::from(u32::try_from(i).unwrap()) / (count as f64 - 1.0);
                 TrialEffectPair {
                     surrogate_effect: x,
                     terminal_effect: 0.1 + 0.9 * x + 0.1 * (i as f64).sin(),
