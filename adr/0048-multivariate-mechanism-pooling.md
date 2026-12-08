@@ -384,8 +384,8 @@ In `crates/antecedent/tests/mechanism_joint_partial_pooling_verification.rs`:
    `-1/10 - 19/30 = -11/15` (hold); a constraint on `x_a + x_b` has variance `22/15 + 22/15 +
    2 (19/30)` against `... - 2 (19/30)`. The values are read through the design ranking entry
    (`design_ranking::evaluate`) over the joint law as the retained belief; a second test of
-   the ranking asserts the enumerated EVPI of the rows and the EVSI of a Gaussian-mean signal on
-   one coordinate against a quadrature of the posterior values, for both correlations.
+   the ranking asserts the enumerated EVPI of the rows and the EVSI of a two-valued finite signal over five
+   rows, enumerated by hand, for both correlations.
 6. `incompatible_coordinates_invalid_covariance_and_overlapping_evidence_are_refused`: each
    refusal of the table above with its detail, and the ADR 0047 evidence refusals through the
    joint gate: a child lacking a coefficient; coordinates repeated or not covering; a covariance

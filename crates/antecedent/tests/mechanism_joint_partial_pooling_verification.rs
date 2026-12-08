@@ -14,7 +14,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::analysis::design_ranking::evaluate;
+use antecedent::analysis::design_ranking::{DesignRankingRequestWire, evaluate};
 use antecedent::analysis::mechanism_revision::{
     ConsumedRevisionPayload, JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec,
     consume_mechanism_revision_artifact,
@@ -32,6 +32,16 @@ use antecedent_contract::{
     MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
 };
 use antecedent_core::reason_details::mechanism_revision as reason;
+use antecedent_design::decision_artifact::contract_to_json;
+use antecedent_design::decision_contract::{
+    ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
+};
+use antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire;
+use antecedent_io::quantity_wire::ScientificQuantityWire;
+use antecedent_io_core::distribution_artifact::DistributionArtifact;
+use antecedent_io_core::retained_artifact::RetainedArtifactIdentity;
+use serde_json::json;
+
 use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_io_core::mechanism_revision_artifact::{
     MechanismRevisionArtifactWire, RevisionPayloadWire,
@@ -40,12 +50,6 @@ use antecedent_model::compose::pooling::{ContinuityHandling, Exchangeability, Ta
 use antecedent_model::compose::{
     ContrastArm, CrossCovarianceBlock, Domain, MeanContrast, MechanismUncertainty, ParameterTerm,
     TabularRow, UncertaintyMeaning,
-};
-
-mod common;
-
-use common::joint_pooling_decision::{
-    best_of, decision_over, quadrature_evsi_over, ranking_request,
 };
 
 const TOL: f64 = 1e-9;
@@ -416,6 +420,147 @@ fn evidence_about_one_parameter_informs_another() {
 
 // ----------------------------------------------------------------------------------- item 5
 
+/// The decision contract (hold: 0, act: x_a x_b) over the first member's two pooled parameters,
+/// the pooled joint law as its retained belief, and the ranking request that names them.
+struct DecisionOverLaw {
+    decision: serde_json::Value,
+    state: serde_json::Value,
+    prior_id: String,
+    rows: Vec<[f64; 2]>,
+}
+
+fn decision_over(law: &DistributionArtifact) -> DecisionOverLaw {
+    let columns: Vec<ScientificQuantity> = law
+        .quantities()
+        .iter()
+        .cloned()
+        .map(|q| ScientificQuantity::try_from(q).unwrap())
+        .collect();
+    let action = |id: &str, inputs: Vec<ScientificQuantity>, utility: UtilityExpr| DecisionAction {
+        id: id.into(),
+        kind: ActionKind::Intervention,
+        inputs,
+        utility,
+    };
+    let product =
+        UtilityExpr::Mul(Box::new(UtilityExpr::Input(0)), Box::new(UtilityExpr::Input(1)));
+    let contract = DecisionContract {
+        actions: vec![
+            action(
+                "hold",
+                vec![columns[0].clone()],
+                UtilityExpr::Mul(
+                    Box::new(UtilityExpr::Input(0)),
+                    Box::new(UtilityExpr::Const(0.0)),
+                ),
+            ),
+            action("act", columns.clone(), product),
+        ],
+        utility_units: "utility".into(),
+        criterion: DecisionCriterion::PosteriorExpectedUtility,
+        constraints: vec![],
+        target_population: columns[0].population_id.clone(),
+        horizon: columns[0].horizon,
+        structural_policy: StructuralPolicy::ReportOnly,
+    };
+    let bytes = law.to_bytes("design-ranking-prior").unwrap();
+    let retained = RetainedArtifactIdentity::of_bytes(&bytes).to_hex();
+    let aligned = AlignedDecisionPriorWire {
+        contract: contract_to_json(&contract).unwrap(),
+        retained_identity: retained.clone(),
+        artifact: bytes,
+        identity: law.metadata().identity.clone(),
+    };
+    let state = serde_json::to_value(ScientificQuantityWire::from(&columns[0])).unwrap();
+    let rows: Vec<[f64; 2]> = law.draws().chunks_exact(2).map(|r| [r[0], r[1]]).collect();
+    let states: Vec<f64> = rows.iter().map(|r| r[0]).collect();
+    DecisionOverLaw {
+        decision: json!({
+            "contract_identity": contract.identity().unwrap(),
+            "state_quantity": state,
+            "utility_unit": "utility",
+            "action_ids": ["hold", "act"],
+            "aligned_prior": serde_json::to_value(&aligned).unwrap(),
+            "prior": {"kind": "draws", "states": states},
+        }),
+        state,
+        prior_id: retained,
+        rows,
+    }
+}
+
+fn ranking_request(
+    over: &DecisionOverLaw,
+    provider: serde_json::Value,
+    sample_size: u64,
+) -> DesignRankingRequestWire {
+    serde_json::from_value(json!({
+        "decision": over.decision,
+        "candidates": [{
+            "semantic_id": "study",
+            "sample_size": sample_size,
+            "cost": {"amount": 0.0, "unit": "utility"},
+            "signal": {
+                "prior_id": over.prior_id,
+                "state_quantity": over.state,
+                "observation_quantity": over.state,
+                "rng_seed": 7,
+                "evidence_lineage": ["follow-up"],
+                "conditional_independence": "iid_given_state",
+            },
+            "provider": provider,
+        }],
+        "cost_map": {"cost_unit": "utility", "utility_unit": "utility", "utility_per_cost": 1.0},
+        "prior_observation_ids": ["obs-prior"],
+        "source_digests": ["digest-a"],
+        "rng_seed": 5,
+        "monte_carlo": {
+            "min_batches": 4,
+            "max_batches": 4,
+            "batch_size": 8,
+            "rank_uncertainty_threshold": 0.0,
+        },
+    }))
+    .unwrap()
+}
+
+/// The value of acting on a belief over the rows, written out directly: `hold` pays 0 and `act`
+/// pays `x_a x_b`, so the best action is worth `max(0, sum_k w_k a_k b_k)`.
+fn best_of(weights: &[f64], rows: &[[f64; 2]]) -> f64 {
+    weights.iter().zip(rows).map(|(w, r)| w * r[0] * r[1]).sum::<f64>().max(0.0)
+}
+
+/// A two-valued finite signal about the rows: the provider attests `P(y = 1 | row)` as
+/// `chance[row]`, so the ranking updates the retained masses over the two enumerated outcomes.
+fn finite_signal(rows: &[[f64; 2]], chance: &[f64]) -> serde_json::Value {
+    json!({
+        "kind": "external",
+        "provider_id": "design-engine",
+        "object_id": "finite-likelihood",
+        "version_id": "v1",
+        "snapshot_id": "snapshot",
+        "attestor": "lab-qa",
+        "law": {
+            "mode": "likelihood",
+            "states": rows.iter().map(|r| r[0]).collect::<Vec<f64>>(),
+            "statistics": [0.0, 1.0],
+            "probabilities": [
+                chance.iter().map(|c| 1.0 - c).collect::<Vec<f64>>(),
+                chance.to_vec(),
+            ],
+        },
+    })
+}
+
+/// EVSI of that signal by enumeration: each outcome's unnormalised best value, with the row
+/// masses reweighted by hand, less the prior value.
+fn enumerated_evsi(rows: &[[f64; 2]], chance: &[f64]) -> f64 {
+    let n = rows.len() as f64;
+    let high: Vec<f64> = chance.iter().map(|c| c / n).collect();
+    let low: Vec<f64> = chance.iter().map(|c| (1.0 - c) / n).collect();
+    best_of(&high, rows) + best_of(&low, rows) - best_of(&vec![1.0 / n; rows.len()], rows)
+}
+
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_nonlinear_decision_depends_on_the_retained_covariance() {
@@ -443,7 +588,10 @@ fn a_nonlinear_decision_depends_on_the_retained_covariance() {
             + 2.0 * law.covariance(0, 1).unwrap();
         assert!((variance - (44.0 / 15.0 + 2.0 * sign * 19.0 / 30.0)).abs() < 1e-6);
         let over = decision_over(&law);
-        let evaluated = evaluate(ranking_request(&over, 8), &ctx()).unwrap();
+        let chance = vec![0.5; over.rows.len()];
+        let evaluated =
+            evaluate(ranking_request(&over, finite_signal(&over.rows, &chance), 1), &ctx())
+                .unwrap();
         let report = evaluated.report();
         // Acting is worth E[a b] = m_a m_b + Cov(a, b) now, and holding 0 when that is negative.
         assert!((report.prior_expected_utility - act.max(0.0)).abs() < 1e-6);
@@ -459,9 +607,9 @@ fn a_nonlinear_decision_depends_on_the_retained_covariance() {
     }
 }
 
-/// The two-parameter belief of the first correlated example ranks a study of `x_a` by the
-/// enumerated EVPI and the quadrature of the posterior values, and the covariance matters: the
-/// rows of the opposite correlation value the same study differently.
+/// The belief of the first correlated example, five equally weighted rows of the pooled joint
+/// law, ranks a two-valued finite signal about `x_a` by the enumerated EVSI, and the covariance
+/// matters: the rows of the opposite correlation value the same signal differently.
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn design_ranking_values_the_pooled_joint_law_as_its_belief() {
@@ -476,24 +624,24 @@ fn design_ranking_values_the_pooled_joint_law_as_its_belief() {
             Exchangeability::ParentAndChildren,
             JointBetweenSpec::Fixed(diag2(2.0, 2.0)),
         );
-        let law = pooled.joint_law(&[0], 200, &ctx()).unwrap();
+        let law = pooled.joint_law(&[0], 5, &ctx()).unwrap();
         let over = decision_over(&law);
-        let evaluated = evaluate(ranking_request(&over, 2_000), &ctx()).unwrap();
+        let chance: Vec<f64> = (0..over.rows.len()).map(|k| 0.2 + 0.15 * k as f64).collect();
+        let provider = finite_signal(&over.rows, &chance);
+        let evaluated = evaluate(ranking_request(&over, provider.clone(), 1), &ctx()).unwrap();
         let row = &evaluated.report().candidates[0];
-        let oracle = quadrature_evsi_over(&over.rows);
-        assert!(
-            (row.evsi - oracle).abs() <= 4.5 * row.integration.stderr + 1e-9,
-            "{} vs {oracle} (stderr {})",
-            row.evsi,
-            row.integration.stderr
-        );
+        let hand = enumerated_evsi(&over.rows, &chance);
+        assert!((row.evsi - hand).abs() < 1e-9, "{} vs {hand}", row.evsi);
         let weights = vec![1.0 / over.rows.len() as f64; over.rows.len()];
         assert!(
             (evaluated.report().prior_expected_utility - best_of(&weights, &over.rows)).abs()
                 < 1e-9
         );
+        let perfect: f64 =
+            over.rows.iter().map(|r| (r[0] * r[1]).max(0.0)).sum::<f64>() / over.rows.len() as f64;
+        assert!((row.evpi - (perfect - best_of(&weights, &over.rows))).abs() < 1e-9);
         // A signal that does not name the retained belief is refused.
-        let mut foreign = ranking_request(&over, 8);
+        let mut foreign = ranking_request(&over, provider, 1);
         foreign.candidates[0].signal.prior_id = "another-belief".into();
         let refused = evaluate(foreign, &ctx()).err().expect("refused");
         assert!(format!("{refused:?}").contains("retained aligned prior"), "{refused:?}");

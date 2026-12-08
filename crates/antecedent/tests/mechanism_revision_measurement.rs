@@ -59,7 +59,7 @@
 
 mod common;
 
-use antecedent::analysis::design_ranking;
+use antecedent::analysis::design_ranking::{self, DesignRankingRequestWire};
 use antecedent::analysis::mechanism_revision::{
     FiniteValidationRows, JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec,
     StackedDecisionState, StackedPriorConfig,
@@ -78,15 +78,19 @@ use antecedent_contract::{
     MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
 };
 use antecedent_core::ExecutionContext;
+use antecedent_design::decision_artifact::contract_to_json;
 use antecedent_design::decision_structural::AtomEvidence;
+use antecedent_design::design_ranking_artifact::AlignedDecisionPriorWire;
 use antecedent_design::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
 };
+use antecedent_io::quantity_wire::ScientificQuantityWire;
 use antecedent_io_core::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
     DistributionProvenance, DistributionTrust, DrawAlignment,
 };
 use antecedent_io_core::quantity_wire::DistributionMeaningWire;
+use antecedent_io_core::retained_artifact::RetainedArtifactIdentity;
 use antecedent_model::compose::pooling::{ContinuityHandling, Exchangeability, TauTreatment};
 use antecedent_model::compose::stacked::CandidateDependence;
 use antecedent_model::compose::{
@@ -97,6 +101,7 @@ use common::measurement::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian, grid_n,
     grid_seed, map_replicates, n_sim,
 };
+use serde_json::json;
 
 const BASE_ROWS: usize = 200;
 const SEED_STACKED: u64 = 0x4D52_0001;
@@ -1232,6 +1237,106 @@ fn joint_pooled_slope_interval_covers_the_context_slope() {
     );
 }
 
+/// The decision contract (hold: 0, act: x_a x_b) over the first member's two pooled parameters,
+/// the pooled joint law as its retained belief, and the ranking request that names them.
+struct JointDecisionOver {
+    decision: serde_json::Value,
+    state: serde_json::Value,
+    prior_id: String,
+    rows: Vec<[f64; 2]>,
+}
+
+fn joint_decision_over(law: &DistributionArtifact) -> JointDecisionOver {
+    let columns: Vec<ScientificQuantity> = law
+        .quantities()
+        .iter()
+        .cloned()
+        .map(|q| ScientificQuantity::try_from(q).unwrap())
+        .collect();
+    let action = |id: &str, inputs: Vec<ScientificQuantity>, utility: UtilityExpr| DecisionAction {
+        id: id.into(),
+        kind: ActionKind::Intervention,
+        inputs,
+        utility,
+    };
+    let product =
+        UtilityExpr::Mul(Box::new(UtilityExpr::Input(0)), Box::new(UtilityExpr::Input(1)));
+    let contract = DecisionContract {
+        actions: vec![
+            action(
+                "hold",
+                vec![columns[0].clone()],
+                UtilityExpr::Mul(
+                    Box::new(UtilityExpr::Input(0)),
+                    Box::new(UtilityExpr::Const(0.0)),
+                ),
+            ),
+            action("act", columns.clone(), product),
+        ],
+        utility_units: "utility".into(),
+        criterion: DecisionCriterion::PosteriorExpectedUtility,
+        constraints: vec![],
+        target_population: columns[0].population_id.clone(),
+        horizon: columns[0].horizon,
+        structural_policy: StructuralPolicy::ReportOnly,
+    };
+    let bytes = law.to_bytes("design-ranking-prior").unwrap();
+    let retained = RetainedArtifactIdentity::of_bytes(&bytes).to_hex();
+    let aligned = AlignedDecisionPriorWire {
+        contract: contract_to_json(&contract).unwrap(),
+        retained_identity: retained.clone(),
+        artifact: bytes,
+        identity: law.metadata().identity.clone(),
+    };
+    let state = serde_json::to_value(ScientificQuantityWire::from(&columns[0])).unwrap();
+    let rows: Vec<[f64; 2]> = law.draws().chunks_exact(2).map(|r| [r[0], r[1]]).collect();
+    let states: Vec<f64> = rows.iter().map(|r| r[0]).collect();
+    JointDecisionOver {
+        decision: json!({
+            "contract_identity": contract.identity().unwrap(),
+            "state_quantity": state,
+            "utility_unit": "utility",
+            "action_ids": ["hold", "act"],
+            "aligned_prior": serde_json::to_value(&aligned).unwrap(),
+            "prior": {"kind": "draws", "states": states},
+        }),
+        state,
+        prior_id: retained,
+        rows,
+    }
+}
+
+fn joint_ranking_request(over: &JointDecisionOver) -> DesignRankingRequestWire {
+    serde_json::from_value(json!({
+        "decision": over.decision,
+        "candidates": [{
+            "semantic_id": "study",
+            "sample_size": 4,
+            "cost": {"amount": 0.0, "unit": "utility"},
+            "signal": {
+                "prior_id": over.prior_id,
+                "state_quantity": over.state,
+                "observation_quantity": over.state,
+                "rng_seed": 7,
+                "evidence_lineage": ["follow-up"],
+                "conditional_independence": "iid_given_state",
+            },
+            "provider": {"kind": "gaussian_mean", "noise_variance": 1.0},
+        }],
+        "cost_map": {"cost_unit": "utility", "utility_unit": "utility", "utility_per_cost": 1.0},
+        "prior_observation_ids": ["obs-prior"],
+        "source_digests": ["digest-a"],
+        "rng_seed": 5,
+        "monte_carlo": {
+            "min_batches": 4,
+            "max_batches": 4,
+            "batch_size": 8,
+            "rank_uncertainty_threshold": 0.0,
+        },
+    }))
+    .unwrap()
+}
+
 #[doc = "antecedent-measurement-group 2717 once"]
 #[doc = "antecedent-measurement-assay capability:structural.mechanism_joint_partial_pooling mechanism_revision.joint_partial_pooling.decision.1 cov.mechanism_joint_pooled_decision.not_applicable.frequentist.none.l95.joint_pooled_belief_decision_attains_the_planted_optimum.v2_validation_not_applicable.point"]
 #[test]
@@ -1260,12 +1365,9 @@ fn joint_pooled_belief_decision_attains_the_planted_optimum() {
                 let pooled = joint_pool(100, &fits, [2.0, 0.0, 0.0, 2.0])
                     .expect("the planted hierarchy pools");
                 let law = pooled.joint_law(&[0], 4000, &ctx()).expect("the joint law");
-                let over = common::joint_pooling_decision::decision_over(&law);
-                let evaluated = design_ranking::evaluate(
-                    common::joint_pooling_decision::ranking_request(&over, 8),
-                    &ctx(),
-                )
-                .expect("the decision is ranked");
+                let over = joint_decision_over(&law);
+                let evaluated = design_ranking::evaluate(joint_ranking_request(&over), &ctx())
+                    .expect("the decision is ranked");
                 let value = evaluated.report().prior_expected_utility;
                 out.push(value);
                 out.push(if value > 0.0 { 1.0 } else { 0.0 });
