@@ -127,6 +127,22 @@ impl Pc {
         workspace: &mut DiscoveryWorkspace,
         ctx: &ExecutionContext,
     ) -> Result<StaticCpdagDiscoveryResult, DiscoveryError> {
+        self.run_with_fixed_separations(data, variables, workspace, ctx, &[])
+    }
+
+    /// The run of [`Self::run`] with the separating sets of pairs fixed absent by a scope.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::run`].
+    pub(crate) fn run_with_fixed_separations(
+        &self,
+        data: &TabularData,
+        variables: &[VariableId],
+        workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+        injected: &[crate::static_skeleton::FixedSeparation],
+    ) -> Result<StaticCpdagDiscoveryResult, DiscoveryError> {
         self.constraints.validate_ci_options()?;
         self.constraints.validate()?;
         self.constraints
@@ -164,6 +180,7 @@ impl Pc {
                 var_index: &var_index,
                 variables,
                 label: "pc.depth",
+                fixed_separations: injected,
             },
             workspace,
             ctx,

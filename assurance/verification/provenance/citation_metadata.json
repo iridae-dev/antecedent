@@ -1938,6 +1938,23 @@
     "url": "https://api.crossref.org/works/10.1126/sciadv.aau4996",
     "year": 2019
   },
+  "10.1126/science.aaa9375": {
+    "authors": [
+      "Cynthia Dwork",
+      "Vitaly Feldman",
+      "Moritz Hardt",
+      "Toniann Pitassi",
+      "Omer Reingold",
+      "Aaron Roth"
+    ],
+    "doi": "10.1126/science.aaa9375",
+    "response_sha256": "8d0e0150a05c7b737a0840b5365bdf2e165246620375d13f58cf1d98eb0a5073",
+    "titles": [
+      "The reusable holdout: Preserving validity in adaptive data analysis"
+    ],
+    "url": "https://api.crossref.org/works/10.1126/science.aaa9375",
+    "year": 2015
+  },
   "10.1137/070709359": {
     "authors": [
       "Stephen Joe",
@@ -3632,6 +3649,19 @@
     ],
     "url": "https://api.datacite.org/dois/10.48550/arxiv.1206.6876",
     "year": 2012
+  },
+  "10.48550/arxiv.1301.6686": {
+    "authors": [
+      "Gregory F. Cooper",
+      "Changwon Yoo"
+    ],
+    "doi": "10.48550/arxiv.1301.6686",
+    "response_sha256": "3139ead1827e4ce1428ed569fbe8b56833557303a53d908fa84a509d562b2b4b",
+    "titles": [
+      "Causal Discovery from a Mixture of Experimental and Observational Data"
+    ],
+    "url": "https://api.datacite.org/dois/10.48550/arxiv.1301.6686",
+    "year": 2013
   },
   "10.48550/arxiv.1301.7374": {
     "authors": [

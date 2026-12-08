@@ -180,8 +180,14 @@ fn shape_refusals(
                     format!("{role}:{source}"),
                     "register the source in the evidence ledger first"
                 )),
-                Some(found) => {
-                    if let Some(standing) = standing(&found.status) {
+                Some(_) => {
+                    // The ledger decides standing over the lineage closure: a source derived
+                    // from a lost source is lost with it.
+                    let lost = ledger
+                        .loss_of(*source)
+                        .and_then(|(member, _)| ledger.source(member))
+                        .and_then(|member| standing(&member.status));
+                    if let Some(standing) = lost {
                         report.retired.push(RetiredMembershipSource {
                             role: membership.role,
                             source: *source,
@@ -315,4 +321,66 @@ pub fn check_stacking_memberships(
         )]);
     }
     check_memberships(ledger, memberships)
+}
+
+/// The evidence roles of one earlier step of a lineage.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct LineageStep {
+    /// The roles and sources the step recorded.
+    pub memberships: Vec<EvidenceMembership>,
+}
+
+impl LineageStep {
+    /// A step with the given memberships.
+    #[must_use]
+    pub fn new(memberships: impl IntoIterator<Item = EvidenceMembership>) -> Self {
+        Self { memberships: memberships.into_iter().collect() }
+    }
+}
+
+/// Check the validation evidence of a later step against every role of every earlier step.
+///
+/// An observation that served in any role of an earlier step (proposal, fit, selection or
+/// validation) is refused as validation evidence of `next`, however the revision is declared:
+/// a row that informed an earlier choice, or was seen to validate one, is burned for
+/// validation. An overlap the ledger cannot compute is refused too, since independence is
+/// never assumed. The proposal, fit and selection roles of `next` are not constrained here;
+/// the within-step rule of [`check_memberships`] governs them.
+///
+/// # Errors
+/// One refusal per validation source that shares observations with, or cannot be shown
+/// independent of, a source of an earlier step.
+pub fn check_lineage_memberships(
+    ledger: &EvidenceLedger,
+    history: &[LineageStep],
+    next: &[EvidenceMembership],
+) -> Result<(), Refusals> {
+    let mut refusals = Vec::new();
+    for later in next.iter().filter(|m| m.role == EvidenceRole::Validation) {
+        for b in &later.sources {
+            for step in history {
+                for earlier in &step.memberships {
+                    for a in &earlier.sources {
+                        let subject = format!("{}:{a}|validation:{b}", earlier.role.as_str());
+                        match pair_overlap(ledger, *a, *b) {
+                            PairOverlap::Independent => {}
+                            PairOverlap::Shared(_) => refusals.push(refuse!(
+                                "evidence_double_counted",
+                                PROPOSAL_LINEAGE_OVERLAP,
+                                subject,
+                                "validate on observations no earlier step of the lineage used in any role"
+                            )),
+                            PairOverlap::Unknown => refusals.push(refuse!(
+                                "evidence_overlap_unknown",
+                                MEMBERSHIP_VALIDATION_OVERLAP_UNKNOWN,
+                                subject,
+                                "register both sources with row-level observations, or retain validation evidence that provably does not overlap"
+                            )),
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if refusals.is_empty() { Ok(()) } else { Err(refusals) }
 }

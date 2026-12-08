@@ -256,10 +256,15 @@ impl MechanismRevisionSession {
                 let mut member_versions: Vec<Vec<MechanismVersionId>> = Vec::new();
                 let mut member_inputs: Vec<Vec<MechanismInput>> = Vec::new();
                 let mut member_outputs: Vec<Vec<ScientificQuantity>> = Vec::new();
+                let mut member_evidence: Vec<Vec<SourceId>> = Vec::new();
                 for (spec, extra) in specs.iter().zip(&joint.members) {
+                    if spec.version != request.parent.version {
+                        self.require_comparable(request.parent.version, spec.version)?;
+                    }
                     let versions: Vec<MechanismVersionId> = std::iter::once(spec.version)
                         .chain(extra.more_versions.iter().copied())
                         .collect();
+                    member_evidence.push(self.bound_evidence(&versions, &spec.evidence, ledger)?);
                     let mut inputs = Vec::new();
                     let mut outputs = Vec::new();
                     for version in &versions {
@@ -347,7 +352,7 @@ impl MechanismRevisionSession {
                     gate_members.push(JointPoolingMember {
                         versions: member_versions[index].clone(),
                         outputs: member_outputs[index].clone(),
-                        evidence: spec.evidence.clone(),
+                        evidence: member_evidence[index].clone(),
                         coordinates: supplied,
                         within_declared,
                         dependence: extra.evidence_dependence.as_ref().map_or(
@@ -535,8 +540,6 @@ impl MechanismRevisionSession {
                 let pooled =
                     pool_joint(&units[0], &units[1..], request.exchangeability, &between, ctx)
                         .map_err(|e| joint_refusal(&e))?;
-                let member_evidence: Vec<Vec<SourceId>> =
-                    specs.iter().map(|s| s.evidence.clone()).collect();
                 let premises = JointPoolingPremisesWire::new(
                     &admission,
                     &member_evidence,
@@ -567,6 +570,13 @@ impl MechanismRevisionSession {
                     lineage: self.lineage.clone(),
                     parent_version: request.parent.version,
                     child_versions: request.children.iter().map(|c| c.version).collect(),
+                    evidence: {
+                        let mut all: Vec<SourceId> =
+                            member_evidence.iter().flatten().copied().collect();
+                        all.sort_unstable();
+                        all.dedup();
+                        all
+                    },
                     joint: Some(Box::new(state)),
                 })
             },

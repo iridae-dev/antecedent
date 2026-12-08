@@ -2202,6 +2202,7 @@ fn into_study(exposure: BoundExposure) -> Study {
             discovery: None,
             mechanisms: None,
             mechanism_lineage: None,
+            mechanism_structure: None,
             posterior_provenance: None,
             lag_zero_average_effect,
             would_refuse: antecedent_core::support_gate::drain_unscoped(),

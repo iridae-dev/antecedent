@@ -3151,6 +3151,42 @@ runner = "facade"
 test = "the_members_of_a_joint_pooling_may_be_reordered_without_changing_their_posteriors"
 
 [[cases]]
+id = "surface.mechanism_proposal_unsupported_input_refused"
+kind = "invalid"
+runner = "facade"
+test = "a_structure_with_a_lagged_node_or_unknown_sources_is_refused_before_any_proposal"
+
+[[cases]]
+id = "surface.mechanism_proposal_lineage_validation_changing"
+kind = "changing"
+runner = "facade"
+test = "a_proposal_changes_what_may_later_validate"
+
+[[cases]]
+id = "surface.mechanism_proposal_discovery_order_preserving"
+kind = "preserving"
+runner = "facade"
+test = "the_order_of_a_discovery_does_not_change_its_proposals"
+
+[[cases]]
+id = "surface.mechanism_interventional_regime_refused"
+kind = "invalid"
+runner = "facade"
+test = "a_regime_that_is_missing_unknown_or_fixes_every_variable_is_refused_by_name"
+
+[[cases]]
+id = "surface.mechanism_interventional_regime_changing"
+kind = "changing"
+runner = "facade"
+test = "declaring_the_regime_changes_the_weights_of_observationally_equivalent_structures"
+
+[[cases]]
+id = "surface.mechanism_interventional_row_order_preserving"
+kind = "preserving"
+runner = "facade"
+test = "the_order_of_rows_with_their_regimes_does_not_change_the_weights"
+
+[[cases]]
 id = "surface.mechanism_decision_prior_refused"
 kind = "invalid"
 runner = "facade"
@@ -6516,3 +6552,21 @@ id = "surface.s7_execute_update_with_receipt_refuses_a_malformed_request"
 kind = "invalid"
 runner = "rust"
 test = "s7_execute_update_with_receipt_refuses_a_malformed_request"
+
+[[cases]]
+id = "surface.scoped_search_malformed_scope_refused"
+kind = "invalid"
+runner = "facade"
+test = "a_malformed_scope_is_refused_by_name"
+
+[[cases]]
+id = "surface.scoped_search_false_fixed_pair_changing"
+kind = "changing"
+runner = "facade"
+test = "a_false_fixed_pair_changes_the_scoped_structure"
+
+[[cases]]
+id = "surface.scoped_search_fixed_order_preserving"
+kind = "preserving"
+runner = "facade"
+test = "the_order_of_fixed_statements_does_not_change_the_scoped_search"

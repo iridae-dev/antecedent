@@ -185,6 +185,7 @@ impl Rfci {
             var_index: &var_index,
             variables,
             label: "rfci.pc.depth",
+            fixed_separations: &[],
         };
         let skel = run_static_skeleton(&input, workspace, ctx)?;
         let mut scored = skeleton_scored_links(&skel);

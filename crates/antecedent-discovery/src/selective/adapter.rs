@@ -45,6 +45,7 @@ use crate::fci::Fci;
 use crate::pc::Pc;
 use crate::pcmci::Pcmci;
 use crate::pcmci_plus::PcmciPlus;
+use crate::static_skeleton::FixedSeparation;
 
 use super::contract::{
     StaticAlgorithm, StaticDiscoveryContract, TemporalAlgorithm, TemporalDiscoveryContract,
@@ -54,6 +55,7 @@ use super::identity::{DataIdentity, Digest, static_data_identity, temporal_data_
 use super::outcome::{DiscoveryOutcome, NativeResult};
 use super::portable::PortableDiscoveryState;
 use super::refusal::{SelectiveDiscoveryError, invalid};
+use super::scope::ScopedDiscoveryContract;
 use super::stages::{DiscoveryPlan, DiscoveryStage, StageInputs};
 use super::store::{SelectiveCi, SelectiveLimits, StatisticStore};
 use super::work::{WorkUnits, observe_orientation};
@@ -219,6 +221,16 @@ fn execute_static(
     ci: Arc<SelectiveCi>,
     ctx: &ExecutionContext,
 ) -> Result<DiscoveryOutcome, DiscoveryError> {
+    execute_static_with(contract, &[], data, ci, ctx)
+}
+
+fn execute_static_with(
+    contract: &StaticDiscoveryContract,
+    fixed_separations: &[FixedSeparation],
+    data: &TabularData,
+    ci: Arc<SelectiveCi>,
+    ctx: &ExecutionContext,
+) -> Result<DiscoveryOutcome, DiscoveryError> {
     let mut workspace = DiscoveryWorkspace::default();
     match contract.algorithm {
         StaticAlgorithm::Pc => {
@@ -226,8 +238,14 @@ fn execute_static(
                 .with_constraints(contract.constraints.clone())
                 .with_fdr_adjustment(contract.fdr)
                 .with_ci(ci);
-            pc.run(data, &contract.variables, &mut workspace, ctx)
-                .map(|r| DiscoveryOutcome::from_static_cpdag(&r))
+            pc.run_with_fixed_separations(
+                data,
+                &contract.variables,
+                &mut workspace,
+                ctx,
+                fixed_separations,
+            )
+            .map(|r| DiscoveryOutcome::from_static_cpdag(&r))
         }
         StaticAlgorithm::Fci => {
             let mut fci = Fci::new()
@@ -236,8 +254,14 @@ fn execute_static(
                 .with_ci(ci);
             fci.pds_max_nodes = contract.possible_d_sep_max_nodes;
             fci.discriminating_path_budget = contract.discriminating_path_budget;
-            fci.run(data, &contract.variables, &mut workspace, ctx)
-                .map(|r| DiscoveryOutcome::from_static_pag(&r))
+            fci.run_with_fixed_separations(
+                data,
+                &contract.variables,
+                &mut workspace,
+                ctx,
+                fixed_separations,
+            )
+            .map(|r| DiscoveryOutcome::from_static_pag(&r))
         }
     }
 }
@@ -662,4 +686,46 @@ impl TemporalSelectiveDiscovery {
         })?;
         Ok((Self { live: Some(live), limits }, report))
     }
+}
+
+/// Discover on `data` under a scope: the pairs the scope fixes are never tested, and every pair
+/// with an affected endpoint is searched as the full search would search it.
+///
+/// The run starts from no retained state and retains nothing: the stage inputs of a retained
+/// state do not carry the scope, so reuse across scopes would be unsound. The saving is the
+/// work observed in the returned report (`ci_tests_attempted`) and nothing else.
+///
+/// # Errors
+///
+/// A scope the contract does not fit, a refused contract, a context whose seed is not the
+/// contract's, or an algorithm failure.
+pub fn run_scoped_static(
+    scoped: &ScopedDiscoveryContract,
+    data: &TabularData,
+    ctx: &ExecutionContext,
+) -> Result<(DiscoveryOutcome, SelectiveRunReport), SelectiveDiscoveryError> {
+    let (lowered, fixed) = scoped.scope.lower(&scoped.contract)?;
+    let prepared = prepare_static(&lowered, data, ctx)?;
+    let (state, report) = execute_candidate(None, prepared, &SelectiveLimits::DEFAULT, |ci| {
+        execute_static_with(&lowered, &fixed, data, ci, ctx)
+    })?;
+    let state = state.ok_or_else(|| {
+        invalid(
+            antecedent_core::reason_details::selective_discovery::NOTHING_RETAINED,
+            "a scoped run produced no outcome",
+        )
+    })?;
+    Ok((state.outcome, report))
+}
+
+/// The contract and fixed separations a scope lowers to, for a refusal at specification time.
+///
+/// # Errors
+///
+/// A scope the contract does not fit.
+pub fn lower_scope(
+    scope: &super::scope::ScopeReceipt,
+    contract: &StaticDiscoveryContract,
+) -> Result<(), SelectiveDiscoveryError> {
+    scope.lower(contract).map(|_| ())
 }

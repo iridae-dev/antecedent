@@ -13,22 +13,28 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent::PreparedMechanismComposition;
 use antecedent::analysis::evidence_ledger::SourceId;
 use antecedent::analysis::inverse_query::{AtomEvidence, DecisionContract};
 use antecedent::analysis::mechanism_revision::{
-    CandidateDependence, ConsumedRevisionPayload, ContinuityHandling, EvidenceMembership,
-    EvidenceRole, FiniteValidationRows, JointBetweenSpec, JointMemberSpec, JointPoolingSpec,
-    JointWithinSpec, MechanismPoolingRequest, MechanismRevisionReport, MechanismRevisionSession,
-    MechanismVersionId, ModelExchangeability, PooledMechanismSet, PoolingMemberSpec, PoolingTarget,
-    RevisionContext, RevisionOptions, RevisionVerification, SampleTable, StackCandidate,
-    StackValidation, StackedDecisionPrior, StackedDecisionState, StackedMechanismComposition,
-    StackedPriorConfig, StackedQueryWire, StackedWeightBasis, StackingConfig, StateUncertainty,
-    TauTreatment, consume_mechanism_revision_artifact,
+    CandidateDependence, ConsumedRevisionPayload, ContinuityHandling, DiscoveredEdge,
+    DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView, EvidenceMembership, EvidenceRole,
+    FiniteValidationRows, JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec,
+    MechanismPoolingRequest, MechanismRevisionReport, MechanismRevisionSession, MechanismVersionId,
+    ModelExchangeability, PooledMechanismSet, PoolingMemberSpec, PoolingTarget, ProposalReport,
+    RetainedDerivation, RevisionContext, RevisionOptions, RevisionVerification, SampleTable,
+    StackCandidate, StackValidation, StackedDecisionPrior, StackedDecisionState,
+    StackedMechanismComposition, StackedPriorConfig, StackedQueryWire, StackedWeightBasis,
+    StackingConfig, StateUncertainty, TauTreatment, consume_mechanism_revision_artifact,
 };
 use antecedent::contract::ExternalRefusal;
 use antecedent::design::decision_artifact::contract_from_json_refusal;
 use antecedent::gcm::compose::{Domain, MechanismUncertainty, UncertaintyMeaning};
+use antecedent::identify::CompiledIdentificationProduct;
+use antecedent::io::compiled_identification_wire::CompiledIdentificationWire;
 use antecedent::io::quantity_wire::ScientificQuantityWire;
+use antecedent::io::scientific_target_wire::ScientificTargetWire;
+use antecedent::scientific::ScientificTarget;
 use antecedent::scientific::SemanticDigest;
 use antecedent::{EvidenceLedgerSession, MechanismCompositionRefusal, MechanismInput};
 use pyo3::prelude::*;
@@ -118,6 +124,9 @@ fn parse_memberships(value: &Json) -> PyResult<Vec<EvidenceMembership>> {
 struct OptionsWire {
     memberships: Vec<EvidenceMembership>,
     require_derivation_reuse: bool,
+    /// The identification derivation retained for the session's current composition, with the
+    /// target it was derived for.
+    derivation: Option<(ScientificTarget, CompiledIdentificationProduct, String)>,
 }
 
 impl OptionsWire {
@@ -130,17 +139,53 @@ impl OptionsWire {
                 Some(memberships) => parse_memberships(memberships)?,
             },
             require_derivation_reuse: flag(map, "require_derivation_reuse")?,
+            derivation: match present(map, "derivation") {
+                None => None,
+                Some(value) => Some(parse_derivation(value)?),
+            },
         })
     }
 
-    fn options<'a>(&self, ledger: Option<&'a EvidenceLedgerSession>) -> RevisionOptions<'a> {
+    /// `derived_for` is the composition the retained derivation was made for: the session's
+    /// composition before the revision.
+    fn options<'a>(
+        &'a self,
+        ledger: Option<&'a EvidenceLedgerSession>,
+        derived_for: Option<&'a PreparedMechanismComposition>,
+    ) -> RevisionOptions<'a> {
         RevisionOptions {
             memberships: self.memberships.clone(),
             ledger,
+            derivation: self.derivation.as_ref().zip(derived_for).map(
+                |((target, product, _), derived_for)| RetainedDerivation {
+                    product,
+                    target,
+                    derived_for,
+                },
+            ),
             require_derivation_reuse: self.require_derivation_reuse,
-            ..RevisionOptions::default()
         }
     }
+}
+
+/// A retained derivation: `{"target": <scientific target wire>, "product": <compiled
+/// identification wire>}`, both as the library writes them.
+fn parse_derivation(
+    value: &Json,
+) -> PyResult<(ScientificTarget, CompiledIdentificationProduct, String)> {
+    let map = object(value, "derivation")?;
+    let target: ScientificTargetWire = serde_json::from_value(member(map, "target")?.clone())
+        .map_err(|e| crate::value_err(format!("derivation target: {e}")))?;
+    let target =
+        target.to_domain().map_err(|e| crate::value_err(format!("derivation target: {e}")))?;
+    let product: CompiledIdentificationWire =
+        serde_json::from_value(member(map, "product")?.clone())
+            .map_err(|e| crate::value_err(format!("derivation product: {e}")))?;
+    let product = product
+        .to_domain(&target)
+        .map_err(|e| crate::value_err(format!("derivation product: {e}")))?;
+    let premises = text(map, "premises")?;
+    Ok((target, product, premises))
 }
 
 fn parse_context(text_json: &str) -> PyResult<RevisionContext> {
@@ -505,7 +550,13 @@ impl MechanismRevisionSessionHandle {
         let ledger = ledger.map(|handle| handle.session().clone());
         let (working, outcome) = crate::detach_catch(py, move || {
             let ctx = execution_context(0, None, cancel);
-            let options = options.options(ledger.as_ref());
+            if let Some((_, _, premises)) = &options.derivation {
+                if let Err(refusal) = working.require_derivation_current(premises) {
+                    return Ok((working, Err(refusal)));
+                }
+            }
+            let derived_for = working.composition().ok().cloned();
+            let options = options.options(ledger.as_ref(), derived_for.as_ref());
             let outcome = revision(&mut working, &options, &ctx);
             Ok((working, outcome))
         })?;
@@ -548,6 +599,29 @@ impl MechanismRevisionSessionHandle {
             Ok(done) => (Some(PreparedCompositionHandle { inner: done.clone() }), None),
             Err(refusal) => refused(&refusal),
         }
+    }
+
+    /// The identification of the effect of `treatment` on `outcome` under the declared graph of
+    /// the current composition, as the wire forms a later revision is judged against.
+    #[pyo3(signature = (treatment, outcome, *, cancel=None))]
+    fn retained_derivation_json(
+        &self,
+        py: Python<'_>,
+        treatment: String,
+        outcome: String,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Refused<String>> {
+        let session = self.inner.clone();
+        let outcome = crate::detach_catch(py, move || {
+            let ctx = execution_context(0, None, cancel);
+            Ok(session
+                .retained_derivation(&treatment, &outcome, &ctx)
+                .and_then(|derived| derived.to_wire_json()))
+        })?;
+        Ok(match outcome {
+            Ok(text) => (Some(text), None),
+            Err(refusal) => refused(&refusal),
+        })
     }
 
     /// The composition with the mechanism of each listed version in place of the current one
@@ -712,7 +786,7 @@ impl MechanismRevisionSessionHandle {
     /// Stack alternative compositions on retained validation evidence.
     #[pyo3(signature = (candidates, validation_json, memberships_json, ledger, replicates, seed, *, cancel=None))]
     fn stack(
-        &self,
+        &mut self,
         py: Python<'_>,
         candidates: Vec<(String, PyRef<'_, PreparedCompositionHandle>, Option<String>)>,
         validation_json: &str,
@@ -736,20 +810,84 @@ impl MechanismRevisionSessionHandle {
         let memberships = parse_memberships(&parse(memberships_json, "evidence memberships")?)?;
         let session = self.inner.clone();
         let ledger = ledger.session().clone();
-        let outcome = crate::detach_catch(py, move || {
+        let (session, outcome) = crate::detach_catch(py, move || {
             let ctx = execution_context(seed, None, cancel);
-            Ok(session.stack(
+            let outcome = session.stack(
                 candidates,
                 validation,
                 memberships,
                 &ledger,
                 StackingConfig::new(replicates, seed),
                 &ctx,
-            ))
+            );
+            Ok((session, outcome))
         })?;
         Ok(match outcome {
-            Ok(inner) => (Some(StackedHandle { inner }), None),
+            Ok(inner) => {
+                // The session keeps the roles the stack read, which later validation may not reuse.
+                self.inner = session;
+                (Some(StackedHandle { inner }), None)
+            }
             Err(refusal) => refused(&refusal),
+        })
+    }
+
+    /// Propose revisions of the live mechanisms from a discovered structure. The session
+    /// records the discovery as a proposal role.
+    #[pyo3(signature = (structure_json, sources, prior_passes, ledger, *, cancel=None))]
+    fn propose_from_discovery(
+        &mut self,
+        py: Python<'_>,
+        structure_json: &str,
+        sources: Vec<String>,
+        prior_passes: u32,
+        ledger: PyRef<'_, EvidenceLedgerHandle>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Refused<ProposalsHandle>> {
+        let structure = parse_structure(structure_json)?;
+        let sources = sources.iter().map(|hex| source_id(hex)).collect::<PyResult<Vec<_>>>()?;
+        let session = self.inner.clone();
+        let ledger = ledger.session().clone();
+        let (session, outcome) = crate::detach_catch(py, move || {
+            let ctx = execution_context(0, None, cancel);
+            let outcome =
+                session.propose_from_discovery(&structure, &sources, prior_passes, &ledger, &ctx);
+            Ok((session, outcome))
+        })?;
+        Ok(match outcome {
+            Ok(inner) => {
+                self.inner = session;
+                (Some(ProposalsHandle { inner }), None)
+            }
+            Err(refusal) => refused(&refusal),
+        })
+    }
+
+    /// Accept proposal `index` of `proposals` with the fitted mechanisms it names.
+    #[pyo3(signature = (proposals, index, mechanisms_json, options_json, ledger=None, *, cancel=None))]
+    fn accept_proposal(
+        &mut self,
+        py: Python<'_>,
+        proposals: PyRef<'_, ProposalsHandle>,
+        index: usize,
+        mechanisms_json: Vec<String>,
+        options_json: &str,
+        ledger: Option<PyRef<'_, EvidenceLedgerHandle>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Refused<String>> {
+        let proposal = proposals
+            .inner
+            .proposals()
+            .get(index)
+            .cloned()
+            .ok_or_else(|| crate::value_err(format!("there is no proposal {index}")))?;
+        let inputs = mechanisms_json
+            .iter()
+            .map(|text| parse_mechanism(&parse(text, "mechanism")?))
+            .collect::<PyResult<Vec<_>>>()?;
+        let options = OptionsWire::parse(options_json)?;
+        self.revise(py, ledger.as_deref(), options, cancel, move |session, options, ctx| {
+            session.accept_proposal(&proposal, inputs, options, ctx)
         })
     }
 
@@ -777,8 +915,142 @@ impl MechanismRevisionSessionHandle {
 }
 
 // ---------------------------------------------------------------------------
+// Proposals.
+// ---------------------------------------------------------------------------
+
+fn parse_endpoint(value: &Json) -> PyResult<DiscoveredEndpoint> {
+    let map = object(value, "discovered endpoint")?;
+    let mark = text(map, "mark")?;
+    Ok(DiscoveredEndpoint {
+        variable_id: text(map, "variable_id")?,
+        lag: u32::try_from(member(map, "lag")?.as_u64().unwrap_or(u64::MAX))
+            .map_err(|_| crate::value_err("a lag must be a small non-negative integer"))?,
+        mark: DiscoveredMark::parse(&mark)
+            .ok_or_else(|| crate::value_err(format!("unknown edge mark `{mark}`")))?,
+    })
+}
+
+fn parse_structure(text_json: &str) -> PyResult<DiscoveredStructureView> {
+    let value = parse(text_json, "discovered structure")?;
+    let map = object(&value, "discovered structure")?;
+    let mut edges = Vec::new();
+    for edge in list(map, "edges")? {
+        let edge = object(edge, "discovered edge")?;
+        edges.push(DiscoveredEdge {
+            a: parse_endpoint(member(edge, "a")?)?,
+            b: parse_endpoint(member(edge, "b")?)?,
+            settled: flag(edge, "settled")?,
+        });
+    }
+    Ok(DiscoveredStructureView {
+        variables: texts(map, "variables")?,
+        edges,
+        search_incomplete: flag(map, "search_incomplete")?,
+        orientation_conflict: flag(map, "orientation_conflict")?,
+        population_id: present(map, "population_id").and_then(Json::as_str).map(str::to_owned),
+    })
+}
+
+fn mechanism_shape_json(
+    shape: &antecedent::analysis::mechanism_revision::ProposedMechanism,
+) -> Json {
+    json!({
+        "output": quantity_json(&shape.output),
+        "parents": shape.parents.iter().map(quantity_json).collect::<Vec<_>>(),
+        "latent_causes": shape.latent_causes.iter().map(|l| json!({
+            "latent_id": l.latent_id,
+            "shared_with": l.shared_with_variable_ids,
+        })).collect::<Vec<_>>(),
+    })
+}
+
+fn proposals_json(report: &ProposalReport) -> Json {
+    let proposals: Vec<Json> = report
+        .proposals()
+        .iter()
+        .map(|proposal| {
+            json!({
+                "id": proposal.id().to_hex(),
+                "kind": proposal.kind().as_str(),
+                "context": proposal.context().map(|c| json!({
+                    "population_id": c.population_id,
+                    "regime_id": c.regime_id,
+                })),
+                "sources": proposal.sources().iter().map(SourceId::to_hex).collect::<Vec<_>>(),
+                "prior_discovery_passes": proposal.prior_discovery_passes(),
+                "equivalent": proposal.equivalent().iter().map(|id| id.to_hex()).collect::<Vec<_>>(),
+                "obligations": proposal.obligations().iter().map(|o| json!({
+                    "kind": o.as_str(),
+                    "variable": o.variable_id(),
+                })).collect::<Vec<_>>(),
+                "changes": proposal.changes().iter().map(|change| json!({
+                    "variable_id": change.variable_id,
+                    "from": change.from.to_hex(),
+                    "proposed": mechanism_shape_json(&change.proposed),
+                    "classes": change.classification.classes().iter().map(|c| c.as_str()).collect::<Vec<_>>(),
+                    "requires_reidentification": change.classification.requires_reidentification(),
+                    "obligations": change.obligations.iter().map(|o| json!({
+                        "kind": o.as_str(),
+                        "variable": o.variable_id(),
+                    })).collect::<Vec<_>>(),
+                })).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    json!({
+        "proposals": proposals,
+        "unchanged": report.unchanged(),
+        "not_searched": report.not_searched(),
+        "unresolved": report.unresolved().iter().map(|issue| json!({
+            "kind": issue.as_str(),
+            "refusal": crate::mechanism_composition_api::one_refusal(&issue.refusal().to_external()),
+        })).collect::<Vec<_>>(),
+        "identity": report.identity().to_hex(),
+    })
+}
+
+/// The proposals of one discovery, held so that one of them can be accepted by index.
+#[pyclass(name = "RevisionProposalsHandle", skip_from_py_object)]
+pub(crate) struct ProposalsHandle {
+    inner: ProposalReport,
+}
+
+#[pymethods]
+impl ProposalsHandle {
+    /// The proposals and what the discovery left unsettled.
+    fn json(&self) -> String {
+        proposals_json(&self.inner).to_string()
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Stacking.
 // ---------------------------------------------------------------------------
+
+/// One regime per validation row: the variables fixed in the row and the values fixed.
+fn parse_regimes<T>(
+    value: &Json,
+    parse_value: impl Fn(&Json) -> PyResult<T>,
+) -> PyResult<Vec<Vec<(String, T)>>> {
+    let rows = value.as_array().ok_or_else(|| crate::value_err("regimes must be a list"))?;
+    rows.iter()
+        .map(|row| {
+            row.as_array()
+                .ok_or_else(|| crate::value_err("a regime must be a list of [variable, value]"))?
+                .iter()
+                .map(|pair| {
+                    let pair = pair.as_array().filter(|p| p.len() == 2).ok_or_else(|| {
+                        crate::value_err("a regime entry must be [variable, value]")
+                    })?;
+                    let variable = pair[0]
+                        .as_str()
+                        .ok_or_else(|| crate::value_err("a regime variable must be a string"))?;
+                    Ok((variable.to_owned(), parse_value(&pair[1])?))
+                })
+                .collect()
+        })
+        .collect()
+}
 
 fn parse_validation(text_json: &str) -> PyResult<StackValidation> {
     let value = parse(text_json, "validation evidence")?;
@@ -800,7 +1072,18 @@ fn parse_validation(text_json: &str) -> PyResult<StackValidation> {
                     .collect::<PyResult<Vec<_>>>()?;
                 columns.push(values);
             }
-            Ok(StackValidation::Gaussian(SampleTable { variables, columns }))
+            let table = SampleTable { variables, columns };
+            match present(map, "regimes") {
+                None => Ok(StackValidation::Gaussian(table)),
+                Some(regimes) => Ok(StackValidation::GaussianInterventional {
+                    table,
+                    regimes: parse_regimes(regimes, |value| {
+                        value
+                            .as_f64()
+                            .ok_or_else(|| crate::value_err("a regime value must be a number"))
+                    })?,
+                }),
+            }
         }
         "finite" => {
             let mut rows = Vec::new();
@@ -817,9 +1100,20 @@ fn parse_validation(text_json: &str) -> PyResult<StackValidation> {
                     .collect::<PyResult<Vec<_>>>()?;
                 rows.push(levels);
             }
-            FiniteValidationRows::new(variables, rows)
-                .map(StackValidation::Finite)
-                .map_err(|error| crate::value_err(error.to_string()))
+            let rows = FiniteValidationRows::new(variables, rows)
+                .map_err(|error| crate::value_err(error.to_string()))?;
+            match present(map, "regimes") {
+                None => Ok(StackValidation::Finite(rows)),
+                Some(regimes) => Ok(StackValidation::FiniteInterventional {
+                    rows,
+                    regimes: parse_regimes(regimes, |value| {
+                        value
+                            .as_str()
+                            .map(str::to_owned)
+                            .ok_or_else(|| crate::value_err("a regime level must be a string"))
+                    })?,
+                }),
+            }
         }
         other => Err(crate::value_err(format!("unknown validation family `{other}`"))),
     }
@@ -1681,6 +1975,7 @@ fn mechanism_revision_consume(
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<MechanismRevisionSessionHandle>()?;
     module.add_class::<RevisionSceneHandle>()?;
+    module.add_class::<ProposalsHandle>()?;
     module.add_class::<RevisionVerificationHandle>()?;
     module.add_class::<StackedHandle>()?;
     module.add_class::<PooledHandle>()?;

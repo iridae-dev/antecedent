@@ -33,6 +33,7 @@ mod source;
 pub use ids::{
     LEDGER_IDENTITY_VERSION, ObservationId, OperationId, ResultId, SourceId, parse_digest_hex,
 };
+pub(crate) use ledger::Loss;
 pub use ledger::{
     EvidenceLedger, MAX_COMBINATION_SOURCES, MAX_OBSERVATIONS_PER_SOURCE, MAX_OPERATIONS,
     MAX_SOURCES, MAX_TEXT_BYTES,

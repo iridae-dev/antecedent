@@ -1316,7 +1316,7 @@ impl DiscoverData<'_> {
 mod discovery_route;
 mod selective_route;
 
-pub use selective_route::SelectiveSearchResult;
+pub use selective_route::{SelectiveSearchResult, check_scope_independence, scoped_static_search};
 
 pub use discovery_route::panel_of_units;
 pub(crate) use discovery_route::{admit, run_discovery};

@@ -564,15 +564,15 @@ fn three_candidates_stack_to_the_weights_that_satisfy_the_optimality_conditions(
         near(component.2, 1.0);
     }
     // Three structures are three atoms with the stacking weights as probabilities.
-    let evidence = || {
-        vec![
-            AtomEvidence::Evaluated(law(5.0, 3.0)),
-            AtomEvidence::Evaluated(law(1.0, 4.0)),
-            AtomEvidence::Evaluated(law(2.0, 2.0)),
-        ]
-    };
+    let evidence = || bound(&stacked, &[(5.0, 3.0), (1.0, 4.0), (2.0, 2.0)]);
     let atoms = stacked.structural_atoms(evidence()).unwrap();
-    assert_eq!(atoms.iter().map(|a| a.id.as_str()).collect::<Vec<_>>(), ["c0", "c1", "c2"]);
+    // An atom is identified by the structure and composition it stands for, never by its label.
+    for (index, atom) in atoms.iter().enumerate() {
+        assert!(atom.id.ends_with(&stacked.candidate_identity(index).unwrap()));
+        assert_ne!(atom.id, format!("c{index}"));
+    }
+    let distinct: std::collections::BTreeSet<&str> = atoms.iter().map(|a| a.id.as_str()).collect();
+    assert_eq!(distinct.len(), 3);
     for (atom, w) in atoms.iter().zip(&weights) {
         near(atom.probability.unwrap(), *w);
     }
@@ -906,7 +906,7 @@ fn a_finite_stack_has_the_exact_mixture_distribution_and_event_probability() {
 
 // ------------------------------------------------------------------------------- decisions
 
-fn law(a: f64, b: f64) -> Box<DistributionArtifact> {
+fn law(a: f64, b: f64, snapshot: &str) -> Box<DistributionArtifact> {
     let q = |variable: &str, regime: &str| ScientificQuantity {
         regime_id: regime.into(),
         ..quantity(variable, "target")
@@ -920,7 +920,7 @@ fn law(a: f64, b: f64) -> Box<DistributionArtifact> {
             source_id: "structure".into(),
             provider_id: "exact-law".into(),
             rng_id: "deterministic_exact".into(),
-            snapshot_id: "enumeration".into(),
+            snapshot_id: snapshot.into(),
             causal_contract_id: "checked".into(),
         },
     )
@@ -943,6 +943,20 @@ fn law(a: f64, b: f64) -> Box<DistributionArtifact> {
         )
         .unwrap(),
     )
+}
+
+/// The evidence under each structure of `stacked`, bound to that structure's composition.
+fn bound(
+    stacked: &antecedent::StackedMechanismComposition,
+    pairs: &[(f64, f64)],
+) -> Vec<AtomEvidence> {
+    pairs
+        .iter()
+        .enumerate()
+        .map(|(i, (a, b))| {
+            AtomEvidence::Evaluated(law(*a, *b, &stacked.candidate_identity(i).unwrap()))
+        })
+        .collect()
 }
 
 fn contract() -> DecisionContract {
@@ -978,32 +992,35 @@ fn the_stack_decides_over_its_structures_with_the_weights_as_probabilities() {
 
     // Atoms are the candidates, in order, each with its stacking weight as its probability;
     // an evidence list of another length than the candidates is refused.
-    let atoms = stacked
-        .structural_atoms(vec![
-            AtomEvidence::Evaluated(law(5.0, 3.0)),
-            AtomEvidence::Evaluated(law(1.0, 4.0)),
-        ])
-        .unwrap();
+    let atoms = stacked.structural_atoms(bound(&stacked, &[(5.0, 3.0), (1.0, 4.0)])).unwrap();
     assert_eq!(atoms.len(), 2);
-    assert_eq!(atoms[0].id, "positive");
-    assert_eq!(atoms[1].id, "negative");
+    assert_ne!(atoms[0].id, atoms[1].id);
+    assert!(atoms[0].id.ends_with(&stacked.candidate_identity(0).unwrap()));
+    assert!(atoms[1].id.ends_with(&stacked.candidate_identity(1).unwrap()));
     near(atoms[0].probability.unwrap(), weights[0]);
     near(atoms[1].probability.unwrap(), weights[1]);
-    let refusal =
-        stacked.structural_atoms(vec![AtomEvidence::Evaluated(law(5.0, 3.0))]).unwrap_err();
+    let refusal = stacked.structural_atoms(bound(&stacked, &[(5.0, 3.0)])).unwrap_err();
     assert!(
         details(&refusal)
             .contains(&antecedent_core::reason_details::mechanism_revision::REQUEST_UNSUPPORTED)
     );
 
+    // Evidence that names another composition than its candidate's is refused: the draws of
+    // one structure are never read under another.
+    let unbound = stacked
+        .structural_atoms(vec![
+            AtomEvidence::Evaluated(law(5.0, 3.0, "enumeration")),
+            AtomEvidence::Evaluated(law(1.0, 4.0, "enumeration")),
+        ])
+        .unwrap_err();
+    assert!(
+        details(&unbound)
+            .contains(&antecedent_core::reason_details::mechanism_revision::ATOM_EVIDENCE_UNBOUND)
+    );
+
     // The weighted value of an action is the weight-weighted mean of its value under each
     // structure: A pays (5, 1) and B pays (3, 4).
-    let result = stacked
-        .decide(
-            &contract(),
-            vec![AtomEvidence::Evaluated(law(5.0, 3.0)), AtomEvidence::Evaluated(law(1.0, 4.0))],
-        )
-        .unwrap();
+    let result = stacked.decide(&contract(), bound(&stacked, &[(5.0, 3.0), (1.0, 4.0)])).unwrap();
     near(result.actions[0].weighted_value.unwrap(), 5.0 * weights[0] + 1.0 * (1.0 - weights[0]));
     near(result.actions[1].weighted_value.unwrap(), 3.0 * weights[0] + 4.0 * (1.0 - weights[0]));
     close(result.actions[0].weighted_value.unwrap(), 5.0 * w + 1.0 * (1.0 - w), 1e-4);

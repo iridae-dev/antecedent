@@ -201,6 +201,7 @@ units = [
   "discovery.learned_rpcmci_discovery",
   "discovery.per_population_structure_search",
   "discovery.sample_split_discovery",
+  "discovery.scoped_static_search",
   "discovery.structure_stability_frequencies",
   "graph_imputation.graph_imputation",
   "graph_imputation.graph_imputation_bernoulli_predictive_cluster_bootstrap_decision",
@@ -493,6 +494,8 @@ units = [
   "structural.mechanism_composition_acyclic_joint_model",
   "structural.mechanism_joint_partial_pooling",
   "structural.mechanism_partial_pooling",
+  "structural.mechanism_revision_discovery_proposals",
+  "structural.mechanism_revision_interventional_stacking",
   "structural.mechanism_revision_stacked_composition",
   "structural.mixed_source_point",
   "structural.multi_source_limited_experiment_bayesian",
@@ -872,6 +875,8 @@ MechanismDiscrepancyBayesian = "design_based.mechanism_discrepancy_bayesian"
 MechanismDiscrepancyDiagnostic = "propagation_chain.mechanism_discrepancy_diagnostic"
 MechanismJointPartialPooling = "structural.mechanism_joint_partial_pooling"
 MechanismPartialPooling = "structural.mechanism_partial_pooling"
+MechanismRevisionDiscoveryProposals = "structural.mechanism_revision_discovery_proposals"
+MechanismRevisionInterventionalStacking = "structural.mechanism_revision_interventional_stacking"
 MechanismRevisionStackedComposition = "structural.mechanism_revision_stacked_composition"
 MissingOutcomeDepartureSensitivity = "design_based.missing_outcome_departure_sensitivity"
 MixedSourceIdentification = "design_based.mixed_source_identification"
@@ -1002,6 +1007,7 @@ ScenarioEnvelopeEstimate = "structural.scenario_envelope_estimate"
 ScenarioInvarianceReport = "structural.scenario_invariance_report"
 ScientificBridgeClaim = "propagation_chain.scientific_bridge_claim"
 ScientificBridgeInterval = "propagation_chain.scientific_bridge_interval"
+ScopedStaticSearch = "discovery.scoped_static_search"
 SensitivityDecision = "propagation_chain.sensitivity_decision"
 SequentialPolicyEvaluation = "structural.sequential_policy_evaluation"
 SequentialPolicyReliability = "design_based.sequential_policy_reliability"

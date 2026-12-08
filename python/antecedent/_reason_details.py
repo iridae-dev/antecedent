@@ -2102,10 +2102,18 @@ class mechanism_revision:  # noqa: N801
     ARTIFACT_RESULT_MISMATCH: Final = "mechanism_revision.artifact_result_mismatch"
     ARTIFACT_UNREPLAYABLE: Final = "mechanism_revision.artifact_unreplayable"
     ARTIFACT_WEIGHTS_MISMATCH: Final = "mechanism_revision.artifact_weights_mismatch"
+    ATOM_EVIDENCE_UNBOUND: Final = "mechanism_revision.atom_evidence_unbound"
     CANCELLED: Final = "mechanism_revision.cancelled"
     CLAIM_NOT_VALID: Final = "mechanism_revision.claim_not_valid"
+    CLAIM_ROUTE_UNFOUNDED: Final = "mechanism_revision.claim_route_unfounded"
     DECISION_UNSATISFIED: Final = "mechanism_revision.decision_unsatisfied"
+    DERIVATION_NOT_CURRENT: Final = "mechanism_revision.derivation_not_current"
     DERIVATION_TARGET_INVALID: Final = "mechanism_revision.derivation_target_invalid"
+    EVIDENCE_NOT_IN_LEDGER: Final = "mechanism_revision.evidence_not_in_ledger"
+    INTERVAL_SELECTION_DEPENDENT: Final = "mechanism_revision.interval_selection_dependent"
+    INTERVENTIONAL_DEGENERATE_ROW: Final = "mechanism_revision.interventional_degenerate_row"
+    INTERVENTIONAL_REGIME_MISSING: Final = "mechanism_revision.interventional_regime_missing"
+    INTERVENTIONAL_UNKNOWN_VARIABLE: Final = "mechanism_revision.interventional_unknown_variable"
     JOINT_POOLING_COORDINATES_INCOMPATIBLE: Final = (
         "mechanism_revision.joint_pooling_coordinates_incompatible"
     )
@@ -2129,6 +2137,7 @@ class mechanism_revision:  # noqa: N801
     JOINT_POOLING_REPRESENTATION_UNSUPPORTED: Final = (
         "mechanism_revision.joint_pooling_representation_unsupported"
     )
+    LINEAGE_ALTERNATIVE_IDENTICAL: Final = "mechanism_revision.lineage_alternative_identical"
     LINEAGE_CYCLE: Final = "mechanism_revision.lineage_cycle"
     LINEAGE_DECLARATION_INVALID: Final = "mechanism_revision.lineage_declaration_invalid"
     LINEAGE_DUPLICATE_VERSION: Final = "mechanism_revision.lineage_duplicate_version"
@@ -2149,6 +2158,7 @@ class mechanism_revision:  # noqa: N801
     )
     LINEAGE_UNKNOWN_VERSION: Final = "mechanism_revision.lineage_unknown_version"
     LINEAGE_VERSION_ID_MISMATCH: Final = "mechanism_revision.lineage_version_id_mismatch"
+    MEMBERSHIP_FIT_UNLINKED: Final = "mechanism_revision.membership_fit_unlinked"
     MEMBERSHIP_ROLE_REPEATED: Final = "mechanism_revision.membership_role_repeated"
     MEMBERSHIP_SOURCE_UNKNOWN: Final = "mechanism_revision.membership_source_unknown"
     MEMBERSHIP_SOURCES_EMPTY: Final = "mechanism_revision.membership_sources_empty"
@@ -2170,14 +2180,22 @@ class mechanism_revision:  # noqa: N801
     POOLING_COORDINATE_MISMATCH: Final = "mechanism_revision.pooling_coordinate_mismatch"
     POOLING_EVIDENCE_DOUBLE_COUNTED: Final = "mechanism_revision.pooling_evidence_double_counted"
     POOLING_EVIDENCE_OVERLAP_UNKNOWN: Final = "mechanism_revision.pooling_evidence_overlap_unknown"
+    POOLING_EVIDENCE_UNBOUND: Final = "mechanism_revision.pooling_evidence_unbound"
     POOLING_EXCHANGEABILITY_UNDECLARED: Final = (
         "mechanism_revision.pooling_exchangeability_undeclared"
     )
     POOLING_INPUTS_INVALID: Final = "mechanism_revision.pooling_inputs_invalid"
     POOLING_LEDGER_REFUSED: Final = "mechanism_revision.pooling_ledger_refused"
     POOLING_MEMBER_REPEATED: Final = "mechanism_revision.pooling_member_repeated"
+    POOLING_MEMBERS_NOT_COMPARABLE: Final = "mechanism_revision.pooling_members_not_comparable"
     POOLING_NO_CHILDREN: Final = "mechanism_revision.pooling_no_children"
     POOLING_SOURCE_RETIRED: Final = "mechanism_revision.pooling_source_retired"
+    PROPOSAL_LINEAGE_OVERLAP: Final = "mechanism_revision.proposal_lineage_overlap"
+    PROPOSAL_MISMATCH: Final = "mechanism_revision.proposal_mismatch"
+    PROPOSAL_NOT_COMPOSABLE: Final = "mechanism_revision.proposal_not_composable"
+    PROPOSAL_SOURCE_UNKNOWN: Final = "mechanism_revision.proposal_source_unknown"
+    PROPOSAL_UNKNOWN_VARIABLE: Final = "mechanism_revision.proposal_unknown_variable"
+    PROPOSAL_UNSUPPORTED_LAG: Final = "mechanism_revision.proposal_unsupported_lag"
     PUBLICATION_NOT_SUPPORTED: Final = "mechanism_revision.publication_not_supported"
     REQUEST_UNSUPPORTED: Final = "mechanism_revision.request_unsupported"
     REUSE_INVARIANCE_CHANGED: Final = "mechanism_revision.reuse_invariance_changed"
@@ -2196,6 +2214,7 @@ class mechanism_revision:  # noqa: N801
         "mechanism_revision.unresolved_incompatible_joint_law"
     )
     UNRESOLVED_OPEN_IDENTIFICATION: Final = "mechanism_revision.unresolved_open_identification"
+    UNRESOLVED_STRUCTURE: Final = "mechanism_revision.unresolved_structure"
     UNRESOLVED_UNSUPPORTED_SPECIALIZATION: Final = (
         "mechanism_revision.unresolved_unsupported_specialization"
     )
@@ -3567,6 +3586,8 @@ class selective_discovery:  # noqa: N801
     )
     IDENTITY_MISMATCH: Final = "selective_discovery.identity_mismatch"
     INVALID_CONTRACT: Final = "selective_discovery.invalid_contract"
+    KNOWLEDGE_FROM_SAME_DATA: Final = "selective_discovery.knowledge_from_same_data"
+    KNOWLEDGE_OVERLAP_UNDECIDABLE: Final = "selective_discovery.knowledge_overlap_undecidable"
     MULTI_POPULATION: Final = "selective_discovery.multi_population"
     NOTHING_RETAINED: Final = "selective_discovery.nothing_retained"
     POOLED_POPULATION_DATA: Final = "selective_discovery.pooled_population_data"
@@ -3585,6 +3606,11 @@ class selective_discovery:  # noqa: N801
     RNG_MISMATCH: Final = "selective_discovery.rng_mismatch"
     ROUTE_UNKNOWN: Final = "selective_discovery.route_unknown"
     ROWS: Final = "selective_discovery.rows"
+    SCOPE_ALGORITHM_UNSUPPORTED: Final = "selective_discovery.scope_algorithm_unsupported"
+    SCOPE_EMPTY: Final = "selective_discovery.scope_empty"
+    SCOPE_FIXED_CONTRADICTION: Final = "selective_discovery.scope_fixed_contradiction"
+    SCOPE_SEPARATION_INVALID: Final = "selective_discovery.scope_separation_invalid"
+    SCOPE_UNKNOWN_VARIABLE: Final = "selective_discovery.scope_unknown_variable"
     SCORE_SEARCH_NOT_SUPPORTED: Final = "selective_discovery.score_search_not_supported"
     SEARCH_INCOMPLETE: Final = "selective_discovery.search_incomplete"
     SPLIT_FRACTION_INVALID: Final = "selective_discovery.split_fraction_invalid"
@@ -5910,10 +5936,18 @@ ALL: Final[tuple[str, ...]] = (
     "mechanism_revision.artifact_result_mismatch",
     "mechanism_revision.artifact_unreplayable",
     "mechanism_revision.artifact_weights_mismatch",
+    "mechanism_revision.atom_evidence_unbound",
     "mechanism_revision.cancelled",
     "mechanism_revision.claim_not_valid",
+    "mechanism_revision.claim_route_unfounded",
     "mechanism_revision.decision_unsatisfied",
+    "mechanism_revision.derivation_not_current",
     "mechanism_revision.derivation_target_invalid",
+    "mechanism_revision.evidence_not_in_ledger",
+    "mechanism_revision.interval_selection_dependent",
+    "mechanism_revision.interventional_degenerate_row",
+    "mechanism_revision.interventional_regime_missing",
+    "mechanism_revision.interventional_unknown_variable",
     "mechanism_revision.joint_pooling_coordinates_incompatible",
     "mechanism_revision.joint_pooling_covariance_missing",
     "mechanism_revision.joint_pooling_covariance_not_finite",
@@ -5925,6 +5959,7 @@ ALL: Final[tuple[str, ...]] = (
     "mechanism_revision.joint_pooling_draws_invalid",
     "mechanism_revision.joint_pooling_family_unsupported",
     "mechanism_revision.joint_pooling_representation_unsupported",
+    "mechanism_revision.lineage_alternative_identical",
     "mechanism_revision.lineage_cycle",
     "mechanism_revision.lineage_declaration_invalid",
     "mechanism_revision.lineage_duplicate_version",
@@ -5939,6 +5974,7 @@ ALL: Final[tuple[str, ...]] = (
     "mechanism_revision.lineage_supersede_target_mismatch",
     "mechanism_revision.lineage_unknown_version",
     "mechanism_revision.lineage_version_id_mismatch",
+    "mechanism_revision.membership_fit_unlinked",
     "mechanism_revision.membership_role_repeated",
     "mechanism_revision.membership_source_unknown",
     "mechanism_revision.membership_sources_empty",
@@ -5952,12 +5988,20 @@ ALL: Final[tuple[str, ...]] = (
     "mechanism_revision.pooling_coordinate_mismatch",
     "mechanism_revision.pooling_evidence_double_counted",
     "mechanism_revision.pooling_evidence_overlap_unknown",
+    "mechanism_revision.pooling_evidence_unbound",
     "mechanism_revision.pooling_exchangeability_undeclared",
     "mechanism_revision.pooling_inputs_invalid",
     "mechanism_revision.pooling_ledger_refused",
     "mechanism_revision.pooling_member_repeated",
+    "mechanism_revision.pooling_members_not_comparable",
     "mechanism_revision.pooling_no_children",
     "mechanism_revision.pooling_source_retired",
+    "mechanism_revision.proposal_lineage_overlap",
+    "mechanism_revision.proposal_mismatch",
+    "mechanism_revision.proposal_not_composable",
+    "mechanism_revision.proposal_source_unknown",
+    "mechanism_revision.proposal_unknown_variable",
+    "mechanism_revision.proposal_unsupported_lag",
     "mechanism_revision.publication_not_supported",
     "mechanism_revision.request_unsupported",
     "mechanism_revision.reuse_invariance_changed",
@@ -5974,6 +6018,7 @@ ALL: Final[tuple[str, ...]] = (
     "mechanism_revision.unresolved_evidence_overlap",
     "mechanism_revision.unresolved_incompatible_joint_law",
     "mechanism_revision.unresolved_open_identification",
+    "mechanism_revision.unresolved_structure",
     "mechanism_revision.unresolved_unsupported_specialization",
     "mechanism_revision.version_unbound",
     "mechanism_selection.constraint_contradictory",
@@ -7088,6 +7133,8 @@ ALL: Final[tuple[str, ...]] = (
     "selective_discovery.downstream_interval_not_supported",
     "selective_discovery.identity_mismatch",
     "selective_discovery.invalid_contract",
+    "selective_discovery.knowledge_from_same_data",
+    "selective_discovery.knowledge_overlap_undecidable",
     "selective_discovery.multi_population",
     "selective_discovery.nothing_retained",
     "selective_discovery.pooled_population_data",
@@ -7106,6 +7153,11 @@ ALL: Final[tuple[str, ...]] = (
     "selective_discovery.rng_mismatch",
     "selective_discovery.route_unknown",
     "selective_discovery.rows",
+    "selective_discovery.scope_algorithm_unsupported",
+    "selective_discovery.scope_empty",
+    "selective_discovery.scope_fixed_contradiction",
+    "selective_discovery.scope_separation_invalid",
+    "selective_discovery.scope_unknown_variable",
     "selective_discovery.score_search_not_supported",
     "selective_discovery.search_incomplete",
     "selective_discovery.split_fraction_invalid",
@@ -9302,13 +9354,21 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "mechanism_revision.artifact_result_mismatch": ("external_binding_mismatch",),
     "mechanism_revision.artifact_unreplayable": ("invalid_argument",),
     "mechanism_revision.artifact_weights_mismatch": ("external_binding_mismatch",),
+    "mechanism_revision.atom_evidence_unbound": ("invalid_argument",),
     "mechanism_revision.cancelled": ("cancelled_no_claim",),
     "mechanism_revision.claim_not_valid": ("claim_revalidation_required",),
+    "mechanism_revision.claim_route_unfounded": ("invalid_argument",),
     "mechanism_revision.decision_unsatisfied": (
         "decision_contract_unsatisfied",
         "invalid_argument",
     ),
+    "mechanism_revision.derivation_not_current": ("claim_revalidation_required",),
     "mechanism_revision.derivation_target_invalid": ("claim_revalidation_required",),
+    "mechanism_revision.evidence_not_in_ledger": ("invalid_argument",),
+    "mechanism_revision.interval_selection_dependent": ("route_not_supported",),
+    "mechanism_revision.interventional_degenerate_row": ("invalid_argument",),
+    "mechanism_revision.interventional_regime_missing": ("invalid_argument",),
+    "mechanism_revision.interventional_unknown_variable": ("unknown_variable",),
     "mechanism_revision.joint_pooling_coordinates_incompatible": ("quantity_semantics_mismatch",),
     "mechanism_revision.joint_pooling_covariance_missing": ("joint_law_required",),
     "mechanism_revision.joint_pooling_covariance_not_finite": ("invalid_argument",),
@@ -9320,6 +9380,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "mechanism_revision.joint_pooling_draws_invalid": ("invalid_argument",),
     "mechanism_revision.joint_pooling_family_unsupported": ("route_not_supported",),
     "mechanism_revision.joint_pooling_representation_unsupported": ("joint_law_required",),
+    "mechanism_revision.lineage_alternative_identical": ("invalid_argument",),
     "mechanism_revision.lineage_cycle": ("graph_invalid",),
     "mechanism_revision.lineage_declaration_invalid": ("quantity_semantics_mismatch",),
     "mechanism_revision.lineage_duplicate_version": ("invalid_argument",),
@@ -9334,6 +9395,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "mechanism_revision.lineage_supersede_target_mismatch": ("quantity_semantics_mismatch",),
     "mechanism_revision.lineage_unknown_version": ("invalid_argument",),
     "mechanism_revision.lineage_version_id_mismatch": ("invalid_argument",),
+    "mechanism_revision.membership_fit_unlinked": ("invalid_argument",),
     "mechanism_revision.membership_role_repeated": ("invalid_argument",),
     "mechanism_revision.membership_source_unknown": ("invalid_argument",),
     "mechanism_revision.membership_sources_empty": ("invalid_argument",),
@@ -9347,12 +9409,20 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "mechanism_revision.pooling_coordinate_mismatch": ("quantity_semantics_mismatch",),
     "mechanism_revision.pooling_evidence_double_counted": ("evidence_double_counted",),
     "mechanism_revision.pooling_evidence_overlap_unknown": ("evidence_overlap_unknown",),
+    "mechanism_revision.pooling_evidence_unbound": ("invalid_argument",),
     "mechanism_revision.pooling_exchangeability_undeclared": ("mechanism_composition_incoherent",),
     "mechanism_revision.pooling_inputs_invalid": ("invalid_argument",),
     "mechanism_revision.pooling_ledger_refused": ("invalid_argument",),
     "mechanism_revision.pooling_member_repeated": ("invalid_argument",),
+    "mechanism_revision.pooling_members_not_comparable": ("quantity_semantics_mismatch",),
     "mechanism_revision.pooling_no_children": ("invalid_argument",),
     "mechanism_revision.pooling_source_retired": ("evidence_source_withdrawn",),
+    "mechanism_revision.proposal_lineage_overlap": ("evidence_double_counted",),
+    "mechanism_revision.proposal_mismatch": ("invalid_argument",),
+    "mechanism_revision.proposal_not_composable": ("mechanism_composition_incoherent",),
+    "mechanism_revision.proposal_source_unknown": ("invalid_argument",),
+    "mechanism_revision.proposal_unknown_variable": ("unknown_variable",),
+    "mechanism_revision.proposal_unsupported_lag": ("route_not_supported",),
     "mechanism_revision.publication_not_supported": ("not_supported",),
     "mechanism_revision.request_unsupported": ("route_not_supported",),
     "mechanism_revision.reuse_invariance_changed": ("claim_revalidation_required",),
@@ -9369,6 +9439,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "mechanism_revision.unresolved_evidence_overlap": ("evidence_double_counted",),
     "mechanism_revision.unresolved_incompatible_joint_law": ("joint_law_required",),
     "mechanism_revision.unresolved_open_identification": ("claim_revalidation_required",),
+    "mechanism_revision.unresolved_structure": ("claim_revalidation_required",),
     "mechanism_revision.unresolved_unsupported_specialization": ("claim_support_withdrawn",),
     "mechanism_revision.version_unbound": ("invalid_argument",),
     "mechanism_selection.constraint_contradictory": ("invalid_argument",),
@@ -10544,6 +10615,8 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "selective_discovery.downstream_interval_not_supported": ("selection_inference_not_supported",),
     "selective_discovery.identity_mismatch": ("discovery_statistics_invalid",),
     "selective_discovery.invalid_contract": ("invalid_argument",),
+    "selective_discovery.knowledge_from_same_data": ("evidence_double_counted",),
+    "selective_discovery.knowledge_overlap_undecidable": ("evidence_overlap_unknown",),
     "selective_discovery.multi_population": ("route_not_supported",),
     "selective_discovery.nothing_retained": ("invalid_argument",),
     "selective_discovery.pooled_population_data": ("invalid_argument",),
@@ -10562,6 +10635,11 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "selective_discovery.rng_mismatch": ("invalid_argument",),
     "selective_discovery.route_unknown": ("discovery_statistics_invalid",),
     "selective_discovery.rows": ("discovery_statistics_invalid",),
+    "selective_discovery.scope_algorithm_unsupported": ("route_not_supported",),
+    "selective_discovery.scope_empty": ("invalid_argument",),
+    "selective_discovery.scope_fixed_contradiction": ("invalid_argument",),
+    "selective_discovery.scope_separation_invalid": ("invalid_argument",),
+    "selective_discovery.scope_unknown_variable": ("unknown_variable",),
     "selective_discovery.score_search_not_supported": ("route_not_supported",),
     "selective_discovery.search_incomplete": ("discovered_structure_unresolved",),
     "selective_discovery.split_fraction_invalid": ("invalid_argument",),

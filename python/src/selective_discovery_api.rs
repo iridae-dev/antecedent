@@ -29,13 +29,14 @@ use antecedent::analysis::sample_split_parent_set_effect::{
 };
 use antecedent::analysis::selective_discovery::{
     CiTestSpec, DataIdentity, DeclaredCompletion, DiscoveredStructure, DiscoveredStructureRefusal,
-    DiscoveryClaimKeys, DiscoveryOutcome, DiscoveryPlan, DiscoverySnapshot, GraphAcceptance,
-    NativeResult, PortableDiscoveryState, SelectiveDiscoveryError, SelectiveRunReport,
+    DiscoveryClaimKeys, DiscoveryOutcome, DiscoveryPlan, DiscoverySnapshot, FixedKind,
+    FixedStatement, GraphAcceptance, NativeResult, PortableDiscoveryState, ScopeJustification,
+    ScopeReceipt, ScopedDiscoveryContract, SelectiveDiscoveryError, SelectiveRunReport,
     StageDecision, StageInputs, StaticAlgorithm, StaticDiscoveryContract, StaticSelectiveDiscovery,
     TemporalAlgorithm, TemporalDiscoveryContract, TemporalSelectiveDiscovery, WorkUnits,
-    accepted_graph_stage_identity, add_discovery_claims, discovered_graph_source,
-    discovered_structure_refusal, discovery_data_source, discovery_rows_source,
-    request_selection_diagram,
+    accepted_graph_stage_identity, add_discovery_claims, check_scope_independence,
+    discovered_graph_source, discovered_structure_refusal, discovery_data_source,
+    discovery_rows_source, request_selection_diagram, scoped_static_search,
 };
 use antecedent::contract::evidence_ledger::parse_digest_hex;
 use antecedent::data::{OwnedColumnarStorage, TableView, ValidityBitmap};
@@ -55,7 +56,7 @@ use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use serde_json::{Map, Value as Json, json};
 
-use crate::evidence_ledger_api::declaration_json;
+use crate::evidence_ledger_api::{EvidenceLedgerHandle, declaration_json};
 
 const STAGE: &str = "selective_discovery";
 
@@ -991,6 +992,126 @@ impl SelectiveDiscoveryHandle {
     }
 }
 
+fn scope_ids(value: Option<&Json>, what: &str) -> PyResult<Vec<VariableId>> {
+    value
+        .and_then(Json::as_array)
+        .ok_or_else(|| input_err(format!("{what} must be a list of variable positions")))?
+        .iter()
+        .map(|item| id_of(item, what).map(VariableId::from_raw))
+        .collect()
+}
+
+fn scope_statement(item: &Json) -> PyResult<FixedStatement> {
+    let map = item.as_object().ok_or_else(|| input_err("a fixed pair must be an object"))?;
+    let (a, b) = (
+        id_of(map.get("a").unwrap_or(&Json::Null), "a")?,
+        id_of(map.get("b").unwrap_or(&Json::Null), "b")?,
+    );
+    let kind = match get_text(map, "kind")?.as_str() {
+        "present" => FixedKind::Present,
+        "absent" => FixedKind::Absent {
+            separating_set: match map.get("separating_set") {
+                None | Some(Json::Null) => None,
+                other => Some(scope_ids(other, "separating_set")?),
+            },
+        },
+        other => return Err(input_err(format!("unknown fixed kind {other:?}"))),
+    };
+    let justification = match (
+        map.get("source").and_then(Json::as_str),
+        map.get("assumption").and_then(Json::as_str),
+    ) {
+        (Some(hex), None) => ScopeJustification::LedgerSource(
+            *SourceId::from_hex(hex)
+                .ok_or_else(|| input_err(format!("`{hex}` is not an evidence source identity")))?
+                .digest()
+                .as_bytes(),
+        ),
+        (None, Some(text)) => ScopeJustification::Assumption(text.to_owned()),
+        _ => return Err(input_err("a fixed pair needs exactly one of a source or an assumption")),
+    };
+    Ok(FixedStatement {
+        a: VariableId::from_raw(a),
+        b: VariableId::from_raw(b),
+        kind,
+        justification,
+    })
+}
+
+/// Discover under a scope: the pairs the scope fixes are never tested. A fixed statement
+/// justified by a ledger source is checked against `data_sources` in `ledger`. Returns
+/// `{"report", "outcome"}` JSON or a refusal.
+#[pyfunction]
+#[pyo3(signature = (contract_json, scope_json, names, columns, data_sources, ledger=None, *, threads=None, cancel=None))]
+#[allow(clippy::too_many_arguments, reason = "mirrors the Python entry")]
+fn selective_discovery_scoped(
+    py: Python<'_>,
+    contract_json: &str,
+    scope_json: &str,
+    names: Vec<String>,
+    columns: Vec<NumericColumn<'_>>,
+    data_sources: Vec<String>,
+    ledger: Option<PyRef<'_, EvidenceLedgerHandle>>,
+    threads: Option<u32>,
+    cancel: Option<crate::PyCancellationToken>,
+) -> Reply {
+    let parsed = parse_json(contract_json)?;
+    let map = contract_map(&parsed, "static")?;
+    let seed = get_u64(map, "seed")?;
+    let contract = static_contract(map, names.len())?;
+    let scope_value = parse_json(scope_json)?;
+    let scope_map =
+        scope_value.as_object().ok_or_else(|| input_err("a scope must be an object"))?;
+    let affected = scope_ids(scope_map.get("affected"), "affected")?;
+    let fixed = scope_map
+        .get("fixed")
+        .and_then(Json::as_array)
+        .ok_or_else(|| input_err("fixed must be a list"))?
+        .iter()
+        .map(scope_statement)
+        .collect::<PyResult<Vec<_>>>()?;
+    let sources = data_sources
+        .iter()
+        .map(|hex| {
+            SourceId::from_hex(hex)
+                .ok_or_else(|| input_err(format!("`{hex}` is not an evidence source identity")))
+        })
+        .collect::<PyResult<Vec<_>>>()?;
+    let scope = match ScopeReceipt::new(&contract.variables, affected, fixed) {
+        Ok(scope) => scope,
+        Err(error) => return reply(Err(error)),
+    };
+    if scope.ledger_sources().is_empty() {
+        // Nothing to decide against a ledger.
+    } else if let Some(ledger) = &ledger {
+        if let Err(error) = check_scope_independence(&scope, &sources, ledger.session()) {
+            return reply(Err(error));
+        }
+    } else {
+        return Err(input_err(
+            "a fixed pair justified by a ledger source needs the evidence ledger",
+        ));
+    }
+    let batch = crate::numeric_columns_to_batch(&names, &columns)?;
+    let ctx =
+        crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
+    let scoped = ScopedDiscoveryContract { contract, scope };
+    let result = crate::detach_catch(py, move || {
+        let (data, _): (TabularData, _) = crate::discovery_api::tabular_from_batch(&batch)?;
+        Ok(scoped_static_search(&scoped, &data, &ctx))
+    })?;
+    match result {
+        Ok(result) => {
+            let report = serde_json::from_str::<Json>(&report_json(&result.report))
+                .map_err(|e| input_err(e.to_string()))?;
+            let outcome = serde_json::from_str::<Json>(&outcome_json(&result.outcome))
+                .map_err(|e| input_err(e.to_string()))?;
+            Ok((Some(json!({"report": report, "outcome": outcome}).to_string()), None))
+        }
+        Err(error) => Err(crate::py_err(error)),
+    }
+}
+
 type Resumed = (Option<SelectiveDiscoveryHandle>, Option<String>, Option<String>);
 
 /// Resume from artifact bytes: the algorithm is replayed over the receipts only.
@@ -1217,6 +1338,7 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(selective_discovery_rows_source, module)?)?;
     module.add_function(wrap_pyfunction!(selective_discovery_graph_source, module)?)?;
     module.add_class::<SelectiveDiscoveryHandle>()?;
+    module.add_function(wrap_pyfunction!(selective_discovery_scoped, module)?)?;
     module.add_function(wrap_pyfunction!(selective_discovery_resume, module)?)?;
     module.add_function(wrap_pyfunction!(selective_discovery_inspect, module)?)?;
     module.add_function(wrap_pyfunction!(selective_discovery_consume, module)?)?;

@@ -10523,6 +10523,9 @@ def mechanism_composition_fitted_source(
     model: FittedGcm, variable: str
 ) -> tuple[str | None, str | None]: ...
 
+class RevisionProposalsHandle:
+    def json(self) -> str: ...
+
 class RevisionSceneHandle:
     def keys(self) -> list[str]: ...
 
@@ -10537,6 +10540,13 @@ class MechanismRevisionSessionHandle:
     def version_of(self, variable: str) -> str | None: ...
     def mechanism_json(self, version: str) -> str | None: ...
     def composition(self) -> tuple[PreparedCompositionHandle | None, str | None]: ...
+    def retained_derivation_json(
+        self,
+        treatment: str,
+        outcome: str,
+        *,
+        cancel: Any | None = None,
+    ) -> tuple[str | None, str | None]: ...
     def composition_with(
         self, versions: list[str], *, cancel: CancellationToken | None = None
     ) -> tuple[PreparedCompositionHandle | None, str | None]: ...
@@ -10603,6 +10613,25 @@ class MechanismRevisionSessionHandle:
         *,
         cancel: CancellationToken | None = None,
     ) -> tuple[StackedMechanismHandle | None, str | None]: ...
+    def propose_from_discovery(
+        self,
+        structure_json: str,
+        sources: list[str],
+        prior_passes: int,
+        ledger: EvidenceLedgerHandle,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[RevisionProposalsHandle | None, str | None]: ...
+    def accept_proposal(
+        self,
+        proposals: RevisionProposalsHandle,
+        index: int,
+        mechanisms_json: list[str],
+        options_json: str,
+        ledger: EvidenceLedgerHandle | None = None,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[str | None, str | None]: ...
     def pool(
         self,
         request_json: str,
@@ -11805,6 +11834,17 @@ def selective_discovery_consume(
     artifact: bytes, expected_identity: str | None = None
 ) -> tuple[str | None, str | None]: ...
 def selective_discovery_score_search_refusal() -> str: ...
+def selective_discovery_scoped(
+    contract_json: str,
+    scope_json: str,
+    names: list[str],
+    columns: list[Any],
+    data_sources: list[str],
+    ledger: Any = None,
+    *,
+    threads: int | None = None,
+    cancel: Any = None,
+) -> tuple[str | None, str | None]: ...
 def selective_discovery_data_source(
     label: str, snapshot_id: bytes, start: int, stop: int
 ) -> str: ...

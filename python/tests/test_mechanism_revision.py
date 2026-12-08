@@ -626,7 +626,8 @@ def test_pooling_needs_declared_exchangeability_and_disjoint_evidence():
     error = refusal_of(lambda: _raise_through(pool, child_evidence=evidence.fit1, assumption=None))
     assert DETAIL.POOLING_EXCHANGEABILITY_UNDECLARED in error.details
     error = refusal_of(lambda: _raise_through(pool, child_evidence=evidence.overlap_fit))
-    assert DETAIL.POOLING_EVIDENCE_DOUBLE_COUNTED in error.details
+    # Evidence the version was not fitted on is no evidence of its pooling.
+    assert DETAIL.POOLING_EVIDENCE_UNBOUND in error.details
     with pytest.raises(CausalValueError):
         mr.PoolingRequest(
             mr.PoolingMember(parent, ()),

@@ -38,8 +38,20 @@ pub(crate) fn linear_gaussian_scientific_problem(
     schema: &antecedent_core::CausalSchema,
 ) -> Result<ScientificTarget, CausalError> {
     let outcome = schema.get(query.outcome)?;
-    let units = QuantityUnits::new(outcome.unit.as_deref().unwrap_or("unspecified"))
-        .map_err(|err| target_error(&err))?;
+    linear_gaussian_scientific_problem_in_units(
+        query,
+        bayesian,
+        outcome.unit.as_deref().unwrap_or("unspecified"),
+    )
+}
+
+/// The target of an average effect whose outcome is measured in `outcome_units`.
+pub(crate) fn linear_gaussian_scientific_problem_in_units(
+    query: &AverageEffectQuery,
+    bayesian: bool,
+    outcome_units: &str,
+) -> Result<ScientificTarget, CausalError> {
+    let units = QuantityUnits::new(outcome_units).map_err(|err| target_error(&err))?;
     let binding = antecedent_core::WorldBinding::new(
         query.target_population.clone(),
         ObservationUnit::new("row").map_err(|err| target_error(&err))?,

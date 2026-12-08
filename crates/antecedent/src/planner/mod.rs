@@ -33,7 +33,7 @@ pub(crate) use logical::{
 };
 pub(crate) use lowered::{
     linear_gaussian_physical_operators, linear_gaussian_program_operators,
-    linear_gaussian_scientific_problem,
+    linear_gaussian_scientific_problem, linear_gaussian_scientific_problem_in_units,
 };
 pub use plan::{LogicalAnalysisPlan, PhysicalExecutionPlan, reject_dag_only_on_pag};
 pub use plan_view::{PlanRoute, PlanStage, PlanView, RouteFamily};

@@ -357,6 +357,8 @@ pub(crate) const DISCOVERY_PER_POPULATION_STRUCTURE_SEARCH: UnitId =
     UnitId::new("discovery.per_population_structure_search");
 pub(crate) const DISCOVERY_SAMPLE_SPLIT_DISCOVERY: UnitId =
     UnitId::new("discovery.sample_split_discovery");
+pub(crate) const DISCOVERY_SCOPED_STATIC_SEARCH: UnitId =
+    UnitId::new("discovery.scoped_static_search");
 pub(crate) const DISCOVERY_STRUCTURE_STABILITY_FREQUENCIES: UnitId =
     UnitId::new("discovery.structure_stability_frequencies");
 pub(crate) const GRAPH_IMPUTATION_GRAPH_IMPUTATION: UnitId =
@@ -913,6 +915,10 @@ pub(crate) const STRUCTURAL_MECHANISM_JOINT_PARTIAL_POOLING: UnitId =
     UnitId::new("structural.mechanism_joint_partial_pooling");
 pub(crate) const STRUCTURAL_MECHANISM_PARTIAL_POOLING: UnitId =
     UnitId::new("structural.mechanism_partial_pooling");
+pub(crate) const STRUCTURAL_MECHANISM_REVISION_DISCOVERY_PROPOSALS: UnitId =
+    UnitId::new("structural.mechanism_revision_discovery_proposals");
+pub(crate) const STRUCTURAL_MECHANISM_REVISION_INTERVENTIONAL_STACKING: UnitId =
+    UnitId::new("structural.mechanism_revision_interventional_stacking");
 pub(crate) const STRUCTURAL_MECHANISM_REVISION_STACKED_COMPOSITION: UnitId =
     UnitId::new("structural.mechanism_revision_stacked_composition");
 pub(crate) const STRUCTURAL_MIXED_SOURCE_POINT: UnitId =

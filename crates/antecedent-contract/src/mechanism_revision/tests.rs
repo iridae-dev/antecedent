@@ -1008,7 +1008,12 @@ fn scene(
     versions: &[MechanismVersionId],
     derivation: u8,
 ) -> MechanismRevisionScene {
-    MechanismRevisionScene { lineage: lineage.clone(), claims: claims(versions, derivation) }
+    MechanismRevisionScene {
+        lineage: lineage.clone(),
+        claims: claims(versions, derivation),
+        evidence: std::collections::BTreeMap::new(),
+        structure: None,
+    }
 }
 
 fn classify_all(
@@ -1184,4 +1189,343 @@ fn names_are_stable() {
     assert_eq!(VersionStatus::Live.as_str(), "live");
     assert_eq!(EvidenceRole::Validation.as_str(), "validation");
     assert_eq!(MECHANISM_REVISION_STAGE, "revise");
+}
+
+// ---- discovery proposals ----------------------------------------------------------------
+
+fn live_of(spec: &[(&str, &[&str])]) -> Vec<LiveMechanism> {
+    spec.iter()
+        .enumerate()
+        .map(|(i, (variable, parents))| LiveMechanism {
+            version: MechanismVersionId::from_digest(digest(u8::try_from(i + 1).unwrap())),
+            declaration: mech_in(variable, parents, "pop", "obs", "fit:1", "data:1"),
+        })
+        .collect()
+}
+
+fn found(a: &str, b: &str, at_a: DiscoveredMark, at_b: DiscoveredMark) -> DiscoveredEdge {
+    let end = |variable: &str, mark| DiscoveredEndpoint {
+        variable_id: variable.to_owned(),
+        lag: 0,
+        mark,
+    };
+    DiscoveredEdge { a: end(a, at_a), b: end(b, at_b), settled: true }
+}
+
+fn arrow(from: &str, to: &str) -> DiscoveredEdge {
+    found(from, to, DiscoveredMark::Tail, DiscoveredMark::Arrow)
+}
+
+fn view_of(variables: &[&str], edges: Vec<DiscoveredEdge>) -> DiscoveredStructureView {
+    DiscoveredStructureView {
+        variables: variables.iter().map(|v| (*v).to_owned()).collect(),
+        edges,
+        ..DiscoveredStructureView::default()
+    }
+}
+
+fn propose(
+    live: &[LiveMechanism],
+    structure: &DiscoveredStructureView,
+    sources: &[SourceId],
+) -> Result<ProposalReport, Vec<MechanismRevisionRefusal>> {
+    propose_revisions(&ProposalInput { structure, live, sources, prior_discovery_passes: 0 })
+}
+
+fn two_sources() -> (EvidenceLedger, Vec<SourceId>) {
+    let mut ledger = EvidenceLedger::new();
+    let a = add(&mut ledger, "discovery rows", 0..10);
+    (ledger, vec![a])
+}
+
+#[test]
+fn a_collider_against_a_live_single_parent_proposes_the_added_parent_only() {
+    let (_, sources) = two_sources();
+    let live = live_of(&[("x", &[]), ("z", &[]), ("m", &["x"])]);
+    let structure = view_of(&["x", "z", "m"], vec![arrow("x", "m"), arrow("z", "m")]);
+    let report = propose(&live, &structure, &sources).unwrap();
+    assert_eq!(report.proposals().len(), 1);
+    let proposal = &report.proposals()[0];
+    assert_eq!(proposal.kind(), ProposalKind::AddedParent);
+    assert_eq!(proposal.changes().len(), 1);
+    let change = &proposal.changes()[0];
+    assert_eq!(change.variable_id, "m");
+    assert_eq!(change.from, live[2].version);
+    assert_eq!(change.classification.classes(), [RevisionClass::Structure]);
+    assert_eq!(
+        change.obligations,
+        [IdentificationObligation::MechanismParentsChanged { variable_id: "m".into() }]
+    );
+    let parents: Vec<&str> =
+        change.proposed.parents.iter().map(|p| p.variable_id.as_str()).collect();
+    assert_eq!(parents, ["x", "z"]);
+    assert_eq!(change.proposed.conditioning_variable_ids, ["x", "z"]);
+    assert_eq!(report.unchanged(), ["x"]);
+    assert!(report.unresolved().is_empty() && report.not_searched().is_empty());
+    assert_eq!(proposal.sources(), sources);
+    assert!(proposal.equivalent().is_empty());
+}
+
+#[test]
+fn a_rediscovered_live_structure_proposes_nothing() {
+    let (_, sources) = two_sources();
+    let live = live_of(&[("x", &[]), ("y", &["x"])]);
+    let structure = view_of(&["x", "y"], vec![arrow("x", "y")]);
+    let report = propose(&live, &structure, &sources).unwrap();
+    assert!(report.proposals().is_empty() && report.unresolved().is_empty());
+    assert_eq!(report.unchanged(), ["x", "y"]);
+}
+
+#[test]
+fn a_missing_live_parent_edge_proposes_its_removal_unless_the_search_was_incomplete() {
+    let (_, sources) = two_sources();
+    let live = live_of(&[("x", &[]), ("y", &["x"])]);
+    let mut structure = view_of(&["x", "y"], Vec::new());
+    let report = propose(&live, &structure, &sources).unwrap();
+    assert_eq!(report.proposals().len(), 1);
+    let proposal = &report.proposals()[0];
+    assert_eq!(proposal.kind(), ProposalKind::RemovedParent);
+    assert!(proposal.changes()[0].proposed.parents.is_empty());
+    structure.search_incomplete = true;
+    let report = propose(&live, &structure, &sources).unwrap();
+    assert!(report.proposals().is_empty());
+    assert_eq!(
+        report.unresolved(),
+        [UnresolvedRevisionIssue::UnresolvedStructure {
+            edges: vec!["x--y".into()],
+            reason: "search_incomplete".into()
+        }]
+    );
+}
+
+#[test]
+fn a_reversed_edge_changes_both_endpoints() {
+    let (_, sources) = two_sources();
+    let live = live_of(&[("x", &[]), ("y", &["x"])]);
+    let structure = view_of(&["x", "y"], vec![arrow("y", "x")]);
+    let report = propose(&live, &structure, &sources).unwrap();
+    assert_eq!(report.proposals().len(), 1);
+    let proposal = &report.proposals()[0];
+    assert_eq!(proposal.kind(), ProposalKind::ReversedOrientation);
+    let variables: Vec<&str> = proposal.changes().iter().map(|c| c.variable_id.as_str()).collect();
+    assert_eq!(variables, ["x", "y"]);
+    assert_eq!(proposal.changes()[0].proposed.parents.len(), 1);
+    assert!(proposal.changes()[1].proposed.parents.is_empty());
+    assert_eq!(proposal.obligations().len(), 2);
+}
+
+#[test]
+fn an_undirected_live_edge_keeps_the_live_orientation_and_proposes_the_reverse() {
+    let (_, sources) = two_sources();
+    let live = live_of(&[("x", &[]), ("y", &["x"])]);
+    let structure =
+        view_of(&["x", "y"], vec![found("x", "y", DiscoveredMark::Tail, DiscoveredMark::Tail)]);
+    let report = propose(&live, &structure, &sources).unwrap();
+    assert_eq!(report.proposals().len(), 1);
+    assert_eq!(report.proposals()[0].kind(), ProposalKind::ReversedOrientation);
+    assert!(report.proposals()[0].equivalent().is_empty());
+}
+
+#[test]
+fn an_undirected_edge_without_a_live_edge_proposes_each_orientation_as_one_class() {
+    let (_, sources) = two_sources();
+    let live = live_of(&[("x", &[]), ("y", &[])]);
+    let structure =
+        view_of(&["x", "y"], vec![found("x", "y", DiscoveredMark::Tail, DiscoveredMark::Tail)]);
+    let report = propose(&live, &structure, &sources).unwrap();
+    assert_eq!(report.proposals().len(), 2);
+    let [first, second] = [&report.proposals()[0], &report.proposals()[1]];
+    assert_eq!(first.equivalent(), [second.id()]);
+    assert_eq!(second.equivalent(), [first.id()]);
+    assert_ne!(first.id(), second.id());
+}
+
+#[test]
+fn a_bidirected_edge_proposes_a_shared_latent_cause_and_reports_the_confounding() {
+    let (_, sources) = two_sources();
+    let live = live_of(&[("x", &[]), ("y", &[])]);
+    let structure =
+        view_of(&["x", "y"], vec![found("x", "y", DiscoveredMark::Arrow, DiscoveredMark::Arrow)]);
+    let report = propose(&live, &structure, &sources).unwrap();
+    assert_eq!(report.proposals().len(), 1);
+    let proposal = &report.proposals()[0];
+    assert_eq!(proposal.kind(), ProposalKind::LatentCause);
+    for change in proposal.changes() {
+        assert_eq!(change.proposed.latent_causes.len(), 1);
+        assert_eq!(change.proposed.latent_causes[0].latent_id, "latent:x|y");
+        assert!(change.proposed.parents.is_empty());
+        assert_eq!(
+            change.obligations,
+            [IdentificationObligation::LatentCausesChanged {
+                variable_id: change.variable_id.clone()
+            }]
+        );
+    }
+    assert!(matches!(
+        report.unresolved(),
+        [UnresolvedRevisionIssue::Confounding { variable_id, .. }] if variable_id == "x"
+    ));
+}
+
+#[test]
+fn unsettled_edges_propose_nothing_and_are_reported() {
+    let (_, sources) = two_sources();
+    let live = live_of(&[("x", &[]), ("y", &[]), ("z", &[])]);
+    let mut open = found("x", "y", DiscoveredMark::Circle, DiscoveredMark::Arrow);
+    let mut conflict = found("y", "z", DiscoveredMark::Conflict, DiscoveredMark::Tail);
+    let structure = view_of(&["x", "y", "z"], vec![open.clone(), conflict.clone()]);
+    let report = propose(&live, &structure, &sources).unwrap();
+    assert!(report.proposals().is_empty());
+    let reasons: Vec<&str> = report
+        .unresolved()
+        .iter()
+        .map(|i| match i {
+            UnresolvedRevisionIssue::UnresolvedStructure { reason, .. } => reason.as_str(),
+            _ => "other",
+        })
+        .collect();
+    assert_eq!(reasons, ["circle_endpoint", "orientation_conflict"]);
+    open.settled = false;
+    conflict = arrow("y", "z");
+    conflict.settled = false;
+    let structure = view_of(&["x", "y", "z"], vec![open, conflict]);
+    let report = propose(&live, &structure, &sources).unwrap();
+    assert!(report.proposals().is_empty() && report.unresolved().len() == 2);
+}
+
+#[test]
+fn an_orientation_conflict_leaves_a_reversal_unresolved() {
+    let (_, sources) = two_sources();
+    let live = live_of(&[("x", &[]), ("y", &["x"])]);
+    let mut structure = view_of(&["x", "y"], vec![arrow("y", "x")]);
+    structure.orientation_conflict = true;
+    let report = propose(&live, &structure, &sources).unwrap();
+    assert!(report.proposals().is_empty());
+    assert_eq!(report.unresolved().len(), 1);
+}
+
+#[test]
+fn live_variables_the_search_did_not_cover_are_not_searched() {
+    let (_, sources) = two_sources();
+    let live = live_of(&[("x", &[]), ("y", &["x"]), ("w", &[])]);
+    let structure = view_of(&["x", "y"], vec![arrow("x", "y")]);
+    let report = propose(&live, &structure, &sources).unwrap();
+    assert_eq!(report.not_searched(), ["w"]);
+    assert_eq!(report.unchanged(), ["x", "y"]);
+}
+
+#[test]
+fn the_identities_do_not_depend_on_variable_edge_or_source_order() {
+    let mut ledger = EvidenceLedger::new();
+    let a = add(&mut ledger, "a", 0..10);
+    let b = add(&mut ledger, "b", 10..20);
+    let live = live_of(&[("x", &[]), ("z", &[]), ("m", &["x"])]);
+    let forward = view_of(&["x", "z", "m"], vec![arrow("x", "m"), arrow("z", "m")]);
+    let reversed = view_of(&["m", "z", "x"], vec![arrow("z", "m"), arrow("x", "m")]);
+    let one = propose(&live, &forward, &[a, b]).unwrap();
+    let two = propose(&live, &reversed, &[b, a, a]).unwrap();
+    assert_eq!(one.identity(), two.identity());
+    assert_eq!(one.proposals()[0].id(), two.proposals()[0].id());
+    let other = propose(&live, &forward, &[a]).unwrap();
+    assert_ne!(one.proposals()[0].id(), other.proposals()[0].id());
+    assert_ne!(one.identity(), other.identity());
+}
+
+#[test]
+fn a_structure_in_another_population_proposes_specializations_to_that_population() {
+    let (_, sources) = two_sources();
+    let live = live_of(&[("x", &[]), ("y", &[])]);
+    let mut structure = view_of(&["x", "y"], vec![arrow("x", "y")]);
+    structure.population_id = Some("other".into());
+    let report = propose(&live, &structure, &sources).unwrap();
+    assert_eq!(report.proposals().len(), 1);
+    let proposal = &report.proposals()[0];
+    assert_eq!(
+        proposal.context(),
+        Some(&RevisionContext { population_id: "other".into(), regime_id: "obs".into() })
+    );
+    let change = &proposal.changes()[0];
+    assert!(change.classification.has(RevisionClass::Population));
+    assert!(change.classification.has(RevisionClass::Structure));
+    assert!(change.proposed.parents.iter().all(|p| p.population_id == "other"));
+}
+
+#[test]
+fn a_proposal_matches_only_the_declaration_with_its_coordinates() {
+    let (_, sources) = two_sources();
+    let live = live_of(&[("x", &[]), ("z", &[]), ("m", &["x"])]);
+    let structure = view_of(&["x", "z", "m"], vec![arrow("x", "m"), arrow("z", "m")]);
+    let report = propose(&live, &structure, &sources).unwrap();
+    let change = &report.proposals()[0].changes()[0];
+    let right = mech_in("m", &["z", "x"], "pop", "obs", "fit:9", "data:9");
+    let wrong = mech_in("m", &["x"], "pop", "obs", "fit:9", "data:9");
+    let other_population = mech_in("m", &["x", "z"], "elsewhere", "obs", "fit:9", "data:9");
+    assert!(change.proposed.matches(&right));
+    assert!(!change.proposed.matches(&wrong));
+    assert!(!change.proposed.matches(&other_population));
+}
+
+#[test]
+fn lagged_unknown_and_unsourced_structures_are_refused_by_name() {
+    let (_, sources) = two_sources();
+    let live = live_of(&[("x", &[]), ("y", &["x"])]);
+    let mut lagged = arrow("x", "y");
+    lagged.a.lag = 1;
+    let details = only_detail(propose(&live, &view_of(&["x", "y"], vec![lagged]), &sources));
+    assert_eq!(details, [detail::PROPOSAL_UNSUPPORTED_LAG]);
+    let details =
+        only_detail(propose(&live, &view_of(&["x", "q"], vec![arrow("x", "q")]), &sources));
+    assert_eq!(details, [detail::PROPOSAL_UNKNOWN_VARIABLE]);
+    let details = only_detail(propose(&live, &view_of(&["x", "y"], Vec::new()), &[]));
+    assert_eq!(details, [detail::PROPOSAL_SOURCE_UNKNOWN]);
+}
+
+#[test]
+fn later_validation_never_reuses_an_observation_of_any_earlier_role() {
+    let mut ledger = EvidenceLedger::new();
+    let proposal_rows = add(&mut ledger, "proposal rows", 0..10);
+    let validation_rows = add(&mut ledger, "validation rows", 10..20);
+    let overlapping = add(&mut ledger, "rows 5 to 14", 5..15);
+    let fresh = add(&mut ledger, "rows 20 to 29", 20..30);
+    let history = [LineageStep::new([
+        EvidenceMembership::new(EvidenceRole::Proposal, [proposal_rows]),
+        EvidenceMembership::new(EvidenceRole::Validation, [validation_rows]),
+    ])];
+    let validate = |source: SourceId| {
+        check_lineage_memberships(
+            &ledger,
+            &history,
+            &[EvidenceMembership::new(EvidenceRole::Validation, [source])],
+        )
+    };
+    let details = only_detail(validate(overlapping));
+    assert_eq!(details, [detail::PROPOSAL_LINEAGE_OVERLAP, detail::PROPOSAL_LINEAGE_OVERLAP]);
+    assert!(validate(fresh).is_ok());
+    assert!(validate(validation_rows).is_err(), "validation rows never validate twice");
+    // Fit evidence of a later step may reuse earlier rows; the burn rule is about validation.
+    assert!(
+        check_lineage_memberships(
+            &ledger,
+            &history,
+            &[EvidenceMembership::new(EvidenceRole::Fit, [validation_rows])]
+        )
+        .is_ok()
+    );
+}
+
+#[test]
+fn an_overlap_the_ledger_cannot_compute_is_refused_across_steps() {
+    let mut ledger = EvidenceLedger::new();
+    let proposal_rows = add(&mut ledger, "proposal rows", 0..10);
+    let unknown = ledger
+        .add_source(SourceDeclaration::new("no observations", SourceKind::ObservationSet))
+        .unwrap();
+    let history =
+        [LineageStep::new([EvidenceMembership::new(EvidenceRole::Proposal, [proposal_rows])])];
+    let details = only_detail(check_lineage_memberships(
+        &ledger,
+        &history,
+        &[EvidenceMembership::new(EvidenceRole::Validation, [unknown])],
+    ));
+    assert_eq!(details, [detail::MEMBERSHIP_VALIDATION_OVERLAP_UNKNOWN]);
 }

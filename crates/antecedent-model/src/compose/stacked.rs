@@ -146,6 +146,28 @@ pub enum StackedError {
         /// Level name.
         level: String,
     },
+    /// The number of declared regimes differs from the number of validation rows.
+    #[error("{regimes} regimes were declared for {rows} validation rows")]
+    RegimeCount {
+        /// Validation rows.
+        rows: usize,
+        /// Declared regimes.
+        regimes: usize,
+    },
+    /// A regime fixes a variable the models do not have.
+    #[error("the regime of row {row} fixes `{variable}`, which the models do not have")]
+    UnknownIntervenedVariable {
+        /// Row index.
+        row: usize,
+        /// Variable.
+        variable: String,
+    },
+    /// A regime fixes every variable, so nothing of the row is scored.
+    #[error("the regime of row {row} fixes every variable, so no density is scored")]
+    DegenerateInterventionalRow {
+        /// Row index.
+        row: usize,
+    },
     /// Stack weights are malformed.
     #[error("invalid stack weights: {0}")]
     InvalidWeights(&'static str),
@@ -727,6 +749,149 @@ pub fn linear_gaussian_log_density_matrix(
     interleave(&columns)
 }
 
+/// What a regime of validation rows needs of one candidate, computed once per distinct regime.
+struct RegimeDensity {
+    free: Vec<usize>,
+    mean: Vec<f64>,
+    chol: Vec<f64>,
+    constant: f64,
+}
+
+/// Held-out log density of each validation row under the mutilated law of `model` in the
+/// regime the row was observed in.
+///
+/// A row observed under `do(S = s)` contributes the density of the non-intervened variables
+/// under that intervention, the marginal of the mutilated joint law on those coordinates
+/// (Cooper and Yoo 1999; Hauser and Buhlmann 2012). The intervened coordinates add no density:
+/// the value recorded for them is not scored. `regimes[r]` lists the variables fixed in row `r`
+/// and their values; an empty regime is an observational row and scores as
+/// [`linear_gaussian_held_out_log_density`] does.
+///
+/// # Errors
+/// As [`linear_gaussian_held_out_log_density`], a regime count that differs from the row count,
+/// a regime that fixes an unknown variable or every variable, and cancellation.
+pub fn linear_gaussian_held_out_log_density_under(
+    model: &ComposedLinearGaussian,
+    rows: &SampleTable,
+    regimes: &[Vec<(String, f64)>],
+    label: &str,
+    ctx: &ExecutionContext,
+) -> Result<Vec<f64>, StackedError> {
+    if rows.variables.len() != rows.columns.len() {
+        return Err(StackedError::MalformedRows("variables and columns differ in count"));
+    }
+    let n = rows.columns.first().map_or(0, Vec::len);
+    if n == 0 {
+        return Err(StackingError::EmptyValidation.into());
+    }
+    if rows.columns.iter().any(|c| c.len() != n) {
+        return Err(StackedError::MalformedRows("columns have unequal length"));
+    }
+    if regimes.len() != n {
+        return Err(StackedError::RegimeCount { rows: n, regimes: regimes.len() });
+    }
+    let vars = model.variables();
+    let m = vars.len();
+    let mut idx = Vec::with_capacity(m);
+    for v in vars {
+        let Some(pos) = rows.variables.iter().position(|x| x == v) else {
+            return Err(StackedError::MissingVariable(v.clone()));
+        };
+        idx.push(pos);
+    }
+    let mut prepared: std::collections::BTreeMap<Vec<(String, u64)>, RegimeDensity> =
+        std::collections::BTreeMap::new();
+    let mut out = Vec::with_capacity(n);
+    for r in 0..n {
+        if r % 4096 == 4095 && ctx.cancellation.is_cancelled() {
+            return Err(CompositionError::Cancelled.into());
+        }
+        let mut key: Vec<(String, u64)> =
+            regimes[r].iter().map(|(v, x)| (v.clone(), x.to_bits())).collect();
+        key.sort();
+        if !prepared.contains_key(&key) {
+            let mut fixed = vec![false; m];
+            for (variable, _) in &key {
+                let Some(i) = vars.iter().position(|v| v == variable) else {
+                    return Err(StackedError::UnknownIntervenedVariable {
+                        row: r,
+                        variable: variable.clone(),
+                    });
+                };
+                fixed[i] = true;
+            }
+            let free: Vec<usize> = (0..m).filter(|i| !fixed[*i]).collect();
+            if free.is_empty() {
+                return Err(StackedError::DegenerateInterventionalRow { row: r });
+            }
+            let interventions: Vec<(&str, f64)> =
+                regimes[r].iter().map(|(v, x)| (v.as_str(), *x)).collect();
+            let law = model.law(&interventions)?;
+            let k = free.len();
+            let mut sub = vec![0.0_f64; k * k];
+            for (a, &i) in free.iter().enumerate() {
+                for (b, &j) in free.iter().enumerate() {
+                    sub[a * k + b] = law.covariance_matrix()[i * m + j];
+                }
+            }
+            let chol = cholesky_lower(&sub, k)
+                .ok_or_else(|| StackedError::SingularCandidate { candidate: label.to_owned() })?;
+            let log_det: f64 = (0..k).map(|i| chol[i * k + i].ln()).sum::<f64>() * 2.0;
+            let constant = k as f64 * (2.0 * std::f64::consts::PI).ln() + log_det;
+            let mean = free.iter().map(|&i| law.mean()[i]).collect();
+            prepared.insert(key.clone(), RegimeDensity { free, mean, chol, constant });
+        }
+        let regime = &prepared[&key];
+        let k = regime.free.len();
+        let mut z = vec![0.0_f64; k];
+        let mut quad = 0.0;
+        for a in 0..k {
+            let column = &rows.columns[idx[regime.free[a]]];
+            if !column[r].is_finite() {
+                return Err(StackedError::NonFiniteObservation {
+                    row: r,
+                    variable: vars[regime.free[a]].clone(),
+                });
+            }
+            let mut s = column[r] - regime.mean[a];
+            for b in 0..a {
+                s -= regime.chol[a * k + b] * z[b];
+            }
+            z[a] = s / regime.chol[a * k + a];
+            quad += z[a] * z[a];
+        }
+        let lp = -0.5 * (regime.constant + quad);
+        if !lp.is_finite() {
+            return Err(StackedError::NonFiniteDensity { candidate: label.to_owned(), row: r });
+        }
+        out.push(lp);
+    }
+    Ok(out)
+}
+
+/// The `n x K` held-out log density matrix of linear-Gaussian candidates on rows observed in
+/// declared regimes, ready for [`antecedent_stats::stacking`].
+///
+/// # Errors
+/// As [`linear_gaussian_log_density_matrix`] and
+/// [`linear_gaussian_held_out_log_density_under`].
+pub fn linear_gaussian_log_density_matrix_under(
+    candidates: &[Candidate<ComposedLinearGaussian>],
+    rows: &SampleTable,
+    regimes: &[Vec<(String, f64)>],
+    ctx: &ExecutionContext,
+) -> Result<StackingInput, StackedError> {
+    check_labels(candidates)?;
+    check_linear_gaussian_compatible(candidates)?;
+    let units = rows.columns.first().map_or(0, Vec::len);
+    let _matrix = admit_density_matrix(ctx, units, candidates.len())?;
+    let columns: Vec<Vec<f64>> = candidates
+        .iter()
+        .map(|c| linear_gaussian_held_out_log_density_under(&c.model, rows, regimes, &c.label, ctx))
+        .collect::<Result<_, _>>()?;
+    interleave(&columns)
+}
+
 fn interleave(columns: &[Vec<f64>]) -> Result<StackingInput, StackedError> {
     let k = columns.len();
     let n = columns.first().map_or(0, Vec::len);
@@ -1081,6 +1246,111 @@ pub fn finite_log_probability_matrix(
     let columns: Vec<Vec<f64>> = candidates
         .iter()
         .map(|c| finite_held_out_log_probability(&c.model, rows, &c.label, ctx))
+        .collect::<Result<_, _>>()?;
+    interleave(&columns)
+}
+
+/// Log probability of each validation row's observed cell under the truncated factorization of
+/// the regime the row was observed in.
+///
+/// A row observed under `do(S = s)` contributes the probability of the non-intervened
+/// coordinates in the enumerated law of the mutilated model, in which the intervened variables
+/// sit at `s` with probability one (Cooper and Yoo 1999). The level recorded for an intervened
+/// variable is not scored. An empty regime is an observational row.
+///
+/// # Errors
+/// As [`finite_held_out_log_probability`], a regime count that differs from the row count, a
+/// regime that fixes an unknown variable, an unknown level or every variable.
+pub fn finite_held_out_log_probability_under(
+    model: &ComposedFinite,
+    rows: &FiniteValidationRows,
+    regimes: &[Vec<(String, String)>],
+    label: &str,
+    ctx: &ExecutionContext,
+) -> Result<Vec<f64>, StackedError> {
+    if regimes.len() != rows.rows.len() {
+        return Err(StackedError::RegimeCount { rows: rows.rows.len(), regimes: regimes.len() });
+    }
+    let mut cache: std::collections::BTreeMap<Vec<(String, String)>, _> =
+        std::collections::BTreeMap::new();
+    let mut out = Vec::with_capacity(rows.rows.len());
+    for (r, row) in rows.rows.iter().enumerate() {
+        if ctx.cancellation.is_cancelled() {
+            return Err(CompositionError::Cancelled.into());
+        }
+        let mut key = regimes[r].clone();
+        key.sort();
+        if !cache.contains_key(&key) {
+            let interventions: Vec<(&str, &str)> =
+                key.iter().map(|(v, l)| (v.as_str(), l.as_str())).collect();
+            let known = model.variables();
+            for (variable, _) in &key {
+                if !known.iter().any(|v| v == variable) {
+                    return Err(StackedError::UnknownIntervenedVariable {
+                        row: r,
+                        variable: variable.clone(),
+                    });
+                }
+            }
+            if key.len() >= known.len() {
+                return Err(StackedError::DegenerateInterventionalRow { row: r });
+            }
+            cache.insert(key.clone(), model.law(&interventions, ctx)?);
+        }
+        let law = &cache[&key];
+        let vars = law.variables();
+        let levels = law.levels();
+        let n = vars.len();
+        let mut strides = vec![1_usize; n];
+        for i in (0..n.saturating_sub(1)).rev() {
+            strides[i] = strides[i + 1] * levels[i + 1].len();
+        }
+        let mut state = 0_usize;
+        for i in 0..n {
+            let level = match key.iter().find(|(v, _)| *v == vars[i]) {
+                Some((_, fixed)) => fixed,
+                None => {
+                    let Some(pos) = rows.variables.iter().position(|x| *x == vars[i]) else {
+                        return Err(StackedError::MissingVariable(vars[i].clone()));
+                    };
+                    &row[pos]
+                }
+            };
+            let Some(l) = levels[i].iter().position(|x| x == level) else {
+                return Err(StackedError::UnknownLevel {
+                    row: r,
+                    variable: vars[i].clone(),
+                    level: level.clone(),
+                });
+            };
+            state += l * strides[i];
+        }
+        let p = law.probabilities()[state];
+        if !p.is_finite() || p <= 0.0 {
+            return Err(StackedError::ZeroProbabilityCell { candidate: label.to_owned(), row: r });
+        }
+        out.push(p.ln());
+    }
+    Ok(out)
+}
+
+/// The `n x K` held-out log probability matrix of finite candidates on rows observed in declared
+/// regimes.
+///
+/// # Errors
+/// As [`finite_log_probability_matrix`] and [`finite_held_out_log_probability_under`].
+pub fn finite_log_probability_matrix_under(
+    candidates: &[Candidate<ComposedFinite>],
+    rows: &FiniteValidationRows,
+    regimes: &[Vec<(String, String)>],
+    ctx: &ExecutionContext,
+) -> Result<StackingInput, StackedError> {
+    check_labels(candidates)?;
+    check_finite_compatible(candidates)?;
+    let _matrix = admit_density_matrix(ctx, rows.len(), candidates.len())?;
+    let columns: Vec<Vec<f64>> = candidates
+        .iter()
+        .map(|c| finite_held_out_log_probability_under(&c.model, rows, regimes, &c.label, ctx))
         .collect::<Result<_, _>>()?;
     interleave(&columns)
 }

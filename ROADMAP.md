@@ -243,6 +243,15 @@ feed a decision over structures, related mechanisms can be partially pooled unde
 declared exchangeability (per parameter, or jointly over ordered coordinates with the
 covariance within and between mechanisms and contexts carried into composition and
 decisions), and dependent claims are revalidated after a revision.
+A discovered structure is compared with the live mechanisms and proposes revisions (an
+added or removed parent, a reversed orientation, an equivalence class of orientations,
+a shared latent cause), each a value without standing that owes what its classification
+names; the evidence a discovery read is a proposal role, and later validation must share
+no observation with any role of any earlier step of the lineage.
+A static PC or FCI search can be localized to the variables a change affected, the rest of the
+structure fixed by declared or earlier-established statements.
+A stack can be scored on validation rows each observed under a declared intervention, which
+separates structures that share an observational law.
 The lineage and the revision outcome replay from one artifact.
 [Revise mechanisms](docs/guides/mechanism-revision.md) ·
 [Mechanism selection](docs/guides/mechanism-selection.md) ·

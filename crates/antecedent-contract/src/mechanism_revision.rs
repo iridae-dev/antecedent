@@ -24,6 +24,9 @@
 //! * whether a parent and its contextual specializations may be partially pooled
 //!   ([`check_pooling_admission`]): the ledger must admit the combination and the
 //!   exchangeability must be declared;
+//! * which revisions a discovered structure proposes ([`propose_revisions`]): candidates with an
+//!   identity and no standing, never versions, and which evidence of earlier steps a later
+//!   validation may not reuse ([`check_lineage_memberships`]);
 //! * which dependent claims stay valid, must be recomputed or are withdrawn when a
 //!   lineage changes ([`revalidate_mechanism_revision`]), through the claim graph of
 //!   [`crate::composition_verification`], whose rules are not changed here.
@@ -48,6 +51,7 @@ mod lineage;
 mod membership;
 mod obligations;
 mod pooling;
+mod proposal;
 mod revalidation;
 #[cfg(test)]
 mod tests;
@@ -58,20 +62,27 @@ pub use classify::{
 pub use lineage::{
     MECHANISM_REVISION_VERSION, MechanismLineage, MechanismRevision, MechanismVersion,
     MechanismVersionId, RevisionContext, RevisionOperation, RevisionRoute, VersionStatus,
-    mechanism_version_id,
+    mechanism_structure_identity, mechanism_version_id,
 };
 pub use membership::{
-    EvidenceMembership, EvidenceRole, MembershipReport, RetiredMembershipSource, ReuseRecord,
-    check_memberships, check_stacking_memberships,
+    EvidenceMembership, EvidenceRole, LineageStep, MembershipReport, RetiredMembershipSource,
+    ReuseRecord, check_lineage_memberships, check_memberships, check_stacking_memberships,
 };
 pub use obligations::{
     IdentificationBasis, IdentificationObligation, IdentificationReuse, MechanismPremises,
     RevisionOutcome, UnresolvedRevisionIssue, assess_revision, check_identification_reuse,
+    declaration_obligations,
 };
 pub use pooling::{
     Exchangeability, JointBetweenKind, JointEvidenceDependence, JointPoolingAdmission,
     JointPoolingCoordinate, JointPoolingDeclaration, JointPoolingMember, PoolingAdmission,
     PoolingMember, check_joint_pooling_admission, check_pooling_admission,
+};
+pub use proposal::{
+    ClassVerdict, DiscoveredClass, DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark,
+    DiscoveredStructureView, LiveMechanism, ProposalInput, ProposalKind, ProposalReport,
+    ProposedChange, ProposedMechanism, RevisionProposal, RevisionProposalId, propose_revisions,
+    propose_revisions_in_class,
 };
 pub use revalidation::{
     MechanismRevisionRevalidation, MechanismRevisionScene, RevisionClaim, RevisionClaimKind,

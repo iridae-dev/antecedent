@@ -20062,3 +20062,159 @@ id = "mechanism_revision.joint_pooling_draws_invalid"
 family = "mechanism_revision"
 codes = ["invalid_argument"]
 meaning = "A joint law of a pooling was asked with too few rows, an empty selection or a context outside the exchangeable set."
+
+[[detail]]
+id = "mechanism_revision.proposal_mismatch"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "The numbers given for a proposal do not have the coordinates the proposal names, or the proposal departs from a version the lineage no longer holds live."
+
+[[detail]]
+id = "mechanism_revision.proposal_source_unknown"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A discovery's proposals name no ledger source, or a source the ledger does not hold; a proposal without provenance is not accepted."
+
+[[detail]]
+id = "mechanism_revision.proposal_unknown_variable"
+family = "mechanism_revision"
+codes = ["unknown_variable"]
+meaning = "A discovered structure names a variable the lineage holds no live mechanism for."
+
+[[detail]]
+id = "mechanism_revision.proposal_unsupported_lag"
+family = "mechanism_revision"
+codes = ["route_not_supported"]
+meaning = "A discovered structure has a lagged node; a composition holds one mechanism per variable and requires a parent and its producer to share a horizon, so a lagged parent has no representation and is never narrowed away."
+
+[[detail]]
+id = "mechanism_revision.proposal_lineage_overlap"
+family = "mechanism_revision"
+codes = ["evidence_double_counted"]
+meaning = "Validation evidence shares observations with a role of an earlier step of the lineage; an observation that informed or validated an earlier step cannot validate a later one."
+
+[[detail]]
+id = "mechanism_revision.proposal_not_composable"
+family = "mechanism_revision"
+codes = ["mechanism_composition_incoherent"]
+meaning = "The numbers of an accepted proposal do not compose with the live mechanisms of the other variables."
+
+[[detail]]
+id = "mechanism_revision.unresolved_structure"
+family = "mechanism_revision"
+codes = ["claim_revalidation_required"]
+meaning = "A discovered edge is not settled (a circle endpoint, a conflict, an unsettled adjacency, an absence a bounded search cannot establish or an orientation read under conflict) and no revision is proposed from it."
+
+[[detail]]
+id = "mechanism_revision.interventional_unknown_variable"
+family = "mechanism_revision"
+codes = ["unknown_variable"]
+meaning = "A validation row's regime fixes a variable the stacked compositions do not have."
+
+[[detail]]
+id = "mechanism_revision.interventional_degenerate_row"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A validation row's regime fixes every variable of the compositions, so the row carries no observed variable to score."
+
+[[detail]]
+id = "mechanism_revision.interventional_regime_missing"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "Interventional validation rows were declared without one regime for each row; a regime is never assumed and an observational row declares an empty regime."
+
+[[detail]]
+id = "selective_discovery.scope_unknown_variable"
+family = "selective_discovery"
+codes = ["unknown_variable"]
+meaning = "A scope names a variable the contract does not search."
+
+[[detail]]
+id = "selective_discovery.scope_empty"
+family = "selective_discovery"
+codes = ["invalid_argument"]
+meaning = "A scope names no affected variable, so there is nothing to search and nothing is localized."
+
+[[detail]]
+id = "selective_discovery.scope_fixed_contradiction"
+family = "selective_discovery"
+codes = ["invalid_argument"]
+meaning = "A scope fixes a pair that has an affected endpoint, fixes a pair twice or both present and absent, or contradicts the contract's own background knowledge."
+
+[[detail]]
+id = "selective_discovery.scope_algorithm_unsupported"
+family = "selective_discovery"
+codes = ["route_not_supported"]
+meaning = "A scope was given to an algorithm that cannot honour it; only static PC and FCI search under a scope."
+
+[[detail]]
+id = "selective_discovery.scope_separation_invalid"
+family = "selective_discovery"
+codes = ["invalid_argument"]
+meaning = "A fixed separation carries a separating set that names an endpoint of the pair, a variable the contract does not search, or a variable twice."
+
+[[detail]]
+id = "selective_discovery.knowledge_from_same_data"
+family = "selective_discovery"
+codes = ["evidence_double_counted"]
+meaning = "Knowledge justified by a ledger source shares observations with the data the search reads; a statement derived from the rows cannot localize a search on those rows."
+
+[[detail]]
+id = "selective_discovery.knowledge_overlap_undecidable"
+family = "selective_discovery"
+codes = ["evidence_overlap_unknown"]
+meaning = "The ledger cannot decide whether the source that justifies a statement shares observations with the data the search reads; independence is never assumed."
+
+[[detail]]
+id = "mechanism_revision.lineage_alternative_identical"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "An alternative is declared identical to a version already live in its slot; an alternative differs from the live versions or it is no alternative."
+
+[[detail]]
+id = "mechanism_revision.membership_fit_unlinked"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A revision's Fit memberships omit the ledger source its declaration names as its evidence; the fit evidence of a version is the declaration's evidence."
+
+[[detail]]
+id = "mechanism_revision.interval_selection_dependent"
+family = "mechanism_revision"
+codes = ["route_not_supported"]
+meaning = "An interval is requested over candidates a proposal search selected from the data; the weights are conditional on that selection, so only point summaries are reported."
+
+[[detail]]
+id = "mechanism_revision.claim_route_unfounded"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A claim's route disagrees with the identification that produced it: a model-conditional claim names no composed version, or a graph-identified claim names one."
+
+[[detail]]
+id = "mechanism_revision.pooling_evidence_unbound"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A pooling member names fit evidence other than the sources recorded for its version; pooling restates no evidence the lineage already holds."
+
+[[detail]]
+id = "mechanism_revision.pooling_members_not_comparable"
+family = "mechanism_revision"
+codes = ["quantity_semantics_mismatch"]
+meaning = "A pooled specialization differs from its parent in structure, context or horizon; only the population and regime of one mechanism are pooled."
+
+[[detail]]
+id = "mechanism_revision.atom_evidence_unbound"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "Evidence supplied for a structure of a stack names another composition than the structure's own; the draws of one structure are never read under another."
+
+[[detail]]
+id = "mechanism_revision.evidence_not_in_ledger"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A mechanism declares an evidence identity that is not a source of the ledger the revision is checked against; a source the ledger does not hold reaches no claim and cannot be withdrawn."
+
+[[detail]]
+id = "mechanism_revision.derivation_not_current"
+family = "mechanism_revision"
+codes = ["claim_revalidation_required"]
+meaning = "A retained identification derivation was made for other premises than the composition a revision starts from; its reuse cannot be judged, so the effect is identified again."

@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use antecedent_core::{CanonicalWriter, SemanticDigest};
 
 use super::MechanismRevisionRefusal;
-use super::classify::RevisionClassification;
+use super::classify::{RevisionClass, RevisionClassification, classify_revision};
 use super::lineage::{MECHANISM_REVISION_VERSION, MechanismVersionId, RevisionContext, refuse};
 use super::membership::{EvidenceRole, MembershipReport};
 use crate::evidence_ledger::SourceId;
@@ -198,6 +198,59 @@ impl MechanismPremises {
         }
         out.into_iter().collect()
     }
+}
+
+/// What re-identifying a mechanism that replaces `previous` by `next` owes, named once for every
+/// operation: another parent or conditioning set owes the parents, other shared latent causes
+/// owe the latent causes, and another output, parent, population, regime or horizon coordinate
+/// owes the context. A revision that only refits the numbers owes nothing.
+#[must_use]
+pub fn declaration_obligations(
+    variable: &str,
+    previous: &MechanismDeclaration,
+    next: &MechanismDeclaration,
+) -> Vec<IdentificationObligation> {
+    let variable_id = variable.to_owned();
+    let mut out = BTreeSet::new();
+    let parents = |d: &MechanismDeclaration| -> BTreeSet<&str> {
+        d.parents.iter().map(|p| p.variable_id.as_str()).collect()
+    };
+    let conditioning = |d: &MechanismDeclaration| -> BTreeSet<&str> {
+        d.conditioning_variable_ids.iter().map(String::as_str).collect()
+    };
+    let latents = |d: &MechanismDeclaration| -> BTreeSet<(&str, BTreeSet<&str>)> {
+        d.latent_causes
+            .iter()
+            .map(|l| {
+                (
+                    l.latent_id.as_str(),
+                    l.shared_with_variable_ids.iter().map(String::as_str).collect(),
+                )
+            })
+            .collect()
+    };
+    if parents(previous) != parents(next) || conditioning(previous) != conditioning(next) {
+        out.insert(IdentificationObligation::MechanismParentsChanged {
+            variable_id: variable_id.clone(),
+        });
+    }
+    if latents(previous) != latents(next) {
+        out.insert(IdentificationObligation::LatentCausesChanged {
+            variable_id: variable_id.clone(),
+        });
+    }
+    if classify_revision(previous, next).classes().iter().any(|c| {
+        matches!(
+            c,
+            RevisionClass::Intervention
+                | RevisionClass::Context
+                | RevisionClass::Population
+                | RevisionClass::Horizon
+        )
+    }) {
+        out.insert(IdentificationObligation::MechanismContextChanged { variable_id });
+    }
+    out.into_iter().collect()
 }
 
 /// One thing that must be re-identified before an earlier derivation may be used again.
@@ -469,6 +522,13 @@ pub enum UnresolvedRevisionIssue {
         /// What is incompatible.
         detail: String,
     },
+    /// A discovered edge the search did not settle: no revision is proposed for it.
+    UnresolvedStructure {
+        /// The edges, as `a--b`.
+        edges: Vec<String>,
+        /// Why the edge is not settled (`snake_case`).
+        reason: String,
+    },
 }
 
 impl UnresolvedRevisionIssue {
@@ -481,6 +541,7 @@ impl UnresolvedRevisionIssue {
             Self::UnsupportedSpecialization { .. } => "unsupported_specialization",
             Self::EvidenceOverlap { .. } => "evidence_overlap",
             Self::IncompatibleJointLaw { .. } => "incompatible_joint_law",
+            Self::UnresolvedStructure { .. } => "unresolved_structure",
         }
     }
 
@@ -521,6 +582,12 @@ impl UnresolvedRevisionIssue {
                 UNRESOLVED_INCOMPATIBLE_JOINT_LAW,
                 detail.clone(),
                 "supply an aligned joint parameter law over the revised mechanisms"
+            ),
+            Self::UnresolvedStructure { edges, .. } => refuse!(
+                "claim_revalidation_required",
+                UNRESOLVED_STRUCTURE,
+                edges.join(","),
+                "settle the edge with more evidence or a larger search; no revision is proposed from it"
             ),
         }
     }

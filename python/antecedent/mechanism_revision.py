@@ -93,6 +93,7 @@ __all__ = [
     "ClaimStanding",
     "ConsumedRevision",
     "DecisionState",
+    "Derivation",
     "EvidenceMembership",
     "FiniteStackedDistribution",
     "Lineage",
@@ -109,9 +110,12 @@ __all__ = [
     "PoolingRequest",
     "PooledMechanisms",
     "PooledTerm",
+    "ProposalReport",
+    "ProposedChange",
     "RevisionContext",
     "RevisionExport",
     "RevisionOutcome",
+    "RevisionProposal",
     "RevisionReport",
     "RevisionScene",
     "RevisionVerification",
@@ -187,13 +191,60 @@ def _memberships(memberships: Sequence[EvidenceMembership]) -> list[dict[str, An
     return [m.to_wire() for m in listed]
 
 
-def _options(memberships: Sequence[EvidenceMembership], require_derivation_reuse: bool) -> str:
-    return _dumps(
-        {
-            "memberships": _memberships(memberships),
-            "require_derivation_reuse": bool(require_derivation_reuse),
-        }
-    )
+@dataclass(frozen=True)
+class Derivation:
+    """The identification of an effect under the declared graph of a session's mechanisms,
+    retained so a later revision is judged against its own premises.
+
+    Obtain one from :meth:`MechanismRevisionSession.identify` and pass it as ``derivation=`` to a
+    revision. ``identified`` says whether the declared graph identifies the effect. A revision
+    that leaves the premises of the identification as they were (a refit) keeps the derivation
+    reusable; one that changes them (a parent added, a context changed) reports what must be
+    identified again, or refuses under ``require_derivation_reuse=True``. A derivation made for
+    other premises than the session's current ones is refused as not current.
+    """
+
+    treatment: str
+    outcome: str
+    identified: bool
+    _wire: Mapping[str, Any]
+
+    def to_wire(self) -> dict[str, Any]:
+        return {key: self._wire[key] for key in ("target", "product", "premises")}
+
+
+def _derivation(derivation: Derivation | Mapping[str, Any] | None) -> dict[str, Any] | None:
+    if derivation is None:
+        return None
+    if isinstance(derivation, Derivation):
+        return derivation.to_wire()
+    if (
+        not isinstance(derivation, Mapping)
+        or not {"target", "product"} <= set(derivation)
+        or not all(isinstance(derivation[key], Mapping) for key in ("target", "product"))
+    ):
+        raise CausalTypeError(
+            "derivation must be a Derivation from MechanismRevisionSession.identify"
+        )
+    wire = {"target": dict(derivation["target"]), "product": dict(derivation["product"])}
+    if "premises" in derivation:
+        wire["premises"] = str(derivation["premises"])
+    return wire
+
+
+def _options(
+    memberships: Sequence[EvidenceMembership],
+    require_derivation_reuse: bool,
+    derivation: Derivation | Mapping[str, Any] | None = None,
+) -> str:
+    wire: dict[str, Any] = {
+        "memberships": _memberships(memberships),
+        "require_derivation_reuse": bool(require_derivation_reuse),
+    }
+    retained = _derivation(derivation)
+    if retained is not None:
+        wire["derivation"] = retained
+    return _dumps(wire)
 
 
 def _interventions(interventions: Mapping[str, float] | None) -> str:
@@ -471,6 +522,159 @@ def _report(text: str) -> RevisionReport:
     )
 
 
+# --------------------------------------------------------------------------- proposals
+
+
+@dataclass(frozen=True, slots=True)
+class ProposedChange:
+    """One revised mechanism of a proposal.
+
+    ``variable`` is the output, ``from_version`` the live version the proposal departs from,
+    ``parents`` the proposed parent variables in canonical order and ``latent_causes`` the shared
+    latent causes. ``classes`` is what the revision would change and ``obligations`` what it owes
+    before an identification derivation made for the earlier mechanism could be reused.
+    """
+
+    variable: str
+    from_version: str
+    parents: tuple[str, ...]
+    latent_causes: tuple[Mapping[str, Any], ...]
+    classes: tuple[str, ...]
+    requires_reidentification: bool
+    obligations: tuple[Mapping[str, Any], ...]
+    mechanism: Mapping[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class RevisionProposal:
+    """A candidate revision of the live mechanisms found by a discovery. It has no standing.
+
+    ``kind`` is ``added_parent``, ``removed_parent``, ``reversed_orientation`` or
+    ``latent_cause``. ``equivalent`` lists the proposals that orient the same undirected edge, the
+    members of one equivalence class (pick none, one or fit each; the discovery chose none).
+    ``prior_discovery_passes`` counts the passes over these observations before this one: a
+    proposal read after such a pass carries no interval claim. ``context`` is the population the
+    discovery ran in when it is not the lineage's (the proposal is then a specialization).
+
+    A proposal becomes a version only through
+    :meth:`MechanismRevisionSession.accept_proposal`, with mechanisms fitted for it. It earns
+    standing only as a stacking weight on validation rows that no earlier step of the lineage
+    used in any role.
+    """
+
+    id: str
+    kind: str
+    changes: tuple[ProposedChange, ...]
+    context: Mapping[str, str] | None
+    sources: tuple[str, ...]
+    prior_discovery_passes: int
+    equivalent: tuple[str, ...]
+    obligations: tuple[Mapping[str, Any], ...]
+    _index: int = field(repr=False, compare=False, default=0)
+    _handle: Any = field(repr=False, compare=False, default=None)
+
+
+@dataclass(repr=False, frozen=True, slots=True)
+class ProposalReport(ScientificResult):
+    """What a discovered structure proposes about the live mechanisms, and what it leaves open.
+
+    ``proposals`` are in canonical order. ``unchanged`` are the searched variables whose live
+    parents the structure confirms, ``not_searched`` the live variables the search did not cover
+    (nothing is said about their edges) and ``unresolved`` the edges that settle nothing (a
+    circle endpoint, a conflict, an unsettled adjacency, an absence an incomplete search cannot
+    establish), each with its refusal. Nothing is dropped.
+    """
+
+    proposals: tuple[RevisionProposal, ...]
+    unchanged: tuple[str, ...]
+    not_searched: tuple[str, ...]
+    unresolved: tuple[Mapping[str, Any], ...]
+    identity: str
+    _handle: Any = field(repr=False, compare=False, default=None)
+
+
+def _mark_of(mark: str) -> str:
+    if mark not in ("tail", "arrow", "circle", "conflict"):
+        raise CausalValueError(f"unknown edge mark {mark!r}")
+    return mark
+
+
+def _node_wire(node: Any, mark: str) -> dict[str, Any]:
+    return {
+        "variable_id": _name(node.variable, "variable"),
+        "lag": 0 if node.lag is None else int(node.lag),
+        "mark": _mark_of(mark),
+    }
+
+
+def _structure_wire(structure: Any, population_id: str | None) -> dict[str, Any]:
+    """A discovered structure (:class:`~antecedent.selective_discovery.Outcome`) as the neutral
+    form proposals read: the variables searched, the marked edges and the search's flags."""
+    try:
+        nodes = tuple(structure.nodes)
+        edges = tuple(structure.edges)
+        incomplete = bool(structure.search_incomplete)
+        conflict = bool(structure.orientation_conflict)
+    except AttributeError as error:
+        raise CausalTypeError("structure must be a selective_discovery.Outcome") from error
+    return {
+        "variables": sorted({_name(node.variable, "variable") for node in nodes}),
+        "edges": [
+            {
+                "a": _node_wire(edge.a, edge.at_a),
+                "b": _node_wire(edge.b, edge.at_b),
+                # A definite adjacency is the search's own statement (``middle == 4``); an edge in
+                # a search state is unresolved however its marks read.
+                "settled": edge.middle == 4,
+            }
+            for edge in edges
+        ],
+        "search_incomplete": incomplete,
+        "orientation_conflict": conflict,
+        "population_id": None if population_id is None else _name(population_id, "population_id"),
+    }
+
+
+def _change_of(wire: Mapping[str, Any]) -> ProposedChange:
+    proposed = wire["proposed"]
+    return ProposedChange(
+        variable=wire["variable_id"],
+        from_version=wire["from"],
+        parents=tuple(p["variable_id"] for p in proposed["parents"]),
+        latent_causes=tuple(proposed["latent_causes"]),
+        classes=tuple(wire["classes"]),
+        requires_reidentification=bool(wire["requires_reidentification"]),
+        obligations=tuple(wire["obligations"]),
+        mechanism=proposed,
+    )
+
+
+def _proposals(handle: Any) -> ProposalReport:
+    wire = json.loads(handle.json())
+    return ProposalReport(
+        proposals=tuple(
+            RevisionProposal(
+                id=p["id"],
+                kind=p["kind"],
+                changes=tuple(_change_of(c) for c in p["changes"]),
+                context=p["context"],
+                sources=tuple(p["sources"]),
+                prior_discovery_passes=int(p["prior_discovery_passes"]),
+                equivalent=tuple(p["equivalent"]),
+                obligations=tuple(p["obligations"]),
+                _index=index,
+                _handle=handle,
+            )
+            for index, p in enumerate(wire["proposals"])
+        ),
+        unchanged=tuple(wire["unchanged"]),
+        not_searched=tuple(wire["not_searched"]),
+        unresolved=tuple(wire["unresolved"]),
+        identity=wire["identity"],
+        _handle=handle,
+    )
+
+
 # --------------------------------------------------------------------------- results: claims
 
 
@@ -556,10 +760,23 @@ class StackValidation:
     family: str
     variables: tuple[str, ...]
     columns: tuple[tuple[Any, ...], ...]
+    regimes: tuple[tuple[tuple[str, Any], ...], ...] | None = None
 
     @classmethod
-    def gaussian(cls, table: Mapping[str, Sequence[float]]) -> StackValidation:
-        """Real-valued rows, one equal-length column per variable."""
+    def gaussian(
+        cls,
+        table: Mapping[str, Sequence[float]],
+        *,
+        regimes: Sequence[Mapping[str, float]] | None = None,
+    ) -> StackValidation:
+        """Real-valued rows, one equal-length column per variable.
+
+        ``regimes`` makes the rows interventional: one mapping per row of the variables fixed in
+        that row and the values they were fixed at (an empty mapping is an observational row).
+        A row then contributes the density of its other variables under that intervention, and
+        the value recorded for a fixed variable is not scored. Without ``regimes`` every row is
+        observational. A regime is never assumed.
+        """
         return cls(
             "linear_gaussian",
             tuple(_name(v, "variable") for v in table),
@@ -567,24 +784,50 @@ class StackValidation:
                 tuple(_number(x, "validation value") for x in np.asarray(column).tolist())
                 for column in table.values()
             ),
+            None
+            if regimes is None
+            else tuple(
+                tuple((_name(v, "variable"), _number(x, "regime value")) for v, x in r.items())
+                for r in regimes
+            ),
         )
 
     @classmethod
-    def finite(cls, table: Mapping[str, Sequence[str]]) -> StackValidation:
-        """Level-valued rows, one equal-length column per variable."""
+    def finite(
+        cls,
+        table: Mapping[str, Sequence[str]],
+        *,
+        regimes: Sequence[Mapping[str, str]] | None = None,
+    ) -> StackValidation:
+        """Level-valued rows, one equal-length column per variable.
+
+        ``regimes`` makes the rows interventional as for :meth:`gaussian`, with the level each
+        fixed variable was set to.
+        """
         return cls(
             "finite",
             tuple(_name(v, "variable") for v in table),
             tuple(tuple(str(x) for x in column) for column in table.values()),
+            None
+            if regimes is None
+            else tuple(
+                tuple((_name(v, "variable"), str(x)) for v, x in r.items()) for r in regimes
+            ),
         )
 
     def to_wire(self) -> dict[str, Any]:
         """The declaration the native layer reads."""
+        regimes = (
+            {}
+            if self.regimes is None
+            else {"regimes": [[[v, x] for v, x in regime] for regime in self.regimes]}
+        )
         if self.family == "linear_gaussian":
             return {
                 "family": self.family,
                 "variables": list(self.variables),
                 "columns": [list(c) for c in self.columns],
+                **regimes,
             }
         n = len(self.columns[0]) if self.columns else 0
         if any(len(c) != n for c in self.columns):
@@ -593,6 +836,7 @@ class StackValidation:
             "family": self.family,
             "variables": list(self.variables),
             "rows": [[c[i] for c in self.columns] for i in range(n)],
+            **regimes,
         }
 
 
@@ -1740,7 +1984,10 @@ class MechanismRevisionSession:
     the revision rests on), ``ledger`` (the :class:`~antecedent.evidence_ledger.EvidenceLedger`
     they are checked against; without one, only undeclared sharing between the declared sources
     themselves is caught) and ``require_derivation_reuse`` (refuse the revision instead of
-    reporting that the identification derivation must be repeated).
+    reporting that the identification derivation must be repeated). ``derivation`` is the
+    identification derivation retained for the session's current mechanisms,
+    a :class:`Derivation` from :meth:`MechanismRevisionSession.identify`; with it a revision is
+    judged against that derivation's own premises.
     """
 
     __slots__ = ("_handle",)
@@ -1771,6 +2018,25 @@ class MechanismRevisionSession:
         """The composition of the live mechanisms of the target context, carrying the lineage."""
         return _prepared(_unwrap(self._handle.composition()))
 
+    def identify(
+        self, treatment: str, outcome: str, *, execution: Execution | None = None
+    ) -> Derivation:
+        """Identify the average effect of ``treatment`` on ``outcome`` under the declared graph of
+        the current mechanisms, retained for later revisions (``derivation=``)."""
+        execution = resolve_execution(execution)
+        wire = json.loads(
+            _unwrap(
+                self._handle.retained_derivation_json(
+                    _name(treatment, "treatment"),
+                    _name(outcome, "outcome"),
+                    cancel=execution.cancel,
+                )
+            )
+        )
+        return Derivation(
+            treatment=treatment, outcome=outcome, identified=bool(wire["identified"]), _wire=wire
+        )
+
     def composition_with(
         self, versions: Sequence[str], *, execution: Execution | None = None
     ) -> PreparedMechanismComposition:
@@ -1792,6 +2058,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
+        derivation: Derivation | Mapping[str, Any] | None = None,
         ledger: Any = None,
         execution: Execution | None = None,
     ) -> RevisionReport:
@@ -1808,7 +2075,7 @@ class MechanismRevisionSession:
                 self._handle.refit(
                     _dumps([r.to_wire() for r in refits]),
                     None if dependence is None else _dumps(dependence.to_wire()),
-                    _options(memberships, require_derivation_reuse),
+                    _options(memberships, require_derivation_reuse, derivation),
                     _ledger_handle(ledger),
                     cancel=execution.cancel,
                 )
@@ -1823,6 +2090,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
+        derivation: Derivation | Mapping[str, Any] | None = None,
         ledger: Any = None,
     ) -> RevisionReport:
         """A version of the mechanism of ``variable`` for another population or regime.
@@ -1837,7 +2105,7 @@ class MechanismRevisionSession:
                     _name(variable, "variable"),
                     _dumps(context.to_wire()),
                     _dumps(mechanism.to_wire()),
-                    _options(memberships, require_derivation_reuse),
+                    _options(memberships, require_derivation_reuse, derivation),
                     _ledger_handle(ledger),
                 )
             )
@@ -1850,6 +2118,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
+        derivation: Derivation | Mapping[str, Any] | None = None,
         ledger: Any = None,
     ) -> RevisionReport:
         """A second live version of the mechanism of ``variable``, kept beside the current one.
@@ -1862,7 +2131,7 @@ class MechanismRevisionSession:
                 self._handle.add_alternative(
                     _name(variable, "variable"),
                     _dumps(mechanism.to_wire()),
-                    _options(memberships, require_derivation_reuse),
+                    _options(memberships, require_derivation_reuse, derivation),
                     _ledger_handle(ledger),
                 )
             )
@@ -1875,6 +2144,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
+        derivation: Derivation | Mapping[str, Any] | None = None,
         ledger: Any = None,
         execution: Execution | None = None,
     ) -> RevisionReport:
@@ -1885,7 +2155,7 @@ class MechanismRevisionSession:
                 self._handle.merge(
                     [_hex(p, "version") for p in parents],
                     _dumps(mechanism.to_wire()),
-                    _options(memberships, require_derivation_reuse),
+                    _options(memberships, require_derivation_reuse, derivation),
                     _ledger_handle(ledger),
                     cancel=execution.cancel,
                 )
@@ -1899,6 +2169,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
+        derivation: Derivation | Mapping[str, Any] | None = None,
         ledger: Any = None,
         execution: Execution | None = None,
     ) -> RevisionReport:
@@ -1909,7 +2180,7 @@ class MechanismRevisionSession:
                 self._handle.supersede(
                     _hex(target, "target"),
                     _hex(by, "by"),
-                    _options(memberships, require_derivation_reuse),
+                    _options(memberships, require_derivation_reuse, derivation),
                     _ledger_handle(ledger),
                     cancel=execution.cancel,
                 )
@@ -1922,6 +2193,7 @@ class MechanismRevisionSession:
         *,
         memberships: Sequence[EvidenceMembership] = (),
         require_derivation_reuse: bool = False,
+        derivation: Derivation | Mapping[str, Any] | None = None,
         ledger: Any = None,
     ) -> RevisionReport:
         """Retire the live version ``target``."""
@@ -1929,7 +2201,7 @@ class MechanismRevisionSession:
             _unwrap(
                 self._handle.retire(
                     _hex(target, "target"),
-                    _options(memberships, require_derivation_reuse),
+                    _options(memberships, require_derivation_reuse, derivation),
                     _ledger_handle(ledger),
                 )
             )
@@ -2020,6 +2292,90 @@ class MechanismRevisionSession:
             )
         )
         return _stacked(handle)
+
+    def propose_from_discovery(
+        self,
+        structure: Any,
+        *,
+        sources: Sequence[str],
+        ledger: Any,
+        prior_passes: int = 0,
+        population_id: str | None = None,
+        execution: Execution | None = None,
+    ) -> ProposalReport:
+        """Propose revisions of the live mechanisms from a discovered ``structure``.
+
+        ``structure`` is a :class:`~antecedent.selective_discovery.Outcome` and ``sources`` the
+        evidence-ledger source identities of the data the discovery read. Nothing is accepted:
+        each proposal is a value without standing (see :class:`RevisionProposal`). Evidence the
+        discovery read is recorded as a ``proposal`` role of this session, so no later step of
+        the lineage may validate on it. A discovery that already read these observations (here
+        or before, as ``prior_passes`` declares) is counted on every proposal.
+
+        ``population_id`` names the population of the discovery when it is not the lineage's;
+        proposals are then specializations to it. A structure with a lagged node is refused
+        (``mechanism_revision.proposal_unsupported_lag``): a composition holds no lagged parent.
+
+        Raises:
+            MechanismRevisionRefusal: every defect found.
+        """
+        execution = resolve_execution(execution)
+        listed = [_hex(source, "source") for source in sources]
+        handle = _unwrap(
+            self._handle.propose_from_discovery(
+                _dumps(_structure_wire(structure, population_id)),
+                listed,
+                _count(
+                    prior_passes,
+                    "prior_passes",
+                    minimum=0,
+                    maximum=2**32 - 1,
+                    reason_code="invalid_argument",
+                ),
+                _ledger_handle(ledger, required=True),
+                cancel=execution.cancel,
+            )
+        )
+        return _proposals(handle)
+
+    def accept_proposal(
+        self,
+        proposal: RevisionProposal,
+        mechanisms: Sequence[Mechanism],
+        *,
+        memberships: Sequence[EvidenceMembership] = (),
+        require_derivation_reuse: bool = False,
+        derivation: Derivation | Mapping[str, Any] | None = None,
+        ledger: Any,
+        execution: Execution | None = None,
+    ) -> RevisionReport:
+        """Declare the mechanisms fitted for ``proposal`` as versions of the lineage.
+
+        ``mechanisms`` has one fitted mechanism per change of the proposal, with exactly the
+        output and parent coordinates the proposal names. They enter as alternatives to the live
+        versions (or as specializations, for a proposal made in another population); the proposal's
+        sources are added as its ``proposal`` role, so declare ``reuse`` on the ``fit`` role when
+        the same observations were used to fit. The revision needs re-identification as its
+        classification says. The proposal is accepted whole or not at all.
+
+        Raises:
+            MechanismRevisionRefusal: every defect found.
+        """
+        if not isinstance(proposal, RevisionProposal) or proposal._handle is None:
+            raise CausalTypeError("proposal must be a RevisionProposal of this session")
+        execution = resolve_execution(execution)
+        return _report(
+            _unwrap(
+                self._handle.accept_proposal(
+                    proposal._handle,
+                    proposal._index,
+                    [_dumps(m.to_wire()) for m in mechanisms],
+                    _options(memberships, require_derivation_reuse, derivation),
+                    _ledger_handle(ledger, required=True),
+                    cancel=execution.cancel,
+                )
+            )
+        )
 
     def pool(
         self, request: PoolingRequest, *, ledger: Any, execution: Execution | None = None

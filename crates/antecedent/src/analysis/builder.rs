@@ -415,6 +415,7 @@ pub struct StudyBuilder {
     mechanisms: Option<Arc<super::structure_route::MechanismProgram>>,
     /// Lineage of the fitted mechanisms of a model-conditional study.
     mechanism_lineage: Option<Arc<antecedent_contract::mechanism_revision::MechanismLineage>>,
+    mechanism_structure: Option<Arc<Vec<super::execute::LiveMechanismStructure>>>,
     /// Provenance of a graph posterior accepted from a compiled structure search.
     posterior_provenance: Option<Arc<crate::accepted::StructureProvenance>>,
     /// Bayesian declarations, kept so that either order with [`Self::inference`] applies them.
@@ -698,6 +699,7 @@ impl StudyBuilder {
             discovery: None,
             mechanisms: None,
             mechanism_lineage: None,
+            mechanism_structure: None,
             posterior_provenance: None,
             bayesian_declarations: BayesianDeclarations::default(),
             refute_declared: false,
@@ -757,6 +759,17 @@ impl StudyBuilder {
         lineage: antecedent_contract::mechanism_revision::MechanismLineage,
     ) -> Self {
         self.mechanism_lineage = Some(Arc::new(lineage));
+        self
+    }
+
+    /// Declare the structure of the live mechanisms of a session the study rests on. The study
+    /// is keyed by it only when it is also given a mechanism program, and is refused when the
+    /// structure does not agree with the study's own graph.
+    pub(crate) fn mechanism_structure(
+        mut self,
+        structure: Vec<super::execute::LiveMechanismStructure>,
+    ) -> Self {
+        self.mechanism_structure = Some(Arc::new(structure));
         self
     }
 
@@ -1769,6 +1782,7 @@ impl StudyBuilder {
         let discovery = self.discovery.take();
         let mechanisms = self.mechanisms.take();
         let mechanism_lineage = self.mechanism_lineage.take();
+        let mechanism_structure = self.mechanism_structure.take();
         let posterior_provenance = self.posterior_provenance.take();
         let evidence_rows = super::execute::EvidenceRows::declare(
             self.unit_key.take(),
@@ -1803,6 +1817,14 @@ impl StudyBuilder {
             // one identified from the graph alone has no mechanism program and keeps its
             // identity whatever lineage was declared.
             Arc::make_mut(&mut study.config).mechanism_lineage = Some(lineage);
+        }
+        if let Some(structure) = mechanism_structure
+            && study.config.mechanisms.is_some()
+        {
+            // The mechanisms the session holds are the mechanisms of the graph the study
+            // fits: a lineage of other parents is not what this study rests on.
+            check_mechanism_structure(&study.graph, &structure)?;
+            Arc::make_mut(&mut study.config).mechanism_structure = Some(structure);
         }
         if let Some(provenance) = posterior_provenance
             && study.graph_posterior.is_some()
@@ -2119,4 +2141,35 @@ mod estimator_spec_conflict_tests {
             crate::analysis::contract_identity::estimator_spec_identity(&plain)
         );
     }
+}
+
+/// Refuse a session structure that is not the study graph's: every variable of the graph has a
+/// live mechanism with exactly the graph's parents. A graph that is not one directed acyclic
+/// graph over named variables is not compared.
+fn check_mechanism_structure(
+    graph: &crate::accepted::AcceptedGraph,
+    structure: &[super::execute::LiveMechanismStructure],
+) -> Result<(), CausalError> {
+    let (Some(dag), Some(names)) = (graph.as_dag(), graph.variable_names()) else {
+        return Ok(());
+    };
+    for (index, node) in dag.node_ids().enumerate() {
+        let Some(name) = names.get(index) else { return Ok(()) };
+        let mut parents: Vec<String> = dag
+            .parents(node)
+            .iter()
+            .filter_map(|p| names.get(p.as_usize()).map(|n| n.to_string()))
+            .collect();
+        parents.sort();
+        let agrees =
+            structure.iter().find(|m| m.variable == **name).is_some_and(|m| m.parents == parents);
+        if !agrees {
+            return Err(crate::compile_reason!(
+                "invalid_argument",
+                "the mechanism lineage does not describe the study's graph: `{name}` has no live \
+                 mechanism with the parents the graph gives it"
+            ));
+        }
+    }
+    Ok(())
 }

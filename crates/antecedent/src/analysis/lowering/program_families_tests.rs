@@ -772,6 +772,7 @@ const PINNED: &[(C, R, &str, F)] = &[
         "PerPopulationStructureSearch",
         F::Discovery,
     ),
+    (C::ScopedStaticSearch, R::ScopedStaticSearch, "ScopedStaticSearch", F::Discovery),
     (
         C::TrialAipwLearnerTransport,
         R::TrialAipwLearnerTransport,
@@ -2397,6 +2398,18 @@ const PINNED: &[(C, R, &str, F)] = &[
         C::MechanismJointPartialPooling,
         R::MechanismJointPartialPooling,
         "MechanismJointPartialPooling",
+        F::Structural,
+    ),
+    (
+        C::MechanismRevisionDiscoveryProposals,
+        R::MechanismRevisionDiscoveryProposals,
+        "MechanismRevisionDiscoveryProposals",
+        F::Structural,
+    ),
+    (
+        C::MechanismRevisionInterventionalStacking,
+        R::MechanismRevisionInterventionalStacking,
+        "MechanismRevisionInterventionalStacking",
         F::Structural,
     ),
 ];

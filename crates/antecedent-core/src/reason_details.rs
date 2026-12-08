@@ -1616,10 +1616,18 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_revision.artifact_result_mismatch",
     "mechanism_revision.artifact_unreplayable",
     "mechanism_revision.artifact_weights_mismatch",
+    "mechanism_revision.atom_evidence_unbound",
     "mechanism_revision.cancelled",
     "mechanism_revision.claim_not_valid",
+    "mechanism_revision.claim_route_unfounded",
     "mechanism_revision.decision_unsatisfied",
+    "mechanism_revision.derivation_not_current",
     "mechanism_revision.derivation_target_invalid",
+    "mechanism_revision.evidence_not_in_ledger",
+    "mechanism_revision.interval_selection_dependent",
+    "mechanism_revision.interventional_degenerate_row",
+    "mechanism_revision.interventional_regime_missing",
+    "mechanism_revision.interventional_unknown_variable",
     "mechanism_revision.joint_pooling_coordinates_incompatible",
     "mechanism_revision.joint_pooling_covariance_missing",
     "mechanism_revision.joint_pooling_covariance_not_finite",
@@ -1631,6 +1639,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_revision.joint_pooling_draws_invalid",
     "mechanism_revision.joint_pooling_family_unsupported",
     "mechanism_revision.joint_pooling_representation_unsupported",
+    "mechanism_revision.lineage_alternative_identical",
     "mechanism_revision.lineage_cycle",
     "mechanism_revision.lineage_declaration_invalid",
     "mechanism_revision.lineage_duplicate_version",
@@ -1645,6 +1654,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_revision.lineage_supersede_target_mismatch",
     "mechanism_revision.lineage_unknown_version",
     "mechanism_revision.lineage_version_id_mismatch",
+    "mechanism_revision.membership_fit_unlinked",
     "mechanism_revision.membership_role_repeated",
     "mechanism_revision.membership_source_unknown",
     "mechanism_revision.membership_sources_empty",
@@ -1658,12 +1668,20 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_revision.pooling_coordinate_mismatch",
     "mechanism_revision.pooling_evidence_double_counted",
     "mechanism_revision.pooling_evidence_overlap_unknown",
+    "mechanism_revision.pooling_evidence_unbound",
     "mechanism_revision.pooling_exchangeability_undeclared",
     "mechanism_revision.pooling_inputs_invalid",
     "mechanism_revision.pooling_ledger_refused",
     "mechanism_revision.pooling_member_repeated",
+    "mechanism_revision.pooling_members_not_comparable",
     "mechanism_revision.pooling_no_children",
     "mechanism_revision.pooling_source_retired",
+    "mechanism_revision.proposal_lineage_overlap",
+    "mechanism_revision.proposal_mismatch",
+    "mechanism_revision.proposal_not_composable",
+    "mechanism_revision.proposal_source_unknown",
+    "mechanism_revision.proposal_unknown_variable",
+    "mechanism_revision.proposal_unsupported_lag",
     "mechanism_revision.publication_not_supported",
     "mechanism_revision.request_unsupported",
     "mechanism_revision.reuse_invariance_changed",
@@ -1680,6 +1698,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_revision.unresolved_evidence_overlap",
     "mechanism_revision.unresolved_incompatible_joint_law",
     "mechanism_revision.unresolved_open_identification",
+    "mechanism_revision.unresolved_structure",
     "mechanism_revision.unresolved_unsupported_specialization",
     "mechanism_revision.version_unbound",
     "mechanism_selection.constraint_contradictory",
@@ -2794,6 +2813,8 @@ pub const REASON_DETAILS: &[&str] = &[
     "selective_discovery.downstream_interval_not_supported",
     "selective_discovery.identity_mismatch",
     "selective_discovery.invalid_contract",
+    "selective_discovery.knowledge_from_same_data",
+    "selective_discovery.knowledge_overlap_undecidable",
     "selective_discovery.multi_population",
     "selective_discovery.nothing_retained",
     "selective_discovery.pooled_population_data",
@@ -2812,6 +2833,11 @@ pub const REASON_DETAILS: &[&str] = &[
     "selective_discovery.rng_mismatch",
     "selective_discovery.route_unknown",
     "selective_discovery.rows",
+    "selective_discovery.scope_algorithm_unsupported",
+    "selective_discovery.scope_empty",
+    "selective_discovery.scope_fixed_contradiction",
+    "selective_discovery.scope_separation_invalid",
+    "selective_discovery.scope_unknown_variable",
     "selective_discovery.score_search_not_supported",
     "selective_discovery.search_incomplete",
     "selective_discovery.split_fraction_invalid",
@@ -4963,10 +4989,18 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_revision.artifact_result_mismatch", &["external_binding_mismatch"]),
     ("mechanism_revision.artifact_unreplayable", &["invalid_argument"]),
     ("mechanism_revision.artifact_weights_mismatch", &["external_binding_mismatch"]),
+    ("mechanism_revision.atom_evidence_unbound", &["invalid_argument"]),
     ("mechanism_revision.cancelled", &["cancelled_no_claim"]),
     ("mechanism_revision.claim_not_valid", &["claim_revalidation_required"]),
+    ("mechanism_revision.claim_route_unfounded", &["invalid_argument"]),
     ("mechanism_revision.decision_unsatisfied", &["decision_contract_unsatisfied", "invalid_argument"]),
+    ("mechanism_revision.derivation_not_current", &["claim_revalidation_required"]),
     ("mechanism_revision.derivation_target_invalid", &["claim_revalidation_required"]),
+    ("mechanism_revision.evidence_not_in_ledger", &["invalid_argument"]),
+    ("mechanism_revision.interval_selection_dependent", &["route_not_supported"]),
+    ("mechanism_revision.interventional_degenerate_row", &["invalid_argument"]),
+    ("mechanism_revision.interventional_regime_missing", &["invalid_argument"]),
+    ("mechanism_revision.interventional_unknown_variable", &["unknown_variable"]),
     ("mechanism_revision.joint_pooling_coordinates_incompatible", &["quantity_semantics_mismatch"]),
     ("mechanism_revision.joint_pooling_covariance_missing", &["joint_law_required"]),
     ("mechanism_revision.joint_pooling_covariance_not_finite", &["invalid_argument"]),
@@ -4978,6 +5012,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_revision.joint_pooling_draws_invalid", &["invalid_argument"]),
     ("mechanism_revision.joint_pooling_family_unsupported", &["route_not_supported"]),
     ("mechanism_revision.joint_pooling_representation_unsupported", &["joint_law_required"]),
+    ("mechanism_revision.lineage_alternative_identical", &["invalid_argument"]),
     ("mechanism_revision.lineage_cycle", &["graph_invalid"]),
     ("mechanism_revision.lineage_declaration_invalid", &["quantity_semantics_mismatch"]),
     ("mechanism_revision.lineage_duplicate_version", &["invalid_argument"]),
@@ -4992,6 +5027,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_revision.lineage_supersede_target_mismatch", &["quantity_semantics_mismatch"]),
     ("mechanism_revision.lineage_unknown_version", &["invalid_argument"]),
     ("mechanism_revision.lineage_version_id_mismatch", &["invalid_argument"]),
+    ("mechanism_revision.membership_fit_unlinked", &["invalid_argument"]),
     ("mechanism_revision.membership_role_repeated", &["invalid_argument"]),
     ("mechanism_revision.membership_source_unknown", &["invalid_argument"]),
     ("mechanism_revision.membership_sources_empty", &["invalid_argument"]),
@@ -5005,12 +5041,20 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_revision.pooling_coordinate_mismatch", &["quantity_semantics_mismatch"]),
     ("mechanism_revision.pooling_evidence_double_counted", &["evidence_double_counted"]),
     ("mechanism_revision.pooling_evidence_overlap_unknown", &["evidence_overlap_unknown"]),
+    ("mechanism_revision.pooling_evidence_unbound", &["invalid_argument"]),
     ("mechanism_revision.pooling_exchangeability_undeclared", &["mechanism_composition_incoherent"]),
     ("mechanism_revision.pooling_inputs_invalid", &["invalid_argument"]),
     ("mechanism_revision.pooling_ledger_refused", &["invalid_argument"]),
     ("mechanism_revision.pooling_member_repeated", &["invalid_argument"]),
+    ("mechanism_revision.pooling_members_not_comparable", &["quantity_semantics_mismatch"]),
     ("mechanism_revision.pooling_no_children", &["invalid_argument"]),
     ("mechanism_revision.pooling_source_retired", &["evidence_source_withdrawn"]),
+    ("mechanism_revision.proposal_lineage_overlap", &["evidence_double_counted"]),
+    ("mechanism_revision.proposal_mismatch", &["invalid_argument"]),
+    ("mechanism_revision.proposal_not_composable", &["mechanism_composition_incoherent"]),
+    ("mechanism_revision.proposal_source_unknown", &["invalid_argument"]),
+    ("mechanism_revision.proposal_unknown_variable", &["unknown_variable"]),
+    ("mechanism_revision.proposal_unsupported_lag", &["route_not_supported"]),
     ("mechanism_revision.publication_not_supported", &["not_supported"]),
     ("mechanism_revision.request_unsupported", &["route_not_supported"]),
     ("mechanism_revision.reuse_invariance_changed", &["claim_revalidation_required"]),
@@ -5027,6 +5071,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_revision.unresolved_evidence_overlap", &["evidence_double_counted"]),
     ("mechanism_revision.unresolved_incompatible_joint_law", &["joint_law_required"]),
     ("mechanism_revision.unresolved_open_identification", &["claim_revalidation_required"]),
+    ("mechanism_revision.unresolved_structure", &["claim_revalidation_required"]),
     ("mechanism_revision.unresolved_unsupported_specialization", &["claim_support_withdrawn"]),
     ("mechanism_revision.version_unbound", &["invalid_argument"]),
     ("mechanism_selection.constraint_contradictory", &["invalid_argument"]),
@@ -6141,6 +6186,8 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("selective_discovery.downstream_interval_not_supported", &["selection_inference_not_supported"]),
     ("selective_discovery.identity_mismatch", &["discovery_statistics_invalid"]),
     ("selective_discovery.invalid_contract", &["invalid_argument"]),
+    ("selective_discovery.knowledge_from_same_data", &["evidence_double_counted"]),
+    ("selective_discovery.knowledge_overlap_undecidable", &["evidence_overlap_unknown"]),
     ("selective_discovery.multi_population", &["route_not_supported"]),
     ("selective_discovery.nothing_retained", &["invalid_argument"]),
     ("selective_discovery.pooled_population_data", &["invalid_argument"]),
@@ -6159,6 +6206,11 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("selective_discovery.rng_mismatch", &["invalid_argument"]),
     ("selective_discovery.route_unknown", &["discovery_statistics_invalid"]),
     ("selective_discovery.rows", &["discovery_statistics_invalid"]),
+    ("selective_discovery.scope_algorithm_unsupported", &["route_not_supported"]),
+    ("selective_discovery.scope_empty", &["invalid_argument"]),
+    ("selective_discovery.scope_fixed_contradiction", &["invalid_argument"]),
+    ("selective_discovery.scope_separation_invalid", &["invalid_argument"]),
+    ("selective_discovery.scope_unknown_variable", &["unknown_variable"]),
     ("selective_discovery.score_search_not_supported", &["route_not_supported"]),
     ("selective_discovery.search_incomplete", &["discovered_structure_unresolved"]),
     ("selective_discovery.split_fraction_invalid", &["invalid_argument"]),
@@ -10429,14 +10481,30 @@ pub mod mechanism_revision {
     pub const ARTIFACT_UNREPLAYABLE: &str = "mechanism_revision.artifact_unreplayable";
     /// Detail `mechanism_revision.artifact_weights_mismatch`.
     pub const ARTIFACT_WEIGHTS_MISMATCH: &str = "mechanism_revision.artifact_weights_mismatch";
+    /// Detail `mechanism_revision.atom_evidence_unbound`.
+    pub const ATOM_EVIDENCE_UNBOUND: &str = "mechanism_revision.atom_evidence_unbound";
     /// Detail `mechanism_revision.cancelled`.
     pub const CANCELLED: &str = "mechanism_revision.cancelled";
     /// Detail `mechanism_revision.claim_not_valid`.
     pub const CLAIM_NOT_VALID: &str = "mechanism_revision.claim_not_valid";
+    /// Detail `mechanism_revision.claim_route_unfounded`.
+    pub const CLAIM_ROUTE_UNFOUNDED: &str = "mechanism_revision.claim_route_unfounded";
     /// Detail `mechanism_revision.decision_unsatisfied`.
     pub const DECISION_UNSATISFIED: &str = "mechanism_revision.decision_unsatisfied";
+    /// Detail `mechanism_revision.derivation_not_current`.
+    pub const DERIVATION_NOT_CURRENT: &str = "mechanism_revision.derivation_not_current";
     /// Detail `mechanism_revision.derivation_target_invalid`.
     pub const DERIVATION_TARGET_INVALID: &str = "mechanism_revision.derivation_target_invalid";
+    /// Detail `mechanism_revision.evidence_not_in_ledger`.
+    pub const EVIDENCE_NOT_IN_LEDGER: &str = "mechanism_revision.evidence_not_in_ledger";
+    /// Detail `mechanism_revision.interval_selection_dependent`.
+    pub const INTERVAL_SELECTION_DEPENDENT: &str = "mechanism_revision.interval_selection_dependent";
+    /// Detail `mechanism_revision.interventional_degenerate_row`.
+    pub const INTERVENTIONAL_DEGENERATE_ROW: &str = "mechanism_revision.interventional_degenerate_row";
+    /// Detail `mechanism_revision.interventional_regime_missing`.
+    pub const INTERVENTIONAL_REGIME_MISSING: &str = "mechanism_revision.interventional_regime_missing";
+    /// Detail `mechanism_revision.interventional_unknown_variable`.
+    pub const INTERVENTIONAL_UNKNOWN_VARIABLE: &str = "mechanism_revision.interventional_unknown_variable";
     /// Detail `mechanism_revision.joint_pooling_coordinates_incompatible`.
     pub const JOINT_POOLING_COORDINATES_INCOMPATIBLE: &str = "mechanism_revision.joint_pooling_coordinates_incompatible";
     /// Detail `mechanism_revision.joint_pooling_covariance_missing`.
@@ -10459,6 +10527,8 @@ pub mod mechanism_revision {
     pub const JOINT_POOLING_FAMILY_UNSUPPORTED: &str = "mechanism_revision.joint_pooling_family_unsupported";
     /// Detail `mechanism_revision.joint_pooling_representation_unsupported`.
     pub const JOINT_POOLING_REPRESENTATION_UNSUPPORTED: &str = "mechanism_revision.joint_pooling_representation_unsupported";
+    /// Detail `mechanism_revision.lineage_alternative_identical`.
+    pub const LINEAGE_ALTERNATIVE_IDENTICAL: &str = "mechanism_revision.lineage_alternative_identical";
     /// Detail `mechanism_revision.lineage_cycle`.
     pub const LINEAGE_CYCLE: &str = "mechanism_revision.lineage_cycle";
     /// Detail `mechanism_revision.lineage_declaration_invalid`.
@@ -10487,6 +10557,8 @@ pub mod mechanism_revision {
     pub const LINEAGE_UNKNOWN_VERSION: &str = "mechanism_revision.lineage_unknown_version";
     /// Detail `mechanism_revision.lineage_version_id_mismatch`.
     pub const LINEAGE_VERSION_ID_MISMATCH: &str = "mechanism_revision.lineage_version_id_mismatch";
+    /// Detail `mechanism_revision.membership_fit_unlinked`.
+    pub const MEMBERSHIP_FIT_UNLINKED: &str = "mechanism_revision.membership_fit_unlinked";
     /// Detail `mechanism_revision.membership_role_repeated`.
     pub const MEMBERSHIP_ROLE_REPEATED: &str = "mechanism_revision.membership_role_repeated";
     /// Detail `mechanism_revision.membership_source_unknown`.
@@ -10513,6 +10585,8 @@ pub mod mechanism_revision {
     pub const POOLING_EVIDENCE_DOUBLE_COUNTED: &str = "mechanism_revision.pooling_evidence_double_counted";
     /// Detail `mechanism_revision.pooling_evidence_overlap_unknown`.
     pub const POOLING_EVIDENCE_OVERLAP_UNKNOWN: &str = "mechanism_revision.pooling_evidence_overlap_unknown";
+    /// Detail `mechanism_revision.pooling_evidence_unbound`.
+    pub const POOLING_EVIDENCE_UNBOUND: &str = "mechanism_revision.pooling_evidence_unbound";
     /// Detail `mechanism_revision.pooling_exchangeability_undeclared`.
     pub const POOLING_EXCHANGEABILITY_UNDECLARED: &str = "mechanism_revision.pooling_exchangeability_undeclared";
     /// Detail `mechanism_revision.pooling_inputs_invalid`.
@@ -10521,10 +10595,24 @@ pub mod mechanism_revision {
     pub const POOLING_LEDGER_REFUSED: &str = "mechanism_revision.pooling_ledger_refused";
     /// Detail `mechanism_revision.pooling_member_repeated`.
     pub const POOLING_MEMBER_REPEATED: &str = "mechanism_revision.pooling_member_repeated";
+    /// Detail `mechanism_revision.pooling_members_not_comparable`.
+    pub const POOLING_MEMBERS_NOT_COMPARABLE: &str = "mechanism_revision.pooling_members_not_comparable";
     /// Detail `mechanism_revision.pooling_no_children`.
     pub const POOLING_NO_CHILDREN: &str = "mechanism_revision.pooling_no_children";
     /// Detail `mechanism_revision.pooling_source_retired`.
     pub const POOLING_SOURCE_RETIRED: &str = "mechanism_revision.pooling_source_retired";
+    /// Detail `mechanism_revision.proposal_lineage_overlap`.
+    pub const PROPOSAL_LINEAGE_OVERLAP: &str = "mechanism_revision.proposal_lineage_overlap";
+    /// Detail `mechanism_revision.proposal_mismatch`.
+    pub const PROPOSAL_MISMATCH: &str = "mechanism_revision.proposal_mismatch";
+    /// Detail `mechanism_revision.proposal_not_composable`.
+    pub const PROPOSAL_NOT_COMPOSABLE: &str = "mechanism_revision.proposal_not_composable";
+    /// Detail `mechanism_revision.proposal_source_unknown`.
+    pub const PROPOSAL_SOURCE_UNKNOWN: &str = "mechanism_revision.proposal_source_unknown";
+    /// Detail `mechanism_revision.proposal_unknown_variable`.
+    pub const PROPOSAL_UNKNOWN_VARIABLE: &str = "mechanism_revision.proposal_unknown_variable";
+    /// Detail `mechanism_revision.proposal_unsupported_lag`.
+    pub const PROPOSAL_UNSUPPORTED_LAG: &str = "mechanism_revision.proposal_unsupported_lag";
     /// Detail `mechanism_revision.publication_not_supported`.
     pub const PUBLICATION_NOT_SUPPORTED: &str = "mechanism_revision.publication_not_supported";
     /// Detail `mechanism_revision.request_unsupported`.
@@ -10557,6 +10645,8 @@ pub mod mechanism_revision {
     pub const UNRESOLVED_INCOMPATIBLE_JOINT_LAW: &str = "mechanism_revision.unresolved_incompatible_joint_law";
     /// Detail `mechanism_revision.unresolved_open_identification`.
     pub const UNRESOLVED_OPEN_IDENTIFICATION: &str = "mechanism_revision.unresolved_open_identification";
+    /// Detail `mechanism_revision.unresolved_structure`.
+    pub const UNRESOLVED_STRUCTURE: &str = "mechanism_revision.unresolved_structure";
     /// Detail `mechanism_revision.unresolved_unsupported_specialization`.
     pub const UNRESOLVED_UNSUPPORTED_SPECIALIZATION: &str = "mechanism_revision.unresolved_unsupported_specialization";
     /// Detail `mechanism_revision.version_unbound`.
@@ -13053,6 +13143,10 @@ pub mod selective_discovery {
     pub const IDENTITY_MISMATCH: &str = "selective_discovery.identity_mismatch";
     /// Detail `selective_discovery.invalid_contract`.
     pub const INVALID_CONTRACT: &str = "selective_discovery.invalid_contract";
+    /// Detail `selective_discovery.knowledge_from_same_data`.
+    pub const KNOWLEDGE_FROM_SAME_DATA: &str = "selective_discovery.knowledge_from_same_data";
+    /// Detail `selective_discovery.knowledge_overlap_undecidable`.
+    pub const KNOWLEDGE_OVERLAP_UNDECIDABLE: &str = "selective_discovery.knowledge_overlap_undecidable";
     /// Detail `selective_discovery.multi_population`.
     pub const MULTI_POPULATION: &str = "selective_discovery.multi_population";
     /// Detail `selective_discovery.nothing_retained`.
@@ -13089,6 +13183,16 @@ pub mod selective_discovery {
     pub const ROUTE_UNKNOWN: &str = "selective_discovery.route_unknown";
     /// Detail `selective_discovery.rows`.
     pub const ROWS: &str = "selective_discovery.rows";
+    /// Detail `selective_discovery.scope_algorithm_unsupported`.
+    pub const SCOPE_ALGORITHM_UNSUPPORTED: &str = "selective_discovery.scope_algorithm_unsupported";
+    /// Detail `selective_discovery.scope_empty`.
+    pub const SCOPE_EMPTY: &str = "selective_discovery.scope_empty";
+    /// Detail `selective_discovery.scope_fixed_contradiction`.
+    pub const SCOPE_FIXED_CONTRADICTION: &str = "selective_discovery.scope_fixed_contradiction";
+    /// Detail `selective_discovery.scope_separation_invalid`.
+    pub const SCOPE_SEPARATION_INVALID: &str = "selective_discovery.scope_separation_invalid";
+    /// Detail `selective_discovery.scope_unknown_variable`.
+    pub const SCOPE_UNKNOWN_VARIABLE: &str = "selective_discovery.scope_unknown_variable";
     /// Detail `selective_discovery.score_search_not_supported`.
     pub const SCORE_SEARCH_NOT_SUPPORTED: &str = "selective_discovery.score_search_not_supported";
     /// Detail `selective_discovery.search_incomplete`.

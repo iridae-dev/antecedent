@@ -365,6 +365,8 @@ macro_rules! program_families {
             DiscoveredClassTransport => DesignBased;
             /// One static selective structure search per declared population, nothing pooled.
             PerPopulationStructureSearch => Discovery;
+            /// A static selective structure search localized to the variables a change affected, the rest of the structure fixed by declared or earlier-established statements.
+            ScopedStaticSearch => Discovery;
             /// Trial-to-target AIPW transport fitted with caller-supplied learners.
             TrialAipwLearnerTransport => DesignBased;
             /// Factorized joint-cell AIPW fitted with caller-supplied learners.
@@ -1094,6 +1096,10 @@ macro_rules! program_families {
             MechanismPartialPooling => Structural;
             /// Joint partial pooling of related mechanisms over ordered parameter coordinates under a declared between-context covariance.
             MechanismJointPartialPooling => Structural;
+            /// Proposals of mechanism revisions from a discovered structure, values without standing that owe identification and validation.
+            MechanismRevisionDiscoveryProposals => Structural;
+            /// Stacking of alternative compositions on validation rows observed under declared interventions, scored by the density of each row's non-intervened variables under its intervention.
+            MechanismRevisionInterventionalStacking => Structural;
         }
     };
 }

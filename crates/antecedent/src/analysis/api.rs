@@ -124,6 +124,15 @@ pub use super::{
     consume_counterfactual_transport_artifact, prepare_counterfactual_transport,
 };
 pub use super::{CpdagEvaluation, EmpiricalScenarioInput, EvidenceSearch, SequenceEndpoints};
+pub use super::{
+    DecisionArm, DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView,
+    JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec, MechanismPoolingRequest,
+    MechanismRevisionExport, MechanismRevisionReport, MechanismRevisionSession, OwnedDerivation,
+    PooledMechanismSet, PoolingMemberSpec, ProposalKind, ProposalReport, ProposedChange,
+    ProposedMechanism, RetainedDerivation, RevisionOptions, RevisionProposal, RevisionProposalId,
+    RevisionVerification, StackCandidate, StackValidation, StackedMechanismComposition,
+    StackingConfig, consume_mechanism_revision_artifact,
+};
 pub use super::{GraphSelectionPerImputation, estimate_with_graph_selection_per_imputation};
 pub use super::{
     IntervalEstimand, TemporalInitialState, TemporalWindow, consume_period_refresh_artifact,

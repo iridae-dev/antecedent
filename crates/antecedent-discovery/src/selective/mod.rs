@@ -47,13 +47,17 @@ pub mod populations;
 pub mod portable;
 pub mod refusal;
 pub mod reuse;
+pub mod scope;
 pub mod stages;
 pub mod store;
 pub mod structure;
 pub mod transport;
 pub mod work;
 
-pub use adapter::{SelectiveRunReport, StaticSelectiveDiscovery, TemporalSelectiveDiscovery};
+pub use adapter::{
+    SelectiveRunReport, StaticSelectiveDiscovery, TemporalSelectiveDiscovery, lower_scope,
+    run_scoped_static,
+};
 pub use claims::{request_downstream_interval, request_recovery_claim, request_score_search_reuse};
 pub use contract::{
     CiTestSpec, StaticAlgorithm, StaticDiscoveryContract, TemporalAlgorithm,
@@ -66,6 +70,9 @@ pub use identity::{
 pub use outcome::{DiscoveryOutcome, NativeResult};
 pub use portable::PortableDiscoveryState;
 pub use refusal::SelectiveDiscoveryError;
+pub use scope::{
+    FixedKind, FixedStatement, ScopeJustification, ScopeReceipt, ScopedDiscoveryContract,
+};
 pub use stages::{
     DiscoveryPlan, DiscoveryStage, ORIENTATION_COMPONENTS, PlannedStage, SEARCH_COMPONENTS,
     STATISTIC_COMPONENTS, StageDecision, StageInputs,

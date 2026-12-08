@@ -479,6 +479,24 @@ The graph recovered on one table is an estimate: sufficiency and faithfulness ca
 from the table discovery ran on, so these conditions are the family the coverage was measured
 over, never a per-table certificate.
 
+## Search only where something changed
+
+A scope names the variables a change affected and fixes the pairs between all the others, each present or absent. A fixed absence carries the separating set an earlier search found. The scoped search tests only the pairs with an affected endpoint, and its saving is the observed number of conditional-independence tests.
+
+```python
+scope = ScopeReceipt(
+    affected=["v3"],
+    fixed=[
+        FixedPair.present("v0", "v1", assumption="declared by the analyst"),
+        FixedPair.absent("v0", "v2", separating_set=["v1"], assumption="declared by the analyst"),
+    ],
+)
+```
+
+If the fixed statements are true and the conditional-independence tests are correct, the scoped result restricted to the scope is what the full search returns. A false fixed statement is not honoured silently: it shows as a structure that differs from the full search's. A fixed absence without a separating set leaves the triples through the pair unresolved. A fixed adjacency keeps no direction.
+
+A fixed statement justified by a ledger source must come from observations the search does not read; an overlap, or one the ledger cannot decide, is refused (`selective_discovery.knowledge_from_same_data`, `selective_discovery.knowledge_overlap_undecidable`). A declared assumption is reported as an assertion and never as evidence. Only static PC and FCI search under a scope, and a scoped run retains no state and cannot resume.
+
 ## Refusals
 
 A scientific refusal on this surface is a `SelectiveDiscoveryRefusal` (a
@@ -551,4 +569,4 @@ returns a contract with named fields changed), `Link` (shared with
 `request_downstream_interval`, `request_selection_diagram`), `sample_split_effect` and `SplitEffect` (with `measure`), `sample_split_parent_set_effect` and `ParentSetEffect` (with `measure`), `Outcome` (structure with
 `unresolved_edges`, `directed_edges`, evidence, bounded-search receipts), `RunReport` and
 `WorkUnits`, `inspect_selective_discovery_artifact`, `consume_selective_discovery_artifact`,
-`request_score_search_reuse`, `PerPopulationDiscovery` and `SelectiveDiscoveryRefusal`. Contract seeds default to 0.
+`request_score_search_reuse`, `PerPopulationDiscovery`, `scoped_search` (with `ScopeReceipt`, `FixedPair` and `ScopedRun`) and `SelectiveDiscoveryRefusal`. Contract seeds default to 0.

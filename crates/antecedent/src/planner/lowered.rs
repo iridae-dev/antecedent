@@ -48,7 +48,7 @@ pub use decision::{
 };
 pub(crate) use linear_gaussian::{
     linear_gaussian_physical_operators, linear_gaussian_program_operators,
-    linear_gaussian_scientific_problem,
+    linear_gaussian_scientific_problem, linear_gaussian_scientific_problem_in_units,
 };
 pub use planning::{PlanningProgram, SIMULATION_RECORD_BYTES, SimulationQuote};
 

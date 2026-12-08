@@ -284,6 +284,25 @@ impl CompiledLinearProgram {
         &self.physical
     }
 }
+/// The product of an identification made from a structure alone, for the average effect of
+/// `target`: no program supplies required factors, so none are listed.
+pub(crate) fn retain_from_structure(
+    identification: &IdentificationResult,
+    target: &ScientificTarget,
+) -> Result<CompiledIdentificationProduct, CausalError> {
+    let unresolved = unresolved_obligations(&identification.required_assumptions);
+    let (outcome, claim_class) = identification_claim(identification.status);
+    let worlds = world_obligations(outcome, claim_class, &unresolved);
+    let assembled =
+        IdentificationObligation::assembled(outcome, claim_class, unresolved.clone(), None);
+    let mut parts = CompiledProductParts::new(outcome, claim_class);
+    parts.unresolved_obligations = unresolved;
+    parts.world_obligations = worlds;
+    parts.assembled = Some(assembled);
+    CompiledIdentificationProduct::retain_for_target(identification, parts, target)
+        .map_err(|refusal| CausalError::Compile { message: refusal.to_string() })
+}
+
 fn retain_linear_gaussian(
     identification: &IdentificationResult,
     program: &CheckedLinearAdjustmentAte,

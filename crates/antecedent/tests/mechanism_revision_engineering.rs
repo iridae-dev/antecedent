@@ -278,7 +278,7 @@ fn phi(x: f64) -> f64 {
     (-0.5 * x * x).exp() / (2.0 * std::f64::consts::PI).sqrt()
 }
 
-fn law(a: f64, b: f64) -> Box<DistributionArtifact> {
+fn law(a: f64, b: f64, snapshot: &str) -> Box<DistributionArtifact> {
     let q = |variable: &str, regime: &str| ScientificQuantity {
         regime_id: regime.into(),
         ..quantity(variable, "target")
@@ -292,7 +292,7 @@ fn law(a: f64, b: f64) -> Box<DistributionArtifact> {
             source_id: "structure".into(),
             provider_id: "exact-law".into(),
             rng_id: "deterministic_exact".into(),
-            snapshot_id: "enumeration".into(),
+            snapshot_id: snapshot.into(),
             causal_contract_id: "checked".into(),
         },
     )
@@ -315,6 +315,20 @@ fn law(a: f64, b: f64) -> Box<DistributionArtifact> {
         )
         .unwrap(),
     )
+}
+
+/// The evidence under each structure of `stacked`, bound to that structure's composition.
+fn bound(
+    stacked: &antecedent::StackedMechanismComposition,
+    pairs: &[(f64, f64)],
+) -> Vec<AtomEvidence> {
+    pairs
+        .iter()
+        .enumerate()
+        .map(|(i, (a, b))| {
+            AtomEvidence::Evaluated(law(*a, *b, &stacked.candidate_identity(i).unwrap()))
+        })
+        .collect()
 }
 
 fn contract() -> DecisionContract {
@@ -417,12 +431,7 @@ fn a_stack_on_held_out_rows_weights_the_alternatives_and_decides_over_the_struct
     ));
 
     // The weights are the probabilities of the structures of a Bayes decision.
-    let result = stacked
-        .decide(
-            &contract(),
-            vec![AtomEvidence::Evaluated(law(5.0, 3.0)), AtomEvidence::Evaluated(law(1.0, 4.0))],
-        )
-        .unwrap();
+    let result = stacked.decide(&contract(), bound(&stacked, &[(5.0, 3.0), (1.0, 4.0)])).unwrap();
     assert_eq!(result.actions.len(), 2);
     assert!(
         matches!(&result.verdict, StructuralVerdict::BayesChoice { action, .. } if action == "A")
@@ -565,9 +574,11 @@ fn partial_pooling_shrinks_a_specialization_and_composes_again() {
     let refusal = session
         .pool(&pooling(Some("regions_are_exchangeable"), fx.overlap_fit), &fx.ledger, &ctx())
         .expect_err("overlapping evidence");
-    assert!(details(&refusal).contains(
-        &antecedent_core::reason_details::mechanism_revision::POOLING_EVIDENCE_DOUBLE_COUNTED
-    ));
+    assert!(
+        details(&refusal).contains(
+            &antecedent_core::reason_details::mechanism_revision::POOLING_EVIDENCE_UNBOUND
+        )
+    );
 
     let pooled = session
         .pool(&pooling(Some("regions_are_exchangeable"), fx.fit1), &fx.ledger, &ctx())
@@ -614,6 +625,51 @@ fn partial_pooling_shrinks_a_specialization_and_composes_again() {
 }
 
 #[test]
+fn a_context_fitted_on_evidence_shared_with_the_parent_is_counted_twice() {
+    use antecedent_core::reason_details::mechanism_revision as detail;
+    let fx = fixture();
+    let mut mechanisms = vec![linear("X", "pop", 0.0, 1.0, &[], "fit:X", fx.fit_x, None)];
+    mechanisms.push(with_uncertainty(0.5, 0.2, 0.01, "pop", "fit:Y", fx.fit0));
+    let composition =
+        StudyBuilder::mechanism_composition(request(mechanisms, "pop"), &ctx()).unwrap();
+    let mut session = MechanismRevisionSession::introduce(composition).unwrap();
+    let parent = session.version_of("Y").unwrap();
+    let pop_b =
+        RevisionContext { population_id: "pop_b".into(), regime_id: "observational".into() };
+    let child = session
+        .specialize(
+            "Y",
+            pop_b,
+            with_uncertainty(0.9, 0.6, 0.04, "pop_b", "fit:Y:pop_b", fx.overlap_fit),
+            &RevisionOptions::default(),
+        )
+        .unwrap()
+        .versions()[0];
+    let member = |version, evidence| PoolingMemberSpec {
+        version,
+        evidence: vec![evidence],
+        row_counts: Vec::new(),
+        log_sigma_standard_error: None,
+    };
+    let refusal = session
+        .pool(
+            &MechanismPoolingRequest {
+                parent: member(parent, fx.fit0),
+                children: vec![member(child, fx.overlap_fit)],
+                exchangeability: Exchangeability::ParentAndChildren,
+                assumption_id: Some("exchangeable".into()),
+                tau: TauTreatment::Fixed(0.04),
+                continuity: ContinuityHandling::Refuse,
+                joint: None,
+            },
+            &fx.ledger,
+            &ctx(),
+        )
+        .expect_err("shared evidence is counted twice");
+    assert!(details(&refusal).contains(&detail::POOLING_EVIDENCE_DOUBLE_COUNTED), "{refusal:?}");
+}
+
+#[test]
 fn a_pooling_without_declared_exchangeability_or_with_shared_evidence_never_pools() {
     use antecedent_core::reason_details::mechanism_revision as detail;
     let fx = fixture();
@@ -657,8 +713,9 @@ fn a_pooling_without_declared_exchangeability_or_with_shared_evidence_never_pool
     let blank = refused(&pooling(Some("  "), fixed(), fx.fit1));
     assert!(details(&blank).contains(&detail::POOLING_EXCHANGEABILITY_UNDECLARED), "{blank:?}");
     // Evidence shared by the parent and a context is counted twice.
-    let shared = refused(&pooling(Some("exchangeable"), fixed(), fx.overlap_fit));
-    assert!(details(&shared).contains(&detail::POOLING_EVIDENCE_DOUBLE_COUNTED), "{shared:?}");
+    // Evidence the version was not fitted on is no evidence of its pooling.
+    let unbound = refused(&pooling(Some("exchangeable"), fixed(), fx.overlap_fit));
+    assert!(details(&unbound).contains(&detail::POOLING_EVIDENCE_UNBOUND), "{unbound:?}");
     // A between-context variance outside its domain, of either sign of non-finiteness.
     for tau in [-0.1, f64::NAN, f64::INFINITY] {
         let refusal = refused(&pooling(Some("exchangeable"), TauTreatment::Fixed(tau), fx.fit1));
@@ -1408,11 +1465,55 @@ fn a_joint_pooling_with_an_invalid_covariance_or_shared_evidence_never_pools() {
         joint.members[1].within = JointWithinSpec::Supplied(vec![3.0, 1.0, 1.0, 3.0]);
     }
     assert!(session.pool(&mismatched, &fx.ledger, &ctx()).is_err());
-    // Evidence shared by two contexts is counted twice.
+    // Evidence the context was not fitted on is no evidence of its pooling.
     let mut shared = fixed(vec![2.0, 0.0, 0.0, 2.0]);
     shared.children[0].evidence = vec![fx.overlap_fit];
     let refusal = refused(&shared);
-    assert!(details(&refusal).contains(&detail::POOLING_EVIDENCE_DOUBLE_COUNTED), "{refusal:?}");
+    assert!(details(&refusal).contains(&detail::POOLING_EVIDENCE_UNBOUND), "{refusal:?}");
+}
+
+#[test]
+fn an_extra_version_of_a_joint_member_fitted_on_unnamed_evidence_is_refused() {
+    use antecedent_core::reason_details::mechanism_revision as detail;
+    let fx = fixture();
+    let covariance = [2.0, 1.0, 1.0, 2.0];
+    let (mut session, versions) = joint_session(&fx, &[(0.5, 0.2), (0.9, 0.6)], &covariance);
+    // Another version of the parent's output, fitted on rows the member does not name.
+    let extra = session
+        .add_alternative(
+            "Y",
+            linear(
+                "Y",
+                "pop",
+                0.1,
+                1.0,
+                &[("X", 0.3)],
+                "fit:Y:extra",
+                fx.valid,
+                Some(MechanismUncertainty {
+                    meaning: UncertaintyMeaning::SamplingDistribution,
+                    parameters: vec![
+                        ParameterTerm::Intercept,
+                        ParameterTerm::Coefficient("X".into()),
+                    ],
+                    covariance: covariance.to_vec(),
+                }),
+            ),
+            &RevisionOptions::default(),
+        )
+        .unwrap()
+        .versions()[0];
+    let mut request = joint_request(
+        &fx,
+        &versions,
+        &covariance,
+        JointBetweenSpec::Fixed(vec![2.0, 0.0, 0.0, 2.0]),
+    );
+    if let Some(joint) = request.joint.as_mut() {
+        joint.members[0].more_versions = vec![extra];
+    }
+    let refusal = session.pool(&request, &fx.ledger, &ctx()).expect_err("an unbound extra version");
+    assert!(details(&refusal).contains(&detail::POOLING_EVIDENCE_UNBOUND), "{refusal:?}");
 }
 
 #[test]
@@ -1473,4 +1574,442 @@ fn a_joint_pooling_artifact_with_an_altered_covariance_is_refused() {
         "{:?}",
         details(&resealed)
     );
+}
+
+/// Proposals of revisions from a discovered structure, and the lineage-wide evidence roles.
+mod discovery_proposals {
+    use antecedent::analysis::mechanism_revision::{
+        DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView,
+    };
+    use antecedent::{
+        DependenceInput, EvidenceLedgerSession, MechanismCompositionRequest, MechanismInput,
+        MechanismRevisionSession, MechanismSource, RevisionOptions, StudyBuilder,
+    };
+    use antecedent_contract::evidence_ledger::{
+        ObservationId, SourceDeclaration, SourceId, SourceKind,
+    };
+    use antecedent_contract::mechanism_revision::{EvidenceMembership, EvidenceRole};
+    use antecedent_contract::{
+        MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
+    };
+    use antecedent_core::ExecutionContext;
+    use antecedent_core::reason_details::mechanism_revision as reason;
+    use antecedent_model::compose::Domain;
+
+    fn quantity(variable: &str) -> ScientificQuantity {
+        ScientificQuantity {
+            variable_id: variable.into(),
+            variable_name: variable.into(),
+            role: if variable == "X" { QuantityRole::Treatment } else { QuantityRole::Outcome },
+            units: "u".into(),
+            population_id: "pop".into(),
+            regime_id: "observational".into(),
+            horizon: 0,
+            functional_id: "realization".into(),
+            conditioning: Vec::new(),
+            transform_id: "identity".into(),
+        }
+    }
+
+    fn mechanism(variable: &str, parents: &[(&str, f64)], evidence: SourceId) -> MechanismInput {
+        MechanismInput {
+            declaration: MechanismDeclaration {
+                output: quantity(variable),
+                parents: parents.iter().map(|(p, _)| quantity(p)).collect(),
+                conditioning_variable_ids: parents.iter().map(|(p, _)| (*p).to_owned()).collect(),
+                origin: MechanismOriginKind::Fitted,
+                artifact_id: format!("fit:{variable}:{}", parents.len()),
+                evidence_id: evidence.to_hex(),
+                latent_causes: Vec::new(),
+            },
+            source: MechanismSource::FittedLinear {
+                intercept: 0.0,
+                sigma: 1.0,
+                coefficients: parents.iter().map(|(p, c)| ((*p).to_owned(), *c)).collect(),
+            },
+            output_support: Domain::Real,
+            parent_domains: parents.iter().map(|(p, _)| ((*p).to_owned(), Domain::Real)).collect(),
+            uncertainty: None,
+            latent_loadings: Vec::new(),
+        }
+    }
+
+    fn add(
+        ledger: &mut EvidenceLedgerSession,
+        label: &str,
+        rows: std::ops::Range<u64>,
+    ) -> SourceId {
+        ledger
+            .add_source(
+                SourceDeclaration::new(label, SourceKind::ObservationSet).with_observations(
+                    rows.map(|i| ObservationId::from_key("unit", &i.to_le_bytes())),
+                ),
+            )
+            .unwrap()
+    }
+
+    struct World {
+        ledger: EvidenceLedgerSession,
+        discovery: SourceId,
+        fit: SourceId,
+        overlapping: SourceId,
+        session: MechanismRevisionSession,
+    }
+
+    fn world() -> World {
+        let ctx = ExecutionContext::for_tests(5);
+        let mut ledger = StudyBuilder::evidence_ledger();
+        let discovery = add(&mut ledger, "discovery rows", 0..100);
+        let fit = add(&mut ledger, "fit rows", 100..200);
+        let overlapping = add(&mut ledger, "rows shared with discovery", 50..150);
+        let request = MechanismCompositionRequest {
+            target_population_id: "pop".into(),
+            target_regime_id: "observational".into(),
+            edges: vec![("X".into(), "M".into())],
+            mechanisms: vec![
+                mechanism("X", &[], fit),
+                mechanism("Z", &[], fit),
+                mechanism("M", &[("X", 0.5)], fit),
+            ],
+            admissions: Vec::new(),
+            dependence: DependenceInput::IndependentByDesign {
+                justification: "estimated from disjoint evidence".into(),
+            },
+            admit_declared_mechanisms: false,
+        };
+        let composition = StudyBuilder::mechanism_composition(request, &ctx).unwrap();
+        let session = MechanismRevisionSession::introduce(composition).unwrap();
+        World { ledger, discovery, fit, overlapping, session }
+    }
+
+    fn edge(from: &str, to: &str, lag: u32) -> DiscoveredEdge {
+        let end = |variable: &str, lag, mark| DiscoveredEndpoint {
+            variable_id: variable.to_owned(),
+            lag,
+            mark,
+        };
+        DiscoveredEdge {
+            a: end(from, lag, DiscoveredMark::Tail),
+            b: end(to, 0, DiscoveredMark::Arrow),
+            settled: true,
+        }
+    }
+
+    fn structure(edges: Vec<DiscoveredEdge>) -> DiscoveredStructureView {
+        DiscoveredStructureView {
+            variables: vec!["X".into(), "Z".into(), "M".into()],
+            edges,
+            ..DiscoveredStructureView::default()
+        }
+    }
+
+    #[test]
+    fn a_structure_with_a_lagged_node_or_unknown_sources_is_refused_before_any_proposal() {
+        let w = world();
+        let ctx = ExecutionContext::for_tests(5);
+        let lagged = w
+            .session
+            .propose_from_discovery(
+                &structure(vec![edge("X", "M", 1)]),
+                &[w.discovery],
+                0,
+                &w.ledger,
+                &ctx,
+            )
+            .unwrap_err();
+        assert!(lagged.details().contains(&reason::PROPOSAL_UNSUPPORTED_LAG));
+        let none = w
+            .session
+            .propose_from_discovery(&structure(vec![edge("X", "M", 0)]), &[], 0, &w.ledger, &ctx)
+            .unwrap_err();
+        assert!(none.details().contains(&reason::PROPOSAL_SOURCE_UNKNOWN));
+        let mut other = StudyBuilder::evidence_ledger();
+        let foreign = add(&mut other, "rows of another ledger", 0..10);
+        let unknown = w
+            .session
+            .propose_from_discovery(
+                &structure(vec![edge("X", "M", 0)]),
+                &[foreign],
+                0,
+                &w.ledger,
+                &ctx,
+            )
+            .unwrap_err();
+        assert!(!unknown.details().is_empty());
+    }
+
+    #[test]
+    fn a_proposal_changes_what_may_later_validate() {
+        let mut w = world();
+        let ctx = ExecutionContext::for_tests(5);
+        let alternative = |w: &World| mechanism("M", &[("X", 0.4), ("Z", 0.1)], w.fit);
+        let validate_on_overlap = |w: &World| RevisionOptions {
+            memberships: vec![EvidenceMembership::new(EvidenceRole::Validation, [w.overlapping])],
+            ledger: Some(&w.ledger),
+            ..RevisionOptions::default()
+        };
+        // Before any proposal the session behaves as it always did: this overlap is not an
+        // earlier role of the lineage.
+        let input = alternative(&w);
+        let options = validate_on_overlap(&w);
+        let before = w.session.clone().add_alternative("M", input, &options);
+        assert!(before.is_ok(), "{before:?}");
+        w.session
+            .propose_from_discovery(
+                &structure(vec![edge("X", "M", 0), edge("Z", "M", 0)]),
+                &[w.discovery],
+                0,
+                &w.ledger,
+                &ctx,
+            )
+            .unwrap();
+        let input = alternative(&w);
+        let options = validate_on_overlap(&w);
+        let after = w.session.add_alternative("M", input, &options).unwrap_err();
+        assert!(after.details().contains(&reason::PROPOSAL_LINEAGE_OVERLAP));
+    }
+
+    #[test]
+    fn the_order_of_a_discovery_does_not_change_its_proposals() {
+        let w = world();
+        let ctx = ExecutionContext::for_tests(5);
+        let one = w
+            .session
+            .propose_from_discovery(
+                &structure(vec![edge("X", "M", 0), edge("Z", "M", 0)]),
+                &[w.discovery],
+                0,
+                &w.ledger,
+                &ctx,
+            )
+            .unwrap();
+        let fresh = world();
+        let mut reversed = structure(vec![edge("Z", "M", 0), edge("X", "M", 0)]);
+        reversed.variables.reverse();
+        let two = fresh
+            .session
+            .propose_from_discovery(&reversed, &[fresh.discovery], 0, &fresh.ledger, &ctx)
+            .unwrap();
+        assert_eq!(one.identity(), two.identity());
+        assert_eq!(one.proposals().len(), two.proposals().len());
+    }
+}
+
+/// Stacking on rows observed under declared interventions.
+mod interventional_stacking {
+    use antecedent::{
+        DependenceInput, EvidenceLedgerSession, MechanismCompositionRequest, MechanismInput,
+        MechanismRevisionSession, MechanismSource, RevisionOptions, StackCandidate,
+        StackValidation, StackingConfig, StudyBuilder,
+    };
+    use antecedent_contract::evidence_ledger::{
+        ObservationId, SourceDeclaration, SourceId, SourceKind,
+    };
+    use antecedent_contract::mechanism_revision::{EvidenceMembership, EvidenceRole};
+    use antecedent_contract::{
+        MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
+    };
+    use antecedent_core::ExecutionContext;
+    use antecedent_core::reason_details::mechanism_revision as reason;
+    use antecedent_model::compose::{Domain, SampleTable};
+
+    fn ctx() -> ExecutionContext {
+        ExecutionContext::for_tests(5)
+    }
+
+    fn quantity(variable: &str) -> ScientificQuantity {
+        ScientificQuantity {
+            variable_id: variable.into(),
+            variable_name: variable.into(),
+            role: if variable == "X" { QuantityRole::Treatment } else { QuantityRole::Outcome },
+            units: "u".into(),
+            population_id: "pop".into(),
+            regime_id: "observational".into(),
+            horizon: 0,
+            functional_id: "realization".into(),
+            conditioning: Vec::new(),
+            transform_id: "identity".into(),
+        }
+    }
+
+    fn linear(
+        variable: &str,
+        parent: Option<(&str, f64)>,
+        sigma: f64,
+        evidence: SourceId,
+        artifact: &str,
+    ) -> MechanismInput {
+        MechanismInput {
+            declaration: MechanismDeclaration {
+                output: quantity(variable),
+                parents: parent.iter().map(|(p, _)| quantity(p)).collect(),
+                conditioning_variable_ids: parent.iter().map(|(p, _)| (*p).to_owned()).collect(),
+                origin: MechanismOriginKind::Fitted,
+                artifact_id: artifact.into(),
+                evidence_id: evidence.to_hex(),
+                latent_causes: Vec::new(),
+            },
+            source: MechanismSource::FittedLinear {
+                intercept: 0.0,
+                sigma,
+                coefficients: parent.iter().map(|(p, c)| ((*p).to_owned(), *c)).collect(),
+            },
+            output_support: Domain::Real,
+            parent_domains: parent.iter().map(|(p, _)| ((*p).to_owned(), Domain::Real)).collect(),
+            uncertainty: None,
+            latent_loadings: Vec::new(),
+        }
+    }
+
+    fn add(
+        ledger: &mut EvidenceLedgerSession,
+        label: &str,
+        rows: std::ops::Range<u64>,
+    ) -> SourceId {
+        ledger
+            .add_source(
+                SourceDeclaration::new(label, SourceKind::ObservationSet).with_observations(
+                    rows.map(|i| ObservationId::from_key("unit", &i.to_le_bytes())),
+                ),
+            )
+            .unwrap()
+    }
+
+    struct World {
+        ledger: EvidenceLedgerSession,
+        memberships: Vec<EvidenceMembership>,
+        session: MechanismRevisionSession,
+        candidates: Vec<StackCandidate>,
+    }
+
+    fn world() -> World {
+        let mut ledger = StudyBuilder::evidence_ledger();
+        let fit_a = add(&mut ledger, "fit rows of A", 0..100);
+        let fit_b = add(&mut ledger, "fit rows of B", 100..200);
+        let valid = add(&mut ledger, "validation rows", 200..300);
+        let request = MechanismCompositionRequest {
+            target_population_id: "pop".into(),
+            target_regime_id: "observational".into(),
+            mechanisms: vec![
+                linear("X", None, 1.0, fit_a, "A:X"),
+                linear("Y", Some(("X", 1.0)), 1.0, fit_a, "A:Y"),
+            ],
+            edges: vec![("X".into(), "Y".into())],
+            admissions: Vec::new(),
+            dependence: DependenceInput::IndependentByDesign {
+                justification: "estimated from disjoint evidence".into(),
+            },
+            admit_declared_mechanisms: false,
+        };
+        let mut session = MechanismRevisionSession::introduce(
+            StudyBuilder::mechanism_composition(request, &ctx()).unwrap(),
+        )
+        .unwrap();
+        let live = session.version_of("X").unwrap();
+        let options = RevisionOptions::default();
+        let vx = session
+            .add_alternative(
+                "X",
+                linear("X", Some(("Y", 0.5)), 0.5_f64.sqrt(), fit_b, "B:X"),
+                &options,
+            )
+            .unwrap()
+            .versions()[0];
+        let vy = session
+            .add_alternative("Y", linear("Y", None, 2.0_f64.sqrt(), fit_b, "B:Y"), &options)
+            .unwrap()
+            .versions()[0];
+        let candidates = vec![
+            StackCandidate {
+                label: "A".into(),
+                composition: session.composition().unwrap().clone(),
+                version: Some(live),
+            },
+            StackCandidate {
+                label: "B".into(),
+                composition: session.composition_with(&[vx, vy], &ctx()).unwrap(),
+                version: Some(vx),
+            },
+        ];
+        let memberships = vec![
+            EvidenceMembership::new(EvidenceRole::Fit, [fit_a, fit_b]),
+            EvidenceMembership::new(EvidenceRole::Validation, [valid]),
+        ];
+        World { ledger, memberships, session, candidates }
+    }
+
+    fn rows(ys: &[f64]) -> SampleTable {
+        SampleTable {
+            variables: vec!["X".into(), "Y".into()],
+            columns: vec![vec![1.0; ys.len()], ys.to_vec()],
+        }
+    }
+
+    fn weights_of(w: &World, ys: &[f64], regimes: Vec<Vec<(String, f64)>>) -> Vec<f64> {
+        w.session
+            .stack(
+                w.candidates.clone(),
+                StackValidation::GaussianInterventional { table: rows(ys), regimes },
+                w.memberships.clone(),
+                &w.ledger,
+                StackingConfig::new(0, 1),
+                &ctx(),
+            )
+            .unwrap()
+            .weights()
+            .weights()
+            .to_vec()
+    }
+
+    fn do_x1(n: usize) -> Vec<Vec<(String, f64)>> {
+        (0..n).map(|_| vec![("X".to_owned(), 1.0)]).collect()
+    }
+
+    #[test]
+    fn a_regime_that_is_missing_unknown_or_fixes_every_variable_is_refused_by_name() {
+        let w = world();
+        let stack = |regimes: Vec<Vec<(String, f64)>>| {
+            w.session.stack(
+                w.candidates.clone(),
+                StackValidation::GaussianInterventional { table: rows(&[1.0, 0.0]), regimes },
+                w.memberships.clone(),
+                &w.ledger,
+                StackingConfig::new(0, 1),
+                &ctx(),
+            )
+        };
+        let refusal = stack(do_x1(1)).unwrap_err();
+        assert!(refusal.details().contains(&reason::INTERVENTIONAL_REGIME_MISSING));
+        let refusal = stack(vec![vec![("W".to_owned(), 1.0)], Vec::new()]).unwrap_err();
+        assert!(refusal.details().contains(&reason::INTERVENTIONAL_UNKNOWN_VARIABLE));
+        let both = vec![("X".to_owned(), 1.0), ("Y".to_owned(), 0.0)];
+        let refusal = stack(vec![both, Vec::new()]).unwrap_err();
+        assert!(refusal.details().contains(&reason::INTERVENTIONAL_DEGENERATE_ROW));
+    }
+
+    #[test]
+    fn declaring_the_regime_changes_the_weights_of_observationally_equivalent_structures() {
+        let w = world();
+        let ys = [1.0, -0.5, 1.2, -0.4];
+        let observational = weights_of(&w, &ys, vec![Vec::new(); ys.len()]);
+        let interventional = weights_of(&w, &ys, do_x1(ys.len()));
+        assert!((observational[0] - interventional[0]).abs() > 1e-3, "{observational:?}");
+    }
+
+    #[test]
+    fn the_order_of_rows_with_their_regimes_does_not_change_the_weights() {
+        let w = world();
+        let ys = [1.0, -0.5, 1.2, -0.4];
+        let regimes = vec![
+            vec![("X".to_owned(), 1.0)],
+            vec![("X".to_owned(), -1.0)],
+            vec![("X".to_owned(), 1.0)],
+            vec![("X".to_owned(), -1.0)],
+        ];
+        let forward = weights_of(&w, &ys, regimes.clone());
+        let reversed_ys: Vec<f64> = ys.iter().rev().copied().collect();
+        let reversed_regimes: Vec<_> = regimes.into_iter().rev().collect();
+        let backward = weights_of(&w, &reversed_ys, reversed_regimes);
+        assert!((forward[0] - backward[0]).abs() < 1e-9, "{forward:?} {backward:?}");
+    }
 }
