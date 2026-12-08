@@ -12,6 +12,7 @@ from copy import deepcopy
 
 import pytest
 from antecedent import CancellationToken, Execution, ResourceLimits, decision
+from antecedent import _reason_details as reason_details
 from antecedent import evidence_ledger as el
 from antecedent import scientific_bridge as bridge
 from antecedent.artifacts import artifact_identity
@@ -207,7 +208,7 @@ def test_overlapping_sources_compose_through_one_joint_term_per_participant():
     assert worker.stdout.strip() == result.choice
 
     # Declaring the sources independent while they share participants is refused.
-    with pytest.raises(CausalError, match="joint_participant.independent_pooling"):
+    with pytest.raises(CausalError, match=reason_details.joint_participant.INDEPENDENT_POOLING):
         bridge.joint_participant_decision(
             _request([survey, log, choices], quantities, "independent_sources"),
             _contract(quantities),
@@ -288,15 +289,15 @@ def test_hierarchical_groups_integrate_group_parameters_exactly():
 
     missing = deepcopy(request)
     missing["hierarchy"]["exchangeability_assumption"] = ""
-    with pytest.raises(CausalError, match="joint_participant.exchangeability_missing"):
+    with pytest.raises(CausalError, match=reason_details.joint_participant.EXCHANGEABILITY_MISSING):
         bridge.joint_participant_decision(missing, _contract(quantities))
     undeclared = deepcopy(request)
     undeclared["sources"][0]["rows"][0]["group"] = "north"
-    with pytest.raises(CausalError, match="joint_participant.group_undeclared"):
+    with pytest.raises(CausalError, match=reason_details.joint_participant.GROUP_UNDECLARED):
         bridge.joint_participant_decision(undeclared, _contract(quantities))
     ungrouped = deepcopy(request)
     del ungrouped["sources"][0]["rows"][0]["group"]
-    with pytest.raises(CausalError, match="joint_participant.group_undeclared"):
+    with pytest.raises(CausalError, match=reason_details.joint_participant.GROUP_UNDECLARED):
         bridge.joint_participant_decision(ungrouped, _contract(quantities))
 
 
@@ -308,19 +309,19 @@ def test_unidentified_inconsistent_and_unsupported_evidence_is_refused():
 
     foreign = deepcopy(log)
     foreign["namespace"] = "panel"
-    with pytest.raises(CausalError, match="joint_participant.namespace_undecidable"):
+    with pytest.raises(CausalError, match=reason_details.joint_participant.NAMESPACE_UNDECIDABLE):
         bridge.joint_participant_decision(_request([survey, foreign], quantities), contract)
     declared = _request([survey, foreign], quantities)
     declared["disjoint_assumption"] = "The panel and the survey recruit from separate frames."
     assert _run(declared, contract)[1].overlaps == ()
 
     clash = _source("clash", "choice_responses", [2], [("a", [2.4], {})])
-    with pytest.raises(CausalError, match="joint_participant.inconsistent_participant"):
+    with pytest.raises(CausalError, match=reason_details.joint_participant.INCONSISTENT_PARTICIPANT):
         bridge.joint_participant_decision(_request([survey, clash], quantities), contract)
 
     duplicate = deepcopy(survey)
     duplicate["rows"].append(duplicate["rows"][0])
-    with pytest.raises(CausalError, match="joint_participant.duplicate_participant"):
+    with pytest.raises(CausalError, match=reason_details.joint_participant.DUPLICATE_PARTICIPANT):
         bridge.joint_participant_decision(_request([duplicate], quantities), contract)
 
     ordinal = _request([survey], quantities)
@@ -330,17 +331,17 @@ def test_unidentified_inconsistent_and_unsupported_evidence_is_refused():
         "kind": "ordinal",
         "levels": ["1", "2"],
     }
-    with pytest.raises(CausalError, match="joint_participant.unsupported_field_kind"):
+    with pytest.raises(CausalError, match=reason_details.joint_participant.UNSUPPORTED_FIELD_KIND):
         bridge.joint_participant_decision(ordinal, contract)
 
     unknown = _request([_source("s", "wearable_stream", [2], [("a", [1.0], {})])], quantities)
-    with pytest.raises(CausalError, match="joint_participant.invalid_declaration") as invalid:
+    with pytest.raises(CausalError, match=reason_details.joint_participant.INVALID_DECLARATION) as invalid:
         bridge.joint_participant_decision(unknown, contract)
     assert invalid.value.reason_code == "invalid_argument"
 
     wrong_mean = _request([survey], quantities)
     wrong_mean["projections"][1]["quantity"] = quantities[0]._wire()
-    with pytest.raises(CausalError, match="joint_participant.projection_mismatch") as mismatch:
+    with pytest.raises(CausalError, match=reason_details.joint_participant.PROJECTION_MISMATCH) as mismatch:
         bridge.joint_participant_decision(wrong_mean, contract)
     assert mismatch.value.reason_code == "quantity_semantics_mismatch"
 

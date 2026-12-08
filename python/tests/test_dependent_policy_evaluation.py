@@ -5,6 +5,7 @@ import math
 
 import numpy as np
 import pytest
+from antecedent import _reason_details as reason_details
 from antecedent import decision
 from antecedent.errors import CausalError
 from antecedent.interference import (
@@ -162,7 +163,7 @@ def test_no_interference_evaluation_ranks_policies_wrongly_and_is_refused_for_ne
 
     with pytest.raises(CausalError) as refused:
         _evaluate(labels, treatment, outcome, policies, response_model="no_interference")
-    assert refused.value.detail == "dependent_policy.no_interference_model_for_network_response"
+    assert refused.value.detail == reason_details.dependent_policy.NO_INTERFERENCE_MODEL_FOR_NETWORK_RESPONSE
 
 
 def _cluster_bootstrap_se(labels, treatment, outcome, probability, draws, seed):
@@ -212,17 +213,17 @@ def test_uncertainty_resamples_clusters_not_units():
     )
     with pytest.raises(CausalError) as refused:
         _evaluate(labels, treatment, outcome, {"half": 0.5}, resampling="unit")
-    assert refused.value.detail == "dependent_policy.unit_resampling_under_clustering"
+    assert refused.value.detail == reason_details.dependent_policy.UNIT_RESAMPLING_UNDER_CLUSTERING
 
 
 def test_undeclared_structure_and_unsupported_exposure_are_refused():
     labels, treatment, outcome = _design(30, (0, 1, 2, 3, 4))
     for override, detail in (
-        ({"clusters": None}, "dependent_policy.undeclared_cluster_structure"),
-        ({"network": None}, "dependent_policy.undeclared_network_structure"),
-        ({"network": [(0, SIZE)]}, "dependent_policy.edge_crosses_clusters"),
-        ({"exposure": WeightedNeighborExposure()}, "dependent_policy.invalid_declaration"),
-        ({"network": [NetworkEdge(0, 1, 0.5)]}, "dependent_policy.invalid_declaration"),
+        ({"clusters": None}, reason_details.dependent_policy.UNDECLARED_CLUSTER_STRUCTURE),
+        ({"network": None}, reason_details.dependent_policy.UNDECLARED_NETWORK_STRUCTURE),
+        ({"network": [(0, SIZE)]}, reason_details.dependent_policy.EDGE_CROSSES_CLUSTERS),
+        ({"exposure": WeightedNeighborExposure()}, reason_details.dependent_policy.INVALID_DECLARATION),
+        ({"network": [NetworkEdge(0, 1, 0.5)]}, reason_details.dependent_policy.INVALID_DECLARATION),
     ):
         with pytest.raises(CausalError) as refused:
             _evaluate(labels, treatment, outcome, {"half": 0.5}, **override)
@@ -233,7 +234,7 @@ def test_undeclared_structure_and_unsupported_exposure_are_refused():
     thin_labels, thin_treatment, thin_outcome = _design(30, (0, 1, 2))
     with pytest.raises(CausalError) as refused:
         _evaluate(thin_labels, thin_treatment, thin_outcome, {"all": 1.0})
-    assert refused.value.detail == "dependent_policy.exposure_outside_support"
+    assert refused.value.detail == reason_details.dependent_policy.EXPOSURE_OUTSIDE_SUPPORT
     supported = _evaluate(thin_labels, thin_treatment, thin_outcome, {"none": 0.0})
     assert supported.values["none"] == pytest.approx(BASE)
 

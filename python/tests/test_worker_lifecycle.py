@@ -10,6 +10,7 @@ import threading
 import numpy as np
 import pytest
 from antecedent import CancellationToken, Execution, ResourceLimits, aio
+from antecedent import _reason_details as reason_details
 from antecedent import selective_discovery as sd
 
 
@@ -220,7 +221,7 @@ def test_cancelled_rollout_releases_live_lease_and_restarts_from_checkpoint(tmp_
             execution=cancelled_execution,
         )
     assert cancelled.value.reason_code == "cancelled_no_claim"
-    assert cancelled.value.detail == "unit_checkpoint.cancelled"
+    assert cancelled.value.detail == reason_details.unit_checkpoint.CANCELLED
     assert cancelled_execution._handle.available_memory_bytes == before
 
     expected = se.rollout(problem, policy, work=13, **request, checkpoint=checkpoint)

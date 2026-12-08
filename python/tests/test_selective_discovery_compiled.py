@@ -10,6 +10,7 @@ import sys
 
 import numpy as np
 import pytest
+from antecedent import _reason_details as reason_details
 from antecedent import selective_discovery as sd
 from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.outcomes import require_success
@@ -117,6 +118,6 @@ print(json.dumps({
     assert observed["structure"] == observed["normal_structure"] == expected.structure_identity
     assert observed["attempted"] == 0
     assert len(observed["program"]) == 64
-    assert "selective_discovery.data_mismatch" in observed["data_refusal"]
+    assert reason_details.selective_discovery.DATA_MISMATCH in observed["data_refusal"]
     assert "discovery_statistics_invalid" in observed["contract_refusal"]
-    assert "selective_discovery.identity_mismatch" in observed["identity_refusal"]
+    assert reason_details.selective_discovery.IDENTITY_MISMATCH in observed["identity_refusal"]

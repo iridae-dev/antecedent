@@ -12,6 +12,7 @@ import sys
 
 import antecedent
 import pytest
+from antecedent import _reason_details as reason_details
 from antecedent import compiled_study
 from antecedent.execution import CheckpointRefusal
 from antecedent.graph import Admg
@@ -129,7 +130,7 @@ def test_covariance_tampered_or_incompatible_state_is_refused():
     )
     with pytest.raises(CheckpointRefusal) as caught:
         resume_covariance([state, other])
-    assert caught.value.detail == "unit_checkpoint.binding_mismatch"
+    assert caught.value.detail == reason_details.unit_checkpoint.BINDING_MISMATCH
 
 
 def test_covariance_cancellation_before_publication_publishes_nothing():
@@ -141,7 +142,7 @@ def test_covariance_cancellation_before_publication_publishes_nothing():
     state = covariance_start(work=10)
     with pytest.raises(CheckpointRefusal) as bounded:
         resume_covariance(state, execution=antecedent.Execution(seed=SEED, cancel=token))
-    assert bounded.value.detail == "unit_checkpoint.cancelled"
+    assert bounded.value.detail == reason_details.unit_checkpoint.CANCELLED
     assert state.completed == 10
 
 
@@ -154,7 +155,7 @@ def test_exact_enumeration_has_no_unit_boundary_and_is_refused():
             work=1,
             execution=antecedent.Execution(seed=SEED),
         )
-    assert caught.value.detail == "unit_checkpoint.not_eligible"
+    assert caught.value.detail == reason_details.unit_checkpoint.NOT_ELIGIBLE
 
 
 def test_exact_enumeration_runs_whole_without_work_or_checkpoint():

@@ -255,7 +255,11 @@ def test_the_cross_covariance_survives_a_composed_contrast_and_is_never_dropped(
     )
     mechanisms = [declared("X", evidence.fit_x), *pooled.member_mechanisms(0)]
     contrast = mc.MeanContrast.ate("Y", "X", 1.0, 0.0)
-    kept = compose(mechanisms, pooled.dependence(0, ["M", "Y"]))
+    # X is fitted on separate rows, so its independence of the pooled M and Y is declared.
+    dependence = pooled.dependence(
+        0, ["M", "Y"], independent_of={"X": [mc.ParameterTerm.intercept()]}
+    )
+    kept = compose(mechanisms, dependence)
     assert require_success(kept.mean_contrast(contrast)) == pytest.approx(5 / 36, abs=TOL)
     assert require_success(kept.mean_contrast_uncertainty(contrast)).variance == pytest.approx(
         667 / 540, abs=TOL

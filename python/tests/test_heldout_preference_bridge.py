@@ -7,6 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from antecedent import _reason_details as reason_details
 from antecedent import predictive_assessment as pa
 from antecedent import scientific_bridge as sb
 from antecedent.artifacts import artifact_identity
@@ -89,7 +90,7 @@ def test_transport_premise_must_bind_the_target_scope():
     with pytest.raises(CausalUnsupportedError) as caught:
         require_success(sb.prepare_scientific_bridge(replace(contract, transport=wrong)))
     assert caught.value.reason_code == "bridge_binding_mismatch"
-    assert caught.value.detail == "scientific_bridge.transport_premise_mismatch"
+    assert caught.value.detail == reason_details.scientific_bridge.TRANSPORT_PREMISE_MISMATCH
 
 
 def test_uncertain_bridge_requires_declared_dependence():
@@ -101,7 +102,7 @@ def test_uncertain_bridge_requires_declared_dependence():
             )
         )
     assert caught.value.reason_code == "sampling_dependence_unknown"
-    assert caught.value.detail == "scientific_bridge.source_dependence_missing"
+    assert caught.value.detail == reason_details.scientific_bridge.SOURCE_DEPENDENCE_MISSING
 
 
 def test_native_measurement_bridge_refuses_changed_producer_and_transport(tmp_path):

@@ -237,14 +237,14 @@ def test_partial_rollout_checkpoint_resumes_in_a_fresh_process(tmp_path):
     assert se.rollout(problem, policy, work=6, **request) == first
     with pytest.raises(CheckpointRefusal) as other_seed:
         se.rollout(problem, policy, work=3, seed=32, rollouts=19, checkpoint=first)
-    assert other_seed.value.detail == "unit_checkpoint.binding_mismatch"
+    assert other_seed.value.detail == reason_details.unit_checkpoint.BINDING_MISMATCH
     forged = dataclasses.replace(first, data=first.data + b"\x00" * 8)
     with pytest.raises(CheckpointRefusal) as tampered:
         se.rollout(problem, policy, work=3, **request, checkpoint=forged)
-    assert tampered.value.detail == "unit_checkpoint.binding_mismatch"
+    assert tampered.value.detail == reason_details.unit_checkpoint.BINDING_MISMATCH
     with pytest.raises(CheckpointRefusal) as no_work:
         se.rollout(problem, policy, work=0, **request)
-    assert no_work.value.detail == "unit_checkpoint.invalid_work"
+    assert no_work.value.detail == reason_details.unit_checkpoint.INVALID_WORK
     token = CancellationToken()
     token.cancel()
     with pytest.raises(se.SequentialEvaluationRefusal) as cancelled:
