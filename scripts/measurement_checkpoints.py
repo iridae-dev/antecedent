@@ -40,7 +40,9 @@ def pack(lane: Path, ledger: Path, output: Path) -> int:
     sha = run["sha"]
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("invalid measured commit")
-    signed = {row["id"] for row in tomllib.loads(ledger.read_text())["record"]}
+    signed = {
+        row["id"] for row in tomllib.loads(ledger.read_text(encoding="utf-8"))["record"]
+    }
     timing_path = lane / "target/measurement-timings.tsv"
     data = timing_path.read_bytes()
     data = data[: data.rfind(b"\n") + 1]
@@ -127,7 +129,7 @@ def pack(lane: Path, ledger: Path, output: Path) -> int:
     if output.exists():
         raise ValueError("checkpoint archive already exists")
     temporary = output.with_name(output.name + ".tmp")
-    with tarfile.open(temporary, "w:gz", compresslevel=1) as archive:
+    with tarfile.open(temporary, "w:gz", compresslevel=1, encoding="utf-8") as archive:
         for name, content in sorted(files.items()):
             info = tarfile.TarInfo(name)
             info.size = len(content)
@@ -145,7 +147,7 @@ def pack(lane: Path, ledger: Path, output: Path) -> int:
 def restore(archive_path: Path, checkout: Path) -> int:
     """Restore only absent or byte-identical evidence into its measured checkout."""
     checkout = checkout.resolve()
-    with tarfile.open(archive_path, "r:gz") as archive:
+    with tarfile.open(archive_path, "r:gz", encoding="utf-8") as archive:
         members = archive.getmembers()
         if any(
             not member.isfile()
@@ -194,13 +196,19 @@ def restore(archive_path: Path, checkout: Path) -> int:
     if not existing_run.exists():
         run = json.loads(files["run.json"])
         run["timings_offset"] = 0
-        existing_run.write_text(json.dumps(run, sort_keys=True) + "\n")
+        existing_run.write_text(
+            json.dumps(run, sort_keys=True) + "\n", encoding="utf-8"
+        )
     for name, value in files.items():
         if name.startswith("measurement-records/"):
             (target / name).write_bytes(value)
-    build_path.write_text(json.dumps(builds, sort_keys=True) + "\n")
+    build_path.write_text(json.dumps(builds, sort_keys=True) + "\n", encoding="utf-8")
     timings = target / "measurement-timings.tsv"
-    previous = set(timings.read_text().splitlines()) if timings.exists() else set()
+    previous = (
+        set(timings.read_text(encoding="utf-8").splitlines())
+        if timings.exists()
+        else set()
+    )
     with timings.open("a", encoding="utf-8") as out:
         for line in files["measurement-timings.tsv"].decode().splitlines():
             if line not in previous:

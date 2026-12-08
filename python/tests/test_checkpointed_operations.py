@@ -212,7 +212,12 @@ def test_progress_reports_exact_unit_counts_for_all_three_operations():
     assert seen[-2:] == [(1.0, "replicates"), (1.0, "reduce")]
 
     seen = _only(
-        _progress(lambda ex: posterior(checkpoint=posterior_start(work=2), execution=ex)),
+        _progress(
+            lambda ex: posterior(
+                checkpoint=posterior_start(work=2, execution=antecedent.Execution(seed=SEED)),
+                execution=ex,
+            )
+        ),
         "chains",
         "reduce",
     )

@@ -407,6 +407,7 @@ SNAPSHOT: dict[str, set[str]] = {
         "results",
         "state",
         "survival",
+        "temporal_panel",
         "transport",
         "learners",
         "validation",

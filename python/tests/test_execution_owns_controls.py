@@ -28,6 +28,9 @@ ALLOWLIST: dict[str, str] = {
     "antecedent.choice_inference.ChoiceInferenceSession.rank_studies:seed": (
         "the scientific seed of the Monte Carlo EVSI beyond the exact enumeration bound"
     ),
+    "antecedent.interference.evaluate_dependent_policies:seed": (
+        "the scientific seed of the cluster bootstrap, bound into the receipt's declaration"
+    ),
     # --- constructors and declarations of Execution itself ---------------------------------
     "antecedent.execution.Execution:seed": "Execution owns the seed",
     "antecedent.execution.Execution:threads": "Execution owns the thread count",

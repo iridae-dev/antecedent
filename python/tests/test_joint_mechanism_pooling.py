@@ -330,7 +330,7 @@ def test_a_sealed_joint_pooling_replays_and_its_claims_are_revalidated():
         )
     )
     assert consumed.payload["kind"] == "joint_pooling"
-    assert len(consumed.payload["result"]["mean_bits"]) == 4
+    assert len(consumed.payload["result"]["mean"]) == 4
 
     digest = "1" * 64
     claims = [pooled.claim("pooled", quantity=digest)]

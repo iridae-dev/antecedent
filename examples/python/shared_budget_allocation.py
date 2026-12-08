@@ -113,6 +113,15 @@ def main() -> None:
         )
     print("Selected allocation:", result.selected)
 
+    # The enumerated reference is built from independent least-squares fits.
+    feasible = {name: row for name, row in oracle.items() if row["feasible"]}
+    best = max(row["utility"] for row in feasible.values())
+    assert {row.id for row in result.actions if row.admissible} == set(feasible)
+    for row in result.actions:
+        assert abs(row.expected_utility - oracle[row.id]["utility"]) < 0.1
+    assert len(result.selected) == 1
+    assert feasible[result.selected[0]]["utility"] >= best - 0.1
+
 
 if __name__ == "__main__":
     main()

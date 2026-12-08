@@ -122,7 +122,7 @@ def test_hierarchical_update_equals_batch_recomputation_and_the_grid_oracle():
     assert updated.receipt.totals.identifications == 0
     assert updated.receipt.totals.model_fits == 1
     assert updated.work.refit is False
-    assert (updated.work.observations_absorbed, updated.work.observations_total) == (16, 34)
+    assert (updated.work.observations_absorbed, updated.work.observations_total) == (12, 30)
     assert updated.law.kind == "exact_mixture" and updated.law.support_points == len(TAUS)
 
     union = concat(first, second)

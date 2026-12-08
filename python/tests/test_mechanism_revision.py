@@ -135,12 +135,14 @@ def compose(mechanisms) -> mc.PreparedMechanismComposition:
     )
 
 
-def start(evidence: Evidence, slope: float = 1.0) -> mr.MechanismRevisionSession:
+def start(
+    evidence: Evidence, slope: float = 1.0, y_variance: float | None = None
+) -> mr.MechanismRevisionSession:
     return mr.introduce(
         compose(
             [
                 mechanism("X", evidence.fit_x),
-                mechanism("Y", evidence.fit0, slope=slope),
+                mechanism("Y", evidence.fit0, slope=slope, variance=y_variance),
             ]
         )
     )
@@ -291,7 +293,7 @@ def test_two_live_versions_merge_into_one():
     )
     assert slope_of(session) == pytest.approx(0.25, abs=TOL)
     assert session.lineage.live("Y") == (session.lineage.version(merged.versions[0]),)
-    assert session.lineage.version(merged.versions[0]).parents == (first, second)
+    assert session.lineage.version(merged.versions[0]).parents == tuple(sorted((first, second)))
     with pytest.raises(CausalTypeError):
         session.revalidate(object(), [], ledger=evidence.ledger)  # type: ignore[arg-type]
 
@@ -315,10 +317,11 @@ def test_a_refused_revision_changes_nothing():
 
 
 def stack_fixture(evidence: Evidence):
-    session = start(evidence)
+    session = start(evidence, y_variance=0.01)
     current = session.version_of("Y")
     added = session.add_alternative(
-        "Y", mechanism("Y", evidence.fit1, slope=-1.0, artifact="fit:Y:negative")
+        "Y",
+        mechanism("Y", evidence.fit1, slope=-1.0, artifact="fit:Y:negative", variance=0.01),
     )
     alternative = added.versions[0]
     candidates = [

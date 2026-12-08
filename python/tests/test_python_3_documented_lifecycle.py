@@ -23,7 +23,7 @@ def execute(code, namespace, name):
 
 def test_readme_retains_the_original_answer_and_loads_without_live_state():
     namespace = {}
-    execute(blocks("README.md")[0], namespace, "README.md")
+    execute(blocks("python/README.md")[0], namespace, "python/README.md")
     original, updated = namespace["result"], namespace["updated"]
     assert updated.answer.value - original.answer.value == pytest.approx(1.0)
     assert ant.estimate(namespace["study"]).answer.value == original.answer.value
