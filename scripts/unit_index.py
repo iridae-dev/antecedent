@@ -433,19 +433,25 @@ def traced_no_product(products: list[str] | tuple[str, ...] | None) -> bool:
 
 
 def measurement_reason(kind: str, row: dict | None, measurement: list[str],
-                       intervals: list[str] | None = None) -> str | None:
+                       intervals: list[str] | None = None, *, interval_measured: bool = False) -> str | None:
     """Why a unit states no measurement.
 
     A cell, graphless route or capability unit whose every traced run reported no interval
     (`intervals == ["none"]`, from the evidence links) reports no interval: a capability route
     states it where it publishes (`finish_without_interval`). A cell, construction or graphless
     route that publishes an interval and that no coverage record measures states that its
-    estimator grid is not measured. Any other capability record states its own reason."""
-    if kind in ("matrix", "graphless", "capability") and intervals == ["none"]:
+    estimator grid is not measured. Any other capability record states its own reason.
+
+    A linked record that measures an interval method shows the unit publishes one, so such a
+    unit never reports no interval (verification traces alone may have seen only `none`), and
+    a unit any record measures never states that its grid is unmeasured. A record that is
+    not current still reaches the unit's measurement state as owed."""
+    if kind in ("matrix", "graphless", "capability") and intervals == ["none"] and not interval_measured:
         return NO_INTERVAL
     if kind in ("matrix", "construction", "graphless"):
         return None if measurement else UNMEASURED
-    return row.get("measurement_reason") if row else None
+    reason = row.get("measurement_reason") if row else None
+    return None if measurement and reason == UNMEASURED else reason
 
 
 def publishes_product(kind: str, row: dict | None, products: list[str] | None = None, *,
@@ -688,7 +694,10 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         row = sources.get(key) if kind != "construction" else None
         measurement = sorted(r for r in unit["measurement"] if r in coverage)
         reason = measurement_reason(kind, row, measurement,
-                                    sorted(links.get("intervals", {}).get(f"{kind}\t{ident}", ())) or None)
+                                    sorted(links.get("intervals", {}).get(f"{kind}\t{ident}", ())) or None,
+                                    interval_measured=any(
+                                        coverage[r].get("interval_method") not in (None, "", "none")
+                                        for r in measurement))
         eligible = measurements_for_unit(measurement, assay_owners, key)
         valid_measurements = sorted(traced_measurements.get(key, set()) & attesting & eligible)
         current = traced_science.get(key, set()) & current_passes

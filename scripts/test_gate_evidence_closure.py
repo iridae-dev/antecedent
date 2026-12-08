@@ -62,6 +62,12 @@ class Measurement(unittest.TestCase):
         self.assertEqual(ui.measurement_reason("graphless", {"measurement_reason": "x"}, []),
                          "estimator_grid_not_measured")
         self.assertEqual(ui.measurement_reason("capability", {"measurement_reason": "x"}, []), "x")
+        # A record measuring an interval method shows the unit publishes one, whatever the traces saw.
+        self.assertIsNone(ui.measurement_reason("matrix", {}, ["r"], ["none"], interval_measured=True))
+        self.assertEqual(ui.measurement_reason("matrix", {}, ["r"], ["none"]), "no_interval_reported")
+        unmeasured = {"measurement_reason": "estimator_grid_not_measured"}
+        self.assertIsNone(ui.measurement_reason("capability", unmeasured, ["r"]))
+        self.assertEqual(ui.measurement_reason("capability", unmeasured, []), "estimator_grid_not_measured")
         index = {
             CELL: {"measurement": [], "measurement_reason": "estimator_grid_not_measured"},
             ("graphless", "g"): {"measurement": ["r1"], "measurement_reason": "estimator_grid_not_measured"},

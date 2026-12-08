@@ -114,7 +114,9 @@ def problems() -> list[str]:
 
     out.extend(reason_problems(index, sources, interval_records))
 
-    referenced = set(data["records"]) | set(data.get("unadmitted", {}))
+    # A record that is not current attaches to no unit and stays owed: that is incomplete
+    # measurement, not a record without a unit.
+    referenced = set(data["records"]) | set(data.get("unadmitted", {})) | el.stale_measurements()
     orphans = sorted(str(r["id"]) for r in coverage.get("record", [])
                      if str(r["id"]) not in referenced)
     for ident in orphans[:20]:
