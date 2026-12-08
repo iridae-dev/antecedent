@@ -16,15 +16,20 @@
 
 use std::sync::Arc;
 
-use antecedent_core::{CanonicalWriter, DiscoverQuery, DiscoveryMethod, ExecutionContext};
+use antecedent_contract::evidence_ledger::{Overlap, SourceId};
+use antecedent_core::{
+    CanonicalWriter, DiscoverQuery, DiscoveryMethod, ExecutionContext, SemanticDigest,
+};
 use antecedent_discovery::DiscoveryConstraints;
 use antecedent_discovery::selective::{
-    DiscoveryOutcome, PortableDiscoveryState, SelectiveDiscoveryError, SelectiveRunReport,
-    StaticAlgorithm, StaticDiscoveryContract, StaticSelectiveDiscovery, TemporalAlgorithm,
-    TemporalDiscoveryContract, TemporalSelectiveDiscovery,
+    DiscoveryOutcome, PortableDiscoveryState, ScopeJustification, ScopeReceipt,
+    ScopedDiscoveryContract, SelectiveDiscoveryError, SelectiveRunReport, StaticAlgorithm,
+    StaticDiscoveryContract, StaticSelectiveDiscovery, TemporalAlgorithm,
+    TemporalDiscoveryContract, TemporalSelectiveDiscovery, run_scoped_static,
 };
 
 use super::{DiscoverData, DiscoveredStructure, DiscoverySpec, SearchParams};
+use crate::analysis::evidence_ledger::EvidenceLedgerSession;
 use crate::error::CausalError;
 
 /// The frozen contract of one selective search.
@@ -42,6 +47,8 @@ pub(crate) struct SelectiveSearch {
     contract: SelectiveContract,
     identity: [u8; 32],
     resume: Option<PortableDiscoveryState>,
+    /// The scope a static search is localized to; `None` for a full search.
+    scope: Option<ScopeReceipt>,
 }
 
 impl SelectiveSearch {
@@ -69,6 +76,10 @@ impl SelectiveSearch {
     /// The configuration this search adds to the specification's digest.
     pub(super) fn write(&self, writer: &mut CanonicalWriter) {
         writer.text("selective").bytes(&self.identity);
+        // A full search writes nothing more here and keeps the digest it always had.
+        if let Some(scope) = &self.scope {
+            writer.text("scope").bytes(&scope.identity());
+        }
         match &self.resume {
             None => {
                 writer.word(0);
@@ -122,7 +133,12 @@ impl DiscoverySpec {
     ) -> Self {
         Self::new(
             method,
-            SearchParams::Selective(Arc::new(SelectiveSearch { contract, identity, resume: None })),
+            SearchParams::Selective(Arc::new(SelectiveSearch {
+                contract,
+                identity,
+                resume: None,
+                scope: None,
+            })),
             ci_identity,
         )
     }
@@ -143,6 +159,31 @@ impl DiscoverySpec {
             StaticAlgorithm::Fci => DiscoveryMethod::Fci,
         };
         Ok(Self::selective(method, SelectiveContract::Static(contract), identity, ci_identity))
+    }
+
+    /// A static selective search localized to a scope: the pairs the scope fixes are never
+    /// tested, and every pair with an affected endpoint is searched as the full search would.
+    ///
+    /// The result is the structure of the full search restricted to the scope when the fixed
+    /// statements are true and the tests are correct; a false fixed statement is not honoured
+    /// silently, it shows as a structure that differs from the full search's. The run starts
+    /// from no retained state and returns none, so it cannot resume.
+    ///
+    /// # Errors
+    ///
+    /// The contract's own refusals, or a scope the contract does not fit.
+    pub fn scoped_static(scoped: ScopedDiscoveryContract) -> Result<Self, CausalError> {
+        // Lower once here so a scope the contract does not fit is refused at specification time.
+        let ScopedDiscoveryContract { contract, scope } = scoped;
+        antecedent_discovery::selective::lower_scope(&scope, &contract).map_err(selective_error)?;
+        let mut spec = Self::selective_static(contract)?;
+        let SearchParams::Selective(selective) = &spec.search else {
+            unreachable!("selective_static builds a selective search")
+        };
+        let mut scoped = SelectiveSearch::clone(selective);
+        scoped.scope = Some(scope);
+        spec.search = SearchParams::Selective(Arc::new(scoped));
+        Ok(spec)
     }
 
     /// A temporal selective search (PCMCI or PCMCI+ over one series) under `contract`.
@@ -177,6 +218,12 @@ impl DiscoverySpec {
                  DiscoverySpec::selective_static or DiscoverySpec::selective_temporal"
             ));
         };
+        if selective.scope.is_some() {
+            return Err(crate::compile_reason!(
+                "invalid_argument",
+                "a scoped search retains no state, so it cannot resume"
+            ));
+        }
         let mut resumed = SelectiveSearch::clone(selective);
         resumed.resume = Some(state);
         self.search = SearchParams::Selective(Arc::new(resumed));
@@ -214,6 +261,13 @@ pub(super) fn run_selective(
              study over the contract's variables in its order"
         ));
     }
+    if let (Some(scope), SelectiveContract::Static(contract), DiscoverData::Tabular(table)) =
+        (&selective.scope, &selective.contract, data)
+    {
+        let scoped = ScopedDiscoveryContract { contract: contract.clone(), scope: scope.clone() };
+        return scoped_static_search(&scoped, table, ctx)
+            .map(|result| DiscoveredStructure::Selective(Box::new(result)));
+    }
     match (&selective.contract, data) {
         (SelectiveContract::Static(contract), DiscoverData::Tabular(table)) => {
             let (adapter, report) = if let Some(state) = &selective.resume {
@@ -243,4 +297,82 @@ pub(super) fn run_selective(
              series"
         )),
     }
+}
+
+/// Refuse a scope whose fixed statements were derived from the rows the search reads.
+///
+/// `data_sources` are the ledger sources of the observations the search reads. Every ledger
+/// source that justifies a fixed statement must be independent of each of them; a shared
+/// observation is `knowledge_from_same_data`, and an overlap the ledger cannot decide is
+/// `knowledge_overlap_undecidable`, never independence. A declared assumption is not evidence
+/// and is not checked here: it stays an assertion the receipt reports.
+///
+/// # Errors
+///
+/// The refusal above; a source the ledger does not hold is undecidable.
+pub fn check_scope_independence(
+    scope: &ScopeReceipt,
+    data_sources: &[SourceId],
+    ledger: &EvidenceLedgerSession,
+) -> Result<(), SelectiveDiscoveryError> {
+    use antecedent_core::reason_details::selective_discovery as detail;
+    for justification in scope.fixed().iter().map(|s| &s.justification) {
+        let ScopeJustification::LedgerSource(digest) = justification else { continue };
+        let source = SourceId::from_digest(SemanticDigest::from_bytes(*digest));
+        for data in data_sources {
+            let overlap = if *data == source {
+                Overlap::SharedObservations { shared: 1 }
+            } else {
+                ledger
+                    .ledger()
+                    .overlap(source, *data)
+                    .map_err(|error| crate::compile_reason!("invalid_argument", "{error}"))?
+            };
+            let refusal = match overlap {
+                Overlap::Independent => continue,
+                Overlap::SharedObservations { .. } => SelectiveDiscoveryError::refused(
+                    antecedent_core::reason_code!("evidence_double_counted"),
+                    detail::KNOWLEDGE_FROM_SAME_DATA,
+                    "derive the fixed statements from observations the search does not read",
+                ),
+                Overlap::Unknown { .. } => SelectiveDiscoveryError::refused(
+                    antecedent_core::reason_code!("evidence_overlap_unknown"),
+                    detail::KNOWLEDGE_OVERLAP_UNDECIDABLE,
+                    "record the observation identities of both sources in the ledger",
+                ),
+            };
+            return Err(refusal);
+        }
+    }
+    Ok(())
+}
+
+/// Discover on `table` under a scope, as the compiled unit `ScopedStaticSearch`.
+///
+/// The pairs the scope fixes are never tested; every pair with an affected endpoint is searched
+/// as the full search would search it. The run starts from no retained state and returns none.
+///
+/// # Errors
+///
+/// A scope the contract does not fit, an algorithm failure, or a release build's refusal of a
+/// unit without a current verification pass.
+pub fn scoped_static_search(
+    scoped: &ScopedDiscoveryContract,
+    table: &antecedent_data::TabularData,
+    ctx: &ExecutionContext,
+) -> Result<SelectiveSearchResult, CausalError> {
+    const ENTRY: &str = "antecedent.selective_discovery.scoped_static_search";
+    let question = crate::analysis::supplied_terminal::rendered_question(ENTRY, &[]);
+    let (ctx, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::ScopedStaticSearch,
+        ENTRY,
+        question,
+    )
+    .map_err(|refusal| crate::compile_reason!("route_not_supported", "{refusal}"))?;
+    publication.finish_without_product(
+        run_scoped_static(scoped, table, &ctx)
+            .map(|(outcome, report)| SelectiveSearchResult { outcome, report, state: None })
+            .map_err(selective_error),
+    )
 }

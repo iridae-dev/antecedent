@@ -11827,6 +11827,17 @@ def selective_discovery_consume(
     artifact: bytes, expected_identity: str | None = None
 ) -> tuple[str | None, str | None]: ...
 def selective_discovery_score_search_refusal() -> str: ...
+def selective_discovery_scoped(
+    contract_json: str,
+    scope_json: str,
+    names: list[str],
+    columns: list[Any],
+    data_sources: list[str],
+    ledger: Any = None,
+    *,
+    threads: int | None = None,
+    cancel: Any = None,
+) -> tuple[str | None, str | None]: ...
 def selective_discovery_data_source(
     label: str, snapshot_id: bytes, start: int, stop: int
 ) -> str: ...

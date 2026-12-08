@@ -224,16 +224,32 @@ impl Fci {
     ///
     /// Data, CI, Possible-D-Sep budget, orientation failures, or an FDR configuration that
     /// cannot cover the complete multi-phase CI family.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one algorithm pipeline over shared mutable graph state; the phases are marked in place"
-    )]
     pub fn run(
         &self,
         data: &TabularData,
         variables: &[VariableId],
         workspace: &mut DiscoveryWorkspace,
         ctx: &ExecutionContext,
+    ) -> Result<StaticPagDiscoveryResult, DiscoveryError> {
+        self.run_with_fixed_separations(data, variables, workspace, ctx, &[])
+    }
+
+    /// The run of [`Self::run`] with the separating sets of pairs fixed absent by a scope.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::run`].
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one algorithm pipeline over shared mutable graph state; the phases are marked in place"
+    )]
+    pub(crate) fn run_with_fixed_separations(
+        &self,
+        data: &TabularData,
+        variables: &[VariableId],
+        workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+        injected: &[crate::static_skeleton::FixedSeparation],
     ) -> Result<StaticPagDiscoveryResult, DiscoveryError> {
         self.constraints.validate_ci_options()?;
         self.constraints.validate()?;
@@ -278,6 +294,7 @@ impl Fci {
             var_index: &var_index,
             variables,
             label: "fci.pc.depth",
+            fixed_separations: injected,
         };
         let skel = run_static_skeleton(&input, workspace, ctx)?;
         let mut scored = skeleton_scored_links(&skel);

@@ -122,11 +122,14 @@ __all__ = [
     "ExportedState",
     "ConsumedSelectiveDiscovery",
     "Fdr",
+    "FixedPair",
     "Link",
     "Node",
     "Outcome",
     "PlanEntry",
     "RunReport",
+    "ScopeReceipt",
+    "ScopedRun",
     "SelectiveDiscovery",
     "SelectiveDiscoveryRefusal",
     "Significance",
@@ -143,6 +146,7 @@ __all__ = [
     "CompiledResume",
     "resume_compiled",
     "revalidate_after_discovery",
+    "scoped_search",
 ]
 
 #: The algorithms of each kind.
@@ -2107,3 +2111,165 @@ def resume_compiled(
     _raise(refusal)
     assert outcome is not None and report is not None
     return CompiledResume(_outcome(outcome, tuple(contract.variables)), _report(report), program)
+
+
+# --------------------------------------------------------------------------- scoped search
+
+
+@dataclass(frozen=True, slots=True)
+class FixedPair:
+    """A pair a scope fixes, never tested by the scoped search.
+
+    ``kind`` is ``"present"`` (kept, without a direction) or ``"absent"`` (removed; its
+    ``separating_set`` is the set an earlier search found, or ``None`` when it is not known, in
+    which case the triples through the pair stay unresolved). Exactly one of ``source`` (the hex
+    identity of a source in the evidence ledger, checked against the rows the search reads) or
+    ``assumption`` (a declared assertion, reported as one and never as evidence) justifies it.
+    """
+
+    a: str
+    b: str
+    kind: str
+    separating_set: tuple[str, ...] | None = None
+    source: str | None = None
+    assumption: str | None = None
+
+    def __post_init__(self) -> None:
+        _name(self.a, "a")
+        _name(self.b, "b")
+        if self.kind not in ("present", "absent"):
+            raise CausalValueError(f"kind must be 'present' or 'absent', got {self.kind!r}")
+        if self.kind == "present" and self.separating_set is not None:
+            raise CausalValueError("a present pair has no separating set")
+        if (self.source is None) == (self.assumption is None):
+            raise CausalValueError("a fixed pair needs exactly one of source or assumption")
+        if self.separating_set is not None:
+            object.__setattr__(self, "separating_set", tuple(self.separating_set))
+
+    @classmethod
+    def present(
+        cls, a: str, b: str, *, source: str | None = None, assumption: str | None = None
+    ) -> FixedPair:
+        """The pair ``a``, ``b`` is adjacent."""
+        return cls(a, b, "present", None, source, assumption)
+
+    @classmethod
+    def absent(
+        cls,
+        a: str,
+        b: str,
+        *,
+        separating_set: Sequence[str] | None = None,
+        source: str | None = None,
+        assumption: str | None = None,
+    ) -> FixedPair:
+        """The pair ``a``, ``b`` is separated, by ``separating_set`` when it is known."""
+        separating = None if separating_set is None else tuple(separating_set)
+        return cls(a, b, "absent", separating, source, assumption)
+
+
+@dataclass(frozen=True, slots=True)
+class ScopeReceipt:
+    """The variables a change affected and the pairs between all the others.
+
+    Every pair with an affected endpoint is searched; each fixed pair is taken as given. If the
+    fixed statements are true and the conditional-independence tests are correct, the scoped
+    result restricted to the scope is the full search's.
+    """
+
+    affected: tuple[str, ...]
+    fixed: tuple[FixedPair, ...] = ()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "affected", tuple(_name(v, "affected") for v in self.affected))
+        fixed = tuple(self.fixed)
+        if not all(isinstance(pair, FixedPair) for pair in fixed):
+            raise CausalTypeError("fixed must hold FixedPair values")
+        object.__setattr__(self, "fixed", fixed)
+
+    def to_wire(self, variables: Sequence[str]) -> dict[str, Any]:
+        """The scope with each variable replaced by its position in ``variables``."""
+        position = {name: index for index, name in enumerate(variables)}
+
+        def at(name: str) -> int:
+            if name not in position:
+                raise CausalValueError(f"variable {name!r} is not searched by the contract")
+            return position[name]
+
+        return {
+            "affected": [at(v) for v in self.affected],
+            "fixed": [
+                {
+                    "a": at(pair.a),
+                    "b": at(pair.b),
+                    "kind": pair.kind,
+                    "separating_set": (
+                        None
+                        if pair.separating_set is None
+                        else [at(v) for v in pair.separating_set]
+                    ),
+                    "source": pair.source,
+                    "assumption": pair.assumption,
+                }
+                for pair in self.fixed
+            ],
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class ScopedRun:
+    """What a scoped search returned: the outcome and the work it observed."""
+
+    outcome: Outcome
+    report: RunReport
+
+
+def scoped_search(
+    contract: StaticContract,
+    scope: ScopeReceipt,
+    data: Mapping[str, Any],
+    *,
+    ledger: Any = None,
+    data_sources: Sequence[str] = (),
+    execution: Execution | None = None,
+) -> ScopedRun:
+    """Discover under ``scope``: the pairs it fixes are never tested.
+
+    ``ledger`` and ``data_sources`` (the hex identities of the ledger sources of the rows
+    ``data`` holds) are needed only when a fixed pair is justified by a ledger source: such a
+    source must share no observation with those rows. A scoped run retains no state.
+
+    Raises:
+        SelectiveDiscoveryRefusal: an unknown variable or an empty scope, a fixed pair with an
+            affected endpoint or one that contradicts the contract, an invalid separating set,
+            ``selective_discovery.knowledge_from_same_data`` or
+            ``selective_discovery.knowledge_overlap_undecidable``.
+        CausalDiscoveryError: the algorithm failed or was cancelled.
+    """
+    if not isinstance(contract, StaticContract):
+        raise CausalTypeError("a scoped search needs a StaticContract")
+    if not isinstance(scope, ScopeReceipt):
+        raise CausalTypeError("scope must be a ScopeReceipt")
+    handle = None
+    if ledger is not None:
+        handle = getattr(ledger, "_handle", None)
+        if handle is None:
+            raise CausalTypeError("ledger must be an EvidenceLedger")
+    policy = _policy(execution)
+    text, refusal = policy._call(
+        _native.selective_discovery_scoped,
+        json.dumps(contract.to_wire(), sort_keys=True),
+        json.dumps(scope.to_wire(contract.variables), sort_keys=True),
+        list(contract.variables),
+        _columns(contract, data),
+        [str(source) for source in data_sources],
+        handle,
+        **_controls(policy),
+    )
+    _raise(refusal)
+    assert text is not None
+    wire = json.loads(text)
+    return ScopedRun(
+        outcome=_outcome(json.dumps(wire["outcome"]), tuple(contract.variables)),
+        report=_report(json.dumps(wire["report"])),
+    )

@@ -248,6 +248,8 @@ added or removed parent, a reversed orientation, an equivalence class of orienta
 a shared latent cause), each a value without standing that owes what its classification
 names; the evidence a discovery read is a proposal role, and later validation must share
 no observation with any role of any earlier step of the lineage.
+A static PC or FCI search can be localized to the variables a change affected, the rest of the
+structure fixed by declared or earlier-established statements.
 A stack can be scored on validation rows each observed under a declared intervention, which
 separates structures that share an observational law.
 The lineage and the revision outcome replay from one artifact.

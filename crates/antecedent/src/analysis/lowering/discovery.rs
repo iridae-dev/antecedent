@@ -226,6 +226,38 @@ crate::support::statement! {
 }
 
 crate::support::statement! {
+    operation: crate::planner::PlanRoute::ScopedStaticSearch,
+    states: "What structure does PC or FCI return on one table when the search looks only where a \
+        change happened and takes the rest of the structure as given? Estimand: The Markov \
+        equivalence class of the generating DAG restricted to the scope, as the same discovery \
+        contract returns it on the full search. Graph: A static CPDAG or PAG over the contract's \
+        variables; a temporal algorithm is refused. Scope: Independent rows. A scope names the \
+        affected variables and fixes pairs with no affected endpoint, each present (kept, never \
+        tested) or absent with the separating set an earlier search found (never tested; the set \
+        is given to the orientation); every pair with an affected endpoint is searched as the \
+        full search would search it. If the fixed statements are true and the conditional \
+        independence tests are correct, the scoped result restricted to the scope equals the \
+        full search's. A false fixed statement is not honoured silently: it shows as a structure \
+        that differs from the full search. A fixed absence without a separating set leaves the \
+        triples through the pair unresolved rather than defaulting them. A fixed statement \
+        justified by a ledger source must come from observations the search does not read, \
+        decided by the evidence ledger; an overlap, or one the ledger cannot decide, refuses; a \
+        declared assumption is reported as an assertion and never as evidence. The run keeps no \
+        statistic store and cannot resume. The saving is the observed number of conditional \
+        independence tests, nothing else. Publishes no inferential quantity; nothing beyond the \
+        estimand and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::selective_discovery::SCOPE_UNKNOWN_VARIABLE,
+        antecedent_core::reason_details::selective_discovery::SCOPE_EMPTY,
+        antecedent_core::reason_details::selective_discovery::SCOPE_FIXED_CONTRADICTION,
+        antecedent_core::reason_details::selective_discovery::SCOPE_ALGORITHM_UNSUPPORTED,
+        antecedent_core::reason_details::selective_discovery::SCOPE_SEPARATION_INVALID,
+        antecedent_core::reason_details::selective_discovery::KNOWLEDGE_FROM_SAME_DATA,
+        antecedent_core::reason_details::selective_discovery::KNOWLEDGE_OVERLAP_UNDECIDABLE,
+    ],
+}
+
+crate::support::statement! {
     operation: crate::planner::PlanRoute::SampleSplitDiscovery,
     states: "Can discovery and estimation use disjoint rows of one static table with a recorded, \
         re-derivable split, so an analysis interval is at least conditional on the selected \

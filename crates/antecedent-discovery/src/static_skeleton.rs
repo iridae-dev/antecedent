@@ -7,7 +7,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use antecedent_core::{ExecutionContext, Lag, VariableId};
@@ -266,6 +266,19 @@ pub(crate) struct StaticSkeletonInput<'a> {
     pub variables: &'a [VariableId],
     /// Prefix of the per-depth iteration labels (`{label}.{depth}`).
     pub label: &'static str,
+    /// Separating sets of pairs fixed absent by knowledge: recorded for the orientation, never
+    /// tested. Empty for a search without a scope.
+    pub fixed_separations: &'a [FixedSeparation],
+}
+
+/// A pair a scope fixes, never tested by the skeleton search.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum FixedSeparation {
+    /// Adjacent: kept without a test and without a direction.
+    Adjacent(VariableId, VariableId),
+    /// Absent (already forbidden by the constraints), with the separating set an earlier
+    /// search found for it.
+    Absent(VariableId, VariableId, Vec<VariableId>),
 }
 
 /// A static-graph CI test source with the workspace, context and level it is evaluated at,
@@ -699,6 +712,7 @@ pub(crate) fn run_static_skeleton(
             var_index: input.var_index,
             variables,
             label: input.label,
+            fixed_separations: input.fixed_separations,
         };
         skel = search_static_skeleton(&reference, workspace, ctx)?;
     }
@@ -712,7 +726,7 @@ fn search_static_skeleton(
     workspace: &mut DiscoveryWorkspace,
     ctx: &ExecutionContext,
 ) -> Result<StaticSkeleton, DiscoveryError> {
-    let StaticSkeletonInput { constraints, variables, label, .. } = *input;
+    let StaticSkeletonInput { constraints, variables, label, fixed_separations, .. } = *input;
     let max_cond = constraints.max_cond_size;
 
     let mut skel = StaticSkeleton {
@@ -734,6 +748,17 @@ fn search_static_skeleton(
             skel.adj.insert(edge_key(a, b));
         }
     }
+    let mut fixed_adjacent: HashSet<(VariableId, VariableId)> = HashSet::new();
+    for fixed in fixed_separations {
+        match fixed {
+            FixedSeparation::Absent(a, b, separating_set) => {
+                record_sepset(&mut skel.sepsets, *a, *b, separating_set);
+            }
+            FixedSeparation::Adjacent(a, b) => {
+                fixed_adjacent.insert((*a.min(b), *a.max(b)));
+            }
+        }
+    }
 
     let mut scratch = ScanScratch::default();
     let mut depth = 0usize;
@@ -751,7 +776,7 @@ fn search_static_skeleton(
             if !skel.adj.contains(key) {
                 continue;
             }
-            if constraints.static_required(x, y) {
+            if constraints.static_required(x, y) || fixed_adjacent.contains(&(x.min(y), x.max(y))) {
                 continue;
             }
             let (separating, weakest) = scan_edge(

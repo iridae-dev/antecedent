@@ -20122,3 +20122,45 @@ id = "mechanism_revision.interventional_regime_missing"
 family = "mechanism_revision"
 codes = ["invalid_argument"]
 meaning = "Interventional validation rows were declared without one regime for each row; a regime is never assumed and an observational row declares an empty regime."
+
+[[detail]]
+id = "selective_discovery.scope_unknown_variable"
+family = "selective_discovery"
+codes = ["unknown_variable"]
+meaning = "A scope names a variable the contract does not search."
+
+[[detail]]
+id = "selective_discovery.scope_empty"
+family = "selective_discovery"
+codes = ["invalid_argument"]
+meaning = "A scope names no affected variable, so there is nothing to search and nothing is localized."
+
+[[detail]]
+id = "selective_discovery.scope_fixed_contradiction"
+family = "selective_discovery"
+codes = ["invalid_argument"]
+meaning = "A scope fixes a pair that has an affected endpoint, fixes a pair twice or both present and absent, or contradicts the contract's own background knowledge."
+
+[[detail]]
+id = "selective_discovery.scope_algorithm_unsupported"
+family = "selective_discovery"
+codes = ["route_not_supported"]
+meaning = "A scope was given to an algorithm that cannot honour it; only static PC and FCI search under a scope."
+
+[[detail]]
+id = "selective_discovery.scope_separation_invalid"
+family = "selective_discovery"
+codes = ["invalid_argument"]
+meaning = "A fixed separation carries a separating set that names an endpoint of the pair, a variable the contract does not search, or a variable twice."
+
+[[detail]]
+id = "selective_discovery.knowledge_from_same_data"
+family = "selective_discovery"
+codes = ["evidence_double_counted"]
+meaning = "Knowledge justified by a ledger source shares observations with the data the search reads; a statement derived from the rows cannot localize a search on those rows."
+
+[[detail]]
+id = "selective_discovery.knowledge_overlap_undecidable"
+family = "selective_discovery"
+codes = ["evidence_overlap_unknown"]
+meaning = "The ledger cannot decide whether the source that justifies a statement shares observations with the data the search reads; independence is never assumed."

@@ -2804,6 +2804,8 @@ pub const REASON_DETAILS: &[&str] = &[
     "selective_discovery.downstream_interval_not_supported",
     "selective_discovery.identity_mismatch",
     "selective_discovery.invalid_contract",
+    "selective_discovery.knowledge_from_same_data",
+    "selective_discovery.knowledge_overlap_undecidable",
     "selective_discovery.multi_population",
     "selective_discovery.nothing_retained",
     "selective_discovery.pooled_population_data",
@@ -2822,6 +2824,11 @@ pub const REASON_DETAILS: &[&str] = &[
     "selective_discovery.rng_mismatch",
     "selective_discovery.route_unknown",
     "selective_discovery.rows",
+    "selective_discovery.scope_algorithm_unsupported",
+    "selective_discovery.scope_empty",
+    "selective_discovery.scope_fixed_contradiction",
+    "selective_discovery.scope_separation_invalid",
+    "selective_discovery.scope_unknown_variable",
     "selective_discovery.score_search_not_supported",
     "selective_discovery.search_incomplete",
     "selective_discovery.split_fraction_invalid",
@@ -6161,6 +6168,8 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("selective_discovery.downstream_interval_not_supported", &["selection_inference_not_supported"]),
     ("selective_discovery.identity_mismatch", &["discovery_statistics_invalid"]),
     ("selective_discovery.invalid_contract", &["invalid_argument"]),
+    ("selective_discovery.knowledge_from_same_data", &["evidence_double_counted"]),
+    ("selective_discovery.knowledge_overlap_undecidable", &["evidence_overlap_unknown"]),
     ("selective_discovery.multi_population", &["route_not_supported"]),
     ("selective_discovery.nothing_retained", &["invalid_argument"]),
     ("selective_discovery.pooled_population_data", &["invalid_argument"]),
@@ -6179,6 +6188,11 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("selective_discovery.rng_mismatch", &["invalid_argument"]),
     ("selective_discovery.route_unknown", &["discovery_statistics_invalid"]),
     ("selective_discovery.rows", &["discovery_statistics_invalid"]),
+    ("selective_discovery.scope_algorithm_unsupported", &["route_not_supported"]),
+    ("selective_discovery.scope_empty", &["invalid_argument"]),
+    ("selective_discovery.scope_fixed_contradiction", &["invalid_argument"]),
+    ("selective_discovery.scope_separation_invalid", &["invalid_argument"]),
+    ("selective_discovery.scope_unknown_variable", &["unknown_variable"]),
     ("selective_discovery.score_search_not_supported", &["route_not_supported"]),
     ("selective_discovery.search_incomplete", &["discovered_structure_unresolved"]),
     ("selective_discovery.split_fraction_invalid", &["invalid_argument"]),
@@ -13093,6 +13107,10 @@ pub mod selective_discovery {
     pub const IDENTITY_MISMATCH: &str = "selective_discovery.identity_mismatch";
     /// Detail `selective_discovery.invalid_contract`.
     pub const INVALID_CONTRACT: &str = "selective_discovery.invalid_contract";
+    /// Detail `selective_discovery.knowledge_from_same_data`.
+    pub const KNOWLEDGE_FROM_SAME_DATA: &str = "selective_discovery.knowledge_from_same_data";
+    /// Detail `selective_discovery.knowledge_overlap_undecidable`.
+    pub const KNOWLEDGE_OVERLAP_UNDECIDABLE: &str = "selective_discovery.knowledge_overlap_undecidable";
     /// Detail `selective_discovery.multi_population`.
     pub const MULTI_POPULATION: &str = "selective_discovery.multi_population";
     /// Detail `selective_discovery.nothing_retained`.
@@ -13129,6 +13147,16 @@ pub mod selective_discovery {
     pub const ROUTE_UNKNOWN: &str = "selective_discovery.route_unknown";
     /// Detail `selective_discovery.rows`.
     pub const ROWS: &str = "selective_discovery.rows";
+    /// Detail `selective_discovery.scope_algorithm_unsupported`.
+    pub const SCOPE_ALGORITHM_UNSUPPORTED: &str = "selective_discovery.scope_algorithm_unsupported";
+    /// Detail `selective_discovery.scope_empty`.
+    pub const SCOPE_EMPTY: &str = "selective_discovery.scope_empty";
+    /// Detail `selective_discovery.scope_fixed_contradiction`.
+    pub const SCOPE_FIXED_CONTRADICTION: &str = "selective_discovery.scope_fixed_contradiction";
+    /// Detail `selective_discovery.scope_separation_invalid`.
+    pub const SCOPE_SEPARATION_INVALID: &str = "selective_discovery.scope_separation_invalid";
+    /// Detail `selective_discovery.scope_unknown_variable`.
+    pub const SCOPE_UNKNOWN_VARIABLE: &str = "selective_discovery.scope_unknown_variable";
     /// Detail `selective_discovery.score_search_not_supported`.
     pub const SCORE_SEARCH_NOT_SUPPORTED: &str = "selective_discovery.score_search_not_supported";
     /// Detail `selective_discovery.search_incomplete`.

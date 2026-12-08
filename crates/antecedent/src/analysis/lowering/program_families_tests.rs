@@ -772,6 +772,7 @@ const PINNED: &[(C, R, &str, F)] = &[
         "PerPopulationStructureSearch",
         F::Discovery,
     ),
+    (C::ScopedStaticSearch, R::ScopedStaticSearch, "ScopedStaticSearch", F::Discovery),
     (
         C::TrialAipwLearnerTransport,
         R::TrialAipwLearnerTransport,

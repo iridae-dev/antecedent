@@ -365,6 +365,8 @@ macro_rules! program_families {
             DiscoveredClassTransport => DesignBased;
             /// One static selective structure search per declared population, nothing pooled.
             PerPopulationStructureSearch => Discovery;
+            /// A static selective structure search localized to the variables a change affected, the rest of the structure fixed by declared or earlier-established statements.
+            ScopedStaticSearch => Discovery;
             /// Trial-to-target AIPW transport fitted with caller-supplied learners.
             TrialAipwLearnerTransport => DesignBased;
             /// Factorized joint-cell AIPW fitted with caller-supplied learners.

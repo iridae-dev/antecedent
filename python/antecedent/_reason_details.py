@@ -3577,6 +3577,8 @@ class selective_discovery:  # noqa: N801
     )
     IDENTITY_MISMATCH: Final = "selective_discovery.identity_mismatch"
     INVALID_CONTRACT: Final = "selective_discovery.invalid_contract"
+    KNOWLEDGE_FROM_SAME_DATA: Final = "selective_discovery.knowledge_from_same_data"
+    KNOWLEDGE_OVERLAP_UNDECIDABLE: Final = "selective_discovery.knowledge_overlap_undecidable"
     MULTI_POPULATION: Final = "selective_discovery.multi_population"
     NOTHING_RETAINED: Final = "selective_discovery.nothing_retained"
     POOLED_POPULATION_DATA: Final = "selective_discovery.pooled_population_data"
@@ -3595,6 +3597,11 @@ class selective_discovery:  # noqa: N801
     RNG_MISMATCH: Final = "selective_discovery.rng_mismatch"
     ROUTE_UNKNOWN: Final = "selective_discovery.route_unknown"
     ROWS: Final = "selective_discovery.rows"
+    SCOPE_ALGORITHM_UNSUPPORTED: Final = "selective_discovery.scope_algorithm_unsupported"
+    SCOPE_EMPTY: Final = "selective_discovery.scope_empty"
+    SCOPE_FIXED_CONTRADICTION: Final = "selective_discovery.scope_fixed_contradiction"
+    SCOPE_SEPARATION_INVALID: Final = "selective_discovery.scope_separation_invalid"
+    SCOPE_UNKNOWN_VARIABLE: Final = "selective_discovery.scope_unknown_variable"
     SCORE_SEARCH_NOT_SUPPORTED: Final = "selective_discovery.score_search_not_supported"
     SEARCH_INCOMPLETE: Final = "selective_discovery.search_incomplete"
     SPLIT_FRACTION_INVALID: Final = "selective_discovery.split_fraction_invalid"
@@ -7108,6 +7115,8 @@ ALL: Final[tuple[str, ...]] = (
     "selective_discovery.downstream_interval_not_supported",
     "selective_discovery.identity_mismatch",
     "selective_discovery.invalid_contract",
+    "selective_discovery.knowledge_from_same_data",
+    "selective_discovery.knowledge_overlap_undecidable",
     "selective_discovery.multi_population",
     "selective_discovery.nothing_retained",
     "selective_discovery.pooled_population_data",
@@ -7126,6 +7135,11 @@ ALL: Final[tuple[str, ...]] = (
     "selective_discovery.rng_mismatch",
     "selective_discovery.route_unknown",
     "selective_discovery.rows",
+    "selective_discovery.scope_algorithm_unsupported",
+    "selective_discovery.scope_empty",
+    "selective_discovery.scope_fixed_contradiction",
+    "selective_discovery.scope_separation_invalid",
+    "selective_discovery.scope_unknown_variable",
     "selective_discovery.score_search_not_supported",
     "selective_discovery.search_incomplete",
     "selective_discovery.split_fraction_invalid",
@@ -10574,6 +10588,8 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "selective_discovery.downstream_interval_not_supported": ("selection_inference_not_supported",),
     "selective_discovery.identity_mismatch": ("discovery_statistics_invalid",),
     "selective_discovery.invalid_contract": ("invalid_argument",),
+    "selective_discovery.knowledge_from_same_data": ("evidence_double_counted",),
+    "selective_discovery.knowledge_overlap_undecidable": ("evidence_overlap_unknown",),
     "selective_discovery.multi_population": ("route_not_supported",),
     "selective_discovery.nothing_retained": ("invalid_argument",),
     "selective_discovery.pooled_population_data": ("invalid_argument",),
@@ -10592,6 +10608,11 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "selective_discovery.rng_mismatch": ("invalid_argument",),
     "selective_discovery.route_unknown": ("discovery_statistics_invalid",),
     "selective_discovery.rows": ("discovery_statistics_invalid",),
+    "selective_discovery.scope_algorithm_unsupported": ("route_not_supported",),
+    "selective_discovery.scope_empty": ("invalid_argument",),
+    "selective_discovery.scope_fixed_contradiction": ("invalid_argument",),
+    "selective_discovery.scope_separation_invalid": ("invalid_argument",),
+    "selective_discovery.scope_unknown_variable": ("unknown_variable",),
     "selective_discovery.score_search_not_supported": ("route_not_supported",),
     "selective_discovery.search_incomplete": ("discovered_structure_unresolved",),
     "selective_discovery.split_fraction_invalid": ("invalid_argument",),
