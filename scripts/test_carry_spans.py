@@ -107,8 +107,7 @@ class MigrationTests(unittest.TestCase):
         self.assertTrue(ledger.valid_carry(record(D, span)))
 
     def test_a_chain_with_a_judgment_is_not_collapsed_and_owes_a_span_judgment(self):
-        for chain in ([link("judgment", A, B)],
-                      [link("judgment", A, B), link("judgment", B, C)],
+        for chain in ([link("judgment", A, B), link("judgment", B, C)],
                       [link("output_equivalent", A, B), link("judgment", B, C)]):
             with self.subTest(kinds=[entry["kind"] for entry in chain]):
                 earn = B if chain[0]["kind"] == "output_equivalent" else A
@@ -118,6 +117,39 @@ class MigrationTests(unittest.TestCase):
                 self.assertTrue(cs.owes_judgment(span))
                 self.assertNotIn("r judgment", repr(span), "reasons are never concatenated")
                 self.assertTrue(ledger.valid_carry(record(earn, span)))
+
+    def test_a_single_judgment_is_already_a_span_when_its_end_commit_is_recovered(self):
+        chain = [link("judgment", A, B)]
+        outcome, span = cs.migrate_verification(record(A, chain), lambda fingerprint: "9" * 40 if fingerprint == B else None)
+        self.assertEqual(outcome, "kept")
+        self.assertEqual((span["from_fingerprint"], span["to_fingerprint"], span["to_commit"], span["reason"]),
+                         (A, B, "9" * 40, "r judgment"))
+        self.assertFalse(cs.owes_judgment(span))
+        self.assertTrue(ledger.valid_carry(record(A, span)))
+        # With no commit to recover, that one record owes.
+        self.assertEqual(cs.migrate_verification(record(A, chain), lambda fingerprint: None)[0], "owing")
+        self.assertEqual(cs.migrate_verification(record(A, chain))[0], "owing")
+        # A longer chain never keeps, whatever can be recovered.
+        longer = [link("judgment", A, B), link("judgment", B, C)]
+        self.assertEqual(cs.migrate_verification(record(A, longer), lambda fingerprint: "9" * 40)[0], "owing")
+        row = {"record_id": "r", "measurement_digest": A, "measurement_receipt": B, "chain": [link("judgment", C, D)]}
+        self.assertEqual(cs.migrate_measurement(row, "m", lambda fingerprint: "9" * 40)[0], "kept")
+
+    def test_the_end_commit_is_the_earliest_commit_that_introduced_the_fingerprint(self):
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git = lambda *args: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                                               cwd=root, check=True, capture_output=True, text=True).stdout.strip()
+            git("init", "-q")
+            for number, text in enumerate(("x\n", f"x {A}\n", f"y {A}\n")):
+                (root / "f.toml").write_text(text, encoding="utf-8")
+                git("add", "f.toml")
+                git("commit", "-q", "-m", str(number))
+            first = git("log", "--format=%H", "--", "f.toml").splitlines()[1]
+            self.assertEqual(cs.introduced_in(root, "f.toml", A), first)
+            self.assertIsNone(cs.introduced_in(root, "f.toml", B))
 
     def test_an_equivalence_with_no_digest_to_prove_it_owes_a_judgment(self):
         outcome, span = cs.migrate_verification(record(B, [link("output_equivalent", A, B)], output_digest="abcd"))
