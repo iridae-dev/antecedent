@@ -75,6 +75,13 @@ path = "python/tests/test_joint_panel_experiment.py"
 gates = ["inventory"]
 
 [[test]]
+id = "design-ranking-retained-identity"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/design_ranking.rs"
+gates = ["inventory"]
+
+[[test]]
 id = "joint-native-experiment-all-stage-reference-matrix"
 crate = "antecedent"
 cargo_target = "lib"
