@@ -210,15 +210,13 @@ pub fn declaration_obligations(
     previous: &MechanismDeclaration,
     next: &MechanismDeclaration,
 ) -> Vec<IdentificationObligation> {
-    let variable_id = variable.to_owned();
-    let mut out = BTreeSet::new();
-    let parents = |d: &MechanismDeclaration| -> BTreeSet<&str> {
+    fn parents(d: &MechanismDeclaration) -> BTreeSet<&str> {
         d.parents.iter().map(|p| p.variable_id.as_str()).collect()
-    };
-    let conditioning = |d: &MechanismDeclaration| -> BTreeSet<&str> {
+    }
+    fn conditioning(d: &MechanismDeclaration) -> BTreeSet<&str> {
         d.conditioning_variable_ids.iter().map(String::as_str).collect()
-    };
-    let latents = |d: &MechanismDeclaration| -> BTreeSet<(&str, BTreeSet<&str>)> {
+    }
+    fn latents(d: &MechanismDeclaration) -> BTreeSet<(&str, BTreeSet<&str>)> {
         d.latent_causes
             .iter()
             .map(|l| {
@@ -228,7 +226,9 @@ pub fn declaration_obligations(
                 )
             })
             .collect()
-    };
+    }
+    let variable_id = variable.to_owned();
+    let mut out = BTreeSet::new();
     if parents(previous) != parents(next) || conditioning(previous) != conditioning(next) {
         out.insert(IdentificationObligation::MechanismParentsChanged {
             variable_id: variable_id.clone(),

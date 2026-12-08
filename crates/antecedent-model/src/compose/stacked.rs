@@ -1325,14 +1325,13 @@ pub fn finite_held_out_log_probability_under(
         }
         let mut state = 0_usize;
         for i in 0..n {
-            let level = match key.iter().find(|(v, _)| *v == vars[i]) {
-                Some((_, fixed)) => fixed,
-                None => {
-                    let Some(pos) = rows.variables.iter().position(|x| *x == vars[i]) else {
-                        return Err(StackedError::MissingVariable(vars[i].clone()));
-                    };
-                    &row[pos]
-                }
+            let level = if let Some((_, fixed)) = key.iter().find(|(v, _)| *v == vars[i]) {
+                fixed
+            } else {
+                let Some(pos) = rows.variables.iter().position(|x| *x == vars[i]) else {
+                    return Err(StackedError::MissingVariable(vars[i].clone()));
+                };
+                &row[pos]
             };
             let Some(l) = levels[i].iter().position(|x| x == level) else {
                 return Err(StackedError::UnknownLevel {
