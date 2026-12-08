@@ -4,7 +4,7 @@
 
 #
 # Frozen linear-Gaussian ATE fixture (temporary generator deleted after artifact import)
-# Baseline pin: parity/pinned baseline.toml (pinned baseline 0.14).
+# Baseline pin: assurance/verification/baselines/dowhy.toml (pinned baseline 0.14).
 # Comparison class: StableFloat.
 
 ## Expected summary

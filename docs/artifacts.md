@@ -395,8 +395,7 @@ estimating a pulse on the accepted graph never re-runs discovery.
 Discovery is always an explicit, executed step. `ant.prepare` and `ant.analyze` refuse an
 unexecuted discovery configuration and name `ant.discovery.discover` as the remedy; with
 `accept_discovered=False` pending review raises `ReviewRequired`. See
-`examples/python/discover_then_estimate.py` and `parity/discovery.toml` capability
-`discovery.ux.artifact_first`.
+`examples/python/discover_then_estimate.py`.
 
 ## Source-bound workflow artifacts
 
