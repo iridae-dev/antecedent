@@ -135,6 +135,18 @@ impl CheckedAttributionOperation {
             &primary.rows,
             &unit,
         );
+        // A point-only refit reads the scores and the point, never the bootstrap interval, so
+        // it draws no replicates. The admission above is kept so a refused replicate buffer is
+        // reported as before; each replicate has its own keyed stream, so no other draw moves.
+        if ctx.point_only() {
+            let estimate = EffectEstimate::new(
+                point,
+                f64::NAN,
+                antecedent_core::AssumptionSet::default(),
+                OverlapPolicy::ExplicitOverride,
+            );
+            return Ok((estimate, None));
+        }
         let computed = std::cell::Cell::new(false);
         let reuse_static = self.can_reuse_static_refits(ctx);
         let bound_temporal = self.temporal_input.is_some()
@@ -334,6 +346,10 @@ impl CheckedAttributionOperation {
 
     /// Frequentist mechanism-refit bootstrap of the total distribution change: each
     /// replicate draws row counts within each population and refits both.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one linear sequence of steps that reads top to bottom"
+    )]
     pub(super) fn change_bootstrap(
         &self,
         query: &antecedent_core::ChangeAttributionQuery,
@@ -357,6 +373,11 @@ impl CheckedAttributionOperation {
             message: "change bootstrap row count overflow".to_owned(),
         })?;
         let _admitted = super::super::gcm_bootstrap::admit_replicates(ctx, replicates, 1, rows)?;
+        // A point-only refit reads the attribution and its total, never the bootstrap interval,
+        // so it draws no replicates; each replicate has its own keyed stream.
+        if ctx.point_only() {
+            return Ok(None);
+        }
         let mut totals = Vec::with_capacity(usize::try_from(replicates).unwrap_or(0));
         let mut failed = 0_u32;
         let reuse_static = self.can_reuse_static_refits(ctx);

@@ -381,6 +381,13 @@ fn bootstrap_estimates(
     let n = data.row_count();
     let request = target.request();
     let _admitted = super::super::gcm_bootstrap::admit_replicates(ctx, replicates, k, n)?;
+    // A point-only refit reads the contrasts' unit effects and means, never the bootstrap
+    // standard errors, so it draws no replicates and publishes the point result. The admission
+    // above is kept so a refused replicate buffer is reported as before; each replicate has its
+    // own keyed streams, so no other draw moves.
+    if ctx.point_only() {
+        return Ok(point_estimates(set, assumptions));
+    }
     let registry = crate::gcm::MechanismRegistry::with_heterogeneity_families();
     let cancelled = || ctx.cancellation.is_cancelled();
     let cancelled_error =
@@ -666,6 +673,45 @@ mod tests {
                 &ExecutionContext::for_tests(1),
             )
             .unwrap()
+    }
+
+    /// A point-only run of the contrast set's bootstrap publishes the full run's contrast means
+    /// and unit effects bit for bit, with no standard errors and no bootstrap notes.
+    #[test]
+    fn point_only_bootstrap_keeps_the_contrasts_and_skips_the_replicates() {
+        use antecedent_core::{CausalQuery, CounterfactualQuery, Intervention, Value};
+        let (data, graph) = table(300);
+        let query = CounterfactualQuery::new(v(3), vec![Intervention::set(v(1), Value::f64(1.0))])
+            .with_control_level(0.0)
+            .with_nested(true);
+        let ctx = ExecutionContext::for_tests(31);
+        let prepared = crate::Study::tabular(data.clone())
+            .graph(graph)
+            .query(CausalQuery::Counterfactual(query))
+            .inference(crate::InferenceMode::Frequentist)
+            .refute(crate::RefuteSuite::None)
+            .bootstrap_replicates(20)
+            .build()
+            .unwrap()
+            .prepare(&ctx)
+            .unwrap();
+        let full = prepared.estimate(&data, &ctx).unwrap();
+        let point = prepared.estimate(&data, &ctx.with_point_only()).unwrap();
+        let (full_set, point_set) =
+            (full.counterfactual_contrasts().unwrap(), point.counterfactual_contrasts().unwrap());
+        assert_eq!(full_set.contrasts.len(), point_set.contrasts.len());
+        let bits = |values: &[f64]| values.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+        for (full, point) in full_set.contrasts.iter().zip(point_set.contrasts.iter()) {
+            assert_eq!(full.mean_ite.to_bits(), point.mean_ite.to_bits());
+            assert_eq!(bits(&full.unit_effects), bits(&point.unit_effects));
+            assert!(full.standard_error.is_some());
+            assert!(point.standard_error.is_none());
+        }
+        let (full_effect, point_effect) =
+            (full.estimate.as_effect().unwrap(), point.estimate.as_effect().unwrap());
+        assert_eq!(full_effect.ate.to_bits(), point_effect.ate.to_bits());
+        assert!(full_effect.uncertainty.bootstrap.replicates_ok.is_some());
+        assert_eq!(point_effect.uncertainty.bootstrap.replicates_ok, None);
     }
 
     #[test]

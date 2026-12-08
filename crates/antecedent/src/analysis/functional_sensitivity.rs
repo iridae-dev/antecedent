@@ -359,6 +359,9 @@ fn mediator_placebo(input: &ExtraInput<'_>) -> Result<Extras, CausalError> {
         return Ok((Vec::new(), notes));
     }
     let replicates = input.replicates;
+    // Each refit's value is read from its target vector alone, so the refit skips its
+    // resampling interval.
+    let point = input.ctx.with_point_only();
     let mut values = Vec::with_capacity(replicates as usize);
     // The permuted column is rebuilt in one scratch buffer; each replicate starts from the
     // original order, exactly as a fresh copy would.
@@ -372,7 +375,7 @@ fn mediator_placebo(input: &ExtraInput<'_>) -> Result<Extras, CausalError> {
         scratch.copy_from_slice(&cols[2]);
         shuffle(&mut rng, &mut scratch);
         let data = input.data.with_replaced_float(mediator, Arc::from(scratch.as_slice()))?;
-        let refit = input.prepared.estimate(&data, input.ctx)?;
+        let refit = input.prepared.estimate(&data, &point)?;
         if let Some(value) = first_value(input.study, &refit) {
             values.push(value);
         }
@@ -755,6 +758,9 @@ fn permutation_block_statistics(
 ) -> Result<Vec<f64>, CausalError> {
     let mut statistic = Vec::new();
     let n = scm.columns[0].len();
+    // Only the scored noise contributions and the change shares are read from each refit, so
+    // it skips its resampling interval.
+    let point = input.ctx.with_point_only();
     for replicate in 0..replicates {
         if input.ctx.cancellation.is_cancelled() {
             return Err(CausalError::Cancelled { stage: crate::analysis::stage::STAGE_VALIDATE });
@@ -765,7 +771,7 @@ fn permutation_block_statistics(
             input.ctx,
         );
         let data = with_columns(input.data, scm.permuted(block, &permutation(n, &mut rng)))?;
-        let refit = input.prepared.estimate(&data, input.ctx)?;
+        let refit = input.prepared.estimate(&data, &point)?;
         if let Some(scores) = anomaly {
             let Some(refit_scores) = refit.anomaly().and_then(|s| s.first()) else {
                 continue;
@@ -1033,6 +1039,9 @@ fn distribution_placebo_replicates(
     replicates: u32,
 ) -> Result<Vec<f64>, CausalError> {
     let mut rows = Vec::with_capacity(replicates as usize * kept);
+    // Each refit's target vector is all that is read, so the refit skips its resampling
+    // interval.
+    let point = input.ctx.with_point_only();
     let mut scratch: Vec<Vec<f64>> = columns.iter().map(|column| vec![0.0; column.len()]).collect();
     for replicate in 0..replicates {
         if input.ctx.cancellation.is_cancelled() {
@@ -1052,7 +1061,7 @@ fn distribution_placebo_replicates(
             replacements.push((treatment, Arc::from(permuted.as_slice())));
         }
         let data = input.data.with_replaced_floats(&replacements)?;
-        let refit = input.prepared.estimate(&data, input.ctx)?;
+        let refit = input.prepared.estimate(&data, &point)?;
         let (_, _, values) = result_target_values(&refit)?;
         if values.len() != kept {
             return Err(CausalError::Compile {

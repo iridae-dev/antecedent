@@ -1654,12 +1654,20 @@ mod bayesian_checked_attribution_tests {
         query: &CausalQuery,
         estimator: EstimatorId,
     ) -> CheckedAttributionOperation {
-        let ctx = context();
         let builder = crate::Study::tabular(data.clone())
             .graph(graph)
             .query(query.clone())
-            .inference(InferenceMode::Bayesian(crate::BayesianConfig::conjugate().n_draws(24)))
-            .refute(RefuteSuite::None);
+            .inference(InferenceMode::Bayesian(crate::BayesianConfig::conjugate().n_draws(24)));
+        checked_operation_of(builder, query, estimator)
+    }
+
+    fn checked_operation_of(
+        builder: crate::StudyBuilder,
+        query: &CausalQuery,
+        estimator: EstimatorId,
+    ) -> CheckedAttributionOperation {
+        let ctx = context();
+        let builder = builder.refute(RefuteSuite::None);
         let study = builder.build().expect("study build");
         let physical = study.plan(&ctx).expect("physical plan");
         let outcome = match query {
@@ -1749,5 +1757,122 @@ mod bayesian_checked_attribution_tests {
             assert!((sum - total).abs() < 1e-8, "Shapley components must sum to total per draw");
         }
         assert!(result.diagnostics.iter().any(|d| d.code.as_ref() == "gcm.attribution.bayesian"));
+    }
+
+    /// A point-only refit publishes the same attribution and point as the full run and
+    /// draws no bootstrap replicates.
+    #[test]
+    fn point_only_refit_keeps_the_attribution_and_skips_the_bootstrap() {
+        let frequentist = |data: &TabularData, graph: Dag, query: &CausalQuery| {
+            let builder = crate::Study::tabular(data.clone())
+                .graph(graph)
+                .query(query.clone())
+                .inference(InferenceMode::Frequentist)
+                .bootstrap_replicates(8);
+            checked_operation_of(builder, query, EstimatorId::GcmFit)
+        };
+        let (data, graph) = anomaly_fixture();
+        let query = CausalQuery::AnomalyAttribution(AnomalyAttributionQuery::new(
+            [VariableId::from_raw(1)],
+            100,
+        ));
+        let operation = frequentist(&data, graph, &query);
+        let full = operation.execute(&data, &context()).expect("full execution");
+        let point = operation.execute(&data, &context().with_point_only()).expect("point only");
+        let (full_scores, point_scores) = (full.anomaly().unwrap(), point.anomaly().unwrap());
+        assert_eq!(full_scores.len(), point_scores.len());
+        for (full, point) in full_scores.iter().zip(point_scores) {
+            assert_eq!(full.rows, point.rows);
+            let bits = |values: &[f64]| values.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+            assert_eq!(bits(&full.scores), bits(&point.scores));
+            assert_eq!(bits(&full.noise_contributions), bits(&point.noise_contributions));
+        }
+        let (full_effect, point_effect) =
+            (full.estimate.as_effect().unwrap(), point.estimate.as_effect().unwrap());
+        assert_eq!(full_effect.ate.to_bits(), point_effect.ate.to_bits());
+        assert!(full_effect.uncertainty.bootstrap.replicates_ok.is_some());
+        assert_eq!(point_effect.uncertainty.bootstrap.replicates_ok, None);
+
+        let (data, graph) = change_fixture();
+        let query = CausalQuery::ChangeAttribution(antecedent_core::ChangeAttributionQuery::new(
+            VariableId::from_raw(1),
+            PopulationSelector::TimeRange { start: 0, end: 40 },
+            PopulationSelector::TimeRange { start: 40, end: 80 },
+        ));
+        let operation = frequentist(&data, graph, &query);
+        let full = operation.execute(&data, &context()).expect("full execution");
+        let point = operation.execute(&data, &context().with_point_only()).expect("point only");
+        let (full_change, point_change) =
+            (full.change_attribution().unwrap(), point.change_attribution().unwrap());
+        assert_eq!(full_change.total_change.to_bits(), point_change.total_change.to_bits());
+        assert_eq!(full_change.contributions.len(), point_change.contributions.len());
+        for (full, point) in full_change.contributions.iter().zip(point_change.contributions.iter())
+        {
+            assert_eq!(full.contribution.to_bits(), point.contribution.to_bits());
+        }
+        let (full_effect, point_effect) =
+            (full.estimate.as_effect().unwrap(), point.estimate.as_effect().unwrap());
+        assert_eq!(full_effect.ate.to_bits(), point_effect.ate.to_bits());
+        assert!(full_effect.uncertainty.bootstrap.replicates_ok.is_some());
+        assert_eq!(point_effect.uncertainty.bootstrap.replicates_ok, None);
+    }
+
+    /// A point-only run of a fitted-model bootstrap publishes the full run's point and
+    /// attribution unchanged, with no replicate accounting and no bootstrap note.
+    #[test]
+    fn point_only_model_bootstrap_keeps_the_answer_and_skips_the_replicates() {
+        let rows = 200_usize;
+        let x: Vec<f64> =
+            (0..rows).map(|i| (i % 17) as f64 * 0.2 + 0.1 * (i as f64).cos()).collect();
+        let y: Vec<f64> =
+            (0..rows).map(|i| 1.0 + 2.0 * x[i] + 0.4 * (i as f64 * 0.37).sin()).collect();
+        let z: Vec<f64> =
+            (0..rows).map(|i| 0.5 * x[i] + 1.5 * y[i] + 0.3 * (i as f64 * 0.91).cos()).collect();
+        let data = antecedent_data::TabularData::from_f64_columns([
+            ("x", x.as_slice()),
+            ("y", y.as_slice()),
+            ("z", z.as_slice()),
+        ])
+        .unwrap();
+        let mut graph = antecedent_graph::Dag::with_variables(3);
+        for (from, to) in [(0, 1), (0, 2), (1, 2)] {
+            graph
+                .insert_directed(
+                    antecedent_graph::DenseNodeId::from_raw(from),
+                    antecedent_graph::DenseNodeId::from_raw(to),
+                )
+                .unwrap();
+        }
+        let query = CausalQuery::Attribute(antecedent_core::AttributeQuery::new(
+            antecedent_core::AttributeTarget::Paths {
+                sources: std::sync::Arc::from([antecedent_core::VariableId::from_raw(0)]),
+                outcome: antecedent_core::VariableId::from_raw(2),
+                max_paths: 16,
+                max_len: 4,
+                through: std::sync::Arc::from([]),
+            },
+        ));
+        let study = crate::Study::tabular(data)
+            .graph(graph)
+            .query(query)
+            .inference(crate::InferenceMode::Frequentist)
+            .refute(crate::RefuteSuite::None)
+            .bootstrap_replicates(10)
+            .build()
+            .unwrap();
+        let ctx = ExecutionContext::for_tests(31);
+        let full = study.run(&ctx).unwrap();
+        let point = study.run(&ctx.with_point_only()).unwrap();
+        let (full_effect, point_effect) =
+            (full.estimate.as_effect().unwrap(), point.estimate.as_effect().unwrap());
+        assert_eq!(full_effect.ate.to_bits(), point_effect.ate.to_bits());
+        assert_eq!(
+            format!("{:?}", full.attribution().map(|payload| &payload.outcome)),
+            format!("{:?}", point.attribution().map(|payload| &payload.outcome)),
+        );
+        assert!(full_effect.uncertainty.bootstrap.replicates_ok.is_some());
+        assert_eq!(point_effect.uncertainty.bootstrap.replicates_ok, None);
+        assert_eq!(point_effect.uncertainty.bootstrap.replicates_failed, None);
+        assert_eq!(full.diagnostics.len(), point.diagnostics.len() + 1);
     }
 }
