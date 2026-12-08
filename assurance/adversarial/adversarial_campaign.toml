@@ -3187,6 +3187,12 @@ runner = "facade"
 test = "a_stack_belief_is_sealed_as_a_stack_and_altered_weights_never_replay"
 
 [[cases]]
+id = "surface.mechanism_stacking_declared_policy_preserved"
+kind = "changing"
+runner = "facade"
+test = "a_stack_never_answers_a_contract_that_declared_another_policy_as_a_bayes_choice"
+
+[[cases]]
 id = "surface.mechanism_stacking_declared_split_changing"
 kind = "changing"
 runner = "facade"

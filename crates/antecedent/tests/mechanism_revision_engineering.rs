@@ -1116,6 +1116,25 @@ mod value_of_information {
     }
 
     #[test]
+    fn a_stack_never_answers_a_contract_that_declared_another_policy_as_a_bayes_choice() {
+        let fx = fixture();
+        let stacked = stack_slopes(&fx, (1.0, -1.0), None, vec![1.0, -1.0]);
+        for policy in [StructuralPolicy::ReportOnly, StructuralPolicy::Maximin] {
+            let declared = DecisionContract { structural_policy: policy, ..contract() };
+            let evidence = vec![
+                AtomEvidence::Evaluated(law(5.0, 3.0)),
+                AtomEvidence::Evaluated(law(1.0, 4.0)),
+            ];
+            // Refused, or evaluated under the declared policy; never a Bayes choice over the
+            // stacking weights.
+            if let Ok(result) = stacked.decide(&declared, evidence) {
+                assert_eq!(result.policy, policy);
+                assert!(!matches!(result.verdict, StructuralVerdict::BayesChoice { .. }));
+            }
+        }
+    }
+
+    #[test]
     fn a_declared_class_measure_splits_the_candidates_the_validation_cannot_tell_apart() {
         use antecedent::ClassPrior;
         use antecedent::analysis::mechanism_revision::candidate_class_key;
