@@ -1382,7 +1382,6 @@ fixtures = [{ id = "transport.smoothed_dose_response.bootstrap_hand_percentiles.
 
 [[record]]
 id = "structural.z_transport_mechanism_sensitivity"
-measurement_reason = "no_interval_reported"
 capability = "structural.z_transport_mechanism_sensitivity"
 evidence_family = "Exact single-source do(z) joint law, or an IID count table of that joint through the same formula."
 provider = "Existing exact finite-law evaluator via the prepared z stage (PreparedZTransport); empirical tables through the same checked formula."
@@ -28133,8 +28132,7 @@ id = "temporal.sampled_temporal_path_transport"
 capability = "temporal.sampled_temporal_path_transport"
 evidence_family = "Compiler-retained source observations and the target intervention schedule."
 provider = "antecedent::analysis::temporal_path_transport::CompiledSampledTemporalPathTransport::execute"
-inference_claim = "point_only"
-measurement_reason = "no_interval_reported"
+inference_claim = "interval"
 owners = ["antecedent", "antecedent-estimate"]
 identity_inputs = ["temporal structure, intervention, supplied data and paired numerical recipe"]
 wire_changes = ["The existing archive identity and numerical replay checks are preserved."]
@@ -28157,7 +28155,7 @@ claim = "point_only"
 [[record.routes]]
 name = "antecedent.analysis.temporal_path_transport.CompiledSampledTemporalPathTransport.execute"
 stage = "evaluate"
-claim = "point_only"
+claim = "interval"
 
 [[record.routes]]
 name = "antecedent.analysis.temporal_path_transport.consume_sampled_temporal_path_transport"
@@ -32013,7 +32011,6 @@ capability = "design_based.fixed_graph_outcome_kernel_sensitivity"
 evidence_family = "Independent finite-law hand calculations of baseline, extrema and tipping fraction."
 provider = "antecedent::analysis::exact::PreparedStudy::mechanism_sensitivity"
 inference_claim = "assumption_range"
-measurement_reason = "no_interval_reported"
 owners = ["antecedent", "antecedent-validate"]
 identity_inputs = ["checked graph", "retained transport functional", "catalog snapshots", "source outcome kernel", "target parent law", "contamination budget", "mechanism coordinate", "decision threshold"]
 wire_changes = ["None. The exact-law result remains separate from the returned sensitivity range."]
@@ -32035,7 +32032,6 @@ capability = "design_based.fixed_graph_treatment_level_kernel_sensitivity"
 evidence_family = "Independent finite-law hand calculations of baseline, extrema and tipping fraction."
 provider = "antecedent::analysis::exact::PreparedStudy::mechanism_sensitivity_at_treatment_level"
 inference_claim = "assumption_range"
-measurement_reason = "no_interval_reported"
 owners = ["antecedent", "antecedent-validate"]
 identity_inputs = ["checked graph", "retained transport functional", "catalog snapshots", "source outcome kernel", "target parent law", "contamination budget", "mechanism coordinate", "decision threshold"]
 wire_changes = ["None. The exact-law result remains separate from the returned sensitivity range."]
@@ -32057,7 +32053,6 @@ capability = "design_based.fixed_graph_root_mechanism_sensitivity"
 evidence_family = "Independent finite-law hand calculations of baseline, extrema and tipping fraction."
 provider = "antecedent::analysis::exact::PreparedStudy::mechanism_sensitivity_root_mechanism"
 inference_claim = "assumption_range"
-measurement_reason = "no_interval_reported"
 owners = ["antecedent", "antecedent-validate"]
 identity_inputs = ["checked graph", "retained transport functional", "catalog snapshots", "source outcome kernel", "target parent law", "contamination budget", "mechanism coordinate", "decision threshold"]
 wire_changes = ["None. The exact-law result remains separate from the returned sensitivity range."]
@@ -32079,7 +32074,6 @@ capability = "design_based.fixed_graph_conditional_mechanism_sensitivity"
 evidence_family = "Independent finite-law hand calculations of baseline, extrema and tipping fraction."
 provider = "antecedent::analysis::exact::PreparedStudy::mechanism_sensitivity_conditional_mechanism"
 inference_claim = "assumption_range"
-measurement_reason = "no_interval_reported"
 owners = ["antecedent", "antecedent-validate"]
 identity_inputs = ["checked graph", "retained transport functional", "catalog snapshots", "source outcome kernel", "target parent law", "contamination budget", "mechanism coordinate", "decision threshold"]
 wire_changes = ["None. The exact-law result remains separate from the returned sensitivity range."]
