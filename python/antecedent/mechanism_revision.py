@@ -710,10 +710,23 @@ class StackValidation:
     family: str
     variables: tuple[str, ...]
     columns: tuple[tuple[Any, ...], ...]
+    regimes: tuple[tuple[tuple[str, Any], ...], ...] | None = None
 
     @classmethod
-    def gaussian(cls, table: Mapping[str, Sequence[float]]) -> StackValidation:
-        """Real-valued rows, one equal-length column per variable."""
+    def gaussian(
+        cls,
+        table: Mapping[str, Sequence[float]],
+        *,
+        regimes: Sequence[Mapping[str, float]] | None = None,
+    ) -> StackValidation:
+        """Real-valued rows, one equal-length column per variable.
+
+        ``regimes`` makes the rows interventional: one mapping per row of the variables fixed in
+        that row and the values they were fixed at (an empty mapping is an observational row).
+        A row then contributes the density of its other variables under that intervention, and
+        the value recorded for a fixed variable is not scored. Without ``regimes`` every row is
+        observational. A regime is never assumed.
+        """
         return cls(
             "linear_gaussian",
             tuple(_name(v, "variable") for v in table),
@@ -721,24 +734,50 @@ class StackValidation:
                 tuple(_number(x, "validation value") for x in np.asarray(column).tolist())
                 for column in table.values()
             ),
+            None
+            if regimes is None
+            else tuple(
+                tuple((_name(v, "variable"), _number(x, "regime value")) for v, x in r.items())
+                for r in regimes
+            ),
         )
 
     @classmethod
-    def finite(cls, table: Mapping[str, Sequence[str]]) -> StackValidation:
-        """Level-valued rows, one equal-length column per variable."""
+    def finite(
+        cls,
+        table: Mapping[str, Sequence[str]],
+        *,
+        regimes: Sequence[Mapping[str, str]] | None = None,
+    ) -> StackValidation:
+        """Level-valued rows, one equal-length column per variable.
+
+        ``regimes`` makes the rows interventional as for :meth:`gaussian`, with the level each
+        fixed variable was set to.
+        """
         return cls(
             "finite",
             tuple(_name(v, "variable") for v in table),
             tuple(tuple(str(x) for x in column) for column in table.values()),
+            None
+            if regimes is None
+            else tuple(
+                tuple((_name(v, "variable"), str(x)) for v, x in r.items()) for r in regimes
+            ),
         )
 
     def to_wire(self) -> dict[str, Any]:
         """The declaration the native layer reads."""
+        regimes = (
+            {}
+            if self.regimes is None
+            else {"regimes": [[[v, x] for v, x in regime] for regime in self.regimes]}
+        )
         if self.family == "linear_gaussian":
             return {
                 "family": self.family,
                 "variables": list(self.variables),
                 "columns": [list(c) for c in self.columns],
+                **regimes,
             }
         n = len(self.columns[0]) if self.columns else 0
         if any(len(c) != n for c in self.columns):
@@ -747,6 +786,7 @@ class StackValidation:
             "family": self.family,
             "variables": list(self.variables),
             "rows": [[c[i] for c in self.columns] for i in range(n)],
+            **regimes,
         }
 
 

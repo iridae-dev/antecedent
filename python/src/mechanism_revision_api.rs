@@ -954,6 +954,31 @@ impl ProposalsHandle {
 // Stacking.
 // ---------------------------------------------------------------------------
 
+/// One regime per validation row: the variables fixed in the row and the values fixed.
+fn parse_regimes<T>(
+    value: &Json,
+    parse_value: impl Fn(&Json) -> PyResult<T>,
+) -> PyResult<Vec<Vec<(String, T)>>> {
+    let rows = value.as_array().ok_or_else(|| crate::value_err("regimes must be a list"))?;
+    rows.iter()
+        .map(|row| {
+            row.as_array()
+                .ok_or_else(|| crate::value_err("a regime must be a list of [variable, value]"))?
+                .iter()
+                .map(|pair| {
+                    let pair = pair.as_array().filter(|p| p.len() == 2).ok_or_else(|| {
+                        crate::value_err("a regime entry must be [variable, value]")
+                    })?;
+                    let variable = pair[0]
+                        .as_str()
+                        .ok_or_else(|| crate::value_err("a regime variable must be a string"))?;
+                    Ok((variable.to_owned(), parse_value(&pair[1])?))
+                })
+                .collect()
+        })
+        .collect()
+}
+
 fn parse_validation(text_json: &str) -> PyResult<StackValidation> {
     let value = parse(text_json, "validation evidence")?;
     let map = object(&value, "validation evidence")?;
@@ -974,7 +999,18 @@ fn parse_validation(text_json: &str) -> PyResult<StackValidation> {
                     .collect::<PyResult<Vec<_>>>()?;
                 columns.push(values);
             }
-            Ok(StackValidation::Gaussian(SampleTable { variables, columns }))
+            let table = SampleTable { variables, columns };
+            match present(map, "regimes") {
+                None => Ok(StackValidation::Gaussian(table)),
+                Some(regimes) => Ok(StackValidation::GaussianInterventional {
+                    table,
+                    regimes: parse_regimes(regimes, |value| {
+                        value
+                            .as_f64()
+                            .ok_or_else(|| crate::value_err("a regime value must be a number"))
+                    })?,
+                }),
+            }
         }
         "finite" => {
             let mut rows = Vec::new();
@@ -991,9 +1027,20 @@ fn parse_validation(text_json: &str) -> PyResult<StackValidation> {
                     .collect::<PyResult<Vec<_>>>()?;
                 rows.push(levels);
             }
-            FiniteValidationRows::new(variables, rows)
-                .map(StackValidation::Finite)
-                .map_err(|error| crate::value_err(error.to_string()))
+            let rows = FiniteValidationRows::new(variables, rows)
+                .map_err(|error| crate::value_err(error.to_string()))?;
+            match present(map, "regimes") {
+                None => Ok(StackValidation::Finite(rows)),
+                Some(regimes) => Ok(StackValidation::FiniteInterventional {
+                    rows,
+                    regimes: parse_regimes(regimes, |value| {
+                        value
+                            .as_str()
+                            .map(str::to_owned)
+                            .ok_or_else(|| crate::value_err("a regime level must be a string"))
+                    })?,
+                }),
+            }
         }
         other => Err(crate::value_err(format!("unknown validation family `{other}`"))),
     }
