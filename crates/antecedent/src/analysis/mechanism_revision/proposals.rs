@@ -10,6 +10,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use std::collections::BTreeSet;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use antecedent_contract::evidence_ledger::{EvidenceLedger, Overlap};
@@ -22,10 +23,7 @@ use antecedent_contract::mechanism_revision::{
     DiscoveredClass, LineageStep, LiveMechanism, ProposalInput, check_lineage_memberships,
     propose_revisions_in_class,
 };
-use antecedent_graph::{Cpdag, CpdagCompletionSampler, DenseNodeId, is_mec_member};
-
-/// Most completions of the discovered class searched for one orientation question.
-const CLASS_COMPLETIONS: usize = 1024;
+use antecedent_graph::{Cpdag, Dag, DenseNodeId, is_mec_member};
 
 /// The discovered structure as the equivalence class of directed graphs it is, when it is one:
 /// membership is decided by the graph layer's Markov-equivalence test, not by marks pair by
@@ -33,6 +31,8 @@ const CLASS_COMPLETIONS: usize = 1024;
 struct DiscoveredCpdag {
     names: Vec<String>,
     cpdag: Option<Cpdag>,
+    directed: BTreeSet<(usize, usize)>,
+    undirected: BTreeSet<(usize, usize)>,
 }
 
 impl DiscoveredCpdag {
@@ -51,7 +51,27 @@ impl DiscoveredCpdag {
         names.sort();
         names.dedup();
         let cpdag = Self::build(&names, structure);
-        Self { names, cpdag }
+        let index = |name: &str| names.binary_search_by(|n| n.as_str().cmp(name)).ok();
+        let mut directed = BTreeSet::new();
+        let mut undirected = BTreeSet::new();
+        for edge in &structure.edges {
+            let (Some(a), Some(b)) = (index(&edge.a.variable_id), index(&edge.b.variable_id))
+            else {
+                continue;
+            };
+            match (edge.a.mark, edge.b.mark) {
+                (DiscoveredMark::Tail, DiscoveredMark::Arrow) => {
+                    directed.insert((a, b));
+                }
+                (DiscoveredMark::Arrow, DiscoveredMark::Tail) => {
+                    directed.insert((b, a));
+                }
+                _ => {
+                    undirected.insert((a.min(b), a.max(b)));
+                }
+            }
+        }
+        Self { names, cpdag, directed, undirected }
     }
 
     /// A CPDAG holds directed and undirected edges only: a bidirected edge, a circle, a
@@ -84,34 +104,79 @@ impl DiscoveredCpdag {
 }
 
 impl DiscoveredClass for DiscoveredCpdag {
+    /// Decided without enumerating completions: the orientations are added to the pattern and
+    /// the partially directed graph is extended to a directed acyclic graph (Dor and Tarsi,
+    /// 1992) that adds no unshielded collider; the extension is then checked against the class.
     fn admits(&self, orientations: &[(String, String)]) -> ClassVerdict {
         let Some(class) = &self.cpdag else { return ClassVerdict::Undecided };
-        let id = |name: &str| {
-            self.names
-                .binary_search_by(|n| n.as_str().cmp(name))
-                .ok()
-                .and_then(|i| u32::try_from(i).ok())
-                .map(DenseNodeId::from_raw)
-        };
-        let mut oriented = class.clone();
+        let index = |name: &str| self.names.binary_search_by(|n| n.as_str().cmp(name)).ok();
+        let mut directed: BTreeSet<(usize, usize)> = self.directed.clone();
+        let mut undirected: BTreeSet<(usize, usize)> = self.undirected.clone();
         for (from, to) in orientations {
-            let (Some(from), Some(to)) = (id(from), id(to)) else {
+            let (Some(from), Some(to)) = (index(from), index(to)) else {
                 return ClassVerdict::Undecided;
             };
-            if oriented.orient_undirected(from, to).is_err() {
+            let pair = (from.min(to), from.max(to));
+            if undirected.remove(&pair) {
+                directed.insert((from, to));
+            } else if !directed.contains(&(from, to)) {
                 return ClassVerdict::Outside;
             }
         }
-        let Ok(mut sampler) = CpdagCompletionSampler::new(oriented, CLASS_COMPLETIONS) else {
-            return ClassVerdict::Undecided;
+        let Some(edges) = extend_to_dag(self.names.len(), &directed, &undirected) else {
+            return ClassVerdict::Outside;
         };
-        for completion in sampler.by_ref() {
-            if is_mec_member(class, &completion.graph) {
-                return ClassVerdict::Member;
+        let Ok(count) = u32::try_from(self.names.len()) else { return ClassVerdict::Undecided };
+        let mut dag = Dag::with_variables(count);
+        for (from, to) in edges {
+            let (Ok(from), Ok(to)) = (u32::try_from(from), u32::try_from(to)) else {
+                return ClassVerdict::Undecided;
+            };
+            if dag.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)).is_err()
+            {
+                return ClassVerdict::Outside;
             }
         }
-        if sampler.hit_cap() { ClassVerdict::Undecided } else { ClassVerdict::Outside }
+        if is_mec_member(class, &dag) { ClassVerdict::Member } else { ClassVerdict::Outside }
     }
+}
+
+/// A directed acyclic extension of a partially directed graph with the same skeleton and no
+/// unshielded collider beyond the directed edges' own: repeatedly remove a sink `x` whose
+/// undirected neighbours are adjacent to every other neighbour of `x`, directing the
+/// undirected edges into it. `None` when no such extension exists.
+fn extend_to_dag(
+    n: usize,
+    directed: &BTreeSet<(usize, usize)>,
+    undirected: &BTreeSet<(usize, usize)>,
+) -> Option<Vec<(usize, usize)>> {
+    let adjacent = |a: usize, b: usize| {
+        directed.contains(&(a, b))
+            || directed.contains(&(b, a))
+            || undirected.contains(&(a.min(b), a.max(b)))
+    };
+    let mut alive: BTreeSet<usize> = (0..n).collect();
+    let mut edges: Vec<(usize, usize)> = directed.iter().copied().collect();
+    while !alive.is_empty() {
+        let chosen = alive.iter().copied().find(|&x| {
+            if alive.iter().any(|&y| directed.contains(&(x, y))) {
+                return false;
+            }
+            let neighbours: Vec<usize> =
+                alive.iter().copied().filter(|&y| y != x && adjacent(x, y)).collect();
+            neighbours
+                .iter()
+                .filter(|&&y| undirected.contains(&(x.min(y), x.max(y))))
+                .all(|&y| neighbours.iter().all(|&z| z == y || adjacent(y, z)))
+        })?;
+        for &y in &alive {
+            if undirected.contains(&(chosen.min(y), chosen.max(y))) {
+                edges.push((y, chosen));
+            }
+        }
+        alive.remove(&chosen);
+    }
+    Some(edges)
 }
 
 use super::{
