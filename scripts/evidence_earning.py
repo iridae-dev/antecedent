@@ -982,7 +982,7 @@ def select_items(snapshot: Snapshot, directory: Path, coverage: dict[str, set[tu
             selection.keep_whole(path.relative_to(root).as_posix(), 'read as data')
     graph = snapshot.prepared.selection_graph(selection) if callee_bodies and snapshot.prepared else None
     selection.settle(graph)
-    from evidence_refine import own_target
+    from evidence_binding import own_target
     artifact = (snapshot.nix_build or {}).get('artifact') or {}
     entries, tables = selection.entries(Checker(root), snapshot.crate_dirs, snapshot.scope_dir,
                                         own_target(root, snapshot.crate_dirs, artifact))
@@ -1068,6 +1068,13 @@ def select_items(snapshot: Snapshot, directory: Path, coverage: dict[str, set[tu
             and not unread(i)]
     seen = {(i['kind'], i.get('path', i.get('name'))) for i in kept}
     kept.extend(e for e in entries if (e['kind'], e['path']) not in seen)
-    snapshot.manifest['inputs'] = kept
+    # A `Cargo.toml` is bound as the build of this record reads it (`evidence_binding.bind_cargo`).
+    import json
+    from evidence_binding import bind_cargo, scope_rows
+    from evidence_items import Names, parse
+    named = next((i for i in kept if i['kind'] == 'rust_names'), None)
+    snapshot.manifest['inputs'] = bind_cargo(
+        root, kept, artifact, lambda address: json.loads(tables[address]), lambda rel: parse(root / rel),
+        scope_rows(lambda rel: parse(root / rel), Names.load(named)) if named else None)
     snapshot.manifest['whole_sources'] = selection.reasons
     snapshot.item_tables = tables

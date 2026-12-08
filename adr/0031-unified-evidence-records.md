@@ -86,10 +86,14 @@ unit's standing, so the run-time check reads a constant and never looks a record
 ## What a record binds
 
 A record binds the inputs its executed code depends on, as the current policy
-(`compiler-items-v3`) reads them. A manifest of an earlier policy stays current under the
-rules it was written with until `verification_records.py refine` rebinds it from the commit
-its Nix build used. Rebinding rewrites manifests only: records, fingerprints and Nix builds
-are unchanged, and every old digest must be reproduced from the commit's bytes first.
+(`compiler-items-v3`) reads them. Every new earn and every manifest written when a record is
+carried is bound under it. A manifest of an earlier policy is read by the rules it was written
+with until `evidence_rebind.py --write` ports it: the script rewrites only the entries these
+rules change (scope rows of files that invoke a const-only macro, guards, `Cargo.toml`) from
+the commit its Nix build used, and copies every other entry unchanged. Porting rewrites
+manifests only: records, fingerprints and Nix builds are unchanged, and the old digest of an
+entry it rewrites must be reproduced from the commit's bytes first. `--dry-run` reports the
+records the tree flags before and after without writing.
 
 - **Items.** The selected items of a file are bound by their normalized text. A module's
   scope row lists what decides how the names the record used resolve: matching items and
@@ -115,7 +119,7 @@ are unchanged, and every old digest must be reproduced from the commit's bytes f
   items on (no `not(...)`, `cfg!`, `cfg_attr` or build-script read of it anywhere in the crate,
   and no bound text names it).
 - **Currency.** A record flagged under the current policy was flagged under the one it was
-  rebound from, except for an edit to the definition of an inert macro, which the guard now
+  ported from, except for an edit to the definition of an inert macro, which the guard now
   binds; the other rules only drop inputs that cannot change what the record ran.
 
 ## Carrying a record forward

@@ -1,8 +1,8 @@
-"""Rebinding an earned record to the current binding rules, without running anything.
+"""How a record is bound: inert item macros, the guard of a test target, Cargo manifests and seam features.
 
 The records here are earned over a small git repository with the item inventory written by
-hand, rewritten to the form an earlier policy stored, and rebound from the commit they were
-built at. Every rule is also exercised against the edit it must still catch.
+hand. Every rule is exercised against the edit it must still catch, and a manifest written
+under the previous rules is still read by them.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from unittest.mock import patch
 import evidence_items as ei
 import evidence_manifests as em
 import evidence_recipes as recipes
-import evidence_refine as er
+import evidence_binding as er
 import rust_items as ri
 
 LIB = "crates/c/src/lib.rs"
@@ -205,10 +205,6 @@ class RebindCase(unittest.TestCase):
     def table(self, address):
         return json.loads(self.tables[address])
 
-    def rebind(self, manifest, root=None):
-        checker = em.Checker(self.root, {})
-        return er.rebind(root or self.root, self.root, manifest, checker=checker, table=self.table, files={})
-
     def flagged(self, manifest: dict) -> list[str]:
         """The inputs of `manifest` that are no longer current: `Checker.check`'s per-input rules."""
         checker = em.Checker(self.root, {})
@@ -233,13 +229,9 @@ class RebindCase(unittest.TestCase):
         return out
 
 
-class RebindTests(RebindCase):
-    def test_a_rebound_record_is_what_the_earning_path_writes(self):
-        rebound = self.rebind(self.legacy(self.manifest))
-        self.assertEqual(rebound, self.manifest["inputs"])
-
-    def test_inert_macros_and_the_guard_target_are_what_the_rebinding_adds(self):
-        by_kind = {(e["kind"], e["path"]): e for e in self.rebind(self.legacy(self.manifest))}
+class BindingTests(RebindCase):
+    def test_a_fresh_record_binds_inert_macros_the_guard_target_and_a_projected_manifest(self):
+        by_kind = {(e["kind"], e["path"]): e for e in self.manifest["inputs"]}
         lib = by_kind["rust_items", LIB]
         self.assertEqual(lib["inert"], ["statement"])
         guard = by_kind["rust_guards", "crates/c"]
@@ -250,40 +242,32 @@ class RebindTests(RebindCase):
                                             "inert_features": {"io": ["test-util"]}})
         self.assertEqual(by_kind["build_recipe", CARGO_D]["options"]["selected"], False)
 
-    def test_a_rebound_record_is_current_at_its_build_commit_and_flags_what_it_used_to(self):
-        legacy = self.legacy(self.manifest)
-        rebound = {**legacy, "analyzer": em.ANALYZER, "inputs": self.rebind(legacy)}
-        self.assertEqual(self.flagged(legacy), [])
-        self.assertEqual(self.flagged(rebound), [])
-        self.assertEqual(er.self_check(self.root, em.Checker(self.root, {}), rebound, self.table), [])
+    def test_a_record_is_current_where_it_was_earned(self):
+        self.assertEqual(self.flagged(self.manifest), [])
+        self.assertEqual(self.flagged(self.legacy(self.manifest)), [])
 
-    def test_a_record_already_rebound_is_left_alone(self):
-        self.assertIsNone(self.rebind(self.manifest))
-
-    def test_a_digest_the_build_commit_does_not_reproduce_refuses_the_rebinding(self):
+    def test_a_manifest_written_under_the_previous_rules_is_still_read_by_them(self):
         legacy = self.legacy(self.manifest)
-        for kind, key, value in (("rust_items", "digest", "0" * 64), ("rust_items", "file", "1" * 64),
-                                 ("rust_guards", "digest", "2" * 64), ("evidence_file", "digest", "3" * 64)):
-            with self.subTest(kind=kind, key=key):
-                broken = {**legacy, "inputs": [{**e, key: value} if e["kind"] == kind and e["path"] != ROOT_CARGO
-                                               else e for e in legacy["inputs"]]}
-                with self.assertRaises(er.Mismatch):
-                    self.rebind(broken)
+        kinds = {e["kind"] for e in legacy["inputs"]}
+        self.assertIn("evidence_file", kinds)
+        self.assertNotIn("build_recipe", kinds)
+        self.assertFalse(any("inert" in e or "own_target" in e for e in legacy["inputs"]))
+        # Its inert rows are still inputs; a manifest it bound whole is read as the build read it.
+        for rel, old, new, expected in (
+            (LIB, '"alpha"', '"gamma"', [LIB]),
+            (OTHER, "struct Q;", "struct Q;\nimpl c::Mean { fn fit(&self) {} }", []),
+            (CARGO_C, "# the package under test", "# reworded", []),
+            (ROOT_CARGO, "opt-level = 2", "opt-level = 0", [ROOT_CARGO]),
+        ):
+            with self.subTest(rel=rel):
+                git(self.root, "checkout", "-q", "--", ".")
+                em._FILE_DIGESTS.clear()
+                ei._PARSED.clear()
+                self.edit(rel, old, new)
+                self.assertEqual(sorted(x.split(":", 1)[1] for x in self.flagged(legacy)), sorted(expected))
 
-    def test_a_guard_tree_the_commit_does_not_reproduce_is_bound_to_the_commits(self):
+    def test_what_a_fresh_record_flags_is_inside_what_the_previous_rules_flagged(self):
         legacy = self.legacy(self.manifest)
-        stale = {**legacy, "inputs": [{**e, "tree": "4" * 64} if e["kind"] == "rust_guards" else e
-                                      for e in legacy["inputs"]]}
-        notes: list[str] = []
-        rebound = er.rebind(self.root, self.root, stale, checker=em.Checker(self.root, {}), table=self.table,
-                            files={}, notes=notes)
-        guard = next(e for e in rebound if e["kind"] == "rust_guards")
-        self.assertEqual(guard["tree"], next(e for e in self.manifest["inputs"] if e["kind"] == "rust_guards")["tree"])
-        self.assertEqual(len(notes), 1)
-
-    def test_what_a_record_flags_now_is_inside_what_it_flagged_before(self):
-        legacy = self.legacy(self.manifest)
-        rebound = {**legacy, "analyzer": em.ANALYZER, "inputs": self.rebind(legacy)}
         mutations = (
             (LIB, '"alpha"', '"gamma"'),                                                # an inert row
             (LIB, 'statement! { 2u8, "beta" }', 'statement! { 2u8, "beta" }\nstatement! { 9u8, "new" }'),
@@ -308,12 +292,10 @@ class RebindTests(RebindCase):
                 em._FILE_DIGESTS.clear()
                 ei._PARSED.clear()
                 self.edit(rel, old, new)
-                before, after = set(self.flagged(legacy)), set(self.flagged(rebound))
+                before, after = set(self.flagged(legacy)), set(self.flagged(self.manifest))
                 self.assertLessEqual({x.split(":", 1)[1] for x in after}, {x.split(":", 1)[1] for x in before})
 
     def test_the_binding_loses_nothing_it_was_for(self):
-        legacy = self.legacy(self.manifest)
-        rebound = {**legacy, "analyzer": em.ANALYZER, "inputs": self.rebind(legacy)}
         for rel, old, new, expected in (
             (LIB, '"alpha"', '"gamma"', []),
             (LIB, "x + 1", "x + 2", [LIB]),
@@ -330,14 +312,12 @@ class RebindTests(RebindCase):
                 em._FILE_DIGESTS.clear()
                 ei._PARSED.clear()
                 self.edit(rel, old, new)
-                self.assertEqual(sorted(x.split(":", 1)[1] for x in self.flagged(rebound)), sorted(expected))
+                self.assertEqual(sorted(x.split(":", 1)[1] for x in self.flagged(self.manifest)), sorted(expected))
 
-    def test_a_corrupted_rebinding_fails_the_self_check(self):
-        rebound = {**self.manifest, "inputs": [{**e, "digest": "5" * 64} if e["kind"] in ("rust_items", "rust_guards")
-                                               else e for e in self.manifest["inputs"]]}
-        failed = er.self_check(self.root, em.Checker(self.root, {}), rebound, self.table)
-        self.assertEqual(sorted(failed), sorted(f"{e['kind']}:{e['path']}" for e in rebound["inputs"]
-                                                if e["kind"] in ("rust_items", "rust_guards")))
+    def test_a_manifest_whose_bytes_are_not_its_entrys_is_refused(self):
+        entries = [{"kind": "evidence_file", "path": CARGO_C, "role": "external", "digest": "0" * 64}]
+        with self.assertRaises(er.Mismatch):
+            er.bind_cargo(self.root, entries, ARTIFACT, self.table, lambda rel: ei.parse(self.root / rel))
 
 
 class VersionReadTests(RebindCase):
@@ -410,13 +390,13 @@ class FeatureTests(RebindCase):
     def test_a_feature_that_enables_other_features_is_inert_only_if_they_are(self):
         self.write(CARGO_IO, CARGO_IO_TEXT.replace("test-util = []", 'test-util = ["more", "d/extra"]\nmore = []'))
         self.write(CARGO_D, CARGO_D_TEXT + '\n[features]\nextra = []\n')
-        self.assertTrue(er.inert_feature(self.root, "io", "test-util", []))
+        self.assertTrue(er.inert_feature(self.root, "io", "test-util", lambda name: False))
         self.write("crates/d/src/lib.rs", 'pub fn d() {}\n#[cfg(not(feature = "extra"))]\npub fn e() {}\n')
-        self.assertFalse(er.inert_feature(self.root, "io", "test-util", []))
+        self.assertFalse(er.inert_feature(self.root, "io", "test-util", lambda name: False))
         self.write(CARGO_IO, CARGO_IO_TEXT.replace("test-util = []", 'test-util = ["dep:serde"]'))
-        self.assertFalse(er.inert_feature(self.root, "io", "test-util", []))
-        self.assertFalse(er.inert_feature(self.root, "missing", "test-util", []))
-        self.assertFalse(er.inert_feature(self.root, "io", "absent", []))
+        self.assertFalse(er.inert_feature(self.root, "io", "test-util", lambda name: False))
+        self.assertFalse(er.inert_feature(self.root, "missing", "test-util", lambda name: False))
+        self.assertFalse(er.inert_feature(self.root, "io", "absent", lambda name: False))
 
     def test_none_of_the_workspace_switches_test_util_off(self):
         # The rule rests on this: no crate whose `test-util` is enabled through a development
@@ -428,7 +408,7 @@ class FeatureTests(RebindCase):
                 self.skipTest("the workspace crates are not part of this checkout")
             sources = [p.read_text(encoding="utf-8", errors="replace") for p in directory.rglob("*.rs")]
             self.assertTrue(all(er.feature_only_enables(text, "test-util") for text in sources), crate)
-            self.assertTrue(er.inert_feature(repo, crate, "test-util", []), crate)
+            self.assertTrue(er.inert_feature(repo, crate, "test-util", lambda name: False), crate)
 
 
 class HistoryTests(RebindCase):
@@ -461,14 +441,6 @@ class HistoryTests(RebindCase):
         self.assertEqual((report["versions"], report["violations"]), (4, []))
         with patch.object(recipes, "cargo_projection", lambda data, options: {}):
             self.assertTrue(er.history_check(self.root, CARGO_C)["violations"])
-
-
-class DryRunTests(RebindCase):
-    def test_extracting_a_commit_gives_the_sources_and_manifests_only(self):
-        with tempfile.TemporaryDirectory() as scratch:
-            tree = er.extract_sources(self.root, self.commit, Path(scratch))
-            self.assertTrue((tree / LIB).is_file() and (tree / CARGO_C).is_file())
-            self.assertEqual(em.digest((tree / CARGO_C).read_bytes()), em.digest(CARGO_C_TEXT.encode()))
 
 
 class ManifestRuleTests(unittest.TestCase):
