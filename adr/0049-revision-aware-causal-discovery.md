@@ -80,12 +80,12 @@ on variable order, edge order or the listing order of the sources.
 
 The orientations of the undirected edges of a discovered structure are one equivalence class,
 and a combination of orientations is a proposal only as a member of that class: a combination is
-a member when its orientations complete the class's pattern without a cycle or a new collider
-(the Markov-equivalence test of the graph crate), enumerated over the pattern's completions. A
-proposal reports whether its orientation is a `Member` of the class, `Outside` it or
-`Undecided` (when the pattern has unsettled, bidirected or circle edges, or the enumeration is
-bounded by the budget), and the equivalent orientations it lists are the members only. The
-composition's own refusals (a cycle, a missing producer) apply as they always do.
+a member when the pattern with those orientations extends to a directed acyclic graph that keeps
+the skeleton and adds no unshielded collider, and that graph passes the Markov-equivalence test of
+the graph crate. The extension is constructed, never searched by enumerating completions, so no
+size bound applies. A proposal reports whether its orientation is a `Member` of the class,
+`Outside` it or `Undecided` (when the pattern has an unsettled, bidirected or circle edge), and
+the equivalent orientations it lists are the members only. The composition's own refusals (a cycle, a missing producer) apply as they always do.
 
 A discovered structure that names a variable the lineage holds no live mechanism for is refused,
 as is one whose proposals the session cannot compose. A live variable the structure did not
