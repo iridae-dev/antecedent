@@ -28,6 +28,7 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
         _assurance_sys.path.append(_assurance_entry)
 
 
+import pickle
 import re
 import subprocess
 import tomllib
@@ -507,6 +508,16 @@ def _annotations(text: str, path: str) -> list[tuple[int, str, bool, bool, set[s
 
 def source_groups(root: Path, sha: str | None = None) -> dict[int, dict]:
     """Read test identity and build metadata from one tree, without Cargo."""
+    from _source_cache import run_memo
+
+    # Each caller gets its own copy, as `parse_toml` gives.
+    memo = run_memo("measurement_source_groups")
+    if (root, sha) not in memo:
+        memo[root, sha] = pickle.dumps(_source_groups(root, sha), pickle.HIGHEST_PROTOCOL)
+    return pickle.loads(memo[root, sha])
+
+
+def _source_groups(root: Path, sha: str | None) -> dict[int, dict]:
     from measurement_family import read_source
 
     groups = {}

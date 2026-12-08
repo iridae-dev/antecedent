@@ -450,11 +450,11 @@ class ManifestTests(unittest.TestCase):
         self.write(path, "// documentation\n" + original.decode())
         manifest = {"nix_build": {"source": {"commit": "1" * 40}}}
         checker = em.Checker(self.root, {})
-        with patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0, original)) as git:
+        with patch.object(em.Checker, "committed_bytes", return_value=original) as git:
             self.assertTrue(checker.same_code_as_bound(path, em.digest(original), manifest))
             self.assertFalse(checker.same_code_as_bound(path, "0" * 64, manifest))
             self.assertTrue(checker.same_code_as_bound(path, em.digest(original), manifest))
-        git.assert_called_once()
+        git.assert_called_once_with("1" * 40, path)
 
     def test_support_route_currency_only_binds_the_exact_units_the_test_reached(self):
         reachable = "AverageEffect/Dag/explicit/Frequentist/none"

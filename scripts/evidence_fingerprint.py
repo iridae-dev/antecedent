@@ -77,6 +77,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import _repo
+from _source_cache import run_memo
 from _repo import cargo_target_feature_args, scientific_target_feature_args, test_target
 
 SKIP_DIRS = {"__pycache__", "target", ".venv", "node_modules", ".git", ".pytest_cache"}
@@ -338,6 +339,9 @@ _RUN_START = re.compile(
     rf'(?:Path\s*::\s*new|PathBuf\s*::\s*from)\s*\(\s*(?:{_MANIFEST}|"([^"\\\n]*)")\s*\)|{_MANIFEST}'
 )
 _JOIN = re.compile(r'\s*\.\s*(?:join|push)\s*\(\s*"([^"\\\n]*)"\s*\)')
+# `_JOIN` without its leading whitespace: a search anchors on the dot instead of retrying at
+# every character of every whitespace run. The caller restores the whitespace `_JOIN` spans.
+_JOIN_AT_DOT = re.compile(r'\.\s*(?:join|push)\s*\(\s*"([^"\\\n]*)"\s*\)')
 _LITERAL_SPAN = re.compile(r'"[ \n]*"')
 _ENV_READ = re.compile(
     r"(?:\benv\s*::\s*var(?:_os)?|\boption_env\s*!|\benv\s*!)\s*\(\s*"
@@ -647,18 +651,21 @@ def scan_rust_text(
             )
     # Join runs on an unknown base (`root.join("parity").join("x")`) resolve against the root.
     cursor = 0
-    while (m := _JOIN.search(kept, cursor)):
-        if any(a <= m.start() < b for a, b in covered):
+    while (m := _JOIN_AT_DOT.search(kept, cursor)):
+        start = m.start()
+        while start > cursor and kept[start - 1].isspace():
+            start -= 1
+        if any(a <= start < b for a, b in covered):
             cursor = m.end()
             continue
         segs, end = [m.group(1)], m.end()
         while (j := _JOIN.match(kept, end)):
             segs.append(j.group(1))
             end = j.end()
-        covered.append((m.start(), end))
+        covered.append((start, end))
         joined = "/".join(x for x in segs if x)
         if joined:
-            add_candidates(joined, [root], m.start())
+            add_candidates(joined, [root], start)
         cursor = end
 
     # 4. Standalone path literals (`"../../parity/x.toml"`, `"tests/data/y.json"`).
@@ -973,12 +980,19 @@ class Fingerprinter:
             modules = self.modules_of(f)
             key = (f, crate_dir)
             if key not in self._file_scans:
-                extra: dict[str, str] = {}
-                for module in modules:
-                    extra.update(_str_consts(module.read_text(encoding="utf-8", errors="replace")))
-                self._file_scans[key] = scan_rust_text(
-                    f, f.read_text(encoding="utf-8", errors="replace"), self.root, crate_dir, extra
-                )
+                # A file's scan depends on the tree alone: fingerprinters of one
+                # `frozen_sources` run share it. Each keeps its own table of the files it
+                # scanned (`dynamic_inputs`).
+                shared = run_memo("rust_file_scans")
+                shared_key = self.root, f, crate_dir
+                if shared_key not in shared:
+                    extra: dict[str, str] = {}
+                    for module in modules:
+                        extra.update(_str_consts(module.read_text(encoding="utf-8", errors="replace")))
+                    shared[shared_key] = scan_rust_text(
+                        f, f.read_text(encoding="utf-8", errors="replace"), self.root, crate_dir, extra
+                    )
+                self._file_scans[key] = shared[shared_key]
             scan, nested = self._file_scans[key]
             scans[f] = scan, nested, modules
             gated = {m.resolve() for m in self.test_only_modules(f)}

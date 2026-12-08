@@ -146,7 +146,9 @@ def construction_units(sources: dict[tuple[str, str], dict], *,
 
 
 def read(path: str) -> dict:
-    return tomllib.loads((ROOT / path).read_text(encoding="utf-8"))
+    from _repo import parse_toml
+
+    return parse_toml((ROOT / path).read_text(encoding="utf-8"))
 
 
 def structural_states(result: dict) -> dict[tuple[str, str], str]:
@@ -365,12 +367,12 @@ def earned_measurement_links(records: dict[str, dict], definitions: dict[str, di
     from claim_passes import pass_ref
     from collect_coverage_records import measurement_points, measurement_product
     from evidence_earning import measurement_binding
-    from evidence_manifests import Checker
+    from evidence_manifests import run_checker
 
     wanted = records.keys() & definitions.keys()
     if not wanted:
         return {}
-    checker = Checker(ROOT)
+    checker = run_checker(ROOT)
     links = {}
     for rid in wanted:
         record, definition = records[rid], definitions[rid]
@@ -867,4 +869,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Other tools import `unit_index`; run that module so its cached results are computed once.
+    import unit_index as _module
+
+    sys.exit(_module.main())
