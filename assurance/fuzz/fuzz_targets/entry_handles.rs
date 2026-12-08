@@ -1866,12 +1866,272 @@ mod statistical_entries {
     }
 }
 
+/// Mechanism revision entries: a pooled set's joint law and a stack's sample.
+mod revision_entries {
+    use super::Reader;
+    use antecedent::analysis::mechanism_revision::{
+        JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec,
+    };
+    use antecedent::{
+        DependenceInput, EvidenceLedgerSession, MechanismCompositionRequest, MechanismInput,
+        MechanismPoolingRequest, MechanismRevisionSession, MechanismSource, PoolingMemberSpec,
+        RevisionOptions, StackCandidate, StackValidation, StackingConfig, StudyBuilder,
+    };
+    use antecedent_contract::evidence_ledger::{
+        ObservationId, SourceDeclaration, SourceId, SourceKind,
+    };
+    use antecedent_contract::mechanism_revision::{
+        EvidenceMembership, EvidenceRole, RevisionContext,
+    };
+    use antecedent_contract::{
+        MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
+    };
+    use antecedent_core::ExecutionContext;
+    use antecedent_model::compose::pooling::{ContinuityHandling, Exchangeability, TauTreatment};
+    use antecedent_model::compose::{
+        Domain, MechanismUncertainty, ParameterTerm, SampleTable, UncertaintyMeaning,
+    };
+
+    fn ctx() -> ExecutionContext {
+        ExecutionContext::for_tests(5)
+    }
+
+    fn quantity(variable: &str, population: &str) -> ScientificQuantity {
+        ScientificQuantity {
+            variable_id: variable.into(),
+            variable_name: variable.into(),
+            role: if variable == "X" { QuantityRole::Treatment } else { QuantityRole::Outcome },
+            units: "u".into(),
+            population_id: population.into(),
+            regime_id: "observational".into(),
+            horizon: 0,
+            functional_id: "realization".into(),
+            conditioning: Vec::new(),
+            transform_id: "identity".into(),
+        }
+    }
+
+    fn linear(
+        variable: &str,
+        population: &str,
+        intercept: f64,
+        parents: &[(&str, f64)],
+        artifact: &str,
+        evidence: SourceId,
+        uncertainty: Option<MechanismUncertainty>,
+    ) -> MechanismInput {
+        MechanismInput {
+            declaration: MechanismDeclaration {
+                output: quantity(variable, population),
+                parents: parents.iter().map(|(p, _)| quantity(p, population)).collect(),
+                conditioning_variable_ids: parents.iter().map(|(p, _)| (*p).to_owned()).collect(),
+                origin: MechanismOriginKind::Fitted,
+                artifact_id: artifact.into(),
+                evidence_id: evidence.to_hex(),
+                latent_causes: Vec::new(),
+            },
+            source: MechanismSource::FittedLinear {
+                intercept,
+                sigma: 1.0,
+                coefficients: parents.iter().map(|(p, c)| ((*p).to_owned(), *c)).collect(),
+            },
+            output_support: Domain::Real,
+            parent_domains: parents.iter().map(|(p, _)| ((*p).to_owned(), Domain::Real)).collect(),
+            uncertainty,
+            latent_loadings: Vec::new(),
+        }
+    }
+
+    fn law(variance: f64) -> MechanismUncertainty {
+        MechanismUncertainty {
+            meaning: UncertaintyMeaning::SamplingDistribution,
+            parameters: vec![ParameterTerm::Intercept, ParameterTerm::Coefficient("X".into())],
+            covariance: vec![variance, 0.0, 0.0, variance],
+        }
+    }
+
+    fn request(mechanisms: Vec<MechanismInput>) -> MechanismCompositionRequest {
+        let edges = mechanisms
+            .iter()
+            .flat_map(|m| {
+                m.declaration
+                    .parents
+                    .iter()
+                    .map(|p| (p.variable_id.clone(), m.declaration.output.variable_id.clone()))
+            })
+            .collect();
+        MechanismCompositionRequest {
+            target_population_id: "pop".into(),
+            target_regime_id: "observational".into(),
+            mechanisms,
+            edges,
+            admissions: Vec::new(),
+            dependence: DependenceInput::IndependentByDesign {
+                justification: "estimated from disjoint evidence".into(),
+            },
+            admit_declared_mechanisms: false,
+        }
+    }
+
+    fn source(
+        ledger: &mut EvidenceLedgerSession,
+        label: &str,
+        rows: std::ops::Range<u64>,
+    ) -> SourceId {
+        ledger
+            .add_source(
+                SourceDeclaration::new(label, SourceKind::ObservationSet).with_observations(
+                    rows.map(|i| ObservationId::from_key("unit", &i.to_le_bytes())),
+                ),
+            )
+            .unwrap()
+    }
+
+    struct Sources {
+        ledger: EvidenceLedgerSession,
+        root: SourceId,
+        first: SourceId,
+        second: SourceId,
+        valid: SourceId,
+    }
+
+    fn sources() -> Sources {
+        let mut ledger = StudyBuilder::evidence_ledger();
+        let first = source(&mut ledger, "first fit", 0..100);
+        let second = source(&mut ledger, "second fit", 100..200);
+        let valid = source(&mut ledger, "held-out", 200..300);
+        let root = source(&mut ledger, "root fit", 400..500);
+        Sources { ledger, root, first, second, valid }
+    }
+
+    /// One fixture of two alternatives with fuzzed slopes, estimate variance, draw count and row
+    /// count: a pooled set's joint law and a stack's sample are each a result or a typed refusal.
+    pub fn run(r: &mut Reader) {
+        let fx = sources();
+        let variance = 0.001 + r.unit();
+        let slopes = (r.unit() * 4.0 - 2.0, r.unit() * 4.0 - 2.0);
+        let mut uncertain = |slope: f64, artifact: &str, evidence| {
+            linear("Y", "pop", r.unit(), &[("X", slope)], artifact, evidence, Some(law(variance)))
+        };
+        let first = uncertain(slopes.0, "fit:Y", fx.first);
+        let second = uncertain(slopes.1, "fit:Y:1", fx.second);
+        let Ok(composition) = StudyBuilder::mechanism_composition(
+            request(vec![linear("X", "pop", 0.0, &[], "fit:X", fx.root, None), first]),
+            &ctx(),
+        ) else {
+            return;
+        };
+        let Ok(mut session) = MechanismRevisionSession::introduce(composition) else {
+            return;
+        };
+        let Some(parent) = session.version_of("Y") else {
+            return;
+        };
+        let draws = r.count(40);
+        let rows = r.count(40);
+        if r.flag() {
+            let Ok(revised) = session.specialize(
+                "Y",
+                RevisionContext {
+                    population_id: "pop_1".into(),
+                    regime_id: "observational".into(),
+                },
+                linear(
+                    "Y",
+                    "pop_1",
+                    0.0,
+                    &[("X", slopes.1)],
+                    "fit:Y:1",
+                    fx.second,
+                    Some(law(variance)),
+                ),
+                &RevisionOptions::default(),
+            ) else {
+                return;
+            };
+            let child = revised.versions()[0];
+            let member = |version, evidence| PoolingMemberSpec {
+                version,
+                evidence: vec![evidence],
+                row_counts: Vec::new(),
+                log_sigma_standard_error: None,
+            };
+            let covariance = vec![variance, 0.0, 0.0, variance];
+            let joint_member = || JointMemberSpec {
+                more_versions: Vec::new(),
+                within: JointWithinSpec::Supplied(covariance.clone()),
+                evidence_dependence: None,
+            };
+            let request = MechanismPoolingRequest {
+                parent: member(parent, fx.first),
+                children: vec![member(child, fx.second)],
+                exchangeability: Exchangeability::ParentAndChildren,
+                assumption_id: Some("exchangeable".into()),
+                tau: TauTreatment::Reml,
+                continuity: ContinuityHandling::Refuse,
+                joint: Some(JointPoolingSpec {
+                    coordinates: None,
+                    between: JointBetweenSpec::Fixed(vec![variance, 0.0, 0.0, variance]),
+                    covariance_id: "between".into(),
+                    members: vec![joint_member(), joint_member()],
+                }),
+            };
+            let pooled: Result<antecedent::PooledMechanismSet, _> =
+                session.pool(&request, &fx.ledger, &ctx());
+            if let Ok(pooled) = pooled {
+                let _ = pooled.joint_law(&[0, 1], draws, &ctx());
+                let _ = pooled.joint_law(&[0], draws, &ctx());
+            }
+            return;
+        }
+        let Ok(alternative) = session.add_alternative("Y", second, &RevisionOptions::default())
+        else {
+            return;
+        };
+        let alternative = alternative.versions()[0];
+        let Ok(base) = session.composition().cloned() else {
+            return;
+        };
+        let Ok(other) = session.composition_with(&[alternative], &ctx()) else {
+            return;
+        };
+        let candidates = vec![
+            StackCandidate { label: "first".into(), composition: base, version: Some(parent) },
+            StackCandidate {
+                label: "second".into(),
+                composition: other,
+                version: Some(alternative),
+            },
+        ];
+        let table = SampleTable {
+            variables: vec!["X".into(), "Y".into()],
+            columns: vec![vec![1.0, 1.0], vec![r.unit(), r.unit() * 3.0]],
+        };
+        let memberships = vec![
+            EvidenceMembership::new(EvidenceRole::Fit, [fx.first, fx.second]),
+            EvidenceMembership::new(EvidenceRole::Validation, [fx.valid]),
+        ];
+        let stacked: Result<antecedent::StackedMechanismComposition, _> = session.stack(
+            candidates,
+            StackValidation::Gaussian(table),
+            memberships,
+            &fx.ledger,
+            StackingConfig::new(60, 3),
+            &ctx(),
+        );
+        if let Ok(stacked) = stacked {
+            let _ = stacked.sample(&[("X", r.unit())], rows, &ctx());
+            let _ = stacked.sample(&[("Z", 1.0)], rows, &ctx());
+        }
+    }
+}
+
 fuzz_target!(|data: &[u8]| {
     let Some((&tag, rest)) = data.split_first() else {
         return;
     };
     let mut r = Reader(rest);
-    match tag % 14 {
+    match tag % 15 {
         0 => batch_retarget(&mut r),
         1 => scenario_invariance(&mut r),
         2 => weighted_target(&mut r),
@@ -1886,6 +2146,7 @@ fuzz_target!(|data: &[u8]| {
         11 => external_cyclic(&mut r),
         12 => bridge_images(&mut r),
         13 => statistical_entries::run(&mut r),
+        14 => revision_entries::run(&mut r),
         _ => transport_estimators(&mut r),
     }
 });

@@ -1881,6 +1881,36 @@ kind = "invalid"
 runner = "rust"
 test = "a_marginal_sensitivity_artifact_is_read_only_in_its_own_shape"
 
+[[cases]]
+id = "surface.s9_a_bridge_refuses_a_foreign_source_quantity_and_an_unusable_standard_error"
+kind = "invalid"
+runner = "rust"
+test = "s9_a_bridge_refuses_a_foreign_source_quantity_and_an_unusable_standard_error"
+
+[[cases]]
+id = "surface.s9_a_statistical_transport_refuses_a_stale_execution_identity_and_answers_the_frozen_one"
+kind = "invalid"
+runner = "rust"
+test = "s9_a_statistical_transport_refuses_a_stale_execution_identity_and_answers_the_frozen_one"
+
+[[cases]]
+id = "surface.s9_a_contract_decision_refuses_a_mean_source_missing_an_action_coordinate"
+kind = "invalid"
+runner = "rust"
+test = "s9_a_contract_decision_refuses_a_mean_source_missing_an_action_coordinate"
+
+[[cases]]
+id = "surface.s9_a_pooled_joint_law_refuses_a_draw_count_not_above_its_columns"
+kind = "invalid"
+runner = "rust"
+test = "s9_a_pooled_joint_law_refuses_a_draw_count_not_above_its_columns"
+
+[[cases]]
+id = "surface.s9_a_stacked_composition_refuses_a_sample_of_no_rows"
+kind = "invalid"
+runner = "rust"
+test = "s9_a_stacked_composition_refuses_a_sample_of_no_rows"
+
 [[mutations]]
 id = "relay_accepts_any_change_from_a_positive_status"
 file = "crates/antecedent-contract/src/claim.rs"
