@@ -22,6 +22,7 @@ _generation = [0]
 # not need every cached lookup to re-stat its dependencies.
 _frozen = [False]
 _globs: dict[tuple[Path, str], list[Path]] = {}
+_run_memos: dict[str, dict] = {}
 
 
 @contextmanager
@@ -38,6 +39,7 @@ def frozen_sources():
         return
     _validation.clear()
     _globs.clear()
+    _run_memos.clear()
     _generation[0] += 1
     _frozen[0] = True
     try:
@@ -46,7 +48,19 @@ def frozen_sources():
         _frozen[0] = False
         _validation.clear()
         _globs.clear()
+        _run_memos.clear()
         _generation[0] += 1
+
+
+def run_memo(name: str) -> dict:
+    """A table that lives for one `frozen_sources` run, for values derived from the tree.
+
+    Outside a frozen run every call returns a fresh table, so nothing computed from one
+    state of the tree is reused against another.
+    """
+    if not _frozen[0]:
+        return {}
+    return _run_memos.setdefault(name, {})
 
 
 def frozen() -> bool:

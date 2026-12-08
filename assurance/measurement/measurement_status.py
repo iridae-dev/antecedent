@@ -94,6 +94,7 @@ from _repo import REPO_ROOT as ROOT
 from _repo import read_text
 from evidence_fingerprint import Fingerprinter, coverage_fingerprint
 from _repo import parse_toml
+from _source_cache import run_memo
 
 RECORDS = ROOT / "assurance" / "measurement" / "records.toml"
 
@@ -128,7 +129,12 @@ def tree_fingerprinter(
 ) -> Fingerprinter:
     """The fingerprinter measurement compares with: platform-independent, since a
     record is measured on one machine and read on others."""
-    return Fingerprinter(root, metadata, platform=False)
+    if metadata is not None:
+        return Fingerprinter(root, metadata, platform=False)
+    memo = run_memo("measurement_tree_fingerprinter")
+    if root not in memo:
+        memo[root] = Fingerprinter(root, metadata, platform=False)
+    return memo[root]
 
 
 def identity_fingerprints(records: list[dict], fp: Fingerprinter) -> dict[str, str | None]:
@@ -147,18 +153,25 @@ def identity_fingerprints(records: list[dict], fp: Fingerprinter) -> dict[str, s
 def tree_fingerprints(records: list[dict], root: Path = ROOT) -> dict[str, str | None]:
     """Record id -> the measurement, probe or written carry that makes the record current."""
     from evidence_earning import measurement_binding, measurement_digest, probe_binding, python_measurement
-    from evidence_manifests import Checker
+    from evidence_manifests import run_checker
 
-    checker = Checker(root)
+    checker = run_checker(root)
     carried, _ = judgments.load(root)
     carried_ids = {rid for rid, _ in carried}
     legacy_inputs = None
     attestations_by_id = judgments.by_record(load_attestations(root / "assurance/measurement/measurement_probe_attestations.toml"))
     out: dict[str, str | None] = {}
+    # The verdict of a record depends on the record and the tree alone, so one frozen run
+    # decides each record once however many readers ask.
+    decided = run_memo("measurement_tree_fingerprints")
     for rec in records:
         now = None
         if python_measurement(rec):
             out[str(rec.get("id"))] = None
+            continue
+        memo_key = root, json.dumps(rec, sort_keys=True, default=str)
+        if memo_key in decided:
+            out[str(rec.get("id"))] = decided[memo_key]
             continue
         if reference := rec.get("dependency_manifest"):
             bound = measurement_binding(rec)
@@ -185,7 +198,7 @@ def tree_fingerprints(records: list[dict], root: Path = ROOT) -> dict[str, str |
                         now = f"judgment:{length}:{reviewed}"
                 except judgments.REVIEW_ERRORS:
                     pass
-        out[str(rec.get("id"))] = now
+        out[str(rec.get("id"))] = decided[memo_key] = now
     return out
 
 

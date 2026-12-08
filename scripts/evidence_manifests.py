@@ -40,6 +40,7 @@ import re
 import subprocess
 import time
 import tomllib
+import weakref
 from collections import defaultdict
 from pathlib import Path, PurePosixPath
 
@@ -357,7 +358,11 @@ def relative_path(value: object) -> str:
     return value
 
 
-def validate(manifest: dict, binding: dict, *, prior: bool = False) -> None:
+def validate(manifest: dict, binding: dict, *, prior: bool = False,
+             entries: dict[int, tuple[dict, tuple[str, str]]] | None = None) -> None:
+    """`entries` remembers the input entries already found valid, by identity: the manifests
+    a checker loads share their entries and are never mutated, so an entry is examined once
+    however many manifests list it. Without it every entry is examined."""
     if (not isinstance(manifest, dict) or type(manifest.get("schema")) is not int
             or manifest["schema"] != SCHEMA):
         raise InvalidManifest("unsupported manifest schema")
@@ -378,6 +383,12 @@ def validate(manifest: dict, binding: dict, *, prior: bool = False) -> None:
         raise InvalidManifest("empty dependency manifest")
     seen = set()
     for entry in inputs:
+        known = entries.get(id(entry)) if entries is not None else None
+        if known is not None and known[0] is entry:
+            if known[1] in seen:
+                raise InvalidManifest("duplicate dependency")
+            seen.add(known[1])
+            continue
         if not isinstance(entry, dict) or entry.get("kind") not in KINDS:
             raise InvalidManifest("unsupported dependency kind")
         kind = entry["kind"]
@@ -421,6 +432,8 @@ def validate(manifest: dict, binding: dict, *, prior: bool = False) -> None:
             raise InvalidManifest("unknown build environment input")
         if entry.get("role") not in ROLES:
             raise InvalidManifest("missing dependency role")
+        if entries is not None:
+            entries[id(entry)] = entry, (kind, key)
     fallbacks = manifest.get("fallbacks")
     if not isinstance(fallbacks, list):
         raise InvalidManifest("missing fallback declarations")
@@ -619,6 +632,28 @@ def _stat_signature(path: Path) -> tuple | None:
     return (str(path), st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
 
 
+def _close_reader(reader: subprocess.Popen) -> None:
+    for stream in (reader.stdin, reader.stdout):
+        try:
+            stream.close()
+        except OSError:
+            pass
+    reader.wait()
+
+
+def run_checker(root: Path) -> "Checker":
+    """The checker of the current `frozen_sources` run: every reader of one unchanged tree
+    shares its loaded manifests, validated receipts and input digests. Outside a frozen run
+    each call builds its own."""
+    from _source_cache import run_memo
+
+    memo = run_memo("evidence_checkers")
+    key = root.resolve()
+    if key not in memo:
+        memo[key] = Checker(root)
+    return memo[key]
+
+
 class Checker:
     """One read and digest per input, shared by every evidence kind."""
 
@@ -649,6 +684,9 @@ class Checker:
         self.items = ItemChecker(self)
         self._tracked: list[str] | None = None
         self._tracked_loaded = False
+        self._valid_entries: dict[int, tuple[dict, tuple[str, str]]] = {}
+        self._blobs = None
+        self._names = None
 
     @property
     def pin(self) -> dict:
@@ -771,6 +809,44 @@ class Checker:
                 self.cache[key] = digest(b"missing-input")
         return self.cache[key] == entry["digest"]
 
+    def committed_bytes(self, commit: str, key: str) -> bytes | None:
+        """The bytes of file `key` at `commit` (`git show <commit>:<key>`), or `None` when this
+        clone has no such file. One `git cat-file` process answers every request."""
+        name = f"{commit}:{key}"
+        if "\n" in name:
+            shown = subprocess.run(["git", "show", name], cwd=self.root, capture_output=True)
+            return shown.stdout if shown.returncode == 0 else None
+        if self._blobs is None:
+            self._blobs = subprocess.Popen(
+                ["git", "cat-file", "--batch"], cwd=self.root,
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            weakref.finalize(self, _close_reader, self._blobs)
+        reader = self._blobs
+        reader.stdin.write(name.encode() + b"\n")
+        reader.stdin.flush()
+        header = reader.stdout.readline().split()
+        if len(header) != 3 or not header[2].isdigit():
+            # `<name> missing`, or a name git cannot resolve.
+            return None
+        data = reader.stdout.read(int(header[2]))
+        reader.stdout.read(1)
+        return data if header[1] == b"blob" else None
+
+    def committed(self, name: str) -> bool:
+        """Whether this clone has the object `name` (`git cat-file -e`), asked of one process."""
+        if "\n" in name:
+            return subprocess.run(["git", "cat-file", "-e", name], cwd=self.root,
+                                  capture_output=True).returncode == 0
+        if self._names is None:
+            self._names = subprocess.Popen(
+                ["git", "cat-file", "--batch-check"], cwd=self.root,
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            weakref.finalize(self, _close_reader, self._names)
+        self._names.stdin.write(name.encode() + b"\n")
+        self._names.stdin.flush()
+        header = self._names.stdout.readline().split()
+        return len(header) == 3 and header[2].isdigit()
+
     def same_code_as_bound(self, key: str, bound: str, manifest: dict) -> bool:
         """Whether a Rust file bound by raw bytes differs from them only in comments or layout.
 
@@ -782,8 +858,7 @@ class Checker:
             return False
         cache = self.__dict__.setdefault("_bound_code", {})
         if (commit, key) not in cache:
-            shown = subprocess.run(["git", "show", f"{commit}:{key}"], cwd=self.root, capture_output=True)
-            data = shown.stdout if shown.returncode == 0 else None
+            data = self.committed_bytes(commit, key)
             cache[(commit, key)] = (digest(data), rust_text_digest(data.decode("utf-8", "replace"))) if data is not None else (None, None)
         raw_digest, code_digest = cache[(commit, key)]
         return bound == raw_digest and code_digest == self.rust_text(key)
@@ -837,8 +912,7 @@ class Checker:
         source = f"tests/{target}.rs" if target else None
         old_files = self.__dict__.setdefault("_bound_cargo_files", {})
         if (commit, key) not in old_files:
-            shown = subprocess.run(["git", "show", f"{commit}:{key}"], cwd=self.root, capture_output=True)
-            old_files[commit, key] = shown.stdout if shown.returncode == 0 else None
+            old_files[commit, key] = self.committed_bytes(commit, key)
         data = old_files[commit, key]
         if data is None:
             return False
@@ -854,10 +928,10 @@ class Checker:
             recovered = self.__dict__.setdefault("_cargo_versions", {})
             if (key, bound) not in recovered:
                 for revision in history[key]:
-                    shown = subprocess.run(["git", "show", f"{revision}:{key}"], cwd=self.root, capture_output=True)
-                    if shown.returncode == 0:
-                        identity = digest(shown.stdout)
-                        recovered[key, identity] = revision, shown.stdout
+                    shown = self.committed_bytes(revision, key)
+                    if shown is not None:
+                        identity = digest(shown)
+                        recovered[key, identity] = revision, shown
                         if identity == bound:
                             break
             if (key, bound) not in recovered:
@@ -865,10 +939,7 @@ class Checker:
             commit, data = recovered[key, bound]
         cache = self.__dict__.setdefault("_bound_build_manifest", {})
         if (commit, key, target) not in cache:
-            old_source = bool(source and subprocess.run(
-                ["git", "cat-file", "-e", f"{commit}:{PurePosixPath(key).parent}/{source}"],
-                cwd=self.root, capture_output=True,
-            ).returncode == 0)
+            old_source = bool(source and self.committed(f"{commit}:{PurePosixPath(key).parent}/{source}"))
             cache[commit, key, target] = build_manifest_digest(data, target, old_source)
         signature = _stat_signature(path)
         current = self.__dict__.setdefault("_current_build_manifest", {})
@@ -993,13 +1064,17 @@ class Checker:
         validated = self.__dict__.setdefault("_prior_validated", set())
         key = ref, canonical(binding)
         if key not in validated:
-            validate(manifest, binding, prior=True)
+            validate(manifest, binding, prior=True, entries=self._valid_entries)
             validated.add(key)
         if manifest["analyzer"] not in ANALYZERS:
             raise InvalidManifest("unrecognized prior analyzer policy")
-        for entry in manifest["inputs"]:
-            if entry["kind"] == "rust_items":
-                self.items.table(entry["table"])
+        # A table that loaded stays loaded, so a receipt that passed once passes again.
+        passed = self.__dict__.setdefault("_prior_passed", set())
+        if key not in passed:
+            for entry in manifest["inputs"]:
+                if entry["kind"] == "rust_items":
+                    self.items.table(entry["table"])
+            passed.add(key)
         return manifest
 
     def judgment_fingerprint(self, binding: dict, ref: object, *, context=None,
@@ -1060,7 +1135,13 @@ class Checker:
                 # A stale shared build policy invalidates every artifact built under it. Avoid
                 # traversing thousands of inputs per record when only the verdict is requested.
                 self.recheck_nix(manifest["nix_build"]["policy"])
-            validate(manifest, binding)
+            # As in `prior_receipt`: a shared, immutable manifest that validated for a
+            # binding validates again; only successes are remembered.
+            validated = self.__dict__.setdefault("_validated", set())
+            key = ref, canonical(binding)
+            if key not in validated:
+                validate(manifest, binding, entries=self._valid_entries)
+                validated.add(key)
             reasons = result["reasons"]
             if manifest["compiler"] != {k: self.pin[k] for k in ("release", "commit")}:
                 reasons.append("compiler_identity_changed")

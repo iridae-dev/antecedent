@@ -361,9 +361,7 @@ def record_provenance(record: dict, prov: Provenance) -> list[str]:
     for stem in sorted(prov.stems):
         if stem in found:
             continue
-        text = _PROVENANCE_TEXT.setdefault(
-            stem, (provenance_links.directory(ROOT) / f"{stem}.toml").read_text(encoding="utf-8")
-        )
+        text = _provenance_text(stem)
         if _provenance_names(text, ident):
             found.append(stem)
     if not found:
@@ -371,9 +369,7 @@ def record_provenance(record: dict, prov: Provenance) -> list[str]:
             for stem in prov.module(module):
                 if stem in found:
                     continue
-                text = _PROVENANCE_TEXT.setdefault(
-                    stem, (provenance_links.directory(ROOT) / f"{stem}.toml").read_text(encoding="utf-8")
-                )
+                text = _provenance_text(stem)
                 if module in text:
                     found.append(stem)
     for module in record_modules(record):
@@ -382,6 +378,15 @@ def record_provenance(record: dict, prov: Provenance) -> list[str]:
 
 
 _PROVENANCE_TEXT: dict[str, str] = {}
+
+
+def _provenance_text(stem: str) -> str:
+    text = _PROVENANCE_TEXT.get(stem)
+    if text is None:
+        text = _PROVENANCE_TEXT[stem] = (
+            provenance_links.directory(ROOT) / f"{stem}.toml"
+        ).read_text(encoding="utf-8")
+    return text
 
 
 def cited_checks(root: Path = ROOT) -> list[dict]:

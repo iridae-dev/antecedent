@@ -161,7 +161,7 @@ def reviewed_fingerprint(checker, selector: str, record: dict, row: dict,
 
 def verified_carry_records(root: Path, records: dict[str, dict], selectors) -> dict[str, dict]:
     """Select only prior receipts with an authenticated digest of the current trace format."""
-    from evidence_manifests import Checker
+    from evidence_manifests import run_checker
 
     checker = None
     eligible = {}
@@ -171,7 +171,7 @@ def verified_carry_records(root: Path, records: dict[str, dict], selectors) -> d
         if not isinstance(output, str) or not OUTPUT_DIGEST.fullmatch(output):
             continue
         try:
-            checker = checker or Checker(root)
+            checker = checker or run_checker(root)
             receipt = checker.prior_receipt(prior_binding(selector, record), record.get("dependency_manifest"))
         except (OSError, ValueError, KeyError, TypeError):
             continue
@@ -221,7 +221,7 @@ def classify(root: Path, rows: list[dict]) -> tuple[list[dict], list[dict]]:
     recorded pass has a dependency manifest whose inputs and declarations still match, or a
     judgment carried it to the row's current fingerprint."""
     from evidence_earning import binding, declarations
-    from evidence_manifests import Checker
+    from evidence_manifests import run_checker
 
     records = load_records(root)
     checker = fp = None
@@ -237,7 +237,7 @@ def classify(root: Path, rows: list[dict]) -> tuple[list[dict], list[dict]]:
             owed.append(item)
             continue
         if rec and rec.get("passed") is True and rec.get("dependency_manifest"):
-            checker = checker or Checker(root)
+            checker = checker or run_checker(root)
             status = checker.check(binding("verification", info["selector"], rec.get("fingerprint")), rec["dependency_manifest"])
             if status["current"]:
                 manifest = checker.load(rec["dependency_manifest"])
@@ -251,7 +251,7 @@ def classify(root: Path, rows: list[dict]) -> tuple[list[dict], list[dict]]:
         chain = (rec or {}).get("carry") or []
         if chain and chain[-1]["kind"] == "judgment":
             try:
-                checker = checker or Checker(root)
+                checker = checker or run_checker(root)
                 legacy = None
                 if "input_scope" not in chain[-1]:
                     fp = legacy = fp or current_fingerprinter(root)

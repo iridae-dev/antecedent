@@ -559,7 +559,7 @@ def measurement_receipt_links() -> dict[str, dict]:
     from claim_passes import pass_ref
     from collect_coverage_records import measurement_owner, source_assays
     from evidence_earning import measurement_binding
-    from evidence_manifests import Checker
+    from evidence_manifests import run_checker
     from unit_index import earned_measurement_links
 
     records = {row["id"]: row for row in registry("coverage_records")}
@@ -567,7 +567,7 @@ def measurement_receipt_links() -> dict[str, dict]:
         return {}
     definitions = source_assays(ROOT)
     links = earned_measurement_links(records, definitions)
-    checker = Checker(ROOT)
+    checker = run_checker(ROOT)
     for ident, record in records.items():
         ref = pass_ref("measurement", ident)
         if ident in definitions or record.get("dependency_manifest") != ref:

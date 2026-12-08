@@ -289,12 +289,23 @@ MODULE_RECORDS = {
 }
 
 
+def record_texts(root: Path = REPO_ROOT) -> dict[str, str]:
+    """Stem -> text of every provenance record, read once per `frozen_sources` run."""
+    from _source_cache import run_memo
+
+    memo = run_memo("provenance_record_texts")
+    texts = memo.get(root)
+    if texts is None:
+        files = sorted(
+            p for p in directory(root).glob("*.toml") if p.name != "_template.toml"
+        )
+        texts = memo[root] = {p.stem: p.read_text(encoding="utf-8") for p in files}
+    return texts
+
+
 def records_for(module: str, root: Path = REPO_ROOT) -> list[str]:
     """Provenance records that name a module: its path, else its file name, else a feature id."""
-    files = sorted(
-        p for p in directory(root).glob("*.toml") if p.name != "_template.toml"
-    )
-    texts = {p.stem: p.read_text(encoding="utf-8") for p in files}
+    texts = record_texts(root)
     linked = [stem for stem in MODULE_RECORDS.get(module, ()) if stem in texts]
     if linked:
         return linked
