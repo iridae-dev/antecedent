@@ -13,12 +13,14 @@ _assurance_sys.path.extend(
 
 
 import contextlib
+import hashlib
 import io
 import re
 import unittest
 from unittest import mock
 
 import adversarial
+import carry_spans
 import surfaces
 from _repo import REPO_ROOT, load_toml
 
@@ -28,12 +30,21 @@ def surface(sid, kind, units=(("matrix", "A/Dag/explicit/Frequentist/none"),), n
                             names=frozenset(names))
 
 
+def span(origin, sid):
+    """A carry span from `origin` to the fake current fingerprint of `sid` (fuzz)."""
+    return carry_spans.make_span("judgment", origin, fake(sid, "fuzz"), "r", "a")
+
+
+def fake(sid, evidence):
+    return hashlib.sha256(f"{sid}:{evidence}:now".encode()).hexdigest()
+
+
 class FakeFingerprints:
     def __init__(self, root):
         pass
 
     def of(self, item, evidence):
-        return f"{item.id}:{evidence}:now"
+        return fake(item.id, evidence)
 
 
 class StandingTest(unittest.TestCase):
@@ -42,24 +53,28 @@ class StandingTest(unittest.TestCase):
             return surfaces.standing(REPO_ROOT, items, records)
 
     def test_a_surface_no_unit_reaches_owes_nothing(self):
-        self.assertEqual(self.standing({"record": [], "reason": [], "carry": []},
+        self.assertEqual(self.standing({"record": [], "reason": []},
                                        [surface("format:x", "format", units=())]), {})
 
     def test_records_reasons_and_carries_decide_each_kind_of_evidence(self):
         item = surface("entry:a::B::c", "entry")
         cases = {
-            "owed": ({"record": [], "reason": [], "carry": []}, "owed"),
+            "owed": ({"record": [], "reason": []}, "owed"),
             "current": ({"record": [{"surface": item.id, "evidence": "fuzz",
-                                     "fingerprint": f"{item.id}:fuzz:now"}],
-                         "reason": [], "carry": []}, "current"),
+                                     "fingerprint": fake(item.id, "fuzz")}],
+                         "reason": []}, "current"),
             "flagged": ({"record": [{"surface": item.id, "evidence": "fuzz", "fingerprint": "old"}],
-                         "reason": [], "carry": []}, "flagged"),
-            "carried": ({"record": [{"surface": item.id, "evidence": "fuzz", "fingerprint": "old"}],
-                         "reason": [], "carry": [{"surface": item.id, "evidence": "fuzz",
-                                                  "from_fingerprint": "old",
-                                                  "to_fingerprint": f"{item.id}:fuzz:now"}]},
-                        "current"),
-            "reason": ({"record": [], "carry": [],
+                         "reason": []}, "flagged"),
+            "carried": ({"record": [{"surface": item.id, "evidence": "fuzz", "fingerprint": "f" * 64,
+                                     "carry": span("f" * 64, item.id)}],
+                         "reason": []}, "current"),
+            "carried to an older fingerprint": (
+                {"record": [{"surface": item.id, "evidence": "fuzz", "fingerprint": "f" * 64,
+                             "carry": span("f" * 64, "other")}], "reason": []}, "flagged"),
+            "carried from another earn": (
+                {"record": [{"surface": item.id, "evidence": "fuzz", "fingerprint": "e" * 64,
+                             "carry": span("f" * 64, item.id)}], "reason": []}, "flagged"),
+            "reason": ({"record": [],
                         "reason": [{"surface": item.id, "evidence": "fuzz", "reason": "r",
                                     "author": "a"}]}, "reason"),
         }
@@ -354,7 +369,7 @@ class EarnTest(unittest.TestCase):
         self.assertEqual(len(self.writes), 1)
         self.assertEqual(self.recorded(), [("entry:s1", "fuzz"), ("entry:s3", "fuzz")])
         row = self.writes[0][0]
-        self.assertEqual(row["fingerprint"], "entry:s1:fuzz:now")
+        self.assertEqual(row["fingerprint"], fake("entry:s1", "fuzz"))
         self.assertEqual(row["commit"], "head")
         self.assertEqual(row["ran"], '{"outcome": "no crash", "seconds": 5, "targets": ["t1", "t2"]}')
         self.assertEqual(status, 1)
@@ -410,3 +425,67 @@ class EarnTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CarrySpanTest(unittest.TestCase):
+    def row(self, start, end, reason="r"):
+        return {"surface": "s", "evidence": "fuzz", "from_fingerprint": start * 64, "to_fingerprint": end * 64,
+                "reason": reason, "author": "a"}
+
+    def test_a_chain_collapses_to_the_path_from_the_earn_to_the_current_fingerprint(self):
+        rows = [self.row("a", "b", "one"), self.row("a", "x", "stale"), self.row("b", "c", "two"),
+                self.row("z", "c", "from another earn")]
+        path = surfaces.collapse_carries(rows, "a" * 64, "c" * 64)
+        self.assertEqual([row["reason"] for row in path], ["one", "two"])
+        span = carry_spans.collapse(path, "a" * 64, "earn", None)
+        self.assertEqual((span["from_fingerprint"], span["to_fingerprint"], span["reason"]),
+                         ("a" * 64, "c" * 64, "one\ntwo"))
+        self.assertTrue(carry_spans.valid_span(span))
+
+    def test_a_record_current_by_fingerprint_or_without_a_link_keeps_no_span(self):
+        rows = [self.row("a", "b")]
+        self.assertEqual(surfaces.collapse_carries(rows, "a" * 64, "a" * 64), [])
+        self.assertEqual(surfaces.collapse_carries(rows, "q" * 64, "c" * 64), [])
+
+    def test_with_no_path_to_the_current_fingerprint_the_last_link_from_the_earn_stays(self):
+        rows = [self.row("a", "b", "first"), self.row("a", "c", "second")]
+        self.assertEqual([r["reason"] for r in surfaces.collapse_carries(rows, "a" * 64, "d" * 64)], ["second"])
+
+    def test_records_render_with_one_inline_span_and_read_back(self):
+        import tomllib
+
+        record = {"surface": "s", "evidence": "fuzz", "fingerprint": "a" * 64, "commit": "c1",
+                  "carry": carry_spans.make_span("judgment", "a" * 64, "b" * 64, 'why "so"\nmore', "me",
+                                                 from_commit="c1", to_commit="c2")}
+        text = surfaces.render_records("# h\n", [record], [])
+        self.assertEqual(text.count("carry = {"), 1)
+        self.assertNotIn("[[carry]]", text)
+        self.assertEqual(tomllib.loads(text)["record"][0]["carry"], record["carry"])
+
+    def test_a_new_carry_replaces_the_span_and_plan_writes_nothing(self):
+        item = surface("entry:a::B::c", "entry")
+        row = {"surface": item.id, "evidence": "fuzz", "fingerprint": "f" * 64, "commit": "c1",
+               "carry": carry_spans.make_span("judgment", "f" * 64, "e" * 64, "old", "a")}
+        written = []
+        records = {"record": [row], "reason": [], "legacy_carry": []}
+        patches = [mock.patch.object(surfaces, "derive", return_value=[item]),
+                   mock.patch.object(surfaces, "load_records", return_value=records),
+                   mock.patch.object(surfaces, "Fingerprints", FakeFingerprints),
+                   mock.patch.object(FakeFingerprints, "parts", lambda self, s, e: {"code": {"x.rs": "d"}},
+                                     create=True),
+                   mock.patch.object(surfaces, "changed_since", return_value=["x.rs"]),
+                   mock.patch.object(surfaces, "_git", lambda root, *args: "" if args[0] == "status" else "c2"),
+                   mock.patch.object(surfaces, "_write_records", lambda root, rows: written.extend(rows))]
+        with contextlib.ExitStack() as stack:
+            for patch in patches:
+                stack.enter_context(patch)
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(surfaces.carry(REPO_ROOT, [], ["fuzz"], "", "", plan=True), 0)
+            self.assertIn("changed: x.rs", out.getvalue())
+            self.assertEqual(written, [])
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(surfaces.carry(REPO_ROOT, [item.id], ["fuzz"], "reviewed", "me"), 0)
+        (new,) = written
+        self.assertEqual((new["carry"]["reason"], new["carry"]["from_fingerprint"], new["carry"]["to_fingerprint"],
+                          new["carry"]["covers"], new["carry"]["to_commit"]),
+                         ("reviewed", "f" * 64, fake(item.id, "fuzz"), ["x.rs"], "c2"))

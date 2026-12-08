@@ -6,6 +6,9 @@
     python3 scripts/surfaces.py report [--owed]      # surfaces by kind, units, evidence, standing
     python3 scripts/surfaces.py earn [--evidence fuzz|adversarial] [--seconds N] SURFACE ...
     python3 scripts/surfaces.py earn --all [--evidence fuzz|adversarial] [--jobs N] [--worktrees K]
+    python3 scripts/surfaces.py carry --plan         # flagged records and the bound files that changed
+    python3 scripts/surfaces.py carry --surface ID --evidence fuzz|adversarial --reason TEXT [--author A]
+    python3 scripts/surfaces.py migrate --dry-run|--write   # earlier [[carry]] rows to one span per record
 
 A surface element is one way into a unit. Each is computed from code, never listed by hand:
 
@@ -46,8 +49,9 @@ defining files, the format's sealing and decoding files, the boundary's module f
 harnesses or case sources it ran and the mutated files (`Fingerprints`). It binds no dependency
 closure and no unit reachable through the surface: a change to the code a record tests is a
 reminder to re-run it, and a change elsewhere, such as to an estimator, flags nothing. A flagged
-record is cleared by re-running with an unchanged outcome, by a reviewed `[[carry]]`, or by a
-new run. `[[reason]]` states why a
+record is cleared by re-running with an unchanged outcome, by a reviewed `carry` span, or by a
+new run. A record holds at most one span, from its earn to the current fingerprint (the shape
+of the other evidence records, `scripts/carry_spans.py`); a new carry replaces it. `[[reason]]` states why a
 surface has no record of a kind.
 
 Closure: every surface element some unit is reachable through has current fuzz and adversarial
@@ -103,6 +107,7 @@ from functools import cache
 from pathlib import Path, PurePosixPath
 
 from _repo import REPO_ROOT, load_toml
+from carry_spans import collapse, introduced_commits, make_span, render_span, valid_span
 
 COMPILED_PATH = Path("assurance/support/compiled_path.toml")
 GENERATED_DIR = Path("assurance/support/generated")
@@ -1129,7 +1134,9 @@ def load_records(root: Path) -> dict:
     return {
         "record": data.get("record", []),
         "reason": data.get("reason", []),
-        "carry": data.get("carry", []),
+        # The retired one-row-per-link table, read only so `migrate` can convert it and `check`
+        # can refuse a file that still holds it.
+        "legacy_carry": data.get("carry", []),
     }
 
 
@@ -1218,9 +1225,6 @@ def standing(root: Path, surfaces: list[Surface], records: dict | None = None) -
     records = load_records(root) if records is None else records
     stored = {(row["surface"], row["evidence"]): row for row in records["record"]}
     reasons = {(row["surface"], row["evidence"]) for row in records["reason"]}
-    carries = defaultdict(list)
-    for row in records["carry"]:
-        carries[(row["surface"], row["evidence"])].append(row)
     fingerprints: Fingerprints | None = None
     states: dict[str, dict[str, str]] = {}
     for surface in surfaces:
@@ -1233,8 +1237,9 @@ def standing(root: Path, surfaces: list[Surface], records: dict | None = None) -
                 fingerprints = fingerprints or Fingerprints(root)
                 current = fingerprints.of(surface, evidence)
                 recorded = stored[key].get("fingerprint")
-                carried = any(row.get("from_fingerprint") == recorded and row.get("to_fingerprint") == current
-                              for row in carries[key])
+                span = stored[key].get("carry")
+                carried = (valid_span(span) and span["from_fingerprint"] == recorded
+                           and span["to_fingerprint"] == current)
                 state[evidence] = "current" if recorded == current or carried else "flagged"
             elif key in reasons:
                 state[evidence] = "reason"
@@ -1355,12 +1360,24 @@ def check(root: Path = REPO_ROOT) -> int:
         status |= not _compare_or_write(root, STANDING_RS, render_standing(surfaces, states), False)
         records = load_records(root)
         known = {surface.id for surface in surfaces}
-        for table in ("record", "reason", "carry"):
+        if records["legacy_carry"]:
+            print("surfaces: assurance/surfaces/records.toml holds [[carry]] rows; convert them with "
+                  "python3 scripts/surfaces.py migrate --write", file=sys.stderr)
+            status = 1
+        for table in ("record", "reason"):
             for row in records[table]:
                 if row.get("surface") not in known or row.get("evidence") not in EVIDENCE:
                     print(f"surfaces: {table} for {row.get('surface')} ({row.get('evidence')}) names no "
                           "surface element or kind of evidence", file=sys.stderr)
                     status = 1
+        for row in records["record"]:
+            span = row.get("carry")
+            if span is not None and not (
+                    valid_span(span) and span["from_fingerprint"] == row.get("fingerprint")
+                    and span.get("from_commit", row.get("commit")) == row.get("commit")):
+                print(f"surfaces: the carry span of {row['surface']} ({row['evidence']}) does not run "
+                      "from the record's own earn", file=sys.stderr)
+                status = 1
         for row in records["reason"]:
             if not str(row.get("reason", "")).strip() or not str(row.get("author", "")).strip():
                 print(f"surfaces: the reason for {row['surface']} states no reason or author", file=sys.stderr)
@@ -1525,14 +1542,21 @@ def _write_records(root: Path, rows: list[dict]) -> None:
     replaced = {(row["surface"], row["evidence"]) for row in rows}
     kept = [r for r in records["record"] if (r["surface"], r["evidence"]) not in replaced] + rows
     header = "".join(line + "\n" for line in text.splitlines() if line.startswith("#"))
+    path.write_text(render_records(header, kept, records["reason"]), encoding="utf-8")
+
+
+def render_records(header: str, record_rows: list[dict], reason_rows: list[dict]) -> str:
+    """The records file: records (each with its one inline carry span, last), then reasons."""
     body = []
-    for table in ("record", "reason", "carry"):
-        entries = kept if table == "record" else records[table]
+    for table, entries in (("record", record_rows), ("reason", reason_rows)):
         for entry in sorted(entries, key=lambda r: (r["surface"], r["evidence"])):
             body.append(f"\n[[{table}]]")
             for key, value in entry.items():
-                body.append(f"{key} = {json.dumps(value, sort_keys=True)}")
-    path.write_text(header + "\n".join(body) + "\n", encoding="utf-8")
+                if key != "carry":
+                    body.append(f"{key} = {json.dumps(value, sort_keys=True)}")
+            if entry.get("carry"):
+                body.append(f"carry = {render_span(entry['carry'])}")
+    return header + "\n".join(body) + "\n"
 
 
 def _clean_head(root: Path) -> str | None:
@@ -1617,6 +1641,155 @@ def earn(root: Path, surface_ids: list[str], evidence: list[str], seconds: int,
     return status
 
 
+# -- carrying and migration --------------------------------------------------------------------
+
+
+def _author() -> str:
+    for key in ("user.email", "user.name"):
+        done = subprocess.run(["git", "config", key], capture_output=True, text=True)
+        if done.stdout.strip():
+            return done.stdout.strip()
+    return ""
+
+
+def bound_files(parts: dict) -> list[str]:
+    """The files a record binds, as repo-relative paths."""
+    return sorted(set(parts.get("code", {})) | set(parts.get("sources", {})))
+
+
+def changed_since(root: Path, commit: str | None, files: list[str]) -> list[str] | None:
+    """The bound files that differ from `commit` (None when git does not know the commit)."""
+    if not commit:
+        return None
+    known = subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=root, capture_output=True)
+    if known.returncode:
+        return None
+    done = subprocess.run(["git", "diff", "--name-only", commit, "--", *files], cwd=root,
+                          capture_output=True, text=True)
+    deleted = [rel for rel in files if not (root / rel).exists()]
+    return sorted(set(done.stdout.split()) | set(deleted)) if done.returncode == 0 else None
+
+
+def _flagged(root: Path, surfaces: list[Surface], states: dict, wanted: list[str] | None,
+             kinds: list[str]) -> list[tuple[Surface, str, dict]]:
+    stored = {(row["surface"], row["evidence"]): row for row in load_records(root)["record"]}
+    by_id = {surface.id: surface for surface in surfaces}
+    return [(by_id[sid], kind, stored[(sid, kind)]) for sid in sorted(states) if wanted is None or sid in wanted
+            for kind in kinds if states[sid].get(kind) == "flagged" and (sid, kind) in stored]
+
+
+def carry(root: Path, surface_ids: list[str], evidence: list[str], reason: str, author: str,
+          plan: bool = False) -> int:
+    """Carry flagged records forward by a written judgment, or list them (`plan`)."""
+    surfaces = derive(root)
+    unknown = [sid for sid in surface_ids if sid not in {surface.id for surface in surfaces}]
+    if unknown:
+        print(f"surfaces: unknown surface element(s): {unknown}", file=sys.stderr)
+        return 2
+    if not plan and (not surface_ids or not reason.strip() or not author.strip()):
+        print("surfaces: a carry names --surface, a --reason and an author", file=sys.stderr)
+        return 2
+    states = standing(root, surfaces)
+    chosen = _flagged(root, surfaces, states, surface_ids or None, evidence)
+    fingerprints = Fingerprints(root)
+    head = _git(root, "rev-parse", "HEAD")
+    if not plan:
+        dirty = [line for line in _git(root, "status", "--porcelain", "--untracked-files=no").splitlines()
+                 if line[3:] != RECORDS.as_posix()]
+        if dirty:
+            print("surfaces: a carry binds the committed code; commit or stash first", file=sys.stderr)
+            return 2
+        for sid in surface_ids:
+            for kind in evidence:
+                if states.get(sid, {}).get(kind) != "flagged":
+                    print(f"surfaces: {sid} ({kind}) is {states.get(sid, {}).get(kind, 'outside the closure')}, "
+                          "not flagged; nothing to carry", file=sys.stderr)
+    updated = []
+    for surface, kind, row in chosen:
+        parts = fingerprints.parts(surface, kind)
+        changed = changed_since(root, row.get("commit"), bound_files(parts))
+        if plan:
+            shown = "unknown (earn commit not in git)" if changed is None else (
+                ", ".join(changed) if changed else "none (a bound declaration changed)")
+            print(f"{surface.id} ({kind}): earned at {str(row.get('commit'))[:10]}; changed: {shown}")
+            continue
+        current = fingerprints.of(surface, kind)
+        updated.append({**row, "carry": make_span(
+            "judgment", row["fingerprint"], current, reason.strip(), author.strip(),
+            from_commit=row.get("commit"), to_commit=head, input_scope="manifest", covers=changed or None)})
+        print(f"surfaces: carried {kind} for {surface.id}")
+    if plan:
+        print(f"surfaces: {len(chosen)} flagged record(s)")
+    elif updated:
+        _write_records(root, updated)
+        print(f"surfaces: regenerate the standing with {REGENERATE}")
+    return 0 if plan or updated else 1
+
+
+def collapse_carries(rows: list[dict], recorded: str, current: str) -> list[dict]:
+    """The links of one record's earlier `[[carry]]` rows that matter: a path of rows from the
+    record's earn to the current fingerprint when there is one, else the last row leaving the
+    earn. No row leaving the earn, or a record already current by fingerprint, keeps nothing."""
+    if recorded == current:
+        return []
+    leaving: dict[str, list[dict]] = defaultdict(list)
+    for row in rows:
+        leaving[row.get("from_fingerprint")].append(row)
+    path: dict[str, list[dict]] = {recorded: []}
+    queue = [recorded]
+    while queue:
+        at = queue.pop(0)
+        for row in leaving[at]:
+            end = row.get("to_fingerprint")
+            if end not in path:
+                path[end] = path[at] + [row]
+                queue.append(end)
+    if current in path:
+        return path[current]
+    return leaving[recorded][-1:]
+
+
+def migrate(root: Path, write: bool) -> int:
+    """Convert the `[[carry]]` rows to one span per record; no record's standing changes."""
+    records = load_records(root)
+    rows: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for row in records["legacy_carry"]:
+        rows[(row["surface"], row["evidence"])].append(row)
+    surfaces = {surface.id: surface for surface in derive(root)}
+    fingerprints = Fingerprints(root)
+    chains = {}
+    for row in records["record"]:
+        key = (row["surface"], row["evidence"])
+        if key in rows and row["surface"] in surfaces:
+            current = fingerprints.of(surfaces[row["surface"]], row["evidence"])
+            chains[key] = collapse_carries(rows[key], row["fingerprint"], current)
+    ends = {chain[-1]["to_fingerprint"] for chain in chains.values() if chain}
+    commits = introduced_commits(root, RECORDS.as_posix(), ends)
+    migrated = []
+    for row in records["record"]:
+        chain = chains.get((row["surface"], row["evidence"]))
+        if chain:
+            span = collapse(chain, row["fingerprint"], row.get("commit"), commits.get(chain[-1]["to_fingerprint"]))
+            migrated.append({**{k: v for k, v in row.items() if k != "carry"}, "carry": span})
+        else:
+            migrated.append(row)
+    spans = sum(1 for row in migrated if row.get("carry"))
+    joined = sum(1 for chain in chains.values() if len(chain) > 1)
+    kept = sum(len(chain) for chain in chains.values())
+    print(f"surfaces: {len(records['legacy_carry'])} [[carry]] row(s) over {len(rows)} record(s); "
+          f"{spans} span(s) kept ({joined} joined from a chain); {len(records['legacy_carry']) - kept} "
+          "row(s) dropped (links from a superseded earn, or of a record already current by fingerprint)")
+    if write:
+        path = root / RECORDS
+        header = "".join(line + "\n" for line in path.read_text(encoding="utf-8").splitlines()
+                         if line.startswith("#"))
+        path.write_text(render_records(header, migrated, records["reason"]), encoding="utf-8")
+        print(f"surfaces: wrote {RECORDS}")
+    else:
+        print("surfaces: nothing written (dry run)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1625,6 +1798,17 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("check")
     rep = sub.add_parser("report")
     rep.add_argument("--owed", action="store_true")
+    car = sub.add_parser("carry", help="carry flagged records forward by a written judgment")
+    car.add_argument("--surface", action="append", default=[], metavar="ID")
+    car.add_argument("--evidence", choices=EVIDENCE, action="append")
+    car.add_argument("--reason", default="", help="why the change leaves the record standing")
+    car.add_argument("--author", default=None, help="default: git config user.email")
+    car.add_argument("--plan", action="store_true",
+                     help="list flagged records with the bound files that changed; writes nothing")
+    mig = sub.add_parser("migrate", help="convert [[carry]] rows to one span per record")
+    mode = mig.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--dry-run", action="store_true")
+    mode.add_argument("--write", action="store_true")
     ern = sub.add_parser("earn")
     ern.add_argument("surfaces", nargs="*")
     ern.add_argument("--all", action="store_true",
@@ -1648,6 +1832,11 @@ def main(argv: list[str] | None = None) -> int:
         return check()
     if args.command == "report":
         return report(owed_only=args.owed)
+    if args.command == "carry":
+        return carry(REPO_ROOT, args.surface, args.evidence or list(EVIDENCE), args.reason,
+                     args.author if args.author is not None else _author(), plan=args.plan)
+    if args.command == "migrate":
+        return migrate(REPO_ROOT, write=args.write)
     if args.command == "earn" and bool(args.all) == bool(args.surfaces):
         parser.error("earn takes SURFACE ... or --all, not both and not neither")
     return earn(REPO_ROOT, args.surfaces, args.evidence or list(EVIDENCE), args.seconds,
