@@ -81,7 +81,7 @@ conditional contrast) and evaluated on the lag-aligned window table, with the di
 `estimate.temporal_admg.window`, block resampling with a block never shorter than the window, a
 series read as stationary over the template, and discrete data only. Each factor of the
 identified functional is read on its window parents when the window graph m-separates the rest
-of its history from it (ADR 0035; the diagnostic's `conditioning` field is `parents`), and on the
+of its history from it (ADR 0021; the diagnostic's `conditioning` field is `parents`), and on the
 history the identification wrote otherwise (`history`, with the reason). They are supported when the
 template is supplied, accepted or drawn from a graph posterior of lagged atoms, on the exact
 enumerated truth of `assurance/verification/conformance/estimate/temporal_window_truth`. Cheap validation refits the

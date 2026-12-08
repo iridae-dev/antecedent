@@ -89,7 +89,7 @@ fields when handing estimates to downstream applications.
 
 ## Container
 
-See ADR 0002 / 0017:
+See [ADR 0002](../adr/0002-artifact-encoding.md):
 
 ```text
 magic (CAUSAL\0\0) | container_version (u32 LE = 1)

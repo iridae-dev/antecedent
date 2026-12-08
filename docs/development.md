@@ -170,7 +170,7 @@ unoptimized (`ANTECEDENT_ALLOW_DEBUG_NATIVE=1` opts out deliberately).
 | Criterion benches | Designated hot paths; release gate locally and in CI |
 | Fuzz | Parsers / graph / artifact surfaces under `assurance/fuzz/`, run locally by `scripts/fuzz.sh` |
 
-Tolerance classes live in `antecedent-core` (ADR 0010). Do not tighten or loosen a
+Tolerance classes live in `antecedent-core` ([ADR 0042](../adr/0042-hand-value-assertions-for-route-units.md)). Do not tighten or loosen a
 conformance band without an ADR-level reason.
 
 ## Performance rules (merge blockers)
@@ -282,7 +282,7 @@ run prepares the host, as `python3 scripts/evidence_platforms.py prepare` does o
   change the file, so the refusal prints the command:
   `printf 'sandbox = true\nsandbox-fallback = false\n' | sudo tee -a /etc/nix/nix.conf && sudo systemctl restart nix-daemon`.
   `sandbox = relaxed` is accepted too when no derivation of the evidence build's closure sets
-  `__noChroot` ([ADR 0046](../adr/0046-relaxed-nix-sandbox-with-a-chrooted-closure.md)): the
+  `__noChroot` ([ADR 0031](../adr/0031-unified-evidence-records.md)): the
   inputs recipe and the platform's build and release recipes are instantiated without building,
   and every derivation they require is read. One that sets `__noChroot` refuses. The check runs at
   `prepare`, before every evidence build and in each build's audit, on Apple silicon as on Linux,
