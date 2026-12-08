@@ -12,7 +12,7 @@ papers = [
 ]
 
 implementation_deviations = [
-  "A proposal reads only the marks at the two endpoints of each discovered edge. It does not re-derive the equivalence class from the skeleton and separating sets, so an undirected edge is reported as the two orientations of the class the discovery returned and nothing of the class beyond the edge.",
+  "A proposal reads the marks at the two endpoints of each discovered edge and judges a combination of orientations of undirected edges as a member of the class by the Markov-equivalence test over the completions of the pattern, enumerated up to a bound; a pattern with an unsettled, bidirected or circle edge, or a bound reached, leaves the membership undecided and never member.",
   "The lineage-wide rule is stricter than the within-step rule of the evidence roles: an observation used in any role of any earlier step is refused as validation of a later step. The paper on adaptive reuse of a holdout bounds the bias of reuse; this route refuses reuse and does not estimate or correct its bias.",
   "A structure with a lagged node is refused: a composition holds one mechanism per variable and requires a parent to share its producer's horizon, so a lagged parent has no representation here.",
   "An edge with a circle, a conflict or an unsettled adjacency proposes nothing; no member of its equivalence class is chosen.",

@@ -1008,7 +1008,12 @@ fn scene(
     versions: &[MechanismVersionId],
     derivation: u8,
 ) -> MechanismRevisionScene {
-    MechanismRevisionScene { lineage: lineage.clone(), claims: claims(versions, derivation) }
+    MechanismRevisionScene {
+        lineage: lineage.clone(),
+        claims: claims(versions, derivation),
+        evidence: std::collections::BTreeMap::new(),
+        structure: None,
+    }
 }
 
 fn classify_all(

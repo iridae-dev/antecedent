@@ -47,12 +47,13 @@ use crate::composition_verification::{
     CompositionGraph, CompositionNode, DependencyKind, GraphError, GraphRevalidation, NodeKind,
     NumericalCause, ObservedEffect, PriorAuthority, SupportStanding, WithdrawalKind, revalidate,
 };
-use crate::evidence_ledger::{EvidenceLedger, Revalidation, SourceId, SourceStatus};
+use crate::evidence_ledger::{EvidenceLedger, Loss, Revalidation, SourceId, SourceStatus};
 
 const CLAIM_PREFIX: &str = "claim:";
 const MECHANISM_PREFIX: &str = "mechanism:";
 const SOURCE_PREFIX: &str = "source:";
 const REIDENTIFICATION_CAUSE: &str = "requires_reidentification";
+const STRUCTURE_KEY: &str = "structure:declared";
 
 /// What a claim of a scene is.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -117,6 +118,15 @@ pub struct MechanismRevisionScene {
     pub lineage: MechanismLineage,
     /// The claims and decisions.
     pub claims: Vec<RevisionClaim>,
+    /// The ledger sources each version rests on beyond its declared evidence identity: the
+    /// proposal, fit, selection and validation sources of the revision that made it. A version
+    /// is a dependent of every one of them.
+    pub evidence: BTreeMap<MechanismVersionId, Vec<SourceId>>,
+    /// Identity of the declared structure the claims' identification reads (the graph of the
+    /// composition), when the scene states one. Every claim depends on it by a structural
+    /// derivation, so a claim identified from the graph alone depends on the graph and not on
+    /// nothing.
+    pub structure: Option<SemanticDigest>,
 }
 
 fn claim_key(key: &str) -> String {
@@ -136,6 +146,15 @@ fn evidence_source(text: &str) -> Option<SourceId> {
 }
 
 impl MechanismRevisionScene {
+    /// The sources a version rests on: its declared evidence identity when that is a ledger
+    /// source, and the sources recorded for the revision that made it.
+    fn sources_of(&self, version: MechanismVersionId, evidence_id: &str) -> Vec<SourceId> {
+        let mut sources: BTreeSet<SourceId> =
+            self.evidence.get(&version).into_iter().flatten().copied().collect();
+        sources.extend(evidence_source(evidence_id));
+        sources.into_iter().collect()
+    }
+
     /// The claim-level graph of the scene.
     ///
     /// # Errors
@@ -145,17 +164,17 @@ impl MechanismRevisionScene {
         let mut graph = CompositionGraph::new();
         let mut sources: BTreeSet<SourceId> = BTreeSet::new();
         for version in self.lineage.versions() {
+            let version_sources = self.sources_of(version.id, &version.declaration.evidence_id);
             let node = CompositionNode::new(
                 version_key(version.id),
                 NodeKind::MechanismRevision,
                 version.id.digest(),
             )
             .with_coordinate(coordinate_digest(&version.declaration.output))
-            .with_representation(version.operation.as_str());
+            .with_representation(version.operation.as_str())
+            .with_evidence(version_sources.clone());
             graph.add_node(node)?;
-            if let Some(source) = evidence_source(&version.declaration.evidence_id) {
-                sources.insert(source);
-            }
+            sources.extend(version_sources);
         }
         for source in &sources {
             graph.add_node(CompositionNode::new(
@@ -165,13 +184,20 @@ impl MechanismRevisionScene {
             ))?;
         }
         for version in self.lineage.versions() {
-            if let Some(source) = evidence_source(&version.declaration.evidence_id) {
+            for source in self.sources_of(version.id, &version.declaration.evidence_id) {
                 graph.add_edge(
                     &version_key(version.id),
                     &source_key(source),
                     DependencyKind::Evidence,
                 )?;
             }
+        }
+        if let Some(structure) = self.structure {
+            graph.add_node(CompositionNode::new(
+                STRUCTURE_KEY.to_owned(),
+                NodeKind::MechanismComposition,
+                structure,
+            ))?;
         }
         for claim in &self.claims {
             let kind = match claim.kind {
@@ -186,6 +212,9 @@ impl MechanismRevisionScene {
         }
         for claim in &self.claims {
             let key = claim_key(&claim.key);
+            if self.structure.is_some() {
+                graph.add_edge(&key, STRUCTURE_KEY, DependencyKind::StructuralDerivation)?;
+            }
             if claim.route == RevisionRoute::ModelConditional {
                 for version in &claim.versions {
                     graph.add_edge(&key, &version_key(*version), DependencyKind::ModelVersion)?;
@@ -250,6 +279,14 @@ pub enum RevisionReason {
         /// The source, as hex.
         source: String,
     },
+    /// A version the claim rests on was replaced by a successor whose structure, context,
+    /// population, regime or horizon differs, so the claim's identification does not carry.
+    MechanismStructureChanged {
+        /// The version that was replaced.
+        version: MechanismVersionId,
+        /// The classes of the revision, joined with commas.
+        classes: String,
+    },
     /// The claim moved to a revision that needs a new identification derivation, and
     /// it kept the one it had.
     RequiresReidentification {
@@ -296,6 +333,7 @@ impl RevisionReason {
         matches!(
             self,
             Self::MechanismRetired { .. }
+                | Self::MechanismStructureChanged { .. }
                 | Self::EvidenceSourceRetired { .. }
                 | Self::RequiresReidentification { .. }
                 | Self::ClaimUnsupported { .. }
@@ -310,6 +348,7 @@ impl RevisionReason {
             Self::MechanismAdded { .. } => "mechanism_added",
             Self::MechanismSuperseded { .. } => "mechanism_superseded",
             Self::MechanismRetired { .. } => "mechanism_retired",
+            Self::MechanismStructureChanged { .. } => "mechanism_structure_changed",
             Self::EvidenceSourceChanged { .. } => "evidence_source_changed",
             Self::EvidenceSourceRetired { .. } => "evidence_source_retired",
             Self::RequiresReidentification { .. } => "requires_reidentification",
@@ -396,9 +435,11 @@ impl MechanismRevisionRevalidation {
 }
 
 /// The effect of the ledger standing of the sources the versions' evidence names, keyed
-/// by node key. A withdrawn source withdraws; a superseded, replaced or updated source
-/// has a successor and asks for recomputation. Evidence identities that are not ledger
-/// sources, and sources the ledger does not hold, have no effect.
+/// by node key. The standing of a source is the ledger's own: a source is lost when any
+/// member of its lineage closure is, so a derived source (a graph discovered from rows, a fit
+/// derived from data) follows its parents. A withdrawn member withdraws; a superseded,
+/// replaced or updated member has a successor and asks for recomputation. Evidence identities
+/// that are not ledger sources, and sources the ledger does not hold, have no effect.
 #[must_use]
 pub fn source_effects(
     ledger: &EvidenceLedger,
@@ -406,24 +447,57 @@ pub fn source_effects(
 ) -> BTreeMap<String, ObservedEffect> {
     let mut out = BTreeMap::new();
     for version in lineage.versions() {
-        let Some(id) = evidence_source(&version.declaration.evidence_id) else { continue };
-        let Some(source) = ledger.source(id) else { continue };
-        let effect = match &source.status {
-            SourceStatus::Active => continue,
-            SourceStatus::Withdrawn { .. } => {
-                ObservedEffect::Withdrawn { cause: "ledger.source_withdrawn".to_owned() }
-            }
-            SourceStatus::Superseded { by, .. } => {
-                ObservedEffect::Recomputed { cause: format!("ledger.source_superseded_by:{by}") }
-            }
-            SourceStatus::Replaced { by, .. } => {
-                ObservedEffect::Recomputed { cause: format!("ledger.source_replaced_by:{by}") }
-            }
-            SourceStatus::Updated { by, .. } => {
-                ObservedEffect::Recomputed { cause: format!("ledger.source_updated_by:{by}") }
-            }
-        };
-        out.insert(source_key(id), effect);
+        if let Some(id) = evidence_source(&version.declaration.evidence_id) {
+            note_source_loss(ledger, id, &mut out);
+        }
+    }
+    out
+}
+
+fn note_source_loss(
+    ledger: &EvidenceLedger,
+    id: SourceId,
+    out: &mut BTreeMap<String, ObservedEffect>,
+) {
+    if ledger.source(id).is_none() {
+        return;
+    }
+    let Some((member, loss)) = ledger.loss_of(id) else { return };
+    let via = if member == id { String::new() } else { format!(":via:{member}") };
+    let effect = match loss {
+        Loss::Permanent => {
+            ObservedEffect::Withdrawn { cause: format!("ledger.source_withdrawn{via}") }
+        }
+        Loss::Replaceable => {
+            let cause = match ledger.source(member).map(|s| &s.status) {
+                Some(SourceStatus::Superseded { by, .. }) => {
+                    format!("ledger.source_superseded_by:{by}{via}")
+                }
+                Some(SourceStatus::Replaced { by, .. }) => {
+                    format!("ledger.source_replaced_by:{by}{via}")
+                }
+                Some(SourceStatus::Updated { by, .. }) => {
+                    format!("ledger.source_updated_by:{by}{via}")
+                }
+                _ => format!("ledger.source_replaced{via}"),
+            };
+            ObservedEffect::Recomputed { cause }
+        }
+    };
+    out.insert(source_key(id), effect);
+}
+
+/// [`source_effects`] for every source a scene's versions rest on, including the sources
+/// recorded for the revisions that made them.
+fn scene_source_effects(
+    ledger: &EvidenceLedger,
+    scene: &MechanismRevisionScene,
+) -> BTreeMap<String, ObservedEffect> {
+    let mut out = BTreeMap::new();
+    for version in scene.lineage.versions() {
+        for id in scene.sources_of(version.id, &version.declaration.evidence_id) {
+            note_source_loss(ledger, id, &mut out);
+        }
     }
     out
 }
@@ -448,17 +522,33 @@ fn lineage_effects(
                 version_key(version.id),
                 ObservedEffect::Withdrawn { cause: "mechanism_retired".to_owned() },
             ),
-            VersionStatus::Superseded { .. } => {
+            VersionStatus::Superseded { by } => {
                 let already = previous
                     .lineage
                     .version(version.id)
                     .is_some_and(|v| matches!(v.status, VersionStatus::Superseded { .. }));
                 if !already {
-                    merge_effect(
-                        &mut out,
-                        version_key(version.id),
-                        ObservedEffect::Recomputed { cause: "mechanism_superseded".to_owned() },
-                    );
+                    // A successor of another structure, context, population, regime or
+                    // horizon answers another question: what rested on the old version needs
+                    // a new identification, not only new numbers. A successor of the same
+                    // coordinates is another realization and is recomputed.
+                    let classification = current
+                        .lineage
+                        .version(by)
+                        .map(|next| classify_revision(&version.declaration, &next.declaration));
+                    let effect = match classification {
+                        Some(c) if c.requires_reidentification() => {
+                            let classes =
+                                c.classes().iter().map(|k| k.as_str()).collect::<Vec<_>>();
+                            ObservedEffect::Withdrawn {
+                                cause: format!("{REIDENTIFICATION_CAUSE}:{}", classes.join(",")),
+                            }
+                        }
+                        _ => {
+                            ObservedEffect::Recomputed { cause: "mechanism_superseded".to_owned() }
+                        }
+                    };
+                    merge_effect(&mut out, version_key(version.id), effect);
                 }
             }
             VersionStatus::Live => {}
@@ -538,6 +628,15 @@ fn withdrawal_reason(kind: WithdrawalKind, origin: &str, detail: &str) -> Revisi
         }
         WithdrawalKind::Retired => {
             if let Some(version) = version_of(origin) {
+                if let Some(classes) = detail
+                    .strip_prefix(REIDENTIFICATION_CAUSE)
+                    .map(|rest| rest.trim_start_matches(':'))
+                {
+                    return RevisionReason::MechanismStructureChanged {
+                        version,
+                        classes: classes.to_owned(),
+                    };
+                }
                 RevisionReason::MechanismRetired { version }
             } else if origin.starts_with(SOURCE_PREFIX) {
                 RevisionReason::EvidenceSourceRetired { source: name }
@@ -584,7 +683,7 @@ pub fn revalidate_mechanism_revision(
     for (key, effect) in lineage_effects(previous, current) {
         merge_effect(&mut all, key, effect);
     }
-    for (key, effect) in source_effects(ledger, &current.lineage) {
+    for (key, effect) in scene_source_effects(ledger, current) {
         merge_effect(&mut all, key, effect);
     }
     let graph = revalidate(&before, &after, &all)?;

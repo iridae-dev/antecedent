@@ -1618,8 +1618,10 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_revision.artifact_weights_mismatch",
     "mechanism_revision.cancelled",
     "mechanism_revision.claim_not_valid",
+    "mechanism_revision.claim_route_unfounded",
     "mechanism_revision.decision_unsatisfied",
     "mechanism_revision.derivation_target_invalid",
+    "mechanism_revision.interval_selection_dependent",
     "mechanism_revision.interventional_degenerate_row",
     "mechanism_revision.interventional_regime_missing",
     "mechanism_revision.interventional_unknown_variable",
@@ -1634,6 +1636,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_revision.joint_pooling_draws_invalid",
     "mechanism_revision.joint_pooling_family_unsupported",
     "mechanism_revision.joint_pooling_representation_unsupported",
+    "mechanism_revision.lineage_alternative_identical",
     "mechanism_revision.lineage_cycle",
     "mechanism_revision.lineage_declaration_invalid",
     "mechanism_revision.lineage_duplicate_version",
@@ -1648,6 +1651,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_revision.lineage_supersede_target_mismatch",
     "mechanism_revision.lineage_unknown_version",
     "mechanism_revision.lineage_version_id_mismatch",
+    "mechanism_revision.membership_fit_unlinked",
     "mechanism_revision.membership_role_repeated",
     "mechanism_revision.membership_source_unknown",
     "mechanism_revision.membership_sources_empty",
@@ -1661,10 +1665,12 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_revision.pooling_coordinate_mismatch",
     "mechanism_revision.pooling_evidence_double_counted",
     "mechanism_revision.pooling_evidence_overlap_unknown",
+    "mechanism_revision.pooling_evidence_unbound",
     "mechanism_revision.pooling_exchangeability_undeclared",
     "mechanism_revision.pooling_inputs_invalid",
     "mechanism_revision.pooling_ledger_refused",
     "mechanism_revision.pooling_member_repeated",
+    "mechanism_revision.pooling_members_not_comparable",
     "mechanism_revision.pooling_no_children",
     "mechanism_revision.pooling_source_retired",
     "mechanism_revision.proposal_lineage_overlap",
@@ -4982,8 +4988,10 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_revision.artifact_weights_mismatch", &["external_binding_mismatch"]),
     ("mechanism_revision.cancelled", &["cancelled_no_claim"]),
     ("mechanism_revision.claim_not_valid", &["claim_revalidation_required"]),
+    ("mechanism_revision.claim_route_unfounded", &["invalid_argument"]),
     ("mechanism_revision.decision_unsatisfied", &["decision_contract_unsatisfied", "invalid_argument"]),
     ("mechanism_revision.derivation_target_invalid", &["claim_revalidation_required"]),
+    ("mechanism_revision.interval_selection_dependent", &["route_not_supported"]),
     ("mechanism_revision.interventional_degenerate_row", &["invalid_argument"]),
     ("mechanism_revision.interventional_regime_missing", &["invalid_argument"]),
     ("mechanism_revision.interventional_unknown_variable", &["unknown_variable"]),
@@ -4998,6 +5006,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_revision.joint_pooling_draws_invalid", &["invalid_argument"]),
     ("mechanism_revision.joint_pooling_family_unsupported", &["route_not_supported"]),
     ("mechanism_revision.joint_pooling_representation_unsupported", &["joint_law_required"]),
+    ("mechanism_revision.lineage_alternative_identical", &["invalid_argument"]),
     ("mechanism_revision.lineage_cycle", &["graph_invalid"]),
     ("mechanism_revision.lineage_declaration_invalid", &["quantity_semantics_mismatch"]),
     ("mechanism_revision.lineage_duplicate_version", &["invalid_argument"]),
@@ -5012,6 +5021,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_revision.lineage_supersede_target_mismatch", &["quantity_semantics_mismatch"]),
     ("mechanism_revision.lineage_unknown_version", &["invalid_argument"]),
     ("mechanism_revision.lineage_version_id_mismatch", &["invalid_argument"]),
+    ("mechanism_revision.membership_fit_unlinked", &["invalid_argument"]),
     ("mechanism_revision.membership_role_repeated", &["invalid_argument"]),
     ("mechanism_revision.membership_source_unknown", &["invalid_argument"]),
     ("mechanism_revision.membership_sources_empty", &["invalid_argument"]),
@@ -5025,10 +5035,12 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_revision.pooling_coordinate_mismatch", &["quantity_semantics_mismatch"]),
     ("mechanism_revision.pooling_evidence_double_counted", &["evidence_double_counted"]),
     ("mechanism_revision.pooling_evidence_overlap_unknown", &["evidence_overlap_unknown"]),
+    ("mechanism_revision.pooling_evidence_unbound", &["invalid_argument"]),
     ("mechanism_revision.pooling_exchangeability_undeclared", &["mechanism_composition_incoherent"]),
     ("mechanism_revision.pooling_inputs_invalid", &["invalid_argument"]),
     ("mechanism_revision.pooling_ledger_refused", &["invalid_argument"]),
     ("mechanism_revision.pooling_member_repeated", &["invalid_argument"]),
+    ("mechanism_revision.pooling_members_not_comparable", &["quantity_semantics_mismatch"]),
     ("mechanism_revision.pooling_no_children", &["invalid_argument"]),
     ("mechanism_revision.pooling_source_retired", &["evidence_source_withdrawn"]),
     ("mechanism_revision.proposal_lineage_overlap", &["evidence_double_counted"]),
@@ -10467,10 +10479,14 @@ pub mod mechanism_revision {
     pub const CANCELLED: &str = "mechanism_revision.cancelled";
     /// Detail `mechanism_revision.claim_not_valid`.
     pub const CLAIM_NOT_VALID: &str = "mechanism_revision.claim_not_valid";
+    /// Detail `mechanism_revision.claim_route_unfounded`.
+    pub const CLAIM_ROUTE_UNFOUNDED: &str = "mechanism_revision.claim_route_unfounded";
     /// Detail `mechanism_revision.decision_unsatisfied`.
     pub const DECISION_UNSATISFIED: &str = "mechanism_revision.decision_unsatisfied";
     /// Detail `mechanism_revision.derivation_target_invalid`.
     pub const DERIVATION_TARGET_INVALID: &str = "mechanism_revision.derivation_target_invalid";
+    /// Detail `mechanism_revision.interval_selection_dependent`.
+    pub const INTERVAL_SELECTION_DEPENDENT: &str = "mechanism_revision.interval_selection_dependent";
     /// Detail `mechanism_revision.interventional_degenerate_row`.
     pub const INTERVENTIONAL_DEGENERATE_ROW: &str = "mechanism_revision.interventional_degenerate_row";
     /// Detail `mechanism_revision.interventional_regime_missing`.
@@ -10499,6 +10515,8 @@ pub mod mechanism_revision {
     pub const JOINT_POOLING_FAMILY_UNSUPPORTED: &str = "mechanism_revision.joint_pooling_family_unsupported";
     /// Detail `mechanism_revision.joint_pooling_representation_unsupported`.
     pub const JOINT_POOLING_REPRESENTATION_UNSUPPORTED: &str = "mechanism_revision.joint_pooling_representation_unsupported";
+    /// Detail `mechanism_revision.lineage_alternative_identical`.
+    pub const LINEAGE_ALTERNATIVE_IDENTICAL: &str = "mechanism_revision.lineage_alternative_identical";
     /// Detail `mechanism_revision.lineage_cycle`.
     pub const LINEAGE_CYCLE: &str = "mechanism_revision.lineage_cycle";
     /// Detail `mechanism_revision.lineage_declaration_invalid`.
@@ -10527,6 +10545,8 @@ pub mod mechanism_revision {
     pub const LINEAGE_UNKNOWN_VERSION: &str = "mechanism_revision.lineage_unknown_version";
     /// Detail `mechanism_revision.lineage_version_id_mismatch`.
     pub const LINEAGE_VERSION_ID_MISMATCH: &str = "mechanism_revision.lineage_version_id_mismatch";
+    /// Detail `mechanism_revision.membership_fit_unlinked`.
+    pub const MEMBERSHIP_FIT_UNLINKED: &str = "mechanism_revision.membership_fit_unlinked";
     /// Detail `mechanism_revision.membership_role_repeated`.
     pub const MEMBERSHIP_ROLE_REPEATED: &str = "mechanism_revision.membership_role_repeated";
     /// Detail `mechanism_revision.membership_source_unknown`.
@@ -10553,6 +10573,8 @@ pub mod mechanism_revision {
     pub const POOLING_EVIDENCE_DOUBLE_COUNTED: &str = "mechanism_revision.pooling_evidence_double_counted";
     /// Detail `mechanism_revision.pooling_evidence_overlap_unknown`.
     pub const POOLING_EVIDENCE_OVERLAP_UNKNOWN: &str = "mechanism_revision.pooling_evidence_overlap_unknown";
+    /// Detail `mechanism_revision.pooling_evidence_unbound`.
+    pub const POOLING_EVIDENCE_UNBOUND: &str = "mechanism_revision.pooling_evidence_unbound";
     /// Detail `mechanism_revision.pooling_exchangeability_undeclared`.
     pub const POOLING_EXCHANGEABILITY_UNDECLARED: &str = "mechanism_revision.pooling_exchangeability_undeclared";
     /// Detail `mechanism_revision.pooling_inputs_invalid`.
@@ -10561,6 +10583,8 @@ pub mod mechanism_revision {
     pub const POOLING_LEDGER_REFUSED: &str = "mechanism_revision.pooling_ledger_refused";
     /// Detail `mechanism_revision.pooling_member_repeated`.
     pub const POOLING_MEMBER_REPEATED: &str = "mechanism_revision.pooling_member_repeated";
+    /// Detail `mechanism_revision.pooling_members_not_comparable`.
+    pub const POOLING_MEMBERS_NOT_COMPARABLE: &str = "mechanism_revision.pooling_members_not_comparable";
     /// Detail `mechanism_revision.pooling_no_children`.
     pub const POOLING_NO_CHILDREN: &str = "mechanism_revision.pooling_no_children";
     /// Detail `mechanism_revision.pooling_source_retired`.

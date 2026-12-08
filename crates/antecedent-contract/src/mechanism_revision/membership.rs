@@ -180,8 +180,14 @@ fn shape_refusals(
                     format!("{role}:{source}"),
                     "register the source in the evidence ledger first"
                 )),
-                Some(found) => {
-                    if let Some(standing) = standing(&found.status) {
+                Some(_) => {
+                    // The ledger decides standing over the lineage closure: a source derived
+                    // from a lost source is lost with it.
+                    let lost = ledger
+                        .loss_of(*source)
+                        .and_then(|(member, _)| ledger.source(member))
+                        .and_then(|member| standing(&member.status));
+                    if let Some(standing) = lost {
                         report.retired.push(RetiredMembershipSource {
                             role: membership.role,
                             source: *source,

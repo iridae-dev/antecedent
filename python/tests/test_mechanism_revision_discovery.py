@@ -147,3 +147,30 @@ def test_a_proposal_with_the_wrong_coordinates_is_refused_and_changes_nothing():
         )
     assert DETAIL.PROPOSAL_MISMATCH in caught.value.details
     assert world.session.lineage.identity == before
+
+
+def test_an_edge_in_a_search_state_proposes_nothing_however_its_marks_read():
+    from types import SimpleNamespace as ns
+
+    world = World()
+
+    def structure(middle: int) -> ns:
+        edge = ns(
+            a=ns(variable="Z", lag=None),
+            b=ns(variable="Y", lag=None),
+            at_a="tail",
+            at_b="arrow",
+            middle=middle,
+        )
+        nodes = [ns(variable=v, lag=None) for v in ("X", "Z", "Y")]
+        return ns(nodes=nodes, edges=[edge], search_incomplete=False, orientation_conflict=False)
+
+    # The marks read Z -> Y either way; only the search's definite adjacency makes it a statement.
+    settled = world.session.propose_from_discovery(
+        structure(4), sources=[world.discovery], ledger=world.ledger
+    )
+    assert [p.kind for p in settled.proposals] == ["added_parent"]
+    open_edge = world.session.propose_from_discovery(
+        structure(1), sources=[world.discovery], ledger=world.ledger
+    )
+    assert open_edge.proposals == ()

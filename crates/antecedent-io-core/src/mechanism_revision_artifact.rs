@@ -2017,6 +2017,12 @@ pub struct MechanismRevisionArtifactWire {
     pub lineage_identity: String,
     /// The evidence memberships, in role order.
     pub memberships: Vec<EvidenceMembershipWire>,
+    /// The roles of every earlier step of the lineage when this one was made, oldest first.
+    /// A consumer holding the ledger refuses the validation evidence of `memberships` when an
+    /// earlier step used its observations in any role. Absent when the lineage had no earlier
+    /// step with evidence.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub history: Vec<Vec<EvidenceMembershipWire>>,
     /// The premises, the question and the stored answer.
     pub payload: RevisionPayloadWire,
     /// Digest of the lineage, memberships, premises and question.
@@ -2056,6 +2062,8 @@ pub struct ConsumedMechanismRevision {
     pub lineage: MechanismLineage,
     /// The evidence memberships.
     pub memberships: Vec<EvidenceMembership>,
+    /// The roles of every earlier step of the lineage, oldest first.
+    pub history: Vec<Vec<EvidenceMembership>>,
     /// The replayed payload.
     pub payload: ConsumedRevisionPayload,
 }
@@ -2073,6 +2081,43 @@ pub fn mechanism_revision_identity(
     memberships: &[EvidenceMembershipWire],
     payload: &RevisionPayloadWire,
 ) -> Result<String, IoError> {
+    mechanism_revision_identity_with_history(lineage, lineage_identity, memberships, &[], payload)
+}
+
+/// [`mechanism_revision_identity`] for an artifact that carries the roles of the earlier steps
+/// of its lineage. With no history the digest is the one without it.
+///
+/// # Errors
+/// Encoding failure.
+pub fn mechanism_revision_identity_with_history(
+    lineage: &[MechanismVersionWire],
+    lineage_identity: &str,
+    memberships: &[EvidenceMembershipWire],
+    history: &[Vec<EvidenceMembershipWire>],
+    payload: &RevisionPayloadWire,
+) -> Result<String, IoError> {
+    if !history.is_empty() {
+        let head = (
+            MECHANISM_REVISION_ARTIFACT_FEATURE,
+            MECHANISM_REVISION_ARTIFACT_VERSION,
+            lineage,
+            lineage_identity,
+            memberships,
+            "history",
+            history,
+        );
+        return match payload {
+            RevisionPayloadWire::Stacked { premises, query, .. } => {
+                crate::digest_hex(IdentityDomain::Program, &(head, "stacked", premises, query))
+            }
+            RevisionPayloadWire::Pooling { premises, .. } => {
+                crate::digest_hex(IdentityDomain::Program, &(head, "pooling", premises))
+            }
+            RevisionPayloadWire::JointPooling { premises, .. } => {
+                crate::digest_hex(IdentityDomain::Program, &(head, "joint_pooling", premises))
+            }
+        };
+    }
     let head = (
         MECHANISM_REVISION_ARTIFACT_FEATURE,
         MECHANISM_REVISION_ARTIFACT_VERSION,
@@ -2110,10 +2155,28 @@ impl MechanismRevisionArtifactWire {
         query: StackedQueryWire,
         ctx: &ExecutionContext,
     ) -> Result<Self, MechanismRevisionArtifactError> {
+        Self::seal_stacked_after(lineage, memberships, &[], premises, query, ctx)
+    }
+
+    /// [`Self::seal_stacked`] for a stack made after earlier steps of the lineage: `history`
+    /// holds the roles of each, oldest first, so that a consumer can refuse validation evidence
+    /// an earlier step used.
+    ///
+    /// # Errors
+    /// As [`Self::seal_stacked`].
+    pub fn seal_stacked_after(
+        lineage: &MechanismLineage,
+        memberships: &[EvidenceMembership],
+        history: &[Vec<EvidenceMembership>],
+        premises: StackedPremisesWire,
+        query: StackedQueryWire,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, MechanismRevisionArtifactError> {
         let result = replay_stacked(&premises, &query, ctx)?;
         Self::assemble(
             lineage,
             memberships,
+            history,
             RevisionPayloadWire::Stacked { premises, query, result },
         )
     }
@@ -2131,7 +2194,7 @@ impl MechanismRevisionArtifactWire {
         premises: PoolingPremisesWire,
     ) -> Result<Self, MechanismRevisionArtifactError> {
         let result = premises.replay()?;
-        Self::assemble(lineage, memberships, RevisionPayloadWire::Pooling { premises, result })
+        Self::assemble(lineage, memberships, &[], RevisionPayloadWire::Pooling { premises, result })
     }
 
     /// Replay and seal a joint partial pooling.
@@ -2148,12 +2211,18 @@ impl MechanismRevisionArtifactWire {
         ctx: &ExecutionContext,
     ) -> Result<Self, MechanismRevisionArtifactError> {
         let result = premises.replay(ctx)?;
-        Self::assemble(lineage, memberships, RevisionPayloadWire::JointPooling { premises, result })
+        Self::assemble(
+            lineage,
+            memberships,
+            &[],
+            RevisionPayloadWire::JointPooling { premises, result },
+        )
     }
 
     fn assemble(
         lineage: &MechanismLineage,
         memberships: &[EvidenceMembership],
+        history: &[Vec<EvidenceMembership>],
         payload: RevisionPayloadWire,
     ) -> Result<Self, Failure> {
         let mut wire = Self {
@@ -2162,6 +2231,7 @@ impl MechanismRevisionArtifactWire {
             lineage: lineage_to_wire(lineage)?,
             lineage_identity: lineage.identity().to_hex(),
             memberships: memberships_to_wire(memberships),
+            history: history.iter().map(|step| memberships_to_wire(step)).collect(),
             payload,
             premises_digest: String::new(),
         };
@@ -2171,10 +2241,11 @@ impl MechanismRevisionArtifactWire {
     }
 
     fn identity(&self) -> Result<String, Failure> {
-        mechanism_revision_identity(
+        mechanism_revision_identity_with_history(
             &self.lineage,
             &self.lineage_identity,
             &self.memberships,
+            &self.history,
             &self.payload,
         )
         .map_err(|e| Failure::Encode(e.to_string()))
@@ -2302,6 +2373,8 @@ impl MechanismRevisionArtifactWire {
             return Err(Failure::PremisesMismatch);
         }
         let (lineage, memberships) = self.structure()?;
+        let history =
+            self.history.iter().map(|step| memberships_of(step)).collect::<Result<Vec<_>, _>>()?;
         let payload = match &self.payload {
             RevisionPayloadWire::Stacked { premises, query, result } => {
                 let replayed = replay_stacked(premises, query, ctx)?;
@@ -2329,7 +2402,13 @@ impl MechanismRevisionArtifactWire {
                 ConsumedRevisionPayload::JointPooling { result: replayed }
             }
         };
-        Ok(ConsumedMechanismRevision { premises_digest: recomputed, lineage, memberships, payload })
+        Ok(ConsumedMechanismRevision {
+            premises_digest: recomputed,
+            lineage,
+            memberships,
+            history,
+            payload,
+        })
     }
 }
 

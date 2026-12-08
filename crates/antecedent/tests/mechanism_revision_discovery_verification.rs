@@ -424,3 +424,59 @@ fn an_accepted_proposal_adds_the_alternative_and_needs_reidentification() {
     assert_eq!(session.version_of("M"), Some(live));
     assert_eq!(session.lineage().len(), versions_before + 1);
 }
+
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn an_alternative_identical_to_a_live_version_is_refused() {
+    antecedent::evidence_unit!("capability", "structural.mechanism_revision_discovery_proposals");
+    let fx = fixture();
+    let mut session = session(&fx);
+    let versions_before = session.lineage().len();
+    let options = RevisionOptions { ledger: Some(&fx.ledger), ..RevisionOptions::default() };
+    // The same declaration as the live mechanism of M adds no alternative to compare.
+    refused_with(
+        session.add_alternative("M", mechanism("M", &[("X", 0.5)], fx.fit, "M"), &options),
+        reason::LINEAGE_ALTERNATIVE_IDENTICAL,
+    );
+    assert_eq!(session.lineage().len(), versions_before);
+}
+
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn a_structural_identity_ignores_the_fit_and_follows_the_parents() {
+    antecedent::evidence_unit!("capability", "structural.mechanism_revision_discovery_proposals");
+    let fx = fixture();
+    let refit = mechanism("M", &[("X", 0.9)], fx.fresh, "M-refit").declaration;
+    let live = mechanism("M", &[("X", 0.5)], fx.fit, "M").declaration;
+    let wider = mechanism("M", &[("X", 0.4), ("Z", 0.1)], fx.fit, "M").declaration;
+    assert_eq!(
+        antecedent_contract::mechanism_revision::mechanism_structure_identity(&live),
+        antecedent_contract::mechanism_revision::mechanism_structure_identity(&refit),
+    );
+    assert_ne!(
+        antecedent_contract::mechanism_revision::mechanism_structure_identity(&live),
+        antecedent_contract::mechanism_revision::mechanism_structure_identity(&wider),
+    );
+}
+
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn a_study_binding_follows_the_structure_of_the_live_mechanisms() {
+    antecedent::evidence_unit!("capability", "structural.mechanism_revision_discovery_proposals");
+    let fx = fixture();
+    let mut session = session(&fx);
+    let before = session.study_binding_hex();
+    let report =
+        propose(&session, &fx, &view(&["X", "Z", "M"], vec![arrow("X", "M"), arrow("Z", "M")]));
+    let options = RevisionOptions { ledger: Some(&fx.ledger), ..RevisionOptions::default() };
+    session
+        .accept_proposal(
+            &report.proposals()[0],
+            vec![mechanism("M", &[("X", 0.4), ("Z", 0.1)], fx.fit, "M2")],
+            &options,
+            &ctx(),
+        )
+        .unwrap();
+    // An alternative beside the live version leaves the study's structure as it was.
+    assert_eq!(session.study_binding_hex(), before);
+}

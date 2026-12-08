@@ -4,8 +4,8 @@
 //! would owe, and it has no standing. It becomes a version only through
 //! [`MechanismRevisionSession::accept_proposal`], which declares the revised mechanism as an
 //! alternative (or as a specialization, for a discovery in another population) of the live
-//! one. The session audits the evidence roles of every step of its lineage once it has been
-//! asked to propose: validation evidence must be disjoint from the proposal, fit, selection and
+//! one. The session audits the evidence roles of every step of its lineage from its first
+//! revision: validation evidence must be disjoint from the proposal, fit, selection and
 //! validation evidence of every earlier step.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -14,12 +14,105 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use antecedent_contract::evidence_ledger::{EvidenceLedger, Overlap};
 pub use antecedent_contract::mechanism_revision::{
-    DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView, ProposalKind,
-    ProposalReport, ProposedChange, ProposedMechanism, RevisionProposal, RevisionProposalId,
+    ClassVerdict, DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView,
+    ProposalKind, ProposalReport, ProposedChange, ProposedMechanism, RevisionProposal,
+    RevisionProposalId,
 };
 use antecedent_contract::mechanism_revision::{
-    LineageStep, LiveMechanism, ProposalInput, check_lineage_memberships, propose_revisions,
+    DiscoveredClass, LineageStep, LiveMechanism, ProposalInput, check_lineage_memberships,
+    propose_revisions_in_class,
 };
+use antecedent_graph::{Cpdag, CpdagCompletionSampler, DenseNodeId, is_mec_member};
+
+/// Most completions of the discovered class searched for one orientation question.
+const CLASS_COMPLETIONS: usize = 1024;
+
+/// The discovered structure as the equivalence class of directed graphs it is, when it is one:
+/// membership is decided by the graph layer's Markov-equivalence test, not by marks pair by
+/// pair.
+struct DiscoveredCpdag {
+    names: Vec<String>,
+    cpdag: Option<Cpdag>,
+}
+
+impl DiscoveredCpdag {
+    fn of(structure: &DiscoveredStructureView) -> Self {
+        let mut names: Vec<String> = structure
+            .variables
+            .iter()
+            .cloned()
+            .chain(
+                structure
+                    .edges
+                    .iter()
+                    .flat_map(|e| [e.a.variable_id.clone(), e.b.variable_id.clone()]),
+            )
+            .collect();
+        names.sort();
+        names.dedup();
+        let cpdag = Self::build(&names, structure);
+        Self { names, cpdag }
+    }
+
+    /// A CPDAG holds directed and undirected edges only: a bidirected edge, a circle, a
+    /// conflict or an edge the search left in a search state is not one, and the class is then
+    /// not decided.
+    fn build(names: &[String], structure: &DiscoveredStructureView) -> Option<Cpdag> {
+        let index = |name: &str| {
+            names
+                .binary_search_by(|n| n.as_str().cmp(name))
+                .ok()
+                .and_then(|i| u32::try_from(i).ok())
+        };
+        let mut cpdag = Cpdag::with_variables(u32::try_from(names.len()).ok()?);
+        for edge in &structure.edges {
+            if !edge.settled {
+                return None;
+            }
+            let a = DenseNodeId::from_raw(index(&edge.a.variable_id)?);
+            let b = DenseNodeId::from_raw(index(&edge.b.variable_id)?);
+            let inserted = match (edge.a.mark, edge.b.mark) {
+                (DiscoveredMark::Tail, DiscoveredMark::Arrow) => cpdag.insert_directed(a, b),
+                (DiscoveredMark::Arrow, DiscoveredMark::Tail) => cpdag.insert_directed(b, a),
+                (DiscoveredMark::Tail, DiscoveredMark::Tail) => cpdag.insert_undirected(a, b),
+                _ => return None,
+            };
+            inserted.ok()?;
+        }
+        Some(cpdag)
+    }
+}
+
+impl DiscoveredClass for DiscoveredCpdag {
+    fn admits(&self, orientations: &[(String, String)]) -> ClassVerdict {
+        let Some(class) = &self.cpdag else { return ClassVerdict::Undecided };
+        let id = |name: &str| {
+            self.names
+                .binary_search_by(|n| n.as_str().cmp(name))
+                .ok()
+                .and_then(|i| u32::try_from(i).ok())
+                .map(DenseNodeId::from_raw)
+        };
+        let mut oriented = class.clone();
+        for (from, to) in orientations {
+            let (Some(from), Some(to)) = (id(from), id(to)) else {
+                return ClassVerdict::Undecided;
+            };
+            if oriented.orient_undirected(from, to).is_err() {
+                return ClassVerdict::Outside;
+            }
+        }
+        let Ok(mut sampler) = CpdagCompletionSampler::new(oriented, CLASS_COMPLETIONS) else {
+            return ClassVerdict::Undecided;
+        };
+        for completion in sampler.by_ref() {
+            if is_mec_member(class, &completion.graph) {
+                return ClassVerdict::Member;
+            }
+        }
+        if sampler.hit_cap() { ClassVerdict::Undecided } else { ClassVerdict::Outside }
+    }
+}
 
 use super::{
     EvidenceLedgerSession, EvidenceMembership, EvidenceRole, ExecutionContext, MechanismInput,
@@ -31,8 +124,6 @@ use super::{
 struct AuditState {
     /// The roles every earlier step of the lineage recorded.
     steps: Vec<LineageStep>,
-    /// Whether the session has been asked to propose; the audit constrains nothing before.
-    proposing: bool,
     /// The sources of each earlier discovery.
     discoveries: Vec<Vec<SourceId>>,
 }
@@ -61,17 +152,18 @@ impl LineageAudit {
         self.lock().steps.push(LineageStep::new(memberships.iter().cloned()));
     }
 
-    /// Refuse validation evidence an earlier step used in any role. Enforced once the session
-    /// has proposed, so a session that never proposes behaves as it always did.
+    /// The roles of every step recorded so far, in order.
+    pub(super) fn history(&self) -> Vec<LineageStep> {
+        self.lock().steps.clone()
+    }
+
+    /// Refuse validation evidence an earlier step used in any role.
     pub(super) fn check(
         &self,
         ledger: &EvidenceLedger,
         next: &[EvidenceMembership],
     ) -> Result<(), Refusal> {
         let state = self.lock();
-        if !state.proposing {
-            return Ok(());
-        }
         check_lineage_memberships(ledger, &state.steps, next).map_err(|r| from_contract(&r))
     }
 
@@ -95,7 +187,6 @@ impl LineageAudit {
 
     fn note_discovery(&self, sources: &[SourceId]) {
         let mut state = self.lock();
-        state.proposing = true;
         state.steps.push(LineageStep::new([EvidenceMembership::new(
             EvidenceRole::Proposal,
             sources.iter().copied(),
@@ -147,12 +238,16 @@ impl MechanismRevisionSession {
                     });
                 }
                 let earlier = self.audit.prior_passes(ledger.ledger(), sources);
-                let report = propose_revisions(&ProposalInput {
-                    structure,
-                    live: &live,
-                    sources,
-                    prior_discovery_passes: prior_discovery_passes.saturating_add(earlier),
-                })
+                let class = DiscoveredCpdag::of(structure);
+                let report = propose_revisions_in_class(
+                    &ProposalInput {
+                        structure,
+                        live: &live,
+                        sources,
+                        prior_discovery_passes: prior_discovery_passes.saturating_add(earlier),
+                    },
+                    &class,
+                )
                 .map_err(|r| from_contract(&r))?;
                 self.audit.note_discovery(sources);
                 Ok(report)
@@ -250,6 +345,7 @@ impl MechanismRevisionSession {
                 None => self.add_alternative(&variable, input, &options)?,
             };
             versions.extend(report.versions());
+            self.from_proposals.extend(report.versions());
             outcomes.extend(report.outcomes);
         }
         if proposal.context().is_none() {

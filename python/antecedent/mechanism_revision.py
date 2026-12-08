@@ -575,7 +575,9 @@ def _structure_wire(structure: Any, population_id: str | None) -> dict[str, Any]
             {
                 "a": _node_wire(edge.a, edge.at_a),
                 "b": _node_wire(edge.b, edge.at_b),
-                "settled": edge.at_a in ("tail", "arrow") and edge.at_b in ("tail", "arrow"),
+                # A definite adjacency is the search's own statement (``middle == 4``); an edge in
+                # a search state is unresolved however its marks read.
+                "settled": edge.middle == 4,
             }
             for edge in edges
         ],

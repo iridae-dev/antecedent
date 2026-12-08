@@ -8,8 +8,7 @@
 //! covariance among the coefficients of a mechanism, between mechanisms of one context and between
 //! contexts, and reaches composition ([`PooledMechanismSet::member_mechanisms`],
 //! [`PooledMechanismSet::dependence_for`]) and the decision and design-ranking contracts
-//! ([`PooledMechanismSet::joint_law`]) without the caller reassembling dependence. See ADR 0048
-//! for the model, its assumptions and what it does not claim.
+//! ([`PooledMechanismSet::joint_law`]) without the caller reassembling dependence.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -254,7 +253,16 @@ impl MechanismRevisionSession {
                 let mut member_versions: Vec<Vec<MechanismVersionId>> = Vec::new();
                 let mut member_inputs: Vec<Vec<MechanismInput>> = Vec::new();
                 let mut member_outputs: Vec<Vec<ScientificQuantity>> = Vec::new();
+                let mut member_evidence: Vec<Vec<SourceId>> = Vec::new();
                 for (spec, extra) in specs.iter().zip(&joint.members) {
+                    if spec.version != request.parent.version {
+                        self.require_comparable(request.parent.version, spec.version)?;
+                    }
+                    member_evidence.push(self.bound_evidence(
+                        spec.version,
+                        &spec.evidence,
+                        ledger,
+                    )?);
                     let versions: Vec<MechanismVersionId> = std::iter::once(spec.version)
                         .chain(extra.more_versions.iter().copied())
                         .collect();
@@ -349,7 +357,7 @@ impl MechanismRevisionSession {
                     gate_members.push(JointPoolingMember {
                         versions: member_versions[index].clone(),
                         outputs: member_outputs[index].clone(),
-                        evidence: spec.evidence.clone(),
+                        evidence: member_evidence[index].clone(),
                         coordinates: supplied,
                         within_declared,
                         dependence: extra.evidence_dependence.as_ref().map_or(
@@ -537,8 +545,6 @@ impl MechanismRevisionSession {
                 let pooled =
                     pool_joint(&units[0], &units[1..], request.exchangeability, &between, ctx)
                         .map_err(|e| joint_refusal(&e))?;
-                let member_evidence: Vec<Vec<SourceId>> =
-                    specs.iter().map(|s| s.evidence.clone()).collect();
                 let premises = JointPoolingPremisesWire::new(
                     &admission,
                     &member_evidence,

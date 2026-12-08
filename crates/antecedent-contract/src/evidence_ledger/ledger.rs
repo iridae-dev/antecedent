@@ -80,7 +80,7 @@ macro_rules! invalid {
 
 /// How a retired source is lost to a dependent result.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Loss {
+pub(crate) enum Loss {
     /// Withdrawn: gone for good.
     Permanent,
     /// Superseded, replaced or updated: a successor exists.
@@ -552,8 +552,9 @@ impl EvidenceLedger {
 
     // -- validation -------------------------------------------------------------------
 
-    /// First non-active member of the source's lineage closure.
-    fn loss_of(&self, id: SourceId) -> Option<(SourceId, Loss)> {
+    /// First non-active member of the source's lineage closure: the standing of a source is the
+    /// standing of everything it was derived from.
+    pub(crate) fn loss_of(&self, id: SourceId) -> Option<(SourceId, Loss)> {
         let mut replaceable = None;
         for member in self.lineage_closure(id) {
             let Some(source) = self.source(member) else { continue };

@@ -20164,3 +20164,39 @@ id = "selective_discovery.knowledge_overlap_undecidable"
 family = "selective_discovery"
 codes = ["evidence_overlap_unknown"]
 meaning = "The ledger cannot decide whether the source that justifies a statement shares observations with the data the search reads; independence is never assumed."
+
+[[detail]]
+id = "mechanism_revision.lineage_alternative_identical"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "An alternative is declared identical to a version already live in its slot; an alternative differs from the live versions or it is no alternative."
+
+[[detail]]
+id = "mechanism_revision.membership_fit_unlinked"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A revision's Fit memberships omit the ledger source its declaration names as its evidence; the fit evidence of a version is the declaration's evidence."
+
+[[detail]]
+id = "mechanism_revision.interval_selection_dependent"
+family = "mechanism_revision"
+codes = ["route_not_supported"]
+meaning = "An interval is requested over candidates a proposal search selected from the data; the weights are conditional on that selection, so only point summaries are reported."
+
+[[detail]]
+id = "mechanism_revision.claim_route_unfounded"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A claim's route disagrees with the identification that produced it: a model-conditional claim names no composed version, or a graph-identified claim names one."
+
+[[detail]]
+id = "mechanism_revision.pooling_evidence_unbound"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A pooling member names fit evidence other than the sources recorded for its version; pooling restates no evidence the lineage already holds."
+
+[[detail]]
+id = "mechanism_revision.pooling_members_not_comparable"
+family = "mechanism_revision"
+codes = ["quantity_semantics_mismatch"]
+meaning = "A pooled specialization differs from its parent in structure, context or horizon; only the population and regime of one mechanism are pooled."

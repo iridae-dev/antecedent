@@ -29,9 +29,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use antecedent_core::{CanonicalWriter, SemanticDigest};
 
-use super::classify::{RevisionClass, RevisionClassification, classify_revision};
+use super::classify::{RevisionClassification, classify_revision};
 use super::lineage::{MECHANISM_REVISION_VERSION, MechanismVersionId, RevisionContext, refuse};
-use super::obligations::{IdentificationObligation, UnresolvedRevisionIssue};
+use super::obligations::{
+    IdentificationObligation, UnresolvedRevisionIssue, declaration_obligations,
+};
 use super::{MechanismRevisionRefusal, Refusals};
 use crate::evidence_ledger::SourceId;
 use crate::mechanism_composition::{LatentCauseDeclaration, MechanismDeclaration};
@@ -107,6 +109,40 @@ pub struct DiscoveredStructureView {
     /// The population the discovery ran in, when it is not the population of the live
     /// mechanisms; proposals then are specializations to that population.
     pub population_id: Option<String>,
+}
+
+/// What a discovered equivalence class says about a set of oriented edges.
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[non_exhaustive]
+pub enum ClassVerdict {
+    /// A graph of the class has every one of the orientations.
+    Member,
+    /// No graph of the class has all of them together: orienting the edges so would depart from
+    /// the discovered class (a new unshielded collider or a cycle).
+    Outside,
+    /// The discovered structure is not an equivalence class of directed graphs, or the class
+    /// could not be searched within its bounds, so membership is not decided.
+    Undecided,
+}
+
+impl ClassVerdict {
+    /// Stable `snake_case` name.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Member => "member",
+            Self::Outside => "outside",
+            Self::Undecided => "undecided",
+        }
+    }
+}
+
+/// The equivalence class a structure was discovered as, asked about orientations. The
+/// implementation belongs to the graph layer (a Markov-equivalence membership test); this layer
+/// only asks.
+pub trait DiscoveredClass {
+    /// Whether the class has a member with every `(from, to)` orientation held together.
+    fn admits(&self, orientations: &[(String, String)]) -> ClassVerdict;
 }
 
 /// The live mechanism of one variable: its version and its declaration.
@@ -274,6 +310,7 @@ pub struct RevisionProposal {
     sources: Vec<SourceId>,
     prior_discovery_passes: u32,
     equivalent: Vec<RevisionProposalId>,
+    class_verdict: Option<ClassVerdict>,
 }
 
 impl RevisionProposal {
@@ -316,8 +353,21 @@ impl RevisionProposal {
         self.prior_discovery_passes
     }
 
-    /// The other proposals that orient the same undirected edge: members of one equivalence
-    /// class. Empty when the proposal is not one of them.
+    /// Whether the orientation this proposal gives an edge keeps the discovered equivalence
+    /// class: `None` when the proposal orients no edge undirected in the class or the class was
+    /// not asked ([`propose_revisions`]); otherwise the verdict of the class when the live
+    /// orientations of the other undirected edges are kept. [`ClassVerdict::Outside`] means the
+    /// proposal departs from the class; [`ClassVerdict::Undecided`] that the class was not a
+    /// graph the membership could be decided on.
+    #[must_use]
+    pub const fn class_verdict(&self) -> Option<ClassVerdict> {
+        self.class_verdict
+    }
+
+    /// The other proposals that orient the same undirected edge and are members of the class
+    /// together with the live orientations of the other undirected edges. Empty when the
+    /// proposal is not one of them, and empty for every proposal when the class was asked and
+    /// did not admit the orientation.
     #[must_use]
     pub fn equivalent(&self) -> &[RevisionProposalId] {
         &self.equivalent
@@ -412,6 +462,8 @@ struct Draft {
     edits: BTreeMap<String, Vec<Edit>>,
     /// Drafts sharing a key orient one undirected edge.
     class_key: Option<(String, String)>,
+    /// The orientation a draft gives an edge that is undirected in the discovered class.
+    orientation: Option<(String, String)>,
 }
 
 fn relation_of(edge: &DiscoveredEdge, p: &str) -> Relation {
@@ -491,41 +543,6 @@ fn revise(
             })
             .collect(),
     }
-}
-
-fn obligations_of(
-    variable: &str,
-    previous: &MechanismDeclaration,
-    next: &MechanismDeclaration,
-    classification: &RevisionClassification,
-) -> Vec<IdentificationObligation> {
-    let variable_id = variable.to_owned();
-    let mut out = BTreeSet::new();
-    let parents = |d: &MechanismDeclaration| -> BTreeSet<String> {
-        d.parents.iter().map(|p| p.variable_id.clone()).collect()
-    };
-    if parents(previous) != parents(next) {
-        out.insert(IdentificationObligation::MechanismParentsChanged {
-            variable_id: variable_id.clone(),
-        });
-    }
-    if latent_set(&previous.latent_causes) != latent_set(&next.latent_causes) {
-        out.insert(IdentificationObligation::LatentCausesChanged {
-            variable_id: variable_id.clone(),
-        });
-    }
-    if classification.classes().iter().any(|c| {
-        matches!(
-            c,
-            RevisionClass::Intervention
-                | RevisionClass::Context
-                | RevisionClass::Population
-                | RevisionClass::Horizon
-        )
-    }) {
-        out.insert(IdentificationObligation::MechanismContextChanged { variable_id });
-    }
-    out.into_iter().collect()
 }
 
 fn proposal_digest(
@@ -630,6 +647,31 @@ fn input_refusals(input: &ProposalInput<'_>, known: &BTreeSet<&str>) -> Refusals
 /// A structure with a lagged node, one that names a variable the lineage holds no live
 /// mechanism for, and a call without sources.
 pub fn propose_revisions(input: &ProposalInput<'_>) -> Result<ProposalReport, Refusals> {
+    propose(input, None)
+}
+
+/// [`propose_revisions`], with the orientations of edges undirected in the discovered class
+/// judged by the class itself.
+///
+/// A proposal that orients such an edge carries the class's verdict on its orientation together
+/// with the live orientations of the other undirected edges ([`RevisionProposal::class_verdict`]).
+/// Only orientations the class admits are marked as equivalent members; an orientation that
+/// would create an unshielded collider the class does not carry is reported as outside it.
+///
+/// # Errors
+/// As [`propose_revisions`].
+pub fn propose_revisions_in_class(
+    input: &ProposalInput<'_>,
+    class: &dyn DiscoveredClass,
+) -> Result<ProposalReport, Refusals> {
+    propose(input, Some(class))
+}
+
+#[allow(clippy::too_many_lines)]
+fn propose(
+    input: &ProposalInput<'_>,
+    class: Option<&dyn DiscoveredClass>,
+) -> Result<ProposalReport, Refusals> {
     let live: BTreeMap<&str, &LiveMechanism> =
         input.live.iter().map(|l| (l.declaration.output.variable_id.as_str(), l)).collect();
     let known: BTreeSet<&str> = live.keys().copied().collect();
@@ -718,6 +760,7 @@ pub fn propose_revisions(input: &ProposalInput<'_>) -> Result<ProposalReport, Re
                     kind: ProposalKind::AddedParent,
                     edits: BTreeMap::from([(to, vec![Edit::AddParent(from)])]),
                     class_key: None,
+                    orientation: None,
                 });
             }
             (None, Relation::Undirected) => {
@@ -730,6 +773,7 @@ pub fn propose_revisions(input: &ProposalInput<'_>) -> Result<ProposalReport, Re
                             vec![Edit::AddParent(from.to_owned())],
                         )]),
                         class_key: Some((p.to_owned(), q.to_owned())),
+                        orientation: Some((from.to_owned(), to.to_owned())),
                     });
                 }
             }
@@ -752,6 +796,7 @@ pub fn propose_revisions(input: &ProposalInput<'_>) -> Result<ProposalReport, Re
                         (q.to_owned(), vec![Edit::AddLatent { latent_id, other: p.to_owned() }]),
                     ]),
                     class_key: None,
+                    orientation: None,
                 });
             }
             (Some((from, to)), Relation::Absent) => {
@@ -766,6 +811,7 @@ pub fn propose_revisions(input: &ProposalInput<'_>) -> Result<ProposalReport, Re
                             vec![Edit::RemoveParent(from.to_owned())],
                         )]),
                         class_key: None,
+                        orientation: None,
                     });
                 }
             }
@@ -784,7 +830,10 @@ pub fn propose_revisions(input: &ProposalInput<'_>) -> Result<ProposalReport, Re
                     unsettled(&mut unresolved, &mut touched, [p, q], "orientation_conflict");
                 } else {
                     touched.extend([p, q]);
-                    drafts.push(reversal(from, to));
+                    let mut draft = reversal(from, to);
+                    draft.class_key = Some((p.to_owned(), q.to_owned()));
+                    draft.orientation = Some((to.to_owned(), from.to_owned()));
+                    drafts.push(draft);
                 }
             }
             (Some((from, to)), Relation::Bidirected) => {
@@ -812,6 +861,7 @@ pub fn propose_revisions(input: &ProposalInput<'_>) -> Result<ProposalReport, Re
                         ),
                     ]),
                     class_key: None,
+                    orientation: None,
                 });
             }
         }
@@ -820,6 +870,20 @@ pub fn propose_revisions(input: &ProposalInput<'_>) -> Result<ProposalReport, Re
     let mut sources: Vec<SourceId> = input.sources.to_vec();
     sources.sort_unstable();
     sources.dedup();
+    // The live orientation of every edge the discovery leaves undirected, by pair.
+    let mut live_undirected: Vec<((String, String), (String, String))> = Vec::new();
+    for (&(p, q), edges) in &by_pair {
+        let [edge] = edges.as_slice() else { continue };
+        if !matches!(relation_of(edge, p), Relation::Undirected) {
+            continue;
+        }
+        let orientation = match (parents_of[q].contains(p), parents_of[p].contains(q)) {
+            (true, false) => (p.to_owned(), q.to_owned()),
+            (false, true) => (q.to_owned(), p.to_owned()),
+            _ => continue,
+        };
+        live_undirected.push(((p.to_owned(), q.to_owned()), orientation));
+    }
     let mut built: Vec<(RevisionProposal, Option<(String, String)>)> = Vec::new();
     for draft in drafts {
         let mut changes = Vec::with_capacity(draft.edits.len());
@@ -828,8 +892,7 @@ pub fn propose_revisions(input: &ProposalInput<'_>) -> Result<ProposalReport, Re
             let proposed = revise(&live, variable, edits, population);
             let revised = proposed.declaration_like(&base.declaration);
             let classification = classify_revision(&base.declaration, &revised);
-            let obligations =
-                obligations_of(variable, &base.declaration, &revised, &classification);
+            let obligations = declaration_obligations(variable, &base.declaration, &revised);
             changes.push(ProposedChange {
                 variable_id: variable.clone(),
                 from: base.version,
@@ -845,6 +908,26 @@ pub fn propose_revisions(input: &ProposalInput<'_>) -> Result<ProposalReport, Re
         });
         let id =
             RevisionProposalId(proposal_digest(draft.kind, &changes, context.as_ref(), &sources));
+        let class_verdict = match (class, &draft.orientation, &draft.class_key) {
+            (Some(class), Some(own), Some(pair)) => {
+                let baseline: Vec<(String, String)> = live_undirected
+                    .iter()
+                    .filter(|(other, _)| other != pair)
+                    .map(|(_, orientation)| orientation.clone())
+                    .collect();
+                // The live orientations bind only when the class admits them by themselves; an
+                // off-class live graph does not make an unrelated proposal depart from the class.
+                let mut held =
+                    if baseline.is_empty() || class.admits(&baseline) == ClassVerdict::Member {
+                        baseline
+                    } else {
+                        Vec::new()
+                    };
+                held.push(own.clone());
+                Some(class.admits(&held))
+            }
+            _ => None,
+        };
         built.push((
             RevisionProposal {
                 id,
@@ -854,6 +937,7 @@ pub fn propose_revisions(input: &ProposalInput<'_>) -> Result<ProposalReport, Re
                 sources: sources.clone(),
                 prior_discovery_passes: input.prior_discovery_passes,
                 equivalent: Vec::new(),
+                class_verdict,
             },
             draft.class_key,
         ));
@@ -867,7 +951,9 @@ pub fn propose_revisions(input: &ProposalInput<'_>) -> Result<ProposalReport, Re
     built.dedup_by(|(a, _), (b, _)| a.id == b.id);
     let groups: BTreeMap<(String, String), Vec<RevisionProposalId>> =
         built.iter().fold(BTreeMap::new(), |mut acc, (proposal, key)| {
-            if let Some(key) = key {
+            if let Some(key) = key
+                && proposal.class_verdict.is_none_or(|v| v == ClassVerdict::Member)
+            {
                 acc.entry(key.clone()).or_default().push(proposal.id);
             }
             acc
@@ -875,7 +961,8 @@ pub fn propose_revisions(input: &ProposalInput<'_>) -> Result<ProposalReport, Re
     let proposals: Vec<RevisionProposal> = built
         .into_iter()
         .map(|(mut proposal, key)| {
-            if let Some(members) = key.and_then(|k| groups.get(&k)) {
+            let member = proposal.class_verdict.is_none_or(|v| v == ClassVerdict::Member);
+            if let Some(members) = key.filter(|_| member).and_then(|k| groups.get(&k)) {
                 proposal.equivalent =
                     members.iter().copied().filter(|id| *id != proposal.id).collect();
             }
@@ -898,6 +985,7 @@ fn reversal(from: &str, to: &str) -> Draft {
             (from.to_owned(), vec![Edit::AddParent(to.to_owned())]),
         ]),
         class_key: None,
+        orientation: None,
     }
 }
 

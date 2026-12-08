@@ -154,6 +154,11 @@ pub struct StudyConfig {
     /// from the graph alone ignores it.
     pub(crate) mechanism_lineage:
         Option<Arc<antecedent_contract::mechanism_revision::MechanismLineage>>,
+    /// The structure of the live mechanisms of the session a model-conditional study rests on,
+    /// by variable: the parents and the structural identity of each. The retention identity of
+    /// the study binds these and no fit, evidence or unrelated version, so a refit of the
+    /// numbers leaves a retained identification as it was.
+    pub(crate) mechanism_structure: Option<Arc<Vec<LiveMechanismStructure>>>,
     /// Provenance of a graph posterior accepted from a compiled structure search.
     pub(crate) posterior_provenance: Option<Arc<crate::accepted::StructureProvenance>>,
     /// The `AverageEffect` the caller asked for on series data under a `TemporalDag`,
@@ -167,6 +172,18 @@ pub struct StudyConfig {
     /// checked against the table at build. Read only when separately estimated outcomes are
     /// judged for shared evidence; never an input to identification or estimation.
     pub(crate) evidence_rows: Option<Arc<compile_preference::EvidenceRows>>,
+}
+
+/// The structure one live mechanism of a session declares.
+#[doc(hidden)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LiveMechanismStructure {
+    /// The mechanism's output variable.
+    pub variable: String,
+    /// Its parent variables, sorted.
+    pub parents: Vec<String>,
+    /// The structural identity of its declaration.
+    pub identity: antecedent_core::SemanticDigest,
 }
 
 /// Prepared analysis (static or temporal).

@@ -294,7 +294,7 @@ pub use mechanism_revision_artifact::{
     MechanismRevisionArtifactError, MechanismRevisionArtifactWire, MechanismVersionWire,
     PoolingPremisesWire, PoolingResultWire, PoolingUnitWire, RevisionPayloadWire,
     StackedCandidateInput, StackedCandidateWire, StackedPremisesWire, StackedQueryWire,
-    StackedResultWire, mechanism_revision_identity,
+    StackedResultWire, mechanism_revision_identity, mechanism_revision_identity_with_history,
 };
 pub use mechanism_wire::{
     MechanismSlotWire, MechanismStoreWire, ModelKindWire, mechanisms_from_wire, mechanisms_to_wire,

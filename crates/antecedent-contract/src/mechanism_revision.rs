@@ -62,7 +62,7 @@ pub use classify::{
 pub use lineage::{
     MECHANISM_REVISION_VERSION, MechanismLineage, MechanismRevision, MechanismVersion,
     MechanismVersionId, RevisionContext, RevisionOperation, RevisionRoute, VersionStatus,
-    mechanism_version_id,
+    mechanism_structure_identity, mechanism_version_id,
 };
 pub use membership::{
     EvidenceMembership, EvidenceRole, LineageStep, MembershipReport, RetiredMembershipSource,
@@ -71,6 +71,7 @@ pub use membership::{
 pub use obligations::{
     IdentificationBasis, IdentificationObligation, IdentificationReuse, MechanismPremises,
     RevisionOutcome, UnresolvedRevisionIssue, assess_revision, check_identification_reuse,
+    declaration_obligations,
 };
 pub use pooling::{
     Exchangeability, JointBetweenKind, JointEvidenceDependence, JointPoolingAdmission,
@@ -78,9 +79,10 @@ pub use pooling::{
     PoolingMember, check_joint_pooling_admission, check_pooling_admission,
 };
 pub use proposal::{
-    DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView, LiveMechanism,
-    ProposalInput, ProposalKind, ProposalReport, ProposedChange, ProposedMechanism,
-    RevisionProposal, RevisionProposalId, propose_revisions,
+    ClassVerdict, DiscoveredClass, DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark,
+    DiscoveredStructureView, LiveMechanism, ProposalInput, ProposalKind, ProposalReport,
+    ProposedChange, ProposedMechanism, RevisionProposal, RevisionProposalId, propose_revisions,
+    propose_revisions_in_class,
 };
 pub use revalidation::{
     MechanismRevisionRevalidation, MechanismRevisionScene, RevisionClaim, RevisionClaimKind,

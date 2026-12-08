@@ -33,6 +33,7 @@ const RETENTION_KEY_TAG: &str = "antecedent.retained_identification_key";
 const POSTERIOR_MARKS_TAG: &str = "antecedent.posterior_circle_marks.v1";
 /// Tag of the mechanism lineage a model-conditional study rests on.
 const MECHANISM_LINEAGE_TAG: &str = "antecedent.mechanism_lineage.v1";
+const MECHANISM_STRUCTURE_TAG: &str = "antecedent.mechanism_structure.v1";
 
 /// Canonical digest of `query`.
 pub(crate) fn query_digest(query: &CausalQuery) -> [u8; 32] {
@@ -142,13 +143,28 @@ pub(crate) fn retention_key(study: &Study) -> Option<[u8; 32]> {
     // The lineage binds a result identified conditional on fitted mechanisms and no other: a
     // study without a mechanism program is identified from the graph alone, so nothing is
     // written for it and its key is the key it had before lineages existed.
-    if study.config.mechanisms.is_some()
-        && let Some(lineage) = study.config.mechanism_lineage.as_ref()
-        && let Some(binding) = lineage.lineage_binding(
-            antecedent_contract::mechanism_revision::RevisionRoute::ModelConditional,
-        )
-    {
-        writer.text(MECHANISM_LINEAGE_TAG).bytes(binding.as_bytes());
+    if study.config.mechanisms.is_some() {
+        if let Some(structure) = study.config.mechanism_structure.as_ref() {
+            // The study rests on the structure of the mechanisms it fits: the live mechanisms
+            // of the variables of its graph, by structural identity. A refit of numbers, a
+            // version of another variable and a spare alternative leave the key as it was.
+            let names = study.graph.variable_names();
+            let mut used: Vec<&crate::analysis::execute::LiveMechanismStructure> = structure
+                .iter()
+                .filter(|m| names.is_none_or(|names| names.iter().any(|n| **n == *m.variable)))
+                .collect();
+            used.sort_by(|a, b| a.variable.cmp(&b.variable));
+            writer.text(MECHANISM_STRUCTURE_TAG).word(used.len() as u64);
+            for mechanism in used {
+                writer.text(&mechanism.variable).bytes(mechanism.identity.as_bytes());
+            }
+        } else if let Some(lineage) = study.config.mechanism_lineage.as_ref()
+            && let Some(binding) = lineage.lineage_binding(
+                antecedent_contract::mechanism_revision::RevisionRoute::ModelConditional,
+            )
+        {
+            writer.text(MECHANISM_LINEAGE_TAG).bytes(binding.as_bytes());
+        }
     }
     writer
         .opt_text(study.declared.identifier.as_ref().map(crate::IdentifierId::as_str))
@@ -258,6 +274,7 @@ fn audit_identification_inputs(study: &Study) {
         mechanisms: _,
         // Written by `retention_key` for a study that also carries a mechanism program.
         mechanism_lineage: _,
+        mechanism_structure: _,
         posterior_provenance: _,
     } = &*study.config;
     let Study {

@@ -286,6 +286,24 @@ fn latent_digest(latent: &LatentCauseDeclaration) -> [u8; 32] {
     w.finish()
 }
 
+/// Identity of what a declaration says about structure alone: its output coordinate, the
+/// coordinates of its parents, its conditioning set and its shared latent causes. Neither the
+/// numbers, the fit, the evidence nor the origin enter it, so two fits of one structure share
+/// it and a change of structure moves it.
+#[must_use]
+pub fn mechanism_structure_identity(declaration: &MechanismDeclaration) -> SemanticDigest {
+    let mut w = CanonicalWriter::new("antecedent.mechanism_revision.structure");
+    w.word(MECHANISM_REVISION_VERSION);
+    write_quantity(&mut w, &declaration.output);
+    w.digest_set(declaration.parents.iter().map(quantity_digest).collect());
+    let mut conditioning = declaration.conditioning_variable_ids.clone();
+    conditioning.sort();
+    conditioning.dedup();
+    w.texts(&conditioning);
+    w.digest_set(declaration.latent_causes.iter().map(latent_digest).collect());
+    SemanticDigest::from_bytes(w.finish())
+}
+
 /// Content identity of a version, from its declaration, its parent versions and the
 /// operation that produced it.
 ///
@@ -316,6 +334,12 @@ pub fn mechanism_version_id(
     w.digest_set(parents.iter().map(|p| *p.as_bytes()).collect());
     operation.write(&mut w);
     MechanismVersionId(SemanticDigest::from_bytes(w.finish()))
+}
+
+/// Identity of a declaration alone: what it declares, with no history. Two live versions of one
+/// slot with the same content are one mechanism declared twice.
+fn declaration_content_id(declaration: &MechanismDeclaration) -> MechanismVersionId {
+    mechanism_version_id(declaration, &[], &RevisionOperation::Introduce)
 }
 
 /// One requested change to a lineage.
@@ -681,6 +705,22 @@ impl MechanismLineage {
                     ));
                 }
                 let refit = matches!(operation, RevisionOperation::Refit);
+                if !refit {
+                    let content = declaration_content_id(&declaration);
+                    let slot = RevisionContext::of(&declaration.output);
+                    if self
+                        .live_in_slot(&declaration.output.variable_id, &slot)
+                        .iter()
+                        .any(|v| declaration_content_id(&v.declaration) == content)
+                    {
+                        return Err(refuse!(
+                            "invalid_argument",
+                            LINEAGE_ALTERNATIVE_IDENTICAL,
+                            declaration.output.variable_id.clone(),
+                            "an alternative is a different mechanism; declare other coordinates, another fit or other evidence"
+                        ));
+                    }
+                }
                 let id = self.create(declaration, vec![base], operation)?;
                 if refit {
                     self.set_status(base, VersionStatus::Superseded { by: id });
@@ -801,6 +841,23 @@ impl MechanismLineage {
                     LINEAGE_LIVE_SLOT_CONFLICT,
                     format!("{variable}@{}/{}", context.population_id, context.regime_id),
                     "supersede or retire one version, or add the second as an alternative"
+                ));
+            }
+        }
+        let mut content: BTreeMap<((String, RevisionContext), MechanismVersionId), u64> =
+            BTreeMap::new();
+        for version in self.live() {
+            *content
+                .entry((version.slot(), declaration_content_id(&version.declaration)))
+                .or_insert(0) += 1;
+        }
+        for (((variable, context), _), count) in content {
+            if count > 1 {
+                refusals.push(refuse!(
+                    "invalid_argument",
+                    LINEAGE_ALTERNATIVE_IDENTICAL,
+                    format!("{variable}@{}/{}", context.population_id, context.regime_id),
+                    "an alternative is a different mechanism; declare other coordinates, another fit or other evidence"
                 ));
             }
         }

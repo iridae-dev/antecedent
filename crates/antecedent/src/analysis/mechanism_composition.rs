@@ -505,6 +505,34 @@ pub struct MechanismRefit {
     pub uncertainty: Option<MechanismUncertainty>,
 }
 
+/// Whether a declared dependence is a law over the estimates of particular fits (an aligned
+/// joint law or a cross-covariance) and so describes only those estimates.
+pub(crate) const fn dependence_describes_estimates(dependence: &DependenceInput) -> bool {
+    matches!(
+        dependence,
+        DependenceInput::AlignedJointLaw { .. } | DependenceInput::CrossCovariance { .. }
+    )
+}
+
+/// The refusal of a revision that changes an estimate under a joint law or cross-covariance
+/// declared for the estimates it replaces: the law describes the earlier fit, not the new one.
+pub(crate) fn joint_law_not_for_revised_estimates() -> MechanismCompositionRefusal {
+    MechanismCompositionRefusal::one(
+        ExternalRefusal::new(
+            antecedent_core::reason_code!("joint_law_required"),
+            "compose",
+            antecedent_core::reason_details::mechanism_composition::POSTERIOR_DEPENDENCE_UNKNOWN,
+        )
+        .with_offending("composition")
+        .with_expected("a dependence law for the revised estimates")
+        .with_supplied("the law declared for the earlier fit")
+        .with_remedy(
+            "a joint law or cross-covariance describes the estimates it was declared for; \
+             declare the dependence of the revised mechanisms",
+        ),
+    )
+}
+
 #[derive(Clone)]
 enum Executable {
     Gaussian(ComposedLinearGaussian),
@@ -522,6 +550,9 @@ pub struct PreparedMechanismComposition {
     /// The lineage identity a model-conditional result mixes into its own identity, when a
     /// lineage is attached.
     lineage_binding: Option<antecedent_core::SemanticDigest>,
+    /// The lineage versions whose numbers this composition was compiled from, when a session
+    /// built it; empty otherwise.
+    composed_versions: Vec<antecedent_contract::mechanism_revision::MechanismVersionId>,
 }
 
 impl std::fmt::Debug for PreparedMechanismComposition {
@@ -624,7 +655,14 @@ impl StudyBuilder {
     ) -> Result<PreparedMechanismComposition, MechanismCompositionRefusal> {
         check_cancelled(ctx)?;
         let (plan, spec, executable) = build(&request)?;
-        Ok(PreparedMechanismComposition { request, plan, spec, executable, lineage_binding: None })
+        Ok(PreparedMechanismComposition {
+            request,
+            plan,
+            spec,
+            executable,
+            lineage_binding: None,
+            composed_versions: Vec::new(),
+        })
     }
 }
 
@@ -714,6 +752,26 @@ impl PreparedMechanismComposition {
         self
     }
 
+    /// Record the lineage versions this composition is compiled from.
+    #[must_use]
+    pub(super) fn with_versions(
+        mut self,
+        versions: impl IntoIterator<Item = antecedent_contract::mechanism_revision::MechanismVersionId>,
+    ) -> Self {
+        let mut versions: Vec<_> = versions.into_iter().collect();
+        versions.sort();
+        versions.dedup();
+        self.composed_versions = versions;
+        self
+    }
+
+    /// The lineage versions the composition is compiled from, in identity order.
+    pub(super) fn composed_versions(
+        &self,
+    ) -> &[antecedent_contract::mechanism_revision::MechanismVersionId] {
+        &self.composed_versions
+    }
+
     /// The lineage binding attached with [`Self::with_lineage`].
     pub(super) const fn lineage_binding(&self) -> Option<antecedent_core::SemanticDigest> {
         self.lineage_binding
@@ -725,6 +783,77 @@ impl PreparedMechanismComposition {
     #[must_use]
     pub fn bound_identity_hex(&self) -> String {
         super::mechanism_revision::bind_identity(self.plan.identity_hex(), self.lineage_binding)
+    }
+
+    /// The declared structure of the composition as an accepted graph over its variables in
+    /// canonical (sorted) order: a DAG of its edges, or an ADMG when mechanisms declare shared
+    /// latent causes (each shared cause is a bidirected edge between its mechanisms).
+    ///
+    /// The identity of a structure is the identity the structure-members carrier gives this
+    /// graph; two compositions with the same variables, edges and latent sharing have the same
+    /// one however their mechanisms were fitted.
+    ///
+    /// # Errors
+    /// An edge between variables the composition has no mechanism for, or a cycle: neither
+    /// survives preparing the composition.
+    pub(crate) fn accepted_graph(
+        &self,
+    ) -> Result<crate::accepted::AcceptedGraph, MechanismCompositionRefusal> {
+        use antecedent_graph::{Admg, Dag, DenseNodeId};
+        let incoherent = |subject: String| {
+            MechanismCompositionRefusal::of(
+                antecedent_core::reason_code!("mechanism_composition_incoherent"),
+                "compose",
+                antecedent_core::reason_details::mechanism_composition::CYCLE_DIRECTED_CYCLE,
+                subject,
+            )
+        };
+        let mut names: Vec<&str> = self
+            .request
+            .mechanisms
+            .iter()
+            .map(|m| m.declaration.output.variable_id.as_str())
+            .collect();
+        names.sort_unstable();
+        names.dedup();
+        let id = |name: &str| {
+            names
+                .binary_search(&name)
+                .ok()
+                .and_then(|i| u32::try_from(i).ok())
+                .map(DenseNodeId::from_raw)
+        };
+        let count = u32::try_from(names.len()).map_err(|_| incoherent("variables".into()))?;
+        let mut dag = Dag::with_variables(count);
+        for (parent, child) in &self.request.edges {
+            let (Some(from), Some(to)) = (id(parent), id(child)) else {
+                return Err(incoherent(format!("{parent}->{child}")));
+            };
+            dag.insert_directed(from, to).map_err(|_| incoherent(format!("{parent}->{child}")))?;
+        }
+        let mut shared: Vec<(DenseNodeId, DenseNodeId)> = Vec::new();
+        for mechanism in &self.request.mechanisms {
+            for latent in &mechanism.declaration.latent_causes {
+                for peer in &latent.shared_with_variable_ids {
+                    let variable = mechanism.declaration.output.variable_id.as_str();
+                    let (Some(a), Some(b)) = (id(variable), id(peer)) else {
+                        return Err(incoherent(format!("{}:{peer}", latent.latent_id)));
+                    };
+                    let pair = if a.raw() <= b.raw() { (a, b) } else { (b, a) };
+                    if !shared.contains(&pair) {
+                        shared.push(pair);
+                    }
+                }
+            }
+        }
+        if shared.is_empty() {
+            return Ok(crate::accepted::AcceptedGraph::dag(dag));
+        }
+        let mut admg = Admg::from_dag(&dag).map_err(|_| incoherent("graph".into()))?;
+        for (a, b) in shared {
+            admg.insert_bidirected(a, b).map_err(|_| incoherent("latent".into()))?;
+        }
+        Ok(crate::accepted::AcceptedGraph::admg(admg))
     }
 
     /// Canonical identity of the plan (never a formatted rendering).
@@ -1021,33 +1150,20 @@ impl PreparedMechanismComposition {
         if let Some(new) = dependence {
             request.dependence = new;
         } else {
-            {
-                let described_the_earlier_fit = matches!(
-                    request.dependence,
-                    DependenceInput::AlignedJointLaw { .. }
-                        | DependenceInput::CrossCovariance { .. }
-                );
-                if described_the_earlier_fit && !refits.is_empty() {
-                    return Err(MechanismCompositionRefusal::one(
-                        ExternalRefusal::new(
-                            antecedent_core::reason_code!("joint_law_required"),
-                            "compose",
-                            antecedent_core::reason_details::mechanism_composition::POSTERIOR_DEPENDENCE_UNKNOWN,
-                        )
-                        .with_offending("composition")
-                        .with_expected("a dependence law for the refitted estimates")
-                        .with_supplied("the law declared for the earlier fit")
-                        .with_remedy(
-                            "a joint law or cross-covariance describes the estimates it was \
-                             declared for; declare the dependence of the refitted mechanisms",
-                        ),
-                    ));
-                }
+            if dependence_describes_estimates(&request.dependence) && !refits.is_empty() {
+                return Err(joint_law_not_for_revised_estimates());
             }
         }
         let (plan, spec, executable) = build(&request)?;
         Ok((
-            Self { request, plan, spec, executable, lineage_binding: self.lineage_binding },
+            Self {
+                request,
+                plan,
+                spec,
+                executable,
+                lineage_binding: self.lineage_binding,
+                composed_versions: self.composed_versions.clone(),
+            },
             classifications,
         ))
     }
