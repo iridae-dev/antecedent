@@ -2332,11 +2332,19 @@ mod reference_tests {
                 || !release_lacks("structural.bridge_transport_decision")
                 || !refused.is_empty()
         );
-        assert!(
-            !view.supported()
-                || release_lacks("structural.bridge_transport_decision")
-                || refused.is_empty()
-        );
+        // The plan's log also carries the entries of the other units its route reaches, so a
+        // unit that lacks nothing is checked at its own gate: it records nothing there.
+        if view.supported() {
+            use crate::support::unit::{SupportKey, UnitId, decide, require_decided};
+            let own = ExecutionContext::for_tests(31);
+            let decision =
+                decide(&SupportKey::Unit(UnitId::new("structural.bridge_transport_decision")));
+            require_decided(&own, &decision, "BridgeTransportDecision").unwrap();
+            assert_eq!(
+                own.would_refuse().is_empty(),
+                !release_lacks("structural.bridge_transport_decision")
+            );
+        }
 
         let assessment =
             compile_bridge_transport_premise_assessment(assessment_request(0.0, 0.05)).unwrap();
