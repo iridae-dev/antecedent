@@ -1000,37 +1000,39 @@ impl<'a, O> PreposteriorAnalysis<'a, O> {
             }
         };
         let k = states.len();
-        if let Some(prior) = prior_weights {
-            // A weighted belief is a finite mixture: take the expectation over the state exactly
-            // (one simulated statistic per positive-mass state, each weighted by its mass) and
-            // sample only the signal. The replicate stays an unbiased draw of the value of the
-            // study, and its variance no longer includes which state generated the data.
-            let mut value = 0.0;
-            for (slot, &mass) in prior.iter().enumerate() {
-                if mass <= 0.0 {
-                    continue;
-                }
-                let statistic = self.signal.sample_statistic(&states[slot], n, rng)?;
-                log_lik.clear();
-                log_lik.resize(k, 0.0);
-                self.signal.log_likelihood(statistic, n, states, log_lik)?;
-                // Normalize log joint masses, not likelihoods alone: an impossible
-                // prior state must never determine the numerical scaling.
-                *weights = update_finite_belief(prior, log_lik)?;
-                value += mass * best_gap(gaps, *n_admissible, weights);
-            }
-            return Ok(value);
-        }
         #[allow(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
             reason = "next_f64 is in [0, 1), so the product is a non-negative value below k"
         )]
-        let truth = ((rng.next_f64() * k as f64) as usize).min(k - 1);
+        let truth = if let Some(prior) = prior_weights {
+            // The true state is drawn from the prior weights by the cumulative inverse CDF. The
+            // exact expectation over the m positive-mass states would cost m likelihood
+            // evaluations over k states per replicate (m*k); the same work buys m sampled
+            // replicates, whose mean is at least as precise in practice, so sampling the state
+            // keeps a replicate at O(k).
+            let uniform = rng.next_f64();
+            let mut cumulative = 0.0;
+            prior
+                .iter()
+                .position(|weight| {
+                    cumulative += *weight;
+                    cumulative > uniform
+                })
+                .unwrap_or(k - 1)
+        } else {
+            ((rng.next_f64() * k as f64) as usize).min(k - 1)
+        };
         let statistic = self.signal.sample_statistic(&states[truth], n, rng)?;
         log_lik.clear();
         log_lik.resize(k, 0.0);
         self.signal.log_likelihood(statistic, n, states, log_lik)?;
+        if let Some(prior) = prior_weights {
+            // Normalize log joint masses, not likelihoods alone: an impossible
+            // prior state must never determine the numerical scaling.
+            *weights = update_finite_belief(prior, log_lik)?;
+            return Ok(best_gap(gaps, *n_admissible, weights));
+        }
         let Some(max_ll) = finite_max(log_lik)? else {
             return Err(DesignError::Numerical(format!(
                 "signal `{}` assigns zero likelihood to its own draw",
