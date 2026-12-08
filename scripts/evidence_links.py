@@ -313,13 +313,29 @@ def verification_snapshots() -> dict[Path, str]:
         return attribution_snapshots(Path(tmp))
 
 
+def ignored_selection(path: Path, names: set[str]) -> list[str]:
+    """The selected tests a run actually overrides: those the target source marks `#[ignore]`.
+
+    A selected test that is not ignored runs the same with or without a selection, so a
+    regenerated verification row naming it must not stale the trace. A name the source does not
+    define directly (a test in a module file) stays selected."""
+    text = path.read_text(encoding="utf-8")
+    kept = []
+    for name in sorted(names):
+        found = re.search(r"((?:#\[[^\]]*\]|//[^\n]*|\s)*)(?:pub\s+)?(?:async\s+)?fn\s+" + re.escape(name) + r"\b", text)
+        if found is None or "ignore" in found.group(1):
+            kept.append(name)
+    return kept
+
+
 def source_key(target: str, inputs: TraceInputs) -> str:
     crate = crate_of(target)
     path = ROOT / crate_targets(crate)[target]
     if path.is_dir():
         path = path / "lib.rs"
     key = inputs.target_key(crate, path, target_features(target),
-                            sorted(selectors_by_target().get(target, ())), PROFILE, RUN_ENV)
+                            ignored_selection(path, selectors_by_target().get(target, ())),
+                            PROFILE, RUN_ENV)
     from evidence_fingerprint import closure
     packages = set(closure(inputs.graph, crate))
     snapshots = {p.name: h for p, h in inputs.replacements.items()
