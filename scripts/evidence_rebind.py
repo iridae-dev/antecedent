@@ -18,7 +18,7 @@ reproduced from the same bytes; one that is not stops that record (`Mismatch`) a
 it is written. A guard whose results are reproduced but whose file tree is not (the earning
 checkout held a file the commit does not) is bound to the commit's tree.
 
-`--dry-run` rewrites nothing and reports how many records the tip tree flags before and after.
+`--dry-run` rewrites nothing and reports how many records it would rewrite.
 `--write` stores the rewritten manifests and repoints each record's pass.
 """
 from __future__ import annotations
@@ -261,8 +261,7 @@ def run(root: Path, kind: str = "all", *, write: bool = False, commits: tuple[st
     log(f"{len(records)} records, {sum(map(len, groups.values()))} in {len(groups)} commits, {skipped} skipped "
         f"({time.perf_counter() - started:.0f}s)")
     report = {"records": len(records), "skipped_without_commit": skipped, "mismatches": [], "notes": [],
-              "rewritten": 0, "flagged_before": 0, "flagged_after": 0, "instances_before": 0, "instances_after": 0,
-              "newly_flagged": [], "pass_refs": 0, "other_refs": 0}
+              "rewritten": 0, "pass_refs": 0, "other_refs": 0}
     moved: dict[str, str] = {}
     with tempfile.TemporaryDirectory(prefix="antecedent-rebind-") as scratch:
         scratch = Path(scratch).resolve()
@@ -272,7 +271,6 @@ def run(root: Path, kind: str = "all", *, write: bool = False, commits: tuple[st
             sources.mkdir()
             extract_sources(root, commit, sources)
             tree = Tree(root, sources, scratch / "facts", tip.items.table)
-            before = {r["record"]: r["reasons"] for r in tip.report(items)["records"]}
             seeded: dict[str, dict] = {}
             changed = failed = 0
             done: set[str] = set()
@@ -298,18 +296,6 @@ def run(root: Path, kind: str = "all", *, write: bool = False, commits: tuple[st
                 validate(new, binding)
                 seeded[ref] = new
                 changed += 1
-            after_checker = Checker(root)
-            after_checker.manifests.update(seeded)
-            after = {r["record"]: r["reasons"] for r in after_checker.report(
-                [(b, r) for b, r in items if r in seeded])["records"]}
-            for label, reasons in before.items():
-                now = after.get(label, reasons)
-                report["instances_before"] += len(reasons)
-                report["instances_after"] += len(now)
-                report["flagged_before"] += bool(reasons)
-                report["flagged_after"] += bool(now)
-                if now and not reasons:
-                    report["newly_flagged"].append(label)
             if write:
                 for ref, new in seeded.items():
                     if ref.startswith("pass:"):
@@ -326,7 +312,7 @@ def run(root: Path, kind: str = "all", *, write: bool = False, commits: tuple[st
             tip.items.tables.clear()
             shutil.rmtree(sources, ignore_errors=True)
             log(f"commit {commit[:10]} ({n + 1}/{len(groups)}): {len(items)} records, {changed} rewritten, "
-                f"{failed} mismatched, flagged {report['flagged_before']} -> {report['flagged_after']} so far, "
+                f"{failed} mismatched, "
                 f"{time.perf_counter() - began:.0f}s (total {time.perf_counter() - started:.0f}s)")
     if moved:
         _repoint(root, moved)
@@ -350,15 +336,14 @@ def _repoint(root: Path, moved: dict[str, str]) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--dry-run", action="store_true", help="rewrite nothing; report before and after")
+    mode.add_argument("--dry-run", action="store_true", help="rewrite nothing; report what would be rewritten")
     mode.add_argument("--write", action="store_true", help="store the rewritten manifests")
     parser.add_argument("--kind", choices=("all", "verification", "measurement", "probe"), default="all")
     parser.add_argument("--commit", action="append", default=[], metavar="PREFIX", help="only builds at these commits")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     args = parser.parse_args(argv)
     report = run(args.root.resolve(), args.kind, write=args.write, commits=tuple(args.commit))
-    for key in ("mismatches", "newly_flagged"):
-        report[key] = report[key][:50] if len(report[key]) > 50 else report[key]
+    report["mismatches"] = report["mismatches"][:50]
     report["notes"] = [f"{len(report['notes'])} notes"] + report["notes"][:5]
     print(json.dumps(report, indent=2))
     return 1 if report["mismatches"] else 0

@@ -4,9 +4,7 @@
 * a `Cargo.toml` is bound as the build of the record's executable reads it (`bind_cargo`): the
   package version only when a bound text reads it, development dependencies only of a package
   whose tests are built, and a seam feature that only switches items on is not an input
-  (`inert_feature`);
-* `history_check` compares these bindings with the ones before them over a file's committed
-  history.
+  (`inert_feature`).
 
 Earning applies them to every new manifest (`evidence_earning.select_items`).
 """
@@ -15,10 +13,8 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import subprocess
 import tomllib
 from pathlib import Path
-
 
 
 class Mismatch(RuntimeError):
@@ -245,161 +241,3 @@ def bind_cargo(tree: Path, inputs: list[dict], artifact: dict, table, parsed, sc
             projected = entries[key]
         out.append({**projected, "role": entry["role"]})
     return out
-
-
-class _Everything:
-    """A name filter that holds every name: the scope rows that bind the most."""
-
-    def __contains__(self, name: str) -> bool:
-        return True
-
-    def __hash__(self) -> int:
-        return 1
-
-    def __eq__(self, other: object) -> bool:
-        return isinstance(other, _Everything)
-
-
-def _versions(root: Path, path: str) -> list[tuple[str, bytes]]:
-    """Every committed version of `path`, oldest first, once per distinct content."""
-    log = subprocess.run(["git", "log", "--format=%H", "--", path], cwd=root, capture_output=True, text=True,
-                         check=True).stdout.split()
-    seen, found = set(), []
-    for commit in reversed(log):
-        shown = subprocess.run(["git", "show", f"{commit}:{path}"], cwd=root, capture_output=True)
-        if shown.returncode == 0 and _sha(shown.stdout) not in seen:
-            seen.add(_sha(shown.stdout))
-            found.append((commit, shown.stdout))
-    return found
-
-
-def _rust_rows(data: bytes, inert: tuple[str, ...]):
-    """The digest of a source file's items and scope rows as bound before and as bound now,
-    with every item selected and every name used; `None` when it does not parse. The items
-    are every one but the invocations of inert macros, which no record selects."""
-    from evidence_items import sha
-    from rust_items import File, ParseError, canonical, inert_invocation, scope_entries
-    try:
-        file = File(data.decode("utf-8"))
-    except (ParseError, UnicodeDecodeError):
-        return None
-    items = [[locator, file.digest(locator, "full")] for locator, node in file.by_locator.items()
-             if not (node.kind == "macro" and inert_invocation(node.name, inert))]
-    everything = _Everything()
-    modules = [file.root] + [n for n in file.by_locator.values() if n.kind == "mod" and n.head_end < n.end]
-    old = [[m.locator, scope_entries(file, m, everything, True)] for m in modules]
-    new = [[m.locator, scope_entries(file, m, everything, True, inert)] for m in modules]
-    return {"items": sha(canonical(items)), "old": old, "new": new,
-            "old_digest": sha(canonical([items, old])), "new_digest": sha(canonical([items, new]))}
-
-
-def _independent_projection(data: bytes, *, selected: bool, version: bool) -> dict:
-    """A second reading of what `cargo_projection` drops, written from the description of the
-    build: used only to cross-check it over a manifest's history."""
-    table = tomllib.loads(data.decode("utf-8"))
-    metadata = {"description", "authors", "license", "license-file", "repository", "homepage", "documentation",
-                "readme", "keywords", "categories", "publish", "exclude", "include", "metadata"}
-    for owner in (table.get("package"), (table.get("workspace") or {}).get("package")):
-        for key in [k for k in (owner or {}) if k in metadata or (k == "version" and not version)]:
-            del owner[key]
-    table.pop("lints", None)
-    (table.get("package") or {}).pop("autotests", None)
-    for key in ("members", "default-members", "exclude", "metadata", "lints"):
-        (table.get("workspace") or {}).pop(key, None)
-    for key in ("test", "bench", "example"):
-        table.pop(key, None)
-
-    def walk(node, drop_dev):
-        for key in list(node):
-            if key == "dev-dependencies" and drop_dev:
-                del node[key]
-            elif key in ("dependencies", "build-dependencies", "dev-dependencies") and isinstance(node[key], dict):
-                for spec in node[key].values():
-                    if isinstance(spec, dict) and "path" in spec:
-                        spec.pop("version", None)
-    walk(table, not selected)
-    for platform in (table.get("target") or {}).values():
-        walk(platform, not selected)
-    for spec in ((table.get("workspace") or {}).get("dependencies") or {}).values():
-        if isinstance(spec, dict) and "path" in spec:
-            spec.pop("version", None)
-    return table
-
-
-def history_check(root: Path, path: str, *, inert: tuple[str, ...] = ("statement",)) -> dict:
-    """Compare the old and the current binding of `path` over its committed history.
-
-    Rust source: for every pair of versions, equal under the old binding must be equal under
-    the current one; a difference in an item must still differ; and what the current binding
-    no longer sees must be an inert item macro invocation. `Cargo.toml`: equal bytes must give
-    equal projections, and the projection must differ exactly when a second reading of what
-    the build reads differs. Returns the counts and every violation."""
-    from evidence_recipes import cargo_options, cargo_projection
-    versions = _versions(root, path)
-    report = {"path": path, "versions": len(versions), "pairs": 0, "violations": []}
-    if path.endswith(".rs"):
-        from rust_items import file_macro_name, inert_invocation
-        rows = [(commit, _rust_rows(data, inert)) for commit, data in versions]
-        rows = [(c, r) for c, r in rows if r is not None]
-        for i, (ci, a) in enumerate(rows):
-            for cj, b in rows[i + 1:]:
-                report["pairs"] += 1
-                label = f"{ci[:10]}..{cj[:10]}"
-                if a["old_digest"] == b["old_digest"] and a["new_digest"] != b["new_digest"]:
-                    report["violations"].append(f"{label}: equal as bound before, different now")
-                if a["items"] != b["items"] and a["new_digest"] == b["new_digest"]:
-                    report["violations"].append(f"{label}: an item changed and the binding did not")
-                if a["new_digest"] == b["new_digest"] and a["old_digest"] != b["old_digest"]:
-                    for (module, was), (_, now) in zip(a["old"], b["old"]):
-                        for text in {json.dumps(e) for e in was} ^ {json.dumps(e) for e in now}:
-                            entry = json.loads(text)
-                            if entry[0] != "macro" or not inert_invocation(file_macro_name(entry), inert):
-                                report["violations"].append(
-                                    f"{label}: {module or 'root'} differs by {text[:60]}, not an inert macro")
-        return report
-    from evidence_manifests import build_manifest_digest
-    for left, (_, a_data) in enumerate(versions):
-        # The rule a manifest was bound under before: what it ignored the projection ignores.
-        options = cargo_options(selected=True, target=None, version=True)
-        for _, b_data in versions[left + 1:]:
-            try:
-                if build_manifest_digest(a_data, None) == build_manifest_digest(b_data, None) is not None and \
-                        cargo_projection(a_data, options) != cargo_projection(b_data, options):
-                    report["violations"].append("a manifest the build read as equal is a different projection")
-            except (ValueError, KeyError, TypeError):
-                continue
-    for selected in (False, True):
-        for version in (False, True):
-            options = cargo_options(selected=selected, target=None, version=version)
-            kept = []
-            for commit, data in versions:
-                try:
-                    kept.append((commit, data, cargo_projection(data, options),
-                                 _independent_projection(data, selected=selected, version=version)))
-                except (ValueError, KeyError, TypeError):
-                    continue
-            for i, (ci, da, pa, ia) in enumerate(kept):
-                for cj, db, pb, ib in kept[i + 1:]:
-                    report["pairs"] += 1
-                    if da == db and pa != pb:
-                        report["violations"].append(f"{ci[:10]}..{cj[:10]}: equal bytes, different projections")
-                    if (pa == pb) != (ia == ib):
-                        report["violations"].append(
-                            f"{ci[:10]}..{cj[:10]} (selected={selected}, version={version}): the projection "
-                            f"{'merges' if pa == pb else 'separates'} what the build reading does not")
-    return report
-
-
-def main(argv: list[str] | None = None) -> int:
-    import argparse
-    parser = argparse.ArgumentParser(description="Compare the old and the current binding of files over their history.")
-    parser.add_argument("--history", nargs="+", metavar="PATH", required=True)
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
-    args = parser.parse_args(argv)
-    results = [history_check(args.root, path) for path in args.history]
-    print(json.dumps(results, indent=2))
-    return 1 if any(r["violations"] for r in results) else 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

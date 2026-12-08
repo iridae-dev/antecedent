@@ -411,38 +411,6 @@ class FeatureTests(RebindCase):
             self.assertTrue(er.inert_feature(repo, crate, "test-util", lambda name: False), crate)
 
 
-class HistoryTests(RebindCase):
-    def test_a_history_in_which_the_binding_only_ever_forgets_inert_rows_is_clean(self):
-        for text in ('statement! { 3u8, "gamma" }\n', "pub fn g() {}\n", "statement! { 4u8, \"delta\" }\n"):
-            self.write(LIB, (self.root / LIB).read_text() + text)
-            git(self.root, "commit", "-qam", "edit")
-        report = er.history_check(self.root, LIB)
-        self.assertEqual((report["versions"], report["violations"]), (4, []))
-        self.assertGreater(report["pairs"], 0)
-
-    def test_a_binding_that_forgets_what_it_should_not_is_reported(self):
-        self.write(LIB, (self.root / LIB).read_text() + "// a comment\n")
-        git(self.root, "commit", "-qam", "adds a comment")
-        real, calls = ri.scope_entries, []
-
-        def unstable(file, module, names, traits, inert=()):
-            calls.append(1)
-            return [*real(file, module, names, traits, inert), *([["noise", len(calls)]] if inert else [])]
-        with patch.object(ri, "scope_entries", unstable):
-            report = er.history_check(self.root, LIB)
-        self.assertTrue(report["violations"])
-
-    def test_manifest_history_matches_the_independent_reading(self):
-        for old, new in (("# the package under test", "# reworded"), ('helper = "1"', 'helper = "2"'),
-                         ('description = "a crate"', 'description = "b"')):
-            self.edit(CARGO_C, old, new)
-            git(self.root, "commit", "-qam", "edit")
-        report = er.history_check(self.root, CARGO_C)
-        self.assertEqual((report["versions"], report["violations"]), (4, []))
-        with patch.object(recipes, "cargo_projection", lambda data, options: {}):
-            self.assertTrue(er.history_check(self.root, CARGO_C)["violations"])
-
-
 class ManifestRuleTests(unittest.TestCase):
     """What a stored manifest may say."""
 
