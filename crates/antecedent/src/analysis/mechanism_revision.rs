@@ -1882,6 +1882,30 @@ pub fn consume_mechanism_revision_artifact(
     Ok(consumed)
 }
 
+/// [`consume_mechanism_revision_artifact`], admitting only the artifact the consumer retained:
+/// the bytes bind to `retained` before they are read.
+///
+/// # Errors
+/// As [`consume_mechanism_revision_artifact`], and `external_binding_mismatch` when the bytes
+/// are not the retained artifact.
+pub fn consume_mechanism_revision_artifact_expecting(
+    bytes: &[u8],
+    expected_premises_digest: Option<&str>,
+    ledger: Option<&EvidenceLedgerSession>,
+    ctx: &ExecutionContext,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
+) -> Result<ConsumedMechanismRevision, Refusal> {
+    antecedent_io_core::bind_retained_artifact(bytes, retained).map_err(|error| {
+        refusal_of(
+            antecedent_core::reason_code!("external_binding_mismatch"),
+            "consume",
+            antecedent_core::reason_details::mechanism_revision::ARTIFACT_UNREPLAYABLE,
+            error.to_string(),
+        )
+    })?;
+    consume_mechanism_revision_artifact(bytes, expected_premises_digest, ledger, ctx)
+}
+
 // ---------------------------------------------------------------------------- verification
 
 /// Classification of the claims of a scene against an earlier scene.

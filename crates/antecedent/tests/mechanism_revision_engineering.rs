@@ -11,6 +11,7 @@
 use antecedent::analysis::mechanism_revision::{
     ConsumedRevisionPayload, JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec,
     StackedQueryWire, consume_mechanism_revision_artifact,
+    consume_mechanism_revision_artifact_expecting,
 };
 use antecedent::{
     DependenceInput, EvidenceLedgerSession, MechanismCompositionRequest, MechanismInput,
@@ -451,6 +452,50 @@ fn a_stack_on_held_out_rows_weights_the_alternatives_and_decides_over_the_struct
         replayed.iter().map(|w| w.to_bits()).collect::<Vec<_>>(),
         weights.iter().map(|w| w.to_bits()).collect::<Vec<_>>()
     );
+
+    // The same bytes bind to the identity the consumer retained and to no other.
+    let retained = antecedent_io_core::RetainedArtifactIdentity::of_bytes(&export.bytes);
+    let bound = consume_mechanism_revision_artifact_expecting(
+        &export.bytes,
+        Some(&export.premises_digest),
+        Some(&fx.ledger),
+        &ctx(),
+        &retained,
+    )
+    .unwrap();
+    assert_eq!(bound.premises_digest, consumed.premises_digest);
+    let other = antecedent_io_core::RetainedArtifactIdentity::of_bytes(b"another artifact");
+    let refused = consume_mechanism_revision_artifact_expecting(
+        &export.bytes,
+        Some(&export.premises_digest),
+        Some(&fx.ledger),
+        &ctx(),
+        &other,
+    )
+    .unwrap_err();
+    assert!(
+        format!("{refused:?}")
+            .contains(antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL),
+        "{refused:?}"
+    );
+}
+
+#[test]
+fn consume_mechanism_revision_artifact_expecting_binds_before_reading() {
+    use antecedent_io_core::RetainedArtifactIdentity;
+    use antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL;
+    let bytes = b"not an artifact".to_vec();
+    let retained = RetainedArtifactIdentity::of_bytes(&bytes);
+    // The retained bytes pass the binding and reach the decoder, which refuses them as
+    // malformed, not as another artifact.
+    let admitted =
+        consume_mechanism_revision_artifact_expecting(&bytes, None, None, &ctx(), &retained)
+            .unwrap_err();
+    assert!(!format!("{admitted:?}").contains(RETAINED_ARTIFACT_REFUSAL), "{admitted:?}");
+    let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
+    let refused = consume_mechanism_revision_artifact_expecting(&bytes, None, None, &ctx(), &other)
+        .unwrap_err();
+    assert!(format!("{refused:?}").contains(RETAINED_ARTIFACT_REFUSAL), "{refused:?}");
 }
 
 fn with_uncertainty(
