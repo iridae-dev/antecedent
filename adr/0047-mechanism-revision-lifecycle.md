@@ -177,7 +177,9 @@ same mechanism only: another parent set, other shared latent causes, another con
 or another unit, transform or horizon is refused as not comparable. The evidence of each member
 is the evidence recorded for its version (its Fit sources and the source its declaration
 names); a member that names other sources is refused, and the sources of every member enter the
-pooling artifact.
+pooling artifact and the `Fit` membership of the versions declared from the pooled mechanisms
+(`PooledMechanismSet::fit_evidence`), whose artifact identity commits to the admission that
+names them.
 
 ### Dependent claims
 
@@ -239,7 +241,11 @@ refused (`joint_law_required`), and a new joint law is declared with the revisio
 A version declared identical to a version live in its slot is refused as an alternative: an
 alternative differs from what it is compared with. The Fit role of a revision is linked to
 the source its declaration names as evidence; a revision whose Fit memberships omit that
-source is refused.
+source is refused. Checked against a ledger, the evidence a declaration names is a source of
+that ledger, or the revision is refused: an identity the ledger does not hold reaches no claim
+and cannot be withdrawn. A discovery's proposal sources are ledger sources: the rows it read,
+or a graph source derived from them (`discovered_graph_source`), whose standing is the lineage
+closure of the ledger.
 
 The lineage-wide evidence guard is always on, from the first revision: every step's roles
 are recorded, are sealed in a stacked artifact with their history, and are replayed on

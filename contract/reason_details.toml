@@ -20206,3 +20206,9 @@ id = "mechanism_revision.atom_evidence_unbound"
 family = "mechanism_revision"
 codes = ["invalid_argument"]
 meaning = "Evidence supplied for a structure of a stack names another composition than the structure's own; the draws of one structure are never read under another."
+
+[[detail]]
+id = "mechanism_revision.evidence_not_in_ledger"
+family = "mechanism_revision"
+codes = ["invalid_argument"]
+meaning = "A mechanism declares an evidence identity that is not a source of the ledger the revision is checked against; a source the ledger does not hold reaches no claim and cannot be withdrawn."

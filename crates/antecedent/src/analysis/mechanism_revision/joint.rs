@@ -575,6 +575,13 @@ impl MechanismRevisionSession {
                     lineage: self.lineage.clone(),
                     parent_version: request.parent.version,
                     child_versions: request.children.iter().map(|c| c.version).collect(),
+                    evidence: {
+                        let mut all: Vec<SourceId> =
+                            member_evidence.iter().flatten().copied().collect();
+                        all.sort_unstable();
+                        all.dedup();
+                        all
+                    },
                     joint: Some(Box::new(state)),
                 })
             },

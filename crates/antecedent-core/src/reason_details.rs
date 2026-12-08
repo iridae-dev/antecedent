@@ -1622,6 +1622,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_revision.claim_route_unfounded",
     "mechanism_revision.decision_unsatisfied",
     "mechanism_revision.derivation_target_invalid",
+    "mechanism_revision.evidence_not_in_ledger",
     "mechanism_revision.interval_selection_dependent",
     "mechanism_revision.interventional_degenerate_row",
     "mechanism_revision.interventional_regime_missing",
@@ -4993,6 +4994,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_revision.claim_route_unfounded", &["invalid_argument"]),
     ("mechanism_revision.decision_unsatisfied", &["decision_contract_unsatisfied", "invalid_argument"]),
     ("mechanism_revision.derivation_target_invalid", &["claim_revalidation_required"]),
+    ("mechanism_revision.evidence_not_in_ledger", &["invalid_argument"]),
     ("mechanism_revision.interval_selection_dependent", &["route_not_supported"]),
     ("mechanism_revision.interventional_degenerate_row", &["invalid_argument"]),
     ("mechanism_revision.interventional_regime_missing", &["invalid_argument"]),
@@ -10489,6 +10491,8 @@ pub mod mechanism_revision {
     pub const DECISION_UNSATISFIED: &str = "mechanism_revision.decision_unsatisfied";
     /// Detail `mechanism_revision.derivation_target_invalid`.
     pub const DERIVATION_TARGET_INVALID: &str = "mechanism_revision.derivation_target_invalid";
+    /// Detail `mechanism_revision.evidence_not_in_ledger`.
+    pub const EVIDENCE_NOT_IN_LEDGER: &str = "mechanism_revision.evidence_not_in_ledger";
     /// Detail `mechanism_revision.interval_selection_dependent`.
     pub const INTERVAL_SELECTION_DEPENDENT: &str = "mechanism_revision.interval_selection_dependent";
     /// Detail `mechanism_revision.interventional_degenerate_row`.

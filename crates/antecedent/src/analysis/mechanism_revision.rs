@@ -416,11 +416,24 @@ impl RevisionOptions<'_> {
     ) -> Result<Vec<EvidenceMembership>, Refusal> {
         let mut memberships = self.memberships.clone();
         let Some(ledger) = self.ledger else { return Ok(memberships) };
-        let mut fit: Vec<SourceId> = declarations
-            .iter()
-            .filter_map(|d| SourceId::from_hex(d.evidence_id.trim()))
-            .filter(|id| ledger.ledger().source(*id).is_some())
-            .collect();
+        let mut fit: Vec<SourceId> = Vec::with_capacity(declarations.len());
+        for declaration in declarations {
+            // Against a ledger, the evidence a mechanism declares is a source of that ledger: an
+            // identity the ledger does not hold would reach no claim and could not be withdrawn.
+            match SourceId::from_hex(declaration.evidence_id.trim())
+                .filter(|id| ledger.ledger().source(*id).is_some())
+            {
+                Some(id) => fit.push(id),
+                None => {
+                    return Err(refusal_of(
+                        antecedent_core::reason_code!("invalid_argument"),
+                        "revise",
+                        antecedent_core::reason_details::mechanism_revision::EVIDENCE_NOT_IN_LEDGER,
+                        declaration.evidence_id.clone(),
+                    ));
+                }
+            }
+        }
         fit.sort_unstable();
         fit.dedup();
         if fit.is_empty() {
@@ -1543,6 +1556,7 @@ impl MechanismRevisionSession {
                     lineage: self.lineage.clone(),
                     parent_version: request.parent.version,
                     child_versions,
+                    evidence: pooled_sources(&parent.evidence, &children),
                     joint: None,
                 })
             },
@@ -2274,6 +2288,8 @@ pub struct PooledMechanismSet {
     lineage: MechanismLineage,
     parent_version: MechanismVersionId,
     child_versions: Vec<MechanismVersionId>,
+    /// The fit sources of every member, each owned by the version that was fitted on it.
+    evidence: Vec<SourceId>,
 }
 
 fn pooled_input(
@@ -2300,7 +2316,28 @@ fn pooled_input(
     input
 }
 
+/// Every source of the members of a pooling, once.
+fn pooled_sources(parent: &[SourceId], children: &[PoolingMember]) -> Vec<SourceId> {
+    let mut sources: Vec<SourceId> = parent
+        .iter()
+        .copied()
+        .chain(children.iter().flat_map(|c| c.evidence.iter().copied()))
+        .collect();
+    sources.sort_unstable();
+    sources.dedup();
+    sources
+}
+
 impl PooledMechanismSet {
+    /// The `Fit` membership of a revision that declares the pooled mechanisms: the sources of
+    /// every member of the pooling, so the versions made from it rest on all of them and
+    /// withdrawing any one reaches them. The identity of the pooled mechanism commits to the
+    /// admission, which names each member's sources.
+    #[must_use]
+    pub fn fit_evidence(&self) -> EvidenceMembership {
+        EvidenceMembership::new(EvidenceRole::Fit, self.evidence.iter().copied())
+    }
+
     /// What the admission gate granted.
     #[must_use]
     pub const fn admission(&self) -> &PoolingAdmission {

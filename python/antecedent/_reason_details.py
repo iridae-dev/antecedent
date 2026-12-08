@@ -2108,6 +2108,7 @@ class mechanism_revision:  # noqa: N801
     CLAIM_ROUTE_UNFOUNDED: Final = "mechanism_revision.claim_route_unfounded"
     DECISION_UNSATISFIED: Final = "mechanism_revision.decision_unsatisfied"
     DERIVATION_TARGET_INVALID: Final = "mechanism_revision.derivation_target_invalid"
+    EVIDENCE_NOT_IN_LEDGER: Final = "mechanism_revision.evidence_not_in_ledger"
     INTERVAL_SELECTION_DEPENDENT: Final = "mechanism_revision.interval_selection_dependent"
     INTERVENTIONAL_DEGENERATE_ROW: Final = "mechanism_revision.interventional_degenerate_row"
     INTERVENTIONAL_REGIME_MISSING: Final = "mechanism_revision.interventional_regime_missing"
@@ -5940,6 +5941,7 @@ ALL: Final[tuple[str, ...]] = (
     "mechanism_revision.claim_route_unfounded",
     "mechanism_revision.decision_unsatisfied",
     "mechanism_revision.derivation_target_invalid",
+    "mechanism_revision.evidence_not_in_ledger",
     "mechanism_revision.interval_selection_dependent",
     "mechanism_revision.interventional_degenerate_row",
     "mechanism_revision.interventional_regime_missing",
@@ -9359,6 +9361,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
         "invalid_argument",
     ),
     "mechanism_revision.derivation_target_invalid": ("claim_revalidation_required",),
+    "mechanism_revision.evidence_not_in_ledger": ("invalid_argument",),
     "mechanism_revision.interval_selection_dependent": ("route_not_supported",),
     "mechanism_revision.interventional_degenerate_row": ("invalid_argument",),
     "mechanism_revision.interventional_regime_missing": ("invalid_argument",),
