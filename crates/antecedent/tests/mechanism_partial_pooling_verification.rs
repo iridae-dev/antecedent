@@ -343,9 +343,7 @@ fn posterior_variances(pooled: &PooledMechanism) -> (f64, f64) {
 }
 
 fn every(pooled: &antecedent::PooledMechanismSet) -> Vec<&PooledMechanism> {
-    std::iter::once(pooled.pooled().parent())
-        .chain(pooled.pooled().children())
-        .collect()
+    std::iter::once(pooled.pooled().parent()).chain(pooled.pooled().children()).collect()
 }
 
 #[test]
@@ -392,10 +390,7 @@ fn a_fixed_tau_pools_intercept_and_coefficient_of_every_context_to_the_normal_no
             near(term.posterior_standard_errors()[u], expected.variance[u].sqrt());
         }
     }
-    assert_eq!(
-        pooled.pooled().exchangeability(),
-        Exchangeability::ParentAndChildren
-    );
+    assert_eq!(pooled.pooled().exchangeability(), Exchangeability::ParentAndChildren);
 
     // The pooled numbers are those of a mechanism of a new composition, labelled fitted.
     let MechanismSource::FittedLinear { intercept, coefficients: pooled_coefficients, .. } =
@@ -429,8 +424,7 @@ fn the_own_weights_and_shrunk_values_of_two_contexts_are_the_hand_numbers() {
     near(parent, 0.8 * 0.5 + 0.2 * mu);
     near(child, 0.5 * 0.9 + 0.5 * mu);
     // Posterior variance of the parent: B v + (1 - B)^2 / (sum w) = 0.8 * 0.01 + 0.04 / 32.5.
-    let (_, parent_variance) =
-        posterior_variances(pooled.pooled().parent());
+    let (_, parent_variance) = posterior_variances(pooled.pooled().parent());
     near(parent_variance, 0.8 * 0.01 + 0.04 / 32.5);
     // The intercept is pooled on its own variances: the same arithmetic on (0.2, 0.6).
     let mu_intercept = (20.0 * 0.2 + 12.5 * 0.6) / 32.5;
@@ -544,13 +538,9 @@ fn contexts_around_the_parent_take_the_parent_as_the_prior_of_the_common_mean() 
         &[fit(1.0, 0.5, 0.01, 0.01), fit(1.2, 0.9, 0.04, 0.04), fit(0.8, 0.7, 0.04, 0.04)],
     );
     let pooled = c.pool(&fx, Exchangeability::ChildrenAroundParent, TauTreatment::Fixed(0.04));
-    assert_eq!(
-        pooled.pooled().exchangeability(),
-        Exchangeability::ChildrenAroundParent
-    );
+    assert_eq!(pooled.pooled().exchangeability(), Exchangeability::ChildrenAroundParent);
 
-    let (parent_intercept, _, parent_coefficient) =
-        parts(pooled.pooled().parent().form());
+    let (parent_intercept, _, parent_coefficient) = parts(pooled.pooled().parent().form());
     near(parent_intercept, 1.0);
     near(parent_coefficient, 0.5);
     let (parent_intercept_variance, parent_coefficient_variance) =
@@ -702,10 +692,7 @@ fn finite_rows_pool_on_the_log_ratio_scale_with_half_count_continuity() {
     near(terms[0].common_mean_standard_error(), se_eta);
     assert!(terms[0].own_weights().iter().all(|b| b.abs() < TOL));
     // The cell probabilities of a pooled row sum to one.
-    near(
-        probabilities(pooled.pooled().parent()).iter().sum::<f64>(),
-        1.0,
-    );
+    near(probabilities(pooled.pooled().parent()).iter().sum::<f64>(), 1.0);
 }
 
 // ----------------------------------------------------------------------------------- replay
@@ -752,8 +739,7 @@ fn a_sealed_pooling_replays_to_the_same_bits_and_a_tampered_artifact_is_refused(
         let law = wire.uncertainty.as_ref().expect("a posterior law");
         assert_eq!(law.covariance_bits, bits(&unit.uncertainty().unwrap().covariance));
     }
-    for (wire, term) in result.terms.iter().zip(pooled.pooled().terms())
-    {
+    for (wire, term) in result.terms.iter().zip(pooled.pooled().terms()) {
         assert_eq!(wire.tau_squared_bits, term.tau_squared().to_bits());
         assert_eq!(wire.common_mean_bits, term.common_mean().to_bits());
         assert_eq!(

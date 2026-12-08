@@ -135,14 +135,15 @@ pub use super::{
     JointSensitivityBodyWire, JointSensitivityConsumeLimits, JointTippingWire,
 };
 pub use super::{
-    LearnedContinuousBootstrapInterval, LearnedContinuousResult, PreparedLearnedContinuous,
-    consume_learned_continuous_artifact,
+    JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec, MechanismPoolingRequest,
+    MechanismRevisionExport, MechanismRevisionReport, MechanismRevisionSession, PooledMechanismSet,
+    PoolingMemberSpec, RetainedDerivation, RevisionOptions, RevisionVerification, StackCandidate,
+    StackValidation, StackedMechanismComposition, StackingConfig,
+    consume_mechanism_revision_artifact,
 };
 pub use super::{
-    JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec, MechanismPoolingRequest, MechanismRevisionExport, MechanismRevisionReport,
-    MechanismRevisionSession, PooledMechanismSet, PoolingMemberSpec, RetainedDerivation,
-    RevisionOptions, RevisionVerification, StackCandidate, StackValidation,
-    StackedMechanismComposition, StackingConfig, consume_mechanism_revision_artifact,
+    LearnedContinuousBootstrapInterval, LearnedContinuousResult, PreparedLearnedContinuous,
+    consume_learned_continuous_artifact,
 };
 pub use super::{
     MissingInference, MissingModality, MissingRouteCell, MissingRouteSupport,
