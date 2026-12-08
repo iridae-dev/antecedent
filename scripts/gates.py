@@ -19,7 +19,7 @@ import re
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -67,13 +67,15 @@ def run_section(name: str, jobs: int, root: Path = REPO_ROOT) -> int:
     if not rows:
         print(f"unknown gate section: {name}; sections: {', '.join(sections(load_checks(root)))}", file=sys.stderr)
         return 2
-    print(f"== {name} started {time.strftime('%FT%TZ', time.gmtime())} ({len(rows)} checks, {jobs} at a time) ==")
+    print(f"== {name} started {time.strftime('%FT%TZ', time.gmtime())} ({len(rows)} checks, {jobs} at a time) ==", flush=True)
     failed: list[str] = []
     began = time.monotonic()
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        for row, code, output, seconds in pool.map(lambda r: _run_check(r, root), rows):
-            print(f"== {row['id']}: {' '.join(row['command'])} ({seconds:.0f}s) ==")
-            print(output, end="" if output.endswith("\n") or not output else "\n")
+        pending = [pool.submit(_run_check, row, root) for row in rows]
+        for future in as_completed(pending):
+            row, code, output, seconds = future.result()
+            print(f"== {row['id']}: {' '.join(row['command'])} ({seconds:.0f}s) ==", flush=True)
+            print(output, end="" if output.endswith("\n") or not output else "\n", flush=True)
             if code:
                 failed.append(f"{row['id']}: {' '.join(row['command'])}")
     if failed:
