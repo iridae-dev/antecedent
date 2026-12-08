@@ -317,6 +317,7 @@ impl JointPoolingAdmission {
 ///
 /// # Errors
 /// Every refusal found.
+#[allow(clippy::too_many_lines, reason = "the gate lists its conditions in order, each with its refusal")]
 pub fn check_joint_pooling_admission(
     ledger: &EvidenceLedger,
     parent: &JointPoolingMember,

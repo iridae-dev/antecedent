@@ -29,7 +29,6 @@ use antecedent_io::distribution_artifact::{
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
 use antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire;
-use antecedent_model::compose::coherence::parameter_terms;
 use antecedent_model::compose::joint_pooling::{
     DiagonalEstimator, JointBetween, JointPooled, JointPoolingError, JointUnit,
     joint_posterior_rows, pool_joint,
@@ -169,6 +168,7 @@ fn joint_refusal(error: &JointPoolingError) -> Refusal {
             refusal_of(code, "pool", detail::NUMERICAL_FAILURE, text)
         }
         JointPoolingError::Cancelled => super::cancelled(),
+        _ => refusal_of(code, "pool", detail::POOLING_INPUTS_INVALID, text),
     }
 }
 
@@ -198,7 +198,10 @@ fn square(n: usize) -> Option<u64> {
 }
 
 /// Terms of a linear-Gaussian mechanism in the canonical parameter order, with its numbers.
-fn linear_terms(input: &MechanismInput) -> Option<(f64, f64, Vec<(String, f64)>)> {
+/// Intercept, noise scale and coefficients by parent name.
+type LinearTerms = (f64, f64, Vec<(String, f64)>);
+
+fn linear_terms(input: &MechanismInput) -> Option<LinearTerms> {
     match input.source.form() {
         MechanismForm::LinearGaussian { intercept, sigma, coefficients } => {
             let mut sorted = coefficients;
@@ -283,26 +286,22 @@ impl MechanismRevisionSession {
                     member_outputs.push(outputs);
                 }
                 // The declared coordinates.
-                let coordinates: Vec<ParameterId> = match &joint.coordinates {
-                    Some(list) => list.clone(),
-                    None => {
-                        let mut by_variable: BTreeMap<&str, &MechanismInput> = BTreeMap::new();
-                        for input in &member_inputs[0] {
-                            by_variable.insert(variable_of(input), input);
-                        }
-                        by_variable
-                            .into_iter()
-                            .flat_map(|(variable, input)| {
-                                terms_of(input)
-                                    .into_iter()
-                                    .map(|term| ParameterId {
-                                        mechanism: variable.to_owned(),
-                                        term,
-                                    })
-                                    .collect::<Vec<_>>()
-                            })
-                            .collect()
+                let coordinates: Vec<ParameterId> = if let Some(list) = &joint.coordinates {
+                    list.clone()
+                } else {
+                    let mut by_variable: BTreeMap<&str, &MechanismInput> = BTreeMap::new();
+                    for input in &member_inputs[0] {
+                        by_variable.insert(variable_of(input), input);
                     }
+                    by_variable
+                        .into_iter()
+                        .flat_map(|(variable, input)| {
+                            terms_of(input)
+                                .into_iter()
+                                .map(|term| ParameterId { mechanism: variable.to_owned(), term })
+                                .collect::<Vec<_>>()
+                        })
+                        .collect()
                 };
                 let declaration = JointPoolingDeclaration {
                     coordinates: coordinates.iter().map(contract_coordinate).collect(),
@@ -512,13 +511,13 @@ impl MechanismRevisionSession {
                     }
                     units.push(JointUnit { estimate, within });
                 }
-                let (between, _) = match &joint.between {
-                    JointBetweenSpec::Fixed(matrix) => (JointBetween::Fixed(matrix.clone()), ()),
+                let between = match &joint.between {
+                    JointBetweenSpec::Fixed(matrix) => JointBetween::Fixed(matrix.clone()),
                     JointBetweenSpec::EstimatedReml => {
-                        (JointBetween::EstimatedDiagonal(DiagonalEstimator::Reml), ())
+                        JointBetween::EstimatedDiagonal(DiagonalEstimator::Reml)
                     }
                     JointBetweenSpec::EstimatedDersimonianLaird => {
-                        (JointBetween::EstimatedDiagonal(DiagonalEstimator::DerSimonianLaird), ())
+                        JointBetween::EstimatedDiagonal(DiagonalEstimator::DerSimonianLaird)
                     }
                 };
                 let total = units.len().checked_mul(d);
@@ -703,36 +702,36 @@ pub struct JointPosterior<'a> {
     state: &'a JointState,
 }
 
-impl JointPosterior<'_> {
+impl<'a> JointPosterior<'a> {
     /// What the joint admission granted.
     #[must_use]
-    pub fn admission(&self) -> &JointPoolingAdmission {
+    pub fn admission(self) -> &'a JointPoolingAdmission {
         &self.state.admission
     }
 
     /// The exchangeability the pooling declared.
     #[must_use]
-    pub fn exchangeability(&self) -> super::ModelExchangeability {
+    pub fn exchangeability(self) -> super::ModelExchangeability {
         self.state.exchangeability
     }
 
     /// The ordered coordinates.
     #[must_use]
-    pub fn coordinates(&self) -> &[ParameterId] {
+    pub fn coordinates(self) -> &'a [ParameterId] {
         &self.state.coordinates
     }
 
     /// The posterior mean and covariance (row-major over the coordinates) of context `member`,
     /// parent first.
     #[must_use]
-    pub fn posterior(&self, member: usize) -> Option<(Vec<f64>, Vec<f64>)> {
+    pub fn posterior(self, member: usize) -> Option<(Vec<f64>, Vec<f64>)> {
         self.state.posterior(member)
     }
 
     /// The posterior covariance between the parameters of contexts `a` and `b` (rows: `a`),
     /// created by their common mean. `None` for a context that is not an exchangeable unit.
     #[must_use]
-    pub fn cross_covariance(&self, a: usize, b: usize) -> Option<Vec<f64>> {
+    pub fn cross_covariance(self, a: usize, b: usize) -> Option<Vec<f64>> {
         let state = self.state;
         let (ua, ub) = (state.unit_of(a)?, state.unit_of(b)?);
         let d = state.coordinates.len();
@@ -748,19 +747,19 @@ impl JointPosterior<'_> {
 
     /// The between-context covariance used.
     #[must_use]
-    pub fn between_covariance(&self) -> &[f64] {
+    pub fn between_covariance(self) -> &'a [f64] {
         &self.state.pooled.between
     }
 
     /// The posterior mean and covariance of the common mean.
     #[must_use]
-    pub fn common_mean(&self) -> (&[f64], &[f64]) {
+    pub fn common_mean(self) -> (&'a [f64], &'a [f64]) {
         (&self.state.pooled.common_mean, &self.state.pooled.common_mean_covariance)
     }
 
     /// The own-weight matrix `B` of context `member`.
     #[must_use]
-    pub fn own_weights(&self, member: usize) -> Option<&[f64]> {
+    pub fn own_weights(self, member: usize) -> Option<&'a [f64]> {
         self.state.pooled.own_weights.get(self.state.unit_of(member)?).map(Vec::as_slice)
     }
 }

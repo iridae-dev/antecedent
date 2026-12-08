@@ -1166,7 +1166,7 @@ fn draw_with_intercept(
 fn joint_region_band(n: usize, seed: u64) -> Option<Band> {
     let (mean, covariance, truth) = joint_replicate(n, seed)?;
     let det = covariance[0] * covariance[3] - covariance[1] * covariance[2];
-    if !(det > 0.0) {
+    if det.is_nan() || det <= 0.0 {
         return None;
     }
     let (d0, d1) = (truth[0] - mean[0], truth[1] - mean[1]);
@@ -1243,7 +1243,6 @@ struct JointDecisionOver {
     decision: serde_json::Value,
     state: serde_json::Value,
     prior_id: String,
-    rows: Vec<[f64; 2]>,
 }
 
 fn joint_decision_over(law: &DistributionArtifact) -> JointDecisionOver {
@@ -1302,7 +1301,6 @@ fn joint_decision_over(law: &DistributionArtifact) -> JointDecisionOver {
         }),
         state,
         prior_id: retained,
-        rows,
     }
 }
 

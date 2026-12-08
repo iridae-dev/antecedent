@@ -53,7 +53,6 @@ use antecedent_model::compose::{
 };
 
 const TOL: f64 = 1e-9;
-const REASON: &str = "verification: earn through assurance/verification/verification_records.py";
 
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(5)
@@ -146,7 +145,7 @@ fn table(population: &str, p_one: f64, artifact: &str, evidence: SourceId) -> Me
             }],
         },
         output_support: Domain::Levels(levels),
-        parent_domains: Default::default(),
+        parent_domains: Vec::default(),
         uncertainty: None,
         latent_loadings: Vec::new(),
     }
@@ -420,7 +419,7 @@ fn evidence_about_one_parameter_informs_another() {
 
 // ----------------------------------------------------------------------------------- item 5
 
-/// The decision contract (hold: 0, act: x_a x_b) over the first member's two pooled parameters,
+/// The decision contract (hold: 0, act: `x_a x_b`) over the first member's two pooled parameters,
 /// the pooled joint law as its retained belief, and the ranking request that names them.
 struct DecisionOverLaw {
     decision: serde_json::Value,
@@ -491,7 +490,7 @@ fn decision_over(law: &DistributionArtifact) -> DecisionOverLaw {
 
 fn ranking_request(
     over: &DecisionOverLaw,
-    provider: serde_json::Value,
+    provider: &serde_json::Value,
     sample_size: u64,
 ) -> DesignRankingRequestWire {
     serde_json::from_value(json!({
@@ -566,9 +565,9 @@ fn enumerated_evsi(rows: &[[f64; 2]], chance: &[f64]) -> f64 {
 fn a_nonlinear_decision_depends_on_the_retained_covariance() {
     antecedent::evidence_unit!("capability", "structural.mechanism_joint_partial_pooling");
     let fx = fixture();
-    // The contract (hold: 0, act: x_a x_b) has expected value E[a b] = m_a m_b + Cov(a, b); the
+    // The contract (hold: 0, act: `x_a x_b`) has expected value E[a b] = m_a m_b + Cov(a, b); the
     // decision is made through the design ranking entry, the route a user calls.
-    for (sign, act) in [(1.0, 8.0 / 15.0), (-1.0, -11.0 / 15.0)] {
+    for (sign, act) in [(1.0_f64, 8.0_f64 / 15.0), (-1.0, -11.0 / 15.0)] {
         let v = vec![2.0, sign, sign, 2.0];
         let c = contexts(&fx, &[[1.0, -0.1], [1.0, -0.1]], &[v.clone(), v]);
         let pooled = c.pool(
@@ -590,7 +589,7 @@ fn a_nonlinear_decision_depends_on_the_retained_covariance() {
         let over = decision_over(&law);
         let chance = vec![0.5; over.rows.len()];
         let evaluated =
-            evaluate(ranking_request(&over, finite_signal(&over.rows, &chance), 1), &ctx())
+            evaluate(ranking_request(&over, &finite_signal(&over.rows, &chance), 1), &ctx())
                 .unwrap();
         let report = evaluated.report();
         // Acting is worth E[a b] = m_a m_b + Cov(a, b) now, and holding 0 when that is negative.
@@ -628,7 +627,7 @@ fn design_ranking_values_the_pooled_joint_law_as_its_belief() {
         let over = decision_over(&law);
         let chance: Vec<f64> = (0..over.rows.len()).map(|k| 0.2 + 0.15 * k as f64).collect();
         let provider = finite_signal(&over.rows, &chance);
-        let evaluated = evaluate(ranking_request(&over, provider.clone(), 1), &ctx()).unwrap();
+        let evaluated = evaluate(ranking_request(&over, &provider, 1), &ctx()).unwrap();
         let row = &evaluated.report().candidates[0];
         let hand = enumerated_evsi(&over.rows, &chance);
         assert!((row.evsi - hand).abs() < 1e-9, "{} vs {hand}", row.evsi);
@@ -641,9 +640,9 @@ fn design_ranking_values_the_pooled_joint_law_as_its_belief() {
             over.rows.iter().map(|r| (r[0] * r[1]).max(0.0)).sum::<f64>() / over.rows.len() as f64;
         assert!((row.evpi - (perfect - best_of(&weights, &over.rows))).abs() < 1e-9);
         // A signal that does not name the retained belief is refused.
-        let mut foreign = ranking_request(&over, provider, 1);
+        let mut foreign = ranking_request(&over, &provider, 1);
         foreign.candidates[0].signal.prior_id = "another-belief".into();
-        let refused = evaluate(foreign, &ctx()).err().expect("refused");
+        let refused = evaluate(foreign, &ctx()).expect_err("refused");
         assert!(format!("{refused:?}").contains("retained aligned prior"), "{refused:?}");
         evsi.push(row.evsi);
     }
@@ -654,6 +653,7 @@ fn design_ranking_values_the_pooled_joint_law_as_its_belief() {
 
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
+#[allow(clippy::too_many_lines, reason = "each refusal is named beside the input that triggers it")]
 fn incompatible_coordinates_invalid_covariance_and_overlapping_evidence_are_refused() {
     antecedent::evidence_unit!("capability", "structural.mechanism_joint_partial_pooling");
     let fx = fixture();

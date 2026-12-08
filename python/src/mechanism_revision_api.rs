@@ -1435,9 +1435,9 @@ impl PooledHandle {
 
     /// The pooled summary of every scalar: the between-context variance used, the common
     /// mean and the weight each context keeps on its own estimate (parent first).
-    fn terms_json(&self) -> PyResult<String> {
+    fn terms_json(&self) -> String {
         let pooled = self.inner.pooled();
-        Ok(json!({
+        json!({
             "exchangeability": match pooled.exchangeability() {
                 ModelExchangeability::ParentAndChildren => "parent_and_children",
                 ModelExchangeability::ChildrenAroundParent => "children_around_parent",
@@ -1451,7 +1451,7 @@ impl PooledHandle {
                 "posterior_standard_errors": term.posterior_standard_errors(),
             })).collect::<Vec<_>>(),
         })
-        .to_string())
+        .to_string()
     }
 
     /// Whether the pooling is joint.
@@ -1472,7 +1472,7 @@ impl PooledHandle {
             "identity": admission.identity().to_hex(),
             "exchangeability": match joint.exchangeability() {
                 ModelExchangeability::ChildrenAroundParent => "children_around_parent",
-                _ => "parent_and_children",
+                ModelExchangeability::ParentAndChildren => "parent_and_children",
             },
             "coordinates": coordinates.iter().map(parameter_json).collect::<Vec<_>>(),
             "between_kind": format!("{:?}", admission.between).to_lowercase(),
@@ -1498,8 +1498,8 @@ impl PooledHandle {
     }
 
     /// The mechanisms of context `member` of a joint pooling, as numbers of a composition.
-    fn member_mechanisms_json(&self, member: usize) -> PyResult<Refused<String>> {
-        Ok(match self.inner.member_mechanisms(member) {
+    fn member_mechanisms_json(&self, member: usize) -> Refused<String> {
+        match self.inner.member_mechanisms(member) {
             Ok(inputs) => (
                 Some(
                     Json::Array(inputs.iter().map(mechanism_wire).collect::<Vec<_>>()).to_string(),
@@ -1507,7 +1507,7 @@ impl PooledHandle {
                 None,
             ),
             Err(refusal) => refused(&refusal),
-        })
+        }
     }
 
     /// The dependence a composition of `variables` in context `member` needs.
