@@ -18,30 +18,27 @@ twice to catch a replicate that is not deterministic at a fixed seed.
     python3 assurance/measurement/measurement_replay.py carry   [--out DIR] --author AUTHOR [--dry-run]
 
 selection: `--record ID` (repeatable), `--all` (every active record; default: the records that
-are not current), `--replicates N` (default 1: the shortest stored prefix at least N, 10 for a
-trial record, 1 for an exact fixture), `--bounded` (each record's own bounded probe length
-instead), `--jobs J`, `--out DIR` (default `target/measurement-replay`).
+are not current), `--jobs J`, `--out DIR` (default `target/measurement-replay`), `--timings FILE`.
+Each record is replayed at its own bounded probe length (`measurement_probe.bounded_k`).
+`--replicates N` replays the shortest stored prefix of at least N instead, a diagnostic whose
+matches carry nothing.
 
 * `plan` prints the distinct earn commits, groups, tasks, build targets and a wall-clock
   estimate, and writes nothing. Only this tree is built (one Nix derivation covering every
   selected target, shared across shards through `ANTECEDENT_MEASUREMENT_BUILD_GROUPS`).
-* `run` executes the selected tasks through the shared measurement runner exactly as a probe does
-  (same frozen decision context, smoke mode, the checkout's clean HEAD) and writes, per group, the
+* `run` executes the selected tasks through the probe's runner (`measurement_probe.run_tasks`: same
+  frozen decision context, smoke mode, the checkout's clean HEAD) and writes, per group, the
   replicate digests it observed to `DIR/<sha>/runs/<group>.json`, with the logs in
   `DIR/<sha>/logs/`. `--shard I/N` runs the I-th of N cost-balanced slices of the tasks, so the
-  machine runs one slice at a time and an interrupted run resumes at the next slice.
-* `compare` reads the plan and every run file and classifies each record:
-  `identical` (carry candidate), `differs` (owed: group, owner unit, first differing grid point
-  and prefix), `missing` (no run covers it yet) or `refused` (not replayable here: earned on
-  another platform, no stored digest long enough, the run failed or was not at HEAD, or its
-  replicates were not deterministic). It writes `comparison.json` and `owed.tsv`.
-* `carry` writes one single-span carry per identical record, from its earn commit to HEAD. A record
-  whose replay was at least its bounded probe length is carried by a passing probe attestation
-  (`measurement_probe_attestations.toml`), which is output equivalence proper. A shorter replay
-  is carried by a written judgment (`measurement_judgments.toml`) whose reason cites the
-  comparison; the judgment keeps its usual anchors to the earn's executed receipts and its
-  `covers` list of changed inputs. A record that cannot be anchored (no exact-binary receipt on
-  this machine) is reported and left owed.
+  machine runs one slice at a time. `--self-check` runs each task twice.
+* `compare` classifies each record with `measurement_probe.compare`: `identical`, `differs`
+  (owed: group, owner unit, first differing grid point and prefix), `missing` (no run covers it
+  yet) or `refused` (not replayable here: earned on another platform, no stored prefix long
+  enough, the run failed or was not at HEAD, or its replicates were not deterministic). It
+  writes `comparison.json` and `owed.tsv`.
+* `carry` writes, for each identical record replayed at its bounded length, the passing probe
+  attestation (`measurement_probe.bind_passes`, `merge_results`, `render_attestations`). There is
+  no judgment path: every other record stays owed.
 
 The digests are bit-exact and platform dependent, so a record earned on another platform is
 `refused` here and goes to the list for the machine that earned it.
@@ -97,7 +94,7 @@ DEFAULT_TASK_SECONDS = 60.0
 
 
 def replay_k(
-    record: dict, replicates: int = 1, bounded: bool = False
+    record: dict, replicates: int | None = None, bounded: bool = True
 ) -> tuple[int | None, str | None]:
     """The prefix length a record is replayed at and, when there is none, why not.
 
@@ -108,7 +105,7 @@ def replay_k(
         return None, "no digests are stored with this measurement"
     if probe._exact_comparison(record):
         return (1, None) if prefixes == [1] else (None, "an exact fixture stores one comparison")
-    if bounded:
+    if bounded or replicates is None:
         k = probe.bounded_k(record)
         if k is None:
             return None, "its margin needs more replicates than any stored prefix"
@@ -216,8 +213,8 @@ def build_plan(
     matches: dict[str, list[dict]],
     refused: dict[str, str],
     *,
-    replicates: int = 1,
-    bounded: bool = False,
+    replicates: int | None = None,
+    bounded: bool = True,
     points=None,
 ) -> dict:
     """The replay plan as plain data (it is written beside the runs and read by `compare`).
@@ -484,45 +481,24 @@ def owed_lines(comparison: dict) -> list[str]:
     return out
 
 
-def comparison_digest(comparison: dict) -> str:
-    """The identity of a comparison, cited by the carries written from it."""
-    return hashlib.sha256(
-        json.dumps(comparison, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
-
-
 # --------------------------------------------------------------------------
 # Carry.
 # --------------------------------------------------------------------------
 
 
-def carry_kind(record: dict, k: int) -> str:
-    """`attestation` when a replay of `k` replicates covers the record's own bounded probe length
-    (output equivalence), else `judgment`."""
-    need = probe.bounded_k(record)
-    return "attestation" if need is not None and k >= need else "judgment"
-
-
-def carry_reason(row: dict, digest: str, sha: str) -> str:
-    return (
-        f"Replay comparison at {sha}: the first {row['k']} replicates of "
-        f"{', '.join(row['groups'])} re-run with the frozen seeds reproduced the digests stored "
-        f"with the measurement earned at {row['earn']} bit for bit at every grid point, so the "
-        "changes since the earn do not move what this record measured. "
-        f"Comparison digest {digest}."
-    )
-
-
 def carry_plan(comparison: dict, records: list[dict]) -> tuple[list[dict], list[dict]]:
-    """(attestations, judgments): the identical records split by how the replay carries them."""
+    """(attestations, refused): an identical record carries by a passing probe attestation only
+    when the replay covered its own bounded probe length (`probe.bounded_k`). A shorter replay
+    carries nothing; it stays owed."""
     by_id = {str(r["id"]): r for r in records}
-    attest, judge = [], []
+    attest, short = [], []
     for row in comparison["records"]:
         record = by_id.get(row["id"])
         if row["verdict"] != IDENTICAL or record is None:
             continue
-        (attest if carry_kind(record, row["k"]) == "attestation" else judge).append(row)
-    return attest, judge
+        need = probe.bounded_k(record)
+        (attest if need is not None and row["k"] >= need else short).append(row)
+    return attest, short
 
 
 # --------------------------------------------------------------------------
@@ -565,15 +541,39 @@ def _build_plan_from_args(args) -> tuple[dict, list[dict], list]:
     local, foreign = probe.replayable(records)
     matches, groups = _group_matches(local)
     plan = build_plan(
-        records, matches, foreign, replicates=args.replicates, bounded=args.bounded
+        records, matches, foreign, replicates=args.replicates, bounded=args.replicates is None
     )
     return plan, records, groups
 
 
-def _estimates(plan: dict, shards: int) -> dict:
+def load_timings(named: str | None) -> dict[str, float]:
+    """First-pass seconds per task label: `--timings FILE`, else the runner's recorded and pilot
+    timings (`measurement_groups.last_durations`), else the same file in the main checkout of
+    this repository (read only)."""
     import measurement_groups
 
-    return plan_summary(plan, os.cpu_count() or 1, measurement_groups.last_durations(), shards)
+    if named:
+        out = {}
+        for line in Path(named).read_text(encoding="utf-8").splitlines():
+            label, _, seconds = line.rpartition("\t")
+            if label and not line.startswith("#"):
+                out[label] = float(seconds)
+        return out
+    out = measurement_groups.last_durations()
+    if not out:
+        import subprocess
+
+        common = subprocess.run(
+            ["git", "rev-parse", "--git-common-dir"], cwd=ROOT, text=True, capture_output=True
+        ).stdout.strip()
+        other = (ROOT / common).resolve().parent / "target" / "measurement-timings.tsv"
+        if other.is_file():
+            return load_timings(str(other))
+    return out
+
+
+def _estimates(plan: dict, shards: int, timings: dict[str, float]) -> dict:
+    return plan_summary(plan, os.cpu_count() or 1, timings, shards)
 
 
 def _out_dir(args) -> Path:
@@ -583,7 +583,7 @@ def _out_dir(args) -> Path:
 def cmd_plan(args) -> int:
     plan, _, _ = _build_plan_from_args(args)
     shards = parse_shard(args.shard)[1]
-    summary = _estimates(plan, shards)
+    summary = _estimates(plan, shards, load_timings(args.timings))
     if args.json:
         print(json.dumps(summary, indent=2, sort_keys=True))
         return 0
@@ -603,7 +603,7 @@ def cmd_run(args) -> int:
         return 2
     plan, records, groups = _build_plan_from_args(args)
     index, count = parse_shard(args.shard)
-    summary = _estimates(plan, count)
+    summary = _estimates(plan, count, load_timings(args.timings))
     print(describe_plan(summary))
     sha = probe.head_sha()
     out = Path(args.out) / sha
@@ -714,27 +714,16 @@ def cmd_carry(args) -> int:
     if comparison["sha"] != sha:
         print("FAIL: the comparison was made at another commit", file=sys.stderr)
         return 2
-    digest = comparison_digest(comparison)
     records = status.active_records(ROOT)
-    attest, judge = carry_plan(comparison, records)
+    attest, short = carry_plan(comparison, records)
     print(
-        f"{len(attest)} record(s) carry by probe attestation, {len(judge)} by judgment "
-        f"(comparison {digest})"
+        f"{len(attest)} record(s) carry by probe attestation; {len(short)} identical record(s) "
+        "were replayed shorter than their bounded length and stay owed"
     )
     if args.dry_run:
         return 0
     by_id = {str(r["id"]): r for r in records}
-    failed = 0
-    if judge:
-        chosen = [by_id[row["id"]] for row in judge]
-        reasons = {row["id"]: carry_reason(row, digest, sha) for row in judge}
-        updates, problems = status.justify_records(chosen, reasons, args.author)
-        for problem in problems:
-            print(f"  owed: {problem}", file=sys.stderr)
-        failed += len(problems)
-        if updates:
-            status.judgments.write(ROOT, updates)
-            print(f"  judged: {len(updates)} record(s)")
+    failed = len(short)
     if attest:
         failed += _write_attestations(attest, by_id, sha, out / "logs")
     return 1 if failed else 0
@@ -790,8 +779,13 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--out", default=str(OUT_DIR))
         p.add_argument("--record", action="append", default=[])
         p.add_argument("--all", action="store_true", help="every active record, not only the owed")
-        p.add_argument("--replicates", type=int, default=1)
-        p.add_argument("--bounded", action="store_true")
+        p.add_argument(
+            "--replicates",
+            type=int,
+            default=None,
+            help="replay the shortest stored prefix of at least N instead of each record's bounded length (a diagnostic: such a replay carries nothing)",
+        )
+        p.add_argument("--timings", help="label<TAB>first-pass-seconds file (default: target/measurement-timings.tsv here or in the main checkout)")
         p.add_argument("--jobs", type=int, default=2)
         p.add_argument("--shard", help="I/N: run or plan the I-th of N balanced slices")
         p.add_argument("--dry-run", action="store_true")

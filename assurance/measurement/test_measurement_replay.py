@@ -101,16 +101,17 @@ def run_file(rec, k, status=0, measured=TIP, flip=None, repeat=None, problems=No
 
 def plan_for(records, refused=None, **kw):
     matches = {r["id"]: [GROUP] for r in records}
+    kw = {"replicates": 1, "bounded": False, **kw}
     return replay.build_plan(records, matches, refused or {}, **kw)
 
 
 class ReplayKTest(unittest.TestCase):
     def test_rounds_up_to_the_shortest_stored_prefix(self):
-        self.assertEqual(replay.replay_k(record(), 1), (10, None))
-        self.assertEqual(replay.replay_k(record(), 11), (32, None))
+        self.assertEqual(replay.replay_k(record(), 1, bounded=False), (10, None))
+        self.assertEqual(replay.replay_k(record(), 11, bounded=False), (32, None))
 
     def test_no_prefix_long_enough(self):
-        k, why = replay.replay_k(record(), 5000)
+        k, why = replay.replay_k(record(), 5000, bounded=False)
         self.assertIsNone(k)
         self.assertIn("5000", why)
 
@@ -121,7 +122,7 @@ class ReplayKTest(unittest.TestCase):
 
     def test_exact_fixture_replays_its_one_comparison(self):
         rec = record(role="exact_fixture", prefixes=(1,))
-        self.assertEqual(replay.replay_k(rec, 1), (1, None))
+        self.assertEqual(replay.replay_k(rec, 1, bounded=False), (1, None))
 
     def test_bounded_uses_the_margin(self):
         rec = record(observed=0.99)
@@ -138,6 +139,8 @@ class PlanTest(unittest.TestCase):
             [a, b, c],
             {"cov.a": [GROUP], "cov.b": [GROUP]},
             {"cov.b": "earned on another platform"},
+            replicates=1,
+            bounded=False,
         )
         self.assertEqual(plan["records"]["cov.a"]["k"], 10)
         self.assertEqual(plan["records"]["cov.b"]["refused"], "earned on another platform")
@@ -147,11 +150,11 @@ class PlanTest(unittest.TestCase):
     def test_a_task_runs_at_its_longest_record(self):
         a, b = record("cov.a"), record("cov.b")
         plan = replay.build_plan(
-            [a, b], {"cov.a": [GROUP], "cov.b": [GROUP]}, {}, replicates=1
+            [a, b], {"cov.a": [GROUP], "cov.b": [GROUP]}, {}, replicates=1, bounded=False
         )
         plan["records"]["cov.b"]["k"] = 100
         self.assertTrue(all(t["k"] == 10 for t in plan["tasks"]))
-        again = replay.build_plan([a, b], {"cov.a": [GROUP], "cov.b": [GROUP]}, {}, replicates=40)
+        again = replay.build_plan([a, b], {"cov.a": [GROUP], "cov.b": [GROUP]}, {}, replicates=40, bounded=False)
         self.assertTrue(all(t["k"] == 100 for t in again["tasks"]))
 
     def test_earn_spans_count_distinct_commits(self):
@@ -263,64 +266,48 @@ class CompareTest(unittest.TestCase):
         self.assertFalse(diff["points"]["0"]["repeat_identical"])
         self.assertEqual(same["points"]["0"]["observed"], {"cov.a": {"10": "aa"}})
 
-    def test_comparison_digest_tracks_content(self):
-        rec = record()
-        plan = plan_for([rec])
-        one = replay.compare_plan(plan, [rec], {GROUP["label"]: run_file(rec, 10)}, TIP)
-        two = replay.compare_plan(plan, [rec], {}, TIP)
-        self.assertEqual(replay.comparison_digest(one), replay.comparison_digest(copy.deepcopy(one)))
-        self.assertNotEqual(replay.comparison_digest(one), replay.comparison_digest(two))
-
 
 class CarryTest(unittest.TestCase):
-    def test_split_by_whether_the_replay_covers_the_bound(self):
-        wide = record("cov.wide", observed=0.99)  # margin 0.09 -> needs 34 -> prefix 100
-        thin = record("cov.thin", observed=0.95)  # margin 0.05 -> needs 60 -> prefix 100
-        exact = record("cov.exact", role="exact_fixture", prefixes=(1,))
-        plan = replay.build_plan(
-            [wide, thin, exact],
-            {r["id"]: [GROUP] for r in (wide, thin, exact)},
-            {},
-            replicates=1,
-        )
-        runs = {
-            GROUP["label"]: {
-                "schema": replay.SCHEMA,
-                "sha": TIP,
-                "group": GROUP["label"],
-                "points": {},
-            }
-        }
-        for rec in (wide, thin, exact):
+    def comparison(self, recs, k_for=None, **kw):
+        plan = replay.build_plan(recs, {r["id"]: [GROUP] for r in recs}, {}, **kw)
+        runs = {GROUP["label"]: {"schema": replay.SCHEMA, "sha": TIP, "group": GROUP["label"], "points": {}}}
+        for rec in recs:
+            if plan["records"][rec["id"]]["k"] is None:
+                continue
             data = run_file(rec, plan["records"][rec["id"]]["k"])
             for point, entry in data["points"].items():
-                runs[GROUP["label"]]["points"].setdefault(point, {**entry, "observed": {}, "construction_problems": {}})
-                runs[GROUP["label"]]["points"][point]["observed"][rec["id"]] = entry["observed"][rec["id"]]
-        comparison = replay.compare_plan(plan, [wide, thin, exact], runs, TIP)
-        self.assertEqual(comparison["counts"][replay.IDENTICAL], 3)
-        attest, judge = replay.carry_plan(comparison, [wide, thin, exact])
-        self.assertEqual([r["id"] for r in attest], ["cov.exact"])
-        self.assertEqual(sorted(r["id"] for r in judge), ["cov.thin", "cov.wide"])
+                slot = runs[GROUP["label"]]["points"].setdefault(
+                    point, {**entry, "observed": {}, "construction_problems": {}}
+                )
+                slot["observed"][rec["id"]] = entry["observed"][rec["id"]]
+        return replay.compare_plan(plan, recs, runs, TIP)
 
-    def test_bounded_replay_is_an_attestation(self):
-        rec = record(observed=0.99)
-        plan = plan_for([rec], bounded=True)
-        comparison = replay.compare_plan(plan, [rec], {GROUP["label"]: run_file(rec, plan["records"]["cov.a"]["k"])}, TIP)
-        attest, judge = replay.carry_plan(comparison, [rec])
-        self.assertEqual((len(attest), len(judge)), (1, 0))
+    def test_bounded_replays_carry_by_attestation(self):
+        wide = record("cov.wide", observed=0.99)
+        exact = record("cov.exact", role="exact_fixture", prefixes=(1,))
+        comparison = self.comparison([wide, exact])
+        self.assertEqual(comparison["counts"][replay.IDENTICAL], 2)
+        attest, short = replay.carry_plan(comparison, [wide, exact])
+        self.assertEqual(sorted(r["id"] for r in attest), ["cov.exact", "cov.wide"])
+        self.assertEqual(short, [])
+
+    def test_a_shorter_replay_carries_nothing(self):
+        wide = record("cov.wide", observed=0.99)
+        comparison = self.comparison([wide], replicates=1, bounded=False)
+        self.assertEqual(comparison["records"][0]["k"], 10)
+        attest, short = replay.carry_plan(comparison, [wide])
+        self.assertEqual(attest, [])
+        self.assertEqual([r["id"] for r in short], ["cov.wide"])
+
+    def test_an_unbounded_record_is_refused(self):
+        thin = record("cov.thin", observed=0.8555)
+        comparison = self.comparison([thin])
+        self.assertEqual(comparison["records"][0]["verdict"], replay.REFUSED)
 
     def test_only_identical_records_carry(self):
         rec = record()
         comparison = replay.compare_plan(plan_for([rec]), [rec], {}, TIP)
         self.assertEqual(replay.carry_plan(comparison, [rec]), ([], []))
-
-    def test_reason_cites_the_comparison_and_the_span(self):
-        rec = record()
-        comparison = replay.compare_plan(plan_for([rec]), [rec], {GROUP["label"]: run_file(rec, 10)}, TIP)
-        digest = replay.comparison_digest(comparison)
-        text = replay.carry_reason(comparison["records"][0], digest, TIP)
-        for needle in (EARN, TIP, digest, "first 10 replicates", "h: fn"):
-            self.assertIn(needle, text)
 
 
 if __name__ == "__main__":
