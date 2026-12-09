@@ -520,7 +520,9 @@ impl LongitudinalSensitivityArtifact {
             &antecedent_io::ArtifactContainer {
                 kind: ARTIFACT_KIND,
                 note: MODEL,
-                max_bytes: Some(antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient()),
+                max_bytes: Some(
+                    antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
+                ),
                 artifact_id: "longitudinal-joint-sensitivity",
                 library_version: env!("CARGO_PKG_VERSION"),
             },

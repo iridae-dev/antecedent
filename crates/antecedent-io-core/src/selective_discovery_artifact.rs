@@ -597,8 +597,7 @@ impl SelectiveDiscoveryArtifact {
         artifact_id: &str,
     ) -> Result<Vec<u8>, SelectiveDiscoveryArtifactError> {
         // Writing what was computed never refuses on size; the reader's context bounds it.
-        let (_, meta) =
-            Self::seal_with_limits(state, &SelectiveDiscoveryIntakeLimits::default())?;
+        let (_, meta) = Self::seal_with_limits(state, &SelectiveDiscoveryIntakeLimits::default())?;
         encode_meta(&meta, artifact_id, None)
     }
 

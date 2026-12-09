@@ -2,7 +2,8 @@
 //!
 //! An artifact reader that has no execution context protects itself from untrusted bytes with
 //! the format's default size ceiling. A reader that has a context uses the context's memory
-//! limit instead, tighter or larger, and the default only when the context sets none. Writers apply no fixed ceiling.
+//! limit instead, tighter or larger, and the default only when the context sets none. Writers
+//! apply no fixed ceiling.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

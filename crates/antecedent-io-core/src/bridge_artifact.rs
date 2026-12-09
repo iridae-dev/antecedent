@@ -1397,13 +1397,12 @@ impl ScientificBridgeDrawsArtifact {
             identity: String::new(),
         };
         meta.identity = compute_identity(&meta)?;
-        let artifact =
-            check_draws(
-                &meta,
-                &source_bytes,
-                None,
-                &DistributionIntakeLimits::for_writing(source_bytes.len()),
-            )?;
+        let artifact = check_draws(
+            &meta,
+            &source_bytes,
+            None,
+            &DistributionIntakeLimits::for_writing(source_bytes.len()),
+        )?;
         Ok((artifact, meta, source_bytes))
     }
 

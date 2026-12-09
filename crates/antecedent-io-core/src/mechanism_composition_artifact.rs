@@ -35,9 +35,9 @@ use antecedent_core::{ExecutionContext, IdentityDomain};
 use antecedent_model::compose::{
     CoherenceFinding, ComposedFinite, ComposedLinearGaussian, ComposedModelSpec, CompositionError,
     ContextCoordinate, ContrastArm, CrossCovarianceBlock, Domain, InvarianceDeclaration,
-    LatentDependence, MAX_COMPOSED_MECHANISMS, MeanContrast, MechanismContext, MechanismDescriptor,
-    MechanismFamily, MechanismForm, MechanismOrigin, MechanismProvenance, MechanismUncertainty,
-    ParameterId, ParameterTerm, ParentBinding, PosteriorDependence, SelectionDiagramDeclaration,
+    LatentDependence, MeanContrast, MechanismContext, MechanismDescriptor, MechanismFamily,
+    MechanismForm, MechanismOrigin, MechanismProvenance, MechanismUncertainty, ParameterId,
+    ParameterTerm, ParentBinding, PosteriorDependence, SelectionDiagramDeclaration,
     SelectionNodeDeclaration, TabularRow, UncertaintyMeaning,
 };
 use serde::{Deserialize, Serialize};
@@ -858,10 +858,12 @@ fn check_query_bounds(
 fn check_premises_bounds(
     premises: &MechanismCompositionPremisesWire,
 ) -> Result<(), MechanismCompositionArtifactError> {
-    if premises.mechanisms.is_empty() || premises.mechanisms.len() > MAX_COMPOSED_MECHANISMS {
+    if premises.mechanisms.is_empty() {
         return Err(MechanismCompositionArtifactError::LimitsExceeded("mechanisms"));
     }
-    if premises.edges.len() > MAX_COMPOSED_MECHANISMS * MAX_COMPOSED_MECHANISMS {
+    // At most `m * m` distinct edges exist; a longer list repeats edges. The composition work
+    // limit governs compilation, not a fixed mechanism count.
+    if premises.edges.len() > premises.mechanisms.len().saturating_mul(premises.mechanisms.len()) {
         return Err(MechanismCompositionArtifactError::LimitsExceeded("edges"));
     }
     Ok(())
