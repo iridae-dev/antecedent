@@ -25,7 +25,7 @@ use super::cohort_decision::{CohortDecisionSource, CohortExpectation};
 use super::composition::{
     BundleBuilder, BundleConsumer, BundleError, BundleLimits, BundleNode, BundleStage,
     CompositionBundle, NodeKind, NodeSource, ReplayedBundleDependency, SuppliedSources,
-    export_bundle, standard_consumer_with_context,
+    export_bundle, portable_bytes_exceed, standard_consumer_with_context,
 };
 use super::composition_decision_terminal::{
     DecisionBundleRecomputationReceipt, DecisionBundleRecomputeError,
