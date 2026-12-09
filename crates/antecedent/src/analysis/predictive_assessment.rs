@@ -332,6 +332,13 @@ pub(crate) fn retain_predictive_replicates(
         .and_then(|b| b.checked_add(rows.checked_mul(f64_size + size_of::<usize>())?));
     let retention = admit(retained_bytes)?;
     let _transient = admit(cells.checked_mul(f64_size))?;
+    // The replicates are the posterior predictive check's draws: a step of the enclosing program
+    // under the check's own unit.
+    let publication = crate::analysis::supplied_terminal::nested_family(
+        Some(ctx),
+        crate::planner::lowered::ProgramCell::PosteriorPredictiveCheck,
+    )
+    .map_err(CausalError::from)?;
     let check =
         PosteriorPredictiveCheck::for_estimator_kernel(fitter, ctx).with_n_sims(bounds.n_sims);
     let target = PredictiveTarget::new(
@@ -355,6 +362,7 @@ pub(crate) fn retain_predictive_replicates(
         fit,
     )
     .map_err(|refusal| CausalError::Compile { message: refusal.to_string() })?;
+    publication.returned();
     let retained = RetainedPredictiveReplicates {
         predictor,
         outcomes,
