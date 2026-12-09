@@ -765,14 +765,14 @@ pub fn encode_parts(
     numbers: &[u8],
     artifact_id: &str,
 ) -> Result<Vec<u8>, VectorTreatmentArtifactError> {
-    encode_parts_impl(meta, numbers, artifact_id, usize::MAX)
+    encode_parts_impl(meta, numbers, artifact_id, None)
 }
 
 fn encode_parts_impl(
     meta: &VectorTreatmentMeta,
     numbers: &[u8],
     artifact_id: &str,
-    export_budget: usize,
+    export_budget: Option<usize>,
 ) -> Result<Vec<u8>, VectorTreatmentArtifactError> {
     // No fixed ceiling applies to the uncompressed sections: a reader's context decides what it
     // admits, and the caller's budget bounds the container itself.
@@ -884,9 +884,9 @@ impl BudgetedTreatmentArtifact for VectorTreatmentArtifact {
     fn to_bytes_within(
         &self,
         artifact_id: &str,
-        export_budget: usize,
+        export_budget: Option<usize>,
     ) -> Result<Vec<u8>, VectorTreatmentArtifactError> {
-        self.to_bytes_within(artifact_id, export_budget)
+        encode_parts_impl(&self.meta, &reals_to_bytes(&self.numbers), artifact_id, export_budget)
     }
 
     fn from_bytes_with(
@@ -1076,7 +1076,12 @@ impl VectorTreatmentArtifact {
         artifact_id: &str,
         export_budget: usize,
     ) -> Result<Vec<u8>, VectorTreatmentArtifactError> {
-        encode_parts_impl(&self.meta, &reals_to_bytes(&self.numbers), artifact_id, export_budget)
+        encode_parts_impl(
+            &self.meta,
+            &reals_to_bytes(&self.numbers),
+            artifact_id,
+            Some(export_budget),
+        )
     }
 
     /// Consume an artifact by recomputation, with no memory limit and the ambient memory ceiling; see [`Self::from_bytes_with`], which takes its ceiling from the context.
@@ -1298,7 +1303,7 @@ mod number_section_tests {
             meta.data_digest = None;
             meta.identity = computed.identity;
             let bytes =
-                encode_parts_impl(&meta, &reals_to_bytes(&computed.numbers), "legacy", usize::MAX)
+                encode_parts_impl(&meta, &reals_to_bytes(&computed.numbers), "legacy", None)
                     .unwrap();
             let legacy = VectorTreatmentArtifact::from_bytes(&bytes, Some(&meta.identity)).unwrap();
             assert_eq!(legacy.meta().replay, REPLAY_ROWS);

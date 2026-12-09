@@ -71,15 +71,28 @@ pub const MAX_ARRIVAL_BYTES: usize = 32 * 1024 * 1024;
 /// The default states none: the execution context's memory limit admits the bytes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ArrivalLimits {
-    /// Largest self-contained artifact body.
-    pub max_bytes: usize,
-    /// Largest repair or ranking artifact carried by a request.
-    pub max_source_artifact_bytes: usize,
+    /// Largest self-contained artifact body; `None` states no bound of the caller's own.
+    pub max_bytes: Option<usize>,
+    /// Largest repair or ranking artifact carried by a request; `None` states no bound of the
+    /// caller's own.
+    pub max_source_artifact_bytes: Option<usize>,
+}
+
+impl ArrivalLimits {
+    /// Whether a source artifact of `len` bytes is within the caller's bound.
+    pub(crate) fn admits_source(&self, len: usize) -> bool {
+        self.max_source_artifact_bytes.is_none_or(|max| len <= max)
+    }
+
+    /// Whether an artifact body of `len` bytes is within the caller's bound.
+    pub(crate) fn admits_body(&self, len: usize) -> bool {
+        self.max_bytes.is_none_or(|max| len <= max)
+    }
 }
 
 impl Default for ArrivalLimits {
     fn default() -> Self {
-        Self { max_bytes: usize::MAX, max_source_artifact_bytes: usize::MAX }
+        Self { max_bytes: None, max_source_artifact_bytes: None }
     }
 }
 /// Actual arrived-study input, retaining the original proposal-producing artifacts.
@@ -195,8 +208,8 @@ const MAX_EVALUATION_DEPTH: usize = 256;
 /// recursion depth and bounded source artifacts. Sizes of laws, catalogs and assignments are
 /// not bounded by literals; [`budget`] admits them against the caller's memory limit.
 fn bounds(r: &ArrivalRequest, limits: ArrivalLimits) -> Result<(), IoError> {
-    if r.repair_artifact.len() > limits.max_source_artifact_bytes
-        || r.ranking_artifact.len() > limits.max_source_artifact_bytes
+    if !limits.admits_source(r.repair_artifact.len())
+        || !limits.admits_source(r.ranking_artifact.len())
         || r.arrived_laws.is_empty()
         || r.operations == 0
         || r.depth == 0
@@ -755,7 +768,7 @@ impl ArrivalArtifact {
     pub fn to_bytes_with_limits(&self, limits: ArrivalLimits) -> Result<Vec<u8>, IoError> {
         bounds(&self.request, limits)?;
         let bytes = to_cbor(self)?;
-        if bytes.len() > limits.max_bytes {
+        if !limits.admits_body(bytes.len()) {
             return Err(IoError::TooLarge);
         }
         Ok(bytes)
@@ -779,7 +792,7 @@ impl ArrivalArtifact {
         ctx: &ExecutionContext,
         limits: ArrivalLimits,
     ) -> Result<Self, IoError> {
-        if bytes.len() > limits.max_bytes {
+        if !limits.admits_body(bytes.len()) {
             return Err(IoError::TooLarge);
         }
         // The decoded copy and its rebuilt tables are held beside the input bytes.
@@ -852,7 +865,7 @@ mod question_tests {
         assert_eq!(base, arrival_question(&request("a", 10), limits));
         assert_ne!(base, arrival_question(&request("b", 10), limits));
         assert_ne!(base, arrival_question(&request("a", 11), limits));
-        let tighter = ArrivalLimits { max_bytes: limits.max_bytes - 1, ..limits };
+        let tighter = ArrivalLimits { max_bytes: Some(1 << 20), ..limits };
         assert_ne!(base, arrival_question(&request("a", 10), tighter));
     }
 }

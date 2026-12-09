@@ -21,11 +21,17 @@ use crate::external_claim_artifact::{
 /// [`ExternalColumnClaimArtifact::from_bytes_in`], where the context's memory limit is the
 /// ceiling.
 pub const MAX_EXTERNAL_COLUMN_CLAIM_ARTIFACT_BYTES: usize = 1024 * 1024;
-/// Maximum rows one column claim covers.
+/// Former intake default for the rows one column claim covers; the ceiling is now derived from
+/// the byte ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the byte ceiling bounds the rows; removed in 4.0"
+)]
 pub const MAX_EXTERNAL_COLUMN_ROWS: u64 = 16 * 1024 * 1024;
 
 /// Intake bounds for a column claim. The defaults are
-/// the ambient memory limit and [`MAX_EXTERNAL_COLUMN_ROWS`]; a consumer
+/// the ambient byte ceiling, which also bounds the rows (each claimed row stands for at least one
+/// byte of the column it names); a consumer
 /// with a larger budget passes its own to [`ExternalColumnClaimArtifact::from_bytes_with_limits`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ExternalColumnIntakeLimits {
@@ -36,20 +42,21 @@ pub struct ExternalColumnIntakeLimits {
 }
 
 impl ExternalColumnIntakeLimits {
-    /// The bounds a read under `ctx` applies: the context's memory limit is the byte ceiling, and
-    /// the row count keeps its default.
+    /// The bounds a read under `ctx` applies: the context's memory limit (or the untrusted
+    /// default) is the byte ceiling and bounds the claimed rows.
     #[must_use]
     pub fn in_context(ctx: &antecedent_core::ExecutionContext) -> Self {
-        Self { max_bytes: crate::artifact_admission::artifact_byte_ceiling(ctx), ..Self::default() }
+        Self::from_byte_ceiling(crate::artifact_admission::artifact_byte_ceiling(ctx))
+    }
+
+    fn from_byte_ceiling(max_bytes: usize) -> Self {
+        Self { max_bytes, max_rows: u64::try_from(max_bytes).unwrap_or(u64::MAX) }
     }
 }
 
 impl Default for ExternalColumnIntakeLimits {
     fn default() -> Self {
-        Self {
-            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
-            max_rows: MAX_EXTERNAL_COLUMN_ROWS,
-        }
+        Self::from_byte_ceiling(crate::artifact_admission::artifact_byte_ceiling_ambient())
     }
 }
 
@@ -212,7 +219,7 @@ impl ExternalColumnClaimArtifact {
     }
 
     /// [`Self::from_bound_claim`] under the caller's intake bounds instead of
-    /// [`MAX_EXTERNAL_COLUMN_ROWS`].
+    /// the byte-ceiling defaults.
     ///
     /// # Errors
     /// As [`Self::from_bound_claim`]; a column over `limits.max_rows` is `TooLarge`.

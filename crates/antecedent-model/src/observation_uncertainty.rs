@@ -56,15 +56,40 @@ use crate::observation_query::{
 
 /// Fewest posterior draws a redraw may take.
 pub const MIN_REDRAWS: u32 = 2;
-/// Most posterior draws a redraw may take.
+/// Former bound on the posterior draws of a redraw.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the memory limit and fit work limit bound the draws; removed in 4.0"
+)]
 pub const MAX_REDRAWS: u32 = 1_000_000;
-/// Most coefficients (including the intercept) one retained regression may have.
+/// Former bound on the coefficients (including the intercept) of one retained regression.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the fit work limit bounds the solve; removed in 4.0"
+)]
 pub const MAX_RETAINED_REGRESSORS: usize = 256;
-/// Most quantities one redraw may return.
+/// Former bound on the quantities one redraw may return.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the memory limit bounds the redraw table; removed in 4.0"
+)]
 pub const MAX_REDRAW_QUANTITIES: usize = 4096;
-/// Most values (`draws x quantities`) one redraw may hold: the memory budget that bounds the
-/// two counts jointly.
+/// Former bound on the values (`draws x quantities`) one redraw may hold.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the memory limit bounds the redraw table; removed in 4.0"
+)]
 pub const MAX_REDRAW_CELLS: usize = 1 << 26;
+
+/// Refuse a regression of `p` coefficients whose factorization (cubic in `p`) passes the fit
+/// work limit of the active workflow, or whose Gram matrix passes its memory limit.
+fn admit_regression(p: usize) -> bool {
+    let p = p as u64;
+    p.saturating_mul(p).saturating_mul(8)
+        <= antecedent_core::numerical_admission::memory_limit_bytes().unwrap_or(u64::MAX)
+        && p.saturating_mul(p).saturating_mul(p)
+            <= antecedent_core::numerical_admission::fit_work_limit()
+}
 
 /// Functional id of the conditional mean of a continuous outcome.
 pub const CONDITIONAL_MEAN: &str = "conditional_mean";
@@ -147,7 +172,7 @@ impl GaussianSufficient {
         let n = y.len();
         let p = parents.len() + 1;
         if n == 0
-            || p > MAX_RETAINED_REGRESSORS
+            || !admit_regression(p)
             || parents.iter().any(|(_, c)| c.len() != n)
             || y.iter().chain(parents.iter().flat_map(|(_, c)| c.iter())).any(|v| !v.is_finite())
         {
@@ -294,7 +319,7 @@ fn nig(
     prior: &RedrawPrior,
 ) -> Result<NigPosterior, ObservationQueryError> {
     let p = stats.parents.len() + 1;
-    if p > MAX_RETAINED_REGRESSORS
+    if !admit_regression(p)
         || stats.gram.len() != p * p
         || stats.xty.len() != p
         || stats.rows == 0
@@ -614,7 +639,7 @@ fn validate_redraw_point(point: &[f64], width: usize) -> Result<(), ObservationQ
 ///
 /// # Errors
 /// A prior outside its range, retained data that does not match the
-/// composition, a draw count outside `MIN_REDRAWS..=MAX_REDRAWS`, evidence of
+/// composition, a draw count outside at least `MIN_REDRAWS`, evidence of
 /// probability zero under a draw, or cancellation.
 pub fn redraw_conditional(
     spec: &ComposedModelSpec,
@@ -625,18 +650,20 @@ pub fn redraw_conditional(
     seed: u64,
     ctx: &ExecutionContext,
 ) -> Result<ParameterDraws, ObservationQueryError> {
-    if !(MIN_REDRAWS..=MAX_REDRAWS).contains(&draws) {
+    if draws < MIN_REDRAWS {
         return Err(ObservationQueryError::Invalid(
-            "the draw count must lie between the supported minimum and maximum",
+            "the draw count must be at least the supported minimum",
         ));
     }
     let quantities = target_quantities(spec, target)?;
-    if quantities.len() > MAX_REDRAW_QUANTITIES {
-        return Err(ObservationQueryError::Invalid("too many quantities for one redraw"));
-    }
-    if (draws as usize).saturating_mul(quantities.len()) > MAX_REDRAW_CELLS {
+    // The redraw table holds `draws x quantities` values and each draw refits every retained
+    // mechanism once; the context's memory and fit work limits bound both.
+    let cells = (draws as u64).saturating_mul(quantities.len() as u64);
+    if ctx.memory_limit_bytes().is_some_and(|limit| cells.saturating_mul(8) > limit)
+        || cells.saturating_mul(retained.len().max(1) as u64) > ctx.fit_work_limit()
+    {
         return Err(ObservationQueryError::Invalid(
-            "draws times quantities exceeds the redraw value budget",
+            "draws times quantities exceeds the redraw memory or work limit",
         ));
     }
     let plans = plan(spec, retained, prior)?;

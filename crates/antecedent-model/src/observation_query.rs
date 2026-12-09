@@ -53,15 +53,44 @@ use crate::compose::{
 };
 use antecedent_core::named_variants;
 
-/// Largest observation count an evidence-requirement solve may search or return.
+/// Former bound on the observation count an evidence-requirement solve may search or return.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the fit work limit bounds the search; removed in 4.0"
+)]
 pub const MAX_REQUIRED_OBSERVATIONS: u64 = 1 << 24;
-/// Most hypotheses a declared finite Bayes model may hold.
+/// Former bound on the hypotheses of a declared finite Bayes model.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the memory limit and fit work limit bound the table; removed in 4.0"
+)]
 pub const MAX_BAYES_HYPOTHESES: usize = 4096;
-/// Most observation levels a declared finite Bayes model may hold.
+/// Former bound on the observation levels of a declared finite Bayes model.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the memory limit and fit work limit bound the table; removed in 4.0"
+)]
 pub const MAX_BAYES_OBSERVATION_LEVELS: usize = 4096;
-/// Most likelihood-table cells (`hypotheses x observation levels`) a declared finite Bayes
-/// model may hold: the work and memory budget that bounds the two counts jointly.
+/// Former bound on the likelihood-table cells of a declared finite Bayes model.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the memory limit and fit work limit bound the table; removed in 4.0"
+)]
 pub const MAX_BAYES_TABLE_CELLS: usize = 1 << 22;
+
+/// Refuse `values` `f64` table entries that the active workflow's memory limit cannot hold or
+/// whose scan passes its fit work limit (the finite default work limit applies outside a
+/// workflow).
+fn admit_table(values: usize, what: &'static str) -> Result<(), ObservationQueryError> {
+    let values = values as u64;
+    if antecedent_core::numerical_admission::memory_limit_bytes()
+        .is_some_and(|limit| values.saturating_mul(8) > limit)
+        || values > antecedent_core::numerical_admission::fit_work_limit()
+    {
+        return Err(ObservationQueryError::Invalid(what));
+    }
+    Ok(())
+}
 /// The former fixed budget on one posterior update's work. The update is now charged to the
 /// execution context's fit work limit, so this value no longer bounds anything.
 #[deprecated(
@@ -773,12 +802,10 @@ impl FiniteBayesModel {
     ) -> Result<Self, ObservationQueryError> {
         distinct_names(&hypotheses, "hypotheses must be distinct non-blank names")?;
         distinct_names(&observation_levels, "observation levels must be distinct non-blank names")?;
-        if hypotheses.len() > MAX_BAYES_HYPOTHESES
-            || observation_levels.len() > MAX_BAYES_OBSERVATION_LEVELS
-            || hypotheses.len().saturating_mul(observation_levels.len()) > MAX_BAYES_TABLE_CELLS
-        {
-            return Err(ObservationQueryError::Invalid("the Bayes model exceeds its size bound"));
-        }
+        admit_table(
+            hypotheses.len().saturating_mul(observation_levels.len()),
+            "the Bayes model exceeds the memory or work limit",
+        )?;
         let h = hypotheses.len();
         let o = observation_levels.len();
         if prior.len() != h || likelihood.len() != h * o {
@@ -1054,7 +1081,7 @@ pub struct EvidenceRequirement {
 ///
 /// # Errors
 /// A probability outside its range, `max_observations` of zero or above
-/// [`MAX_REQUIRED_OBSERVATIONS`], or an unreachable level.
+/// the fit work limit, or an unreachable level.
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
@@ -1072,7 +1099,9 @@ pub fn observations_required_binary_signal(
     check_open_probability("the level must lie in (0, 1)", level)?;
     check_closed_probability("rate_given_hypothesis must lie in [0, 1]", rate_given_hypothesis)?;
     check_closed_probability("rate_given_complement must lie in [0, 1]", rate_given_complement)?;
-    if max_observations == 0 || max_observations > MAX_REQUIRED_OBSERVATIONS {
+    if max_observations == 0
+        || max_observations > antecedent_core::numerical_admission::fit_work_limit()
+    {
         return Err(ObservationQueryError::Invalid("max_observations is outside its bound"));
     }
     let (start, target) = (log_odds(prior), log_odds(level));
@@ -1180,7 +1209,9 @@ pub fn observations_required_conjugate(
     max_observations: u64,
 ) -> Result<EvidenceRequirement, ObservationQueryError> {
     check_open_probability("the level must lie in (0, 1)", level)?;
-    if max_observations == 0 || max_observations > MAX_REQUIRED_OBSERVATIONS {
+    if max_observations == 0
+        || max_observations > antecedent_core::numerical_admission::fit_work_limit()
+    {
         return Err(ObservationQueryError::Invalid("max_observations is outside its bound"));
     }
     let (a, b) = (prior.alpha, prior.beta);

@@ -15,9 +15,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::descriptor::{
     ComposedModelSpec, Containment, ContextCoordinate, CrossCovarianceBlock, Domain,
-    MAX_COMPOSED_LATENTS, MAX_COMPOSED_MECHANISMS, MAX_FINITE_STATES, MAX_LEVELS_PER_VARIABLE,
-    MAX_PARENTS_PER_MECHANISM, MechanismDescriptor, MechanismFamily, MechanismForm,
-    MechanismOrigin, MechanismUncertainty, ParameterId, ParameterTerm, PosteriorDependence,
+    MAX_COMPOSED_LATENTS, MAX_FINITE_STATES, MAX_LEVELS_PER_VARIABLE, MAX_PARENTS_PER_MECHANISM,
+    MechanismDescriptor, MechanismFamily, MechanismForm, MechanismOrigin, MechanismUncertainty,
+    ParameterId, ParameterTerm, PosteriorDependence,
 };
 
 /// Tolerance for symmetry and marginal-consistency comparisons of covariances.
@@ -344,16 +344,22 @@ fn check_shape(spec: &ComposedModelSpec, out: &mut Vec<CoherenceFinding>) {
             "declare at least one mechanism",
         ));
     }
-    if spec.mechanisms.len() > MAX_COMPOSED_MECHANISMS {
+    // The coherence check compares mechanisms pairwise, so its work is the square of their
+    // count; the composition work limit of the active workflow (the finite default outside
+    // one) bounds it instead of a fixed mechanism count.
+    let mechanism_work =
+        (spec.mechanisms.len() as u64).saturating_mul(spec.mechanisms.len() as u64);
+    let work_limit = antecedent_core::numerical_admission::composition_work_limit();
+    if mechanism_work > work_limit {
         out.push(
             CoherenceFinding::new(
                 Shape,
                 antecedent_core::reason_details::mechanism_composition::SHAPE_TOO_MANY_MECHANISMS,
                 "composition",
-                "split the composition below the declared bound",
+                "split the composition below the composition work limit",
             )
             .comparing(
-                format!("at most {MAX_COMPOSED_MECHANISMS} mechanisms"),
+                format!("a pairwise check of at most {work_limit} operations"),
                 spec.mechanisms.len().to_string(),
             ),
         );

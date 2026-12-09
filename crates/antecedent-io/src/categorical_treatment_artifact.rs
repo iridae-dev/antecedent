@@ -1043,14 +1043,14 @@ pub fn encode_parts(
     numbers: &[u8],
     artifact_id: &str,
 ) -> Result<Vec<u8>, CategoricalTreatmentArtifactError> {
-    encode_parts_impl(meta, numbers, artifact_id, usize::MAX)
+    encode_parts_impl(meta, numbers, artifact_id, None)
 }
 
 fn encode_parts_impl(
     meta: &CategoricalTreatmentMeta,
     numbers: &[u8],
     artifact_id: &str,
-    export_budget: usize,
+    export_budget: Option<usize>,
 ) -> Result<Vec<u8>, CategoricalTreatmentArtifactError> {
     // No fixed ceiling applies to the uncompressed sections: a reader's context decides what it
     // admits, and the caller's budget bounds the container itself.
@@ -1173,9 +1173,9 @@ impl BudgetedTreatmentArtifact for CategoricalTreatmentArtifact {
     fn to_bytes_within(
         &self,
         artifact_id: &str,
-        export_budget: usize,
+        export_budget: Option<usize>,
     ) -> Result<Vec<u8>, CategoricalTreatmentArtifactError> {
-        self.to_bytes_within(artifact_id, export_budget)
+        encode_parts_impl(&self.meta, &reals_to_bytes(&self.numbers), artifact_id, export_budget)
     }
 
     fn from_bytes_with(
@@ -1468,7 +1468,12 @@ impl CategoricalTreatmentArtifact {
         artifact_id: &str,
         export_budget: usize,
     ) -> Result<Vec<u8>, CategoricalTreatmentArtifactError> {
-        encode_parts_impl(&self.meta, &reals_to_bytes(&self.numbers), artifact_id, export_budget)
+        encode_parts_impl(
+            &self.meta,
+            &reals_to_bytes(&self.numbers),
+            artifact_id,
+            Some(export_budget),
+        )
     }
 
     /// Consume an artifact by recomputation, with no memory limit and the ambient memory ceiling; see [`Self::from_bytes_with`], which takes its ceiling from the context.
@@ -1823,7 +1828,7 @@ mod number_section_tests {
             meta.row_levels = rows.row_levels();
             meta.identity = computed.identity;
             let bytes =
-                encode_parts_impl(&meta, &reals_to_bytes(&computed.numbers), "legacy", usize::MAX)
+                encode_parts_impl(&meta, &reals_to_bytes(&computed.numbers), "legacy", None)
                     .unwrap();
             let legacy =
                 CategoricalTreatmentArtifact::from_bytes(&bytes, Some(&meta.identity)).unwrap();
@@ -1912,7 +1917,7 @@ mod number_section_tests {
         }
         numbers[p * p + p] = 512.0;
         let forged_bytes =
-            encode_parts_impl(&forged, &reals_to_bytes(&numbers), "amplified", usize::MAX).unwrap();
+            encode_parts_impl(&forged, &reals_to_bytes(&numbers), "amplified", None).unwrap();
         assert_eq!(
             CategoricalTreatmentArtifact::from_bytes(&forged_bytes, None).unwrap_err(),
             CategoricalTreatmentArtifactError::LimitsExceeded("replay operations")

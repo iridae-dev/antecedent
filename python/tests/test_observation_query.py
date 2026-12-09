@@ -336,6 +336,16 @@ def test_finite_posterior_matches_pure_python_bayes_and_ignores_order():
     assert fitted.identity != oq.finite_posterior(*args, ["pos"]).identity
 
 
+def test_finite_posterior_admits_more_hypotheses_than_the_former_count_cap():
+    n = 5000
+    names = [f"h{i}" for i in range(n)]
+    like = [[0.9, 0.1] if i == 0 else [0.5, 0.5] for i in range(n)]
+    claim = oq.finite_posterior(names, [1.0 / n] * n, ["neg", "pos"], like, ["neg"])
+    assert len(claim.posterior) == n
+    assert sum(claim.posterior.values()) == pytest.approx(1.0, abs=TOL)
+    assert claim.posterior["h0"] > claim.posterior["h1"]
+
+
 def test_impossible_evidence_and_malformed_models_are_refused():
     with pytest.raises(ObservationQueryRefusal) as impossible:
         oq.finite_posterior(["a", "b"], [0.5, 0.5], ["x", "y"], [[1.0, 0.0], [1.0, 0.0]], ["y"])

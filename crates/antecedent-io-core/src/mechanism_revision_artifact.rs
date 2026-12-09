@@ -63,8 +63,8 @@ use antecedent_model::compose::stacked::{
 };
 use antecedent_model::compose::{
     ComposedFinite, ComposedLinearGaussian, ComposedModelSpec, CompositionError, ContrastArm,
-    MAX_COMPOSED_MECHANISMS, MAX_FINITE_STATES, MAX_LEVELS_PER_VARIABLE, MAX_PARENTS_PER_MECHANISM,
-    MeanContrast, MechanismForm, MechanismUncertainty, TabularRow,
+    MAX_FINITE_STATES, MAX_LEVELS_PER_VARIABLE, MAX_PARENTS_PER_MECHANISM, MeanContrast,
+    MechanismForm, MechanismUncertainty, TabularRow,
 };
 use antecedent_stats::stacking::{
     StackingBootstrap, StackingError, StackingFit, StackingInput, StackingOptions,
@@ -808,10 +808,11 @@ impl StackedPremisesWire {
         }
         for c in &self.candidates {
             let m = c.premises.mechanisms.len();
-            if m == 0 || m > MAX_COMPOSED_MECHANISMS {
+            if m == 0 {
                 return Err(Failure::LimitsExceeded("mechanisms"));
             }
-            if c.premises.edges.len() > MAX_COMPOSED_MECHANISMS * MAX_COMPOSED_MECHANISMS {
+            // At most `m * m` distinct edges exist; the composition work limit bounds `m`.
+            if c.premises.edges.len() > m.saturating_mul(m) {
                 return Err(Failure::LimitsExceeded("edges"));
             }
         }

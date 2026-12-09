@@ -292,9 +292,6 @@ fn cyclic_joint_columns(
     provenance: DistributionProvenance,
     exact_recovery_weights: bool,
 ) -> Result<DistributionArtifact, CyclicArtifactError> {
-    use antecedent_io::distribution_artifact::{
-        MAX_DISTRIBUTION_COORDINATES, MAX_DISTRIBUTION_DRAWS,
-    };
     let first = columns.first().ok_or_else(|| invalid("empty evidence"))?;
     if !matches!(first.port.as_str(), "parameter_posterior" | "interventional_law") {
         return Err(joint_refusal(
@@ -306,15 +303,9 @@ fn cyclic_joint_columns(
     if count == 0 {
         return Err(invalid("empty law"));
     }
-    if columns.len() > MAX_DISTRIBUTION_COORDINATES
-        || count > MAX_DISTRIBUTION_DRAWS
-        || count
-            .checked_mul(columns.len())
-            .and_then(|cells| cells.checked_mul(std::mem::size_of::<f64>()))
-            .is_none_or(|bytes| {
-                bytes > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient()
-            })
-    {
+    // No fixed draw or coordinate count applies: the table is resident, and only an
+    // overflowing cell count is refused.
+    if count.checked_mul(columns.len()).and_then(|cells| cells.checked_mul(8)).is_none() {
         return Err(invalid("joint law output exceeds native distribution limits"));
     }
     let weights_of =
