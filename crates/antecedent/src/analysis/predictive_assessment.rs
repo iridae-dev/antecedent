@@ -381,7 +381,7 @@ impl PreparedPredictiveAssessment {
         spec: &PredictiveAssessmentSpec,
         ctx: &ExecutionContext,
     ) -> Result<Self, PredictiveAssessmentRefusal> {
-        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::PredictiveAssessmentSealedReport,
             "PreparedPredictiveAssessment::assess",
@@ -391,7 +391,7 @@ impl PreparedPredictiveAssessment {
             PredictiveAssessmentRefusal::new(error.code(), error.detail, error.message())
         })?;
         publication.finish(
-            PredictiveAssessmentArtifact::seal(spec, ctx)
+            PredictiveAssessmentArtifact::seal(spec, &scoped)
                 .map(|artifact| Self { artifact })
                 .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error)),
         )
@@ -466,23 +466,22 @@ impl PreparedPredictiveAssessment {
         let cell = crate::planner::lowered::ProgramCell::PredictiveScoreInterval;
         let entry = "PreparedPredictiveAssessment::expected_score_interval";
         let question = score_interval_question(&self.artifact.identity().digest, query);
-        let publication = match ctx {
+        let (scoped, publication) = match ctx {
             Some(ctx) => {
                 crate::analysis::supplied_terminal::enter_family(ctx, cell, entry, question)
-                    .map(|(_scoped, publication)| publication)
             }
-            None => {
-                crate::analysis::supplied_terminal::enter_family_ambient(cell, entry, question)
-            }
+            None => crate::analysis::supplied_terminal::enter_family_ambient(cell, entry, question),
         }
         .map_err(|error| {
             PredictiveAssessmentRefusal::new(error.code(), error.detail, error.message())
         })?;
-        let interval = antecedent_validate::predictive_assessment::expected_score_interval(
-            self.spec(),
-            self.report(),
-            query,
-        )
+        let interval = antecedent_core::numerical_admission::with_context(&scoped, || {
+            antecedent_validate::predictive_assessment::expected_score_interval(
+                self.spec(),
+                self.report(),
+                query,
+            )
+        })
         .map_err(|error| PredictiveAssessmentRefusal::from_contract(&error))?;
         publication.returned_interval(interval.construction);
         Ok(interval)
@@ -733,6 +732,25 @@ fn publish_predictive<T>(
     publication.finish(value)
 }
 
+/// [`publish_predictive`] for a computation that reads the context scoped to the program.
+fn publish_predictive_in<T>(
+    ctx: &ExecutionContext,
+    cell: crate::planner::lowered::ProgramCell,
+    entry: &'static str,
+    question: [u8; 32],
+    compute: impl FnOnce(&ExecutionContext) -> Result<T, PredictiveAssessmentError>,
+) -> Result<T, PredictiveAssessmentError> {
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx, cell, entry, question,
+    )
+    .map_err(|refusal| PredictiveAssessmentError {
+        code: refusal.code(),
+        detail: refusal.detail,
+        message: refusal.message().to_owned(),
+    })?;
+    publication.finish(compute(&scoped))
+}
+
 /// CRPS of the Gaussian law `N(mean, sd^2)` at the realized `y`, published as
 /// `design_based.predictive_proper_scores`.
 ///
@@ -899,12 +917,12 @@ pub fn calibration_diagnostics(
     spec: &PredictiveAssessmentSpec,
     ctx: &ExecutionContext,
 ) -> Result<PredictiveAssessmentReport, PredictiveAssessmentError> {
-    publish_predictive(
+    publish_predictive_in(
         ctx,
         crate::planner::lowered::ProgramCell::PredictiveCalibrationDiagnostics,
         "calibration_diagnostics",
         spec_question("antecedent.predictive_assessment.calibration_diagnostics.v2", spec),
-        antecedent_validate::predictive_assessment::assess_predictive_laws(spec, ctx),
+        |scoped| antecedent_validate::predictive_assessment::assess_predictive_laws(spec, scoped),
     )
 }
 

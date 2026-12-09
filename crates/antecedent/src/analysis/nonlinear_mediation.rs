@@ -70,7 +70,7 @@ impl NonlinearMediation {
     pub fn estimate(
         request: &NonlinearMediationRequestWire,
     ) -> Result<Self, NonlinearMediationArtifactError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::NonlinearMediationEstimate,
             "NonlinearMediation::estimate",
             estimate_question("antecedent.nonlinear_mediation.estimate.v2", request),
@@ -82,7 +82,11 @@ impl NonlinearMediation {
                 error.to_string(),
             )
         })?;
-        let artifact = NonlinearMediationArtifact::seal(request)?;
+        // `seal` computes under its own unbounded context; the scoped context carries the
+        // program guard for anything it reaches through the calling thread's workflow context.
+        let artifact = antecedent_core::numerical_admission::with_context(&scoped, || {
+            NonlinearMediationArtifact::seal(request)
+        })?;
         #[cfg(feature = "evidence-trace")]
         if artifact.estimate().total_interval.is_some() {
             publication.returned_interval(antecedent_estimate::PERCENTILE_BOOTSTRAP);
@@ -102,7 +106,7 @@ impl NonlinearMediation {
         request: &NonlinearMediationRequestWire,
         ctx: &ExecutionContext,
     ) -> Result<Self, NonlinearMediationArtifactError> {
-        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::NonlinearMediationEstimate,
             "NonlinearMediation::estimate_with",
@@ -115,7 +119,7 @@ impl NonlinearMediation {
                 error.to_string(),
             )
         })?;
-        let artifact = NonlinearMediationArtifact::seal_with(request, ctx)?;
+        let artifact = NonlinearMediationArtifact::seal_with(request, &scoped)?;
         #[cfg(feature = "evidence-trace")]
         if artifact.estimate().total_interval.is_some() {
             publication.returned_interval(antecedent_estimate::PERCENTILE_BOOTSTRAP);

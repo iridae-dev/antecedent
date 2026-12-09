@@ -435,7 +435,7 @@ pub fn transport_cohort_effect_from_result(
     shift: Option<&SelectionShiftDeclaration>,
     ctx: &ExecutionContext,
 ) -> Result<TransportedCohort, TransportRefusal> {
-    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::CohortTransportFromResult,
         "transport_cohort_effect_from_result",
@@ -448,7 +448,7 @@ pub fn transport_cohort_effect_from_result(
         source_population,
         cohort,
         shift,
-        ctx,
+        &scoped,
     ))
 }
 

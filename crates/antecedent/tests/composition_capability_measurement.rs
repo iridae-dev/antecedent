@@ -21,7 +21,7 @@ use antecedent::analysis::checked_claim_composition::{
     PreparedClaimParent, compose_checked_study_claims,
 };
 use antecedent::analysis::composition::{
-    BundleBuilder, SuppliedSources, consume, export_bundle, mean_decision_bytes,
+    BundleBuilder, SuppliedSources, consume, export_bundle, mean_decision_bytes_in,
 };
 use antecedent::analysis::design_ranking::{DesignRankingRequestWire, evaluate};
 use antecedent::analysis::input_decision_programs::compile_supported_input_decision;
@@ -968,7 +968,13 @@ fn mean_decision_values() -> Vec<f64> {
         structural_policy: StructuralPolicy::ReportOnly,
     };
     let claim = external_mean_claim().to_bytes("claim").unwrap();
-    let result = mean_decision_bytes(&contract, &claim, "mean-result").unwrap();
+    let result = mean_decision_bytes_in(
+        &contract,
+        &claim,
+        "mean-result",
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     let contract_bytes =
         DecisionContractArtifact::new(contract).unwrap().to_bytes("contract").unwrap();
     let mut builder = BundleBuilder::new();

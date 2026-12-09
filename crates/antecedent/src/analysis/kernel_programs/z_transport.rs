@@ -290,7 +290,7 @@ impl CompiledZTransport {
             EXACT.cell.plan_route().as_str(),
         )
         .map_err(|refusal| io_refusal(&refusal))?;
-        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::ZTransportIndependentComponents,
             antecedent_core::reason_details::z_transport_composition::INDEPENDENT_COMPONENTS,
@@ -306,7 +306,7 @@ impl CompiledZTransport {
             crate::planner::lowered::ProgramCell::ZTransportIndependentComponents.plan_route();
         let unit = crate::support::UnitId::new(route.unit().unwrap_or(route.as_str()));
         publication.finish(
-            PreparedZTransport::combine_independent_components(left, right, max_atoms, ctx)
+            PreparedZTransport::combine_independent_components(left, right, max_atoms, &scoped)
                 .map(|result| result.with_composition_unit(unit)),
         )
     }
@@ -339,7 +339,7 @@ impl CompiledZTransport {
             EXACT.cell.plan_route().as_str(),
         )
         .map_err(|refusal| io_refusal(&refusal))?;
-        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::ZTransportFactorizedComponents,
             antecedent_core::reason_details::z_transport_composition::INTERVENTION_FACTORIZED_COMPONENTS,
@@ -355,7 +355,7 @@ impl CompiledZTransport {
             crate::planner::lowered::ProgramCell::ZTransportFactorizedComponents.plan_route();
         let unit = crate::support::UnitId::new(route.unit().unwrap_or(route.as_str()));
         publication.finish(
-            PreparedZTransport::combine_factorized_components(left, right, max_atoms, ctx)
+            PreparedZTransport::combine_factorized_components(left, right, max_atoms, &scoped)
                 .map(|result| result.with_composition_unit(unit)),
         )
     }

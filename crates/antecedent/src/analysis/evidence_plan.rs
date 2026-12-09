@@ -435,7 +435,7 @@ pub fn plan_over_routes(
     if routes.routes.is_empty() {
         return Err(EvidencePlanFacadeError::NoRoute);
     }
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::EvidencePlanOverRoutes,
         "plan_over_routes",
@@ -450,8 +450,13 @@ pub fn plan_over_routes(
     let mut reports = Vec::with_capacity(routes.routes.len());
     let mut repair_artifacts: Vec<Result<RepairReportArtifact, RepairArtifactError>> = Vec::new();
     for route in &routes.routes {
-        let report =
-            repair(route.family(), &request.candidates, request.objective, request.limits, ctx)?;
+        let report = repair(
+            route.family(),
+            &request.candidates,
+            request.objective,
+            request.limits,
+            &scoped,
+        )?;
         repair_artifacts.push(RepairReportArtifact::build(
             route.reference(),
             &request.candidates,
@@ -461,7 +466,7 @@ pub fn plan_over_routes(
     }
     let evaluation = match &request.value {
         Some(value) => {
-            Some(evaluate_for_evidence_plan(value_request(value, &request.candidates)?, ctx)?)
+            Some(evaluate_for_evidence_plan(value_request(value, &request.candidates)?, &scoped)?)
         }
         None => None,
     };

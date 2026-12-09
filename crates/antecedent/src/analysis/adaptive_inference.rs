@@ -236,7 +236,7 @@ impl AdaptiveInferenceSession {
         request: &AdaptiveResultSpec,
         ctx: &ExecutionContext,
     ) -> Result<AdaptiveInferenceOutcome, AdaptiveInferenceRefusal> {
-        self.publish_result(request, ctx, || {
+        self.publish_result(request, ctx, |ctx| {
             let result = compute_adaptive_result(&self.contract, request, ctx)?;
             Ok(AdaptiveInferenceOutcome {
                 request: request.clone(),
@@ -258,74 +258,74 @@ impl AdaptiveInferenceSession {
         &self,
         request: &AdaptiveResultSpec,
         ctx: &ExecutionContext,
-        run: impl FnOnce() -> Result<T, AdaptiveInferenceRefusal>,
+        run: impl FnOnce(&ExecutionContext) -> Result<T, AdaptiveInferenceRefusal>,
     ) -> Result<T, AdaptiveInferenceRefusal> {
         self.contract.admit_paradigm(request.paradigm()).map_err(|r| from_external(&r))?;
         match request {
             AdaptiveResultSpec::BayesianPosterior { .. } => {
-                let (_, publication) = enter_family(
+                let (scoped, publication) = enter_family(
                     ctx,
                     ProgramCell::AdaptiveLiveBayesianPosterior,
                     "adaptive_inference::publish_result",
                     live_result_question(request, &self.contract.identity()),
                 )
                 .map_err(result_support_refusal)?;
-                publication.finish(run())
+                publication.finish(run(&scoped))
             }
             AdaptiveResultSpec::PosteriorStopping { .. } => {
-                let (_, publication) = enter_family(
+                let (scoped, publication) = enter_family(
                     ctx,
                     ProgramCell::AdaptiveLiveStopping,
                     "adaptive_inference::publish_result",
                     live_result_question(request, &self.contract.identity()),
                 )
                 .map_err(result_support_refusal)?;
-                publication.finish(run())
+                publication.finish(run(&scoped))
             }
             AdaptiveResultSpec::AdaptiveWeighting { .. }
                 if antecedent_contract::adaptive_design::REPEATED_MEASURES_WEIGHTING
                     .handles(&self.contract.cell()) =>
             {
-                let (_, publication) = enter_family(
+                let (scoped, publication) = enter_family(
                     ctx,
                     ProgramCell::AdaptiveLiveRepeatedMeasuresWeighting,
                     "adaptive_inference::publish_result",
                     live_result_question(request, &self.contract.identity()),
                 )
                 .map_err(result_support_refusal)?;
-                publication.finish(run())
+                publication.finish(run(&scoped))
             }
             AdaptiveResultSpec::AdaptiveWeighting { .. } => {
-                let (_, publication) = enter_family(
+                let (scoped, publication) = enter_family(
                     ctx,
                     ProgramCell::AdaptiveLiveWeighting,
                     "adaptive_inference::publish_result",
                     live_result_question(request, &self.contract.identity()),
                 )
                 .map_err(result_support_refusal)?;
-                publication.finish(run())
+                publication.finish(run(&scoped))
             }
             AdaptiveResultSpec::ConfidenceSequence { .. } => {
-                let (_, publication) = enter_family(
+                let (scoped, publication) = enter_family(
                     ctx,
                     ProgramCell::AdaptiveLiveConfidenceSequence,
                     "adaptive_inference::publish_result",
                     live_result_question(request, &self.contract.identity()),
                 )
                 .map_err(result_support_refusal)?;
-                let result = run()?;
+                let result = run(&scoped)?;
                 publication.returned_interval("confidence_sequence");
                 Ok(result)
             }
             AdaptiveResultSpec::GroupSequential { .. } => {
-                let (_, publication) = enter_family(
+                let (scoped, publication) = enter_family(
                     ctx,
                     ProgramCell::AdaptiveLiveGroupSequential,
                     "adaptive_inference::publish_result",
                     live_result_question(request, &self.contract.identity()),
                 )
                 .map_err(result_support_refusal)?;
-                publication.finish(run())
+                publication.finish(run(&scoped))
             }
             // A result with no registered publication owner is refused by the support gate. A
             // development build records the refusal and passes it, leaving no result to return.
@@ -516,7 +516,7 @@ impl AdaptiveInferenceSession {
         artifact_id: &str,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, AdaptiveInferenceRefusal> {
-        self.publish_result(request, ctx, || self.seal_live_result(request, artifact_id, ctx))
+        self.publish_result(request, ctx, |ctx| self.seal_live_result(request, artifact_id, ctx))
     }
 
     fn seal_live_result(

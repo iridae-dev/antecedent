@@ -179,7 +179,7 @@ pub fn estimate_with_rank_drop(
     estimator: EstimatorId,
     ctx: &ExecutionContext,
 ) -> Result<RankDropEstimate, CausalError> {
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::RankDropEstimate,
         "antecedent.estimate_with_rank_drop",
@@ -209,12 +209,12 @@ pub fn estimate_with_rank_drop(
         return Err(not_supported_estimator());
     };
 
-    let plan = plan_rank_drop(input, policy, ctx)?;
+    let plan = plan_rank_drop(input, policy, &scoped)?;
     let kept = kept_adjustment_ids(input, &plan)?;
-    let span_check = verify_span_preserved(input, &plan, &kept, ctx)?;
+    let span_check = verify_span_preserved(input, &plan, &kept, &scoped)?;
     if estimator == EstimatorId::Aipw {
         let reduced = PreflightInput { adjustment: kept.clone(), ..input.clone() };
-        let clean = match fit_diagnostics_design(&reduced, ctx)?.propensity {
+        let clean = match fit_diagnostics_design(&reduced, &scoped)?.propensity {
             PropensityOutcome::Fitted(fit) => {
                 fit.converged && !fit.separated && !fit.boundary_saturated
             }

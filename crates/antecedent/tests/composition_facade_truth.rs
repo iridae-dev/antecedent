@@ -19,7 +19,7 @@
 
 use antecedent::analysis::composition::{
     BundleBuilder, ClaimLabel, FACT_LAW, LAW_JOINT, SuppliedSources, consume, export_bundle,
-    mean_decision_bytes,
+    mean_decision_bytes_in,
 };
 use antecedent::analysis::input_decision_programs::compile_supported_input_decision;
 use antecedent::analysis::joint_law_propagation::published_loaded_joint_moments;
@@ -404,9 +404,13 @@ fn facade_bundle_verifiers_read_the_hand_computed_joint_and_mean_decisions() {
     // External mean decision exported through the facade helper: E[Y | do(a)] = 1 + 2a gives
     // wait = 2 * 1 - 1 = 1 and treat = 2 * 5 - 1 = 9.
     let attested = claim();
-    let result_bytes =
-        mean_decision_bytes(&mean_contract(), &attested.to_bytes("claim").unwrap(), "mean-result")
-            .unwrap();
+    let result_bytes = mean_decision_bytes_in(
+        &mean_contract(),
+        &attested.to_bytes("claim").unwrap(),
+        "mean-result",
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     let mut mean_builder = BundleBuilder::new();
     mean_builder
         .add_detected_artifact(Some("claim"), &attested.to_bytes("claim").unwrap())

@@ -943,8 +943,10 @@ pub fn evaluate_graph(
 ///
 /// Propagates model fit / assignment failures.
 pub fn fit_gcm(graph: Dag, data: &TabularData) -> Result<FittedGcm, CausalError> {
-    let (_, publication) = admit_mechanism_selection(None, "fit_gcm", &graph, data, |_| {})?;
-    publication.finish(fit_gcm_internal(graph, data))
+    let (scoped, publication) = admit_mechanism_selection(None, "fit_gcm", &graph, data, |_| {})?;
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        fit_gcm_internal(graph, data)
+    }))
 }
 
 pub(crate) fn fit_gcm_internal(graph: Dag, data: &TabularData) -> Result<FittedGcm, CausalError> {
@@ -952,23 +954,21 @@ pub(crate) fn fit_gcm_internal(graph: Dag, data: &TabularData) -> Result<FittedG
 }
 
 /// Enter the mechanism-selection family: under the caller's context when it holds one,
-/// otherwise under the default context. The program's identity covers the entry, the graph,
+/// otherwise under the ambient context. The program's identity covers the entry, the graph,
 /// the table the mechanisms are fitted to and the selection `declare` writes for the fit, so a
-/// fit of other data or another candidate set is another program. A caller's context is
-/// returned scoped to the program, which the fit runs under.
+/// fit of other data or another candidate set is another program. The context is returned
+/// scoped to the program, which the fit runs under.
 fn admit_mechanism_selection(
     ctx: Option<&ExecutionContext>,
     entry: &'static str,
     graph: &Dag,
     data: &TabularData,
     declare: impl FnOnce(&mut crate::analysis::supplied_identity::Declaration),
-) -> Result<
-    (Option<ExecutionContext>, crate::analysis::supplied_terminal::FamilyPublication),
-    CausalError,
-> {
+) -> Result<(ExecutionContext, crate::analysis::supplied_terminal::FamilyPublication), CausalError>
+{
     use crate::analysis::supplied_identity::{Declaration, Wire};
     use crate::analysis::supplied_terminal::{
-        enter_family_dispatch, enter_family_ambient, table_identity,
+        enter_family_ambient, enter_family_dispatch, table_identity,
     };
 
     let cell = crate::planner::lowered::ProgramCell::GcmMechanismSelection;
@@ -983,13 +983,10 @@ fn admit_mechanism_selection(
     declare(&mut declaration);
     let question = declaration.finish();
     match ctx {
-        Some(ctx) => enter_family_dispatch(ctx, cell, evaluator, question)
-            .map(|(scoped, publication)| (Some(scoped), publication))
-            .map_err(CausalError::from),
-        None => enter_family_ambient(cell, evaluator, question)
-            .map(|publication| (None, publication))
-            .map_err(CausalError::from),
+        Some(ctx) => enter_family_dispatch(ctx, cell, evaluator, question),
+        None => enter_family_ambient(cell, evaluator, question),
     }
+    .map_err(CausalError::from)
 }
 
 /// The selection a fit declares: the candidate families per outcome type and the per-node
@@ -1069,9 +1066,11 @@ pub fn fit_gcm_counterfactual(
     graph: &Arc<Dag>,
     data: &TabularData,
 ) -> Result<FittedGcm, CausalError> {
-    let (_, publication) =
+    let (scoped, publication) =
         admit_mechanism_selection(None, "fit_gcm_counterfactual", graph, data, |_| {})?;
-    publication.finish(fit_gcm_counterfactual_internal(graph, data))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        fit_gcm_counterfactual_internal(graph, data)
+    }))
 }
 
 fn fit_gcm_counterfactual_internal(
@@ -1108,10 +1107,13 @@ pub fn fit_gcm_with(
     registry: &MechanismRegistry,
     options: &SelectionOptions,
 ) -> Result<FittedGcm, CausalError> {
-    let (_, publication) = admit_mechanism_selection(None, "fit_gcm_with", &graph, data, |d| {
-        declare_selection(d, registry, options);
-    })?;
-    publication.finish(fit_gcm_with_internal(graph, data, registry, options))
+    let (scoped, publication) =
+        admit_mechanism_selection(None, "fit_gcm_with", &graph, data, |d| {
+            declare_selection(d, registry, options);
+        })?;
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        fit_gcm_with_internal(graph, data, registry, options)
+    }))
 }
 
 pub(crate) fn fit_gcm_with_internal(
@@ -1157,7 +1159,7 @@ pub fn fit_gcm_polled(
             }
         },
     )?;
-    let ctx = scoped.as_ref().unwrap_or(ctx);
+    let ctx = &scoped;
     let standard = MechanismRegistry::standard();
     let defaults = SelectionOptions::default();
     let (registry, options) = selection.unwrap_or((&standard, &defaults));

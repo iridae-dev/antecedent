@@ -889,14 +889,14 @@ impl PreparedStudy<TransportGridState> {
         } else {
             crate::planner::lowered::ProgramCell::TransportGridExact
         };
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             cell,
             entry,
             grid_question(entry, statistical),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
-        publication.finish(self.evaluate_grid(ctx))
+        publication.finish(self.evaluate_grid(&scoped))
     }
 
     pub(super) fn evaluate_grid(

@@ -220,16 +220,33 @@ impl WeightedTargetDeclaration {
     /// The refusals of [`Self::weights`], or `transport_target_overlap_failed` with a
     /// next-attempt message when the weighting has no support among the rows, a Kish effective
     /// sample size below the floor, or a smaller share of the rows than declared.
+    #[deprecated(since = "3.1.0", note = "use resolve_in; removed in 4.0")]
     pub fn resolve<T: TableView + ?Sized>(
         &self,
         table: &T,
     ) -> Result<ResolvedWeightedTarget, CausalError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        self.resolve_in(table, &crate::analysis::supplied_terminal::ambient_context())
+    }
+
+    /// [`Self::resolve`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::resolve`].
+    pub fn resolve_in<T: TableView + ?Sized>(
+        &self,
+        table: &T,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<ResolvedWeightedTarget, CausalError> {
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
             crate::planner::lowered::ProgramCell::WeightedTargetEffect,
             "WeightedTargetDeclaration::resolve",
             self.resolve_question(),
         )?;
-        publication.finish(self.resolve_declared(table))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            self.resolve_declared(table)
+        }))
     }
 
     /// [`Self::resolve`] inside a study the compiler already lowered.
@@ -297,18 +314,42 @@ impl WeightedTargetDeclaration {
     /// The refusals of [`Self::weights`]; a trial or selection column of another length than
     /// the weights, or with a non-finite entry; or `transport_target_overlap_failed` from
     /// either gate.
+    #[deprecated(since = "3.1.0", note = "use resolve_for_transport_in; removed in 4.0")]
     pub fn resolve_for_transport<T: TableView + ?Sized>(
         &self,
         table: &T,
         trial: VariableId,
         selection_probability: VariableId,
     ) -> Result<ResolvedWeightedTarget, CausalError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        self.resolve_for_transport_in(
+            table,
+            trial,
+            selection_probability,
+            &crate::analysis::supplied_terminal::ambient_context(),
+        )
+    }
+
+    /// [`Self::resolve_for_transport`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::resolve_for_transport`].
+    pub fn resolve_for_transport_in<T: TableView + ?Sized>(
+        &self,
+        table: &T,
+        trial: VariableId,
+        selection_probability: VariableId,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<ResolvedWeightedTarget, CausalError> {
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
             crate::planner::lowered::ProgramCell::WeightedTargetEffect,
             "WeightedTargetDeclaration::resolve_for_transport",
             self.resolve_for_transport_question(trial, selection_probability),
         )?;
-        publication.finish(self.resolve_declared_for_transport(table, trial, selection_probability))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            self.resolve_declared_for_transport(table, trial, selection_probability)
+        }))
     }
 
     /// [`Self::resolve_for_transport`] inside a study the compiler already lowered.

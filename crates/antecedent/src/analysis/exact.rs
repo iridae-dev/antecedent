@@ -599,7 +599,7 @@ impl PreparedStudy<ExactPreparedState> {
     /// # Errors
     /// Support failure, cancellation, or resource exhaustion. No partial result escapes.
     pub fn estimate_retained(&self, ctx: &ExecutionContext) -> Result<ExactStudyResult, IoError> {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::ExactLawTransport,
             "PreparedStudy<ExactPreparedState>::estimate_retained",
@@ -609,7 +609,7 @@ impl PreparedStudy<ExactPreparedState> {
             code: error.code(),
             message: error.message().to_owned(),
         })?;
-        publication.finish(self.evaluate_retained(ctx).map(|mut result| {
+        publication.finish(self.evaluate_retained(&scoped).map(|mut result| {
             result.publisher = Some(EXACT_LAW);
             result
         }))

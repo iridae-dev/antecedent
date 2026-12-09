@@ -379,13 +379,13 @@ pub fn rank_root_causes(
     attribution: &ChangeAttributionResult,
     ctx: &ExecutionContext,
 ) -> Result<Vec<RootCauseRank>, CausalError> {
-    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::RootCauseRanking,
         "rank_root_causes",
         root_cause_question(attribution),
     )?;
-    publication.finish(root_cause_rank(attribution, None, None, ctx).map_err(CausalError::from))
+    publication.finish(root_cause_rank(attribution, None, None, &scoped).map_err(CausalError::from))
 }
 
 #[cfg(test)]

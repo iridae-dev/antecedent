@@ -167,6 +167,7 @@ impl TemporalInitialState {
     /// `initial_state.support_gap` for a state without history support;
     /// `invalid_argument` for malformed premises or a window that is not the panel's; the
     /// support refusal of `temporal.temporal_uncertain_initial_state` in a release build.
+    #[deprecated(since = "3.1.0", note = "use prepare_in; removed in 4.0")]
     pub fn prepare(
         premises: TemporalPremisesWire,
         sequence: [u32; 2],
@@ -175,20 +176,40 @@ impl TemporalInitialState {
         panel: TemporalUnitPanel,
         window: Option<&TemporalWindow>,
     ) -> Result<Self, IoError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
-            crate::planner::lowered::ProgramCell::TemporalUncertainInitialState,
-            "TemporalInitialState::prepare",
-            initial_state_question(&premises, sequence, &spec, fixed_state),
-        )
-        .map_err(|error| refused(error.code(), error.detail, error.message()))?;
-        publication.finish(Self::evaluate_marginal(
+        Self::prepare_in(
             premises,
             sequence,
             spec,
             fixed_state,
             panel,
             window,
-        ))
+            &crate::analysis::supplied_terminal::ambient_context(),
+        )
+    }
+
+    /// [`Self::prepare`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    /// As [`Self::prepare`].
+    pub fn prepare_in(
+        premises: TemporalPremisesWire,
+        sequence: [u32; 2],
+        spec: InitialStateSpec,
+        fixed_state: Option<u32>,
+        panel: TemporalUnitPanel,
+        window: Option<&TemporalWindow>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::TemporalUncertainInitialState,
+            "TemporalInitialState::prepare",
+            initial_state_question(&premises, sequence, &spec, fixed_state),
+        )
+        .map_err(|error| refused(error.code(), error.detail, error.message()))?;
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            Self::evaluate_marginal(premises, sequence, spec, fixed_state, panel, window)
+        }))
     }
 
     fn evaluate_marginal(

@@ -270,7 +270,7 @@ impl PreparedStudy<LearnedTrialState> {
             ctx,
             self.state.options.bootstrap != 0,
             fit_question(&self.state),
-            || self.fit_retained(ctx),
+            |scoped| self.fit_retained(scoped),
         )
     }
 
@@ -332,8 +332,8 @@ impl PreparedStudy<LearnedTrialState> {
     ) -> Result<LearnedTrialResult, IoError> {
         let candidate = self.bind_snapshot(input, ctx)?;
         let question = fit_question(&candidate.state);
-        fit_with_publication(ctx, candidate.state.options.bootstrap != 0, question, || {
-            let result = candidate.fit_retained(ctx)?;
+        fit_with_publication(ctx, candidate.state.options.bootstrap != 0, question, |scoped| {
+            let result = candidate.fit_retained(scoped)?;
             *self = candidate;
             Ok(result)
         })
@@ -363,17 +363,17 @@ fn fit_with_publication(
     ctx: &ExecutionContext,
     bootstrap: bool,
     question: [u8; 32],
-    fit: impl FnOnce() -> Result<LearnedTrialResult, IoError>,
+    fit: impl FnOnce(&ExecutionContext) -> Result<LearnedTrialResult, IoError>,
 ) -> Result<LearnedTrialResult, IoError> {
     if bootstrap {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::LearnedTrialAipwBootstrap,
             "transport.learned_trial_aipw.bootstrap",
             question,
         )
         .map_err(learned_transport_refusal)?;
-        let result = fit()?;
+        let result = fit(&scoped)?;
         if result.wire.result.interval.is_some() {
             publication.returned_interval(antecedent_estimate::PERCENTILE_BOOTSTRAP);
         } else {
@@ -381,14 +381,14 @@ fn fit_with_publication(
         }
         Ok(result)
     } else {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::LearnedTrialAipwPoint,
             "transport.learned_trial_aipw.point",
             question,
         )
         .map_err(learned_transport_refusal)?;
-        publication.finish(fit())
+        publication.finish(fit(&scoped))
     }
 }
 

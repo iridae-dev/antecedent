@@ -72,7 +72,7 @@ pub fn execute_selective(
     request: &TemporalCounterfactualRequestWire,
     ctx: &ExecutionContext,
 ) -> Result<SelectiveTemporalReport, TemporalCounterfactualArtifactError> {
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::TemporalSelectiveExecution,
         "temporal_counterfactual::execute_selective",
@@ -88,7 +88,7 @@ pub fn execute_selective(
             witness: None,
         }))
     })?;
-    publication.finish(temporal_counterfactual_wire::execute_selective(executor, request, ctx))
+    publication.finish(temporal_counterfactual_wire::execute_selective(executor, request, &scoped))
 }
 
 /// Stage id reported on a cancellation raised by this cell.
@@ -114,7 +114,7 @@ impl TemporalCounterfactual {
         request: &TemporalCounterfactualRequestWire,
         ctx: &ExecutionContext,
     ) -> Result<Self, TemporalCounterfactualArtifactError> {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::TemporalFixedPopulation,
             "TemporalCounterfactual::evaluate",
@@ -132,7 +132,8 @@ impl TemporalCounterfactual {
             }))
         })?;
         publication.finish(
-            TemporalCounterfactualArtifact::seal(request, ctx).map(|artifact| Self { artifact }),
+            TemporalCounterfactualArtifact::seal(request, &scoped)
+                .map(|artifact| Self { artifact }),
         )
     }
 

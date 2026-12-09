@@ -3,7 +3,8 @@
 //!
 
 use antecedent::analysis::cohort_decision::{
-    CohortBinding, CohortDecisionSource, CohortExpectation, CohortOptions, evaluate_cohort_decision,
+    CohortBinding, CohortDecisionSource, CohortExpectation, CohortOptions,
+    evaluate_cohort_decision_in,
 };
 use antecedent::analysis::composition::{
     BundleBuilder, BundleLimits, BundleNode, BundleStage, CompositionBundle, NodeKind, NodeStatus,
@@ -168,9 +169,13 @@ fn cohort_bundle_recomputes_an_edited_terminal_and_obeys_execution_limits() {
         Some(BundleStage::ExecutionCancelled)
     );
 
-    let mut direct =
-        evaluate_cohort_decision(&contract(&source), &source, &SupportPolicy::require_all())
-            .unwrap();
+    let mut direct = evaluate_cohort_decision_in(
+        &contract(&source),
+        &source,
+        &SupportPolicy::require_all(),
+        &ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     let mut edited = direct.results.pop().unwrap();
     edited.actions[0].expected_utility += 1.0;
     let result =

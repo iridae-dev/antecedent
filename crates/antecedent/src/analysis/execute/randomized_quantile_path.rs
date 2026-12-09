@@ -161,17 +161,17 @@ pub fn published_randomized_quantile_on_grid(
     tau: f64,
     ctx: &ExecutionContext,
 ) -> Result<RandomizedQuantileEffect, CausalError> {
-    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::RandomizedQuantileGrid,
         "randomized_quantile_effect_on_grid",
         quantile_grid_question(outcome, treated, thresholds, tau),
     )
     .map_err(|error| refuse(error.code(), error.detail, &error.to_string()))?;
-    publication.finish(
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
         randomized_quantile_effect_on_grid(outcome, treated, thresholds, tau)
-            .map_err(CausalError::Estimate),
-    )
+            .map_err(CausalError::Estimate)
+    }))
 }
 
 #[cfg(test)]

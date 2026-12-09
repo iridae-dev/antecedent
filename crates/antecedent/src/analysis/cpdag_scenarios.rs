@@ -219,14 +219,14 @@ impl StudyBuilder {
         spec: &CovarianceSpec,
         ctx: &ExecutionContext,
     ) -> Result<ScenarioCovariance, IoError> {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::DeclaredScenarioCovariance,
             "StudyBuilder::scenario_shared_covariance",
             scenario_covariance_question(spec),
         )
         .map_err(publication_refusal)?;
-        publication.finish(spec.compute_kernel(ctx))
+        publication.finish(spec.compute_kernel(&scoped))
     }
 }
 
@@ -236,14 +236,14 @@ impl PreparedCpdagCompletionScenarios {
     /// # Errors
     /// A numerical failure or cancellation.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<CpdagScenarioReport, IoError> {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::CpdagCompletionEstimate,
             "PreparedCpdagCompletionScenarios::estimate",
             completion_question(&CompletionIdentity::of(&self.premises)),
         )
         .map_err(publication_refusal)?;
-        let report = self.inner.evaluate(ctx)?;
+        let report = self.inner.evaluate(&scoped)?;
         if report.receipt.is_none() {
             publication.returned();
         }

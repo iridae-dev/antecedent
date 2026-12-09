@@ -268,7 +268,7 @@ impl ChainRobustDecisionPlan {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
-        let (_scoped, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::ChainRobustDecision,
             "ChainRobustDecisionPlan::execute",
@@ -276,7 +276,7 @@ impl ChainRobustDecisionPlan {
         )
         .map_err(|error| super::propagation_chain::unsupported(&error))?;
         admit_chain_dependency(ctx)?;
-        publication.finish(self.execute_within_program(ctx))
+        publication.finish(self.execute_within_program(&scoped))
     }
 
     pub(super) fn execute_for_composition(

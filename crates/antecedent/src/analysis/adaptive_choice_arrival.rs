@@ -794,14 +794,13 @@ fn enter(
     ctx: &ExecutionContext,
     plan: &AdaptiveChoicePlan,
     retained: &RetainedArtifactIdentity,
-) -> Result<FamilyPublication, AdaptiveChoiceReplayError> {
+) -> Result<(ExecutionContext, FamilyPublication), AdaptiveChoiceReplayError> {
     enter_family(
         ctx,
         ProgramCell::AdaptiveChoiceArrival,
         "antecedent.analysis.adaptive_choice_arrival.adaptive_choice_posterior",
         choice_arrival_question(plan, &retained.to_hex()),
     )
-    .map(|(_, publication)| publication)
     .map_err(|refusal| refused(detail_id::ROUTE_NOT_SUPPORTED, refusal.message()))
 }
 
@@ -864,8 +863,8 @@ pub fn adaptive_choice_posterior(
     ctx: &ExecutionContext,
 ) -> Result<AdaptiveChoicePosterior, AdaptiveChoiceReplayError> {
     plan.coordinates()?;
-    let publication = enter(ctx, plan, retained)?;
-    publication.finish(run_posterior(bytes, retained, plan, ctx, &|_| Ok(())).map(|run| {
+    let (scoped, publication) = enter(ctx, plan, retained)?;
+    publication.finish(run_posterior(bytes, retained, plan, &scoped, &|_| Ok(())).map(|run| {
         AdaptiveChoicePosterior {
             means: run.posterior.means,
             points: run.posterior.points,
@@ -920,12 +919,13 @@ pub(crate) fn replay_adaptive_choice_arrival(
             "the adaptive choice plan differs from the proposal protocol",
         ));
     }
-    let publication = enter(ctx, plan, retained)?;
-    let run = publication.finish(run_posterior(bytes, retained, plan, ctx, &|participants| {
-        requirement
-            .check_sample_count(planned_sample_count, u64::from(participants))
-            .map_err(|error| refused(detail_id::PLAN_MISMATCH, error))
-    }))?;
+    let (scoped, publication) = enter(ctx, plan, retained)?;
+    let run =
+        publication.finish(run_posterior(bytes, retained, plan, &scoped, &|participants| {
+            requirement
+                .check_sample_count(planned_sample_count, u64::from(participants))
+                .map_err(|error| refused(detail_id::PLAN_MISMATCH, error))
+        }))?;
     let (posterior, participants, lease) = (run.posterior, run.participants, run.lease);
     let observation_ids = run
         .observation_keys

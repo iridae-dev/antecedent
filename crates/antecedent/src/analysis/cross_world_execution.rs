@@ -212,14 +212,14 @@ impl CrossWorldExecution {
         request: &FiniteExecutionRequest,
         ctx: &ExecutionContext,
     ) -> Result<FiniteExecutionResult, CrossWorldExecutionError> {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::CrossWorldFiniteScmResume,
             "CrossWorldExecution::resume",
             resume_question(&self.artifact.identity().receipt_digest, request),
         )
         .map_err(support_refusal)?;
-        publication.finish(self.artifact.executor_mut().execute_kernel(request, ctx))
+        publication.finish(self.artifact.executor_mut().execute_kernel(request, &scoped))
     }
 
     #[allow(
@@ -369,14 +369,14 @@ impl CrossWorldExecution {
         unit_sampling: UnitSampling,
         ctx: &ExecutionContext,
     ) -> Result<WholePathAccount, CrossWorldExecutionError> {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::CrossWorldWholePathSpread,
             "CrossWorldExecution::whole_path_uncertainty",
             whole_path_question(&self.artifact.identity().receipt_digest, unit_sampling),
         )
         .map_err(support_refusal)?;
-        publication.finish(self.derive_path_account(unit_sampling, ctx))
+        publication.finish(self.derive_path_account(unit_sampling, &scoped))
     }
 
     pub(super) fn derive_path_account(

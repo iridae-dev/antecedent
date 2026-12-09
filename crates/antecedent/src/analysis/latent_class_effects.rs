@@ -67,7 +67,7 @@ impl LatentClassEffects {
     /// `.design_support_too_small` or an input-validation detail, and bounds exceeded; see
     /// [`LatentClassArtifactError::refusal`].
     pub fn fit(request: &LatentClassRequestWire) -> Result<Self, LatentClassArtifactError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
             ProgramCell::LatentClassEffects,
             "LatentClassEffects::fit",
             fit_question(request),
@@ -79,7 +79,9 @@ impl LatentClassEffects {
                 error.to_string(),
             )
         })?;
-        publication.finish(LatentClassArtifact::seal(request).map(|artifact| Self { artifact }))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            LatentClassArtifact::seal(request).map(|artifact| Self { artifact })
+        }))
     }
 
     /// Fit under the computation budget of `ctx`: its hard memory limit bounds the planned
@@ -92,7 +94,7 @@ impl LatentClassEffects {
         request: &LatentClassRequestWire,
         ctx: &ExecutionContext,
     ) -> Result<Self, LatentClassArtifactError> {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::LatentClassEffects,
             "LatentClassEffects::fit_with",
@@ -105,8 +107,9 @@ impl LatentClassEffects {
                 error.to_string(),
             )
         })?;
-        publication
-            .finish(LatentClassArtifact::seal_with(request, ctx).map(|artifact| Self { artifact }))
+        publication.finish(
+            LatentClassArtifact::seal_with(request, &scoped).map(|artifact| Self { artifact }),
+        )
     }
 
     /// Consume an exported artifact by refitting under the stored seed and configuration.

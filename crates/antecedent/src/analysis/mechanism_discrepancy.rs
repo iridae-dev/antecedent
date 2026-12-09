@@ -142,7 +142,7 @@ pub fn published_mechanism_discrepancy(
     request: &MechanismDiscrepancyRequestWire,
     ctx: &ExecutionContext,
 ) -> Result<MechanismDiscrepancyArtifact, MechanismDiscrepancyArtifactError> {
-    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::MechanismDiscrepancyDiagnostic,
         "run_mechanism_discrepancy",
@@ -151,7 +151,9 @@ pub fn published_mechanism_discrepancy(
     .map_err(|error| {
         MechanismDiscrepancyArtifactError::refused(error.code(), error.detail, error.to_string())
     })?;
-    publication.finish(run_mechanism_discrepancy(request, &[], &[]))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        run_mechanism_discrepancy(request, &[], &[])
+    }))
 }
 
 /// Consume artifact bytes by recomputation; `expected` is an identity the consumer retained

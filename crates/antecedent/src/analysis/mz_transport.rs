@@ -430,14 +430,14 @@ impl PreparedMzTransport {
         if self.data.laws().iter().all(|law| law.empirical_counts().is_some()) {
             return self.estimate_empirical(ctx);
         }
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::MzTransportPoint,
             "PreparedMzTransport::estimate",
             self.question("antecedent.mz_transport.estimate.v2"),
         )
         .map_err(publication_refusal)?;
-        publication.finish(self.evaluate(MZ_POINT_UNIT, ctx))
+        publication.finish(self.evaluate(MZ_POINT_UNIT, &scoped))
     }
 
     fn question(&self, tag: &str) -> [u8; 32] {
@@ -452,14 +452,14 @@ impl PreparedMzTransport {
     }
 
     fn estimate_empirical(&self, ctx: &ExecutionContext) -> Result<MzTransportResult, IoError> {
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::MzTransportEmpirical,
             "PreparedMzTransport::estimate",
             self.question("antecedent.mz_transport.estimate_empirical.v2"),
         )
         .map_err(publication_refusal)?;
-        let result = self.evaluate(MZ_EMPIRICAL_UNIT, ctx)?;
+        let result = self.evaluate(MZ_EMPIRICAL_UNIT, &scoped)?;
         if result.uncertainty.available() {
             publication.returned_interval(antecedent_estimate::PERCENTILE_BOOTSTRAP);
         } else {

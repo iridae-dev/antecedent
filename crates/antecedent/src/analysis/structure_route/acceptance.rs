@@ -385,7 +385,7 @@ impl super::DiscoverySpec {
         source: Option<&str>,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<AcceptedPosterior, CausalError> {
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::PooledImputationPosterior,
             "DiscoverySpec::pooled_posterior",
@@ -406,7 +406,7 @@ impl super::DiscoverySpec {
                 )
             },
         )?;
-        publication.finish(self.evaluate_pooled_posterior(tables, variables, source, ctx))
+        publication.finish(self.evaluate_pooled_posterior(tables, variables, source, &scoped))
     }
 
     pub(in crate::analysis) fn evaluate_pooled_posterior(

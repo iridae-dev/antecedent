@@ -247,8 +247,8 @@ impl PreparedSmoothedDose {
     /// (`dose_response.quadrature_tolerance`), a workspace estimate above the mandatory
     /// memory cap or the context's lower hard limit, or cancellation.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<SmoothedDoseResult, IoError> {
-        self.publish_dose(ctx, "PreparedSmoothedDose::estimate", |unit| {
-            self.estimate_point(ctx, unit).map(|output| (output, None))
+        self.publish_dose(ctx, "PreparedSmoothedDose::estimate", |scoped, unit| {
+            self.estimate_point(scoped, unit).map(|output| (output, None))
         })
     }
 
@@ -291,8 +291,8 @@ impl PreparedSmoothedDose {
     /// (`dose_response.bootstrap_below_floor`), a workspace above the memory cap, or
     /// cancellation.
     pub fn interval(&self, ctx: &ExecutionContext) -> Result<SmoothedDoseInterval, IoError> {
-        self.publish_dose(ctx, "PreparedSmoothedDose::interval", |unit| {
-            self.estimate_interval(ctx, unit)
+        self.publish_dose(ctx, "PreparedSmoothedDose::interval", |scoped, unit| {
+            self.estimate_interval(scoped, unit)
         })
     }
 
@@ -329,7 +329,7 @@ impl PreparedSmoothedDose {
         &self,
         ctx: &ExecutionContext,
         entry: &'static str,
-        evaluate: impl FnOnce(UnitId) -> Result<(T, Option<&'static str>), IoError>,
+        evaluate: impl FnOnce(&ExecutionContext, UnitId) -> Result<(T, Option<&'static str>), IoError>,
     ) -> Result<T, IoError> {
         let design = (
             self.input.serial_lag.is_some(),
@@ -346,11 +346,11 @@ impl PreparedSmoothedDose {
         };
         let question =
             input_question("antecedent.transport.smoothed_dose_response.v2", &self.input)?;
-        let (_, publication) = enter_family(ctx, cell, entry, question)
+        let (scoped, publication) = enter_family(ctx, cell, entry, question)
             .map_err(antecedent_estimate::EstimationError::from)?;
         let route = cell.plan_route();
         let unit = UnitId::new(route.unit().unwrap_or(route.as_str()));
-        let (result, method) = evaluate(unit)?;
+        let (result, method) = evaluate(&scoped, unit)?;
         if let Some(method) = method {
             publication.returned_interval(method);
             Ok(result)
@@ -571,10 +571,8 @@ impl PreparedSmoothedDose {
         let cell = ProgramCell::SmoothedDoseOutcomePosterior;
         let question =
             input_question("antecedent.transport.smoothed_dose_posterior.v2", &self.input)?;
-        let publication = match ctx {
-            Some(ctx) => {
-                enter_family(ctx, cell, entry, question).map(|(_scoped, publication)| publication)
-            }
+        let (scoped, publication) = match ctx {
+            Some(ctx) => enter_family(ctx, cell, entry, question),
             None => enter_family_ambient(cell, entry, question),
         }
         .map_err(antecedent_estimate::EstimationError::from)?;
@@ -590,8 +588,10 @@ impl PreparedSmoothedDose {
             model,
         };
         let wire = match ctx {
-            Some(ctx) => SmoothedDosePosteriorArtifactWire::checked_with_context(input, ctx),
-            None => SmoothedDosePosteriorArtifactWire::checked(input),
+            Some(_) => SmoothedDosePosteriorArtifactWire::checked_with_context(input, &scoped),
+            None => antecedent_core::numerical_admission::with_context(&scoped, || {
+                SmoothedDosePosteriorArtifactWire::checked(input)
+            }),
         }?;
         let result = SmoothedDosePosteriorResult { wire, unit: Some(unit) };
         publication.returned_interval("posterior_quantile");

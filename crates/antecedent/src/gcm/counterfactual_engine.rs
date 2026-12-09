@@ -103,7 +103,7 @@ pub fn counterfactual_contrasts(
     use crate::analysis::supplied_terminal::enter_family;
     use crate::planner::lowered::ProgramCell;
 
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::GcmContrastSet,
         "counterfactual_contrasts",
@@ -114,8 +114,8 @@ pub fn counterfactual_contrasts(
     request.require_complete()?;
     let nodes = contrast_outcome_nodes(&model, outcomes)?;
     let engine = CounterfactualEngine::new(model);
-    let exo = engine.abduct_kernel(data, AbductionMissingPolicy::Error, ctx)?;
-    publication.finish(contrasts_from_abduction(&engine, exo, &request, &nodes, ctx))
+    let exo = engine.abduct_kernel(data, AbductionMissingPolicy::Error, &scoped)?;
+    publication.finish(contrasts_from_abduction(&engine, exo, &request, &nodes, &scoped))
 }
 
 /// A world's interventions, in the order declared.

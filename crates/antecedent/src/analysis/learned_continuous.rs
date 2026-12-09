@@ -278,7 +278,7 @@ impl PreparedLearnedContinuous {
     /// # Errors
     /// Fit, support (`learned_transport.membership_overlap`), budget or cancellation failure.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<LearnedContinuousResult, IoError> {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::LearnedContinuousTrialPoint,
             CONTINUOUS_POINT.as_str(),
@@ -286,7 +286,7 @@ impl PreparedLearnedContinuous {
         )
         .map_err(learned_transport_refusal)?;
         publication.finish(self.fit_artifact(
-            ctx,
+            &scoped,
             CONTINUOUS_POINT,
             antecedent_estimate::estimate_learned_continuous,
         ))
@@ -342,14 +342,14 @@ impl PreparedLearnedContinuous {
     ) -> Result<LearnedContinuousBootstrapInterval, IoError> {
         antecedent_estimate::refuse_cancelled(ctx, "learned continuous bootstrap interval")
             .map_err(estimate_err)?;
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::LearnedContinuousTrialBootstrap,
             CONTINUOUS_BOOTSTRAP.as_str(),
             self.question("antecedent.learned_continuous_trial_bootstrap.v2"),
         )
         .map_err(learned_transport_refusal)?;
-        let mut ctx = ctx.clone();
+        let mut ctx = scoped;
         ctx.rng = antecedent_core::RngFactory::from_seed(self.seed);
         let run = antecedent_estimate::learned_continuous_interval_internal(
             &self.identification,
@@ -379,7 +379,7 @@ impl PreparedLearnedContinuous {
     /// with `estimator_inference_mismatch`: this route is the analytic interval, and the
     /// bootstrap interval is [`Self::bootstrap_interval`].
     pub fn interval(&self, ctx: &ExecutionContext) -> Result<LearnedContinuousResult, IoError> {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::LearnedContinuousTrialAnalytic,
             CONTINUOUS_ANALYTIC.as_str(),
@@ -387,7 +387,7 @@ impl PreparedLearnedContinuous {
         )
         .map_err(learned_transport_refusal)?;
         let result = self.fit_artifact(
-            ctx,
+            &scoped,
             CONTINUOUS_ANALYTIC,
             antecedent_estimate::learned_continuous::estimate_learned_continuous_analytic_interval,
         )?;

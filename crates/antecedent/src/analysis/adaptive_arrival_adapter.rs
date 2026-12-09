@@ -196,14 +196,14 @@ pub fn aligned_arrival_posterior(
 ) -> Result<AdaptiveArrivalPosterior, AdaptiveReplayError> {
     use crate::analysis::supplied_terminal::enter_family;
     const N: usize = 32;
-    let publication = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::AlignedArrivalPosterior,
         "antecedent.analysis.adaptive_arrival_adapter.aligned_arrival_posterior",
         aligned_arrival_question(&spec.identity(), outcomes, arms),
     )
-    .map(|(_, publication)| publication)
     .map_err(|refusal| AdaptiveReplayError::Artifact(refusal.message().to_string()))?;
+    let ctx = &scoped;
     publication.finish((|| -> Result<AdaptiveArrivalPosterior, AdaptiveReplayError> {
         let arm_count = spec.priors().len();
         if arms.active >= arm_count || arms.control >= arm_count || arms.active == arms.control {

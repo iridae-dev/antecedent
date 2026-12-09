@@ -14,7 +14,7 @@
 use antecedent::analysis::cohort_decision::{
     CATE_FUNCTIONAL_ID, CohortBinding, CohortColumn, CohortExpectation, CohortOptions,
     CovariateShiftDeclaration, FittedEffectModel, LawRequest, cohort_decision_input,
-    consume_cohort_decision_source, evaluate_cohort_decision,
+    consume_cohort_decision_source, evaluate_cohort_decision_in,
 };
 use antecedent::analysis::compact_export::{
     CompactExport, ExportInput, ExportSpec, InputSupport, TermSpec,
@@ -214,20 +214,22 @@ fn affine_contracts_on_the_cohort_source_match_hand_calculated_utilities() {
     assert_eq!(input.provenance().provider_kind, ProviderKind::Native);
 
     let policy = SupportPolicy::require_all();
-    let treat = evaluate_cohort_decision(
+    let treat = evaluate_cohort_decision_in(
         &contract(source.quantity(), linear_utility(4.0, -1.5)),
         &source,
         &policy,
+        &ExecutionContext::for_tests(0),
     )
     .unwrap();
     close(treat.outcomes[0].expected_utility, 7.4, 1e-7);
     assert_eq!(treat.outcomes[0].standard_error, None);
     assert_eq!(treat.verdict, SupportedVerdict::Compared(Verdict::UniquelyOptimal("treat".into())));
 
-    let hold = evaluate_cohort_decision(
+    let hold = evaluate_cohort_decision_in(
         &contract(source.quantity(), linear_utility(10.0, -25.0)),
         &source,
         &policy,
+        &ExecutionContext::for_tests(0),
     )
     .unwrap();
     close(hold.outcomes[0].expected_utility, -2.75, 1e-7);
@@ -309,10 +311,11 @@ fn negative_gates_are_typed_and_actionable() {
         unsupported: UnsupportedActionPolicy::CompareSupported,
         weakest_support: SupportStatus::Supported,
     };
-    let strict = evaluate_cohort_decision(
+    let strict = evaluate_cohort_decision_in(
         &contract(transported.quantity(), linear_utility(1.0, 0.0)),
         &transported,
         &weakest,
+        &ExecutionContext::for_tests(0),
     )
     .unwrap();
     assert_eq!(strict.verdict, SupportedVerdict::NoSupportedAction);
@@ -471,10 +474,11 @@ fn a_compact_linear_model_carries_the_uncalibrated_variance_diagnostic_only() {
         antecedent_core::reason_details::cohort_decision::INTERVAL_REQUIRES_NATIVE_FIT
     );
     // The decision result inherits no standard error from the diagnostic.
-    let decision = evaluate_cohort_decision(
+    let decision = evaluate_cohort_decision_in(
         &contract(source.quantity(), linear_utility(4.0, -1.5)),
         &source,
         &SupportPolicy::require_all(),
+        &ExecutionContext::for_tests(0),
     )
     .unwrap();
     assert_eq!(decision.outcomes[0].standard_error, None);

@@ -729,14 +729,14 @@ pub fn finite_discrete_contrast(
     ctx: &ExecutionContext,
 ) -> Result<FiniteDiscreteContrast, crate::CausalError> {
     let draws: Vec<([u64; 8], f64)> = draws.into_iter().collect();
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::FiniteDiscreteContrastEstimate,
         "finite_discrete_contrast",
         contrast_question(&counts, &draws),
     )?;
     let inputs = DiscreteInputs::new(counts, draws)?;
-    let slice = finite_discrete_slice_over(&inputs, ctx)?;
+    let slice = finite_discrete_slice_over(&inputs, &scoped)?;
     let frequentist = slice.cell(DiscreteCell::StaticFrequentist);
     let posterior = slice.cell(DiscreteCell::StaticBayesian);
     let bounds =

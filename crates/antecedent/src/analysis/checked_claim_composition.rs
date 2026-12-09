@@ -309,7 +309,7 @@ pub fn compose_checked_study_claims(
 ) -> Result<CheckedStudyClaim, CheckedWorldPointError> {
     use std::collections::BTreeMap;
     let lease = admit_checked_claim_composition(target, parents, operation, limits, ctx)?;
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::CheckedStudyClaimComposition,
         "antecedent.analysis.compose_checked_study_claims",
@@ -321,6 +321,7 @@ pub fn compose_checked_study_claims(
         ),
     )
     .map_err(|refusal| CheckedWorldPointError::NotSupported(refusal.message()))?;
+    let ctx = &scoped;
     let first = parents[0].claim;
     let mut ordered: Vec<_> = parents.iter().collect();
     ordered.sort_by_key(|p| p.claim.claim_id);

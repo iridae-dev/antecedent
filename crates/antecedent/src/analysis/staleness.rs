@@ -137,13 +137,13 @@ impl PreparedStudy {
         policy: &StalenessPolicy,
         ctx: &ExecutionContext,
     ) -> Result<StalenessBaseline, CausalError> {
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::StalenessBaseline,
             "antecedent.PreparedStudy.staleness_baseline",
             staleness_question("antecedent.staleness.baseline.v2", policy, &[]),
         )?;
-        publication.finish(self.build_staleness_baseline(policy, ctx))
+        publication.finish(self.build_staleness_baseline(policy, &scoped))
     }
 
     fn build_staleness_baseline(
@@ -193,7 +193,7 @@ impl PreparedStudy {
         policy: &StalenessPolicy,
         ctx: &ExecutionContext,
     ) -> Result<StalenessReport, CausalError> {
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::PreparedStalenessReport,
             "antecedent.PreparedStudy.staleness",
@@ -203,8 +203,8 @@ impl PreparedStudy {
                 &[("new_data", &Digest(new_data.storage().content_digest()))],
             ),
         )?;
-        let baseline = self.build_staleness_baseline(policy, ctx)?;
-        publication.finish(baseline.assess_kernel(new_data, policy, ctx).map_err(causal))
+        let baseline = self.build_staleness_baseline(policy, &scoped)?;
+        publication.finish(baseline.assess_kernel(new_data, policy, &scoped).map_err(causal))
     }
 }
 
@@ -220,7 +220,7 @@ pub fn assess_artifact_staleness(
     policy: &StalenessPolicy,
     ctx: &ExecutionContext,
 ) -> Result<StalenessReport, CausalError> {
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::ArtifactStalenessReport,
         "antecedent.assess_artifact_staleness",
@@ -234,8 +234,10 @@ pub fn assess_artifact_staleness(
         ),
     )?;
     publication.finish(
-        antecedent_validate::staleness::assess_exported_baseline(artifact, new_data, policy, ctx)
-            .map_err(causal),
+        antecedent_validate::staleness::assess_exported_baseline(
+            artifact, new_data, policy, &scoped,
+        )
+        .map_err(causal),
     )
 }
 

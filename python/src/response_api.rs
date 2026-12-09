@@ -327,11 +327,12 @@ impl ResponseAnalysisResult {
                 .ok_or_else(|| {
                     crate::value_err(format!("unknown propagation operation {operation:?}"))
                 })?;
-            match antecedent::analysis::horizon_composition::horizon_composition_interval(
+            match antecedent::analysis::horizon_composition::horizon_composition_interval_in(
                 &authority.response,
                 dose_index,
                 &coefficients,
                 operation,
+                &crate::execution_api::context(0),
             ) {
                 Ok(interval) => Ok((
                     Some(

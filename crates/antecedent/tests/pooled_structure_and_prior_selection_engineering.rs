@@ -132,8 +132,8 @@ fn discrepant() -> ExternalPriorSource {
 #[test]
 fn a_discrepant_source_is_discounted_below_a_concordant_one() {
     let data = table(78);
-    let kept = selection(vec![concordant()]).resolve(&data, v(2)).unwrap();
-    let dropped = selection(vec![discrepant()]).resolve(&data, v(2)).unwrap();
+    let kept = selection(vec![concordant()]).resolve_in(&data, v(2), &ctx()).unwrap();
+    let dropped = selection(vec![discrepant()]).resolve_in(&data, v(2), &ctx()).unwrap();
     assert!(
         dropped.report.selected_alpha < kept.report.selected_alpha,
         "discrepant {} against concordant {}",
@@ -148,7 +148,7 @@ fn a_discrepant_source_is_discounted_below_a_concordant_one() {
         AlphaSelectionOptions::new(AlphaCriterion::EmpiricalBayes),
     )
     .unwrap();
-    assert!(bad.resolve(&data, v(2)).is_err());
+    assert!(bad.resolve_in(&data, v(2), &ctx()).is_err());
 }
 
 #[test]

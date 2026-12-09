@@ -162,17 +162,35 @@ impl OutcomePriorSelection {
     ///
     /// Missing unit support, a coefficient that names no column of the table, fewer complete
     /// rows than coefficients, or the refusals of the selection and composition.
+    #[deprecated(since = "3.1.0", note = "use resolve_in; removed in 4.0")]
     pub fn resolve(
         &self,
         table: &TabularData,
         outcome: VariableId,
     ) -> Result<ResolvedOutcomePrior, CausalError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        self.resolve_in(table, outcome, &crate::analysis::supplied_terminal::ambient_context())
+    }
+
+    /// [`Self::resolve`] under `ctx`: its budgets and cancellation bound the selection.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::resolve`].
+    pub fn resolve_in(
+        &self,
+        table: &TabularData,
+        outcome: VariableId,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<ResolvedOutcomePrior, CausalError> {
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
             crate::planner::lowered::ProgramCell::OutcomePriorAlphaSelection,
             "antecedent.OutcomePriorSelection.resolve",
             self.resolve_question(outcome),
         )?;
-        let mut resolved = self.resolve_for_fit(table, outcome)?;
+        let mut resolved = antecedent_core::numerical_admission::with_context(&scoped, || {
+            self.resolve_for_fit(table, outcome)
+        })?;
         resolved.publication_unit = publication.decision().map(|decision| decision.unit.clone());
         let method = if resolved.report.discrepancy_bound.is_some() {
             "alpha_selected_bias_aware"

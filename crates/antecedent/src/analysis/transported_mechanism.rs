@@ -569,7 +569,7 @@ impl TransportedMechanismComposition {
         query: CompositionQueryWire,
         ctx: &ExecutionContext,
     ) -> Result<MechanismCompositionExport, MechanismCompositionRefusal> {
-        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::FittedMechanismQuery,
             "TransportedMechanismComposition::export",
@@ -578,12 +578,13 @@ impl TransportedMechanismComposition {
         .map_err(|error| MechanismCompositionRefusal {
             refusals: vec![ExternalRefusal::new(error.code(), "export", error.detail)],
         })?;
-        if ctx.cancellation.is_cancelled() {
+        if scoped.cancellation.is_cancelled() {
             return Err(model_error(CompositionError::Cancelled));
         }
-        let wire = MechanismCompositionArtifactWire::seal(self.inner.model().spec(), query, ctx)
-            .map_err(|error| MechanismCompositionRefusal {
-                refusals: vec![
+        let wire =
+            MechanismCompositionArtifactWire::seal(self.inner.model().spec(), query, &scoped)
+                .map_err(|error| MechanismCompositionRefusal {
+                    refusals: vec![
                     ExternalRefusal::new(
                         antecedent_core::reason_code!("mechanism_composition_incoherent"),
                         "export",
@@ -591,7 +592,7 @@ impl TransportedMechanismComposition {
                     )
                     .with_offending(error.to_string()),
                 ],
-            })?;
+                })?;
         let bytes = wire.export().map_err(|error| MechanismCompositionRefusal {
             refusals: vec![
                 ExternalRefusal::new(

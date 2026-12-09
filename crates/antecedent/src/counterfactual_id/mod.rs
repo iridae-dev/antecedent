@@ -232,7 +232,7 @@ impl PreparedCounterfactualId {
         law: &ExactDiscreteLaw,
         ctx: &ExecutionContext,
     ) -> Result<CounterfactualIdEffect, CausalError> {
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::CounterfactualIdEvaluation,
             "PreparedCounterfactualId::evaluate",
@@ -241,7 +241,7 @@ impl PreparedCounterfactualId {
                 law_wire(law).ok().and_then(|wire| counterfactual_id_data_digest(&wire).ok()),
             ),
         )?;
-        publication.finish(self.evaluate_retained(law, ctx))
+        publication.finish(self.evaluate_retained(law, &scoped))
     }
 
     /// Compile the evaluation of the prepared derivation on `law` (no re-identification).

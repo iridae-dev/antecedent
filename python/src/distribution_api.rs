@@ -90,10 +90,13 @@ impl PyJointDistributionArtifact {
             check_declared_size(expected_identity_json, "distribution identity")?;
             let expected: DistributionIdentity =
                 serde_json::from_str(expected_identity_json).map_err(artifact_error)?;
-            let artifact = antecedent::analysis::joint_law_propagation::consume_joint_distribution(
-                data, &expected,
-            )
-            .map_err(artifact_error)?;
+            let artifact =
+                antecedent::analysis::joint_law_propagation::consume_joint_distribution_in(
+                    data,
+                    &expected,
+                    &crate::execution_api::context(0),
+                )
+                .map_err(artifact_error)?;
             Ok(Self { artifact, source_claim: None })
         })
     }

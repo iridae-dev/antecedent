@@ -95,7 +95,7 @@ pub fn declare_study_candidate(
     (std::sync::Arc<str>, Vec<antecedent_contract::EvidenceOffer>),
     antecedent_design::StudyCandidateError,
 > {
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
         ctx,
         crate::planner::lowered::ProgramCell::DesignStudyCandidate,
         "antecedent.design.study_candidate",
@@ -112,7 +112,9 @@ pub fn declare_study_candidate(
         detail: error.detail,
         message: error.to_string(),
     })?;
-    publication.finish(candidate.validate().map(|()| (candidate.semantic_id(), candidate.offers())))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        candidate.validate().map(|()| (candidate.semantic_id(), candidate.offers()))
+    }))
 }
 /// Study planning over the mz-transport and mixed-source catalogs: declared
 /// candidate studies, the bounded cost-ordered plan, arrival and the portable
@@ -450,13 +452,13 @@ where
     if active.is_empty() {
         return Ok(incomplete_ranking(&preview.violations));
     }
-    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::ContractBoundDesignRanking,
         "rank_designs_bound",
         contract_ranking_question(&contract.identities, objective, &active, decision_target),
     )?;
-    let ranking = rank_designs(ranker, objective, &active, eval, ctx)?;
+    let ranking = rank_designs(ranker, objective, &active, eval, &scoped)?;
     let result = remap_ranking(ranking, &index_map, &preview.violations);
     if !result.ranked.is_empty() {
         publication.returned();
@@ -946,13 +948,13 @@ where
     if active.is_empty() {
         return Ok(finish(incomplete_ranking(&preview.violations)));
     }
-    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::RepairBoundDesignRanking,
         "rank_studies_bound",
         repair_ranking_question(objective, &active, decision_target),
     )?;
-    let scored = rank_designs(ranker, objective, &active, &derived_eval, ctx)?;
+    let scored = rank_designs(ranker, objective, &active, &derived_eval, &scoped)?;
     let result = finish(remap_ranking(scored, &index_map, &preview.violations));
     if !result.ranking.ranked.is_empty() {
         publication.returned();
@@ -1649,17 +1651,33 @@ pub mod proposal_receipt {
     /// # Errors
     /// The support refusal of the unit in a release build, and the refusals of
     /// [`ProposalBundle::build`].
+    #[deprecated(since = "3.1.0", note = "use build_bundle_in; removed in 4.0")]
     pub fn build_bundle(
         repair: &RepairReportArtifact,
         ranking: &DesignRankingArtifactWire,
     ) -> Result<ProposalBundle, ProposalReceiptError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        build_bundle_in(repair, ranking, &crate::analysis::supplied_terminal::ambient_context())
+    }
+
+    /// [`build_bundle`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    /// As [`build_bundle`].
+    pub fn build_bundle_in(
+        repair: &RepairReportArtifact,
+        ranking: &DesignRankingArtifactWire,
+        ctx: &ExecutionContext,
+    ) -> Result<ProposalBundle, ProposalReceiptError> {
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
             crate::planner::lowered::ProgramCell::ProposalReceiptArrival,
             "antecedent.proposals.proposal_receipt",
             build_bundle_question(repair, ranking),
         )
         .map_err(refused)?;
-        publication.finish(ProposalBundle::build(repair, ranking))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            ProposalBundle::build(repair, ranking)
+        }))
     }
 
     /// Verify a bundle against the repair and ranking artifacts it binds. Published as
@@ -1668,18 +1686,35 @@ pub mod proposal_receipt {
     /// # Errors
     /// The support refusal of the unit in a release build, and the `proposal_receipt.*`
     /// refusal naming the first disagreement.
+    #[deprecated(since = "3.1.0", note = "use verify_in; removed in 4.0")]
     pub fn verify(
         bundle: &ProposalBundle,
         repair: &RepairReportArtifact,
         ranking: &DesignRankingArtifactWire,
     ) -> Result<(), ProposalReceiptError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        verify_in(bundle, repair, ranking, &crate::analysis::supplied_terminal::ambient_context())
+    }
+
+    /// [`verify`] under the execution context `ctx`.
+    ///
+    /// # Errors
+    /// As [`verify`].
+    pub fn verify_in(
+        bundle: &ProposalBundle,
+        repair: &RepairReportArtifact,
+        ranking: &DesignRankingArtifactWire,
+        ctx: &ExecutionContext,
+    ) -> Result<(), ProposalReceiptError> {
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
             crate::planner::lowered::ProgramCell::ProposalReceiptArrival,
             "antecedent.proposals.verify_bundle",
             verify_question(bundle, repair, ranking),
         )
         .map_err(refused)?;
-        publication.finish(antecedent_design::proposal_receipt::verify(bundle, repair, ranking))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            antecedent_design::proposal_receipt::verify(bundle, repair, ranking)
+        }))
     }
 
     /// Re-identify a proposal's failed contract on evidence that actually arrived; a
@@ -1742,13 +1777,15 @@ pub mod rollout_artifact {
         bytes: &[u8],
         expected: &RolloutExpectation,
     ) -> Result<RolloutArtifact, IoError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::RolloutStateConsumption,
             "rollout_artifact::consume",
             consume_question(bytes, expected),
         )
         .map_err(refused)?;
-        publication.finish(antecedent_design::rollout_artifact::consume(bytes, expected))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            antecedent_design::rollout_artifact::consume(bytes, expected)
+        }))
     }
 
     /// [`consume`], admitting only the artifact the consumer retained.
@@ -1774,14 +1811,15 @@ pub mod rollout_artifact {
         expected: &RolloutExpectation,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<RolloutArtifact, IoError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
             crate::planner::lowered::ProgramCell::RolloutStateConsumption,
             "rollout_artifact::consume",
             consume_question(bytes, expected),
         )
         .map_err(refused)?;
         publication
-            .finish(antecedent_design::rollout_artifact::consume_within(bytes, expected, ctx))
+            .finish(antecedent_design::rollout_artifact::consume_within(bytes, expected, &scoped))
     }
 
     /// [`consume_within`], admitting only the artifact the consumer retained.

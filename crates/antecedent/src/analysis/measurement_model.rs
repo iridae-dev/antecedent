@@ -838,14 +838,14 @@ impl PreparedMeasurementModel {
                 crate::planner::lowered::ProgramCell::ExternalLatentPosteriorMeasurement
             }
         };
-        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             cell,
             entry,
             model_estimate_question(input),
         )
         .map_err(MeasurementModelRefusal::from_support)?;
-        publication.finish(self.evaluate_retained(ctx))
+        publication.finish(self.evaluate_retained(&scoped))
     }
 
     #[allow(

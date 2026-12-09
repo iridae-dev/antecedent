@@ -911,7 +911,7 @@ impl EvidenceLedgerSession {
         dependence: PoolingDeclaration,
         ctx: &ExecutionContext,
     ) -> Result<SynthesisOutcome, EvidenceLedgerRefusal> {
-        let (_scoped, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::EvidenceLedgerStatisticalPooling,
             "EvidenceLedgerSession::pool_summaries",
@@ -967,7 +967,7 @@ impl EvidenceLedgerSession {
                 }
             },
             None,
-            ctx,
+            &scoped,
         ))
     }
 
@@ -988,7 +988,7 @@ impl EvidenceLedgerSession {
         ctx: &ExecutionContext,
     ) -> Result<SynthesisOutcome, EvidenceLedgerRefusal> {
         let (sources, estimates, _) = Self::studies(&request.summaries)?;
-        let (_scoped, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::EvidenceLedgerEqualStudyGaussian,
             "EvidenceLedgerSession::pool_gaussian_studies",
@@ -1014,7 +1014,7 @@ impl EvidenceLedgerSession {
                 ))
             },
             None,
-            ctx,
+            &scoped,
         ))
     }
 
@@ -1031,7 +1031,7 @@ impl EvidenceLedgerSession {
         method: BetweenStudy,
         ctx: &ExecutionContext,
     ) -> Result<SynthesisOutcome, EvidenceLedgerRefusal> {
-        let (_scoped, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::EvidenceLedgerRandomEffects,
             "EvidenceLedgerSession::random_effects",
@@ -1067,7 +1067,7 @@ impl EvidenceLedgerSession {
                 }
             },
             None,
-            ctx,
+            &scoped,
         ))
     }
 
@@ -1086,7 +1086,7 @@ impl EvidenceLedgerSession {
         request: BorrowingRequest,
         ctx: &ExecutionContext,
     ) -> Result<SynthesisOutcome, EvidenceLedgerRefusal> {
-        let (_scoped, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::EvidenceLedgerHierarchicalBorrowing,
             "EvidenceLedgerSession::hierarchical_borrowing",
@@ -1122,7 +1122,7 @@ impl EvidenceLedgerSession {
                 ))
             },
             carry,
-            ctx,
+            &scoped,
         ))
     }
 
@@ -1139,7 +1139,7 @@ impl EvidenceLedgerSession {
         request: DependenceRangeRequest,
         ctx: &ExecutionContext,
     ) -> Result<SynthesisOutcome, EvidenceLedgerRefusal> {
-        let (_scoped, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::EvidenceLedgerDependenceRange,
             "EvidenceLedgerSession::dependence_range",
@@ -1176,7 +1176,7 @@ impl EvidenceLedgerSession {
                 ))
             },
             None,
-            ctx,
+            &scoped,
         ))
     }
 
@@ -1323,13 +1323,15 @@ impl EvidenceLedgerSession {
         &self,
         result: ResultId,
     ) -> Result<PooledInterval, EvidenceLedgerRefusal> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::EvidenceLedgerPooledInterval,
             "EvidenceLedgerSession::pooled_interval",
             pooled_interval_question(result),
         )
         .map_err(publication_refusal)?;
-        let interval = self.pooled_interval_unpublished(result)?;
+        let interval = antecedent_core::numerical_admission::with_context(&scoped, || {
+            self.pooled_interval_unpublished(result)
+        })?;
         publication.returned_interval(interval.method);
         Ok(interval)
     }

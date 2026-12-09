@@ -251,18 +251,45 @@ fn functional_question(draws: &HorizonDraws, operation: PropagationOperation) ->
     clippy::result_large_err,
     reason = "a refusal is the cold path of a once-per-call check; boxing the error would not pay"
 )]
+#[deprecated(since = "3.1.0", note = "use compose_horizons_in; removed in 4.0")]
 pub fn compose_horizons(
     draws: &HorizonDraws,
     coefficients: &[f64],
     operation: PropagationOperation,
 ) -> Result<ComposedHorizons, ExternalRefusal> {
-    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+    compose_horizons_in(
+        draws,
+        coefficients,
+        operation,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`compose_horizons`] under the caller's `ctx`.
+///
+/// # Errors
+///
+/// As [`compose_horizons`].
+#[allow(
+    clippy::result_large_err,
+    reason = "a refusal is the cold path of a once-per-call check; boxing the error would not pay"
+)]
+pub fn compose_horizons_in(
+    draws: &HorizonDraws,
+    coefficients: &[f64],
+    operation: PropagationOperation,
+    ctx: &ExecutionContext,
+) -> Result<ComposedHorizons, ExternalRefusal> {
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
         crate::planner::lowered::ProgramCell::JointLawLinearSpread,
         "antecedent.horizon_composition.compose_horizons",
         linear_question(draws, coefficients, operation),
     )
     .map_err(publication_refusal)?;
-    publication.finish(compose_linear_horizons(draws, coefficients, operation))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        compose_linear_horizons(draws, coefficients, operation)
+    }))
 }
 
 #[allow(
@@ -378,13 +405,41 @@ pub struct HorizonCompositionInterval {
     reason = "a refusal is the cold path of a once-per-call check; boxing the error would not pay"
 )]
 #[allow(clippy::too_many_lines, reason = "the route's steps read in order in one place")]
+#[deprecated(since = "3.1.0", note = "use horizon_composition_interval_in; removed in 4.0")]
 pub fn horizon_composition_interval(
     response: &CausalResponse,
     dose_index: usize,
     coefficients: &[f64],
     operation: PropagationOperation,
 ) -> Result<HorizonCompositionInterval, ExternalRefusal> {
-    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+    horizon_composition_interval_in(
+        response,
+        dose_index,
+        coefficients,
+        operation,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`horizon_composition_interval`] under the caller's `ctx`.
+///
+/// # Errors
+///
+/// As [`horizon_composition_interval`].
+#[allow(
+    clippy::result_large_err,
+    reason = "a refusal is the cold path of a once-per-call check; boxing the error would not pay"
+)]
+#[allow(clippy::too_many_lines, reason = "the route's steps read in order in one place")]
+pub fn horizon_composition_interval_in(
+    response: &CausalResponse,
+    dose_index: usize,
+    coefficients: &[f64],
+    operation: PropagationOperation,
+    ctx: &ExecutionContext,
+) -> Result<HorizonCompositionInterval, ExternalRefusal> {
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
         crate::planner::lowered::ProgramCell::HorizonCompositionFunctional,
         "antecedent.horizon_composition.horizon_composition_interval",
         interval_question(dose_index, coefficients, operation),
@@ -534,7 +589,7 @@ pub fn compose_horizons_with(
     map: &dyn Fn(&[f64]) -> f64,
     ctx: &ExecutionContext,
 ) -> Result<ComposedHorizons, ExternalRefusal> {
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::HorizonCompositionFunctional,
         "antecedent.horizon_composition.compose_horizons_with",
@@ -558,7 +613,7 @@ pub fn compose_horizons_with(
         RequestedReading::Spread,
     )?;
     let columns: Vec<&[f64]> = draws.columns.iter().map(Vec::as_slice).collect();
-    let composed = aligned_map_draws(&columns, map, &ctx.cancellation).map_err(|error| {
+    let composed = aligned_map_draws(&columns, map, &scoped.cancellation).map_err(|error| {
         refuse(
             antecedent_core::reason_code!("invalid_argument"),
             antecedent_core::reason_details::joint_law_propagation::HORIZON_COMPOSITION,

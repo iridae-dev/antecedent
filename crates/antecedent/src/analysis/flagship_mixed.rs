@@ -877,7 +877,7 @@ impl FlagshipWorkflow {
                 "a replacement period must still contain the retained two-step histories",
             ));
         }
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::FlagshipPeriodUpdate,
             "antecedent.analysis.FlagshipWorkflow.period_change",
@@ -886,7 +886,7 @@ impl FlagshipWorkflow {
         .map_err(FlagshipError::NotSupported)?;
         let previous = self.temporal_request.period;
         self.temporal_request.period = period;
-        let (replay, _) = DeferredPublications::capture(|| self.replay_period(ctx));
+        let (replay, _) = DeferredPublications::capture(|| self.replay_period(&scoped));
         if replay.is_err() {
             self.temporal_request.period = previous;
         }

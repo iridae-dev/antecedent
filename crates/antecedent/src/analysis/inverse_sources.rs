@@ -425,7 +425,7 @@ impl PreparedMechanismComposition {
                  transport receipt of that carrying",
             )));
         }
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::ComposedForwardSource,
             "antecedent.inverse_sources.PreparedMechanismComposition.inverse_forward_source_typed",
@@ -445,7 +445,7 @@ impl PreparedMechanismComposition {
         let mut responses = Vec::with_capacity(actions.len());
         for action in actions {
             let (export, _) =
-                DeferredPublications::capture(|| self.export(action.query.clone(), ctx));
+                DeferredPublications::capture(|| self.export(action.query.clone(), &scoped));
             let export = export.map_err(|refusal| ComposedSourceRefusal::Composition {
                 action_id: action.action_id.clone(),
                 refusal: retype_export_refusal(refusal, &action.action_id),
@@ -453,7 +453,7 @@ impl PreparedMechanismComposition {
             let consumed = consume_mechanism_composition_artifact(
                 &export.bytes,
                 Some(&export.premises_digest),
-                ctx,
+                &scoped,
             )
             .map_err(|e| ComposedSourceRefusal::Source(replay_refusal(&e)))?;
             responses.push(ComposedActionResponse {

@@ -573,13 +573,13 @@ impl PreparedStudy {
                 ProgramCell::RetainedSensitivityMsmParametersOvbPosterior
             }
         };
-        let (_scoped, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             cell,
             ENTRY,
             retained_question(result.lowered_program_identity().as_ref(), request),
         )?;
-        publication.finish(self.sensitivity_range_retained(result, request, ctx))
+        publication.finish(self.sensitivity_range_retained(result, request, &scoped))
     }
 
     fn sensitivity_range_retained(

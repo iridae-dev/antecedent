@@ -286,14 +286,14 @@ impl StudyBuilder {
             ExposureMeasurement::Detected { .. } => ProgramCell::DetectionDependentPrevalenceDraws,
             ExposureMeasurement::RepeatCoded { .. } => ProgramCell::RepeatCodedExposureDraws,
         };
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             cell,
             "StudyBuilder::measured_exposure",
             measured_exposure_question(declaration, &request, outcome, &covariates),
         )
         .map_err(|refusal| MeasuredExposureError::Analysis(refusal.into()))?;
-        let draws = impute_exposure(declaration, &data, request.draws, request.seed, ctx)?;
+        let draws = impute_exposure(declaration, &data, request.draws, request.seed, &scoped)?;
         publication.finish(Ok(PreparedMeasuredExposure {
             request,
             columns,

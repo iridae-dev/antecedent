@@ -222,13 +222,13 @@ impl super::super::Study {
             .iter()
             .flat_map(|case| case.prepared.iter().map(|p| p.derivation().canonical_text()))
             .collect();
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::CounterfactualIdEvaluation,
             "PreparedCounterfactualId::evaluate",
             resample_question(&canonical, &procedure, self.settings.bootstrap_replicates),
         )?;
-        publication.finish(self.resample_compiled(table, cases, &procedure, ctx))
+        publication.finish(self.resample_compiled(table, cases, &procedure, &scoped))
     }
 
     fn resample_compiled(

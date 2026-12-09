@@ -282,13 +282,13 @@ impl MultiLevelTreatment {
         request: &MultiLevelTreatmentRequest,
         ctx: &ExecutionContext,
     ) -> Result<MultiLevelReportWire, CausalError> {
-        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::GeneralizedPropensityAipw,
             "MultiLevelTreatment::evaluate",
             evaluate_question(request),
         )?;
-        let report = Self::evaluate_retained(request, ctx)?;
+        let report = Self::evaluate_retained(request, &scoped)?;
         if report.interval.is_some() {
             publication.returned_interval("analytic_se");
         } else {

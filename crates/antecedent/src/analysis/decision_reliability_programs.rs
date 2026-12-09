@@ -472,7 +472,7 @@ pub fn selection_aware_winners_curse(
     in_sample_value: f64,
     ctx: &ExecutionContext,
 ) -> Result<WinnersCurseBound, ReliabilityError> {
-    let (_scoped, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::DecisionReliabilitySelectionAwareEvaluation,
         "selection_aware_winners_curse",
@@ -481,12 +481,9 @@ pub fn selection_aware_winners_curse(
     .map_err(|refusal| ReliabilityError::RouteNotSupported {
         message: refusal.message().to_owned(),
     })?;
-    publication.finish(winners_curse_bound(
-        estimates,
-        n_considered,
-        noise_dependence,
-        in_sample_value,
-    ))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        winners_curse_bound(estimates, n_considered, noise_dependence, in_sample_value)
+    }))
 }
 
 /// Monte Carlo error of one functional of one candidate's utilities.
@@ -501,7 +498,7 @@ pub fn sampled_decision_estimate(
     functional: &Functional,
     ctx: &ExecutionContext,
 ) -> Result<FunctionalEstimate, ReliabilityError> {
-    let (_scoped, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::DecisionReliabilityAssessment,
         "sampled_decision_estimate",
@@ -510,7 +507,9 @@ pub fn sampled_decision_estimate(
     .map_err(|refusal| ReliabilityError::RouteNotSupported {
         message: refusal.message().to_owned(),
     })?;
-    publication.finish(estimate(values, weights, dependence, plan, functional))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        estimate(values, weights, dependence, plan, functional)
+    }))
 }
 
 #[cfg(test)]

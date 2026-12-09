@@ -47,12 +47,37 @@ pub fn responder_weighted_itt(
     covariates_colmajor: &[f64],
     ncov: usize,
 ) -> Result<ResponderWeightedItt, CausalError> {
-    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+    responder_weighted_itt_in(
+        outcome,
+        observed,
+        treated,
+        covariates_colmajor,
+        ncov,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`responder_weighted_itt`] under `ctx`: the publication and the estimate are scoped to the
+/// program.
+///
+/// # Errors
+///
+/// As [`responder_weighted_itt`].
+pub fn responder_weighted_itt_in(
+    outcome: &[f64],
+    observed: &[bool],
+    treated: &[bool],
+    covariates_colmajor: &[f64],
+    ncov: usize,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<ResponderWeightedItt, CausalError> {
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
         crate::planner::lowered::ProgramCell::RandomizedMissingOutcomesItt,
         "antecedent.randomized_missing.responder_weighted_itt",
         itt_question(outcome, observed, treated, covariates_colmajor, ncov),
     )?;
-    publication.finish(
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
         antecedent_estimate::randomized_missing::responder_weighted_itt(
             outcome,
             observed,
@@ -60,8 +85,8 @@ pub fn responder_weighted_itt(
             covariates_colmajor,
             ncov,
         )
-        .map_err(CausalError::from),
-    )
+        .map_err(CausalError::from)
+    }))
 }
 
 #[cfg(test)]

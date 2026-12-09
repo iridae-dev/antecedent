@@ -247,7 +247,7 @@ impl crate::PreparedStudy<PosteriorRowPreparedState> {
         &self,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<BayesianPosteriorRow, PosteriorRowArtifactError> {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::DoseGridPosteriorRow,
             "PreparedStudy<PosteriorRowPreparedState>::estimate",
@@ -258,8 +258,8 @@ impl crate::PreparedStudy<PosteriorRowPreparedState> {
             detail: antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED.to_owned(),
             message: error.to_string(),
         })?;
-        let observed = antecedent_core::execution_attempt::observe_with_context(ctx, || {
-            self.state.program.artifact(ctx)
+        let observed = antecedent_core::execution_attempt::observe_with_context(&scoped, || {
+            self.state.program.artifact(&scoped)
         });
         let result = BayesianPosteriorRow {
             artifact: observed.result?,

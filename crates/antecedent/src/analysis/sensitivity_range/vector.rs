@@ -242,9 +242,9 @@ pub fn sensitivity_vector_range(
             ProgramCell::RetainedMediationComponentBiasRange
         }
     };
-    let (_, publication) =
+    let (scoped, publication) =
         enter_family(ctx, cell, ENTRY, vector_range_question(request, coordinates))?;
-    publication.finish(sensitivity_vector_range_retained(coordinates, request, ctx))
+    publication.finish(sensitivity_vector_range_retained(coordinates, request, &scoped))
 }
 
 #[allow(

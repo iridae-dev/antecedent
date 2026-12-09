@@ -59,8 +59,8 @@ use antecedent_stats::{
 
 use crate::analysis::supplied_identity::{Canonical, Declaration, Wire};
 use crate::analysis::supplied_terminal::{
-    Reading, TerminalError, TerminalSpec, admit_compile, compiled_terminal, enter_family,
-    enter_family_ambient, lower, nested_family,
+    Reading, TerminalError, TerminalSpec, admit_compile, compiled_terminal, enter_family, lower,
+    nested_family,
 };
 use crate::error::CausalError;
 use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
@@ -199,7 +199,7 @@ pub fn published_joint_moments(
     artifact: &DistributionArtifact,
     ctx: &ExecutionContext,
 ) -> Result<[f64; 4], antecedent_io::IoError> {
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::JointDistributionMoments,
         "joint_moments",
@@ -209,12 +209,14 @@ pub fn published_joint_moments(
         code: error.code(),
         message: error.to_string(),
     })?;
-    publication.finish(Ok([
-        artifact.mean(0)?,
-        artifact.mean(1)?,
-        artifact.covariance(0, 1)?,
-        artifact.joint_expectation(0, 1, |x, y| x * y)?,
-    ]))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        Ok([
+            artifact.mean(0)?,
+            artifact.mean(1)?,
+            artifact.covariance(0, 1)?,
+            artifact.joint_expectation(0, 1, |x, y| x * y)?,
+        ])
+    }))
 }
 
 #[allow(
@@ -241,7 +243,7 @@ pub fn published_aligned_draw_moments(
     exceedance: (usize, f64),
     ctx: &ExecutionContext,
 ) -> Result<[f64; 5], antecedent_io::IoError> {
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::AlignedDrawMoments,
         "aligned_draw_moments",
@@ -252,13 +254,15 @@ pub fn published_aligned_draw_moments(
         ),
     )
     .map_err(distribution_publication_refusal)?;
-    publication.finish(Ok([
-        artifact.mean(0)?,
-        artifact.mean(1)?,
-        artifact.covariance(0, 1)?,
-        artifact.joint_expectation(0, 1, |x, y| x * y)?,
-        artifact.interventional_probability_above(exceedance.0, exceedance.1)?,
-    ]))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        Ok([
+            artifact.mean(0)?,
+            artifact.mean(1)?,
+            artifact.covariance(0, 1)?,
+            artifact.joint_expectation(0, 1, |x, y| x * y)?,
+            artifact.interventional_probability_above(exceedance.0, exceedance.1)?,
+        ])
+    }))
 }
 
 /// Means, covariance and `E[XY]` of an aligned joint artifact loaded from bytes under the
@@ -275,20 +279,22 @@ pub fn published_loaded_joint_moments(
     expected: &antecedent_io::distribution_artifact::DistributionIdentity,
     ctx: &ExecutionContext,
 ) -> Result<[f64; 4], antecedent_io::IoError> {
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::LoadedJointMoments,
         "loaded_joint_moments",
         bytes_question("antecedent.loaded_joint_moments.v2", bytes, expected),
     )
     .map_err(distribution_publication_refusal)?;
-    let artifact = DistributionArtifact::from_bytes_in(bytes, expected, ctx)?;
-    publication.finish(Ok([
-        artifact.mean(0)?,
-        artifact.mean(1)?,
-        artifact.covariance(0, 1)?,
-        artifact.joint_expectation(0, 1, |x, y| x * y)?,
-    ]))
+    let artifact = DistributionArtifact::from_bytes_in(bytes, expected, &scoped)?;
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        Ok([
+            artifact.mean(0)?,
+            artifact.mean(1)?,
+            artifact.covariance(0, 1)?,
+            artifact.joint_expectation(0, 1, |x, y| x * y)?,
+        ])
+    }))
 }
 
 /// Consume an aligned joint distribution artifact under the identity the consumer built
@@ -299,17 +305,32 @@ pub fn published_loaded_joint_moments(
 /// # Errors
 /// The support refusal of that unit in a release build, or an artifact that is damaged, over
 /// its bounds, or differs from `expected`.
+#[deprecated(since = "3.1.0", note = "use consume_joint_distribution_in; removed in 4.0")]
 pub fn consume_joint_distribution(
     bytes: &[u8],
     expected: &antecedent_io::distribution_artifact::DistributionIdentity,
 ) -> Result<DistributionArtifact, antecedent_io::IoError> {
-    let publication = enter_family_ambient(
+    consume_joint_distribution_in(bytes, expected, &super::supplied_terminal::ambient_context())
+}
+
+/// [`consume_joint_distribution`] under the caller's `ctx`: its budgets and cancellation govern
+/// the read.
+///
+/// # Errors
+/// As [`consume_joint_distribution`].
+pub fn consume_joint_distribution_in(
+    bytes: &[u8],
+    expected: &antecedent_io::distribution_artifact::DistributionIdentity,
+    ctx: &ExecutionContext,
+) -> Result<DistributionArtifact, antecedent_io::IoError> {
+    let (scoped, publication) = enter_family(
+        ctx,
         ProgramCell::JointDistributionMoments,
         "antecedent_io.JointDistributionArtifact.consume",
         bytes_question("antecedent.consume_joint_distribution.v2", bytes, expected),
     )
     .map_err(distribution_publication_refusal)?;
-    publication.finish(DistributionArtifact::from_bytes(bytes, expected))
+    publication.finish(DistributionArtifact::from_bytes_in(bytes, expected, &scoped))
 }
 
 /// [`published_loaded_joint_moments`], admitting only the artifact the consumer retained: the
@@ -335,13 +356,32 @@ pub fn published_loaded_joint_moments_expecting(
 /// # Errors
 /// As [`consume_joint_distribution`], and `external_binding_mismatch` when the bytes are not the
 /// retained artifact.
+#[deprecated(since = "3.1.0", note = "use consume_joint_distribution_expecting_in; removed in 4.0")]
 pub fn consume_joint_distribution_expecting(
     bytes: &[u8],
     expected: &antecedent_io::distribution_artifact::DistributionIdentity,
     retained: &antecedent_io_core::RetainedArtifactIdentity,
 ) -> Result<DistributionArtifact, antecedent_io::IoError> {
+    consume_joint_distribution_expecting_in(
+        bytes,
+        expected,
+        retained,
+        &super::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`consume_joint_distribution_expecting`] under the caller's `ctx`.
+///
+/// # Errors
+/// As [`consume_joint_distribution_expecting`].
+pub fn consume_joint_distribution_expecting_in(
+    bytes: &[u8],
+    expected: &antecedent_io::distribution_artifact::DistributionIdentity,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
+    ctx: &ExecutionContext,
+) -> Result<DistributionArtifact, antecedent_io::IoError> {
     antecedent_io_core::load_expecting(bytes, retained, |bound| {
-        consume_joint_distribution(bound, expected)
+        consume_joint_distribution_in(bound, expected, ctx)
     })
 }
 
@@ -357,7 +397,7 @@ pub fn published_interventional_probability_above(
     threshold: f64,
     ctx: &ExecutionContext,
 ) -> Result<f64, antecedent_io::IoError> {
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::InterventionalProbabilityAbove,
         "interventional_probability_above",
@@ -368,7 +408,9 @@ pub fn published_interventional_probability_above(
         ),
     )
     .map_err(distribution_publication_refusal)?;
-    publication.finish(artifact.interventional_probability_above(column, threshold))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        artifact.interventional_probability_above(column, threshold)
+    }))
 }
 
 /// The equal-tailed interval of mass `mass` of one posterior-draw coordinate.
@@ -388,7 +430,7 @@ pub fn published_posterior_interval(
     if artifact.metadata().identity.semantic
         == antecedent_io::quantity_wire::DistributionMeaningWire::CausalFunctionalPosterior
     {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::PosteriorIntervalAlignedDraws,
             "posterior_equal_tailed_interval",
@@ -399,9 +441,11 @@ pub fn published_posterior_interval(
             ),
         )
         .map_err(distribution_publication_refusal)?;
-        publication.finish(artifact.posterior_equal_tailed_interval(column, mass))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            artifact.posterior_equal_tailed_interval(column, mass)
+        }))
     } else {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::PosteriorIntervalMeaning,
             "posterior_equal_tailed_interval",
@@ -412,7 +456,9 @@ pub fn published_posterior_interval(
             ),
         )
         .map_err(distribution_publication_refusal)?;
-        publication.finish(artifact.posterior_equal_tailed_interval(column, mass))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            artifact.posterior_equal_tailed_interval(column, mass)
+        }))
     }
 }
 
@@ -749,23 +795,44 @@ impl PropagationClaim {
     /// # Errors
     /// The refusals of `antecedent_contract::check_composed_interval`: an
     /// unsupported dependence route or a nominal level outside `(0, 1)`.
+    #[deprecated(since = "3.1.0", note = "use check_composed_interval_in; removed in 4.0")]
     pub fn check_composed_interval(
         &self,
         construction: &str,
         evidence_rows: u64,
     ) -> Result<ComposedInterval, Refusal> {
+        self.check_composed_interval_in(
+            construction,
+            evidence_rows,
+            &super::supplied_terminal::ambient_context(),
+        )
+    }
+
+    /// [`Self::check_composed_interval`] under the caller's `ctx`.
+    ///
+    /// # Errors
+    /// As [`Self::check_composed_interval`].
+    pub fn check_composed_interval_in(
+        &self,
+        construction: &str,
+        evidence_rows: u64,
+        ctx: &ExecutionContext,
+    ) -> Result<ComposedInterval, Refusal> {
         // The route is the composed interval's (`propagation_chain.joint_law_composed_interval`) and its
         // not-measured-coordinate check (`propagation_chain.joint_law_composed_interval_check`); both own the
         // returned interval. Calibration annotates the slot below and never gates the return.
-        let interval = enter_family_ambient(
+        let (scoped, interval) = enter_family(
+            ctx,
             ProgramCell::JointLawComposedInterval,
             "antecedent.joint_law_propagation.PropagationClaim.check_composed_interval",
             composed_interval_question(&self.declared, construction, evidence_rows),
         )
         .map_err(|refusal| Refusal::one(publication_refusal(refusal)))?;
-        let check = nested_family(None, ProgramCell::JointLawComposedIntervalCheck)
+        let check = nested_family(Some(&scoped), ProgramCell::JointLawComposedIntervalCheck)
             .map_err(|refusal| Refusal::one(publication_refusal(refusal)))?;
-        let reported = self.composed_interval_unpublished(construction, evidence_rows)?;
+        let reported = antecedent_core::numerical_admission::with_context(&scoped, || {
+            self.composed_interval_unpublished(construction, evidence_rows)
+        })?;
         let method = reported.construction.clone();
         interval.returned_interval(&method);
         check.returned_interval(&method);

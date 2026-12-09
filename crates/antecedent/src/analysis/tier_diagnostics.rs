@@ -166,7 +166,7 @@ pub fn tier_diagnostics(
     result: &StudyResult,
     ctx: &ExecutionContext,
 ) -> Result<TierDiagnostics, TierDiagnosticsError> {
-    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::TierDiagnosticsReading,
         "antecedent.tier_diagnostics",
@@ -177,7 +177,7 @@ pub fn tier_diagnostics(
         detail: refusal.detail,
         message: refusal.message().to_owned(),
     })?;
-    publication.finish(read_tier_diagnostics(result, ctx))
+    publication.finish(read_tier_diagnostics(result, &scoped))
 }
 
 /// Everything the tier reading reads of a result: the identities of the program and execution

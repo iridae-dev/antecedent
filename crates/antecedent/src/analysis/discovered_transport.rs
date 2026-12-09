@@ -230,7 +230,7 @@ pub fn transport_discovered_structure_with_context(
     member_bound: usize,
     ctx: &ExecutionContext,
 ) -> Result<DiscoveredTransportReport, DiscoveredTransportError> {
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::DiscoveredTransportEnvelope,
         "transport_discovered_structure_with_context",
@@ -248,7 +248,7 @@ pub fn transport_discovered_structure_with_context(
         selection_targets,
         query,
         member_bound,
-        ctx,
+        &scoped,
     ))
 }
 

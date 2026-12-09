@@ -1505,7 +1505,7 @@ impl PreparedBatch {
         request: &BatchRetargetRequest,
         ctx: &ExecutionContext,
     ) -> Result<BatchRetargetReport, BatchRetargetError> {
-        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::BatchRetargetCovariance,
             "antecedent.PreparedBatch.retarget",
@@ -1525,7 +1525,7 @@ impl PreparedBatch {
             .find(|table| table.nuisance_provenance.starts_with("dml.crossfit.v1"));
         let dml_scores = match dml_table {
             Some(_) => crate::analysis::supplied_terminal::nested_family(
-                Some(ctx),
+                Some(&scoped),
                 crate::planner::lowered::ProgramCell::DmlScoreCovariance,
             )
             .map(Some),
@@ -1546,7 +1546,7 @@ impl PreparedBatch {
             publication
                 .decision()
                 .map_or(crate::support::CellStatus::NotSupported, |decision| decision.status),
-            ctx,
+            &scoped,
         )?;
         if report.claims.iter().any(|claim| claim.outcome.is_ok())
             || report.contrasts.iter().any(|contrast| contrast.outcome.is_ok())

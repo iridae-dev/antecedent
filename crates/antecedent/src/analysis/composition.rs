@@ -174,12 +174,32 @@ fn mean_decision_question(
 ///
 /// # Errors
 /// Invalid source evidence, a contract that requires a joint law, or an encoding failure.
+#[deprecated(since = "3.1.0", note = "use mean_decision_bytes_in; removed in 4.0")]
 pub fn mean_decision_bytes(
     contract: &antecedent_design::decision_contract::DecisionContract,
     source: &[u8],
     artifact_id: &str,
 ) -> Result<Vec<u8>, NodeFailure> {
-    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+    mean_decision_bytes_in(
+        contract,
+        source,
+        artifact_id,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`mean_decision_bytes`] under `ctx`.
+///
+/// # Errors
+/// As [`mean_decision_bytes`].
+pub fn mean_decision_bytes_in(
+    contract: &antecedent_design::decision_contract::DecisionContract,
+    source: &[u8],
+    artifact_id: &str,
+    ctx: &ExecutionContext,
+) -> Result<Vec<u8>, NodeFailure> {
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
         crate::planner::lowered::ProgramCell::CompositionVerifiers,
         "composition::mean_decision_bytes",
         mean_decision_question(contract, source, artifact_id),
@@ -189,14 +209,15 @@ pub fn mean_decision_bytes(
         reason: unsupported.to_string(),
     })?;
     publication.finish(if counterfactual_bundle::detects(source) {
-        counterfactual_bundle::decision_bytes(
-            contract,
-            source,
-            artifact_id,
-            &ExecutionContext::production_default(0),
-        )
+        counterfactual_bundle::decision_bytes(contract, source, artifact_id, &scoped)
     } else {
-        antecedent_design::composition_verifiers::mean_decision_bytes(contract, source, artifact_id)
+        antecedent_core::numerical_admission::with_context(&scoped, || {
+            antecedent_design::composition_verifiers::mean_decision_bytes(
+                contract,
+                source,
+                artifact_id,
+            )
+        })
     })
 }
 

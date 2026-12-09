@@ -368,18 +368,40 @@ mod question_tests {
 /// `.invariance_not_declared`, `.invariance_target_mismatch`, `.invariance_source_unknown`,
 /// `.differential_population_unestablished`, `.regime_mismatch`, `.nothing_to_transport`,
 /// ...); no model is issued.
+#[deprecated(since = "3.1.0", note = "use transport_measurement_in; removed in 4.0")]
 pub fn transport_measurement(
     models: &[MeasurementModel],
     structure: Option<&PopulationErrorStructure>,
     binding: &MeasurementAnalysisBinding,
 ) -> Result<TransportedMeasurementModel, MeasurementModelRefusal> {
-    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+    transport_measurement_in(
+        models,
+        structure,
+        binding,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`transport_measurement`] under the execution context `ctx`.
+///
+/// # Errors
+/// As [`transport_measurement`].
+pub fn transport_measurement_in(
+    models: &[MeasurementModel],
+    structure: Option<&PopulationErrorStructure>,
+    binding: &MeasurementAnalysisBinding,
+    ctx: &ExecutionContext,
+) -> Result<TransportedMeasurementModel, MeasurementModelRefusal> {
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
         crate::planner::lowered::ProgramCell::MeasurementModelTransport,
         "transport_measurement",
         model_question(models, structure, binding),
     )
     .map_err(MeasurementModelRefusal::from_support)?;
-    publication.finish(transport_measurement_within(models, structure, binding))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        transport_measurement_within(models, structure, binding)
+    }))
 }
 
 /// [`transport_measurement`] inside a program that already entered its family.
@@ -598,15 +620,16 @@ pub fn transport_measurement_estimate(
     provider: Option<(&ExternalScientificObject, &ExternalTrustState)>,
     ctx: &ExecutionContext,
 ) -> Result<TransportedMeasurementEstimate, MeasurementModelRefusal> {
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::MeasurementModelTransportEstimate,
         "transport_measurement_estimate",
         estimate_question(models, structure, &binding, &input),
     )
     .map_err(MeasurementModelRefusal::from_support)?;
-    publication
-        .finish(evaluate_transported_measurement(models, structure, binding, input, provider, ctx))
+    publication.finish(evaluate_transported_measurement(
+        models, structure, binding, input, provider, &scoped,
+    ))
 }
 
 pub(super) fn evaluate_transported_measurement(

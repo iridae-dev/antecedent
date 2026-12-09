@@ -266,7 +266,7 @@ pub fn transport_discovered_temporal_structure_with_context(
     member_bound: usize,
     ctx: &ExecutionContext,
 ) -> Result<DiscoveredTemporalTransportReport, DiscoveredTransportError> {
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::DiscoveredTemporalClassEnvelope,
         "transport_discovered_temporal_structure_with_context",
@@ -286,7 +286,7 @@ pub fn transport_discovered_temporal_structure_with_context(
         selection_targets,
         query,
         member_bound,
-        ctx,
+        &scoped,
     ))
 }
 
@@ -481,7 +481,7 @@ pub fn transport_temporal_class_with_context(
     member_bound: usize,
     ctx: &ExecutionContext,
 ) -> Result<DiscoveredTemporalTransportReport, DiscoveredTransportError> {
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::DiscoveredTemporalClassEnvelope,
         "transport_temporal_class_with_context",
@@ -502,7 +502,7 @@ pub fn transport_temporal_class_with_context(
         horizon,
         selection_targets,
         query,
-        ctx,
+        &scoped,
     )?;
     let structure = class_structure_identity(class);
     publication.finish(Ok(finish(envelope, structure, None, selection_targets)))
@@ -578,7 +578,7 @@ pub fn estimate_discovered_temporal_transport(
     evidence: &TransportEvidence<'_>,
     ctx: &ExecutionContext,
 ) -> Result<DiscoveredTransportEstimate, DiscoveredTransportError> {
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::DiscoveredTemporalTransportEstimate,
         "estimate_discovered_temporal_transport",
@@ -664,7 +664,7 @@ pub fn estimate_discovered_temporal_transport(
         unresolved,
         status: envelope.status(),
     };
-    let estimate = estimate_class(&class, &problems, &columns, &settings, ctx)?;
+    let estimate = estimate_class(&class, &problems, &columns, &settings, &scoped)?;
     if estimate.answer().interval.is_some() {
         publication.returned_interval("circular_block_bootstrap");
     } else {

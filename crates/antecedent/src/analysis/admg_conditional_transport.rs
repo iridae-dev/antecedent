@@ -22,7 +22,8 @@ use antecedent_identify::{
 use antecedent_io::IoError;
 use antecedent_io::admg_conditional_transport_artifact::{
     AdmgConditionalArtifactInput, AdmgConditionalArtifactWire, AdmgConditionalConsumeLimits,
-    AdmgConditionalObstructionWire, AdmgConditionalQueryWire, admg_conditional_identification_error,
+    AdmgConditionalObstructionWire, AdmgConditionalQueryWire,
+    admg_conditional_identification_error,
 };
 
 /// The requests of an exact transport route, in order: each assignment's bindings sorted by
@@ -282,7 +283,7 @@ impl PreparedAdmgConditionalTransport {
     /// Cancellation, an evaluation refusal, or a zero-mass conditioning event
     /// (`transport_support_failure`).
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<AdmgConditionalResult, IoError> {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::AdmgConditionalTransport,
             "PreparedAdmgConditionalTransport::estimate",
@@ -295,8 +296,8 @@ impl PreparedAdmgConditionalTransport {
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
         let distributions =
-            evaluate_plans("admg conditional transport estimate", &self.plans, ctx, |plan| {
-                plan.evaluate(ctx).map_err(estimate_err)
+            evaluate_plans("admg conditional transport estimate", &self.plans, &scoped, |plan| {
+                plan.evaluate(&scoped).map_err(estimate_err)
             })?;
         publication.finish(Ok(AdmgConditionalResult { distributions }))
     }

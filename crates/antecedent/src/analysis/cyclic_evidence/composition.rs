@@ -182,7 +182,7 @@ impl CyclicEvidence {
             .chain(others.iter().copied())
             .map(|evidence| &evidence.report.source_identity)
             .collect();
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::CyclicEvidenceJointLaw,
             "CyclicEvidence::joint_law_with",
             joint_law_question(&sources, dependence),
@@ -193,7 +193,9 @@ impl CyclicEvidence {
             message: refusal.to_string(),
             next_attempt: "use a build whose cyclic family unit is supported".to_owned(),
         })?;
-        publication.finish(self.joint_law_with_unpublished(others, dependence))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            self.joint_law_with_unpublished(others, dependence)
+        }))
     }
 
     fn joint_law_with_unpublished(
