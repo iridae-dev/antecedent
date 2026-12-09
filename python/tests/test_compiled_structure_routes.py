@@ -124,6 +124,8 @@ def test_discovered_fit_carries_structure_provenance():
     assert contract["structure_provenance.method"] == "direct_lingam"
     assert contract["structure_provenance.inference"] == "frequentist"
     assert len(contract["structure_provenance.claim"]) == 64
+    # The statement of the stage is the provenance's own, pooled or not.
+    assert contract["structure_provenance.statement"].startswith("structure posterior: method")
 
 
 def test_fit_gcm_accepted_refuses_a_result_with_marks_left():
