@@ -387,15 +387,11 @@ fn apply_intervention(
             let idx = dense.as_usize();
             // Unify with `Intervention::Shift`: additive soft overrides are shifts, so
             // ancestral and structural sampling share the same noise semantics.
-            if mechanism.family_id.as_ref() == "additive_shift" {
-                let d = match &mechanism.parameters[..] {
-                    [d] if d.is_finite() => *d,
-                    _ => {
-                        return Err(ModelError::Unsupported {
-                            message: "additive_shift override needs exactly one finite delta"
-                                .into(),
-                        });
-                    }
+            if mechanism.is_additive_shift() {
+                let Some(d) = mechanism.as_additive_shift() else {
+                    return Err(ModelError::Unsupported {
+                        message: "additive_shift override needs exactly one finite delta".into(),
+                    });
                 };
                 return add_shift(overlay, idx, d);
             }

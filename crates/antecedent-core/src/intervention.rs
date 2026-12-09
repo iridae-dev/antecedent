@@ -625,7 +625,26 @@ impl MechanismOverride {
     /// Additive shift applied to the structural assignment.
     #[must_use]
     pub fn additive_shift(delta: f64) -> Self {
-        Self::named("additive_shift", Arc::<[f64]>::from(vec![delta]))
+        Self::named(Self::ADDITIVE_SHIFT_FAMILY, Arc::<[f64]>::from(vec![delta]))
+    }
+
+    /// Registry family identifier of an additive shift.
+    pub const ADDITIVE_SHIFT_FAMILY: &'static str = "additive_shift";
+
+    /// Whether this override names the additive-shift family, whatever its parameters.
+    #[must_use]
+    pub fn is_additive_shift(&self) -> bool {
+        self.family_id.as_ref() == Self::ADDITIVE_SHIFT_FAMILY
+    }
+
+    /// The shift of a well-formed additive-shift override: its family with exactly one
+    /// finite parameter. `None` for any other family or a malformed parameter vector.
+    #[must_use]
+    pub fn as_additive_shift(&self) -> Option<f64> {
+        match self.parameters.as_ref() {
+            [delta] if self.is_additive_shift() && delta.is_finite() => Some(*delta),
+            _ => None,
+        }
     }
 }
 

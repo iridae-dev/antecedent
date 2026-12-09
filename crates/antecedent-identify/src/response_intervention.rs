@@ -64,14 +64,10 @@ impl ResponseIntervention {
                 let delta = delta.as_f64().filter(|d| d.is_finite()).ok_or_else(unsupported)?;
                 Ok(Self::Policy(shift_text(delta)))
             }
-            Intervention::Soft { mechanism, .. }
-                if mechanism.family_id.as_ref() == "additive_shift" =>
-            {
-                match mechanism.parameters.as_ref() {
-                    [delta] if delta.is_finite() => Ok(Self::Policy(shift_text(*delta))),
-                    _ => Err(unsupported()),
-                }
-            }
+            Intervention::Soft { mechanism, .. } if mechanism.is_additive_shift() => mechanism
+                .as_additive_shift()
+                .map(|delta| Self::Policy(shift_text(delta)))
+                .ok_or_else(unsupported),
             Intervention::Stochastic { policy, .. } => {
                 if policy_is_valid(policy) {
                     Ok(Self::Policy(format!(
