@@ -19,16 +19,28 @@ use antecedent_core::execution::{AdmissionError, AdmissionLease};
 /// Fewest simulated draws a propagation accepts: below this the Monte Carlo standard error of
 /// the variance, which needs a fourth moment, is not meaningful.
 const MIN_SIMULATION_DRAWS: usize = 64;
-/// Most simulated draws a propagation accepts. The simulation streams its moments, so the
-/// draw count costs time and never memory; the cap and [`MAX_PROPAGATION_WORK`] bound the time.
+/// Former fixed ceiling on simulated draws. No longer enforced: a simulation is charged
+/// against the execution context's fit work limit, which bounds the draw count.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the execution context's fit work limit bounds a simulation; removed in 4.0"
+)]
 pub const MAX_SIMULATION_DRAWS: usize = 100_000_000;
-/// Most coordinates a [`JointLaw`] admits. The covariance is `n` by `n`, the factorization is
-/// cubic in `n` and the second-order delta method evaluates the function `2n² + 1` times.
+/// Former fixed ceiling on [`JointLaw`] coordinates. No longer enforced: the factorization
+/// (cubic in the dimension) is charged against the fit work limit.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the execution context's fit work limit bounds the dimension; removed in 4.0"
+)]
 pub const MAX_JOINT_LAW_DIMENSION: usize = 64;
-/// Most logical operations one propagation may plan: each evaluation of the function counts
-/// as the coordinates it is built from plus one, each simulated draw as the triangular
-/// factor product that makes it, and each factorization or matrix product as its cube.
-/// A propagation whose plan passes the cap is refused before it starts.
+/// Former fixed ceiling on the operations of one propagation. No longer enforced: the plan
+/// (each evaluation counts as its coordinates plus one, each simulated draw as the triangular
+/// factor product that makes it, each factorization or matrix product as its cube) is charged
+/// against the execution context's fit work limit before the propagation starts.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the execution context's fit work limit governs; removed in 4.0"
+)]
 pub const MAX_PROPAGATION_WORK: u64 = 1 << 34;
 /// Draws between two polls of the cancellation token during a simulation.
 const SIMULATION_POLL_STRIDE: usize = 1024;
@@ -59,8 +71,9 @@ impl JointLaw {
     /// A joint law from coordinate names, means and a row-major covariance.
     ///
     /// # Errors
-    /// The dimension is above [`MAX_JOINT_LAW_DIMENSION`] (family `resource`) or zero; the
-    /// lengths disagree; a mean or covariance entry is not finite; the covariance is not
+    /// The factorization of this dimension would exceed the fit work limit of the
+    /// active workflow, or of the default context when none is active (family `resource`); the
+    /// dimension is zero; the lengths disagree; a mean or covariance entry is not finite; the covariance is not
     /// symmetric or not positive semi-definite.
     pub fn new(
         names: Vec<String>,
@@ -69,10 +82,11 @@ impl JointLaw {
     ) -> Result<Self, BridgeRefusal> {
         let n = mean.len();
         // Checked before anything is sized from the dimension: the factorization below is
-        // cubic in it, and the cap is a compile-time constant, so this constructor needs no
-        // context.
-        if n > MAX_JOINT_LAW_DIMENSION {
-            return Err(joint_law_dimension_limit(n));
+        // cubic in it, so its operation count is charged against the work limit of the
+        // ambient workflow (the default limit outside one).
+        let work_limit = antecedent_core::numerical_admission::fit_work_limit();
+        if (n as u128).saturating_pow(3) > u128::from(work_limit) {
+            return Err(joint_law_dimension_limit(n, work_limit));
         }
         if n == 0 || names.len() != n || n.checked_mul(n) != Some(covariance.len()) {
             return Err(malformed_mapping(
@@ -373,8 +387,9 @@ fn admit(
     if ctx.cancellation.is_cancelled() {
         return Err(propagation_cancelled());
     }
-    if planned_work > MAX_PROPAGATION_WORK {
-        return Err(propagation_work_limit(planned_work));
+    let work_limit = ctx.fit_work_limit();
+    if planned_work > work_limit {
+        return Err(propagation_work_limit(planned_work, work_limit));
     }
     let bytes = working_bytes(dimension as u64);
     let lease = ctx.acquire_admission(0, bytes).map_err(|error| match error {
@@ -387,9 +402,9 @@ fn admit(
 /// Mean and variance of `g(Z)` for `Z` with the joint moments of `law`.
 ///
 /// The propagation is admitted under `ctx` before it allocates: it refuses with family
-/// `resource` when its planned work passes [`MAX_PROPAGATION_WORK`], when a simulation asks for
-/// more than [`MAX_SIMULATION_DRAWS`] draws, or when `ctx`'s memory pool cannot hold the working
-/// set. Cancellation is polled once per row of the second-order Hessian, once per sigma point
+/// `resource` when its planned work passes `ctx`'s fit work limit (a simulation whose
+/// draws alone pass it is refused as a draw limit), or when `ctx`'s memory pool cannot hold the
+/// working set. Cancellation is polled once per row of the second-order Hessian, once per sigma point
 /// and once per 1024 simulated draws, and returns `cancelled_no_claim` with no moments.
 ///
 /// # Errors
@@ -580,11 +595,12 @@ fn simulate(
             "state at least 64 simulated draws, and at most the simulation draw limit",
         ));
     }
-    if draws > MAX_SIMULATION_DRAWS {
-        return Err(simulation_draw_limit(draws));
+    let planned_work = simulation_work(law.dimension() as u64, draws as u64);
+    let work_limit = ctx.fit_work_limit();
+    if planned_work > work_limit {
+        return Err(simulation_draw_limit(draws, planned_work, work_limit));
     }
-    let admitted =
-        admit(ctx, law.dimension(), simulation_work(law.dimension() as u64, draws as u64))?;
+    let admitted = admit(ctx, law.dimension(), planned_work)?;
     let n = law.dimension();
     let factor = law.factor();
     let center = law.mean();

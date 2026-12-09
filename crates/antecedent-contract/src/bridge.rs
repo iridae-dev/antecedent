@@ -73,6 +73,7 @@ pub use contract::{
     TransportabilityPremise, ValueInterval, bridged_distribution_claim_id, nonlinear_expectation,
     point_propagation_unavailable, preserved_support, support_image,
 };
+#[allow(deprecated, reason = "the retired constants stay reachable until their removal")]
 pub use contract::{
     ContractNonlinearPropagation, JointLaw, JointPropagation, MAX_JOINT_LAW_DIMENSION,
     MAX_PROPAGATION_WORK, MAX_SIMULATION_DRAWS, PropagationMethod, propagate_joint,

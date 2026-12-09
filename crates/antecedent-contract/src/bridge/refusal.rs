@@ -161,38 +161,38 @@ fn resource(stage: &'static str, detail: &str, remedy: &'static str) -> BridgeRe
         .with_remedy(remedy)
 }
 
-/// A joint law declared over more coordinates than the limit.
-pub(super) fn joint_law_dimension_limit(dimension: usize) -> BridgeRefusal {
+/// A joint law whose factorization passes the fit work limit.
+pub(super) fn joint_law_dimension_limit(dimension: usize, work_limit: u64) -> BridgeRefusal {
     resource(
         STAGE_DECLARE,
         antecedent_core::reason_details::scientific_bridge::JOINT_LAW_DIMENSION_LIMIT,
         "declare the joint law over fewer coordinates; marginalize the inputs the quantity does not depend on",
     )
     .with_offending("joint_law")
-    .with_expected(format!("at most {} coordinates", super::MAX_JOINT_LAW_DIMENSION))
+    .with_expected(format!("a factorization of at most {work_limit} operations"))
     .with_supplied(dimension.to_string())
 }
 
-/// A simulation that asks for more draws than the limit.
-pub(super) fn simulation_draw_limit(draws: usize) -> BridgeRefusal {
+/// A simulation whose draws plan more operations than the fit work limit.
+pub(super) fn simulation_draw_limit(draws: usize, planned: u64, work_limit: u64) -> BridgeRefusal {
     resource(
         STAGE_BIND,
         antecedent_core::reason_details::scientific_bridge::SIMULATION_DRAW_LIMIT,
         "state fewer simulated draws; the Monte Carlo standard error is reported with the result",
     )
     .with_offending("simulation.draws")
-    .with_expected(format!("at most {} draws", super::MAX_SIMULATION_DRAWS))
-    .with_supplied(draws.to_string())
+    .with_expected(format!("at most {work_limit} planned operations"))
+    .with_supplied(format!("{draws} draws planning {planned} operations"))
 }
 
-/// A propagation whose planned operations pass the work cap.
-pub(super) fn propagation_work_limit(planned: u64) -> BridgeRefusal {
+/// A propagation whose planned operations pass the fit work limit.
+pub(super) fn propagation_work_limit(planned: u64, work_limit: u64) -> BridgeRefusal {
     resource(
         STAGE_BIND,
         antecedent_core::reason_details::scientific_bridge::PROPAGATION_WORK_LIMIT,
         "propagate over fewer coordinates or fewer simulated draws, or use the sigma-point transform",
     )
-    .with_expected(format!("at most {} planned operations", super::MAX_PROPAGATION_WORK))
+    .with_expected(format!("at most {work_limit} planned operations"))
     .with_supplied(planned.to_string())
 }
 
