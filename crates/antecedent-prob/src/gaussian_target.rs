@@ -22,7 +22,7 @@ pub(crate) trait PosteriorTarget {
     /// The value omits additive terms that do not depend on `q`. Differences of
     /// it match the normalized log joint, which is what leapfrog and Laplace
     /// compare. It is not model evidence: the normalized log joint, including
-    /// those terms, is [`GaussianTarget::log_evidence`].
+    /// those terms, is `GaussianTarget::log_evidence`.
     ///
     /// # Errors
     ///
