@@ -1551,7 +1551,7 @@ impl MeasurementModelArtifact {
         expected_model_identity: &str,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, IoError> {
-        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
         Self::from_bytes_within(
             bytes,
             expected_model_identity,
@@ -1612,7 +1612,7 @@ impl MeasurementModelArtifact {
         bytes: &[u8],
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<String, IoError> {
-        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
         Self::validate_bytes_within(
             bytes,
             None,

@@ -94,7 +94,7 @@ impl BoundBayesianPriorWire {
         bytes: &[u8],
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, IoError> {
-        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
         Self::decode_within(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))
     }
 

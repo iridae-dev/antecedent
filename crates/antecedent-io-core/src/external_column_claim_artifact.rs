@@ -330,7 +330,7 @@ impl ExternalColumnClaimArtifact {
         expected: &ExternalColumnIdentity,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, IoError> {
-        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
         Self::from_bytes_with_limits(bytes, expected, &ExternalColumnIntakeLimits::in_context(ctx))
     }
 

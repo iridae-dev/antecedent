@@ -649,7 +649,7 @@ impl SelectiveDiscoveryArtifact {
         expected_identity: Option<&str>,
         ctx: &ExecutionContext,
     ) -> Result<Self, SelectiveDiscoveryArtifactError> {
-        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
         Self::from_bytes_within(
             bytes,
             expected_identity,
@@ -769,7 +769,7 @@ impl SelectiveDiscoveryArtifact {
         bytes: &[u8],
         ctx: &ExecutionContext,
     ) -> Result<SelectiveDiscoveryMeta, SelectiveDiscoveryArtifactError> {
-        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
         decode_meta(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))
     }
 

@@ -423,7 +423,7 @@ impl StalenessBaselineWire {
         bytes: &[u8],
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, IoError> {
-        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
         Self::consume_within_ceiling(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))
     }
 

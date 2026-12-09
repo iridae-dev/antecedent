@@ -1412,7 +1412,7 @@ impl PropagationChainRecordWire {
     /// # Errors
     /// As [`Self::decode`]; a decode refusal when the context cannot admit the bytes.
     pub fn decode_in(bytes: &[u8], ctx: &ExecutionContext) -> Result<Self, Error> {
-        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
         let limits = PropagationChainLimits {
             max_bytes: crate::artifact_admission::artifact_byte_ceiling(ctx),
             ..PropagationChainLimits::default()
