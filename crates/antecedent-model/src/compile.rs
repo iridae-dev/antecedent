@@ -493,16 +493,21 @@ impl std::fmt::Debug for MechanismSlot {
                 n_parents,
                 fit,
                 ..
-            } => f
-                .debug_struct("GaussianProcess")
-                .field("length_scale", length_scale)
-                .field("variance", variance)
-                .field("noise_std", noise_std)
-                .field("mean", mean)
-                .field("n_train", n_train)
-                .field("n_parents", n_parents)
-                .field("fit", fit)
-                .finish(),
+            } => {
+                let mut debug = f.debug_struct("GaussianProcess");
+                debug
+                    .field("length_scale", length_scale)
+                    .field("variance", variance)
+                    .field("noise_std", noise_std)
+                    .field("mean", mean)
+                    .field("n_train", n_train)
+                    .field("n_parents", n_parents);
+                // An exact fit prints as it always has; only the approximation is added.
+                if matches!(fit, GaussianProcessFit::InducingPoints) {
+                    debug.field("fit", fit);
+                }
+                debug.finish()
+            }
             Self::TreeAdditive { ensemble, sigma } => f
                 .debug_struct("TreeAdditive")
                 .field("learner", &ensemble.learner())
