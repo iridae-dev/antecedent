@@ -175,7 +175,6 @@ fn the_cross_fitted_aipw_route_matches_doubleml_irm() {
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_dml_routes_match_doubleml_irm_and_plr() {
     antecedent::evidence_unit!("matrix", "AverageEffect/Dag/explicit/Frequentist/none");
-    antecedent::evidence_unit!("capability", "propagation_chain.recalculation_doubly_robust");
     let document: Value = serde_json::from_str(DOUBLEML).unwrap();
     for case in document["cases"].as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
@@ -201,7 +200,6 @@ fn the_dml_routes_match_doubleml_irm_and_plr() {
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_dr_learner_matches_econml_cate_standard_errors_and_pointwise_intervals() {
     antecedent::evidence_unit!("matrix", "AverageEffect/Dag/explicit/Frequentist/none");
-    antecedent::evidence_unit!("capability", "propagation_chain.recalculation_doubly_robust");
     let document: Value = serde_json::from_str(ECONML).unwrap();
     for case in document["cases"].as_array().unwrap() {
         let name = case["name"].as_str().unwrap();

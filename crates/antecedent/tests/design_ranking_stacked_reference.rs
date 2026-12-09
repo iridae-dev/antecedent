@@ -10,29 +10,21 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::sync::Arc;
-
+use antecedent::analysis::design_ranking::{DesignRankingRequestWire, evaluate};
 use antecedent_contract::{QuantityRole, ScientificQuantity};
-use antecedent_core::CancellationToken;
+use antecedent_core::ExecutionContext;
 use antecedent_design::design_ranking_artifact::{
-    ConsumeExpectation, PREDICTIVE_STACKING_PRIOR_ASSUMPTION, PriorWire, ReplayKind, SealInputs,
-    consume, seal, stacked_structures_identity,
+    ConsumeExpectation, PREDICTIVE_STACKING_PRIOR_ASSUMPTION, PriorWire, ReplayKind, consume,
+    stacked_structures_identity,
 };
-use antecedent_design::evsi::{EvsiCandidate, EvsiRequest, StudyCostSpec, evaluate_evsi};
-use antecedent_design::signal::{
-    NativeBinomialSignal, SignalLimits, SignalProvider, SignalRequest,
-};
-use antecedent_design::{
-    AffineUtility, CandidateDesign, DecisionPrior, DecisionProblem, DesignCost, DesignRankConfig,
-    SamplingPlan,
-};
-use serde_json::Value;
+use antecedent_io::quantity_wire::ScientificQuantityWire;
+use serde_json::{Value, json};
 
 const FIXTURE: &str =
     include_str!("../../antecedent-design/tests/oracle_data/decision_exact_reference.json");
 
-fn quantity(id: &str) -> ScientificQuantity {
-    ScientificQuantity {
+fn quantity(id: &str) -> Value {
+    let quantity = ScientificQuantity {
         variable_id: id.into(),
         variable_name: id.into(),
         role: QuantityRole::Outcome,
@@ -43,54 +35,27 @@ fn quantity(id: &str) -> ScientificQuantity {
         functional_id: "state".into(),
         conditioning: vec![],
         transform_id: "identity".into(),
-    }
+    };
+    serde_json::to_value(ScientificQuantityWire::from(&quantity)).expect("quantity wire")
 }
 
-fn candidate(id: &str, n: u64, prior_id: &str) -> EvsiCandidate {
-    EvsiCandidate {
-        semantic_id: id.into(),
-        design: CandidateDesign::IncreaseSamplingRate(SamplingPlan {
-            additional_samples: n,
-            cost: DesignCost::zero(),
-            tag: 0,
-        }),
-        signal_request: SignalRequest {
-            candidate_id: id.into(),
-            prior_id: prior_id.into(),
-            state_quantity: quantity("schema:state"),
-            observation_quantity: quantity("schema:signal"),
-            sample_size: n,
-            rng_seed: 3,
-            evidence_lineage: vec!["snapshot:a".into()],
-            conditional_independence: "iid_given_state".into(),
-            limits: SignalLimits::default(),
+/// One binomial study of `n` observations whose signal names the belief `prior_id`.
+fn candidate(id: &str, n: u64, prior_id: &str) -> Value {
+    json!({
+        "semantic_id": id,
+        "sample_size": n,
+        "cost": {"amount": 0.0, "unit": "utility"},
+        "reused_observation_ids": ["obs-future"],
+        "signal": {
+            "prior_id": prior_id,
+            "state_quantity": quantity("schema:state"),
+            "observation_quantity": quantity("schema:signal"),
+            "rng_seed": 3,
+            "evidence_lineage": ["snapshot:a"],
+            "conditional_independence": "iid_given_state",
         },
-        provider: Arc::new(NativeBinomialSignal) as Arc<dyn SignalProvider>,
-        cost: StudyCostSpec { amount: 0.0, unit: "utility".into() },
-        reused_observation_ids: vec!["obs-future".into()],
-    }
-}
-
-fn request(actions: &[String], candidates: Vec<EvsiCandidate>) -> EvsiRequest {
-    EvsiRequest {
-        decision_contract_identity: "contract-1".into(),
-        utility_unit: "utility".into(),
-        action_ids: actions.to_vec(),
-        candidates,
-        cost_map: None,
-        require_net_value: false,
-        prior_observation_ids: vec!["obs-prior".into()],
-        rank_config: DesignRankConfig {
-            min_batches: 4,
-            max_batches: 4,
-            batch_size: 4,
-            rank_uncertainty_threshold: 0.0,
-        },
-        rng_seed: 5,
-        mc_error_tolerance: 1e-3,
-        tie_tolerance: 1e-12,
-        max_candidates: 16,
-    }
+        "provider": {"kind": "binomial"},
+    })
 }
 
 fn floats(value: &Value) -> Vec<f64> {
@@ -106,29 +71,42 @@ fn close(got: f64, want: f64, what: &str) {
 
 type Wire = antecedent_design::design_ranking_artifact::DesignRankingArtifactWire;
 
-/// Seal the evaluated ranking of `case` over `prior`, with every signal naming `prior_id`.
-fn sealed(case: &Value, prior: &DecisionPrior<f64>, prior_id: &str) -> Wire {
+/// Evaluate and seal the ranking of `case` over the declared `prior` through the product's
+/// ranking entry, with every signal naming `prior_id`.
+fn sealed(case: &Value, prior: Value, prior_id: &str) -> Wire {
     let intercepts = floats(&case["intercepts"]);
-    let utility = AffineUtility::new(intercepts.clone(), floats(&case["slopes"])).unwrap();
-    let actions: Vec<usize> = (0..intercepts.len()).collect();
-    let problem = DecisionProblem::new(actions.clone(), Arc::new(utility), vec![]);
-    let names: Vec<String> = actions.iter().map(|a| format!("a{a}")).collect();
-    let candidates = case["ns"]
+    let names: Vec<String> = (0..intercepts.len()).map(|a| format!("a{a}")).collect();
+    let candidates: Vec<Value> = case["ns"]
         .as_array()
         .unwrap()
         .iter()
         .map(|n| candidate(&format!("n{:03}", n.as_u64().unwrap()), n.as_u64().unwrap(), prior_id))
         .collect();
-    let req = request(&names, candidates);
-    let report = evaluate_evsi(&problem, prior, &req, &CancellationToken::new()).expect("evsi");
-    seal(&SealInputs {
-        problem: &problem,
-        prior,
-        request: &req,
-        report: &report,
-        source_digests: &["digest-a".to_owned()],
-    })
-    .expect("seal")
+    let request: DesignRankingRequestWire = serde_json::from_value(json!({
+        "decision": {
+            "contract_identity": "contract-1",
+            "utility_unit": "utility",
+            "action_ids": names,
+            "intercepts": intercepts,
+            "slopes": floats(&case["slopes"]),
+            "prior": prior,
+        },
+        "candidates": candidates,
+        "prior_observation_ids": ["obs-prior"],
+        "source_digests": ["digest-a"],
+        "rng_seed": 5,
+        "mc_error_tolerance": 1e-3,
+        "tie_tolerance": 1e-12,
+        "max_candidates": 16,
+        "monte_carlo": {
+            "min_batches": 4,
+            "max_batches": 4,
+            "batch_size": 4,
+            "rank_uncertainty_threshold": 0.0,
+        },
+    }))
+    .expect("a declared ranking request");
+    evaluate(request, &ExecutionContext::for_tests(1)).expect("evsi").artifact().clone()
 }
 
 fn replay(wire: &Wire) -> antecedent_design::design_ranking_artifact::ConsumedDesignRanking {
@@ -161,11 +139,12 @@ fn a_sealed_weighted_prior_replays_to_the_exact_rational_value_of_information() 
     let cases = root["weighted"].as_array().unwrap();
     assert_eq!(cases.len(), 12);
     for (index, case) in cases.iter().enumerate() {
-        let prior = DecisionPrior::WeightedDraws {
-            states: floats(&case["thetas"]),
-            weights: floats(&case["masses"]),
-        };
-        let wire = sealed(case, &prior, "prior-weighted");
+        let prior = json!({
+            "kind": "weighted_draws",
+            "states": floats(&case["thetas"]),
+            "weights": floats(&case["masses"]),
+        });
+        let wire = sealed(case, prior, "prior-weighted");
         assert!(matches!(wire.decision.prior, PriorWire::WeightedDraws { .. }));
         compare(&wire, case, &format!("weighted {index}"));
     }
@@ -192,30 +171,23 @@ fn a_sealed_stacked_belief_replays_to_the_exact_rational_value_of_information() 
             (weights.iter().sum::<f64>() - 1.0).abs() < 1e-15,
             "stacking weights are a simplex"
         );
-        // The row masses are w_k / m, structure-major.
+        // The belief is declared as the stack it is: the engine rebuilds the row masses
+        // w_k / m, structure-major, and names the belief by the identity recomputed here.
         let per_structure = usize::try_from(m).unwrap();
-        let masses: Vec<f64> =
-            weights.iter().flat_map(|w| std::iter::repeat_n(w / m as f64, per_structure)).collect();
         let identity = stacked_structures_identity(&labels, &weights, m, &states);
-        let prior = DecisionPrior::WeightedDraws { states: states.clone(), weights: masses };
-        let mut wire = sealed(case, &prior, &identity);
-        // Seal the belief as the stack it is, with the stacking assumption in place of the
-        // weighted-draws one, as a producer of a stacked ranking does.
-        wire.decision.prior = PriorWire::StackedStructures {
-            labels: labels.clone(),
-            weights: weights.clone(),
-            draws_per_structure: m,
-            states: states.clone(),
-        };
-        for row in &mut wire.candidates {
-            for assumption in &mut row.assumptions {
-                if assumption == "prior:weighted_draws" {
-                    PREDICTIVE_STACKING_PRIOR_ASSUMPTION.clone_into(assumption);
-                }
-            }
+        let prior = json!({
+            "kind": "stacked_structures",
+            "labels": labels,
+            "weights": weights,
+            "draws_per_structure": per_structure,
+            "states": states,
+        });
+        let wire = sealed(case, prior, &identity);
+        assert!(matches!(wire.decision.prior, PriorWire::StackedStructures { .. }));
+        for row in &wire.candidates {
             assert!(row.assumptions.iter().any(|a| a == PREDICTIVE_STACKING_PRIOR_ASSUMPTION));
+            assert!(!row.assumptions.iter().any(|a| a == "prior:weighted_draws"));
         }
-        wire.reseal().expect("reseal");
         compare(&wire, case, &format!("stacked {index}"));
 
         // Weights moved to another point of the simplex after sealing no longer carry the

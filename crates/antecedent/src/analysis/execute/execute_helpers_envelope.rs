@@ -1305,10 +1305,22 @@ pub(super) fn run_envelope_bayesian_full_validation(
         // Each atom's checks use the prior that atom was actually fitted under.
         let atom_est = BayesianGComputationAte { prior: atom.prior.clone(), ..est.clone() };
         let ppc_prior = atom_est.prior_in_force(atom.prep.design.ncols);
+        // Each check publishes under its own unit, as a step of the enclosing program.
+        let prior_publication = crate::analysis::supplied_terminal::nested_family(
+            Some(ctx),
+            crate::planner::lowered::ProgramCell::PriorPredictiveCheck,
+        )
+        .map_err(CausalError::from)?;
         let prior_rep = PriorPredictiveCheck::for_estimator_kernel(&atom_est, ctx)
             .with_n_sims(predictive_sims)
             .check_with_prior_kernel(&atom.prep, &ppc_prior, ctx)
             .map_err(CausalError::from)?;
+        prior_publication.returned();
+        let posterior_publication = crate::analysis::supplied_terminal::nested_family(
+            Some(ctx),
+            crate::planner::lowered::ProgramCell::PosteriorPredictiveCheck,
+        )
+        .map_err(CausalError::from)?;
         // Temporal atoms (lag indexer present) add the serial-dependence discrepancy
         // under `full`; exchangeable static rows keep the two-axis check.
         let post_check = PosteriorPredictiveCheck::for_estimator_kernel(&atom_est, ctx)
@@ -1322,6 +1334,7 @@ pub(super) fn run_envelope_bayesian_full_validation(
                 .check_with_context_kernel(&atom.prep, &atom.posterior, ctx)
                 .map_err(CausalError::from)?
         };
+        posterior_publication.returned();
         prior_items.push((atom.weight, prior_rep));
         post_items.push((atom.weight, post_rep));
     }

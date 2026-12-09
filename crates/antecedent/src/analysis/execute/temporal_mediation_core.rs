@@ -734,12 +734,25 @@ fn mechanism_predictive_checks(
         // Mediation refuses prior transfer, so the isotropic mechanism prior is
         // the prior in force.
         let prior = estimator.prior_in_force(prep.design.ncols);
+        // Each check publishes under its own unit, as a step of the enclosing program.
+        let prior_publication = crate::analysis::supplied_terminal::nested_family(
+            Some(ctx),
+            crate::planner::lowered::ProgramCell::PriorPredictiveCheck,
+        )
+        .map_err(CausalError::from)?;
         let prior_check = PriorPredictiveCheck::for_estimator_kernel(estimator, ctx)
             .check_with_prior_kernel(prep, &prior, ctx)
             .map_err(CausalError::from)?;
+        prior_publication.returned();
+        let posterior_publication = crate::analysis::supplied_terminal::nested_family(
+            Some(ctx),
+            crate::planner::lowered::ProgramCell::PosteriorPredictiveCheck,
+        )
+        .map_err(CausalError::from)?;
         let posterior_check = PosteriorPredictiveCheck::for_estimator_kernel(estimator, ctx)
             .check_with_context_kernel(prep, post, ctx)
             .map_err(CausalError::from)?;
+        posterior_publication.returned();
         for report in [prior_check, posterior_check] {
             let mut refutation = report.to_refutation_report(effect_ate, 0.05);
             refutation.refuter =
