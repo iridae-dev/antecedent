@@ -91,8 +91,30 @@ pub const CORRELATION_RANGE_LABEL: &str = crate::synthesis::DEPENDENCE_ENVELOPE_
 pub const MAX_MARGINAL_ATOMS: usize = 100_000;
 /// Most adjacent cells of the atom lattice a value function is verified on.
 pub const MAX_LATTICE_CHECKS: usize = 4_000_000;
-/// Most terms of a linear combination or components of a mixture.
+/// Historical count ceiling on the terms of a linear combination or components of a mixture.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the terms and components are charged to the fit work limit of the execution context; removed in 4.0"
+)]
 pub const MAX_COMPONENTS: usize = 256;
+
+/// Refuse work above the active execution context's fit work limit.
+fn admit_work(work: u128, refusal: &'static str) -> Result<(), JointLawError> {
+    if work > u128::from(antecedent_core::numerical_admission::fit_work_limit()) {
+        return Err(JointLawError::Shape(refusal));
+    }
+    Ok(())
+}
+
+/// At least one term, and work `k^3` (the covariance check factors a `k x k` matrix) within the
+/// fit work limit.
+fn admit_covariance_terms(k: usize) -> Result<(), JointLawError> {
+    if k == 0 {
+        return Err(JointLawError::Shape("a linear combination needs at least one term"));
+    }
+    let k = k as u128;
+    admit_work(k * k * k, "terms exceed the execution fit work limit")
+}
 
 const MASS_TOLERANCE: f64 = 1e-9;
 const CANCEL_STRIDE: usize = 4096;
@@ -209,9 +231,7 @@ pub fn linear_combination_moments(
     covariance: &[f64],
 ) -> Result<LinearMoments, JointLawError> {
     let k = coefficients.len();
-    if k == 0 || k > MAX_COMPONENTS {
-        return Err(JointLawError::Shape("terms outside 1..=MAX_COMPONENTS"));
-    }
+    admit_covariance_terms(k)?;
     if means.len() != k {
         return Err(JointLawError::Shape("coefficients and means differ in length"));
     }
@@ -261,8 +281,8 @@ pub fn mixture_moments(
     variances: &[f64],
 ) -> Result<MixtureMoments, JointLawError> {
     let k = weights.len();
-    if k == 0 || k > MAX_COMPONENTS {
-        return Err(JointLawError::Shape("components outside 1..=MAX_COMPONENTS"));
+    if k == 0 {
+        return Err(JointLawError::Shape("a mixture needs at least one component"));
     }
     if means.len() != k || variances.len() != k {
         return Err(JointLawError::Shape("weights, means and variances differ in length"));
@@ -450,15 +470,15 @@ pub fn aligned_functional_mean(
 /// function only forms the composed draws.
 ///
 /// # Errors
-/// No columns, more than [`MAX_COMPONENTS`], unequal or empty columns,
+/// No columns, terms or rows beyond the execution fit work limit, unequal or empty columns,
 /// non-finite coefficients or draws, or a non-finite composed row.
 pub fn aligned_linear_draws(
     coefficients: &[f64],
     columns: &[&[f64]],
 ) -> Result<Vec<f64>, JointLawError> {
     let k = coefficients.len();
-    if k == 0 || k > MAX_COMPONENTS {
-        return Err(JointLawError::Shape("terms outside 1..=MAX_COMPONENTS"));
+    if k == 0 {
+        return Err(JointLawError::Shape("a linear combination needs at least one term"));
     }
     if columns.len() != k {
         return Err(JointLawError::Shape("coefficients and columns differ in count"));
@@ -468,6 +488,7 @@ pub fn aligned_linear_draws(
     if n == 0 {
         return Err(JointLawError::Shape("a draw column needs at least one row"));
     }
+    admit_work(k as u128 * n as u128, "terms and rows exceed the execution fit work limit")?;
     for column in columns {
         if column.len() != n {
             return Err(JointLawError::Shape("aligned columns differ in length"));
@@ -521,7 +542,7 @@ pub fn aligned_functional_draws(
 /// here.
 ///
 /// # Errors
-/// No columns, more than [`MAX_COMPONENTS`], unequal or empty columns,
+/// No columns, terms or rows beyond the execution fit work limit, unequal or empty columns,
 /// non-finite draws or composed values, or cancellation.
 pub fn aligned_map_draws(
     columns: &[&[f64]],
@@ -529,13 +550,14 @@ pub fn aligned_map_draws(
     cancel: &CancellationToken,
 ) -> Result<Vec<f64>, JointLawError> {
     let k = columns.len();
-    if k == 0 || k > MAX_COMPONENTS {
-        return Err(JointLawError::Shape("columns outside 1..=MAX_COMPONENTS"));
+    if k == 0 {
+        return Err(JointLawError::Shape("a map needs at least one column"));
     }
     let n = columns[0].len();
     if n == 0 {
         return Err(JointLawError::Shape("a draw column needs at least one row"));
     }
+    admit_work(k as u128 * n as u128, "columns and rows exceed the execution fit work limit")?;
     for column in columns {
         if column.len() != n {
             return Err(JointLawError::Shape("aligned columns differ in length"));

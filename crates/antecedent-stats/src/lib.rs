@@ -157,10 +157,10 @@ pub use observation::{
 };
 pub use propagation_chain::{
     ChainError, Coefficient, ColumnSummary, Combine, Decision, Enclosure, Evaluated, ExprTerm,
-    MAX_EXPRESSION_TERMS, PoolOutcome, Preposterior, PreposteriorOutcome, StageOp, StageSpec,
-    UnaryFn, decide, evaluate_columns, evaluate_enclosures, independent_product_table,
-    moment_matched_normal_table, moment_matched_normal_table_with_work_limit, preposterior,
-    shared_row_correlation, summarize, validate_spec, weights_from_log,
+    PoolOutcome, Preposterior, PreposteriorOutcome, StageOp, StageSpec, UnaryFn, decide,
+    evaluate_columns, evaluate_enclosures, independent_product_table, moment_matched_normal_table,
+    moment_matched_normal_table_with_work_limit, preposterior, shared_row_correlation, summarize,
+    validate_spec, weights_from_log,
 };
 pub use propensity::{
     PropensityFit, PropensityWorkspace, fit_propensity, fit_propensity_diagnostic,

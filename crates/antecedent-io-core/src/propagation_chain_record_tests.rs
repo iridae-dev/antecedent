@@ -1026,9 +1026,12 @@ fn an_expression_edit_is_refused_resealed_or_not_and_its_terms_are_part_of_the_i
     assert_eq!(edited.consume(None, &ctx()), Err(PropagationChainError::ResultMismatch));
     // More terms than the format admits are refused before anything is read.
     let mut long = record.clone();
-    let too_many = antecedent_stats::MAX_EXPRESSION_TERMS + 1;
-    long.stages[0].op = ChainOpWire::expression(vec![ChainExprTermWire::input(0); too_many]);
-    assert_eq!(long.plan(), Err(PropagationChainError::LimitsExceeded("expression terms")));
+    long.stages[0].op = ChainOpWire::expression(vec![ChainExprTermWire::input(0); 3]);
+    let tight = antecedent_core::ExecutionContext::for_tests(1).with_fit_work_limit(2);
+    assert_eq!(
+        antecedent_core::numerical_admission::with_context(&tight, || long.plan()),
+        Err(PropagationChainError::LimitsExceeded("expression terms"))
+    );
 }
 
 #[test]

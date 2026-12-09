@@ -4,9 +4,7 @@ use super::{
     ChainChangeWire, ChainDeferredTableWire, ChainOpWire, Error, PropagationChainLimits,
     PropagationChainRecordWire,
 };
-use antecedent_stats::propagation_chain::{
-    MAX_CHAIN_CELLS, MAX_CHAIN_NODES, MAX_CHAIN_ROWS, MAX_EXPRESSION_TERMS,
-};
+use antecedent_stats::propagation_chain::{MAX_CHAIN_CELLS, MAX_CHAIN_NODES, MAX_CHAIN_ROWS};
 
 fn text_ok(text: &str, limits: &PropagationChainLimits) -> Result<(), Error> {
     if text.len() > limits.max_text_bytes {
@@ -122,7 +120,7 @@ pub(super) fn check_bounds(
             return Err(Error::LimitsExceeded("weights"));
         }
         if let ChainOpWire::Expression { terms } = &stage.op
-            && terms.len() > MAX_EXPRESSION_TERMS
+            && terms.len() as u64 > antecedent_core::numerical_admission::fit_work_limit()
         {
             return Err(Error::LimitsExceeded("expression terms"));
         }

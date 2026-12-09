@@ -580,10 +580,7 @@ fn an_expression_with_a_broken_stack_or_input_is_refused_before_any_number() {
     };
     // No terms, two columns left, an operation without operands, an unread input slot.
     let shape = |message| Err(ChainError::Shape(message));
-    assert_eq!(
-        validate_spec(2, &stage(vec![])),
-        shape("an expression holds between one and MAX_EXPRESSION_TERMS terms")
-    );
+    assert_eq!(validate_spec(2, &stage(vec![])), shape("an expression holds at least one term"));
     assert_eq!(
         validate_spec(2, &stage(vec![ExprTerm::Input(0), ExprTerm::Input(1)])),
         shape("an expression leaves exactly one column")
@@ -613,10 +610,14 @@ fn an_expression_with_a_broken_stack_or_input_is_refused_before_any_number() {
         validate_spec(2, &range),
         Err(ChainError::Operator("a range's low end exceeds its high end"))
     );
-    // The size limit.
+    // The size limit is the execution context's fit work limit.
+    let tight = antecedent_core::ExecutionContext::for_tests(1).with_fit_work_limit(2);
     assert_eq!(
-        validate_spec(2, &stage(vec![ExprTerm::Input(0); MAX_EXPRESSION_TERMS + 1])),
-        shape("an expression holds between one and MAX_EXPRESSION_TERMS terms")
+        antecedent_core::numerical_admission::with_context(&tight, || validate_spec(
+            2,
+            &stage(vec![ExprTerm::Input(0); 3])
+        )),
+        shape("an expression's terms exceed the execution fit work limit")
     );
 }
 
