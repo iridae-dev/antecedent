@@ -15,10 +15,6 @@ use antecedent_estimate::nested_markov_uncertainty::nested_markov_fisher_interna
 use serde_json::Value as Json;
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn delta_covariance_matches_high_precision_information_inverse() {
     let cases: Json =
         serde_json::from_str(include_str!("oracle_data/nested_markov_fisher_reference.json"))
@@ -42,7 +38,10 @@ fn delta_covariance_matches_high_precision_information_inverse() {
                 Ok(estimate) => estimate,
                 Err(error) => panic!("{name}: {error}"),
             };
-        assert_eq!(estimate.sample_count, case["sample_count"].as_f64().unwrap());
+        assert_eq!(
+            estimate.sample_count.to_bits(),
+            case["sample_count"].as_f64().unwrap().to_bits()
+        );
         for i in 0..3 {
             for j in 0..3 {
                 let reference = case["effect_covariance"][i][j].as_f64().unwrap();

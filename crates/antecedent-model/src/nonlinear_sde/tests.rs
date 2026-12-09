@@ -150,23 +150,22 @@ fn counter_normals_match_the_independent_generator() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the test checks exact values and boundary behavior")]
 fn boundaries_reflect_and_clamp_and_inputs_interpolate() {
     let reflect =
         SdeBoundary { lower: Some(0.0), upper: Some(10.0), rule: SdeBoundaryRule::Reflect };
-    assert_eq!(reflect.apply(-3.0), 3.0);
-    assert_eq!(reflect.apply(12.0), 8.0);
-    assert_eq!(reflect.apply(23.0), 3.0);
+    assert_eq!(reflect.apply(-3.0).to_bits(), 3.0_f64.to_bits());
+    assert_eq!(reflect.apply(12.0).to_bits(), 8.0_f64.to_bits());
+    assert_eq!(reflect.apply(23.0).to_bits(), 3.0_f64.to_bits());
     let clamp = SdeBoundary { lower: Some(0.0), upper: None, rule: SdeBoundaryRule::Clamp };
     assert_eq!(clamp.apply(-3.0), 0.0);
-    assert_eq!(clamp.apply(4.0), 4.0);
+    assert_eq!(clamp.apply(4.0).to_bits(), 4.0_f64.to_bits());
     let one_sided = SdeBoundary { lower: Some(1.0), upper: None, rule: SdeBoundaryRule::Reflect };
-    assert_eq!(one_sided.apply(-1.0), 3.0);
+    assert_eq!(one_sided.apply(-1.0).to_bits(), 3.0_f64.to_bits());
     let system = epidemic();
     let linear = &system.inputs[0];
-    assert_eq!(linear.value_at(-5.0), -1.0);
+    assert_eq!(linear.value_at(-5.0).to_bits(), (-1.0_f64).to_bits());
     assert!((linear.value_at(2.5) + 0.5).abs() < 1e-15);
-    assert_eq!(linear.value_at(99.0), -1.0);
+    assert_eq!(linear.value_at(99.0).to_bits(), (-1.0_f64).to_bits());
     let steps = SdeInput {
         name: "u".into(),
         interpolation: SdeInterpolation::PiecewiseConstant,
@@ -174,8 +173,8 @@ fn boundaries_reflect_and_clamp_and_inputs_interpolate() {
         values: vec![3.0, 4.0],
         envelope: None,
     };
-    assert_eq!(steps.value_at(0.999), 3.0);
-    assert_eq!(steps.value_at(1.0), 4.0);
+    assert_eq!(steps.value_at(0.999).to_bits(), 3.0_f64.to_bits());
+    assert_eq!(steps.value_at(1.0).to_bits(), 4.0_f64.to_bits());
 }
 
 #[test]
@@ -418,7 +417,6 @@ fn the_epidemic_ensemble_replays_the_independent_numpy_reference() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the test checks exact values and boundary behavior")]
 fn held_components_are_exact_and_share_noise_with_the_baseline_until_the_action() {
     let compiled = epidemic().compile().unwrap();
     let report = simulate_sde(
@@ -436,7 +434,7 @@ fn held_components_are_exact_and_share_noise_with_the_baseline_until_the_action(
     assert_eq!(base.mean[1], held.mean[1]);
     assert_eq!(base.mean[0], held.mean[0]);
     for t in 2..report.times.len() {
-        assert_eq!(held.mean[t][1], 20.0);
+        assert_eq!(held.mean[t][1].to_bits(), 20.0_f64.to_bits());
         assert_eq!(held.variance[t][1], 0.0);
     }
 }
@@ -497,7 +495,6 @@ fn em_moments(dt: f64, steps: usize, every: usize) -> (Vec<f64>, Vec<f64>) {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the test checks exact values and boundary behavior")]
 fn action_cells_are_stable_at_large_time_origins() {
     let compiled = cir_system().compile().unwrap();
     let action = SdeWorld {
@@ -519,9 +516,9 @@ fn action_cells_are_stable_at_large_time_origins() {
     };
     let report = simulate_sde(&compiled, None, &[10.0], &policy, &[action], &[], &ctx()).unwrap();
     let held = &report.worlds[1].mean;
-    assert_ne!(held[52][0], 20.0);
-    assert_eq!(held[53][0], 20.0);
-    assert_eq!(held[54][0], 20.0);
+    assert_ne!(held[52][0].to_bits(), 20.0_f64.to_bits());
+    assert_eq!(held[53][0].to_bits(), 20.0_f64.to_bits());
+    assert_eq!(held[54][0].to_bits(), 20.0_f64.to_bits());
     let prestart = SdeWorld {
         id: "prior".into(),
         inputs: vec![],
@@ -532,14 +529,13 @@ fn action_cells_are_stable_at_large_time_origins() {
         }],
     };
     let report = simulate_sde(&compiled, None, &[10.0], &policy, &[prestart], &[], &ctx()).unwrap();
-    assert_eq!(report.worlds[1].mean[0][0], 17.0);
+    assert_eq!(report.worlds[1].mean[0][0].to_bits(), 17.0_f64.to_bits());
     let mut invalid = policy;
     invalid.start = 1e20;
     assert!(invalid.validate().is_err());
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the test checks exact values and boundary behavior")]
 fn square_root_diffusion_matches_the_exact_moment_odes_with_monte_carlo_tolerance() {
     let document = reference();
     let exact_mean = numbers(&document["cir"]["exact_mean"]);
@@ -563,7 +559,7 @@ fn square_root_diffusion_matches_the_exact_moment_odes_with_monte_carlo_toleranc
     let (coarse_mean, coarse_var) = em_moments(0.05, 200, 40);
     let (fine_mean, _) = em_moments(0.025, 400, 80);
     let numerical = world.numerical.as_ref().unwrap();
-    assert_eq!(numerical.refined_step, 0.025);
+    assert_eq!(numerical.refined_step.to_bits(), 0.025_f64.to_bits());
     for t in 0..exact_mean.len() {
         let se = world.monte_carlo_standard_error[t][0];
         // The ensemble reproduces the scheme's own mean within Monte Carlo error ...

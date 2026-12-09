@@ -179,10 +179,6 @@ fn floats_u32(case: &Value) -> Vec<u32> {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn exact_support_profiles_report_the_hc0_estimate_of_the_matching_row() {
     use antecedent_estimate::CateProfile;
     let doc: Value =
@@ -213,7 +209,7 @@ fn exact_support_profiles_report_the_hc0_estimate_of_the_matching_row() {
         .unwrap();
     let (want_cate, want_se) = (floats(&case["cate"]), floats(&case["cate_se"]));
     for (profile, result) in profiles.iter().zip(results.iter()) {
-        let row = x.iter().position(|r| r[0] == profile.values[0]).unwrap();
+        let row = x.iter().position(|r| r[0].to_bits() == profile.values[0].to_bits()).unwrap();
         close(result.estimate, want_cate[row], 1e-6, "profile estimate");
         close(result.standard_error, want_se[row], 1e-4, "profile hc0 standard error");
         assert!(result.control_count > 0 && result.treated_count > 0);
@@ -233,7 +229,7 @@ fn exact_support_profiles_report_the_hc0_estimate_of_the_matching_row() {
         let want = &case["intervals"][key];
         let (want_lower, want_upper) = (floats(&want["lower"]), floats(&want["upper"]));
         for (profile, result) in profiles.iter().zip(results.iter()) {
-            let row = x.iter().position(|r| r[0] == profile.values[0]).unwrap();
+            let row = x.iter().position(|r| r[0].to_bits() == profile.values[0].to_bits()).unwrap();
             assert!((result.level - level).abs() < 1e-15, "level {key}");
             close(result.lower, want_lower[row], 1e-6, &format!("lower at level {key}"));
             close(result.upper, want_upper[row], 1e-6, &format!("upper at level {key}"));

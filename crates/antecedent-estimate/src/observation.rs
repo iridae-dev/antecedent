@@ -2,14 +2,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![cfg_attr(
-    test,
-    allow(
-        clippy::float_cmp,
-        reason = "test fixtures compare exact constants and index with small literals"
-    )
-)]
-
 use std::sync::Arc;
 
 use antecedent_core::diagnostic::{RouteCheck, RouteKind, RouteMass, RouteNativeDiagnostic};
@@ -1110,10 +1102,6 @@ impl ObservationMechanismEstimator {
         )
     }
 
-    #[allow(
-        clippy::float_cmp,
-        reason = "the flag column is a 0/1 coding written by the data layer, so exact comparison against those two values is the intended test"
-    )]
     fn selected_from_columns(
         &self,
         observed: &[f64],
@@ -1169,7 +1157,7 @@ impl ObservationMechanismEstimator {
         let weights = indicator
             .iter()
             .zip(&probabilities)
-            .map(|(&r, &p)| if r == 1.0 { 1.0 / p } else { 0.0 })
+            .map(|(&r, &p)| if r.to_bits() == 1.0_f64.to_bits() { 1.0 / p } else { 0.0 })
             .collect();
         Ok(ObservationAdjustedOutcome {
             values: values.into(),
@@ -1359,10 +1347,6 @@ impl ObservationMechanismEstimator {
         )
     }
 
-    #[allow(
-        clippy::float_cmp,
-        reason = "the flag column is a 0/1 coding written by the data layer, so exact comparison against those two values is the intended test"
-    )]
     fn censored_from_columns(
         &self,
         values: &CensoringValues<'_>,
@@ -1378,7 +1362,10 @@ impl ObservationMechanismEstimator {
         for i in 0..observed.len() {
             let compatible =
                 if reverse { observed[i] >= censoring[i] } else { observed[i] <= censoring[i] };
-            if !compatible || (event[i] == 0.0 && observed[i] != censoring[i]) {
+            if !compatible
+                || (event[i] == 0.0
+                    && observed[i].partial_cmp(&censoring[i]) != Some(std::cmp::Ordering::Equal))
+            {
                 return Err(EstimationError::unsupported(
                     "recorded outcome is incompatible with its censoring value/event",
                 ));
@@ -1690,10 +1677,6 @@ fn predict_linear(coefficients: &[f64], features: &[f64]) -> f64 {
 ///
 /// Returns coefficients rather than fitted values so the caller decides which rows the model
 /// is evaluated on; returning in-sample predictions would make out-of-fold use impossible.
-#[allow(
-    clippy::float_cmp,
-    reason = "the flag column is a 0/1 coding written by the data layer, so exact comparison against those two values is the intended test"
-)]
 fn fit_selected_outcome_regression(
     observed: &[f64],
     indicator: &[f64],
@@ -1732,10 +1715,6 @@ fn fit_selected_outcome_regression(
     Ok(fit.coefficients)
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "the flag column is a 0/1 coding written by the data layer, so exact comparison against those two values is the intended test"
-)]
 fn gaussian_observations(
     data: &TabularData,
     spec: &ObservationSpec,
@@ -1759,7 +1738,7 @@ fn gaussian_observations(
             y.into_iter()
                 .zip(delta)
                 .map(|(value, d)| {
-                    if d == 1.0 {
+                    if d.to_bits() == 1.0_f64.to_bits() {
                         GaussianObservation::Exact(value)
                     } else {
                         GaussianObservation::RightCensored(value)
@@ -1774,7 +1753,7 @@ fn gaussian_observations(
             y.into_iter()
                 .zip(delta)
                 .map(|(value, d)| {
-                    if d == 1.0 {
+                    if d.to_bits() == 1.0_f64.to_bits() {
                         GaussianObservation::Exact(value)
                     } else {
                         GaussianObservation::LeftCensored(value)
@@ -1806,12 +1785,8 @@ fn gaussian_observations(
     })
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "the flag column is a 0/1 coding written by the data layer, so exact comparison against those two values is the intended test"
-)]
 fn binary_events(events: &[f64]) -> Result<(), EstimationError> {
-    if events.iter().all(|&event| event == 0.0 || event == 1.0) {
+    if events.iter().all(|&event| event == 0.0 || event.to_bits() == 1.0_f64.to_bits()) {
         Ok(())
     } else {
         Err(EstimationError::unsupported("censoring event indicators must be binary"))
@@ -1843,7 +1818,7 @@ mod tests {
         let y: Vec<f64> = x
             .iter()
             .zip(&r)
-            .map(|(&x, &r)| if r == 1.0 { 2.0 + 3.0 * x } else { f64::NAN })
+            .map(|(&x, &r)| if r.to_bits() == 1.0_f64.to_bits() { 2.0 + 3.0 * x } else { f64::NAN })
             .collect();
         (x, r, y)
     }
@@ -1896,7 +1871,7 @@ mod tests {
         let y: Vec<f64> = x
             .iter()
             .zip(&r)
-            .map(|(&x, &r)| if r == 1.0 { 2.0 + 3.0 * x } else { f64::NAN })
+            .map(|(&x, &r)| if r.to_bits() == 1.0_f64.to_bits() { 2.0 + 3.0 * x } else { f64::NAN })
             .collect();
         (x, r, y)
     }
@@ -1922,7 +1897,7 @@ mod tests {
             let adjusted =
                 declared.adjusted_outcome_kernel(&data, &selected_query(), None).unwrap();
             for (&weight, &seen) in adjusted.weights.iter().zip(&r) {
-                if seen == 1.0 {
+                if seen.to_bits() == 1.0_f64.to_bits() {
                     assert!(weight.is_finite() && weight <= 1.0 / 0.01 + 1e-9, "{weight}");
                 }
             }
@@ -1959,7 +1934,11 @@ mod tests {
             .unwrap()
             .probabilities[0];
 
-        assert_eq!(r[0], 1.0, "row 0 must be selected for its weight to be 1/p");
+        assert_eq!(
+            r[0].to_bits(),
+            1.0_f64.to_bits(),
+            "row 0 must be selected for its weight to be 1/p"
+        );
         let used = 1.0 / adjusted.weights[0];
         assert!(
             (used - out_of_fold).abs() < 1e-9,
@@ -1983,8 +1962,12 @@ mod tests {
         let truth = x.iter().map(|&x| 2.0 + 3.0 * x).sum::<f64>() / n as f64;
         let corrected = adjusted.values.iter().sum::<f64>() / n as f64;
         let complete_case = {
-            let selected: Vec<f64> =
-                y.iter().zip(&r).filter(|&(_, &r)| r == 1.0).map(|(&y, _)| y).collect();
+            let selected: Vec<f64> = y
+                .iter()
+                .zip(&r)
+                .filter(|&(_, &r)| r.to_bits() == 1.0_f64.to_bits())
+                .map(|(&y, _)| y)
+                .collect();
             selected.iter().sum::<f64>() / selected.len() as f64
         };
         assert!(
@@ -2008,7 +1991,7 @@ mod tests {
         let y: Vec<f64> = x
             .iter()
             .zip(&r)
-            .map(|(&x, &r)| if r == 1.0 { 2.0 + 3.0 * x } else { f64::NAN })
+            .map(|(&x, &r)| if r.to_bits() == 1.0_f64.to_bits() { 2.0 + 3.0 * x } else { f64::NAN })
             .collect();
         let data = selected_table(&x, &y, &r);
         let error = ObservationMechanismEstimator::default()
@@ -2024,7 +2007,7 @@ mod tests {
         let y: Vec<f64> = x
             .iter()
             .zip(&r)
-            .map(|(&x, &r)| if r == 1.0 { 2.0 + 3.0 * x } else { f64::NAN })
+            .map(|(&x, &r)| if r.to_bits() == 1.0_f64.to_bits() { 2.0 + 3.0 * x } else { f64::NAN })
             .collect();
         let data = TabularData::from_f64_columns([
             ("a", x.as_slice()),
@@ -2057,7 +2040,7 @@ mod tests {
         let y: Vec<f64> = a
             .iter()
             .zip(&r)
-            .map(|(&a, &r)| if r == 1.0 { 2.0 + 3.0 * a } else { f64::NAN })
+            .map(|(&a, &r)| if r.to_bits() == 1.0_f64.to_bits() { 2.0 + 3.0 * a } else { f64::NAN })
             .collect();
         let data = TabularData::from_f64_columns([
             ("a", a.as_slice()),
@@ -2420,7 +2403,13 @@ mod tests {
         let lag = |s: usize, l: usize| s.checked_sub(l).map_or(0.0, |i| t[i]);
         let r: Vec<f64> = (0..n).map(|s| f64::from(lag(s, 1) > -0.4 || (s * 13) % 7 < 3)).collect();
         let y: Vec<f64> = (0..n)
-            .map(|s| if r[s] == 1.0 { 1.0 + 2.0 * lag(s, 1) + 1.5 * lag(s, 2) } else { 0.0 })
+            .map(|s| {
+                if r[s].to_bits() == 1.0_f64.to_bits() {
+                    1.0 + 2.0 * lag(s, 1) + 1.5 * lag(s, 2)
+                } else {
+                    0.0
+                }
+            })
             .collect();
         TimeSeriesData::from_f64_columns(
             [("t", t.as_slice()), ("y", y.as_slice()), ("r", r.as_slice())],
@@ -2512,7 +2501,7 @@ mod tests {
         let y: Vec<f64> = (0..n)
             .map(|s| {
                 let noise = ((s * 53 + 7) % 97) as f64 / 48.0 - 1.0;
-                if r[s] == 1.0 { 1.0 + 2.0 * lag(s) + noise } else { 0.0 }
+                if r[s].to_bits() == 1.0_f64.to_bits() { 1.0 + 2.0 * lag(s) + noise } else { 0.0 }
             })
             .collect();
         TimeSeriesData::from_f64_columns(

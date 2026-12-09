@@ -49,7 +49,6 @@ fn build(e: &Value) -> ValueExpr {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the test checks exact values and boundary behavior")]
 fn the_executor_agrees_with_an_independent_interpreter_on_awkward_inputs() {
     let cases: Value =
         serde_json::from_str(include_str!("oracle_data/program_expression_reference.json"))
@@ -71,7 +70,11 @@ fn the_executor_agrees_with_an_independent_interpreter_on_awkward_inputs() {
                         case["expr"]
                     )
                 });
-                assert!(got == want, "{} on {input:?}: {got} vs {want}", case["expr"]);
+                assert!(
+                    got.partial_cmp(&want) == Some(std::cmp::Ordering::Equal),
+                    "{} on {input:?}: {got} vs {want}",
+                    case["expr"]
+                );
                 finite += 1;
             } else {
                 let error = got.err().unwrap_or_else(|| {

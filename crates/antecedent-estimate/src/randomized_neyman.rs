@@ -492,9 +492,8 @@ mod tests {
     #![cfg_attr(
         test,
         allow(
-            clippy::float_cmp,
             clippy::cast_possible_truncation,
-            reason = "PRNG fixtures reduce u64 to small indices; tests assert exact deterministic values"
+            reason = "PRNG fixtures reduce u64 to small indices"
         )
     )]
     use super::*;
@@ -675,7 +674,7 @@ mod tests {
     #[test]
     fn sparse_cluster_arms_keep_variance_without_interval() {
         let fit = complete_cluster_itt(&[14.0, 4.0], &[4.0, 2.0], 6).unwrap();
-        assert_eq!(fit.effect, 4.0);
+        assert!((fit.effect - 4.0).abs() < 1e-12);
         assert!(fit.variance_upper_bound > 0.0);
         assert_eq!(fit.interval_95, None);
     }

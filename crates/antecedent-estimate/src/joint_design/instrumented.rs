@@ -610,11 +610,8 @@ pub fn fit_instrumented_joint_polynomial(
     verify_features(units, &features)?;
     let p = units[0].endogenous.len();
     let r = units[0].exogenous.len();
-    #[allow(
-        clippy::float_cmp,
-        reason = "the unconditional disturbance moment requires an exactly coded intercept column of ones, not an approximately constant covariate"
-    )]
-    let has_intercept = (0..r).any(|j| units.iter().all(|u| u.exogenous[j] == 1.0));
+    let has_intercept =
+        (0..r).any(|j| units.iter().all(|u| u.exogenous[j].to_bits() == 1.0_f64.to_bits()));
     if !has_intercept {
         return Err("population structural world means require an included intercept moment establishing E[disturbance]=0".into());
     }

@@ -4,8 +4,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "imputed binary cells and bitwise replays compare exactly")]
-
 use antecedent_core::{CausalRng, ExecutionContext};
 use antecedent_data::ImputationSpec;
 use antecedent_estimate::multiple_imputation::{

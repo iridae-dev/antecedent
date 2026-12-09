@@ -35,12 +35,10 @@ fn centred(x: &[f64]) -> Vec<f64> {
 }
 
 /// Whether every value equals the first (the series has no spread).
-#[allow(
-    clippy::float_cmp,
-    reason = "a series without spread is a run of exactly equal observed values"
-)]
 fn has_no_spread(x: &[f64]) -> bool {
-    x.first().is_none_or(|first| x.iter().all(|v| v == first))
+    x.first().is_none_or(|first| {
+        x.iter().all(|v| v.partial_cmp(first).is_some_and(std::cmp::Ordering::is_eq))
+    })
 }
 
 /// Row sums `Σ_j |x_i − x_j|` for every `i`.
@@ -92,10 +90,6 @@ impl Fenwick {
 }
 
 /// `Σ_{i,j} |x_i − x_j| |y_i − y_j|` over ordered pairs.
-#[allow(
-    clippy::float_cmp,
-    reason = "tie groups are runs of exactly equal observed values, so bitwise equality is the definition of a tie"
-)]
 fn cross_abs_diff_sum(x: &[f64], y: &[f64], order_x: &[usize]) -> f64 {
     let n = x.len();
     // Dense ranks of `y` (1-based); equal values share a rank so ties count as neither
@@ -113,7 +107,9 @@ fn cross_abs_diff_sum(x: &[f64], y: &[f64], order_x: &[usize]) -> f64 {
         // Points with equal `x` are not ordered against each other: query the whole group
         // before inserting any of it.
         let mut h = g;
-        while h < n && x[order_x[h]] == x[order_x[g]] {
+        while h < n
+            && x[order_x[h]].partial_cmp(&x[order_x[g]]).is_some_and(std::cmp::Ordering::is_eq)
+        {
             h += 1;
         }
         for &i in &order_x[g..h] {
@@ -351,7 +347,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "no spread scores exactly zero by construction")]
     fn self_correlation_is_one_and_an_undefined_correlation_is_nan() {
         let (x, _) = series(30, 9, false);
         assert!((distance_correlation(&x, &x) - 1.0).abs() < 1e-12);

@@ -46,8 +46,6 @@
 //! U = 1 + (1/2)(3/2)(1/4) = 1.1875 and L = 0.8125 for both arms, giving ATE bounds
 //! [-0.375, 0.375]. At Lambda = 3 (tau = 1/4, spread 8/3): U = 4/3, L = 2/3, ATE [-2/3, 2/3].
 
-#![allow(clippy::float_cmp, reason = "exact grid endpoints and identical computations")]
-
 use antecedent_estimate::posterior_mean::{
     DirichletNamespace, PosteriorRequest, dirichlet_supported_mean,
 };
@@ -89,12 +87,12 @@ fn msm_lambda_one_is_the_stratified_identified_value() {
     let result = msm_ate_sensitivity(&two_strata(), &MsmSensitivitySpec::new(3.0)).unwrap();
     close(result.identified, 0.3, 1e-12);
     let first = result.grid[0];
-    assert_eq!(first.lambda, 1.0);
-    assert_eq!(first.lower, first.upper);
-    assert_eq!(first.lower, result.identified);
+    assert_eq!(first.lambda.to_bits(), 1.0_f64.to_bits());
+    assert_eq!(first.lower.to_bits(), first.upper.to_bits());
+    assert_eq!(first.lower.to_bits(), result.identified.to_bits());
     close(first.lower, 0.5 * 0.4 + 0.5 * 0.2, 1e-12);
     let last = result.grid.last().unwrap();
-    assert_eq!(last.lambda, 3.0);
+    assert_eq!(last.lambda.to_bits(), 3.0_f64.to_bits());
     assert_eq!(result.grid.len(), 17);
 }
 
@@ -123,7 +121,7 @@ fn msm_tipping_lambda_for_a_zero_threshold_matches_the_closed_form() {
     assert_eq!(tipping.direction, MsmTippingDirection::LowerBoundFalls);
     assert_eq!(tipping.status, TippingStatus::Bracketed);
     assert!(tipping.bracketed);
-    assert_eq!(tipping.tolerance, 1e-12);
+    assert_eq!(tipping.tolerance.to_bits(), 1e-12_f64.to_bits());
     let bracket = tipping.bracket.unwrap();
     let star = (2.0 + 193.0_f64.sqrt()) / 7.0;
     assert!(bracket.upper - bracket.lower <= 1e-12);

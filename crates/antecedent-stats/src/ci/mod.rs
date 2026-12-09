@@ -40,9 +40,8 @@ pub use types::{
 #[allow(
     clippy::cast_precision_loss,
     clippy::many_single_char_names,
-    clippy::float_cmp,
     clippy::similar_names,
-    reason = "tests assert exact float values that are integer-valued or copied unchanged, and index small fixtures"
+    reason = "tests index small fixtures"
 )]
 mod tests {
     use antecedent_core::ExecutionContext;
@@ -220,14 +219,14 @@ mod tests {
         let g_ctx = GSquared::new().test_batch_adhoc(&req, &mut ws_ctx, &ctx).unwrap();
         let g_exp =
             GSquared::new().test_batch_adhoc(&req, &mut ws_explicit, &ctx_explicit).unwrap();
-        assert_eq!(g_ctx.results[0].statistic, g_exp.results[0].statistic);
-        assert_eq!(g_ctx.results[0].p_value, g_exp.results[0].p_value);
+        assert_eq!(g_ctx.results[0].statistic.to_bits(), g_exp.results[0].statistic.to_bits());
+        assert_eq!(g_ctx.results[0].p_value.to_bits(), g_exp.results[0].p_value.to_bits());
 
         let p_ctx = PartialCorrelation::new().test_batch_adhoc(&req, &mut ws_ctx, &ctx).unwrap();
         let p_exp = PartialCorrelation::new()
             .test_batch_adhoc(&req, &mut ws_explicit, &ctx_explicit)
             .unwrap();
-        assert_eq!(p_ctx.results[0].statistic, p_exp.results[0].statistic);
+        assert_eq!(p_ctx.results[0].statistic.to_bits(), p_exp.results[0].statistic.to_bits());
 
         let w_ctx = WeightedPartialCorrelation::new(w.clone())
             .test_batch_adhoc(&req, &mut ws_ctx, &ctx)
@@ -235,7 +234,7 @@ mod tests {
         let w_exp = WeightedPartialCorrelation::new(w)
             .test_batch_adhoc(&req, &mut ws_explicit, &ctx_explicit)
             .unwrap();
-        assert_eq!(w_ctx.results[0].statistic, w_exp.results[0].statistic);
+        assert_eq!(w_ctx.results[0].statistic.to_bits(), w_exp.results[0].statistic.to_bits());
 
         // Continuous columns for GPDC / distance correlation.
         let xc: Vec<f64> = (0..n).map(|i| (i as f64 * 0.17).sin()).collect();
@@ -251,7 +250,7 @@ mod tests {
         };
         let gp_ctx = Gpdc::new().test_batch_adhoc(&req_c, &mut ws_ctx, &ctx).unwrap();
         let gp_exp = Gpdc::new().test_batch_adhoc(&req_c, &mut ws_explicit, &ctx_explicit).unwrap();
-        assert_eq!(gp_ctx.results[0].statistic, gp_exp.results[0].statistic);
+        assert_eq!(gp_ctx.results[0].statistic.to_bits(), gp_exp.results[0].statistic.to_bits());
 
         let mut m_ctx = vec![1.0, 1.0, 1.0, 1.0, 0.0, 2.0, 4.0, 6.0];
         let mut m_exp = m_ctx.clone();
@@ -259,8 +258,8 @@ mod tests {
         let r_exp =
             standardize_columns(&mut m_exp, 4, 2, &[1], 1e-12, &KernelPolicy::scalar_only())
                 .unwrap();
-        assert_eq!(r_ctx.entries[0].mean, r_exp.entries[0].mean);
-        assert_eq!(r_ctx.entries[0].scale, r_exp.entries[0].scale);
+        assert_eq!(r_ctx.entries[0].mean.to_bits(), r_exp.entries[0].mean.to_bits());
+        assert_eq!(r_ctx.entries[0].scale.to_bits(), r_exp.entries[0].scale.to_bits());
         assert_eq!(m_ctx, m_exp);
     }
 }

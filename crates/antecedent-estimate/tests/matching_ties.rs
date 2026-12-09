@@ -21,7 +21,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     reason = "closed forms are compared at tight tolerances; counts are small literals"
 )]

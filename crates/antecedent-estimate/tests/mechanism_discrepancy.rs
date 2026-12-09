@@ -161,7 +161,6 @@ fn discrepancy_ols_fits_and_summed_covariance_match_hand_algebra() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "identical sufficient statistics give bitwise-equal fits")]
 fn discrepancy_identical_fits_give_statistic_zero_exactly() {
     let same = test_mechanism_discrepancy(
         &one_parent("source", &YS),
@@ -170,7 +169,7 @@ fn discrepancy_identical_fits_give_statistic_zero_exactly() {
     )
     .unwrap();
     assert_eq!(same.test.statistic, 0.0);
-    assert_eq!(same.test.p_value, 1.0);
+    assert_eq!(same.test.p_value.to_bits(), 1.0_f64.to_bits());
     assert!(same.coefficients.iter().all(|c| c.difference == 0.0 && !c.rejected));
     assert_eq!(same.conclusion, DiscrepancyConclusion::NotRejected);
 
@@ -178,7 +177,7 @@ fn discrepancy_identical_fits_give_statistic_zero_exactly() {
     let reversed = sample("target", &[4.0, 2.0, 3.0, 1.0], &[("x", "cm", &[3.0, 2.0, 1.0, 0.0])]);
     let r = test_mechanism_discrepancy(&one_parent("source", &YS), &reversed, &opts(true)).unwrap();
     assert_eq!(r.test.statistic, 0.0);
-    assert_eq!(r.test.p_value, 1.0);
+    assert_eq!(r.test.p_value.to_bits(), 1.0_f64.to_bits());
 }
 
 #[test]
@@ -432,7 +431,6 @@ fn discrepancy_degenerate_inputs_refuse() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the summary entries are integer-valued sums")]
 fn discrepancy_summaries_replay_the_raw_data_result() {
     let source = one_parent("source", &YS);
     let target = one_parent("target", &YT_BOTH);
@@ -443,7 +441,7 @@ fn discrepancy_summaries_replay_the_raw_data_result() {
     assert_eq!(s.n, 4);
     assert_eq!(s.xtx, [4.0, 6.0, 6.0, 14.0]);
     assert_eq!(s.xty, [10.0, 19.0]);
-    assert_eq!(s.yty, 30.0);
+    assert_eq!(s.yty.to_bits(), 30.0_f64.to_bits());
     let replay = test_mechanism_discrepancy_from_summaries(&s, &t, &opts(true)).unwrap();
     assert_eq!(replay, raw);
     // An inconsistent summary (intercept sum != n) refuses.

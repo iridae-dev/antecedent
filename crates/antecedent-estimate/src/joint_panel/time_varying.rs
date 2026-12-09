@@ -1549,10 +1549,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn smooth_attempts_do_not_discard_the_best_no_change_candidate() {
         let spec = specification();
         let fit = selected_from_scores(
@@ -1565,7 +1561,7 @@ mod tests {
         assert_eq!(fit.values, vec![1.0]);
         assert_eq!(fit.attempts.len(), 6);
         assert!(
-            matches!(&fit.attempts[4].choice, TemporalModelChoice::Smooth { penalty } if *penalty == 0.5)
+            matches!(&fit.attempts[4].choice, TemporalModelChoice::Smooth { penalty } if penalty.to_bits() == 0.5_f64.to_bits())
         );
         assert!(fit.attempts.iter().all(|attempt| attempt.converged && attempt.failure.is_none()));
     }
@@ -1782,9 +1778,8 @@ mod tests {
     }
     #[test]
     #[allow(
-        clippy::float_cmp,
         clippy::too_many_lines,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
+        reason = "the fixed reference fixture preserves its values and bounded setup"
     )]
     fn broader_family_coordinates_vary_through_the_same_path_and_refit_a_shape_change() {
         use super::super::family::{
@@ -1868,7 +1863,7 @@ mod tests {
         let after = parameters_at(&data, &spec, &choice, &values, 12).unwrap();
         assert!((before.family.hill_shape[0] - 2.0).abs() < 1e-12);
         assert!((after.family.hill_shape[0] - 2.0 * f64::exp(delta)).abs() < 1e-12);
-        assert_eq!(after.family.hill_shape[1], before.family.hill_shape[1]);
+        assert_eq!(after.family.hill_shape[1].to_bits(), before.family.hill_shape[1].to_bits());
         assert_eq!(after.family.class_half_saturation, before.family.class_half_saturation);
         let mut unchanged = values.clone();
         *unchanged.last_mut().unwrap() = 0.0;

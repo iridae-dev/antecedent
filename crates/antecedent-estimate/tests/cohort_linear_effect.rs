@@ -3,10 +3,6 @@
 //! refusals. No coverage is measured here; see `cohort_linear_effect_measurement.rs`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(
-    clippy::float_cmp,
-    reason = "bounded indices and exact enumerated comparisons in a calibration fixture"
-)]
 
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::cohort_linear_effect::{
@@ -146,7 +142,12 @@ fn the_fit_matches_the_two_group_closed_form_for_the_sandwich() {
     let y: Vec<f64> = t.iter().map(|ti| 1.0 + 2.0 * ti + (lcg(&mut s) - 0.5)).collect();
     let fit = fit_cohort_linear_effect(&y, &t, &[]).unwrap();
     let mean = |arm: f64| {
-        let v: Vec<f64> = y.iter().zip(&t).filter(|(_, a)| **a == arm).map(|(v, _)| *v).collect();
+        let v: Vec<f64> = y
+            .iter()
+            .zip(&t)
+            .filter(|(_, a)| a.to_bits() == arm.to_bits())
+            .map(|(v, _)| *v)
+            .collect();
         (v.iter().sum::<f64>() / v.len() as f64, v)
     };
     let (m1, v1) = mean(1.0);

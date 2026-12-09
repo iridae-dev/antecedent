@@ -658,7 +658,6 @@ fn leading_psd_eigenvalue(gram: &[f64], k: usize) -> Result<f64, StatsError> {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[allow(clippy::float_cmp, reason = "Exact midranks are integer or half-integer values")]
     fn review_ranks_preserve_distinct_values_under_rescaling() {
         let mut ranks = [0.0; 4];
         rank_column(&[3e-20, 1e-20, 1e-20, 2e-20], &mut ranks).unwrap();

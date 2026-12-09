@@ -88,10 +88,6 @@ fn run(t: &Table) -> Result<antecedent_estimate::TransportResponseGridEstimate, 
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
 fn the_grid_mean_and_overlap_match_the_exact_rational_reference() {
     for case in cases() {
         let name = case["name"].as_str().unwrap();
@@ -118,8 +114,16 @@ fn the_grid_mean_and_overlap_match_the_exact_rational_reference() {
         }
         let sel = &case["sel"];
         let overlap = &got.selection_overlap;
-        assert_eq!(overlap.probability_min, sel["pmin"].as_f64().unwrap(), "{name} pmin");
-        assert_eq!(overlap.probability_max, sel["pmax"].as_f64().unwrap(), "{name} pmax");
+        assert_eq!(
+            overlap.probability_min.to_bits(),
+            sel["pmin"].as_f64().unwrap().to_bits(),
+            "{name} pmin"
+        );
+        assert_eq!(
+            overlap.probability_max.to_bits(),
+            sel["pmax"].as_f64().unwrap().to_bits(),
+            "{name} pmax"
+        );
         let want = sel["ess"].as_f64().unwrap();
         assert!((overlap.effective_sample_size - want).abs() <= 1e-10 * want, "{name} kish");
         assert_eq!(

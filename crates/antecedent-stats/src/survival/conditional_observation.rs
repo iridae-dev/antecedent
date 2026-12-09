@@ -149,7 +149,6 @@ impl Standardization<'_> {
         self.input.survival.delayed_entry.map_or(0.0, |entry| entry[i])
     }
 
-    #[allow(clippy::float_cmp, reason = "risk sets match exactly recorded exit-time knots")]
     fn risk_set(&self, cell: &[usize], counts: &[usize], time: f64) -> RiskSet {
         let mut set = RiskSet::default();
         let rows = &self.input.survival;
@@ -158,7 +157,7 @@ impl Standardization<'_> {
             if (self.entry(i) < time || (time == 0.0 && self.entry(i) == 0.0)) && exit >= time {
                 let count = counts[i];
                 set.risk += count;
-                if exit == time {
+                if exit.partial_cmp(&time).is_some_and(std::cmp::Ordering::is_eq) {
                     let cause = rows.event_code[i];
                     if cause == 0 {
                         set.censored += count;

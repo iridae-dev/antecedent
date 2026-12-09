@@ -178,10 +178,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn regime_interactions_use_only_supported_untreated_comparisons() {
         let (units, design) = rollout_fixture();
         let fit = rollout_joint_effects(
@@ -191,7 +187,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(fit.means, vec![2.0, 3.0, 9.0]);
-        assert_eq!(fit.contrast(&[-1.0, -1.0, 1.0]).unwrap().0, 4.0);
+        assert!((fit.contrast(&[-1.0, -1.0, 1.0]).unwrap().0 - 4.0).abs() < 1e-12);
     }
 
     #[test]

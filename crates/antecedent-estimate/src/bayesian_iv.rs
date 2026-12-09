@@ -682,10 +682,6 @@ fn first_stage_draws(
 mod tests {
     use super::*;
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn first_stage_screen_is_scale_invariant_across_three_bayesian_iv_routes() {
         let z = [0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0];
         let u = [-0.2, -0.2, 0.2, 0.2, -0.2, -0.2, 0.2, 0.2];

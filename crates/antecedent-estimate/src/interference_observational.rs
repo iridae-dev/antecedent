@@ -274,11 +274,7 @@ pub fn estimate_observational_exposure(
 mod tests {
     #![cfg_attr(
         test,
-        allow(
-            clippy::float_cmp,
-            clippy::cast_possible_truncation,
-            reason = "fixtures build small integer labels; tests assert exact deterministic values"
-        )
+        allow(clippy::cast_possible_truncation, reason = "fixtures build small integer labels")
     )]
     use antecedent_core::{
         ExposureLevel, ExposureMapping, ExposurePropensityProvenance, VariableId,
@@ -423,7 +419,7 @@ mod tests {
             estimate_observational_exposure(&network, VariableId::from_raw(0), &spec).unwrap();
         let interval = result.pointwise_interval.unwrap();
         assert!(interval.bounds[0] < 2.0 && 2.0 < interval.bounds[1]);
-        assert_eq!(interval.degrees_of_freedom, 59.0);
+        assert_eq!(interval.degrees_of_freedom.to_bits(), 59.0_f64.to_bits());
         assert_eq!((result.from_exposed_clusters, result.to_exposed_clusters), (30, 30));
         assert!(result.interval_unavailable_reason.is_none());
     }

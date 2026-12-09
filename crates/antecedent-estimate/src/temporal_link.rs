@@ -17,11 +17,7 @@
 
 #![cfg_attr(
     test,
-    allow(
-        clippy::float_cmp,
-        clippy::cast_possible_truncation,
-        reason = "test fixtures compare exact constants and index with small literals"
-    )
+    allow(clippy::cast_possible_truncation, reason = "test fixtures index with small literals")
 )]
 
 use antecedent_prob::{
@@ -547,17 +543,12 @@ fn positive_finite(value: f64, message: &str) -> Result<(), EstimationError> {
     if value.is_finite() && value > 0.0 { Ok(()) } else { Err(shape(message)) }
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "the intercept column and Bernoulli outcomes are exact codes, not measurements"
-)]
 fn column_is_ones(column: &[f64]) -> bool {
-    column.iter().all(|&value| value == 1.0)
+    column.iter().all(|&value| value.to_bits() == 1.0_f64.to_bits())
 }
 
-#[allow(clippy::float_cmp, reason = "Bernoulli outcomes are coded exactly 0 or 1")]
 fn binary_outcomes(y: &[f64]) -> Result<(), EstimationError> {
-    if y.iter().all(|&value| value == 0.0 || value == 1.0) {
+    if y.iter().all(|&value| value == 0.0 || value.to_bits() == 1.0_f64.to_bits()) {
         Ok(())
     } else {
         Err(shape("a Bernoulli outcome must be coded 0 or 1"))

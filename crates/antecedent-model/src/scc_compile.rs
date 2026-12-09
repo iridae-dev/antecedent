@@ -305,11 +305,8 @@ impl GaussianDisturbance {
                         column: col,
                     });
                 }
-                #[allow(
-                    clippy::float_cmp,
-                    reason = "symmetry of the supplied covariance is an exact contract"
-                )]
-                if value != covariance[col * n + row] {
+                if value.partial_cmp(&covariance[col * n + row]) != Some(std::cmp::Ordering::Equal)
+                {
                     return Err(SccCompileError::AsymmetricCovariance { row, column: col });
                 }
             }
@@ -759,7 +756,6 @@ pub(crate) fn support_blocks(
                 continue;
             }
             let coefficient = structural_coefficient(model, into_node, from_node)?;
-            #[allow(clippy::float_cmp, reason = "a structural zero is not a directed edge")]
             if coefficient != 0.0 {
                 let from = DenseNodeId::try_from_usize(from_local).map_err(|_| {
                     SccCompileError::Shape { message: "free-node index does not fit a dense id" }

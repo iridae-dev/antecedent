@@ -26,14 +26,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![cfg_attr(
-    test,
-    allow(
-        clippy::float_cmp,
-        reason = "test fixtures compare exact constants and index with small literals"
-    )
-)]
-
 use std::sync::Arc;
 
 use antecedent_core::{ExecutionContext, VariableId};
@@ -133,12 +125,9 @@ fn estimate_vanished(ate: f64, original_ate: f64) -> bool {
 }
 
 /// Whether a perturbed refit has lost the sign of, or annihilated, the original effect.
-#[allow(
-    clippy::float_cmp,
-    reason = "signum returns exactly +/-1 (or NaN), so comparing two signs for equality is exact"
-)]
 fn estimate_explained_away(ate: f64, original_ate: f64) -> bool {
-    estimate_vanished(ate, original_ate) || ate.signum() != original_ate.signum()
+    estimate_vanished(ate, original_ate)
+        || ate.signum().partial_cmp(&original_ate.signum()) != Some(std::cmp::Ordering::Equal)
 }
 
 /// Default partial-R² grid, ascending.
@@ -1510,7 +1499,7 @@ mod kernel_regressions {
             let column: Vec<f64> = (0..n).map(|r| cov[r * dim + d]).collect();
             assert!((sample_sd(&column) - 1.0).abs() < 1e-12, "column {d}");
         }
-        assert!((0..n).all(|r| cov[r * dim + 2] == 4.0));
+        assert!((0..n).all(|r| cov[r * dim + 2].to_bits() == 4.0_f64.to_bits()));
     }
 
     #[test]
@@ -1767,7 +1756,7 @@ mod robustness_value {
     #[test]
     fn never_explained_away_is_infinite_not_last_grid_point() {
         assert!(grid_robustness_value(None).is_infinite());
-        assert_eq!(grid_robustness_value(Some(0.2)), 0.2);
+        assert_eq!(grid_robustness_value(Some(0.2)).to_bits(), 0.2_f64.to_bits());
         let grid = [0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5];
         assert!(!robustness_passes(grid, 0.1, 0.1));
         assert!(robustness_passes(grid, 0.2, 0.1));
@@ -1852,7 +1841,7 @@ mod robustness_value {
         let mut linear = LinearSensitivity::new();
         linear.partial_r2_grid = vec![high];
         let report = linear.refute(&problem, &mut ws, &ctx).unwrap();
-        assert_eq!(report.comparison, high);
+        assert_eq!(report.comparison.to_bits(), high.to_bits());
     }
 
     #[test]
@@ -1887,7 +1876,7 @@ mod robustness_value {
             estimator: probe.estimator.clone(),
         };
         let equal = at_bar.refute(&problem, &mut ws, &ctx).unwrap();
-        assert_eq!(equal.comparison, rv);
+        assert_eq!(equal.comparison.to_bits(), rv.to_bits());
         assert!(!equal.passed, "RV == threshold must fail (effect already gone at the bar)");
     }
 
@@ -1913,7 +1902,10 @@ mod robustness_value {
         let rv = tipped.comparison;
         assert!(rv.is_finite() && rv > 0.0, "comparison={rv}");
 
-        let idx = grid.iter().position(|&r| r == rv).expect("RV must be a grid point");
+        let idx = grid
+            .iter()
+            .position(|&r| r.to_bits() == rv.to_bits())
+            .expect("RV must be a grid point");
         assert!(idx > 0, "need a grid point before the tipping RV to set a lower bar");
         let threshold = grid[idx - 1];
         let below = LinearSensitivity {
@@ -1922,7 +1914,7 @@ mod robustness_value {
             estimator: probe.estimator.clone(),
         };
         let past = below.refute(&problem, &mut ws, &ctx).unwrap();
-        assert_eq!(past.comparison, rv);
+        assert_eq!(past.comparison.to_bits(), rv.to_bits());
         assert!(past.passed, "RV {rv} > threshold {threshold} must pass");
     }
 
@@ -1960,7 +1952,10 @@ mod robustness_value {
         assert!(!equal.passed);
 
         // The bar must be a cleared grid point: the one just below the tipping value.
-        let idx = grid.iter().position(|&r| r == rv).expect("RV must be a grid point");
+        let idx = grid
+            .iter()
+            .position(|&r| r.to_bits() == rv.to_bits())
+            .expect("RV must be a grid point");
         assert!(idx > 0, "need a grid point before the tipping RV to set a lower bar");
         let threshold = grid[idx - 1];
         let past = PartialLinearSensitivity {
@@ -2006,7 +2001,10 @@ mod robustness_value {
         assert!(!equal.passed);
 
         // The bar must be a cleared grid point: the one just below the tipping value.
-        let idx = grid.iter().position(|&r| r == rv).expect("RV must be a grid point");
+        let idx = grid
+            .iter()
+            .position(|&r| r.to_bits() == rv.to_bits())
+            .expect("RV must be a grid point");
         assert!(idx > 0, "need a grid point before the tipping RV to set a lower bar");
         let past = NonparametricSensitivity {
             partial_r2_grid: grid.clone(),
@@ -2131,7 +2129,7 @@ mod tipping_closed_form {
         .refute(&problem, &mut ws, &ctx)
         .unwrap();
         // Same design, same confounder scale: the OLS tipping point does not depend on the draw.
-        assert_eq!(partial.comparison, linear.comparison);
+        assert_eq!(partial.comparison.to_bits(), linear.comparison.to_bits());
     }
 
     #[test]
@@ -2162,7 +2160,10 @@ mod tipping_closed_form {
                 refuter.refute(&problem, &mut ws, &ctx).unwrap().comparison
             })
             .collect();
-        assert!(values.iter().all(|&v| v == values[0]), "tipping value varies by seed: {values:?}");
+        assert!(
+            values.iter().all(|&v| v.to_bits() == values[0].to_bits()),
+            "tipping value varies by seed: {values:?}"
+        );
     }
 
     #[test]
@@ -2310,7 +2311,7 @@ mod scalable_cases {
             let scale = (r / (1.0 - r)).sqrt();
             last_ate = moments.slope(scale * sd_t, dir * scale * sd_y);
             if super::estimate_vanished(last_ate, residual_ate)
-                || last_ate.signum() != original_sign
+                || last_ate.signum().partial_cmp(&original_sign) != Some(std::cmp::Ordering::Equal)
             {
                 explained_away_at = Some(r);
                 break;

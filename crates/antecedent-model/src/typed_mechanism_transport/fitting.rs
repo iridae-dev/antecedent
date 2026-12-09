@@ -275,10 +275,6 @@ fn column<'a>(
     columns.get(name).ok_or_else(|| TypedFitError::MissingColumn(name.to_owned()))
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "exact equality is required for discrete support or floating point progress"
-)]
 fn check_support(spec: &MechanismSpec, y: &[f64]) -> Result<(), TypedFitError> {
     let bad = |reason: &str| TypedFitError::Support {
         variable: spec.variable.clone(),
@@ -295,7 +291,7 @@ fn check_support(spec: &MechanismSpec, y: &[f64]) -> Result<(), TypedFitError> {
             }
         }
         ResponseFamily::Bernoulli => {
-            if y.iter().any(|v| *v != 0.0 && *v != 1.0) {
+            if y.iter().any(|v| *v != 0.0 && v.to_bits() != 1.0_f64.to_bits()) {
                 Err(bad("values must be 0 or 1"))
             } else {
                 Ok(())

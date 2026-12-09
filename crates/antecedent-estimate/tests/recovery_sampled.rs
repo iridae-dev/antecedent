@@ -220,7 +220,6 @@ fn reference_normal_inverse(p: f64) -> f64 {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "reference reproduces the declared exact-tie BCa convention")]
 fn sampled_bca_grouped_delete_one_matches_independent_every_row_reference() {
     let model = model();
     let derivation = derive(&model);
@@ -248,7 +247,11 @@ fn sampled_bca_grouped_delete_one_matches_independent_every_row_reference() {
     let sum3 = every_row.iter().map(|x| (mean - x).powi(3)).sum::<f64>();
     assert!((bca.acceleration - sum3 / (6.0 * sum2.powf(1.5))).abs() < 1e-10);
     let below = result.replicate_effects.iter().filter(|x| **x < result.effect).count();
-    let ties = result.replicate_effects.iter().filter(|x| **x == result.effect).count();
+    let ties = result
+        .replicate_effects
+        .iter()
+        .filter(|x| (**x).partial_cmp(&result.effect) == Some(std::cmp::Ordering::Equal))
+        .count();
     let z0 = reference_normal_inverse((below as f64 + 0.5 * ties as f64) / 2000.0);
     assert!((bca.bias_correction - z0).abs() < 1e-7);
     let mut sorted = result.replicate_effects.clone();

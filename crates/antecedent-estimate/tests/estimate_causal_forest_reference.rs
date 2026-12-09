@@ -149,10 +149,6 @@ fn the_library_stream_equals_the_frozen_reference_draws() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn trees_effects_and_dispersion_match_the_exact_reference() {
     for case in cases() {
         let name = case["name"].as_str().unwrap();
@@ -189,8 +185,8 @@ fn trees_effects_and_dispersion_match_the_exact_reference() {
                                 "{name} {b}/{k}"
                             );
                             assert_eq!(
-                                *threshold,
-                                w["threshold"].as_f64().unwrap(),
+                                threshold.to_bits(),
+                                w["threshold"].as_f64().unwrap().to_bits(),
                                 "{name} {b}/{k}"
                             );
                             assert_eq!(*left as u64, w["left"].as_u64().unwrap(), "{name} {b}/{k}");
@@ -241,8 +237,12 @@ fn trees_effects_and_dispersion_match_the_exact_reference() {
             dml.units = forest.units.clone();
             let dml_problem = dml.prepare(&pb.data, &pb.estimand, &pb.query).unwrap();
             let marginal = dml.fit_kernel(&dml_problem, &ctx, AssumptionSet::new()).unwrap();
-            assert_eq!(effect.ate, marginal.ate, "{name}: marginal effect");
-            assert_eq!(effect.se_analytic(), marginal.se_analytic(), "{name}: marginal se");
+            assert_eq!(effect.ate.to_bits(), marginal.ate.to_bits(), "{name}: marginal effect");
+            assert_eq!(
+                effect.se_analytic().to_bits(),
+                marginal.se_analytic().to_bits(),
+                "{name}: marginal se"
+            );
         }
     }
 }

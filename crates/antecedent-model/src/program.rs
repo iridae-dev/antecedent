@@ -860,10 +860,6 @@ fn arith_scalar(f: ArithOp, a: &mut [f64], c: f64, constant_left: bool) {
 }
 
 /// Apply a column-local operator to the top of the work stack; returns the new height.
-#[allow(
-    clippy::float_cmp,
-    reason = "a boolean column holds exactly 0.0 or 1.0, so truth is an exact comparison"
-)]
 fn step_columns(op: Op, scratch: &mut [f64], mut sp: usize, n: usize) -> usize {
     match op {
         Op::Neg => {
@@ -971,10 +967,6 @@ fn step_callback(
 /// # Errors
 ///
 /// Shape errors, cancellation, a memory limit breach, or a non-finite result.
-#[allow(
-    clippy::float_cmp,
-    reason = "a boolean column holds exactly 0.0 or 1.0, so truth is an exact comparison"
-)]
 pub fn apply_node_program(
     program: &NodeProgram,
     values: &mut ValueBatchMut<'_>,

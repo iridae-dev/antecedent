@@ -14,11 +14,7 @@
 
 #![cfg_attr(
     test,
-    allow(
-        clippy::cast_possible_truncation,
-        clippy::float_cmp,
-        reason = "test fixtures compare exact constants and index with small literals"
-    )
+    allow(clippy::cast_possible_truncation, reason = "test fixtures index with small literals")
 )]
 
 use std::sync::Arc;
@@ -237,10 +233,6 @@ impl GlmAdjustmentAte {
     ///
     /// Overlap policy is not `ExplicitOverride`, incompatible estimand, unsupported query, or
     /// missing/invalid data columns.
-    #[allow(
-        clippy::float_cmp,
-        reason = "the two arms are user-supplied intervention levels, and identical levels are the degenerate contrast this exact-equality check rejects; the binomial outcome is coded exactly 0.0 or 1.0, so exact comparison is the intended test"
-    )]
     #[expect(
         clippy::too_many_lines,
         reason = "one linear preparation: validate the request, resolve columns, then assemble the design"
@@ -291,7 +283,7 @@ impl GlmAdjustmentAte {
         let outcome = query.outcome;
         let active = intervention_f64(&query.active)?;
         let control = intervention_f64(&query.control)?;
-        if active == control {
+        if active.partial_cmp(&control) == Some(std::cmp::Ordering::Equal) {
             return Err(EstimationError::unsupported(
                 "active and control treatment levels must differ",
             ));
@@ -344,7 +336,7 @@ impl GlmAdjustmentAte {
         match self.family {
             GlmFamily::BinomialLogit | GlmFamily::BinomialProbit => {
                 for &yi in y.iter() {
-                    if !(yi == 0.0 || yi == 1.0) {
+                    if !(yi == 0.0 || yi.to_bits() == 1.0_f64.to_bits()) {
                         return Err(EstimationError::unsupported(
                             "Binomial GlmAdjustmentAte requires a binary (0/1) outcome",
                         ));

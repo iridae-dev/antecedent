@@ -88,10 +88,6 @@ fn known_variance_and_covariance_entries_equal_the_exact_update() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn dirichlet_means_equal_the_exact_pseudo_count_update_and_keep_structural_zeros() {
     let fx = fixture();
     for case in fx["dirichlet"].as_array().unwrap() {

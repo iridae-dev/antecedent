@@ -235,10 +235,6 @@ pub(crate) struct ClassifiedContrast {
 /// # Errors
 ///
 /// A column read failure, or `treatment_level_undeclared` as above.
-#[allow(
-    clippy::float_cmp,
-    reason = "declared treatment levels are exact category labels, not computed values"
-)]
 pub(crate) fn restrict_to_contrast_levels(
     data: &TabularData,
     treatment: VariableId,
@@ -292,10 +288,6 @@ pub(crate) fn restrict_to_contrast_levels(
 ///
 /// `arm_not_populated` (detail `treatment_levels.level_not_populated`), naming the empty level
 /// and the levels present.
-#[allow(
-    clippy::float_cmp,
-    reason = "declared treatment levels are exact category labels, not computed values"
-)]
 pub(crate) fn require_contrast_arms_populated(
     values: &[f64],
     active: f64,
@@ -324,7 +316,7 @@ pub(crate) fn require_contrast_arms_populated(
     }
     let empty: Vec<f64> = [active, control]
         .into_iter()
-        .filter(|level| !distinct.iter().any(|seen| seen == level))
+        .filter(|level| !distinct.iter().any(|seen| same_level(*seen, *level)))
         .collect();
     if empty.is_empty() {
         return Ok(());
@@ -345,10 +337,6 @@ pub(crate) fn require_contrast_arms_populated(
 
 /// Whether a treatment column is discrete (at most [`MAX_DISCRETE_LEVELS`] distinct values),
 /// holds both contrasted levels, and holds some other value.
-#[allow(
-    clippy::float_cmp,
-    reason = "declared treatment levels are exact category labels, not computed values"
-)]
 pub(crate) fn is_discrete_with_other_levels(
     values: &[f64],
     active: f64,
@@ -373,11 +361,13 @@ pub(crate) fn is_discrete_with_other_levels(
     distinct.len() >= 3 && has(active) && has(control)
 }
 
+/// Whether two declared treatment levels are the same category label. This is IEEE equality
+/// (`==` on `f64`): `-0.0` and `0.0` name one level and `NaN` matches nothing.
+pub(crate) fn same_level(a: f64, b: f64) -> bool {
+    a.partial_cmp(&b) == Some(std::cmp::Ordering::Equal)
+}
+
 /// Whether an undeclared column has more distinct values than [`MAX_DISCRETE_LEVELS`].
-#[allow(
-    clippy::float_cmp,
-    reason = "declared treatment levels are exact category labels, not computed values"
-)]
 fn past_discrete_cutoff(values: &[f64]) -> bool {
     let mut seen: Vec<f64> = Vec::new();
     for &value in values {
@@ -395,10 +385,6 @@ fn past_discrete_cutoff(values: &[f64]) -> bool {
 ///
 /// `None` means a dose: the caller declared one, or an undeclared column passed the cutoff.
 /// A levels declaration is counted with no cutoff.
-#[allow(
-    clippy::float_cmp,
-    reason = "exact equality preserves discrete support or boundary semantics"
-)]
 fn streamed_level_counts(
     values: &[f64],
     mask: &[bool],
@@ -415,7 +401,7 @@ fn streamed_level_counts(
             continue;
         }
         rows += 1;
-        if let Some((_, count)) = levels.iter_mut().find(|(level, _)| *level == value) {
+        if let Some((_, count)) = levels.iter_mut().find(|(level, _)| same_level(*level, value)) {
             *count += 1;
         } else {
             levels.push((value, 1));
@@ -438,10 +424,6 @@ fn streamed_levels_description(levels: &[(f64, usize)]) -> String {
 }
 
 /// Apply resident treatment-level admission without allocating a selected treatment column.
-#[allow(
-    clippy::float_cmp,
-    reason = "exact equality preserves discrete support or boundary semantics"
-)]
 pub(crate) fn validate_streamed_adjustment_levels(
     values: &[f64],
     mask: &[bool],
@@ -458,7 +440,7 @@ pub(crate) fn validate_streamed_adjustment_levels(
         representative.push(representative[0]);
     }
     require_contrast_arms_populated(&representative, active, control, declaration)?;
-    let has = |level| levels.iter().any(|(value, _)| *value == level);
+    let has = |level| levels.iter().any(|(value, _)| same_level(*value, level));
     if levels.len() < 3 || !has(active) || !has(control) {
         return Ok(declaration.declared());
     }
@@ -470,13 +452,15 @@ pub(crate) fn validate_streamed_adjustment_levels(
     }
     let excluded = levels
         .iter()
-        .filter(|(value, _)| *value != active && *value != control)
+        .filter(|(value, _)| !same_level(*value, active) && !same_level(*value, control))
         .map(|(_, count)| *count)
         .sum::<usize>();
     let first = values
         .iter()
         .zip(mask)
-        .find(|(value, keep)| **keep && **value != active && **value != control)
+        .find(|(value, keep)| {
+            **keep && !same_level(**value, active) && !same_level(**value, control)
+        })
         .map(|(value, _)| *value)
         .unwrap();
     Err(crate::util::refuse(
@@ -490,10 +474,6 @@ pub(crate) fn validate_streamed_adjustment_levels(
 }
 
 /// Match the resident IV treatment-level guards on complete-case rows.
-#[allow(
-    clippy::float_cmp,
-    reason = "exact equality preserves discrete support or boundary semantics"
-)]
 pub(crate) fn validate_streamed_iv_levels(
     values: &[f64],
     mask: &[bool],
@@ -504,7 +484,7 @@ pub(crate) fn validate_streamed_iv_levels(
     else {
         return Ok(());
     };
-    let has = |level| levels.iter().any(|(value, _)| *value == level);
+    let has = |level| levels.iter().any(|(value, _)| same_level(*value, level));
     let description = streamed_levels_description(&levels);
     if levels.len() >= 3 && has(active) && has(control) {
         return Err(crate::util::refuse(

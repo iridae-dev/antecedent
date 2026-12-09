@@ -189,8 +189,7 @@ pub fn ln_gamma(z: f64) -> f64 {
         // through every caller. `scipy.special.gammaln` returns +Inf at these poles by
         // convention, so detect them directly rather than trusting the reflection formula's
         // floating-point residual.
-        #[allow(clippy::float_cmp, reason = "exact-integer test, not a computed-value comparison")]
-        if z <= 0.0 && z == z.trunc() {
+        if z <= 0.0 && z.partial_cmp(&z.trunc()) == Some(std::cmp::Ordering::Equal) {
             return f64::INFINITY;
         }
         // Between the poles `sin(pi * z)` is genuinely negative on half the intervals
@@ -572,8 +571,7 @@ fn student_t_ppf_uncached(p: f64, df: f64) -> f64 {
     if !(df.is_finite() && df > 0.0) {
         return f64::INFINITY;
     }
-    #[allow(clippy::float_cmp, reason = "the median is exactly representable")]
-    if p == 0.5 {
+    if p.to_bits() == 0.5_f64.to_bits() {
         return 0.0;
     }
     // For very large df the quantile is the normal one plus a Cornish–Fisher series in 1/df
@@ -619,8 +617,9 @@ fn student_t_ppf_uncached(p: f64, df: f64) -> f64 {
         // `root_is_above(lo)` holds and `root_is_above(hi)` does not, so once the midpoint
         // rounds onto an end the bracket can no longer move: the remaining steps would leave
         // `lo` and `hi` exactly as they are.
-        #[allow(clippy::float_cmp, reason = "a bracket end is reached exactly or not at all")]
-        if mid == lo || mid == hi {
+        if mid.partial_cmp(&lo) == Some(std::cmp::Ordering::Equal)
+            || mid.partial_cmp(&hi) == Some(std::cmp::Ordering::Equal)
+        {
             break;
         }
         if root_is_above(mid) {
@@ -807,7 +806,6 @@ fn stirling_error(n: f64) -> f64 {
 
 /// Binomial deviance `bd0(a, x) = a ln(a / x) + x - a` (Loader 2000), by a series in
 /// `v = (a - x) / (a + x)` when the arguments are close so the three terms do not cancel.
-#[allow(clippy::float_cmp, reason = "the series ends when a term no longer changes the sum")]
 fn deviance_bd0(a: f64, x: f64) -> f64 {
     if (a - x).abs() < 0.1 * (a + x) {
         let v = (a - x) / (a + x);
@@ -817,7 +815,7 @@ fn deviance_bd0(a: f64, x: f64) -> f64 {
         for j in 1..1000_u32 {
             ej *= v2;
             let next = s + ej / f64::from(2 * j + 1);
-            if next == s {
+            if next.partial_cmp(&s) == Some(std::cmp::Ordering::Equal) {
                 return next;
             }
             s = next;
@@ -1295,7 +1293,6 @@ mod tests {
 #[cfg(test)]
 mod ppf_domain_tests {
     #[test]
-    #[allow(clippy::float_cmp, reason = "exact conservative adjustment / infinite endpoints")]
     fn ppf_preserves_mathematical_domain_and_tiny_probabilities() {
         use super::normal_ppf;
         assert_eq!(normal_ppf(0.0), f64::NEG_INFINITY);

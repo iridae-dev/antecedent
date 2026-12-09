@@ -6,8 +6,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "fixed coordinates and hard sets replay exact literal values")]
-
 use std::sync::Arc;
 
 use antecedent_core::{CancellationToken, CausalRng, ExecutionContext, StochasticPolicy};
@@ -104,7 +102,7 @@ fn replay_applies_the_overlay_with_forward_sampling_precedence() {
     let (a, b, c) = (out.column(0).unwrap(), out.column(1).unwrap(), out.column(2).unwrap());
     let (nb, nc) = (table.column(1).unwrap(), table.column(2).unwrap());
     for r in 0..50 {
-        assert_eq!(a[r], 2.0, "hard set wins over the retained noise");
+        assert_eq!(a[r].to_bits(), 2.0_f64.to_bits(), "hard set wins over the retained noise");
         let want_b = 0.5 + 2.0 * a[r] + nb[r] + 0.75;
         assert!((b[r] - want_b).abs() < 1e-12, "shift is added after evaluation");
         assert!((c[r] - (-1.0 + 3.0 * b[r] + nc[r])).abs() < 1e-12);
@@ -148,7 +146,10 @@ fn fixed_coordinates_stay_fixed_and_randomized_coordinates_vary() {
 
     let out = NoiseReplayer::new().replay(&view, NoiseSource::Table(&table), 0, &ctx).unwrap();
     let a = out.column(0).unwrap();
-    assert!(a.iter().all(|&v| v == 1.0), "a fixed noise coordinate gives one value for every row");
+    assert!(
+        a.iter().all(|&v| v.to_bits() == 1.0_f64.to_bits()),
+        "a fixed noise coordinate gives one value for every row"
+    );
     // Conditional on the fixed u_a: Var(b) = sigma_b^2, Var(c) = 9 sigma_b^2 + sigma_c^2.
     let var_b = variance(out.column(1).unwrap());
     let var_c = variance(out.column(2).unwrap());
@@ -358,7 +359,7 @@ fn abducted_noise_carries_its_inference_mode_into_the_table() {
     assert!(matches!(err, ModelError::Numerical { .. }), "{err:?}");
     assert_eq!(bits(table.values()), before);
     table.fix(&model, &[node(1)], NoiseFix::Reference).unwrap();
-    assert!(table.column(1).unwrap().iter().all(|&u| u == 0.5));
+    assert!(table.column(1).unwrap().iter().all(|&u| u.to_bits() == 0.5_f64.to_bits()));
     assert_eq!(table.origin(1), Some(NoiseOrigin::Fixed));
 }
 
@@ -377,5 +378,5 @@ fn a_hard_set_node_without_a_fitted_mechanism_needs_no_noise() {
     let view = ModelView::with_overlay(&model, overlay);
     let (values, table) = NoiseReplayer::new().sample(&view, 10, &ctx).unwrap();
     assert_eq!(table.origin(0), Some(NoiseOrigin::Unused));
-    assert!(values.column(0).unwrap().iter().all(|&v| v == 3.0));
+    assert!(values.column(0).unwrap().iter().all(|&v| v.to_bits() == 3.0_f64.to_bits()));
 }

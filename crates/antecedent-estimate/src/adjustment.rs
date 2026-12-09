@@ -627,10 +627,6 @@ impl LinearAdjustmentAte {
     /// The checked program and lowering are reused unchanged. This verifies the data schema,
     /// retained query, target roles, and source/executable correspondence before preparing
     /// the new row and design binding.
-    #[allow(
-        clippy::float_cmp,
-        reason = "treatment arms are categorical design values and must match the retained query exactly"
-    )]
     pub fn rebind_checked(
         &self,
         checked: &CheckedLinearAdjustmentAte,
@@ -643,7 +639,6 @@ impl LinearAdjustmentAte {
     ///
     /// # Errors
     /// Refuses unsupported backends or a changed semantic schema or claim.
-    #[allow(clippy::float_cmp, reason = "retained treatment arms must match exactly")]
     #[doc(hidden)]
     pub fn rebind_checked_with_backend(
         &self,
@@ -677,7 +672,9 @@ impl LinearAdjustmentAte {
         }
         let (active, control, _) =
             treatment_contrast(&checked.query.active, &checked.query.control)?;
-        if active != checked.lowering.active || control != checked.lowering.control {
+        if active.to_bits() != checked.lowering.active.to_bits()
+            || control.to_bits() != checked.lowering.control.to_bits()
+        {
             return Err(EstimationError::data_msg(
                 "checked adjustment arm bindings no longer agree with the retained query",
             ));

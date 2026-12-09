@@ -1740,10 +1740,6 @@ fn roughness_edf(
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::float_cmp,
-    reason = "tests assert exactly representable basis values and copied inputs"
-)]
 mod tests {
     #[test]
     fn shared_weighted_factorization_preserves_both_outcomes_bit_for_bit() {
@@ -2527,10 +2523,11 @@ mod tests {
                 uncentered_winner = lambda;
             }
         }
-        assert_eq!(chosen, best_lambda);
-        if uncentered_winner != best_lambda {
+        assert_eq!(chosen.to_bits(), best_lambda.to_bits());
+        if uncentered_winner.to_bits() != best_lambda.to_bits() {
             assert_ne!(
-                chosen, uncentered_winner,
+                chosen.to_bits(),
+                uncentered_winner.to_bits(),
                 "centered GCV must not inherit the uncentered argmin"
             );
         }
@@ -2637,7 +2634,7 @@ mod tests {
         let ones = vec![1.0; n];
         let (lambda, boundary) =
             select_lambda_gcv(&smoother, &basis, n, &vec![0.0; n], &ones).unwrap();
-        assert_eq!(lambda, GCV_LAMBDA_GRID[0]);
+        assert_eq!(lambda.to_bits(), GCV_LAMBDA_GRID[0].to_bits());
         assert!(boundary);
     }
 

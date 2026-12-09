@@ -1129,10 +1129,6 @@ fn compiled_expression_follows_group_classes_and_integer_hill_shapes_and_refuses
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
 fn static_hill_and_group_classes_recover_curves_and_beat_shared_saturation() {
     let family = PanelFamily {
         saturation: PanelSaturation::Hill,
@@ -1283,10 +1279,6 @@ fn cells_06_non_finite_panel_values_are_refused_never_dropped_for_the_broader_fa
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
 fn cells_06_a_group_weight_is_read_and_a_categorical_label_is_refused_by_the_frozen_schema() {
     let good = cells_06_panel();
     let json = serde_json::to_value(&good).unwrap();
@@ -1298,7 +1290,7 @@ fn cells_06_a_group_weight_is_read_and_a_categorical_label_is_refused_by_the_fro
     let mut weighted = json.clone();
     weighted["groups"][0]["weight"] = serde_json::json!(2.0);
     let parsed = serde_json::from_value::<PanelData>(weighted).unwrap();
-    assert_eq!(parsed.groups[0].weight, 2.0);
+    assert_eq!(parsed.groups[0].weight.to_bits(), 2.0_f64.to_bits());
     assert!(parsed.is_weighted() && !good.is_weighted());
     parsed.validate().unwrap();
     assert_ne!(parsed.identity().unwrap(), good.identity().unwrap());

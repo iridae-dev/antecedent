@@ -1176,7 +1176,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the level is returned as passed, not computed")]
     fn anderson_rubin_confidence_set_is_finite_and_covers_the_true_beta_across_fixtures() {
         struct Case {
             label: &'static str,
@@ -1261,7 +1260,7 @@ mod tests {
             let label = case.label;
             assert!(reason.is_none(), "{label}: unexpected withhold: {reason:?}");
             let (lo, hi, level) = ar.expect("connected AR set");
-            assert_eq!(level, 0.95, "{label}");
+            assert_eq!(level.to_bits(), 0.95_f64.to_bits(), "{label}");
             assert!(lo.is_finite() && hi.is_finite(), "{label}: expected finite [{lo}, {hi}]");
             assert!(
                 lo <= case.beta && case.beta <= hi,

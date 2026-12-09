@@ -947,8 +947,7 @@ fn stopped(
 #[cfg(test)]
 #[allow(
     clippy::cast_possible_truncation,
-    clippy::float_cmp,
-    reason = "tests build small fixtures and compare exact counts"
+    reason = "tests build small fixtures and cast exact counts"
 )]
 mod tests {
     use super::*;

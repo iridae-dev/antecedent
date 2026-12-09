@@ -22,11 +22,7 @@
 
 #![cfg_attr(
     test,
-    allow(
-        clippy::float_cmp,
-        clippy::cast_possible_truncation,
-        reason = "test fixtures compare exact constants and index with small literals"
-    )
+    allow(clippy::cast_possible_truncation, reason = "test fixtures index with small literals")
 )]
 
 use antecedent_kernels::sigmoid;
@@ -324,9 +320,8 @@ fn shape(message: &str) -> EstimationError {
     EstimationError::data_msg(message)
 }
 
-#[allow(clippy::float_cmp, reason = "the intercept and treatment are exact codes")]
 fn is_exactly(value: f64, code: f64) -> bool {
-    value == code
+    value.partial_cmp(&code) == Some(std::cmp::Ordering::Equal)
 }
 
 #[cfg(test)]

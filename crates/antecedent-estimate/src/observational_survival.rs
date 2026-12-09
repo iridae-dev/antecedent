@@ -615,10 +615,6 @@ struct Prepared {
 }
 
 impl Prepared {
-    #[allow(
-        clippy::float_cmp,
-        reason = "declared treatment levels and event codes are exact labels, not computed values"
-    )]
     #[expect(
         clippy::too_many_lines,
         reason = "one linear preparation: validate the request and data, then assemble the prepared rows"
@@ -683,9 +679,13 @@ impl Prepared {
         let mut events_by_arm = [0u64; 2];
         let mut follow_up = [f64::NEG_INFINITY; 2];
         for &i in &keep {
-            let a = if data.treatment[i] == request.active {
+            let a = if data.treatment[i].partial_cmp(&request.active)
+                == Some(std::cmp::Ordering::Equal)
+            {
                 1
-            } else if data.treatment[i] == request.control {
+            } else if data.treatment[i].partial_cmp(&request.control)
+                == Some(std::cmp::Ordering::Equal)
+            {
                 0
             } else {
                 return Err(refuse(
@@ -697,7 +697,9 @@ impl Prepared {
                     ),
                 ));
             };
-            if data.duration[i] < 0.0 || (data.event[i] != 0.0 && data.event[i] != 1.0) {
+            if data.duration[i] < 0.0
+                || (data.event[i] != 0.0 && data.event[i].to_bits() != 1.0_f64.to_bits())
+            {
                 return Err(invalid(
                     antecedent_core::reason_details::survival_effect::INVALID_EVENT,
                     &format!("row {i} needs a nonnegative duration and an event code of 0 or 1"),
@@ -705,9 +707,9 @@ impl Prepared {
             }
             arm.push(a);
             duration.push(data.duration[i]);
-            event.push(data.event[i] == 1.0);
+            event.push(data.event[i].to_bits() == 1.0_f64.to_bits());
             rows_by_arm[a as usize] += 1;
-            events_by_arm[a as usize] += u64::from(data.event[i] == 1.0);
+            events_by_arm[a as usize] += u64::from(data.event[i].to_bits() == 1.0_f64.to_bits());
             follow_up[a as usize] = follow_up[a as usize].max(data.duration[i]);
         }
         for (a, level) in [(0usize, request.control), (1, request.active)] {

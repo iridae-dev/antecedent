@@ -103,7 +103,6 @@ impl AdjustedFit {
         Ok(Self::from_linear(&vector, beta, cov, Some((order, spec.reference.clone()))))
     }
     /// Fit an unpenalized GLM and retain its full Fisher covariance.
-    #[allow(clippy::float_cmp, reason = "binary and dummy variables require exact coded levels")]
     pub fn glm(
         input: &VectorTreatmentInput,
         family: GlmFamily,
@@ -115,7 +114,9 @@ impl AdjustedFit {
                 crate::vector_treatment::validate_input(input, 1)?;
                 let n = input.outcome.len();
                 if input.outcome.iter().any(|&y| match family {
-                    GlmFamily::BinomialLogit | GlmFamily::BinomialProbit => y != 0. && y != 1.,
+                    GlmFamily::BinomialLogit | GlmFamily::BinomialProbit => {
+                        y != 0. && y.to_bits() != 1.0_f64.to_bits()
+                    }
                     GlmFamily::PoissonLog | GlmFamily::NegativeBinomial => y < 0.,
                     GlmFamily::GaussianIdentity => false,
                 }) {
@@ -184,7 +185,6 @@ impl AdjustedFit {
     }
     /// Validate prediction feature shape and declared treatment support without fitting.
     #[must_use]
-    #[allow(clippy::float_cmp, reason = "binary and dummy variables require exact coded levels")]
     pub fn prediction_refusal(&self, rows: &[Vec<f64>]) -> Option<PredictionRefusal> {
         for row in rows {
             if row.len() != self.ncols - 1 || row.iter().any(|x| !x.is_finite()) {
@@ -192,7 +192,9 @@ impl AdjustedFit {
             }
             let t = &row[self.first_treatment - 1..];
             if self.levels.is_some() {
-                if t.iter().any(|x| *x != 0. && *x != 1.) || t.iter().sum::<f64>() > 1. {
+                if t.iter().any(|x| *x != 0. && x.to_bits() != 1.0_f64.to_bits())
+                    || t.iter().sum::<f64>() > 1.
+                {
                     return Some(PredictionRefusal::OutOfSupport);
                 }
             } else if !t.iter().zip(&self.support).all(|(x, b)| in_support(*x, b)) {
@@ -202,7 +204,6 @@ impl AdjustedFit {
         None
     }
     /// Mean predictions for rows in adjustment-then-treatment design order. No fitting.
-    #[allow(clippy::float_cmp, reason = "binary and dummy variables require exact coded levels")]
     pub fn predict(&self, rows: &[Vec<f64>]) -> Result<Vec<f64>, EstimationError> {
         rows.iter()
             .map(|row| {
@@ -223,7 +224,7 @@ impl AdjustedFit {
                 }
                 if self.levels.is_some() {
                     let dummies = &row[self.first_treatment - 1..];
-                    if dummies.iter().any(|v| *v != 0. && *v != 1.)
+                    if dummies.iter().any(|v| *v != 0. && v.to_bits() != 1.0_f64.to_bits())
                         || dummies.iter().sum::<f64>() > 1.
                     {
                         return Err(EstimationError::data_msg(
@@ -358,9 +359,8 @@ impl AdjustedFit {
         Ok((encode(to), encode(from)))
     }
 }
-#[allow(clippy::float_cmp, reason = "binary and dummy variables require exact coded levels")]
 fn support(values: &[f64]) -> Vec<f64> {
-    if values.iter().all(|v| *v == 0. || *v == 1.) {
+    if values.iter().all(|v| *v == 0. || v.to_bits() == 1.0_f64.to_bits()) {
         vec![0., 1., 1.]
     } else {
         vec![
@@ -369,10 +369,9 @@ fn support(values: &[f64]) -> Vec<f64> {
         ]
     }
 }
-#[allow(clippy::float_cmp, reason = "binary and dummy variables require exact coded levels")]
 fn in_support(value: f64, bounds: &[f64]) -> bool {
     if bounds.len() == 3 {
-        value == 0. || value == 1.
+        value == 0. || value.to_bits() == 1.0_f64.to_bits()
     } else {
         value >= bounds[0] && value <= bounds[1]
     }

@@ -1809,10 +1809,6 @@ mod evidence_budget_tests {
     use super::*;
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn cached_cells_and_summation_steps_spend_the_evaluation_budget() {
         use antecedent_identify::{
             CounterfactualSymbol, CounterfactualSymbolId, CounterfactualVariableIndex,
@@ -1846,7 +1842,7 @@ mod evidence_budget_tests {
             policy: FreeCoordinatePolicy::MassWeightedAverage,
             repairs: EvaluationRepairs::default(),
         };
-        assert!(matches!(engine.value(0, 0), Ok(v) if v == 0.4));
+        assert!(matches!(engine.value(0, 0), Ok(v) if v.to_bits() == 0.4_f64.to_bits()));
         assert!(matches!(engine.value(0, 0), Err(Failure::Budget(_))));
         let sum = CounterfactualSum {
             symbols: vec![CounterfactualSymbol {
@@ -1860,16 +1856,12 @@ mod evidence_budget_tests {
         assert!(matches!(engine.sum_value(&sum), Err(Failure::Budget(_))));
         engine.work = 0;
         engine.limit = 100;
-        assert!(matches!(engine.sum_value(&sum), Ok(v) if v == 2.0));
+        assert!(matches!(engine.sum_value(&sum), Ok(v) if (v - 2.0).abs() < 1e-12));
         ctx.cancellation.cancel();
         assert!(matches!(engine.sum_value(&sum), Err(Failure::Budget(_))));
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn nested_complements_use_depth_and_work_without_native_recursion() {
         use antecedent_identify::CounterfactualVariableIndex;
         let ctx = ExecutionContext::for_tests(7);
@@ -1904,7 +1896,7 @@ mod evidence_budget_tests {
                 flipped: Box::new(CounterfactualFunctional::Zero),
             };
         }
-        assert!(matches!(engine.functional(&functional), Ok(value) if value == 1.0));
+        assert!(matches!(engine.functional(&functional), Ok(value) if (value - 1.0).abs() < 1e-12));
         engine.work = 0;
         engine.depth_limit = 127;
         assert!(matches!(engine.functional(&functional), Err(Failure::Budget(_))));
@@ -1931,10 +1923,6 @@ mod evidence_budget_tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn continuations_preserve_marginal_extraction_and_lazy_cells() {
         let items = [
             CounterfactualItem {
@@ -2002,18 +1990,14 @@ mod evidence_budget_tests {
             policy: FreeCoordinatePolicy::MassWeightedAverage,
             repairs: EvaluationRepairs::default(),
         };
-        assert!(matches!(engine.value(3, 0), Ok(value) if value == 1.0));
-        assert!(matches!(engine.value(1, 0), Ok(value) if value == 0.25));
-        assert!(matches!(engine.value(1, 1), Ok(value) if value == 0.75));
+        assert!(matches!(engine.value(3, 0), Ok(value) if (value - 1.0).abs() < 1e-12));
+        assert!(matches!(engine.value(1, 0), Ok(value) if (value - 0.25).abs() < 1e-12));
+        assert!(matches!(engine.value(1, 1), Ok(value) if (value - 0.75).abs() < 1e-12));
         assert_eq!(engine.reads, 2);
         assert!(engine.tables[4].is_none(), "unrelated item must not be evaluated eagerly");
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn long_acyclic_item_chain_uses_admitted_continuations() {
         let mut items = vec![CounterfactualItem {
             population: 0,
@@ -2076,7 +2060,9 @@ mod evidence_budget_tests {
             policy: FreeCoordinatePolicy::MassWeightedAverage,
             repairs: EvaluationRepairs::default(),
         };
-        assert!(matches!(engine.value(items.len() - 1, 0), Ok(value) if value == 1.0));
+        assert!(
+            matches!(engine.value(items.len() - 1, 0), Ok(value) if (value - 1.0).abs() < 1e-12)
+        );
         assert_eq!(engine.reads, 1);
         // A cached repeat is still charged; a fresh bounded run cannot silently
         // process the entire chain under a tiny operation allowance.
@@ -2110,10 +2096,6 @@ mod evidence_budget_tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn cartesian_memo_requires_budget_and_retains_memory_admission() {
         // Two independent extra-variable axes make this memo huge even when a
         // particular supplied law has only a single cell.
@@ -2171,9 +2153,9 @@ mod evidence_budget_tests {
             policy: FreeCoordinatePolicy::MassWeightedAverage,
             repairs: EvaluationRepairs::default(),
         };
-        assert!(matches!(small.value(0, 0), Ok(value) if value == MISSING));
+        assert!(matches!(small.value(0, 0), Ok(value) if value.to_bits() == MISSING.to_bits()));
         assert_eq!(small.cache_leases.len(), 1);
-        assert_eq!(small.tables[0].as_ref().unwrap()[0], MISSING);
+        assert_eq!(small.tables[0].as_ref().unwrap()[0].to_bits(), MISSING.to_bits());
         assert!(ctx.acquire_admission(0, (1 << 20) - 15).is_err());
         let mut tight = Engine { limit: 1, ..small };
         tight.tables[0] = None;

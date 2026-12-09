@@ -13,9 +13,8 @@
     test,
     allow(
         clippy::cast_possible_truncation,
-        clippy::float_cmp,
         clippy::cast_sign_loss,
-        reason = "test fixtures compare exact constants and index with small literals"
+        reason = "test fixtures index with small literals"
     )
 )]
 

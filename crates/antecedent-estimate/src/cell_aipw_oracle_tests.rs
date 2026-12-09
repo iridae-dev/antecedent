@@ -217,10 +217,6 @@ fn cell_minus_control_and_interaction_match_the_scores_and_their_standard_errors
 /// stratum. This exercises the covariate design, the validation-fold prediction and the
 /// fold alignment of the propensity table.
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
 fn scores_with_a_binary_covariate_equal_the_stratified_closed_form() {
     let (table_data, folds) = data();
     let z: Vec<f64> = table_data.float64_values(VariableId::from_raw(3)).unwrap();
@@ -231,14 +227,18 @@ fn scores_with_a_binary_covariate_equal_the_stratified_closed_form() {
         for fold in 0..FOLDS as u32 {
             let train: Vec<usize> = (0..N).filter(|&i| folds[i] != fold).collect();
             for stratum in [0.0, 1.0] {
-                let in_stratum: Vec<usize> =
-                    train.iter().copied().filter(|&i| z[i] == stratum).collect();
+                let in_stratum: Vec<usize> = train
+                    .iter()
+                    .copied()
+                    .filter(|&i| z[i].to_bits() == stratum.to_bits())
+                    .collect();
                 let in_cell: Vec<usize> =
                     in_stratum.iter().copied().filter(|&i| table.observed_arm[i] == arm).collect();
                 let propensity = in_cell.len() as f64 / in_stratum.len() as f64;
                 let mean = in_cell.iter().map(|&i| table.observed_outcome[i]).sum::<f64>()
                     / in_cell.len() as f64;
-                for i in (0..N).filter(|&i| folds[i] == fold && z[i] == stratum) {
+                for i in (0..N).filter(|&i| folds[i] == fold && z[i].to_bits() == stratum.to_bits())
+                {
                     let indicator = f64::from(table.observed_arm[i] == arm);
                     let want = mean + indicator * (table.observed_outcome[i] - mean) / propensity;
                     assert!(

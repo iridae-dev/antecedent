@@ -265,10 +265,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the agreement of tiny fixed sets is exactly 0 or 1/2, so exact equality is intended"
-    )]
     fn nothing_discovered_is_undefined_agreement_not_perfect_agreement() {
         let link = |source, target| LaggedLink {
             source: VariableId::from_raw(source),
@@ -289,7 +285,7 @@ mod tests {
         let ab: BTreeSet<_> = [link(0, 1), link(1, 0)].into_iter().collect();
         let bc: BTreeSet<_> = [link(1, 0), link(0, 0)].into_iter().collect();
         let (shared, jaccard) = agreement(&ab, &bc);
-        assert_eq!(shared, 0.5);
+        assert_eq!(shared.to_bits(), 0.5_f64.to_bits());
         assert!((jaccard - 1.0 / 3.0).abs() < 1e-15);
     }
 }

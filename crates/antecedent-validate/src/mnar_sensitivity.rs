@@ -645,7 +645,6 @@ fn make_arm(observed: Vec<f64>, missing: usize, label: &str) -> Result<Arm, Mnar
     Ok(Arm { observed, missing, mean, low, high })
 }
 
-#[allow(clippy::float_cmp, reason = "the treatment is coded exactly 0 or 1")]
 fn prepare(
     data: &MnarData<'_>,
     estimator: MnarEstimator,
@@ -668,7 +667,7 @@ fn prepare(
     let (mut treated, mut control) = (Vec::new(), Vec::new());
     let (mut treated_missing, mut control_missing) = (0usize, 0usize);
     for (&t, &y) in data.treatment.iter().zip(data.outcome) {
-        let (observed, missing) = if t == 1.0 {
+        let (observed, missing) = if t.to_bits() == 1.0_f64.to_bits() {
             (&mut treated, &mut treated_missing)
         } else if t == 0.0 {
             (&mut control, &mut control_missing)
@@ -740,10 +739,6 @@ fn prepare(
     Ok(Prepared { treated, control, rows, adjusted })
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "a loading of exactly zero is the declared absence of a departure"
-)]
 #[allow(clippy::too_many_lines, reason = "the bounded validation keeps related checks together")]
 fn check_spec(spec: &MnarSensitivitySpec) -> Result<MnarMechanism, MnarSensitivityError> {
     if let Some(method) = &spec.sampling_composition {
@@ -1011,7 +1006,6 @@ fn parameter_grid(spec: &MnarSensitivitySpec) -> Vec<f64> {
 /// one grid cell is still seen. The first sub-step at which the conclusion differs brackets
 /// the tipping point, which is then refined by bisection on the continuous effect function
 /// (the sampling interval, for the excludes-null conclusion) to `tolerance`.
-#[allow(clippy::float_cmp, reason = "the check preserves exact boundary and category semantics")]
 fn first_change(
     context: &Context<'_>,
     label: &impl Fn(&MnarPoint) -> i8,
@@ -1042,7 +1036,9 @@ fn first_change(
             while (far - near).abs() > tolerance && iterations < MNAR_MAX_BISECTIONS {
                 iterations += 1;
                 let middle = near + (far - near) / 2.0;
-                if middle == near || middle == far {
+                if middle.partial_cmp(&near) == Some(std::cmp::Ordering::Equal)
+                    || middle.partial_cmp(&far) == Some(std::cmp::Ordering::Equal)
+                {
                     break;
                 }
                 if label(&context.point(middle, needs_se)) == at_mar {

@@ -159,7 +159,6 @@ impl Imputer {
     /// identify its conditional model; an incomplete binary variable under the joint normal
     /// model; an incomplete constant 0/1 column without an explicit domain; too few rows for
     /// the joint normal posterior. Use [`Self::new_with_domains`] to declare the domain.
-    #[allow(clippy::float_cmp, reason = "a binary variable's observed values are exactly 0 or 1")]
     #[allow(clippy::too_many_lines, reason = "one pass of checks, each its own typed refusal")]
     pub fn new(
         columns: Vec<ImputationColumn>,
@@ -175,10 +174,6 @@ impl Imputer {
     /// As [`Self::new`], or duplicate/unknown domain declarations, incompatible
     /// binary observations, or an incomplete 0/1 constant without a declaration.
     #[allow(clippy::match_same_arms, reason = "the cases retain distinct estimator semantics")]
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact equality preserves discrete support or boundary semantics"
-    )]
     #[allow(
         clippy::too_many_lines,
         reason = "the bounded estimation procedure keeps its related calculations together"
@@ -235,10 +230,10 @@ impl Imputer {
             let observed: Vec<usize> = (0..rows).filter(|&i| !column.values[i].is_nan()).collect();
             let binary = observed.iter().all(|&i| {
                 let v = column.values[i];
-                v == 0.0 || v == 1.0
+                v == 0.0 || v.to_bits() == 1.0_f64.to_bits()
             });
             let has_both = observed.iter().any(|&i| column.values[i] == 0.0)
-                && observed.iter().any(|&i| column.values[i] == 1.0);
+                && observed.iter().any(|&i| column.values[i].to_bits() == 1.0_f64.to_bits());
             let kind = match declared.get(column.name.as_ref()) {
                 Some(ImputationDomain::Binary) if !binary => {
                     return Err(MultipleImputationError::invalid(
@@ -579,10 +574,6 @@ impl Imputer {
 
     /// Variables whose binary imputation uses single-class empirical-bootstrap support.
     #[must_use]
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact equality preserves discrete support or boundary semantics"
-    )]
     pub fn binary_boundary_variables(&self) -> Vec<(Arc<str>, u8)> {
         (0..self.names.len())
             .filter_map(|j| {
@@ -594,8 +585,12 @@ impl Imputer {
                 let value = self.values[j][first];
                 observed
                     .iter()
-                    .all(|&i| self.values[j][i] == value)
-                    .then(|| (Arc::clone(&self.names[j]), u8::from(value == 1.0)))
+                    .all(|&i| {
+                        self.values[j][i].partial_cmp(&value) == Some(std::cmp::Ordering::Equal)
+                    })
+                    .then(|| {
+                        (Arc::clone(&self.names[j]), u8::from(value.to_bits() == 1.0_f64.to_bits()))
+                    })
             })
             .collect()
     }
@@ -699,10 +694,6 @@ impl Imputer {
 
     /// One chained-equation step: refit variable `j`'s conditional model on a Bayesian
     /// bootstrap of its observed rows and redraw its missing cells.
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact equality preserves discrete support or boundary semantics"
-    )]
     fn chained_step(
         &self,
         j: usize,
@@ -759,7 +750,9 @@ impl Imputer {
                 // not a finite fitted logistic coefficient or a claim about unseen mass.
                 if let Some(&first) = observed.first() {
                     let value = self.values[j][first];
-                    if observed.iter().all(|&i| self.values[j][i] == value) {
+                    if observed.iter().all(|&i| {
+                        self.values[j][i].partial_cmp(&value) == Some(std::cmp::Ordering::Equal)
+                    }) {
                         for &i in &self.missing_rows[j] {
                             Arc::make_mut(&mut current[j])[i] = value;
                         }

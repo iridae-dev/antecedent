@@ -52,10 +52,6 @@ fn close(got: f64, want: f64, what: &str) {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn binary_scores_standard_errors_and_point_values_match_the_exact_scores() {
     for case in cases("binary") {
         let name = case["name"].as_str().unwrap();
@@ -65,8 +61,9 @@ fn binary_scores_standard_errors_and_point_values_match_the_exact_scores() {
         let (costs, rcosts) = (floats(&case["costs"]), floats(&case["reference_costs"]));
         let n = y.len();
         // The reference script lists one propensity or cost per row; scalar cases repeat them.
-        let scalar =
-            |v: &Vec<f64>| if v.iter().all(|x| *x == v[0]) { vec![v[0]] } else { v.clone() };
+        let scalar = |v: &Vec<f64>| {
+            if v.iter().all(|x| x.to_bits() == v[0].to_bits()) { vec![v[0]] } else { v.clone() }
+        };
         let (e, costs, rcosts) = (scalar(&e), scalar(&costs), scalar(&rcosts));
         let design = BinaryPolicyDesign {
             assignment: &t,

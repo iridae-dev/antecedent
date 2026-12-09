@@ -1,8 +1,6 @@
 //! Conditional odds ratio from matched case-control sets, against hand-enumerated
 //! closed forms and an independent brute-force profile likelihood, plus the typed refusals.
 
-#![allow(clippy::float_cmp, reason = "rows are coded exactly 0.0 or 1.0")]
-
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::{EstimationError, conditional_odds_ratio};
 
@@ -47,8 +45,9 @@ fn brute_force_log_odds(sets: &[Set]) -> f64 {
         sets.iter()
             .map(|set| {
                 let n = set.len();
-                let k = set.iter().filter(|m| m.0 == 1.0).count();
-                let observed: f64 = set.iter().filter(|m| m.0 == 1.0).map(|m| m.1).sum();
+                let k = set.iter().filter(|m| m.0.to_bits() == 1.0_f64.to_bits()).count();
+                let observed: f64 =
+                    set.iter().filter(|m| m.0.to_bits() == 1.0_f64.to_bits()).map(|m| m.1).sum();
                 let denominator: f64 = (0_u32..(1 << n))
                     .filter(|mask| mask.count_ones() as usize == k)
                     .map(|mask| {

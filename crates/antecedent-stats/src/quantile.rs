@@ -123,43 +123,55 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "singleton quantiles return the exact stored endpoint")]
     fn exchangeable_rank_interpolation_handles_extreme_values_and_endpoints() {
         let sample = [-f64::MAX, f64::MAX];
         assert!(quantile_sorted(&sample, 0.5, QuantileRule::ExchangeableRank).abs() < f64::EPSILON);
         for value in [f64::NEG_INFINITY, 1.0, f64::INFINITY] {
-            assert_eq!(quantile_sorted(&[value], 0.5, QuantileRule::ExchangeableRank), value);
+            assert_eq!(
+                quantile_sorted(&[value], 0.5, QuantileRule::ExchangeableRank).to_bits(),
+                value.to_bits()
+            );
         }
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "endpoints and integer order-statistic positions return the stored sample unchanged"
-    )]
     fn type7_matches_the_textbook_interpolation() {
         let s = [1.0, 2.0, 4.0, 8.0, 16.0];
-        assert_eq!(quantile_sorted(&s, 0.0, QuantileRule::Interpolated), 1.0);
-        assert_eq!(quantile_sorted(&s, 1.0, QuantileRule::Interpolated), 16.0);
-        assert_eq!(quantile_sorted(&s, 0.5, QuantileRule::Interpolated), 4.0);
+        assert_eq!(
+            quantile_sorted(&s, 0.0, QuantileRule::Interpolated).to_bits(),
+            1.0_f64.to_bits()
+        );
+        assert_eq!(
+            quantile_sorted(&s, 1.0, QuantileRule::Interpolated).to_bits(),
+            16.0_f64.to_bits()
+        );
+        assert_eq!(
+            quantile_sorted(&s, 0.5, QuantileRule::Interpolated).to_bits(),
+            4.0_f64.to_bits()
+        );
         // rank 0.25·4 = 1 exactly; rank 0.6·4 = 2.4 → 4 + 0.4·(8 − 4).
-        assert_eq!(quantile_sorted(&s, 0.25, QuantileRule::Interpolated), 2.0);
+        assert_eq!(
+            quantile_sorted(&s, 0.25, QuantileRule::Interpolated).to_bits(),
+            2.0_f64.to_bits()
+        );
         assert!((quantile_sorted(&s, 0.6, QuantileRule::Interpolated) - 5.6).abs() < 1e-12);
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the clamped rank lands on an order statistic, returned unchanged"
-    )]
     fn type6_sits_at_rank_p_times_d_plus_one() {
         // D = 9 draws 1..=9: p = 0.2 → one-based rank 2, p = 0.25 → rank 2.5.
         let s: Vec<f64> = (1..=9).map(f64::from).collect();
         assert!((quantile_sorted(&s, 0.2, QuantileRule::ExchangeableRank) - 2.0).abs() < 1e-12);
         assert!((quantile_sorted(&s, 0.25, QuantileRule::ExchangeableRank) - 2.5).abs() < 1e-12);
         // Ranks beyond the sample clamp to the extremes.
-        assert_eq!(quantile_sorted(&s, 0.001, QuantileRule::ExchangeableRank), 1.0);
-        assert_eq!(quantile_sorted(&s, 0.999, QuantileRule::ExchangeableRank), 9.0);
+        assert_eq!(
+            quantile_sorted(&s, 0.001, QuantileRule::ExchangeableRank).to_bits(),
+            1.0_f64.to_bits()
+        );
+        assert_eq!(
+            quantile_sorted(&s, 0.999, QuantileRule::ExchangeableRank).to_bits(),
+            9.0_f64.to_bits()
+        );
         // Level 0.6: p = 0.2 and 0.8 → ranks 2 and 8.
         let (lo, hi) = equal_tail_interval_sorted(&s, 0.6, QuantileRule::ExchangeableRank);
         assert!((lo - 2.0).abs() < 1e-12 && (hi - 8.0).abs() < 1e-12);

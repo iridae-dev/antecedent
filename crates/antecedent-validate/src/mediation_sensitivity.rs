@@ -467,10 +467,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn the_cross_world_range_recovers_the_slope_of_errors_correlated_at_rho() {
         // y = beta t + e_y with corr(e_t, e_y) = rho0 built exactly from orthogonal columns.
         let n = 400;
@@ -512,7 +508,8 @@ mod tests {
         let g = |x: f64| x / (1.0 - x * x).sqrt();
         let at = |rho: f64| slope * (1.0 - g(rho) / g(r));
         assert!((at(rho0) - beta).abs() < 1e-9, "{}", at(rho0));
-        let point = range.tested.iter().find(|p| p.parameter == 0.3).unwrap();
+        let point =
+            range.tested.iter().find(|p| p.parameter.to_bits() == 0.3_f64.to_bits()).unwrap();
         assert!((point.target - at(0.3)).abs() < 1e-12);
     }
 }

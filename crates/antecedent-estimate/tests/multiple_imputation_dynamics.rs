@@ -5,11 +5,7 @@
 //! The references are computed in this file from the generating process.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(
-    clippy::float_cmp,
-    clippy::cast_precision_loss,
-    reason = "deterministic fixtures: observed cells are compared bit for bit"
-)]
+#![allow(clippy::cast_precision_loss, reason = "deterministic fixtures use small counts")]
 
 use antecedent_core::{CausalRng, DeclaredSamplingDesign, ExecutionContext};
 use antecedent_data::{ImputationModel, ImputationSpec};
@@ -113,7 +109,7 @@ fn a_gap_in_a_smooth_series_is_filled_from_its_neighbours() {
             );
         }
         // Observed cells are never altered.
-        assert_eq!(column[10], truth[10]);
+        assert_eq!(column[10].to_bits(), truth[10].to_bits());
     }
     // Drawn from the row alone, the same gaps are filled with the series' marginal law.
     let rows = imputer(&observed, &noise, spec, ImputationUnits::Rows);

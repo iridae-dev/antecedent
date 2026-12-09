@@ -1,9 +1,5 @@
 //! Programmable interventions: value expressions compiled into overlays and executed by
 //! the shared column kernel, with dependency validation and per-route support.
-#![allow(
-    clippy::float_cmp,
-    reason = "the kernel is bit-identical to the interpreter and to hand arithmetic, so equality is exact"
-)]
 
 use std::sync::Arc;
 
@@ -91,7 +87,7 @@ fn a_price_floor_holds_for_every_realized_price_and_flows_downstream_on_the_same
         let expected = 10.0_f64.max(0.85 * p0[i]);
         assert_eq!(p1[i].to_bits(), expected.to_bits(), "row {i}");
         assert!(p1[i] >= 10.0);
-        held += usize::from(p1[i] == 10.0);
+        held += usize::from(p1[i].to_bits() == 10.0_f64.to_bits());
         let demand = d0[i] - 0.8 * (p1[i] - p0[i]);
         assert!((d1[i] - demand).abs() < 1e-9, "demand row {i}");
         let revenue =

@@ -563,10 +563,6 @@ impl NormalMixture {
 
     /// Distribution function at `x`.
     #[must_use]
-    #[allow(
-        clippy::float_cmp,
-        reason = "a zero standard deviation is the exact declaration of a point mass"
-    )]
     pub fn cdf(&self, x: f64) -> f64 {
         self.components
             .iter()

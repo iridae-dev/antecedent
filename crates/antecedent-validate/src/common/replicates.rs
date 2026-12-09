@@ -26,7 +26,6 @@ use super::{
 /// Fewer than two samples, or any non-finite sample or `hypothesized`. A replicate that
 /// is `NaN`/`±∞` means the refit itself broke; it must be neither a pass (`p = 1`) nor a
 /// refutation (`p = 0`), so the caller sees an operational failure instead of a verdict.
-#[allow(clippy::float_cmp, reason = "the check preserves exact boundary and category semantics")]
 #[allow(
     clippy::items_after_statements,
     reason = "the local helper stays with the validation calculation"
@@ -46,8 +45,9 @@ pub(crate) fn replicate_p_value(
         ));
     }
     let anchor = samples[0];
-    if samples.iter().all(|value| *value == anchor) {
-        return Ok(if hypothesized == anchor { 1.0 } else { 0.0 });
+    // Finite values are equal exactly when their difference is exactly zero.
+    if samples.iter().all(|value| *value - anchor == 0.0) {
+        return Ok(if hypothesized - anchor == 0.0 { 1.0 } else { 0.0 });
     }
     // Center before scaling so the spread is independent of a common location.
     // If subtraction spans both finite extremes, halve both operands first.

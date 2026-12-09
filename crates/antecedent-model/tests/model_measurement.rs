@@ -11,10 +11,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(clippy::cast_precision_loss, reason = "bounded row and replicate counts")]
-#![allow(
-    clippy::float_cmp,
-    reason = "a clipped draw equals its bound exactly, so equality is exact"
-)]
 
 #[path = "../../antecedent/tests/common/measurement.rs"]
 mod measurement;
@@ -243,7 +239,7 @@ fn the_clipped_mass_is_the_gaussian_tail_probability() {
             validation_seed(0x4d_0200_0000 + rep),
         );
         let xc = column(&clipped, 1);
-        vec![xc.iter().filter(|v| v.abs() == 1.0).count() as f64 / n as f64]
+        vec![xc.iter().filter(|v| v.abs().to_bits() == 1.0_f64.to_bits()).count() as f64 / n as f64]
     });
     score(&["model_program_clipped_mass"], &[p], &[se], &replicates);
 }

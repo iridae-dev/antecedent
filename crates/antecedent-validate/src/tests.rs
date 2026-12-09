@@ -377,10 +377,6 @@ fn overlap_flags_near_deterministic_treatment_assignment() {
 /// values that evidence the violation, so every propensity-based validator reports the
 /// positivity failure itself instead of judging the shrunken scores.
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the asserted values are exact by construction of the fixture (a clamped or passed-through constant), so exact equality is intended"
-)]
 fn separated_propensity_fit_is_reported_as_a_positivity_failure() {
     let (data, estimand, _) = toy_confounded();
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
@@ -820,10 +816,6 @@ fn evalue_uses_the_residual_sd_of_the_outcome_regression() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the asserted values are exact by construction of the fixture (a clamped or passed-through constant), so exact equality is intended"
-)]
 fn evalue_gates_on_the_confidence_limit_not_only_the_point_estimate() {
     let (data, estimand) = evalue_continuous_data();
     let query = crate::test_support::ate_query();
@@ -846,7 +838,7 @@ fn evalue_gates_on_the_confidence_limit_not_only_the_point_estimate() {
     original.uncertainty.analytic.se = 2.0;
     original.uncertainty.bootstrap.se = None;
     let wide = problem_with(&original);
-    assert_eq!(wide.comparison, 1.0);
+    assert_eq!(wide.comparison.to_bits(), 1.0_f64.to_bits());
     assert!(!wide.passed);
     // se 0.5: the lower limit 2 - 1.96 * 0.5 = 1.02 does not cover the null; the E-value is that
     // limit's, smaller than the point estimate's.
@@ -1155,10 +1147,6 @@ fn neighborhood_sensitivity_one_hundred_thousand_row_acceptance() {
 /// the reported grid value is the first grid point above that number computed from the known
 /// conditional means rather than from any smoother.
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
 fn neighborhood_sensitivity_reproduces_the_tipping_value_of_the_true_residuals() {
     let n = 30_000usize;
     let (data, estimand, true_t_res, true_y_res) = nonlinear_confounded(n);
@@ -1182,7 +1170,7 @@ fn neighborhood_sensitivity_reproduces_the_tipping_value_of_the_true_residuals()
     assert_eq!(routed.refuter.as_ref(), "sensitivity.nonparametric_neighborhood");
 
     let report = NeighborhoodSensitivity::new().refute(&problem, &mut ws, &ctx).unwrap();
-    assert_eq!(routed.comparison, report.comparison);
+    assert_eq!(routed.comparison.to_bits(), report.comparison.to_bits());
     assert_eq!(report.refuter.as_ref(), "sensitivity.nonparametric_neighborhood");
     assert_eq!(report.replicates as usize, NeighborhoodSensitivity::new().partial_r2_grid.len());
 
@@ -2139,10 +2127,6 @@ fn a_non_finite_refit_effect_is_an_error_in_every_replicate_refuter() {
 /// make a stability check fail: here the published number is deliberately 0.3 away from the exact
 /// least-squares effect 2, while every perturbed refit reproduces 2.
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the asserted values are exact by construction of the fixture (a clamped or passed-through constant), so exact equality is intended"
-)]
 fn perturbation_refuters_centre_on_the_full_sample_refit_not_the_published_estimate() {
     let (data, estimand, _) = toy_confounded();
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
@@ -2160,8 +2144,12 @@ fn perturbation_refuters_centre_on_the_full_sample_refit_not_the_published_estim
     );
     let rcc = RandomCommonCause::new().refute(&problem, &mut ws, &ctx).unwrap();
     assert!(rcc.passed, "{:?}", rcc.failure_condition);
-    assert_eq!(rcc.comparison, 1.0);
-    assert_eq!(rcc.original_ate, 2.3, "the report still names the published estimate");
+    assert_eq!(rcc.comparison.to_bits(), 1.0_f64.to_bits());
+    assert_eq!(
+        rcc.original_ate.to_bits(),
+        2.3_f64.to_bits(),
+        "the report still names the published estimate"
+    );
     let subset = DataSubsetRefuter::new().refute(&problem, &mut ws, &ctx).unwrap();
     assert!(subset.passed, "{:?}", subset.failure_condition);
 }

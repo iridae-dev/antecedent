@@ -200,16 +200,12 @@ fn aipw_cluster_se_is_the_cluster_summed_sandwich_of_its_influence_values() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn a_three_level_treatment_is_refused_naming_its_levels_by_both_propensity_routes() {
     let n = 240;
     let (_, y, z) = rows(n);
     let t: Vec<f64> = (0..n).map(|i| ((i + i / 5) % 3) as f64).collect();
     let (data, estimand) = dataset(&t, &y, &z);
-    let per_level = |level: f64| t.iter().filter(|&&v| v == level).count();
+    let per_level = |level: f64| t.iter().filter(|&&v| v.to_bits() == level.to_bits()).count();
     for (name, estimator) in estimators() {
         let error = estimator
             .prepare(&data, &estimand, &AverageEffectQuery::with_levels(T, Y, 0.0, 2.0))
@@ -229,15 +225,11 @@ fn a_three_level_treatment_is_refused_naming_its_levels_by_both_propensity_route
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn an_active_level_the_data_never_took_is_refused_naming_the_observed_levels() {
     let n = 240;
     let (t, y, z) = rows(n);
     let (data, estimand) = dataset(&t, &y, &z);
-    let at = |level: f64| t.iter().filter(|&&v| v == level).count();
+    let at = |level: f64| t.iter().filter(|&&v| v.to_bits() == level.to_bits()).count();
     for (name, estimator) in estimators() {
         let error = estimator
             .prepare(&data, &estimand, &AverageEffectQuery::with_levels(T, Y, 0.0, 5.0))

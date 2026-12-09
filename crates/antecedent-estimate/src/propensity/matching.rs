@@ -2051,10 +2051,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn caliper_dropped_queries_contribute_no_own_outcome_noise() {
         // Two exact matched pairs have effects 2 and 3 in each direction.
         // The other two rows cannot match and never donate. Their outcomes
@@ -2071,7 +2067,9 @@ mod tests {
                 Some(0.01),
                 weights.as_ref().map(<[f64; 6]>::as_slice),
             );
-            let expected = if weights.is_some_and(|w| w[0] != w[1]) {
+            let expected = if weights
+                .is_some_and(|w| w[0].partial_cmp(&w[1]) != Some(std::cmp::Ordering::Equal))
+            {
                 // Query shares .1,.2,.3,.4: effects 2,3,2,3 have mean 2.6,
                 // weighted variance .24/(1-.30), and outcome coefficients
                 // [.4,.6,0,.4,.6,0]. Each difference has two noise terms.

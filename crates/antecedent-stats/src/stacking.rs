@@ -391,10 +391,6 @@ fn normalized_units(n: usize, unit_weights: Option<&[f64]>) -> Result<Vec<f64>, 
     Ok(u.iter().map(|v| v / total).collect())
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "a unit weight of exactly zero removes the unit from the objective"
-)]
 fn fit_normalized(
     input: &StackingInput,
     units: &[f64],

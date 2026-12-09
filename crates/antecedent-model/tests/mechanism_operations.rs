@@ -5,8 +5,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "evaluation replays the literal structural equation")]
-
 use std::sync::Arc;
 
 use antecedent_core::CausalRng;
@@ -96,7 +94,7 @@ fn a_mechanism_without_noise_inference_is_refused_for_abduction_but_samples_and_
     let mut workspace = MechanismWorkspace::default();
     evaluate_column(&no_inference, parents, &noise, &mut y, &mut workspace).unwrap();
     for ((&y, &x), &e) in y.iter().zip(&x).zip(&noise) {
-        assert_eq!(y, INTERCEPT + CURVATURE * x * x + e);
+        assert_eq!(y.to_bits(), (INTERCEPT + CURVATURE * x * x + e).to_bits());
     }
 
     // The likelihood is the independent Gaussian log-density of the residuals.

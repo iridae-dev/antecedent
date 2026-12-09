@@ -36,10 +36,6 @@ fn close(got: f64, want: f64, what: &str) {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn subject_scores_weighted_by_measurement_count_match_the_definition() {
     let reference = reference();
     let ctx = ExecutionContext::for_tests(5);
@@ -130,7 +126,11 @@ fn subject_scores_weighted_by_measurement_count_match_the_definition() {
         .unwrap();
         close(by_seven.estimate, plain.estimate, name);
         close(by_seven.uncalibrated_variance, plain.uncalibrated_variance, name);
-        assert_eq!(by_one.estimate, plain.estimate, "{name}");
-        assert_eq!(by_one.uncalibrated_variance, plain.uncalibrated_variance, "{name}");
+        assert_eq!(by_one.estimate.to_bits(), plain.estimate.to_bits(), "{name}");
+        assert_eq!(
+            by_one.uncalibrated_variance.to_bits(),
+            plain.uncalibrated_variance.to_bits(),
+            "{name}"
+        );
     }
 }

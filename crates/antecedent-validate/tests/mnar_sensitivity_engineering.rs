@@ -2,8 +2,6 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 
-#![allow(clippy::float_cmp, reason = "exact grid endpoints and identical computations")]
-
 use antecedent_core::AssumptionStatus;
 use antecedent_validate::mnar_sensitivity::{
     ArmLoading, MNAR_ASSUMPTION_RANGE_CLAIM, MNAR_MAX_TILT, MnarConclusionKind, MnarData,
@@ -102,7 +100,7 @@ fn mnar_sampling_interval_is_the_delta_method_interval_at_each_point() {
         &spec,
     )
     .unwrap();
-    let point = result.grid.iter().find(|p| p.parameter == 2.0).unwrap();
+    let point = result.grid.iter().find(|p| p.parameter.to_bits() == 2.0_f64.to_bits()).unwrap();
     let sampling = point.sampling.unwrap();
     let variance: f64 = 3.5 / 6.0 + 4.0 * 0.24 / 10.0 + 2.5 / 5.0 + 4.0 * 0.25 / 10.0;
     close(sampling.standard_error, variance.sqrt(), 1e-12);
@@ -354,7 +352,7 @@ fn adjusted_spec(estimator: MnarEstimator, model: MnarModel) -> MnarSensitivityS
 fn mnar_adjusted_estimators_match_the_stratified_closed_form() {
     let (treatment, outcome, x) = adjusted_data();
     // The treated arm of the first two cells holds 9 + 3 and 6 + 2 rows: 12 and 8.
-    assert_eq!(treatment.iter().filter(|t| **t == 1.0).count(), 20);
+    assert_eq!(treatment.iter().filter(|t| t.to_bits() == 1.0_f64.to_bits()).count(), 20);
     let covariates: [&[f64]; 1] = [&x];
     for estimator in [
         MnarEstimator::RegressionAdjusted,

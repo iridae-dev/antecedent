@@ -243,10 +243,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "a resampled column copies source-row indices, which are small integers exactly representable in f64"
-    )]
     fn no_lag_window_straddles_a_block_junction() {
         // With gap = 2 * max_lag, any run of gap + 1 consecutive *valid* rows must be consecutive
         // in the original series: a lag window over them never mixes two blocks.
@@ -269,7 +265,7 @@ mod tests {
         // Exactly the resampled rows are valid, each carrying its own original row index.
         assert_eq!(valid.iter().filter(|&&v| v).count(), n);
         for i in (0..len).filter(|&i| valid[i]) {
-            assert_eq!(col.values.as_slice()[i], boot.source_rows[i] as f64);
+            assert_eq!(col.values.as_slice()[i].to_bits(), (boot.source_rows[i] as f64).to_bits());
         }
         for start in 0..=len - (gap + 1) {
             let window = start..=(start + gap);

@@ -161,10 +161,6 @@ fn continuous_treatment_support_counts_rows_with_both_doses_inside_the_residual_
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
 fn riesz_tips_at_the_first_grid_delta_whose_worst_case_bias_reaches_the_estimate() {
     let r = reference();
     let (data, estimand) = study(&r);
@@ -190,7 +186,7 @@ fn riesz_tips_at_the_first_grid_delta_whose_worst_case_bias_reaches_the_estimate
         }
         let report = result.unwrap();
         if let Some(delta) = case["comparison"].as_f64() {
-            assert_eq!(report.comparison, delta, "{case}");
+            assert_eq!(report.comparison.to_bits(), delta.to_bits(), "{case}");
             tipped += 1;
         } else {
             assert!(report.comparison.is_infinite(), "{case}");
@@ -198,7 +194,7 @@ fn riesz_tips_at_the_first_grid_delta_whose_worst_case_bias_reaches_the_estimate
         }
         near(report.refuted_ate, f(&case["refuted"]), 1e-6, &format!("bound {case}"));
         assert_eq!(report.passed, case["passed"].as_bool().unwrap(), "{case}");
-        assert_eq!(report.original_ate, f(&case["published"]));
+        assert_eq!(report.original_ate.to_bits(), f(&case["published"]).to_bits());
     }
     assert!(refused >= 2 && tipped >= 8 && untipped >= 4, "{refused} {tipped} {untipped}");
 }

@@ -1205,7 +1205,6 @@ fn align_replicate_atoms(
 /// The mean's interval when the single outcome is binary `{0, 1}` (then the
 /// mean is `P(Y = 1)`): the `Y = 1` atom's interval, or a boundary refusal when
 /// the level `1` never occurs (`p̂ = 0`).
-#[allow(clippy::float_cmp, reason = "outcome levels are exact data values, not arithmetic")]
 fn binary_mean_interval(
     atoms: &[DistributionAtom],
     uncertainty: &[AtomUncertainty],
@@ -1218,7 +1217,10 @@ fn binary_mean_interval(
         [(_, v)] => v.as_f64(),
         _ => None,
     };
-    if !atoms.iter().all(|a| matches!(level(a), Some(x) if x == 0.0 || x == 1.0)) {
+    if !atoms
+        .iter()
+        .all(|a| matches!(level(a), Some(x) if x == 0.0 || x.to_bits() == 1.0_f64.to_bits()))
+    {
         return None;
     }
     Some(atoms.iter().zip(uncertainty).find(|(a, _)| level(a) == Some(1.0)).map_or(
@@ -1743,7 +1745,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "boundary plug-in probabilities are exactly 0 or 1")]
     fn plug_in_publishes_bounded_atom_intervals_and_refuses_boundary_atoms() {
         let mut dag = Dag::with_variables(3);
         dag.insert_directed(DenseNodeId::from_raw(2), DenseNodeId::from_raw(0)).unwrap();
@@ -1809,7 +1810,7 @@ mod tests {
             ProbabilityInterval::Unavailable(ProbabilityIntervalUnavailable::BoundaryEstimate);
         assert_eq!(out.atoms.len(), 2);
         for (atom, u) in out.atoms.iter().zip(out.atom_uncertainty.iter()) {
-            assert!(atom.probability == 0.0 || atom.probability == 1.0);
+            assert!(atom.probability == 0.0 || atom.probability.to_bits() == 1.0_f64.to_bits());
             assert_eq!(u.interval, refused, "p̂ ∈ {{0, 1}} has no interval");
         }
         assert_eq!(out.mean_interval, Some(refused));
@@ -1990,7 +1991,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "exact aliases and structural zeros are the contract")]
     fn joint_dirichlet_preserves_probability_identities_and_beta_moments() {
         use antecedent_expr::DistributionProvider;
         let x = VariableId::from_raw(0);
@@ -2042,7 +2042,7 @@ mod tests {
                 (prob(&[x, y], &[], &[]) - prob(&[x], &[], &[]) * prob(&[y], &[x], &[])).abs()
                     < 1e-12
             );
-            assert_eq!(prob(&[y], &[x], &[]), prob(&[y], &[x], &interventions));
+            assert_eq!(prob(&[y], &[x], &[]).to_bits(), prob(&[y], &[x], &interventions).to_bits());
             draws.push(prob(&[y], &[], &[]));
             let zero = Assignment::from_pairs([(x, f(0.0)), (y, f(1.0))]);
             assert_eq!(
@@ -2227,7 +2227,6 @@ mod tests {
     /// Each Bayesian draw evaluates the edge g-formula on one reweighted row law:
     /// recompute it by hand from the same weights.
     #[test]
-    #[allow(clippy::float_cmp, reason = "exact binary levels")]
     fn path_specific_edge_g_formula_uses_one_row_law_per_draw() {
         let (data, _) = edge_gformula_table();
         let res = edge_gformula_identification();
@@ -2268,15 +2267,21 @@ mod tests {
         let wsum = |pred: &dyn Fn(usize) -> bool, val: &dyn Fn(usize) -> f64| -> f64 {
             (0..n).filter(|&i| pred(i)).map(|i| weights[i] * val(i)).sum()
         };
+        let same = |a: f64, b: f64| a.to_bits() == b.to_bits();
         let g = |t_m: f64, t_y: f64| -> f64 {
             let mut total = 0.0;
             for cv in [0.0, 1.0] {
-                let pc = wsum(&|i| c[i] == cv, &|_| 1.0) / wsum(&|_| true, &|_| 1.0);
+                let pc = wsum(&|i| same(c[i], cv), &|_| 1.0) / wsum(&|_| true, &|_| 1.0);
                 for mv in [0.0, 1.0] {
-                    let pm = wsum(&|i| t[i] == t_m && c[i] == cv && m[i] == mv, &|_| 1.0)
-                        / wsum(&|i| t[i] == t_m && c[i] == cv, &|_| 1.0);
-                    let ey = wsum(&|i| t[i] == t_y && m[i] == mv && c[i] == cv, &|i| y[i])
-                        / wsum(&|i| t[i] == t_y && m[i] == mv && c[i] == cv, &|_| 1.0);
+                    let pm =
+                        wsum(&|i| same(t[i], t_m) && same(c[i], cv) && same(m[i], mv), &|_| 1.0)
+                            / wsum(&|i| same(t[i], t_m) && same(c[i], cv), &|_| 1.0);
+                    let ey =
+                        wsum(&|i| same(t[i], t_y) && same(m[i], mv) && same(c[i], cv), &|i| y[i])
+                            / wsum(
+                                &|i| same(t[i], t_y) && same(m[i], mv) && same(c[i], cv),
+                                &|_| 1.0,
+                            );
                     total += pc * pm * ey;
                 }
             }

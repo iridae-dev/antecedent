@@ -16,9 +16,8 @@
 
 #![allow(
     clippy::cast_possible_truncation,
-    clippy::float_cmp,
     clippy::needless_range_loop,
-    reason = "test fixtures index small literals; level codes are exact labels"
+    reason = "test fixtures index small literals"
 )]
 
 use std::sync::Arc;
@@ -276,7 +275,7 @@ fn rows_at_undeclared_levels_are_refused_unless_the_exclusion_is_declared() {
     let (t, y, z) = three_level_columns(1200, 6);
     let (data, estimand) = dataset(&t, &y, &z);
     let query = AverageEffectQuery::with_levels(T, Y, 0.0, 2.0);
-    let middle = t.iter().filter(|&&v| v == 1.0).count() as u64;
+    let middle = t.iter().filter(|&&v| v.to_bits() == 1.0_f64.to_bits()).count() as u64;
     assert!(middle > 0);
 
     for refusal in [
@@ -296,7 +295,7 @@ fn a_declared_exclusion_is_counted_and_names_its_population() {
     let (t, y, z) = three_level_columns(1200, 7);
     let (data, estimand) = dataset(&t, &y, &z);
     let query = AverageEffectQuery::with_levels(T, Y, 0.0, 2.0);
-    let count = |level: f64| t.iter().filter(|&&v| v == level).count() as u64;
+    let count = |level: f64| t.iter().filter(|&&v| v.to_bits() == level.to_bits()).count() as u64;
 
     let estimator = aipw().with_other_levels(OtherLevels::ExcludeUndeclared);
     let problem = estimator.prepare(&data, &estimand, &query).unwrap();
@@ -306,7 +305,7 @@ fn a_declared_exclusion_is_counted_and_names_its_population() {
         (0..t.len()).filter(|&i| t[i] != 1.0).map(|i| u64::try_from(i).unwrap()).collect();
     let got: Vec<u64> = problem.row_index.iter().map(|id| id.get()).collect();
     assert_eq!(got, expected);
-    assert!(problem.treatment.iter().all(|&v| v == 0.0 || v == 1.0));
+    assert!(problem.treatment.iter().all(|&v| v == 0.0 || v.to_bits() == 1.0_f64.to_bits()));
 
     let effect = estimator
         .fit_kernel(&problem, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new())
@@ -351,7 +350,10 @@ fn the_full_population_and_pairwise_targets_recover_their_own_truths() {
     assert_eq!(full.excluded_rows, 0);
     assert_eq!(pairwise.target, MultiLevelTarget::PairwiseSubpopulation);
     assert_eq!(pairwise.target_population, MultiLevelPopulation::RowsAtTheTwoDeclaredLevels);
-    assert_eq!(pairwise.excluded_rows, t.iter().filter(|&&v| v == 1.0).count() as u64);
+    assert_eq!(
+        pairwise.excluded_rows,
+        t.iter().filter(|&&v| v.to_bits() == 1.0_f64.to_bits()).count() as u64
+    );
 
     let pairwise_truth = pairwise_truth();
     let (full_se, pairwise_se) = (full.effect.se_analytic(), pairwise.effect.se_analytic());
@@ -544,7 +546,7 @@ fn fit_matching(
 
 /// Rows at a level of the column.
 fn rows_at(t: &[f64], level: f64) -> u64 {
-    t.iter().filter(|&&v| v == level).count() as u64
+    t.iter().filter(|&&v| v.to_bits() == level.to_bits()).count() as u64
 }
 
 /// The declared contrast of a fit as its result states it: active and control level and the
@@ -657,7 +659,11 @@ fn equivalent_treatment_recodings_agree() {
     };
     let reference = fits(&base, &AverageEffectQuery::with_levels(T, Y, 0.0, 1.0));
     for (control, active) in codings {
-        let (data, _) = dataset(&recode(&t, |v| if v == 1.0 { active } else { control }), &y, &z);
+        let (data, _) = dataset(
+            &recode(&t, |v| if v.to_bits() == 1.0_f64.to_bits() { active } else { control }),
+            &y,
+            &z,
+        );
         let recoded = fits(&data, &AverageEffectQuery::with_levels(T, Y, control, active));
         for (got, want) in recoded.iter().zip(&reference) {
             assert_eq!(got.ate.to_bits(), want.ate.to_bits(), "coding {control}/{active}");
@@ -743,7 +749,14 @@ fn standardized_means_by_regression(t: &[f64], y: &[f64], z: &[f64]) -> [f64; 3]
     let design: Vec<Vec<f64>> = t
         .iter()
         .zip(z)
-        .map(|(&level, &zi)| vec![1.0, f64::from(level == 1.0), f64::from(level == 2.0), zi])
+        .map(|(&level, &zi)| {
+            vec![
+                1.0,
+                f64::from(level.to_bits() == 1.0_f64.to_bits()),
+                f64::from(level.to_bits() == 2.0_f64.to_bits()),
+                zi,
+            ]
+        })
         .collect();
     let beta = least_squares(&design, y);
     let mean_z = z.iter().sum::<f64>() / z.len() as f64;

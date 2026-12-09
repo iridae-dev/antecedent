@@ -722,21 +722,13 @@ pub(crate) fn noise_replace_refute(
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "a zero-spread replicate set yields exactly p = 1 or p = 0 by construction, so exact equality is intended"
-)]
 fn replicate_p_value_zero_sd_matches_hypothesis_is_one() {
     // All replicates identical (SD = 0) and equal to the hypothesized value.
     let p = replicate_p_value(&[1.5, 1.5, 1.5, 1.5], 1.5).unwrap();
-    assert_eq!(p, 1.0);
+    assert_eq!(p.to_bits(), 1.0_f64.to_bits());
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "a zero-spread replicate set yields exactly p = 1 or p = 0 by construction, so exact equality is intended"
-)]
 fn replicate_p_value_zero_sd_away_from_hypothesis_is_zero() {
     let p = replicate_p_value(&[1.5, 1.5, 1.5, 1.5], 0.0).unwrap();
     assert_eq!(p, 0.0);
@@ -747,15 +739,11 @@ mod tests {
     use super::*;
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "a zero-spread replicate set yields exactly p = 1 or p = 0 by construction, so exact equality is intended"
-    )]
     fn replicate_p_value_zero_sd_is_one_at_the_hypothesis_and_zero_away_from_it() {
         // All replicates identical (SD = 0): p = 1 at the hypothesized value, 0 away from it.
-        for (hypothesis, expected) in [(1.5, 1.0), (0.0, 0.0)] {
+        for (hypothesis, expected) in [(1.5, 1.0_f64), (0.0, 0.0)] {
             let p = replicate_p_value(&[1.5, 1.5, 1.5, 1.5], hypothesis).unwrap();
-            assert_eq!(p, expected, "hypothesis {hypothesis}");
+            assert_eq!(p.to_bits(), expected.to_bits(), "hypothesis {hypothesis}");
         }
     }
 
@@ -768,25 +756,17 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn replicate_p_value_is_invariant_to_positive_and_negative_unit_scaling() {
         let expected = replicate_p_value(&[-1.0, 1.0], 2.0).unwrap();
         for scale in [1e-14, -1e-14, 1e14, -1e14] {
             let actual = replicate_p_value(&[-scale, scale], 2.0 * scale).unwrap();
             assert!((actual - expected).abs() < 1e-12, "scale {scale}: {actual} vs {expected}");
         }
-        assert_eq!(replicate_p_value(&[0.0, 0.0], 0.0).unwrap(), 1.0);
+        assert_eq!(replicate_p_value(&[0.0, 0.0], 0.0).unwrap().to_bits(), 1.0_f64.to_bits());
         assert_eq!(replicate_p_value(&[0.0, 0.0], 1e-14).unwrap(), 0.0);
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn roundoff_degeneracy_is_relative_and_does_not_hide_real_tiny_effects() {
         let base = 2.0_f64.to_bits();
         let samples = [
@@ -795,21 +775,20 @@ mod tests {
             f64::from_bits(base - 63),
             f64::from_bits(base - 64),
         ];
-        assert_eq!(replicate_p_value(&samples, 2.0).unwrap(), 1.0);
+        assert_eq!(replicate_p_value(&samples, 2.0).unwrap().to_bits(), 1.0_f64.to_bits());
         assert!(replicate_p_value(&samples, f64::from_bits(base - 1024)).unwrap() < 0.05);
         for units in [1e-200, -1e-200, 1e100, -1e100] {
             let converted = samples.map(|x| x * units);
-            assert_eq!(replicate_p_value(&converted, 2.0 * units).unwrap(), 1.0);
+            assert_eq!(
+                replicate_p_value(&converted, 2.0 * units).unwrap().to_bits(),
+                1.0_f64.to_bits()
+            );
             assert!(replicate_p_value(&[-units, units], 10.0 * units).unwrap() < 0.05);
         }
         assert_eq!(replicate_p_value(&[0.0, 0.0], 1e-200).unwrap(), 0.0);
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn replicate_p_value_handles_extreme_units_and_large_offsets() {
         let reference = replicate_p_value(&[-1.0, 1.0], 2.0).unwrap();
         for scale in [1e-200, -1e-200, 1e200, -1e200] {
@@ -818,7 +797,10 @@ mod tests {
         }
         let actual = replicate_p_value(&[1e12 - 1.0, 1e12 + 1.0], 1e12 + 2.0).unwrap();
         assert!((actual - reference).abs() < 1e-12);
-        assert_eq!(replicate_p_value(&[-f64::MAX, f64::MAX], 0.0).unwrap(), 1.0);
+        assert_eq!(
+            replicate_p_value(&[-f64::MAX, f64::MAX], 0.0).unwrap().to_bits(),
+            1.0_f64.to_bits()
+        );
         assert_eq!(replicate_p_value(&[0.0, f64::from_bits(1)], f64::MAX).unwrap(), 0.0);
     }
 
@@ -861,10 +843,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn replicate_p_value_is_invariant_to_units_offsets_and_roundoff() {
         let expected = replicate_p_value(&[-1.0, 1.0], 2.0).unwrap();
         // Positive and negative unit scaling, including extreme units.
@@ -876,10 +854,13 @@ mod tests {
         let actual = replicate_p_value(&[1e12 - 1.0, 1e12 + 1.0], 1e12 + 2.0).unwrap();
         assert!((actual - expected).abs() < 1e-12, "offset: {actual} vs {expected}");
         // Extreme magnitudes of the spread and the hypothesis.
-        assert_eq!(replicate_p_value(&[-f64::MAX, f64::MAX], 0.0).unwrap(), 1.0);
+        assert_eq!(
+            replicate_p_value(&[-f64::MAX, f64::MAX], 0.0).unwrap().to_bits(),
+            1.0_f64.to_bits()
+        );
         assert_eq!(replicate_p_value(&[0.0, f64::from_bits(1)], f64::MAX).unwrap(), 0.0);
         // A set with no spread: equal to the hypothesis is p = 1, any real difference is p = 0.
-        assert_eq!(replicate_p_value(&[0.0, 0.0], 0.0).unwrap(), 1.0);
+        assert_eq!(replicate_p_value(&[0.0, 0.0], 0.0).unwrap().to_bits(), 1.0_f64.to_bits());
         assert_eq!(replicate_p_value(&[0.0, 0.0], 1e-14).unwrap(), 0.0);
         assert_eq!(replicate_p_value(&[0.0, 0.0], 1e-200).unwrap(), 0.0);
         // Round-off degeneracy is relative and does not hide real tiny effects.
@@ -890,11 +871,15 @@ mod tests {
             f64::from_bits(base - 63),
             f64::from_bits(base - 64),
         ];
-        assert_eq!(replicate_p_value(&samples, 2.0).unwrap(), 1.0);
+        assert_eq!(replicate_p_value(&samples, 2.0).unwrap().to_bits(), 1.0_f64.to_bits());
         assert!(replicate_p_value(&samples, f64::from_bits(base - 1024)).unwrap() < 0.05);
         for units in [1e-200, -1e-200, 1e100, -1e100] {
             let converted = samples.map(|x| x * units);
-            assert_eq!(replicate_p_value(&converted, 2.0 * units).unwrap(), 1.0, "units {units}");
+            assert_eq!(
+                replicate_p_value(&converted, 2.0 * units).unwrap().to_bits(),
+                1.0_f64.to_bits(),
+                "units {units}"
+            );
             assert!(
                 replicate_p_value(&[-units, units], 10.0 * units).unwrap() < 0.05,
                 "units {units}"

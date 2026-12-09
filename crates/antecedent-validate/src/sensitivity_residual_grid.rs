@@ -40,7 +40,8 @@ pub(super) fn residual_grid_report(
     if !residual_effect.is_finite()
         || (residual_effect != 0.0
             && problem.original.ate != 0.0
-            && residual_effect.signum() != problem.original.ate.signum())
+            && residual_effect.signum().partial_cmp(&problem.original.ate.signum())
+                != Some(std::cmp::Ordering::Equal))
     {
         return Err(ValidationError::NotApplicable {
             message: "the kernel-residualized effect is undefined or has the opposite sign \
@@ -77,11 +78,8 @@ pub(super) fn residual_grid_report(
                 message: "nonparametric sensitivity has an undefined perturbed residual slope",
             });
         }
-        #[allow(
-            clippy::float_cmp,
-            reason = "signum returns exactly +/-1 (or NaN), so comparing two signs for equality is exact"
-        )]
-        let sign_flipped = last_ate.signum() != original_sign;
+        let sign_flipped =
+            last_ate.signum().partial_cmp(&original_sign) != Some(std::cmp::Ordering::Equal);
         if estimate_vanished(last_ate, residual_ate) || sign_flipped {
             explained_away_at = Some(r);
             break;

@@ -152,7 +152,6 @@ mod tests {
     use super::*;
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "exact conservative adjustment / infinite endpoints")]
     fn invalid_tests_remain_missing_without_reducing_family_size() {
         for method in [
             MultipleTestingMethod::BenjaminiHochberg,
@@ -164,8 +163,8 @@ mod tests {
                 let result = adjust_pvalues(&[0.01, invalid, 0.04], method);
                 let conservative = adjust_pvalues(&[0.01, 1.0, 0.04], method);
                 assert!(result[1].is_nan());
-                assert_eq!(result[0], conservative[0]);
-                assert_eq!(result[2], conservative[2]);
+                assert_eq!(result[0].to_bits(), conservative[0].to_bits());
+                assert_eq!(result[2].to_bits(), conservative[2].to_bits());
             }
         }
     }

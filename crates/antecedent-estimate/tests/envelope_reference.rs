@@ -82,10 +82,6 @@ fn the_published_moments_are_the_exact_mixture_moments() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn the_envelope_does_not_depend_on_the_atom_order() {
     for case in cases() {
         let count = case["atoms"].as_array().unwrap().len();
@@ -93,7 +89,7 @@ fn the_envelope_does_not_depend_on_the_atom_order() {
         let backward: Vec<usize> = (0..count).rev().collect();
         let (a, b) = (run(&case, &forward), run(&case, &backward));
         assert_eq!(a.draws.values, b.draws.values);
-        assert_eq!(a.summaries.mean[0], b.summaries.mean[0]);
+        assert_eq!(a.summaries.mean[0].to_bits(), b.summaries.mean[0].to_bits());
     }
 }
 

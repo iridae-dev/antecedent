@@ -57,8 +57,7 @@ fn ks_distance_and_population_stability_index_equal_their_definitions() {
 #[test]
 #[allow(
     clippy::cast_possible_truncation,
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
+    reason = "the fixed reference fixture preserves its bounded setup"
 )]
 fn swapping_the_windows_or_permuting_cases_changes_nothing_that_should_not_change() {
     for case in &reference() {
@@ -76,7 +75,10 @@ fn swapping_the_windows_or_permuting_cases_changes_nothing_that_should_not_chang
         let mut reversed = a.clone();
         reversed.reverse();
         let again = distribution_drift(&reversed, &b, bins).expect("drift");
-        assert_eq!(again.ks_distance, forward.ks_distance);
-        assert_eq!(again.population_stability_index, forward.population_stability_index);
+        assert_eq!(again.ks_distance.to_bits(), forward.ks_distance.to_bits());
+        assert_eq!(
+            again.population_stability_index.to_bits(),
+            forward.population_stability_index.to_bits()
+        );
     }
 }

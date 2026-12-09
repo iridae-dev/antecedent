@@ -15,11 +15,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::cast_precision_loss,
-    clippy::float_cmp,
-    reason = "test fixtures index small literals; level codes are exact labels"
-)]
+#![allow(clippy::cast_precision_loss, reason = "test fixtures index small literals")]
 
 use std::sync::Arc;
 
@@ -256,7 +252,7 @@ fn eleven_values() -> (Vec<f64>, Vec<f64>, Vec<f64>) {
         .iter()
         .zip(&z)
         .map(|(&level, &zi)| {
-            let effect = if level == 1.0 { 1.0 } else { 0.0 };
+            let effect = if level.to_bits() == 1.0_f64.to_bits() { 1.0 } else { 0.0 };
             effect + 0.5 * zi
         })
         .collect();

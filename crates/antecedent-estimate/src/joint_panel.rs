@@ -223,12 +223,8 @@ impl PanelParameters {
     }
     /// Whether every saturation parameter equals that of another mechanism.
     #[must_use]
-    #[allow(
-        clippy::float_cmp,
-        reason = "bitwise-equal parameters are the same reference-world component"
-    )]
     pub fn saturation_equal(&self, other: &Self) -> bool {
-        self.half_saturation == other.half_saturation
+        self.half_saturation.partial_cmp(&other.half_saturation) == Some(std::cmp::Ordering::Equal)
             && self.family.hill_shape == other.family.hill_shape
             && self.family.class_half_saturation == other.family.class_half_saturation
     }
@@ -614,10 +610,6 @@ impl PanelData {
 
     /// A channel that never varies, or that is an exact affine function of the others, has no
     /// separately identified effect; the fit would return an arbitrary point on a flat ridge.
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact equality preserves discrete support or boundary semantics"
-    )]
     fn validate_channel_design(&self) -> Result<(), PanelError> {
         let mut basis: Vec<Vec<f64>> = Vec::with_capacity(self.channels.len());
         for (index, channel) in self.channels.iter().enumerate() {
@@ -633,7 +625,10 @@ impl PanelData {
                 })
                 .collect();
             let first = column[0];
-            if column.iter().all(|&value| value == first) {
+            if column
+                .iter()
+                .all(|value| value.partial_cmp(&first) == Some(std::cmp::Ordering::Equal))
+            {
                 return Err(invalid(&format!(
                     "channel {} is constant across every group and period; its effect is not identified",
                     channel.id

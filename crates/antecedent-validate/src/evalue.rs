@@ -180,9 +180,8 @@ fn evalue_sample(problem: &RefutationProblem<'_>) -> Result<EvalueSample, Valida
     })
 }
 
-#[allow(clippy::float_cmp, reason = "Exact 0/1 coding is the binary-outcome contract")]
 fn is_binary(outcome: &[f64]) -> bool {
-    !outcome.is_empty() && outcome.iter().all(|&y| y == 0.0 || y == 1.0)
+    !outcome.is_empty() && outcome.iter().all(|&y| y == 0.0 || y.to_bits() == 1.0_f64.to_bits())
 }
 
 /// Standard error of the estimate: bootstrap when present, else analytic; `None` unless

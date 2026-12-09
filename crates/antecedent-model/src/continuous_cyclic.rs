@@ -993,10 +993,6 @@ impl OrnsteinUhlenbeck {
     /// Joint stationary Gaussian likelihood of independent equilibrium replicates
     /// under known sustained intervention regimes. This is not a transition
     /// likelihood for dependent time-series rows.
-    #[allow(
-        clippy::float_cmp,
-        reason = "observed hard clamps must equal the declared structural value exactly"
-    )]
     pub fn stationary_log_likelihood(
         &self,
         rows: &[crate::nonlinear_equilibrium::RegimeRow],
@@ -1013,7 +1009,10 @@ impl OrnsteinUhlenbeck {
                 return Err(invalid("OU observed state"));
             }
             for clamp in &row.clamps {
-                if clamp.variable >= n || row.values[clamp.variable] != clamp.value {
+                if clamp.variable >= n
+                    || row.values[clamp.variable].partial_cmp(&clamp.value)
+                        != Some(std::cmp::Ordering::Equal)
+                {
                     return Err(invalid("OU observed clamp disagreement"));
                 }
             }

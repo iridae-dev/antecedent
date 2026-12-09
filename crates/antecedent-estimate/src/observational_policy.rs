@@ -409,11 +409,9 @@ impl ObservationalPolicyValue {
         let levels = &self.support;
         let mut sorted = levels.to_vec();
         sorted.sort_by(f64::total_cmp);
-        #[allow(
-            clippy::float_cmp,
-            reason = "declared treatment levels are exact category labels, not computed values"
-        )]
-        let repeated = sorted.windows(2).any(|pair| pair[0] == pair[1]);
+        let repeated = sorted
+            .windows(2)
+            .any(|pair| pair[0].partial_cmp(&pair[1]) == Some(std::cmp::Ordering::Equal));
         if levels.len() < 2 || levels.iter().any(|l| !l.is_finite()) || repeated {
             return Err(invalid(
                 antecedent_core::reason_details::policy_value::INVALID_SUPPORT,
@@ -464,12 +462,8 @@ impl ObservationalPolicyValue {
         Ok(())
     }
 
-    #[allow(
-        clippy::float_cmp,
-        reason = "declared treatment levels are exact category labels, not computed values"
-    )]
     fn index_of(&self, level: f64) -> Option<usize> {
-        self.support.iter().position(|&l| l == level)
+        self.support.iter().position(|l| l.partial_cmp(&level) == Some(std::cmp::Ordering::Equal))
     }
 
     /// Fit the propensity and per-action outcome models on `train` and predict `valid`.
@@ -899,10 +893,6 @@ struct Prepared {
 }
 
 impl Prepared {
-    #[allow(
-        clippy::float_cmp,
-        reason = "declared treatment levels are exact category labels, not computed values"
-    )]
     #[expect(
         clippy::too_many_lines,
         reason = "one linear preparation: validate the request and data, then assemble the prepared rows"

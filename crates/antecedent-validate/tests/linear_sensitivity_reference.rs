@@ -93,10 +93,6 @@ fn close(got: f64, want: f64, rel: f64, what: &str) {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
 fn the_tipping_strength_and_refit_estimate_match_the_explicit_perturbation() {
     for case in cases() {
         let name = case["name"].as_str().unwrap();
@@ -145,12 +141,16 @@ fn the_tipping_strength_and_refit_estimate_match_the_explicit_perturbation() {
             let what = format!("{name} {label}");
             match expected_tip {
                 Some(tip) => {
-                    assert_eq!(report.comparison, tip, "{what}: tipping strength");
+                    assert_eq!(
+                        report.comparison.to_bits(),
+                        tip.to_bits(),
+                        "{what}: tipping strength"
+                    );
                     let row = case["grid"]
                         .as_array()
                         .unwrap()
                         .iter()
-                        .find(|g| g["r"].as_f64().unwrap() == tip)
+                        .find(|g| g["r"].as_f64().unwrap().to_bits() == tip.to_bits())
                         .unwrap();
                     let want = row["ate"].as_f64().unwrap();
                     // The refit slope at the tipping strength is a small difference of large
@@ -176,10 +176,6 @@ fn the_tipping_strength_and_refit_estimate_match_the_explicit_perturbation() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
 fn the_realized_partial_r_squared_equals_the_grid_value_and_the_tip_matches_the_closed_form() {
     for case in cases() {
         let name = case["name"].as_str().unwrap();
@@ -193,7 +189,7 @@ fn the_realized_partial_r_squared_equals_the_grid_value_and_the_tip_matches_the_
             case["grid"].as_array().unwrap().iter().map(|g| g["r"].as_f64().unwrap()).collect();
         // The first grid value at or above the closed-form tipping strength.
         let first = grid.iter().copied().find(|&g| g >= closed).unwrap();
-        assert_eq!(tip, first, "{name}");
+        assert_eq!(tip.to_bits(), first.to_bits(), "{name}");
     }
 }
 

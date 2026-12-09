@@ -436,10 +436,6 @@ fn level_probabilities(
             };
             let mut neighbor_mass = 0.0;
             for (treated_weight, mass) in treated_weight_distribution(&weights, saturation)? {
-                #[allow(
-                    clippy::float_cmp,
-                    reason = "an empty or zero-weight neighbourhood has exposure exactly zero"
-                )]
                 let exposure = match mapping {
                     ExposureMapping::NeighborCount => treated_weight,
                     ExposureMapping::NeighborFraction => {
@@ -546,10 +542,9 @@ mod tests {
     #![cfg_attr(
         test,
         allow(
-            clippy::float_cmp,
             clippy::cast_sign_loss,
             clippy::cast_possible_truncation,
-            reason = "fixtures build small integer sizes/labels; tests assert exact deterministic values"
+            reason = "fixtures build small integer sizes and labels"
         )
     )]
     use std::sync::Arc;

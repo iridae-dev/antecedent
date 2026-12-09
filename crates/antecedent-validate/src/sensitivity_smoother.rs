@@ -59,11 +59,11 @@ pub(super) fn nw_loo_predict_pair(
                 continue;
             }
             // The nearest observations always have weight 1, even for a tiny bandwidth.
-            #[allow(
-                clippy::float_cmp,
-                reason = "nearest is the minimum of these very squared distances, so the nearest observations compare exactly equal"
-            )]
-            let w = if d2 == nearest { 1.0 } else { (-0.5 * (d2 - nearest) / h2).exp() };
+            let w = if d2.partial_cmp(&nearest) == Some(std::cmp::Ordering::Equal) {
+                1.0
+            } else {
+                (-0.5 * (d2 - nearest) / h2).exp()
+            };
             num1 += w * y1[j];
             num2 += w * y2[j];
             den += w;

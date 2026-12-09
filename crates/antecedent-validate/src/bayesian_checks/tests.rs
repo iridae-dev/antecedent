@@ -877,10 +877,6 @@ mod predictive_null_calibration {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the asserted values are exact by construction of the fixture (zeros, ones, small dyadic rationals), so exact equality is intended"
-    )]
     fn prior_predictive_check_has_no_residual_axes() {
         let mut rng = CausalRng::from_seed(23);
         let (t, x) = covariates(60, &mut rng);
@@ -889,7 +885,7 @@ mod predictive_null_calibration {
             .check_kernel(&problem(&t, &x, &y), &ExecutionContext::for_tests(1))
             .unwrap();
         assert!(report.residual.is_empty());
-        assert_eq!(report.residual_p_value, 1.0);
+        assert_eq!(report.residual_p_value.to_bits(), 1.0_f64.to_bits());
     }
 
     #[test]
@@ -906,10 +902,6 @@ mod predictive_null_calibration {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the asserted values are exact by construction of the fixture (zeros, ones, small dyadic rationals), so exact equality is intended"
-    )]
     fn mixture_averages_residual_tails_and_omnibus_p_over_atoms() {
         let axis = |tails: [f64; 2]| ResidualDiscrepancy {
             statistic: ResidualStatistic::Skewness,
@@ -934,7 +926,7 @@ mod predictive_null_calibration {
         let bare = report(PredictiveCheckKind::Posterior, 0.0, 1.0);
         let dropped = PredictiveCheckReport::mixture_weighted(&[(1.0, &a), (1.0, &bare)]).unwrap();
         assert!(dropped.residual.is_empty());
-        assert_eq!(dropped.residual_p_value, 1.0);
+        assert_eq!(dropped.residual_p_value.to_bits(), 1.0_f64.to_bits());
     }
 
     #[test]
@@ -1015,10 +1007,6 @@ mod predictive_null_calibration {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the asserted values are exact by construction of the fixture (zeros, ones, small dyadic rationals), so exact equality is intended"
-    )]
     fn sbc_generating_parameters_follow_the_fitted_prior() {
         // beta_c | sigma^2 ~ N(mu_c, sigma^2 V0_c): known sigma^2 = 4, V0 = (0.25, 4), so
         // beta_0 ~ N(2, 1) and beta_1 ~ N(-1, 16).
@@ -1036,7 +1024,7 @@ mod predictive_null_calibration {
                 GeneratingVariance::Known(4.0),
                 &mut rng,
             );
-            assert_eq!(sigma2, 4.0);
+            assert_eq!(sigma2.to_bits(), 4.0_f64.to_bits());
             b0.push(beta[0]);
             b1.push(beta[1]);
         }
@@ -1085,18 +1073,14 @@ mod predictive_null_calibration {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the asserted values are exact by construction of the fixture (zeros, ones, small dyadic rationals), so exact equality is intended"
-    )]
     fn quantile_interpolates_linearly_between_order_statistics() {
         let odd = [0.0, 1.0, 2.0, 3.0, 4.0];
-        assert_eq!(quantile_type7_sorted(&odd, 0.5), 2.0);
+        assert_eq!(quantile_type7_sorted(&odd, 0.5).to_bits(), 2.0_f64.to_bits());
         assert!((quantile_type7_sorted(&odd, 0.9) - 3.6).abs() < 1e-12);
         assert_eq!(quantile_type7_sorted(&odd, 0.0), 0.0);
-        assert_eq!(quantile_type7_sorted(&odd, 1.0), 4.0);
+        assert_eq!(quantile_type7_sorted(&odd, 1.0).to_bits(), 4.0_f64.to_bits());
         // The median of an even count is the midpoint, not an order statistic.
-        assert_eq!(quantile_type7_sorted(&[1.0, 2.0, 3.0, 4.0], 0.5), 2.5);
+        assert_eq!(quantile_type7_sorted(&[1.0, 2.0, 3.0, 4.0], 0.5).to_bits(), 2.5_f64.to_bits());
         assert!(quantile_type7_sorted(&[], 0.5).is_nan());
     }
 

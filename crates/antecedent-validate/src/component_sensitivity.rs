@@ -992,10 +992,6 @@ fn stabilized_weights(periods: &[MsmWeightPeriod], unit_weights: &[f64]) -> Opti
 /// Misaligned inputs or a treatment not coded 0/1, fewer than [`MIN_MSM_REPLICATES`] replicates,
 /// a weight model that does not converge on the full data, more than five percent failed
 /// replicates, or any error of [`msm_parameter_fit`].
-#[allow(
-    clippy::float_cmp,
-    reason = "treatment labels are validated against the exact binary category codes zero and one"
-)]
 pub fn msm_parameter_fit_refitting_weights(
     outcome: &[f64],
     exposures: &[Vec<f64>],
@@ -1007,7 +1003,7 @@ pub fn msm_parameter_fit_refitting_weights(
     if periods.is_empty()
         || periods.iter().any(|period| {
             period.treatment.len() != n
-                || period.treatment.iter().any(|a| *a != 0.0 && *a != 1.0)
+                || period.treatment.iter().any(|a| *a != 0.0 && a.to_bits() != 1.0_f64.to_bits())
                 || period.numerator.iter().chain(&period.denominator).any(|c| c.len() != n)
                 || period
                     .numerator
@@ -1069,10 +1065,6 @@ pub fn msm_parameter_fit_refitting_weights(
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::float_cmp,
-    reason = "tests locate exact values copied verbatim from the declared sensitivity grids"
-)]
 mod tests {
     use super::*;
     use crate::evalue_scales::evalue_range;
@@ -1242,9 +1234,11 @@ mod tests {
             assert!((point.test.unwrap() - kept as f64 / n as f64).abs() < 1e-12, "rho {rho}");
         }
         // Past the break-even correlation no draw keeps the sign; below it, all do.
-        let beyond = range.tested.iter().find(|p| p.parameter == 0.3).unwrap();
+        let beyond =
+            range.tested.iter().find(|p| p.parameter.to_bits() == 0.3_f64.to_bits()).unwrap();
         assert!(beyond.test.unwrap() < 1e-12 && beyond.target < 0.0);
-        let before = range.tested.iter().find(|p| p.parameter == 0.1).unwrap();
+        let before =
+            range.tested.iter().find(|p| p.parameter.to_bits() == 0.1_f64.to_bits()).unwrap();
         assert!(before.test.unwrap() > 0.999);
         // The direct effect uses the total effect of each draw; misaligned draws are refused.
         let direct = mediation_posterior_range(

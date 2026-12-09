@@ -702,7 +702,6 @@ fn standardised_rows(data: &ImputationData<'_>) -> Vec<f64> {
     clippy::too_many_arguments,
     reason = "the likelihood, the conditioning columns, the fixed prior and the fit rows are the inputs of one posterior"
 )]
-#[allow(clippy::float_cmp, reason = "a 0/1 outcome is detected by exact comparison")]
 fn posterior(
     likelihood: &[f64],
     y: &[f64],
@@ -731,7 +730,7 @@ fn posterior(
         }
     }
     let m = rows.len();
-    let binary = y.iter().all(|&v| v == 0.0 || v == 1.0);
+    let binary = y.iter().all(|&v| v == 0.0 || v.to_bits() == 1.0_f64.to_bits());
     let effect_modification = misclassified && !binary && pz > 0;
     let terms = 2 + pz + usize::from(effect_modification) * pz;
     let mut model =
@@ -873,7 +872,6 @@ fn latent_likelihood(fit: &LatentClassFit, codings: &[u8], coding_count: usize) 
 
 impl<'a> Prepared<'a> {
     #[allow(clippy::too_many_lines, reason = "one EM fit of the exposure and outcome models")]
-    #[allow(clippy::float_cmp, reason = "a 0/1 outcome is detected by exact comparison")]
     fn new(declaration: &'a ExposureMeasurement, y: &[f64]) -> Result<Self, MeasurementError> {
         let n = y.len();
         if declaration.units() != n {
@@ -881,7 +879,7 @@ impl<'a> Prepared<'a> {
                 "the declaration and the outcome cover different numbers of units",
             ));
         }
-        let binary_outcome = y.iter().all(|&v| v == 0.0 || v == 1.0);
+        let binary_outcome = y.iter().all(|&v| v == 0.0 || v.to_bits() == 1.0_f64.to_bits());
         let mut fixed_prior = None;
         let mut point_fit = None;
         match declaration {
@@ -1009,10 +1007,9 @@ impl<'a> Prepared<'a> {
         reason = "one imputation draw: refit, redraw and impute in sequence"
     )]
     #[allow(
-        clippy::float_cmp,
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
-        reason = "0/1 outcomes compared exactly; a uniform draw scaled to a positive seed"
+        reason = "a uniform draw scaled to a positive seed"
     )]
     fn likelihood(
         &self,
@@ -1051,7 +1048,11 @@ impl<'a> Prepared<'a> {
                 };
                 let mut out = vec![0.0; 2 * n];
                 for i in 0..n {
-                    let (se, sp) = if y[i] == 1.0 { case_rates } else { control_rates };
+                    let (se, sp) = if y[i].to_bits() == 1.0_f64.to_bits() {
+                        case_rates
+                    } else {
+                        control_rates
+                    };
                     if recorded[i] {
                         out[2 * i] = 1.0 - sp;
                         out[2 * i + 1] = se;

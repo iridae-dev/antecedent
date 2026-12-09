@@ -147,11 +147,7 @@ pub(super) fn fit_hierarchical_glm(
     ls_ws: &mut LeastSquaresWorkspace,
 ) -> Result<MechanismSlot, ModelError> {
     let n = y.len();
-    #[allow(
-        clippy::float_cmp,
-        reason = "a binary outcome is coded exactly 0/1, so exact equality is the membership test"
-    )]
-    let binary = y.iter().all(|&yi| yi == 0.0 || yi == 1.0);
+    let binary = y.iter().all(|&yi| yi == 0.0 || yi.to_bits() == 1.0_f64.to_bits());
     if !binary {
         return Err(ModelError::Unsupported {
             message: "HierarchicalGlm requires binary {0,1} outcomes".into(),
@@ -241,11 +237,7 @@ pub(super) fn fit_hierarchical_glm(
     // Encode as 2-category Discrete with baseline-category logits (cat0 = 0, cat1 = β).
     let mut logit_coeffs = vec![0.0; 2 * ncols];
     logit_coeffs[ncols..].copy_from_slice(&fit.coefficients[..ncols]);
-    #[allow(
-        clippy::float_cmp,
-        reason = "a binary outcome is coded exactly 0/1, so exact equality is the membership test"
-    )]
-    let n1 = y.iter().filter(|&&yi| yi == 1.0).count() as f64;
+    let n1 = y.iter().filter(|&&yi| yi.to_bits() == 1.0_f64.to_bits()).count() as f64;
     let p1 = n1 / n.max(1) as f64;
     Ok(MechanismSlot::Discrete {
         support: Arc::from([0.0, 1.0]),

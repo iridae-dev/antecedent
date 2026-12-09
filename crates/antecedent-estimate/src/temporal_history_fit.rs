@@ -138,7 +138,6 @@ pub fn fit_categorical_history_units(
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
     reason = "the value is checked to be a non-negative integer below u32::MAX before the cast"
 )]
 fn outcome_code(y: f64) -> Option<u32> {
@@ -455,10 +454,6 @@ mod categorical_tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn a_three_level_coordinate_indexes_the_mixed_radix_cell() {
         let u = unit(&[(2, 0, 1, 1, 1.0), (0, 1, 0, 0, 2.0)]);
         let units = [&u];
@@ -479,8 +474,8 @@ mod categorical_tests {
         let panel_law = fit_categorical_history_joint(&panel).unwrap();
         assert_eq!(panel_law.empirical_counts().unwrap(), counts);
         assert_eq!(panel_law.probabilities(), law.probabilities());
-        assert_eq!(panel_law.probabilities()[cell([2, 0, 1, 1, 1])], 0.5);
-        assert_eq!(panel_law.probabilities()[cell([0, 1, 0, 0, 2])], 0.5);
+        assert_eq!(panel_law.probabilities()[cell([2, 0, 1, 1, 1])].to_bits(), 0.5_f64.to_bits());
+        assert_eq!(panel_law.probabilities()[cell([0, 1, 0, 0, 2])].to_bits(), 0.5_f64.to_bits());
         assert!(fit_categorical_history_units("s", &[&unit(&[(0, 0, 0, 0, 0.5)])]).is_err());
     }
 

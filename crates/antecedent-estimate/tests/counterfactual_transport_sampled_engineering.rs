@@ -3,8 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "bit-for-bit determinism assertions")]
-
 #[path = "../../antecedent-identify/tests/support/counterfactual_transport_adapter.rs"]
 mod counterfactual_transport_adapter;
 #[path = "../../antecedent-identify/tests/support/counterfactual_transport_cases.rs"]
@@ -706,7 +704,7 @@ fn the_interval_is_reported_and_the_standard_error_is_labelled_uncalibrated() {
     assert!((reported.upper - (point(&result) + z * se.value).min(1.0)).abs() < 1e-9);
     assert_eq!(se.label, UNCALIBRATED_STANDARD_ERROR);
     assert_eq!(se.method, SAMPLED_TRANSPORT_UNCERTAINTY_METHOD);
-    assert_eq!(se.gradient_relative_step, 1e-5);
+    assert_eq!(se.gradient_relative_step.to_bits(), 1e-5_f64.to_bits());
     assert!(se.value.is_finite() && se.value > 0.0);
     assert_eq!(se.datasets, result.tables.len(), "independent tables are independent datasets");
     assert!(se.gradient_evaluations >= 2);

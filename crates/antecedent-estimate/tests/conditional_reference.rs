@@ -99,10 +99,6 @@ fn near_vec(got: &[f64], want: &[f64], rel: f64, what: &str) {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn effect_standard_error_arm_means_and_influences_equal_the_multiprecision_fit() {
     for json in reference() {
         let c = case(&json);
@@ -152,16 +148,12 @@ fn effect_standard_error_arm_means_and_influences_equal_the_multiprecision_fit()
         let via = ConditionalLinearAdjustment::new()
             .estimate_kernel(&c.data, &c.estimand, &query, &ctx)
             .unwrap();
-        assert_eq!(via.ate, estimate.ate, "{}", c.name);
-        assert_eq!(via.se_analytic(), estimate.se_analytic(), "{}", c.name);
+        assert_eq!(via.ate.to_bits(), estimate.ate.to_bits(), "{}", c.name);
+        assert_eq!(via.se_analytic().to_bits(), estimate.se_analytic().to_bits(), "{}", c.name);
     }
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn declared_levels_modifiers_and_population_are_used_or_refused() {
     let json = reference().into_iter().find(|c| c["name"] == "one_modifier_adjustment").unwrap();
     let c = case(&json);
@@ -172,7 +164,7 @@ fn declared_levels_modifiers_and_population_are_used_or_refused() {
     let (base, _, _) = fit(&c.query).unwrap();
     let other = c.query.clone().with_effect_modifiers([VariableId::from_raw(3)]);
     let (changed, _, _) = fit(&other).unwrap();
-    assert_ne!(changed.ate, base.ate);
+    assert_ne!(changed.ate.to_bits(), base.ate.to_bits());
     // Equal levels, a non-AllObserved population and a quantile functional are refused.
     let mut same = c.query.clone();
     same.active = same.control.clone();

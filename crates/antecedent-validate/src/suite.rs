@@ -1446,7 +1446,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the fixture returns the exact declared effect")]
     fn full_plugin_suite_bootstraps_static_effect_refitter_and_propagates_admission() {
         use std::cell::Cell;
         #[derive(Debug)]
@@ -1500,7 +1499,7 @@ mod tests {
                 _ => None,
             })
             .expect("Full suite must run the static level bootstrap");
-        assert_eq!(report.refuted_ate, 14.0);
+        assert_eq!(report.refuted_ate.to_bits(), 14.0_f64.to_bits());
         assert!(refitter.0.get() >= 201, "bootstrap must actually refit all draws");
 
         refitter.0.set(0);

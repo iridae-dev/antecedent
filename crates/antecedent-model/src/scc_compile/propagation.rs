@@ -163,10 +163,6 @@ fn mean_right_hand_side(
                 continue;
             }
             let coefficient = structural_coefficient(model, node, other)?;
-            #[allow(
-                clippy::float_cmp,
-                reason = "a structural zero does not enter the right-hand side"
-            )]
             if coefficient == 0.0 {
                 continue;
             }

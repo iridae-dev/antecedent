@@ -660,10 +660,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the critical value is copied, not recomputed, from the supported-only run, so it must be bit-identical"
-    )]
     fn max_t_family_is_the_supported_columns_only() {
         let table = thin_tail_table();
         let inference = table.inference(None).unwrap();
@@ -676,7 +672,7 @@ mod tests {
         )
         .unwrap();
         assert!(summary.covariance.se(1) > 0.0, "the unsupported column must not be degenerate");
-        assert_eq!(inference.critical_value, only_supported);
+        assert_eq!(inference.critical_value.to_bits(), only_supported.to_bits());
         assert!(inference.lower[1].is_nan() && inference.upper[1].is_nan());
     }
 

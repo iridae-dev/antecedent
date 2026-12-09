@@ -662,10 +662,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn a_discounted_source_adds_its_discounted_counts_and_a_tied_source_is_not_flagged() {
         let a = ChoiceSourceCounts {
             label: "a",
@@ -675,7 +671,7 @@ mod tests {
         };
         let prior = qualify_choice_prior(&[1.0; 3], &[a], ChoiceConflictPolicy::Refuse).unwrap();
         assert_eq!(prior.alpha, vec![6.0, 3.5, 3.5]);
-        assert_eq!(prior.borrowed_observations, 10.0);
+        assert!((prior.borrowed_observations - 10.0).abs() < 1e-12);
         assert!(!prior.has_conflict());
     }
 

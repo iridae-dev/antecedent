@@ -755,10 +755,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the serial and parallel bootstrap must reproduce the point estimate bit-for-bit"
-    )]
     fn bootstrap_replicates_do_not_depend_on_the_thread_budget() {
         let options = TrialAipwOptions { bootstrap: 12, ..TrialAipwOptions::default() };
         for sampling in [TrialSampling::NestedCohort, TrialSampling::IndependentSamples] {
@@ -776,7 +772,7 @@ mod tests {
             assert_eq!(serial.replicates, parallel.replicates);
             assert_eq!(serial.failures, parallel.failures);
             assert_eq!(serial.interval, parallel.interval);
-            assert_eq!(serial.estimate, parallel.estimate);
+            assert_eq!(serial.estimate.to_bits(), parallel.estimate.to_bits());
         }
     }
 }

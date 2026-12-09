@@ -9,8 +9,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "bit-for-bit determinism assertions")]
-
 #[path = "../../antecedent-identify/tests/support/counterfactual_transport_adapter.rs"]
 mod counterfactual_transport_adapter;
 #[path = "../../antecedent-identify/tests/support/counterfactual_transport_cases.rs"]
@@ -604,7 +602,8 @@ fn delta_standard_error_and_clamped_wald_interval_equal_the_multiprecision_refer
         );
         assert!(interval.lower >= 0.0 && interval.upper <= 1.0);
         clamped.0 |= reference["lower_clamped"].as_bool().unwrap() && interval.lower == 0.0;
-        clamped.1 |= reference["upper_clamped"].as_bool().unwrap() && interval.upper == 1.0;
+        clamped.1 |= reference["upper_clamped"].as_bool().unwrap()
+            && interval.upper.to_bits() == 1.0_f64.to_bits();
         // Another level is reported too: calibration annotates and never gates. The half-width
         // is the standard normal 90% quantile times the reference standard error.
         let wide = sampled_transport_interval(&derivation, &result, 0.9).unwrap();

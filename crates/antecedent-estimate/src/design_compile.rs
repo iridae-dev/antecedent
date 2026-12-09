@@ -212,10 +212,6 @@ fn expand_contrast_columns(
     Ok(())
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "this unit-test module compares floats that are copied, clamped or hand-set without rounding, so exact equality is intended"
-)]
 mod tests {
     use std::sync::Arc;
 

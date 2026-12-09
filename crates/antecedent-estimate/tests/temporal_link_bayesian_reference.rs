@@ -120,10 +120,6 @@ fn laplace_posterior_mean_and_draw_standard_deviation_equal_the_gauss_hermite_mo
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn declarations_change_the_answer_or_are_refused() {
     let cases: Vec<Value> =
         serde_json::from_str(include_str!("oracle_data/temporal_link_bayesian_reference.json"))
@@ -134,14 +130,14 @@ fn declarations_change_the_answer_or_are_refused() {
     let tight = BayesianTemporalLink::new(0.05, 2000, 5).unwrap().fit(&d, link(case)).unwrap();
     assert!((tight.functional_at_mode - base.functional_at_mode).abs() > 1e-3);
     let reseeded = BayesianTemporalLink::new(1.0, 2000, 6).unwrap().fit(&d, link(case)).unwrap();
-    assert_eq!(reseeded.functional_at_mode, base.functional_at_mode);
+    assert_eq!(reseeded.functional_at_mode.to_bits(), base.functional_at_mode.to_bits());
     assert_ne!(reseeded.draws, base.draws);
     // The same design under the probit link is a different object.
     let probit = BayesianTemporalLink::new(1.0, 2000, 5)
         .unwrap()
         .fit(&d, TemporalOutcomeLink::BernoulliProbit)
         .unwrap();
-    assert_ne!(probit.functional_at_mode, base.functional_at_mode);
+    assert_ne!(probit.functional_at_mode.to_bits(), base.functional_at_mode.to_bits());
     for bad in [0.0, -1.0, f64::NAN, f64::INFINITY] {
         assert!(BayesianTemporalLink::new(bad, 100, 1).is_err());
     }

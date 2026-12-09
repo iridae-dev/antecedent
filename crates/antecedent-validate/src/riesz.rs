@@ -17,14 +17,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![cfg_attr(
-    test,
-    allow(
-        clippy::float_cmp,
-        reason = "test fixtures compare exact constants and index with small literals"
-    )
-)]
-
 use std::sync::Arc;
 
 use antecedent_core::ExecutionContext;
@@ -41,12 +33,12 @@ fn default_delta_grid() -> Vec<f64> {
 
 // Scale before centering: even finite values can have an overflowing raw
 // deviation from their mean, while their final sample SD is representable.
-#[allow(clippy::float_cmp, reason = "the check preserves exact boundary and category semantics")]
 fn stable_outcome_sd(values: &[f64]) -> f64 {
     if values.len() < 2 || values.iter().any(|value| !value.is_finite()) {
         return f64::NAN;
     }
-    if values.iter().all(|&value| value == values[0]) {
+    if values.iter().all(|&value| value.partial_cmp(&values[0]) == Some(std::cmp::Ordering::Equal))
+    {
         return 0.0;
     }
     let scale = values.iter().fold(0.0_f64, |largest, value| largest.max(value.abs()));
@@ -159,7 +151,10 @@ impl RieszSensitivity {
                 message: "Riesz sensitivity requires a finite published estimate",
             });
         }
-        if ipw_ate != 0.0 && centre != 0.0 && ipw_ate.signum() != centre.signum() {
+        if ipw_ate != 0.0
+            && centre != 0.0
+            && ipw_ate.signum().partial_cmp(&centre.signum()) != Some(std::cmp::Ordering::Equal)
+        {
             return Err(ValidationError::NotApplicable {
                 message: "the inverse-probability-weighted ATE has the opposite sign of the \
                           published estimate, so the diagnostic fit's representer does not describe it",
@@ -242,12 +237,8 @@ impl RieszSensitivity {
             )
         })?;
         let nrows = cols.treatment.len();
-        #[allow(
-            clippy::float_cmp,
-            reason = "binary treatment is coded exactly 0/1, so exact equality is the membership test"
-        )]
         for &ti in &cols.treatment {
-            if !(ti == 0.0 || ti == 1.0) {
+            if !(ti == 0.0 || ti.to_bits() == 1.0_f64.to_bits()) {
                 return Err(ValidationError::NotApplicable {
                     message: "RieszSensitivity requires binary 0/1 treatment",
                 });
@@ -432,7 +423,10 @@ mod tests {
             "../../../assurance/verification/conformance/validate/riesz_sensitivity/expected.json"
         ))
         .unwrap();
-        assert_eq!(fixture["balanced_case"]["alpha_l2"].as_f64().unwrap(), 2.0);
+        assert_eq!(
+            fixture["balanced_case"]["alpha_l2"].as_f64().unwrap().to_bits(),
+            2.0_f64.to_bits()
+        );
         let (data, estimand) = toy();
         let query =
             AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
@@ -479,7 +473,12 @@ mod tests {
         let tip = grid.iter().copied().find(|&d| d * unit >= ate.abs());
         match tip {
             Some(delta) => {
-                assert_eq!(report.comparison, delta, "robustness for |ate|={}", ate.abs());
+                assert_eq!(
+                    report.comparison.to_bits(),
+                    delta.to_bits(),
+                    "robustness for |ate|={}",
+                    ate.abs()
+                );
                 let expected_bound = ate - ate.signum() * delta * unit;
                 assert!(
                     (report.refuted_ate - expected_bound).abs() <= 1e-12 * unit.max(1.0),
@@ -526,7 +525,7 @@ mod tests {
             let n = rep.alpha.len() as f64;
             let alpha_l2 = (rep.alpha.iter().map(|a| a * a).sum::<f64>() / n).sqrt();
             let report = riesz.refute(&problem, &mut ws, &ctx).unwrap();
-            assert_eq!(report.original_ate, published);
+            assert_eq!(report.original_ate.to_bits(), published.to_bits());
             assert_robustness_magnitude_matches(&report, &grid, sd_y, alpha_l2);
         }
     }
@@ -564,7 +563,7 @@ mod tests {
             ..RieszSensitivity::new()
         };
         let equal = at_bar.refute(&problem, &mut ws, &ctx).unwrap();
-        assert_eq!(equal.comparison, rv);
+        assert_eq!(equal.comparison.to_bits(), rv.to_bits());
         assert!(!equal.passed, "RV == threshold must fail");
 
         let below_bar = RieszSensitivity {
@@ -573,7 +572,7 @@ mod tests {
             ..RieszSensitivity::new()
         };
         let past = below_bar.refute(&problem, &mut ws, &ctx).unwrap();
-        assert_eq!(past.comparison, rv);
+        assert_eq!(past.comparison.to_bits(), rv.to_bits());
         assert!(past.passed, "RV > threshold must pass");
     }
 }

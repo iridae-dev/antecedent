@@ -509,10 +509,6 @@ pub fn rosenbaum_vector_range(
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::float_cmp,
-    reason = "tests locate exact values copied verbatim from the declared sensitivity grids"
-)]
 mod tests {
     use super::*;
     use crate::target_native::{TargetFamily, TargetQuadrant};
@@ -543,7 +539,8 @@ mod tests {
         assert!((range.break_even.unwrap() - evalue_of_risk_ratio(2.0)).abs() < 1e-12);
         assert!((range.break_even_significance.unwrap() - evalue_of_risk_ratio(1.2)).abs() < 1e-12);
         // The weakest adjusted risk ratio at strength 2 is the weak stratum's 2 / B(2).
-        let at_two = range.tested.iter().find(|p| p.parameter == 2.0).unwrap();
+        let at_two =
+            range.tested.iter().find(|p| p.parameter.to_bits() == 2.0_f64.to_bits()).unwrap();
         assert!((at_two.target - 2.0 / bounding_factor(2.0)).abs() < 1e-12);
         assert!((at_two.test.unwrap() - (1.2 / bounding_factor(2.0)).max(1.0)).abs() < 1e-12);
         // One coordinate reproduces the scalar analysis exactly.

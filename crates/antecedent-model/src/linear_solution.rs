@@ -258,10 +258,6 @@ impl LinearStructuralMap {
                     });
                 }
                 // The family invariant is an exact structural zero, not a tolerance.
-                #[allow(
-                    clippy::float_cmp,
-                    reason = "zero diagonal is an exact structural constraint of this family"
-                )]
                 if i == j && value != 0.0 {
                     return Err(LinearSolutionError::NonzeroDiagonal {
                         node: i,
@@ -1031,10 +1027,6 @@ fn closed_form_singular(k_ff: &[f64], free: &[usize]) -> Option<(Uniqueness, Con
             if !product.is_finite() || !det.is_finite() {
                 return Some(undetermined(free));
             }
-            #[allow(
-                clippy::float_cmp,
-                reason = "the 2x2 closed form is exactly singular when 1 - K_01 K_10 evaluates to zero"
-            )]
             if det == 0.0 {
                 return Some((
                     Uniqueness::Singular(SingularBlock {
@@ -1050,10 +1042,6 @@ fn closed_form_singular(k_ff: &[f64], free: &[usize]) -> Option<(Uniqueness, Con
             if !det.is_finite() {
                 return Some(undetermined(free));
             }
-            #[allow(
-                clippy::float_cmp,
-                reason = "the 3x3 closed form is exactly singular when its determinant evaluates to zero"
-            )]
             if det == 0.0 {
                 return Some((
                     Uniqueness::Singular(SingularBlock { witness: ConsistencyWitness::NotFormed }),

@@ -2,8 +2,6 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 
-#![allow(clippy::float_cmp, reason = "rows are coded exactly 0.0 or 1.0")]
-
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::{
     EstimationError, MATCHED_ESTIMAND, MATCHED_SAMPLING, conditional_odds_ratio,

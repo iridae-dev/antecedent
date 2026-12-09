@@ -359,10 +359,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "an analytic p-value floor of exactly zero is the documented return"
-    )]
     fn min_attainable_p_reports_permutation_resolution() {
         let pc = PartialCorrelation::new();
         assert_eq!(pc.min_attainable_p(SignificanceMethod::Analytic), 0.0);

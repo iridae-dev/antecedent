@@ -18,8 +18,7 @@
     allow(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
-        clippy::float_cmp,
-        reason = "test fixtures compare exact constants and index with small literals"
+        reason = "test fixtures index with small literals"
     )
 )]
 
@@ -651,7 +650,7 @@ mod tests {
             EnvelopeOptions::default(),
         )
         .unwrap();
-        assert_eq!(posterior.unidentified_mass, 0.5);
+        assert!((posterior.unidentified_mass - 0.5).abs() < 1e-12);
         assert!((posterior.summaries.mean[0] - 3.0).abs() < 1e-12);
         let imbalanced = WeightedGraphSamples::new(
             vec![1e-30, 1.0],
@@ -832,7 +831,7 @@ mod tests {
         .unwrap();
 
         assert_eq!(a.draws.values.as_ref(), b.draws.values.as_ref());
-        assert_eq!(a.unidentified_mass, b.unidentified_mass);
+        assert_eq!(a.unidentified_mass.to_bits(), b.unidentified_mass.to_bits());
     }
 
     #[test]

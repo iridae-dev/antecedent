@@ -1057,10 +1057,6 @@ fn soft_gp_slot(soft: &MechanismOverride, n_parents: usize) -> Result<MechanismS
     clippy::needless_range_loop,
     reason = "index-based loop over parallel arrays; the subscript also names the matrix coordinate"
 )]
-#[allow(
-    clippy::float_cmp,
-    reason = "exact equality is required for discrete support or floating point progress"
-)]
 pub fn sample_stochastic(
     policy: &StochasticPolicy,
     n_rows: usize,
@@ -1097,7 +1093,11 @@ pub fn sample_stochastic(
             } else {
                 probs.iter().copied().fold(0.0_f64, f64::max)
             };
-            let sum = if scale == 1.0 { raw_sum } else { probs.iter().map(|p| p / scale).sum() };
+            let sum = if scale.to_bits() == 1.0_f64.to_bits() {
+                raw_sum
+            } else {
+                probs.iter().map(|p| p / scale).sum()
+            };
             // The last positive category is the rounding fallback: a zero-mass
             // trailing category must never be selected.
             let fallback = probs.iter().rposition(|p| *p > 0.0).expect("validated policy") as f64;
@@ -1179,7 +1179,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the test checks exact values and boundary behavior")]
     fn stochastic_sampler_rejects_invalid_policies_and_short_output_before_mutation() {
         let invalid = [
             StochasticPolicy::bernoulli(f64::NAN),
@@ -1218,7 +1217,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the test checks exact values and boundary behavior")]
     fn invalid_stochastic_policies_are_refused_before_any_sampling_or_mutation() {
         let invalid = [
             StochasticPolicy::bernoulli(f64::NAN),
@@ -1271,12 +1269,11 @@ mod tests {
             ),
             "overlay policy case"
         );
-        assert!(out.iter().all(|x| *x == 7.0));
+        assert!(out.iter().all(|x| x.to_bits() == 7.0_f64.to_bits()));
         assert_eq!(rng.state(), before);
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the test checks exact values and boundary behavior")]
     fn stochastic_sampler_handles_valid_degenerate_and_extreme_categorical_weights() {
         for (policy, expected) in [
             (StochasticPolicy::bernoulli(0.0), 0.0),
@@ -1288,14 +1285,14 @@ mod tests {
             let mut rng = CausalRng::from_seed(4);
             let mut out = [9.0; 65];
             sample_stochastic(&policy, 64, &mut rng, &mut out).unwrap();
-            assert!(out[..64].iter().all(|&x| x == expected));
-            assert_eq!(out[64], 9.0);
+            assert!(out[..64].iter().all(|&x| x.to_bits() == expected.to_bits()));
+            assert_eq!(out[64].to_bits(), 9.0_f64.to_bits());
         }
         let mut rng = CausalRng::from_seed(4);
         let mut out = [0.0; 256];
         sample_stochastic(&StochasticPolicy::categorical(vec![1.0, 3.0]), 256, &mut rng, &mut out)
             .unwrap();
-        let ones = out.iter().filter(|&&x| x == 1.0).count();
+        let ones = out.iter().filter(|&&x| x.to_bits() == 1.0_f64.to_bits()).count();
         assert!((150..=225).contains(&ones));
         let mut rng = CausalRng::from_seed(4);
         sample_stochastic(
@@ -1307,7 +1304,7 @@ mod tests {
         .unwrap();
         assert!(out.contains(&0.0));
         assert!(out.contains(&1.0));
-        assert!(out.iter().all(|x| *x == 0.0 || *x == 1.0));
+        assert!(out.iter().all(|x| *x == 0.0 || x.to_bits() == 1.0_f64.to_bits()));
         let mut rng = CausalRng::from_seed(4);
         sample_stochastic(&StochasticPolicy::gaussian(1.0, 4.0), 256, &mut rng, &mut out).unwrap();
         assert!(out.iter().all(|x| x.is_finite()));
@@ -1341,7 +1338,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the test checks exact values and boundary behavior")]
     fn manually_populated_overlay_rejects_bad_policy_before_any_node_is_sampled() {
         let model = fitted_chain();
         let mut overlay = InterventionOverlay::observational(model.n_nodes());
@@ -1355,7 +1351,7 @@ mod tests {
             sample_with_overlay_into(&view, 2, &mut rng, &mut ws, &mut out),
             Err(ModelError::Unsupported { .. })
         ));
-        assert!(out.iter().all(|x| *x == 7.0));
+        assert!(out.iter().all(|x| x.to_bits() == 7.0_f64.to_bits()));
         assert_eq!(rng.state(), before);
     }
 

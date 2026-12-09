@@ -626,11 +626,7 @@ pub fn fixed_graph_root_mechanism_sensitivity(
 /// mechanism. The route checks their factorization against the fixed DAG and
 /// perturbs one factor with row-wise bounded simplex contamination, propagating
 /// the changed joint law through downstream parent mechanisms.
-#[allow(
-    clippy::too_many_lines,
-    clippy::float_cmp,
-    reason = "one cohesive per-stratum simplex-contamination routine; the exact == locates the vertex achieving the extremal slope just computed by fold(f64::max/min)"
-)]
+#[allow(clippy::too_many_lines, reason = "one cohesive per-stratum simplex-contamination routine")]
 pub fn fixed_graph_conditional_mechanism_sensitivity(
     diagram: &SelectionDiagram,
     query: &ClassicalTransportQuery,
@@ -857,10 +853,18 @@ pub fn fixed_graph_conditional_mechanism_sensitivity(
         let max_value = replacement_values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
         min_slope += min_value - source_contribution;
         max_slope += max_value - source_contribution;
-        minimizing_levels
-            .push(replacement_values.iter().position(|value| *value == min_value).unwrap_or(0));
-        maximizing_levels
-            .push(replacement_values.iter().position(|value| *value == max_value).unwrap_or(0));
+        minimizing_levels.push(
+            replacement_values
+                .iter()
+                .position(|value| value.partial_cmp(&min_value) == Some(std::cmp::Ordering::Equal))
+                .unwrap_or(0),
+        );
+        maximizing_levels.push(
+            replacement_values
+                .iter()
+                .position(|value| value.partial_cmp(&max_value) == Some(std::cmp::Ordering::Equal))
+                .unwrap_or(0),
+        );
     }
     if (baseline - checked.response.baseline).abs() > 1e-9 {
         return Err(FixedGraphSensitivityError::InvalidParentLaw);

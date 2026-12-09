@@ -68,10 +68,6 @@ fn query(active: f64, control: f64) -> AverageEffectQuery {
     AverageEffectQuery::with_levels(id(0), id(1), control, active)
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn check(case: &Value, active: f64, control: f64, use_wald: bool) {
     let name = case["name"].as_str().unwrap();
     let delta = active - control;
@@ -108,7 +104,7 @@ fn check(case: &Value, active: f64, control: f64, use_wald: bool) {
             let (lo, hi, level) = diag.anderson_rubin.unwrap_or_else(|| {
                 panic!("{name}: AR set missing ({:?})", diag.uncertainty_withheld)
             });
-            assert_eq!(level, 0.95);
+            assert_eq!(level.to_bits(), 0.95_f64.to_bits());
             let (mut wl, mut wh) =
                 (case["ar_lo"].as_f64().unwrap() * delta, case["ar_hi"].as_f64().unwrap() * delta);
             if delta < 0.0 {

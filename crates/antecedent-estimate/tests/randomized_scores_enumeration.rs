@@ -208,7 +208,6 @@ fn three_action_contrast_selects_the_right_columns_and_stays_unbiased() {
 
 #[test]
 #[allow(
-    clippy::float_cmp,
     clippy::precedence,
     reason = "the reference fixture preserves its exact values and bounded inputs"
 )]
@@ -230,7 +229,7 @@ fn wald_ratio_components_are_unbiased_and_the_variance_is_the_delta_method() {
             weight *= if z { p[i] } else { 1.0 - p[i] };
             outcomes.push(if z { y1[i] } else { y0[i] });
             assignment.push(z);
-            received.push(z && d1[i] == 1.0);
+            received.push(z && d1[i].to_bits() == 1.0_f64.to_bits());
         }
         let ys: Vec<f64> = (0..n)
             .map(|i| if assignment[i] { outcomes[i] / p[i] } else { -outcomes[i] / (1.0 - p[i]) })

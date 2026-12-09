@@ -15,7 +15,6 @@
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
     clippy::needless_range_loop,
     clippy::many_single_char_names,
     clippy::too_many_lines,

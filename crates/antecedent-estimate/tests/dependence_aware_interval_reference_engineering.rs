@@ -3,7 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::needless_range_loop,
     reason = "reference arithmetic by index on small deterministic fixtures"

@@ -129,8 +129,7 @@ pub(crate) fn propensity_overlap_report(
 #[cfg(test)]
 #[allow(
     clippy::many_single_char_names,
-    clippy::float_cmp,
-    reason = "this unit-test module compares floats that are copied, clamped or hand-set without rounding, so exact equality is intended"
+    reason = "this unit-test module uses short mathematical variable names"
 )]
 mod tests {
     use std::sync::Arc;

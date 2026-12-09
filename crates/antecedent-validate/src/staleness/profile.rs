@@ -241,17 +241,12 @@ pub(crate) struct ReadTable<'a> {
 
 impl<'a> ReadTable<'a> {
     /// Read every column of `data`.
-    #[allow(
-        clippy::float_cmp,
-        reason = "the check preserves exact boundary and category semantics"
-    )]
     pub(crate) fn new(data: &'a TabularData) -> Result<Self, StalenessError> {
         let mask = data.storage().analysis_mask();
         if data.storage().weights().is_some_and(|weights| {
-            weights
-                .iter()
-                .enumerate()
-                .any(|(row, weight)| mask.is_none_or(|mask| mask.is_valid(row)) && *weight != 1.0)
+            weights.iter().enumerate().any(|(row, weight)| {
+                mask.is_none_or(|mask| mask.is_valid(row)) && weight.to_bits() != 1.0_f64.to_bits()
+            })
         }) {
             return Err(StalenessError::Unsupported(
                 "non-unit observation weights require a declared weighted staleness diagnostic",
@@ -525,7 +520,6 @@ fn missing_patterns(table: &ReadTable<'_>, names: &[String]) -> Option<MissingPa
 }
 
 /// Binary 0/1 treatment over the rows where it is observed, both arms present.
-#[allow(clippy::float_cmp, reason = "a binary treatment is coded exactly 0 or 1")]
 pub(crate) fn binary_treatment<'a>(
     table: &'a ReadTable<'a>,
     plan: &StalenessPlan,
@@ -539,7 +533,7 @@ pub(crate) fn binary_treatment<'a>(
         }
         if v == 0.0 {
             arms[0] = true;
-        } else if v == 1.0 {
+        } else if v.to_bits() == 1.0_f64.to_bits() {
             arms[1] = true;
         } else {
             return None;

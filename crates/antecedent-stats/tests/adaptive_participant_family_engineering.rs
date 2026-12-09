@@ -1229,10 +1229,6 @@ fn adaptive_participant_aware_likelihood_matches_oracle() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "declared discounts and the borrowed size are copied, not recomputed"
-)]
 #[allow(clippy::too_many_lines, reason = "one receipt checked field by field for every arm")]
 fn adaptive_historical_borrowing_receipt() {
     // Four arms, two historical sources each at a discount of one half, 1,200 participants.
@@ -1285,11 +1281,14 @@ fn adaptive_historical_borrowing_receipt() {
         assert_eq!(entry.sources.len(), 2);
         assert_eq!(entry.sources[0].source, format!("registry {arm}"));
         assert_eq!(entry.sources[1].source, format!("pilot {arm}"));
-        assert!(entry.sources.iter().all(|source| source.discount == 0.5));
+        assert!(entry.sources.iter().all(|source| source.discount.to_bits() == 0.5_f64.to_bits()));
         assert_eq!((entry.sources[0].trials, entry.sources[1].trials), (200, 80));
         close(entry.effective_historical_sample_size, 0.5 * 280.0, 1e-12, "borrowed responses");
         close(entry.prior_effective_sample_size, 2.0 + 140.0, 1e-12, "prior effective size");
-        assert_eq!(entry.effective_historical_sample_size, s.priors()[arm].borrowed_sample_size);
+        assert_eq!(
+            entry.effective_historical_sample_size.to_bits(),
+            s.priors()[arm].borrowed_sample_size.to_bits()
+        );
         assert_eq!(entry.current_participants, u64::from(by_arm[arm].iter().sum::<u32>()));
         // The prior-data conflict is the exact probability that the arm mean from the current
         // data alone exceeds the borrowed prior's, by a dense two-dimensional quadrature.

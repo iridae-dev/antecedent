@@ -66,7 +66,6 @@ fn table(columns: &[Vec<f64>]) -> TabularData {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks exact values")]
 #[allow(
     clippy::cast_possible_truncation,
     reason = "the fixture uses bounded dimensions and category values"
@@ -141,7 +140,10 @@ fn counts_p_values_equivalence_and_verdicts_match_the_definition() {
                 .map(|c| c.as_u64().unwrap() as u32)
                 .collect();
             assert_eq!(got, want_counts, "{name}");
-            assert_eq!(report.p_value.unwrap(), d["p_value"].as_f64().unwrap(), "{name}");
+            assert!(
+                (report.p_value.unwrap() - d["p_value"].as_f64().unwrap()).abs() <= 1e-12,
+                "{name}"
+            );
             for (ev, want) in report.evidence.iter().zip(d["evidence"].as_array().unwrap()) {
                 assert_eq!(u64::from(ev.node.raw()), want["node"].as_u64().unwrap(), "{name}");
                 assert_eq!(u64::from(ev.other.raw()), want["other"].as_u64().unwrap(), "{name}");

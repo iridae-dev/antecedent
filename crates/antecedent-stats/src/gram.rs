@@ -319,10 +319,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the expected values are small integers or dyadic fractions reproduced exactly in f64"
-    )]
     fn row_accumulator_agrees_with_form_xtx_and_form_xty() {
         // form_xtx against the row accumulator.
         {

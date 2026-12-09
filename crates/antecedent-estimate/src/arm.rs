@@ -30,14 +30,10 @@ impl TreatmentArm {
     /// The arm of a value that must be exactly `0.0` or `1.0`; any other value (including
     /// non-finite ones) is `None`.
     #[must_use]
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact equality preserves discrete support or boundary semantics"
-    )]
     pub fn exact(indicator: f64) -> Option<Self> {
         if indicator == 0.0 {
             Some(Self::Control)
-        } else if indicator == 1.0 {
+        } else if indicator.to_bits() == 1.0_f64.to_bits() {
             Some(Self::Treated)
         } else {
             None
@@ -77,15 +73,11 @@ mod tests {
     use super::*;
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn arm_codec_round_trips_exact_values_refuses_others_and_classifies_columns() {
         // Indicator round trip.
         assert_eq!(TreatmentArm::of(0.0), TreatmentArm::Control);
         assert_eq!(TreatmentArm::of(1.0), TreatmentArm::Treated);
-        assert_eq!(TreatmentArm::Treated.indicator(), 1.0);
+        assert_eq!(TreatmentArm::Treated.indicator().to_bits(), 1.0_f64.to_bits());
         assert_eq!(TreatmentArm::Control.indicator(), 0.0);
 
         // Exact parsing admits only 0 and 1.

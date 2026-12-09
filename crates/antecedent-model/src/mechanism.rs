@@ -4,14 +4,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![cfg_attr(
-    test,
-    allow(
-        clippy::float_cmp,
-        reason = "test fixtures compare exact constants and index with small literals"
-    )
-)]
-
 use antecedent_core::CausalRng;
 use antecedent_kernels::{categorical_from_u, softmax_in_place, standard_normal};
 
@@ -813,12 +805,8 @@ fn constant_in_support(observed: f64, constant: f64) -> bool {
 const TREE_CLASS_PROBABILITY_FLOOR: f64 = f64::EPSILON;
 
 /// Index of the support point `value` selects, if any.
-#[allow(
-    clippy::float_cmp,
-    reason = "exact equality is required for discrete support or floating point progress"
-)]
 fn support_index(support: &[f64], value: f64) -> Option<usize> {
-    support.iter().position(|&s| value == s)
+    support.iter().position(|&s| value.partial_cmp(&s) == Some(std::cmp::Ordering::Equal))
 }
 
 /// `Σ coeffsₚ · colsₚ[r] + intercept` for every row, accumulated parent by parent in row
@@ -1516,7 +1504,7 @@ mod tests {
                 Ok(_) => {
                     let mut out = [f64::NAN];
                     evaluate_column(&slot, parents, &noise, &mut out, &mut ws).unwrap();
-                    assert_eq!(out[0], observed);
+                    assert_eq!(out[0].to_bits(), observed.to_bits());
                 }
                 Err(e) => assert!(matches!(e, ModelError::Numerical { .. }), "{e:?}"),
             }
@@ -1538,7 +1526,11 @@ mod tests {
             [(0.0, 0.5_f64.ln()), (2.0, f64::NEG_INFINITY), (7.0, f64::NEG_INFINITY)]
         {
             log_prob_column(&unconditional, &[value], parents, &mut lp).unwrap();
-            assert_eq!(lp[0], expected, "value {value}");
+            if expected.is_finite() {
+                assert!((lp[0] - expected).abs() < 1e-12, "value {value}");
+            } else {
+                assert_eq!(lp[0], f64::NEG_INFINITY, "value {value}");
+            }
         }
         // Logits 0 and -2000: P(1) = exp(-2000) underflows, its log-probability is -2000.
         let logistic = MechanismSlot::Discrete {

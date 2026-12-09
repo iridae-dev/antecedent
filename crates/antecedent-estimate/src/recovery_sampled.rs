@@ -1164,10 +1164,6 @@ fn covariance(samples: &[Vec<f64>]) -> Vec<f64> {
 
 /// Efron (1987) `BCa` transformation. This is a `not_measured` candidate, not a
 /// finite-sample coverage guarantee. Failures and unresolved tails are refused.
-#[allow(
-    clippy::float_cmp,
-    reason = "the frozen bias correction uses exact floating-point ties, not a tolerance"
-)]
 fn bca_receipt(
     point: f64,
     samples: &[f64],
@@ -1185,7 +1181,10 @@ fn bca_receipt(
     }
     let acceleration = cubed / (6.0 * squared.powf(1.5));
     let below = samples.iter().filter(|x| **x < point).count();
-    let ties = samples.iter().filter(|x| **x == point).count();
+    let ties = samples
+        .iter()
+        .filter(|x| (**x).partial_cmp(&point) == Some(std::cmp::Ordering::Equal))
+        .count();
     let rank = (below as f64 + 0.5 * ties as f64) / samples.len() as f64;
     if !(0.0..1.0).contains(&rank) || rank == 0.0 {
         return Err(unsupported("BCa bias rank is on a boundary"));
