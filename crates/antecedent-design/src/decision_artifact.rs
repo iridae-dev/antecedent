@@ -158,7 +158,8 @@ fn encode_parts(
         &antecedent_io_core::ArtifactContainer {
             kind,
             note,
-            max_bytes: MAX_DECISION_ARTIFACT_BYTES,
+            // Writing what was computed is always allowed; readers admit.
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },

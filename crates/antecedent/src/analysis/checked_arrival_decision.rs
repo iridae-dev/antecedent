@@ -320,8 +320,10 @@ fn checked_proposal(
     expected_proposal: &str,
     ctx: &ExecutionContext,
 ) -> Result<(RepairReportArtifact, ProposalReceipt), CheckedArrivalError> {
-    let repair = RepairReportArtifact::from_bytes(repair_bytes).map_err(artifact_error)?;
-    let ranking = DesignRankingArtifactWire::from_bytes(ranking_bytes).map_err(artifact_error)?;
+    let repair =
+        RepairReportArtifact::from_bytes_within(repair_bytes, ctx).map_err(artifact_error)?;
+    let ranking =
+        DesignRankingArtifactWire::from_bytes_within(ranking_bytes, ctx).map_err(artifact_error)?;
     let bundle = ProposalBundle::build(&repair, &ranking).map_err(artifact_error)?;
     if bundle.identity != expected_proposal {
         return Err(bad("the repair and ranking do not reproduce the retained proposal"));

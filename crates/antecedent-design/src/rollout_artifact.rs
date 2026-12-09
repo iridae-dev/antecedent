@@ -100,6 +100,46 @@ fn unsupported(detail: &'static str) -> IoError {
     }
 }
 
+/// Sizes a reader admits of a stored rollout artifact. The defaults guard untrusted bytes;
+/// [`Self::within`] derives them from an execution context's memory limit.
+struct ReadBounds {
+    container: usize,
+    source_evidence: usize,
+    source: usize,
+    ranking: usize,
+    items: usize,
+    cells: usize,
+    quantities: usize,
+}
+
+impl ReadBounds {
+    fn untrusted() -> Self {
+        Self {
+            container: MAX_ROLLOUT_BYTES,
+            source_evidence: crate::source_evidence::MAX_SOURCE_EVIDENCE_BYTES,
+            source: antecedent_io_core::distribution_artifact::MAX_DISTRIBUTION_ARTIFACT_BYTES,
+            ranking: crate::design_ranking_artifact::MAX_DESIGN_RANKING_ARTIFACT_BYTES,
+            items: 65_536,
+            cells: 4 * 1024 * 1024,
+            quantities: 1_024,
+        }
+    }
+
+    fn within(ctx: &antecedent_core::ExecutionContext) -> Self {
+        let budget = crate::error::read_budget(ctx);
+        let default = Self::untrusted();
+        Self {
+            container: budget.max(default.container),
+            source_evidence: budget.max(default.source_evidence),
+            source: budget.max(default.source),
+            ranking: budget.max(default.ranking),
+            items: crate::error::budget_items(budget, 64, default.items),
+            cells: crate::error::budget_items(budget, 64, default.cells),
+            quantities: crate::error::budget_items(budget, 4096, default.quantities),
+        }
+    }
+}
+
 impl RolloutArtifact {
     /// Bind a supplied source and an actually consumed ranking to the declared decision.
     ///
@@ -179,7 +219,6 @@ impl RolloutArtifact {
             source_evidence: &'a [u8],
             digest: &'static str,
         }
-        self.check_bounds()?;
         let body = DigestBody {
             version: self.version,
             binding: &self.binding,
@@ -191,29 +230,27 @@ impl RolloutArtifact {
         Ok(blake3_hex(&to_cbor(&body)?))
     }
 
-    fn check_bounds(&self) -> Result<(), IoError> {
+    fn check_bounds(&self, bounds: &ReadBounds) -> Result<(), IoError> {
         let oversized_table = match &self.binding.decision.utility {
             crate::design_ranking_artifact::UtilityWire::Table { rows } => {
-                rows.len() > 65_536
+                rows.len() > bounds.items
                     || rows
                         .iter()
                         .try_fold(0_usize, |sum, row| sum.checked_add(row.len()))
-                        .is_none_or(|cells| cells > 4 * 1024 * 1024)
+                        .is_none_or(|cells| cells > bounds.cells)
             }
             crate::design_ranking_artifact::UtilityWire::Affine { coefficients } => {
-                coefficients.len() > 65_536
+                coefficients.len() > bounds.items
             }
         };
-        if self.source_evidence.len() > crate::source_evidence::MAX_SOURCE_EVIDENCE_BYTES
-            || self.source_artifact.len()
-                > antecedent_io_core::distribution_artifact::MAX_DISTRIBUTION_ARTIFACT_BYTES
-            || self.ranking_artifact.len()
-                > crate::design_ranking_artifact::MAX_DESIGN_RANKING_ARTIFACT_BYTES
-            || self.binding.decision.action_ids.len() > 65_536
-            || self.binding.source.identity.quantities.len() > 1_024
-            || self.binding.decision.admissible.len() > 65_536
+        if self.source_evidence.len() > bounds.source_evidence
+            || self.source_artifact.len() > bounds.source
+            || self.ranking_artifact.len() > bounds.ranking
+            || self.binding.decision.action_ids.len() > bounds.items
+            || self.binding.source.identity.quantities.len() > bounds.quantities
+            || self.binding.decision.admissible.len() > bounds.items
             || oversized_table
-            || matches!(&self.binding.decision.prior, PriorWire::Draws { states } if states.len() > 65_536)
+            || matches!(&self.binding.decision.prior, PriorWire::Draws { states } if states.len() > bounds.items)
         {
             return Err(IoError::TooLarge);
         }
@@ -384,7 +421,8 @@ impl RolloutArtifact {
             &antecedent_io_core::ArtifactContainer {
                 kind: ROLLOUT_KIND,
                 note: "finite source-state terminal decision binding",
-                max_bytes: MAX_ROLLOUT_BYTES,
+                // Writing what was computed is always allowed; readers admit.
+                max_bytes: usize::MAX,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -409,23 +447,34 @@ impl RolloutArtifact {
     /// # Errors
     /// Corruption, wrong kind/version or byte limits refuse before replay.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, IoError> {
-        let parts = antecedent_io_core::decode_container(
-            ROLLOUT_KIND,
-            MAX_ROLLOUT_BYTES,
-            &[SECTION],
-            bytes,
-        )
-        .map_err(|error| match error {
-            antecedent_io_core::CodecError::Layout => {
-                refused(antecedent_core::reason_details::rollout::ARTIFACT_KIND_MISMATCH)
-            }
-            other => other.into_io("rollout artifact"),
-        })?;
+        Self::read(bytes, &ReadBounds::untrusted())
+    }
+
+    /// [`Self::from_bytes`] admitting the sizes `ctx`'s memory limit allows instead of the
+    /// untrusted-input defaults.
+    /// # Errors
+    /// As [`Self::from_bytes`].
+    pub fn from_bytes_within(
+        bytes: &[u8],
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        Self::read(bytes, &ReadBounds::within(ctx))
+    }
+
+    fn read(bytes: &[u8], bounds: &ReadBounds) -> Result<Self, IoError> {
+        let parts =
+            antecedent_io_core::decode_container(ROLLOUT_KIND, bounds.container, &[SECTION], bytes)
+                .map_err(|error| match error {
+                    antecedent_io_core::CodecError::Layout => {
+                        refused(antecedent_core::reason_details::rollout::ARTIFACT_KIND_MISMATCH)
+                    }
+                    other => other.into_io("rollout artifact"),
+                })?;
         let Ok([body]) = <[Vec<u8>; 1]>::try_from(parts) else {
             return Err(refused(antecedent_core::reason_details::rollout::ARTIFACT_KIND_MISMATCH));
         };
         let artifact: Self = from_cbor(&body)?;
-        artifact.check_bounds()?;
+        artifact.check_bounds(bounds)?;
         Ok(artifact)
     }
 
@@ -458,6 +507,20 @@ pub fn consume(bytes: &[u8], expected: &RolloutExpectation) -> Result<RolloutArt
     Ok(artifact)
 }
 
+/// [`consume`] admitting the sizes `ctx`'s memory limit allows instead of the untrusted-input
+/// defaults.
+/// # Errors
+/// As [`consume`].
+pub fn consume_within(
+    bytes: &[u8],
+    expected: &RolloutExpectation,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<RolloutArtifact, IoError> {
+    let artifact = RolloutArtifact::from_bytes_within(bytes, ctx)?;
+    artifact.verify(expected)?;
+    Ok(artifact)
+}
+
 /// [`consume`], admitting only the artifact the consumer retained: the bytes bind to
 /// `retained` ([`antecedent_io_core::bind_retained_artifact`]) before they are read.
 /// # Errors
@@ -469,6 +532,21 @@ pub fn consume_expecting(
     retained: &antecedent_io_core::RetainedArtifactIdentity,
 ) -> Result<RolloutArtifact, IoError> {
     antecedent_io_core::load_expecting(bytes, retained, |bytes| consume(bytes, expected))
+}
+
+/// [`consume_within`], admitting only the artifact the consumer retained.
+/// # Errors
+/// As [`consume_within`], and `external_binding_mismatch` when the bytes are not the retained
+/// artifact.
+pub fn consume_expecting_within(
+    bytes: &[u8],
+    expected: &RolloutExpectation,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<RolloutArtifact, IoError> {
+    antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        consume_within(bytes, expected, ctx)
+    })
 }
 
 #[cfg(test)]

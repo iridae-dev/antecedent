@@ -586,8 +586,9 @@ fn consume_evidence_plan(
             .unwrap_or_else(|| RepairConsumeLimits::default().memory_limit_bytes),
     };
     crate::detach_catch(py, move || {
-        let stored = EvidencePlanArtifact::from_bytes(&bytes).map_err(|e| artifact_error(&e))?;
         let ctx = execution_context(0, memory_bytes, cancel);
+        let stored = EvidencePlanArtifact::from_bytes_within(&bytes, &ctx)
+            .map_err(|e| artifact_error(&e))?;
         let plan = stored.consume(limits, &ctx).map_err(|e| artifact_error(&e))?;
         Ok(EvidencePlanStage { plan, names, generation: None, unlocks: None, artifact: Ok(stored) })
     })

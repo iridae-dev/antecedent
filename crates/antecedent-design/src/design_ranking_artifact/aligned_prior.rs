@@ -8,12 +8,9 @@ use antecedent_io_core::quantity_wire::{DistributionMeaningWire, ScientificQuant
 use antecedent_io_core::retained_artifact::RetainedArtifactIdentity;
 use serde::{Deserialize, Serialize};
 
-use super::{DesignRankingArtifactError as Error, MAX_RANKING_CELLS, MAX_RANKING_STATES};
+use super::DesignRankingArtifactError as Error;
 use crate::decision_contract::DecisionCriterion;
 use crate::preposterior::StatewiseConstraint;
-
-const MAX_SOURCE_BYTES: usize = 2 * 1024 * 1024;
-const MAX_CONTRACT_BYTES: usize = 256 * 1024;
 
 /// Joint prior and unchanged terminal decision retained by a ranking.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -63,9 +60,6 @@ impl AlignedDecisionPriorWire {
         signal_state: &ScientificQuantityWire,
     ) -> Result<AlignedRows, Error> {
         let invalid = Error::InvalidWire;
-        if self.contract.len() > MAX_CONTRACT_BYTES || self.artifact.len() > MAX_SOURCE_BYTES {
-            return Err(Error::Bounds("aligned prior"));
-        }
         let contract = crate::decision_artifact::contract_from_json(&self.contract)
             .map_err(|_| invalid("aligned prior terminal contract"))?;
         if contract.identity().map_err(|_| invalid("aligned prior terminal contract"))?
@@ -82,10 +76,14 @@ impl AlignedDecisionPriorWire {
             DistributionArtifact::from_bytes_expecting(&self.artifact, &self.identity, &retained)
                 .map_err(|_| invalid("aligned prior retained artifact"))?;
         let [draws, width] = law.shape();
-        if draws > MAX_RANKING_STATES || draws.saturating_mul(action_ids.len()) > MAX_RANKING_CELLS
-        {
-            return Err(Error::Bounds("aligned prior utility table"));
-        }
+        // The table is charged against the active workflow's work and memory limits.
+        let table = draws.saturating_mul(action_ids.len());
+        crate::error::admit_ambient(
+            table as u128,
+            (table as u64).saturating_mul(8),
+            "the aligned prior utility table",
+        )
+        .map_err(|_| Error::Bounds("aligned prior utility table"))?;
         let meta = law.metadata();
         if meta.identity.alignment != DrawAlignment::Joint
             || !matches!(
@@ -139,9 +137,12 @@ impl AlignedDecisionPriorWire {
         }
         let cells =
             draws.saturating_mul(action_ids.len()).saturating_mul(contract.constraints.len());
-        if cells > MAX_RANKING_CELLS {
-            return Err(Error::Bounds("aligned prior constraint table"));
-        }
+        crate::error::admit_ambient(
+            cells as u128,
+            (cells as u64).saturating_mul(8),
+            "the aligned prior constraint table",
+        )
+        .map_err(|_| Error::Bounds("aligned prior constraint table"))?;
         let mut constraints = Vec::with_capacity(contract.constraints.len());
         for constraint in &contract.constraints {
             let mut holds = Vec::with_capacity(action_ids.len());

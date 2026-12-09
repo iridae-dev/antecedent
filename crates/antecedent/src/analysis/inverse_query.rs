@@ -185,5 +185,19 @@ pub fn consume(
     InverseQueryArtifact::from_bytes(bytes, expected)
 }
 
+/// [`consume`] admitting the sizes `ctx`'s memory limit allows instead of the untrusted-input
+/// defaults.
+///
+/// # Errors
+///
+/// As [`consume`].
+pub fn consume_within(
+    bytes: &[u8],
+    expected: Option<&InverseQueryIdentity>,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<InverseQueryArtifact, IoError> {
+    InverseQueryArtifact::from_bytes_within(bytes, expected, ctx)
+}
+
 /// Analytic conditional Gaussian law used by composed intervention sources.
 pub use antecedent_design::gaussian_forward_law::GaussianForwardLaw;

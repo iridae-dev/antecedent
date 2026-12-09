@@ -204,3 +204,19 @@ def test_a_fitted_model_is_a_response_source_with_hold_between_decisions():
         held = family.held_out
         assert held is not None
         assert abs(held["mean_utility"] + 6.0) < 3 * held["standard_error"], held
+
+
+def test_search_size_is_refused_under_a_small_fit_work_limit():
+    from antecedent import Execution
+    from antecedent.errors import CausalResourceError
+
+    # Evaluations times draws times horizon is charged against the execution's fit work limit.
+    with pytest.raises(CausalResourceError):
+        ap.search(
+            families(),
+            TreatmentSource(),
+            baseline=0,
+            seed=3,
+            max_evaluations=500,
+            execution=Execution(fit_work_limit=1_000),
+        )

@@ -92,13 +92,15 @@ pub fn consume_in_expecting(
     ctx: &ExecutionContext,
     retained: &antecedent_io_core::RetainedArtifactIdentity,
 ) -> Result<ConsumedDesignRanking, DesignRankingArtifactError> {
-    antecedent_design::design_ranking_artifact::consume_with_work_limit_expecting(
-        bytes,
-        expectation,
-        &antecedent_design::design_ranking_artifact::DesignRankingReadLimits::default(),
-        ctx.composition_work_limit(),
-        retained,
-    )
+    antecedent_core::numerical_admission::with_context(ctx, || {
+        antecedent_design::design_ranking_artifact::consume_with_work_limit_expecting(
+            bytes,
+            expectation,
+            &antecedent_design::design_ranking_artifact::DesignRankingReadLimits::within(ctx),
+            ctx.composition_work_limit(),
+            retained,
+        )
+    })
 }
 pub use antecedent_design::ranking::{DesignRankingBasis, RankingRecord};
 pub use antecedent_design::signal::{SignalTrustLabel, SignalUpdateMode};

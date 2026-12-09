@@ -84,7 +84,7 @@ impl SourceResolution {
             .map_err(|_| {
                 refuse(antecedent_core::reason_details::source_evidence::SOURCE_ENCODING_FAILED)
             })?;
-        evidence.require_same_source(&SourceEvidence::from_result(&bytes)?)?;
+        evidence.require_same_source(&SourceEvidence::from_result_within(&bytes, ctx)?)?;
         publication.finish_without_product(Ok(Self {
             source_digest: evidence.summary()["source_artifact_digest"]
                 .as_str()

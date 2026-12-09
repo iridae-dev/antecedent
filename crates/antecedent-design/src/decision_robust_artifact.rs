@@ -54,9 +54,6 @@ use antecedent_io_core::MethodProvenanceWire;
 
 const ADMISSIBLE_KIND: &str = "admissible_decision_contract_v1";
 const ROBUST_KIND: &str = "robust_decision_result_v1";
-/// Most atoms, actions, shortfalls or receipts a decoded artifact may list.
-pub(crate) const MAX_ROBUST_ITEMS: usize = 65_536;
-
 fn debug_error(error: impl std::fmt::Debug) -> IoError {
     IoError::Convert(format!("{error:?}"))
 }
@@ -1213,13 +1210,6 @@ impl RobustResultArtifact {
             decode_with_method_provenance(bytes, ROBUST_KIND)?;
         if body.version != 1 {
             return Err(IoError::UnsupportedVersion { version: u32::from(body.version) });
-        }
-        if body.atoms.len() > MAX_ROBUST_ITEMS
-            || body.result.actions.len() > MAX_ROBUST_ITEMS
-            || body.result.shortfalls.len() > MAX_ROBUST_ITEMS
-            || body.external_receipts.len() > MAX_ROBUST_ITEMS
-        {
-            return Err(IoError::TooLarge);
         }
         if body.result.contract_identity != expected_contract_identity {
             return Err(refused(

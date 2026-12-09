@@ -64,9 +64,12 @@ impl PySourceEvidence {
                     cause.to_string(),
                 )
             })?;
-        SourceEvidence::from_result(&bytes)
-            .map(|inner| Self { inner, resolution: None })
-            .map_err(error)
+        SourceEvidence::from_result_within(
+            &bytes,
+            &crate::transport_common::execution_context(0, None, None),
+        )
+        .map(|inner| Self { inner, resolution: None })
+        .map_err(error)
     }
 }
 #[pymethods]
@@ -168,7 +171,12 @@ impl PySourceEvidence {
     }
     #[staticmethod]
     fn consume(bytes: &[u8]) -> PyResult<Self> {
-        SourceEvidence::consume(bytes).map(|inner| Self { inner, resolution: None }).map_err(error)
+        SourceEvidence::consume_within(
+            bytes,
+            &crate::transport_common::execution_context(0, None, None),
+        )
+        .map(|inner| Self { inner, resolution: None })
+        .map_err(error)
     }
 }
 /// Mean-only native forward payload with its actual retained original issuer.

@@ -73,6 +73,18 @@ pub(crate) fn charge_work(work: u128, limit: u64, what: &str) -> Result<(), Desi
     Ok(())
 }
 
+/// The byte budget a reader may admit under `ctx`: its memory limit, or unbounded when the
+/// context sets none (the input is already resident).
+pub(crate) fn read_budget(ctx: &antecedent_core::ExecutionContext) -> usize {
+    ctx.memory_limit_bytes()
+        .map_or(usize::MAX, |limit| usize::try_from(limit).unwrap_or(usize::MAX))
+}
+
+/// How many `unit`-byte items `budget` admits, never fewer than `floor`.
+pub(crate) fn budget_items(budget: usize, unit: usize, floor: usize) -> usize {
+    (budget / unit.max(1)).max(floor)
+}
+
 /// Refuse a design allocation of `bytes` that exceeds the execution context's memory limit.
 ///
 /// # Errors

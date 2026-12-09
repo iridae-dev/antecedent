@@ -270,7 +270,8 @@ fn encode<T: Serialize>(kind: &str, artifact_id: &str, value: &T) -> Result<Vec<
     let header = ArtifactContainer {
         kind,
         note: "integrated intervention schedule decision",
-        max_bytes: MAX_BYTES,
+        // Writing what was computed is always allowed; readers admit.
+        max_bytes: usize::MAX,
         artifact_id,
         library_version: env!("CARGO_PKG_VERSION"),
     };

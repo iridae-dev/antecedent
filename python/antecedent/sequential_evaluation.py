@@ -1017,7 +1017,8 @@ def compare(
         else _dumps({"target_population": target_population, "target_period": target_period})
     )
     wire = _result(
-        _native.sequential_compare(
+        execution._call(
+            _native.sequential_compare,
             _dumps(model.to_wire()),
             _dumps(wire_comparisons),
             voi,

@@ -1122,3 +1122,22 @@ fn retained_decision_state_is_checked_against_every_signal_after_reseal() {
     wire.reseal().unwrap();
     assert!(consume_wire(&wire, &open()).is_err());
 }
+
+#[test]
+fn read_limits_within_follow_the_context_memory_limit() {
+    use antecedent_core::ExecutionContext;
+    use antecedent_design::design_ranking_artifact::DesignRankingReadLimits;
+    let ctx = ExecutionContext::for_tests(1).with_memory_limit(Some(1 << 30));
+    let limits = DesignRankingReadLimits::within(&ctx);
+    assert_eq!(limits.max_bytes, 1 << 30);
+    assert!(limits.max_states >= DesignRankingReadLimits::default().max_states);
+    // A container the untrusted-input default refuses is read under the larger budget: the
+    // zero bytes are no container, so the refusal is a layout one, not a size one.
+    let big = vec![0_u8; 9 * 1024 * 1024];
+    let error =
+        antecedent_design::design_ranking_artifact::DesignRankingArtifactWire::from_bytes_within(
+            &big, &ctx,
+        )
+        .unwrap_err();
+    assert!(!format!("{error:?}").contains("TooLarge"), "{error:?}");
+}
