@@ -66,6 +66,7 @@ use crate::identification_repair::{
     SensitivityRepairFamily,
 };
 use crate::plan_common::variable_ids as ids;
+#[allow(deprecated)]
 use crate::repair::{
     BackdoorRepairFamily, FailedContract, FamilyVerdict, REPAIR_DEFAULT_DEPTH,
     REPAIR_MAX_MEMORY_BYTES, REPAIR_MAX_OPERATIONS, REPAIR_RECEIPT_REGIONS, RepairCancelled,
@@ -87,6 +88,7 @@ pub(crate) const MAX_REPAIR_ARTIFACT_BYTES: usize = 8 * 1024 * 1024;
 /// Most outcomes a stored report may carry beyond one per declared candidate: a search charges
 /// one operation per subset it evaluates, so no more subsets than [`REPAIR_MAX_OPERATIONS`] are
 /// ever recorded.
+#[allow(deprecated)]
 pub(crate) const MAX_REPAIR_OUTCOMES: usize = REPAIR_MAX_OPERATIONS;
 /// Most obligations a stored report may carry.
 pub(crate) const MAX_REPAIR_OBLIGATIONS: usize = 1024;
@@ -224,7 +226,25 @@ pub struct RepairConsumeLimits {
     pub memory_limit_bytes: u64,
 }
 
+impl RepairConsumeLimits {
+    /// The maxima `ctx` admits: operations up to its fit work limit, memory up to its memory
+    /// limit (none when it sets none), and any search depth. A repair search charges one
+    /// operation per subset it evaluates, so depth is bounded by the operation count and
+    /// needs no separate cap.
+    #[must_use]
+    pub fn within(ctx: &ExecutionContext) -> Self {
+        Self {
+            search: SearchLimits {
+                operations: usize::try_from(ctx.fit_work_limit()).unwrap_or(usize::MAX),
+                depth: usize::MAX,
+            },
+            memory_limit_bytes: ctx.memory_limit_bytes().unwrap_or(u64::MAX),
+        }
+    }
+}
+
 impl Default for RepairConsumeLimits {
+    #[allow(deprecated)]
     fn default() -> Self {
         Self {
             search: SearchLimits { operations: REPAIR_MAX_OPERATIONS, depth: REPAIR_DEFAULT_DEPTH },

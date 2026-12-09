@@ -7044,8 +7044,8 @@ def repair_sensitivity_contract(
 def consume_repair_artifact(
     artifact: bytes,
     *,
-    max_operations: int,
-    max_depth: int,
+    max_operations: int | None = None,
+    max_depth: int | None = None,
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> RepairStage: ...
@@ -7113,8 +7113,8 @@ def evidence_failure_admg(
 def consume_evidence_plan(
     artifact: bytes,
     *,
-    max_operations: int,
-    max_depth: int,
+    max_operations: int | None = None,
+    max_depth: int | None = None,
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> EvidencePlanStage: ...

@@ -83,8 +83,6 @@ PlanOutcome = Literal["closing", "none_certified", "budget_exhausted"]
 #: What the options are valued by.
 PlanBasis = Literal["none", "evsi", "net_value"]
 _OBJECTIVES = ("minimize_cost", "minimize_sample_budget")
-_CONSUME_MAX_OPERATIONS = 100_000
-_CONSUME_MAX_DEPTH = 4
 
 
 # -- value declarations ---------------------------------------------------------------------
@@ -668,12 +666,15 @@ def evidence_plan(
 def consume_plan(
     artifact: bytes,
     *,
-    max_operations: int = _CONSUME_MAX_OPERATIONS,
-    max_depth: int = _CONSUME_MAX_DEPTH,
+    max_operations: int | None = None,
+    max_depth: int | None = None,
     execution: Execution | None = None,
     retained_identity: str | None = None,
 ) -> EvidencePlan:
     """Independently replay an exported evidence plan and return it.
+
+    ``max_operations`` and ``max_depth`` are the consumer's maxima; left as ``None`` they follow
+    the ``execution`` (operations up to its fit work limit, memory up to its memory limit).
 
     The consumer refuses stored limits above its own before any work, replays every embedded
     repair report with the families' own theorem checkers, replays the embedded value
@@ -699,8 +700,8 @@ def consume_plan(
         execution,
         _native.consume_evidence_plan,
         artifact,
-        max_operations=_count(max_operations, "max_operations"),
-        max_depth=_count(max_depth, "max_depth"),
+        max_operations=None if max_operations is None else _count(max_operations, "max_operations"),
+        max_depth=None if max_depth is None else _count(max_depth, "max_depth"),
         **native_controls(execution, memory="memory_bytes", cancel="cancel"),
     )
     return EvidencePlan(stage)

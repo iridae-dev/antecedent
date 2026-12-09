@@ -446,6 +446,12 @@ def test_truncated_search_survives_the_artifact_as_unevaluated():
     )
 
 
+def test_consumer_maxima_default_to_the_execution():
+    data = bytes(repair.repair(backdoor(), candidates()).export())
+    require_success(repair.consume(data))
+    require_success(repair.consume(data, max_operations=None, max_depth=None))
+
+
 def test_consumer_refuses_oversized_limits_and_malformed_bytes():
     data = bytes(repair.repair(backdoor(), candidates()).export())
     with pytest.raises(repair.RepairArtifactRefusal) as caught:

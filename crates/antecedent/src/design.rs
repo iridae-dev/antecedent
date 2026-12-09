@@ -1003,6 +1003,7 @@ pub fn snapshot_z_transport_failure(
 /// Identification repair: the items of `antecedent_design::repair`.
 /// The run entry is a deprecated wrapper of the kernel function.
 pub mod repair {
+    #[allow(deprecated)]
     pub use antecedent_design::repair::{
         BackdoorRepairFamily, FailedContract, FamilyVerdict, REPAIR_DEFAULT_DEPTH,
         REPAIR_MAX_MEMORY_BYTES, REPAIR_MAX_OPERATIONS, RepairCancelled, RepairClassification,

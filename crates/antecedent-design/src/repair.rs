@@ -61,14 +61,21 @@ use crate::study_candidate::DurableStudyCandidate;
 /// candidate count and the depth are not bounded as such: the operation count below bounds
 /// the work, whatever its shape.
 pub const REPAIR_DEFAULT_DEPTH: usize = 4;
-/// Default consumer maximum for a stored repair's operation limit. A repair
-/// request's operation limit is the caller's [`RepairLimits`]; this constant
-/// does not refuse a larger declaration.
+/// Former default consumer maximum for a stored repair's operation limit. A consumer's maxima
+/// derive from its execution context ([`crate::RepairConsumeLimits::within`]); this constant
+/// no longer bounds anything but `RepairConsumeLimits::default()`.
+#[deprecated(
+    since = "3.1.0",
+    note = "consumer maxima derive from the execution context (RepairConsumeLimits::within); removed in 4.0"
+)]
 pub const REPAIR_MAX_OPERATIONS: usize = 100_000;
-/// Default consumer maximum for a stored repair's memory cap. A repair
-/// request's memory cap is the caller's [`RepairLimits::memory_limit_bytes`],
-/// further limited by the execution pool; this constant does not refuse a
-/// larger declaration the pool would admit.
+/// Former default consumer maximum for a stored repair's memory cap. A consumer's maxima
+/// derive from its execution context ([`crate::RepairConsumeLimits::within`]); this constant
+/// no longer bounds anything but `RepairConsumeLimits::default()`.
+#[deprecated(
+    since = "3.1.0",
+    note = "consumer maxima derive from the execution context (RepairConsumeLimits::within); removed in 4.0"
+)]
 pub const REPAIR_MAX_MEMORY_BYTES: u64 = 256 * 1024 * 1024;
 /// Most explored or unevaluated subsets a receipt lists; the total is counted.
 pub(crate) const REPAIR_RECEIPT_REGIONS: usize = 1024;
