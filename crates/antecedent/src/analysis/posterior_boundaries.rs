@@ -23,7 +23,7 @@ pub use antecedent_estimate::trajectory_survival::{
 };
 
 use crate::analysis::supplied_identity::{Canonical, Declaration};
-use crate::analysis::supplied_terminal::{enter_family, enter_family_unscoped};
+use crate::analysis::supplied_terminal::{enter_family, enter_family_ambient};
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
 use antecedent_estimate::EstimationError;
@@ -104,7 +104,7 @@ pub fn trajectory_survival_contrast(
     active: &[bool],
     control: &[bool],
 ) -> Result<TrajectorySurvivalContrast, CausalError> {
-    let publication = enter_family_unscoped(
+    let publication = enter_family_ambient(
         ProgramCell::TrajectorySurvivalBootstrap,
         "posterior_boundaries::trajectory_survival_contrast",
         trajectory_question(

@@ -256,7 +256,7 @@ pub fn compose_horizons(
     coefficients: &[f64],
     operation: PropagationOperation,
 ) -> Result<ComposedHorizons, ExternalRefusal> {
-    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
         crate::planner::lowered::ProgramCell::JointLawLinearSpread,
         "antecedent.horizon_composition.compose_horizons",
         linear_question(draws, coefficients, operation),
@@ -384,7 +384,7 @@ pub fn horizon_composition_interval(
     coefficients: &[f64],
     operation: PropagationOperation,
 ) -> Result<HorizonCompositionInterval, ExternalRefusal> {
-    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
         crate::planner::lowered::ProgramCell::HorizonCompositionFunctional,
         "antecedent.horizon_composition.horizon_composition_interval",
         interval_question(dose_index, coefficients, operation),

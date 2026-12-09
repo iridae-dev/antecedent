@@ -196,7 +196,7 @@ pub fn derive(
     request: &Request,
     quantity: &DerivedQuantity,
 ) -> Result<DerivedResult, EvidenceRefusal> {
-    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
         ProgramCell::DecisionMarginIntervalCandidates,
         "antecedent.decision_evidence.derive",
         derive_question(

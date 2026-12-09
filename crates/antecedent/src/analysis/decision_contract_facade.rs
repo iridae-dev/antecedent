@@ -143,7 +143,7 @@ fn decision_family(
     evaluator: &'static str,
     inputs: &[(&str, &dyn Canonical)],
 ) -> Result<crate::analysis::supplied_terminal::FamilyPublication, DecisionFacadeRefusal> {
-    crate::analysis::supplied_terminal::enter_family_unscoped(
+    crate::analysis::supplied_terminal::enter_family_ambient(
         cell,
         evaluator,
         decision_question(evaluator, inputs),

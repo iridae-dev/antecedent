@@ -121,7 +121,9 @@ fn encode_prior(writer: &mut CanonicalWriter, prior: &BetaPrior) {
     writer.real(prior.alpha).real(prior.beta);
 }
 
-fn identity_of(spec: &ProcedureSpec) -> String {
+fn identity_of(spec: &ProcedureSpec) -> Result<String, AdaptiveInferenceRefusal> {
+    // A variant added to a foreign enum has no arm here; it is never written under a shared tag.
+    let mut unrecognized: Option<&'static str> = None;
     let mut writer = CanonicalWriter::new(IDENTITY_DOMAIN);
     writer.word(ADAPTIVE_PROCEDURE_VERSION);
     writer.word(spec.arms() as u64);
@@ -146,7 +148,7 @@ fn identity_of(spec: &ProcedureSpec) -> String {
             writer.text("upper_confidence_bound").real(*exploration);
         }
         _ => {
-            writer.text("unrecognized_rule");
+            unrecognized.get_or_insert("rule");
         }
     }
     writer.word(spec.enrolment().len() as u64);
@@ -188,7 +190,7 @@ fn identity_of(spec: &ProcedureSpec) -> String {
             writer.text("resource_cap").word(u64::from(*max_units));
         }
         _ => {
-            writer.text("unrecognized_stopping");
+            unrecognized.get_or_insert("stopping");
         }
     }
     match spec.selection() {
@@ -203,10 +205,20 @@ fn identity_of(spec: &ProcedureSpec) -> String {
             encode_prior(&mut writer, prior);
         }
         _ => {
-            writer.text("unrecognized_selection");
+            unrecognized.get_or_insert("selection");
         }
     }
-    writer.finish_hex()
+    if let Some(what) = unrecognized {
+        return Err(AdaptiveInferenceRefusal {
+            code: antecedent_core::reason_code!("invalid_argument"),
+            detail: antecedent_core::reason_details::adaptive_inference::INPUT_INVALID.to_owned(),
+            message: format!(
+                "the procedure's {what} is a variant the identity encoding has no arm for, so \
+                 the procedure cannot be bound"
+            ),
+        });
+    }
+    Ok(writer.finish_hex())
 }
 
 impl AdaptiveProcedure {
@@ -214,9 +226,9 @@ impl AdaptiveProcedure {
         spec: ProcedureSpec,
         contract_identity: Option<String>,
         from_contract: Vec<&'static str>,
-    ) -> Self {
-        let identity = identity_of(&spec);
-        Self { spec, identity, contract_identity, from_contract }
+    ) -> Result<Self, AdaptiveInferenceRefusal> {
+        let identity = identity_of(&spec)?;
+        Ok(Self { spec, identity, contract_identity, from_contract })
     }
 
     /// Declare a procedure directly.
@@ -228,9 +240,9 @@ impl AdaptiveProcedure {
     pub fn declare(
         declaration: ProcedureDeclaration,
     ) -> Result<Self, Vec<AdaptiveInferenceRefusal>> {
-        ProcedureSpec::new(declaration)
-            .map(|spec| Self::sealed(spec, None, Vec::new()))
-            .map_err(|error| error.gaps.into_iter().map(gap_refusal).collect())
+        let spec = ProcedureSpec::new(declaration)
+            .map_err(|error| error.gaps.into_iter().map(gap_refusal).collect::<Vec<_>>())?;
+        Self::sealed(spec, None, Vec::new()).map_err(|refusal| vec![refusal])
     }
 
     fn contract_agreement(
@@ -558,7 +570,8 @@ impl AdaptiveProcedure {
 
         problems.extend(Self::contract_agreement(&spec, cell, availability.delay, rows));
         if problems.is_empty() {
-            Ok(Self::sealed(spec, Some(contract.identity().to_hex()), taken))
+            Self::sealed(spec, Some(contract.identity().to_hex()), taken)
+                .map_err(|refusal| vec![refusal])
         } else {
             Err(dedupe(problems))
         }

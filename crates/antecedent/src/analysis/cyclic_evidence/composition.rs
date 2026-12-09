@@ -182,7 +182,7 @@ impl CyclicEvidence {
             .chain(others.iter().copied())
             .map(|evidence| &evidence.report.source_identity)
             .collect();
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::CyclicEvidenceJointLaw,
             "CyclicEvidence::joint_law_with",
             joint_law_question(&sources, dependence),

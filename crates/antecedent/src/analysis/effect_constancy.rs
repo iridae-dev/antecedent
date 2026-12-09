@@ -61,7 +61,7 @@ impl EffectConstancy {
     pub fn evaluate(
         request: &EffectConstancyRequestWire,
     ) -> Result<Self, EffectConstancyArtifactError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::EffectConstancyTest,
             "EffectConstancy::evaluate",
             evaluate_question(request),

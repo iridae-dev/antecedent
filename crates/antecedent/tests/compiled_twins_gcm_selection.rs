@@ -23,6 +23,10 @@ use antecedent_graph::Dag;
 const ROWS: usize = 30;
 
 fn constant_column() -> TabularData {
+    column_of(2.5)
+}
+
+fn column_of(value: f64) -> TabularData {
     let mut builder = CausalSchemaBuilder::new();
     builder
         .add_variable(
@@ -36,7 +40,8 @@ fn constant_column() -> TabularData {
         .unwrap();
     let validity = ValidityBitmap::all_valid(ROWS);
     let column = OwnedColumn::Float64(
-        Float64Column::new(VariableId::from_raw(0), Arc::from(vec![2.5; ROWS]), validity).unwrap(),
+        Float64Column::new(VariableId::from_raw(0), Arc::from(vec![value; ROWS]), validity)
+            .unwrap(),
     );
     TabularData::new(
         OwnedColumnarStorage::try_new(builder.build().unwrap(), vec![column], None, None).unwrap(),
@@ -71,6 +76,11 @@ fn the_compiled_selection_equals_the_direct_fit_and_binds_the_declared_registry(
     )
     .unwrap();
     assert_ne!(compiled.lowered().identity(), declared.lowered().identity());
+    // The rows the selection reads are part of the program.
+    let other = column_of(3.5);
+    let on_other =
+        Study::compile_gcm_mechanism_selection(Dag::with_variables(1), &other, None, &ctx).unwrap();
+    assert_ne!(compiled.lowered().identity(), on_other.lowered().identity());
     // Compiling twice from the same declaration is the same program.
     let again =
         Study::compile_gcm_mechanism_selection(Dag::with_variables(1), &data, None, &ctx).unwrap();

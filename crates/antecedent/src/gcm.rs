@@ -968,7 +968,7 @@ fn admit_mechanism_selection(
 > {
     use crate::analysis::supplied_identity::{Declaration, Wire};
     use crate::analysis::supplied_terminal::{
-        enter_family_dispatch, enter_family_unscoped, table_identity,
+        enter_family_dispatch, enter_family_ambient, table_identity,
     };
 
     let cell = crate::planner::lowered::ProgramCell::GcmMechanismSelection;
@@ -986,7 +986,7 @@ fn admit_mechanism_selection(
         Some(ctx) => enter_family_dispatch(ctx, cell, evaluator, question)
             .map(|(scoped, publication)| (Some(scoped), publication))
             .map_err(CausalError::from),
-        None => enter_family_unscoped(cell, evaluator, question)
+        None => enter_family_ambient(cell, evaluator, question)
             .map(|publication| (None, publication))
             .map_err(CausalError::from),
     }

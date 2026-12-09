@@ -503,7 +503,7 @@ impl Canonical for ContractIdentity {
             }
             Err(error) => {
                 // The refusal's registered code and detail, never its message.
-                out.text("unencodable");
+                out.text("contract_refused");
                 error.encode(out);
             }
         }

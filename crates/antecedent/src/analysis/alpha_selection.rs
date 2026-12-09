@@ -167,7 +167,7 @@ impl OutcomePriorSelection {
         table: &TabularData,
         outcome: VariableId,
     ) -> Result<ResolvedOutcomePrior, CausalError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::OutcomePriorAlphaSelection,
             "antecedent.OutcomePriorSelection.resolve",
             self.resolve_question(outcome),

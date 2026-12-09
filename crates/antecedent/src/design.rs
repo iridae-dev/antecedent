@@ -1652,7 +1652,7 @@ pub mod proposal_receipt {
         repair: &RepairReportArtifact,
         ranking: &DesignRankingArtifactWire,
     ) -> Result<ProposalBundle, ProposalReceiptError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::ProposalReceiptArrival,
             "antecedent.proposals.proposal_receipt",
             build_bundle_question(repair, ranking),
@@ -1672,7 +1672,7 @@ pub mod proposal_receipt {
         repair: &RepairReportArtifact,
         ranking: &DesignRankingArtifactWire,
     ) -> Result<(), ProposalReceiptError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::ProposalReceiptArrival,
             "antecedent.proposals.verify_bundle",
             verify_question(bundle, repair, ranking),
@@ -1741,7 +1741,7 @@ pub mod rollout_artifact {
         bytes: &[u8],
         expected: &RolloutExpectation,
     ) -> Result<RolloutArtifact, IoError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::RolloutStateConsumption,
             "rollout_artifact::consume",
             consume_question(bytes, expected),
@@ -1773,7 +1773,7 @@ pub mod rollout_artifact {
         expected: &RolloutExpectation,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<RolloutArtifact, IoError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::RolloutStateConsumption,
             "rollout_artifact::consume",
             consume_question(bytes, expected),

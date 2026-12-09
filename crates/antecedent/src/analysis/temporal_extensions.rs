@@ -175,7 +175,7 @@ impl TemporalInitialState {
         panel: TemporalUnitPanel,
         window: Option<&TemporalWindow>,
     ) -> Result<Self, IoError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::TemporalUncertainInitialState,
             "TemporalInitialState::prepare",
             initial_state_question(&premises, sequence, &spec, fixed_state),

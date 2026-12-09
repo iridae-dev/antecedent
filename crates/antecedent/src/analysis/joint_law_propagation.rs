@@ -60,7 +60,7 @@ use antecedent_stats::{
 use crate::analysis::supplied_identity::{Canonical, Declaration, Wire};
 use crate::analysis::supplied_terminal::{
     Reading, TerminalError, TerminalSpec, admit_compile, compiled_terminal, enter_family,
-    enter_family_unscoped, lower, nested_family,
+    enter_family_ambient, lower, nested_family,
 };
 use crate::error::CausalError;
 use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
@@ -303,7 +303,7 @@ pub fn consume_joint_distribution(
     bytes: &[u8],
     expected: &antecedent_io::distribution_artifact::DistributionIdentity,
 ) -> Result<DistributionArtifact, antecedent_io::IoError> {
-    let publication = enter_family_unscoped(
+    let publication = enter_family_ambient(
         ProgramCell::JointDistributionMoments,
         "antecedent_io.JointDistributionArtifact.consume",
         bytes_question("antecedent.consume_joint_distribution.v2", bytes, expected),
@@ -757,7 +757,7 @@ impl PropagationClaim {
         // The route is the composed interval's (`propagation_chain.joint_law_composed_interval`) and its
         // not-measured-coordinate check (`propagation_chain.joint_law_composed_interval_check`); both own the
         // returned interval. Calibration annotates the slot below and never gates the return.
-        let interval = enter_family_unscoped(
+        let interval = enter_family_ambient(
             ProgramCell::JointLawComposedInterval,
             "antecedent.joint_law_propagation.PropagationClaim.check_composed_interval",
             composed_interval_question(&self.declared, construction, evidence_rows),

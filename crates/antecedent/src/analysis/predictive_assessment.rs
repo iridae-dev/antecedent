@@ -472,7 +472,7 @@ impl PreparedPredictiveAssessment {
                     .map(|(_scoped, publication)| publication)
             }
             None => {
-                crate::analysis::supplied_terminal::enter_family_unscoped(cell, entry, question)
+                crate::analysis::supplied_terminal::enter_family_ambient(cell, entry, question)
             }
         }
         .map_err(|error| {

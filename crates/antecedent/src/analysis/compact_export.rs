@@ -81,7 +81,7 @@ fn enter_export_family(
                 .map(|(_, publication)| publication)
         }
         None => {
-            crate::analysis::supplied_terminal::enter_family_unscoped(cell, evaluator, question)
+            crate::analysis::supplied_terminal::enter_family_ambient(cell, evaluator, question)
         }
     }
 }

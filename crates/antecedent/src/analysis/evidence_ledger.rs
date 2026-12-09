@@ -1314,7 +1314,7 @@ impl EvidenceLedgerSession {
         &self,
         result: ResultId,
     ) -> Result<PooledInterval, EvidenceLedgerRefusal> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::EvidenceLedgerPooledInterval,
             "EvidenceLedgerSession::pooled_interval",
             pooled_interval_question(result),

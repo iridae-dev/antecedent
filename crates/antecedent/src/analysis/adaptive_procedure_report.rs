@@ -969,8 +969,27 @@ pub struct RepeatedMeasuresProcedure {
     identity: String,
 }
 
-fn repeated_measures_identity(spec: &RepeatedMeasuresSpec) -> String {
+/// The identity tag of a unit summary; a variant with no arm is recorded, never tagged.
+fn summary_name(
+    summary: antecedent_stats::adaptive_inference::UnitSummary,
+    unrecognized: &mut Option<&'static str>,
+) -> &'static str {
+    match summary {
+        antecedent_stats::adaptive_inference::UnitSummary::Gls => "gls",
+        antecedent_stats::adaptive_inference::UnitSummary::Mean => "mean",
+        _ => {
+            unrecognized.get_or_insert("unit summary");
+            "unrecognized"
+        }
+    }
+}
+
+fn repeated_measures_identity(
+    spec: &RepeatedMeasuresSpec,
+) -> Result<String, AdaptiveInferenceRefusal> {
     use antecedent_stats::adaptive_inference::{OutcomeStructure, WithinUnitCorrelation};
+    // A variant added to a foreign enum has no arm here; it is never written under a shared tag.
+    let mut unrecognized: Option<&'static str> = None;
     let mut writer = CanonicalWriter::new(REPEATED_MEASURES_DOMAIN);
     writer.word(REPEATED_MEASURES_PROCEDURE_VERSION);
     writer.word(spec.arms() as u64);
@@ -982,7 +1001,7 @@ fn repeated_measures_identity(spec: &RepeatedMeasuresSpec) -> String {
             writer.text("epsilon_greedy").real(*epsilon).real(prior.mean).real(prior.strength);
         }
         _ => {
-            writer.text("unrecognized_rule");
+            unrecognized.get_or_insert("rule");
         }
     }
     writer.word(spec.enrolment().len() as u64);
@@ -1001,7 +1020,7 @@ fn repeated_measures_identity(spec: &RepeatedMeasuresSpec) -> String {
                     writer.text("autoregressive").real(*rho);
                 }
                 _ => {
-                    writer.text("unrecognized_correlation");
+                    unrecognized.get_or_insert("correlation");
                 }
             }
         }
@@ -1013,18 +1032,14 @@ fn repeated_measures_identity(spec: &RepeatedMeasuresSpec) -> String {
                 .real(within_variance.unwrap_or(f64::NAN));
         }
         _ => {
-            writer.text("unrecognized_structure");
+            unrecognized.get_or_insert("structure");
         }
     }
     let analysis = spec.analysis();
     writer.word(analysis.plus as u64).word(analysis.minus as u64);
-    let summary_name = |summary| match summary {
-        antecedent_stats::adaptive_inference::UnitSummary::Gls => "gls",
-        _ => "mean",
-    };
     match analysis.estimator {
         AnalysisEstimator::ClusterRobust { summary } => {
-            writer.text("cluster_robust").text(summary_name(summary));
+            writer.text("cluster_robust").text(summary_name(summary, &mut unrecognized));
         }
         AnalysisEstimator::PooledIndependent => {
             writer.text("pooled_independent");
@@ -1032,17 +1047,27 @@ fn repeated_measures_identity(spec: &RepeatedMeasuresSpec) -> String {
         AnalysisEstimator::AdaptivelyWeighted { summary, scheme, prior, probability_floor } => {
             writer
                 .text("adaptively_weighted")
-                .text(summary_name(summary))
+                .text(summary_name(summary, &mut unrecognized))
                 .text(scheme.as_str())
                 .real(prior.mean)
                 .real(prior.strength)
                 .real(probability_floor);
         }
         _ => {
-            writer.text("unrecognized_estimator");
+            unrecognized.get_or_insert("estimator");
         }
     }
-    writer.finish_hex()
+    if let Some(what) = unrecognized {
+        return Err(AdaptiveInferenceRefusal {
+            code: antecedent_core::reason_code!("invalid_argument"),
+            detail: antecedent_core::reason_details::adaptive_inference::INPUT_INVALID.to_owned(),
+            message: format!(
+                "the procedure's {what} is a variant the identity encoding has no arm for, so \
+                 the procedure cannot be bound"
+            ),
+        });
+    }
+    Ok(writer.finish_hex())
 }
 
 impl RepeatedMeasuresProcedure {
@@ -1056,12 +1081,10 @@ impl RepeatedMeasuresProcedure {
     pub fn declare(
         declaration: RepeatedMeasuresDeclaration,
     ) -> Result<Self, Vec<AdaptiveInferenceRefusal>> {
-        RepeatedMeasuresSpec::new(declaration)
-            .map(|spec| {
-                let identity = repeated_measures_identity(&spec);
-                Self { spec, identity }
-            })
-            .map_err(|error| error.gaps.into_iter().map(gap_refusal).collect())
+        let spec = RepeatedMeasuresSpec::new(declaration)
+            .map_err(|error| error.gaps.into_iter().map(gap_refusal).collect::<Vec<_>>())?;
+        let identity = repeated_measures_identity(&spec).map_err(|refusal| vec![refusal])?;
+        Ok(Self { spec, identity })
     }
 
     /// The validated procedure.

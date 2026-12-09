@@ -67,7 +67,7 @@ impl LatentClassEffects {
     /// `.design_support_too_small` or an input-validation detail, and bounds exceeded; see
     /// [`LatentClassArtifactError::refusal`].
     pub fn fit(request: &LatentClassRequestWire) -> Result<Self, LatentClassArtifactError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
             ProgramCell::LatentClassEffects,
             "LatentClassEffects::fit",
             fit_question(request),

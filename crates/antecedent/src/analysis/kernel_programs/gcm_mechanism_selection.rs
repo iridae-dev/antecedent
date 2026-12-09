@@ -14,11 +14,12 @@ use antecedent_contract::DataClassification;
 use antecedent_core::{CanonicalWriter, ExecutionContext};
 use antecedent_data::TabularData;
 use antecedent_graph::Dag;
-use antecedent_model::{MechanismRegistry, SelectionOptions};
+use antecedent_model::{MechanismFamily, MechanismRegistry, SelectionOptions, ValidationSplits};
 
 use super::{KernelProgram, KernelProgramShape, KernelRealization};
 use crate::analysis::Study;
-use crate::analysis::supplied_identity::Canonical;
+use crate::analysis::supplied_identity::{Canonical, Digest};
+use crate::analysis::supplied_terminal::table_identity;
 use crate::error::CausalError;
 use crate::gcm::FittedGcm;
 use crate::planner::PlanView;
@@ -56,16 +57,26 @@ pub struct CompiledGcmMechanismSelection<'a> {
     program: KernelProgram<SelectionInput<'a>>,
 }
 
+/// Write the families of a candidate list by their registry ids, in listing order.
+fn encode_families(writer: &mut CanonicalWriter, families: &[MechanismFamily]) {
+    writer.word(families.len() as u64);
+    for family in families {
+        writer.text(family.id());
+    }
+}
+
 /// The canonical bytes of the declared selection: the node labels and sorted directed edges
-/// of the graph, then the candidate families of each node type in their listing order (ties
-/// keep it), then the options.
+/// of the graph, the identity of the rows it reads, the candidate families of each node type
+/// in their listing order (ties keep it), then the options: the per-node constraints in
+/// variable order and the validation-split design.
 fn canonical(
     graph: &Dag,
+    data: &TabularData,
     registry: &MechanismRegistry,
     options: &SelectionOptions,
     custom: bool,
 ) -> Vec<u8> {
-    let mut writer = CanonicalWriter::new("antecedent.gcm.mechanism_selection.v1");
+    let mut writer = CanonicalWriter::new("antecedent.gcm.mechanism_selection.v2");
     writer.word(u64::from(custom));
     writer.word(graph.node_count() as u64);
     let edges = graph.directed_edge_pairs_sorted();
@@ -74,15 +85,46 @@ fn canonical(
         writer.word(u64::from(from)).word(u64::from(to));
     }
     Canonical::encode(graph.nodes(), &mut writer);
+    // The rows the selection scores candidates on: a different table is a different program.
+    Canonical::encode(&Digest(table_identity(data)), &mut writer);
     for families in [&registry.continuous, &registry.discrete] {
-        writer.word(families.len() as u64);
-        for family in families.iter() {
-            writer.text(&format!("{family:?}"));
+        encode_families(&mut writer, families);
+    }
+    let mut constraints: Vec<_> = options.constraints.iter().collect();
+    constraints.sort_by_key(|(variable, _)| variable.raw());
+    writer.word(constraints.len() as u64);
+    for (variable, constraint) in constraints {
+        Canonical::encode(variable, &mut writer);
+        match &constraint.allowed {
+            Some(allowed) => {
+                writer.word(1);
+                encode_families(&mut writer, allowed);
+            }
+            None => {
+                writer.word(0);
+            }
+        }
+        encode_families(&mut writer, &constraint.excluded);
+        match constraint.required {
+            Some(family) => {
+                writer.word(1).text(family.id());
+            }
+            None => {
+                writer.word(0);
+            }
         }
     }
-    // The constraints and split design are plain data of ordered fields, so their derived
-    // debug rendering is a faithful, ordered encoding.
-    writer.text(&format!("{options:?}"));
+    match options.splits {
+        ValidationSplits::Shuffled => {
+            writer.text(options.splits.id());
+        }
+        ValidationSplits::TimeOrdered { purge } => {
+            writer.text(options.splits.id()).word(purge as u64);
+        }
+        ValidationSplits::Clustered => {
+            writer.text(options.splits.id());
+        }
+    }
     writer.finish().to_vec()
 }
 
@@ -106,7 +148,7 @@ impl Study {
             Some((registry, options)) => (registry.clone(), options.clone()),
             None => (MechanismRegistry::standard(), SelectionOptions::default()),
         };
-        let bytes = canonical(&graph, &registry, &options, custom);
+        let bytes = canonical(&graph, data, &registry, &options, custom);
         let program = KernelProgram::compile(
             &MECHANISM_SELECTION,
             SelectionInput { graph, data, registry, options, custom },

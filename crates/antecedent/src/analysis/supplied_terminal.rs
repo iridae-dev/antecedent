@@ -365,13 +365,24 @@ pub(crate) fn lower_entry(
 }
 
 /// A family's publication inside or outside another compiled program.
-pub(crate) struct FamilyPublication(ProgramPublication, Option<crate::support::unit::UnitDecision>);
+pub(crate) struct FamilyPublication(
+    ProgramPublication,
+    Option<crate::support::unit::UnitDecision>,
+    Option<antecedent_core::SemanticDigest>,
+);
 
 impl FamilyPublication {
     /// The support decision of the publishing unit, which results stamp as their status.
     /// `None` only for a route with no bound unit.
     pub(crate) fn decision(&self) -> Option<&crate::support::unit::UnitDecision> {
         self.1.as_ref()
+    }
+
+    /// Identity of the program the entry was lowered to. `None` for a step nested in an
+    /// enclosing program, whose identity is the enclosing program's.
+    #[allow(dead_code, reason = "read by the lowering tests and by results that stamp it")]
+    pub(crate) const fn identity(&self) -> Option<antecedent_core::SemanticDigest> {
+        self.2
     }
 
     /// Record the result's publication and return it.
@@ -400,14 +411,54 @@ impl FamilyPublication {
     }
 }
 
+/// Reading of the program an entry of the family `cell` is lowered to: how the family's
+/// evaluator reads its declared inputs. A family that publishes a posterior or predictive law,
+/// an envelope, a seeded simulation or a resampled interval says so; every other family is an
+/// exact evaluation of its declared inputs.
+const fn family_reading(cell: ProgramCell) -> Reading {
+    match cell {
+        ProgramCell::AdaptiveLiveBayesianPosterior
+        | ProgramCell::AlignedArrivalPosterior
+        | ProgramCell::DoseGridPosteriorRow
+        | ProgramCell::JointBayesianRecalculation
+        | ProgramCell::PooledImputationPosterior
+        | ProgramCell::PosteriorIntervalAlignedDraws
+        | ProgramCell::PosteriorIntervalMeaning
+        | ProgramCell::StatisticalEmpiricalSupportPosterior
+        | ProgramCell::FlagshipPriorUpdate
+        | ProgramCell::FlagshipPeriodUpdate
+        | ProgramCell::FlagshipUtilityUpdate
+        | ProgramCell::EvidenceLedgerHierarchicalBorrowing
+        | ProgramCell::OutcomePriorAlphaSelection => Reading::Posterior,
+        ProgramCell::PredictiveAssessmentSealedReport => Reading::Predictive,
+        ProgramCell::DiscoveredTemporalClassEnvelope
+        | ProgramCell::DiscoveredTransportEnvelope
+        | ProgramCell::ScenarioEnvelopeEstimate
+        | ProgramCell::EvidenceLedgerDependenceRange
+        | ProgramCell::MissingOutcomeDepartureSensitivity => Reading::Envelope,
+        ProgramCell::AdaptiveWeightingSimulation => Reading::MonteCarlo,
+        ProgramCell::JointStaticRegimeBootstrapEvidence
+        | ProgramCell::LearnedContinuousTrialBootstrap
+        | ProgramCell::LearnedTrialAipwBootstrap
+        | ProgramCell::TrajectorySurvivalBootstrap
+        | ProgramCell::DiscoveredTrialConfidenceSet
+        | ProgramCell::StructureStabilityFrequencies
+        | ProgramCell::SamplingDistributionBridge => Reading::Sampling,
+        _ => Reading::Exact,
+    }
+}
+
 /// Run an entry as the compiled program of its family `cell`: outside a lowered dispatch the
-/// entry's declared inputs (`question`) are lowered into a program of the family and the
-/// family's support gate is passed; inside a lowered dispatch the
-/// entry is one step of the enclosing program and passes its family unit's gate. Returns the
-/// context the entry computes under and its publication.
+/// entry's declared inputs (`question`) are lowered into a program of the family, with the
+/// reading the family's evaluator has, and the family's support gate is passed under the
+/// program's scope; inside a lowered dispatch the entry is one step of the enclosing program
+/// and passes its family unit's gate. Returns the context the entry computes under and its
+/// publication.
 ///
-/// The entry computes under the caller's context. An entry whose kernel runs under the
-/// context it is given uses [`enter_family_dispatch`] instead.
+/// Outside a lowered dispatch the returned context is scoped to the entry's program, so the
+/// kernel runs as the program's dispatch and a public builder it reaches is refused as a
+/// re-entry; the publication carries the program's identity ([`FamilyPublication::identity`]).
+/// Inside a lowered dispatch the context is the enclosing program's.
 ///
 /// # Errors
 /// A release build's refusal of a family whose unit has no current verification pass.
@@ -416,33 +467,6 @@ pub(crate) fn enter_family(
     cell: ProgramCell,
     evaluator: &'static str,
     question: [u8; 32],
-) -> Result<(ExecutionContext, FamilyPublication), antecedent_core::NotSupported> {
-    enter_family_in(ctx, cell, evaluator, question, false)
-}
-
-/// [`enter_family`] for an entry whose kernel runs under the returned context: outside a lowered
-/// dispatch the returned context is scoped to the entry's program, so the kernel runs as the
-/// program's dispatch (a public builder it reaches is refused as a re-entry) and the support
-/// gate is passed under that scope. Inside a lowered dispatch the entry is a step of the
-/// enclosing program and the context is the enclosing program's.
-///
-/// # Errors
-/// A release build's refusal of a family whose unit has no current verification pass.
-pub(crate) fn enter_family_dispatch(
-    ctx: &ExecutionContext,
-    cell: ProgramCell,
-    evaluator: &'static str,
-    question: [u8; 32],
-) -> Result<(ExecutionContext, FamilyPublication), antecedent_core::NotSupported> {
-    enter_family_in(ctx, cell, evaluator, question, true)
-}
-
-fn enter_family_in(
-    ctx: &ExecutionContext,
-    cell: ProgramCell,
-    evaluator: &'static str,
-    question: [u8; 32],
-    scoped: bool,
 ) -> Result<(ExecutionContext, FamilyPublication), antecedent_core::NotSupported> {
     let route = cell.plan_route();
     let nested = |ctx: &ExecutionContext| {
@@ -458,24 +482,37 @@ fn enter_family_in(
         "declared_entry",
         question,
         evaluator,
-        Reading::Exact,
+        family_reading(cell),
     );
     match lowered {
         Ok(lowered) => {
             let route = lowered.route();
             let decision = crate::support::unit::route_decision(route);
-            // Without a dispatch scope the entry computes under the caller's context, as it did
-            // before it ran as a program: a step that prepares a study of its own is not a
-            // re-entry into this program.
-            let computing =
-                if scoped { ctx.enter_lowered_dispatch(lowered.identity()) } else { ctx.clone() };
+            let identity = lowered.identity();
+            let computing = ctx.enter_lowered_dispatch(identity);
             crate::analysis::program_handle::gate_with_decision(&computing, route, decision.clone())
-                .map(|publication| (computing, FamilyPublication(publication, decision)))
+                .map(|publication| {
+                    (computing, FamilyPublication(publication, decision, Some(identity)))
+                })
         }
         // The program's operators are constants that always declare; were one to fail, the
         // entry still passes its family unit's gate.
         Err(_) => nested(ctx),
     }
+}
+
+/// [`enter_family`], kept under its former name for the entries whose kernels run under the
+/// context they are given.
+///
+/// # Errors
+/// As [`enter_family`].
+pub(crate) fn enter_family_dispatch(
+    ctx: &ExecutionContext,
+    cell: ProgramCell,
+    evaluator: &'static str,
+    question: [u8; 32],
+) -> Result<(ExecutionContext, FamilyPublication), antecedent_core::NotSupported> {
+    enter_family(ctx, cell, evaluator, question)
 }
 
 /// Identity of a table an entry reads: its typed contents, validity, mask and weights, and its
@@ -499,32 +536,23 @@ pub(crate) const fn family_unit(cell: ProgramCell) -> crate::support::unit::Unit
     })
 }
 
-/// [`enter_family`] for an entry that takes no [`ExecutionContext`]: the entry's declared
-/// inputs are lowered into a program of the family `cell`, which runs under the default
-/// execution context (no budget, no cancellation). A development build records what a release
-/// build refuses in the calling thread's log, as the entry did before it ran as a program.
+/// [`enter_family`] for an entry that takes no [`ExecutionContext`]: the entry runs under the
+/// workflow context of the calling thread (its budget and cancellation, as the numerical
+/// kernels read them through `numerical_admission`), or under the production default when the
+/// thread carries none. The entry's declared inputs are lowered into a program of the family
+/// `cell` and its support gate is passed. A development build records what a release build
+/// refuses in the calling thread's log.
 ///
 /// # Errors
 /// A release build's refusal of a family whose unit has no current verification pass.
-pub(crate) fn enter_family_unscoped(
+pub(crate) fn enter_family_ambient(
     cell: ProgramCell,
     evaluator: &'static str,
     question: [u8; 32],
 ) -> Result<FamilyPublication, antecedent_core::NotSupported> {
-    let route = cell.plan_route();
-    let lowered = lower_entry(
-        cell,
-        route.as_str(),
-        FunctionalKind::PropagatedChain,
-        "declared_entry",
-        question,
-        evaluator,
-        Reading::Exact,
-    );
-    let decision = crate::support::unit::route_decision(route.as_str());
-    let route = lowered.as_ref().map_or(route.as_str(), |lowered| lowered.route());
-    crate::analysis::program_handle::gate_with_decision_unscoped(route, decision.clone())
-        .map(|publication| FamilyPublication(publication, decision))
+    let ctx = antecedent_core::numerical_admission::context()
+        .unwrap_or_else(|| ExecutionContext::production_default(0));
+    enter_family(&ctx, cell, evaluator, question).map(|(_, publication)| publication)
 }
 
 /// Publish one unit of a program that is already running: the family `cell` names the unit,
@@ -547,6 +575,7 @@ pub(crate) fn nested_family(
         FamilyPublication(
             ProgramPublication::family_step(route.as_str(), &decision.unit),
             Some(decision),
+            None,
         )
     })
 }
@@ -583,12 +612,24 @@ mod family_dispatch_tests {
     }
 
     #[test]
-    fn the_unscoped_entry_keeps_the_callers_context() {
+    fn an_entry_carries_its_program_identity_and_scope() {
         let ctx = ExecutionContext::for_tests(7);
         let cell = ProgramCell::GcmMechanismSelection;
-        let (kept, _) = enter_family(&ctx, cell, "kept entry", question("kept"))
+        let (scoped, publication) = enter_family(&ctx, cell, "entry", question("entry"))
             .expect("a development build passes the family gate");
-        assert!(kept.lowered_dispatch().is_none());
+        assert!(ctx.lowered_dispatch().is_none());
+        assert_eq!(scoped.lowered_dispatch(), publication.identity());
+        publication.returned();
+    }
+
+    #[test]
+    fn a_family_reads_its_inputs_as_its_evaluator_does() {
+        assert_eq!(family_reading(ProgramCell::PosteriorIntervalMeaning), Reading::Posterior);
+        assert_eq!(
+            family_reading(ProgramCell::PredictiveAssessmentSealedReport),
+            Reading::Predictive
+        );
+        assert_eq!(family_reading(ProgramCell::GcmMechanismSelection), Reading::Exact);
     }
 
     #[test]
