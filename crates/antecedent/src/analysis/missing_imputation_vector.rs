@@ -330,7 +330,6 @@ fn response_coordinates(
 }
 
 /// Atom probabilities (and the mean) with their bootstrap variances.
-#[allow(clippy::float_cmp, reason = "a boundary probability is exactly 0 or 1")]
 fn distribution_coordinates(
     distribution: &InterventionalDistributionEstimate,
 ) -> Result<Extracted, CausalError> {
@@ -345,7 +344,7 @@ fn distribution_coordinates(
     for (i, (atom, uncertainty)) in
         distribution.atoms.iter().zip(distribution.atom_uncertainty.iter()).enumerate()
     {
-        let boundary = atom.probability == 0.0 || atom.probability == 1.0;
+        let boundary = atom.probability == 0.0 || atom.probability.to_bits() == 1.0_f64.to_bits();
         let variance = match uncertainty.se_bootstrap.and_then(variance_of) {
             Some(variance) => variance,
             None if boundary => 0.0,

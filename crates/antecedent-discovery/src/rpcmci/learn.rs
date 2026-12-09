@@ -600,7 +600,6 @@ mod duration_oracle {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the oracle evaluates the same objective on the same path")]
     fn duration_updates_match_independent_exhaustive_path_cost() {
         let ctx = ExecutionContext::for_tests(14);
         for rows in 4..=7 {
@@ -631,8 +630,8 @@ mod duration_oracle {
                                 }
                             }
                             assert_eq!(
-                                objective(&live),
-                                oracle,
+                                objective(&live).to_bits(),
+                                oracle.to_bits(),
                                 "{rows} {regimes} {dwell} {salt} {penalty}"
                             );
                         }

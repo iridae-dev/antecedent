@@ -11,12 +11,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::float_cmp,
-    reason = "test file: fixtures unwrap, and layout values are compared exactly"
-)]
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "test file: fixtures unwrap")]
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -309,7 +304,7 @@ fn wide_adjusted_design_borrows_in_order_rows_and_names_one_gather_per_strided_c
                     * views.len() as u64,
         "gather peak {gather_peak} holds more than the {gathered_bytes} bytes the receipt names"
     );
-    assert_eq!(gathered.column(3).unwrap()[5], columns[3].1[10]);
+    assert_eq!(gathered.column(3).unwrap()[5].to_bits(), columns[3].1[10].to_bits());
 
     record("wide_adjustment", "borrowed_layout_peak_bytes", full_peak);
     record("wide_adjustment", "gather_peak_bytes", gather_peak);
@@ -437,8 +432,8 @@ fn no_pooled_lag_row_takes_a_parent_from_the_previous_units_tail() {
     for (unit, unit_sources) in sources.iter().enumerate().take(units) {
         let start = unit * per_unit_rows;
         let source = &unit_sources[0].1;
-        assert_eq!(pooled.column(lag0)[start], source[max_lag as usize]);
-        assert_eq!(pooled.column(lag1)[start], source[max_lag as usize - 1]);
+        assert_eq!(pooled.column(lag0)[start].to_bits(), source[max_lag as usize].to_bits());
+        assert_eq!(pooled.column(lag1)[start].to_bits(), source[max_lag as usize - 1].to_bits());
     }
     let again = LaggedFrame::from_panel(&direct, &variable_ids, max_lag, &policy).unwrap();
     for column in 0..pooled.ncols() {
@@ -496,7 +491,7 @@ fn one_shared_design_serves_many_consumers_without_another_copy() {
     assert_eq!(consumer_peak, 0, "a consumer of the shared layout allocates nothing");
     for (consumer, total) in sums.iter().enumerate() {
         let expected: f64 = columns[consumer % columns_n].1.iter().sum();
-        assert_eq!(*total, expected);
+        assert_eq!(total.to_bits(), expected.to_bits());
     }
     // The layout is the table's own buffer for every consumer.
     for (index, view) in views.iter().enumerate().take(columns_n) {

@@ -231,10 +231,6 @@ pub enum Standing {
     Unresolved,
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "the calculation or fixture checks exact discrete or boundary values"
-)]
 fn check_request(
     e: &JointExperimentEvidence,
     r: &Request,
@@ -283,7 +279,7 @@ fn check_request(
                 && !independent_pairs_assumption_id.trim().is_empty()
                 && !consistency_assumption_id.trim().is_empty()
                 && treatment_probabilities.len() == n
-                && treatment_probabilities.iter().all(|p| *p == 0.5)
+                && treatment_probabilities.iter().all(|p| p.to_bits() == 0.5_f64.to_bits())
                 && cluster_sizes.len() == n
                 && !cluster_sizes.contains(&0)
                 && realized_assignment.len() == n

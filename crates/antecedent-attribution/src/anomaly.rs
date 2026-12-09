@@ -889,14 +889,10 @@ mod tests {
 
     /// A finite value at the centre scores exactly 0, and `|z| = 1` has two-sided tail
     /// `2Φ(−1) = 0.317310507862914`, so the score is its negative log.
-    #[allow(
-        clippy::float_cmp,
-        reason = "a finite value at the centre has z exactly 0, and the tail score of z = 0 is exactly 0"
-    )]
     #[test]
     fn outlier_tail_score_is_the_negative_log_two_sided_tail() {
         let tail = OutlierTail { center: 0.0, scale: 1.0 };
-        assert_eq!(tail.score(0.0).unwrap(), 0.0);
+        assert!(tail.score(0.0).unwrap() == 0.0);
         let expected = -(0.317_310_507_862_914_1_f64).ln();
         assert!((tail.score(-1.0).unwrap() - expected).abs() < 1e-9);
     }
@@ -1330,14 +1326,13 @@ mod tests {
     /// A child with no noise variance of its own makes the divergence infinite: refused, not
     /// returned as an infinity. A zero edge into such a child is still a zero strength.
     #[test]
-    #[allow(clippy::float_cmp, reason = "the test checks exact boundary values")]
     fn strength_refuses_a_noiseless_child_unless_the_edge_is_null() {
         let err = arrow_strengths(&single_parent(1.0, 1.0, 0.0)).unwrap_err();
         assert!(matches!(err, AttributionError::InvalidInput { .. }), "{err:?}");
         let null_edge = arrow_strengths(&single_parent(1.0, 0.0, 0.0)).unwrap();
-        assert_eq!(null_edge[0].strength, 0.0);
+        assert!(null_edge[0].strength == 0.0);
         let no_variance_parent = arrow_strengths(&single_parent(0.0, 3.0, 0.0)).unwrap();
-        assert_eq!(no_variance_parent[0].strength, 0.0);
+        assert!(no_variance_parent[0].strength == 0.0);
         let overflow = arrow_strengths(&single_parent(1e300, 1e10, 1e-10)).unwrap_err();
         assert!(matches!(overflow, AttributionError::InvalidInput { .. }), "{overflow:?}");
     }

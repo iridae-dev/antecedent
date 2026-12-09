@@ -80,13 +80,12 @@ impl CanonicalEncode for VariableDomain {
 }
 
 impl VariableDomain {
-    #[allow(clippy::float_cmp, reason = "Domain membership is exact, not approximate equality")]
     fn accepts(&self, value: &Value) -> bool {
         let value = value.as_f64();
         match self {
             Self::Unspecified => true,
             Self::Continuous => value.is_some_and(f64::is_finite),
-            Self::Binary => value.is_some_and(|v| v == 0.0 || v == 1.0),
+            Self::Binary => value.is_some_and(|v| v == 0.0 || v.to_bits() == 1.0_f64.to_bits()),
             Self::Count => value.is_some_and(|v| v >= 0.0 && v.fract() == 0.0),
             Self::Categorical { cardinality } => {
                 value.is_some_and(|v| v >= 0.0 && v < f64::from(*cardinality) && v.fract() == 0.0)

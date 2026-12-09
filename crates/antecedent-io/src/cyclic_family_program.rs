@@ -1228,7 +1228,6 @@ fn support_map(
             if !coef.value.is_finite() || coef.into == coef.from {
                 continue;
             }
-            #[allow(clippy::float_cmp, reason = "a structural zero is not a support edge")]
             if coef.value == 0.0 {
                 continue;
             }

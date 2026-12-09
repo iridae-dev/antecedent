@@ -158,10 +158,6 @@ fn grid_fixture(ctx: &ExecutionContext) -> (TransportGridQuery, TransportGridDat
     )
 }
 #[allow(
-    clippy::float_cmp,
-    reason = "the same estimator on the same prepared problem must reproduce the ate bit for bit, so exact equality is the assertion"
-)]
-#[allow(
     clippy::too_many_lines,
     reason = "one binary that builds each fixed workload, measures it under the allocator meter and prints the table"
 )]
@@ -241,14 +237,14 @@ fn main() {
         measure(|| {
             let p = estimator.prepare(&data, &estimand, &query).unwrap();
             let r = estimator.fit_kernel(&p, &ctx, AssumptionSet::new()).unwrap();
-            assert_eq!(r.ate, result.ate);
+            assert_eq!(r.ate.to_bits(), result.ate.to_bits());
         }),
     );
     measurements.insert(
         "ml_reused_nuisance_fit".into(),
         measure(|| {
             let r = estimator.fit_kernel(&problem, &ctx, AssumptionSet::new()).unwrap();
-            assert_eq!(r.ate, result.ate);
+            assert_eq!(r.ate.to_bits(), result.ate.to_bits());
         }),
     );
     measurements.insert(

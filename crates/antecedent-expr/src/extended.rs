@@ -315,10 +315,6 @@ impl QuantitySum {
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::float_cmp,
-    reason = "These fixtures assert exact representable values or bit-preserving round trips."
-)]
 mod tests {
     use super::*;
 
@@ -350,11 +346,11 @@ mod tests {
         sum.add(big);
         sum.add(big);
         sum.add(big.negated());
-        assert_eq!(sum.total().quotient(big).to_f64(), 1.0);
+        assert_eq!(sum.total().quotient(big).to_f64().to_bits(), 1.0_f64.to_bits());
         let mut tiny = ExtendedSum::default();
         tiny.add(small);
         tiny.add(small);
-        assert_eq!(tiny.total().quotient(small).to_f64(), 2.0);
+        assert_eq!(tiny.total().quotient(small).to_f64().to_bits(), 2.0_f64.to_bits());
     }
 
     #[test]
@@ -363,7 +359,7 @@ mod tests {
         for x in [1e16, 1.0, -1e16, 1.0] {
             sum.add(Extended::from_f64(x));
         }
-        assert_eq!(sum.total().to_f64(), 2.0);
+        assert_eq!(sum.total().to_f64().to_bits(), 2.0_f64.to_bits());
     }
 
     #[test]

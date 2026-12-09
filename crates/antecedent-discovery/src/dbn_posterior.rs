@@ -1948,10 +1948,6 @@ mod tests {
     /// required-edge template, every draw contains both edges, and the reported Monte-Carlo
     /// error of an indicator that never varies is exactly zero.
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "an indicator that never varies has an MCSE of exactly zero by construction"
-    )]
     fn dbn_mcmc_starts_inside_required_edge_support() {
         let (data, vars) = multi_parent_lag_series(260);
         let eng = DbnPosterior::new(1).with_force_mcmc(true).with_mcmc_schedule(2, 300, 4000);
@@ -1992,7 +1988,7 @@ mod tests {
         for from in [0usize, 2] {
             let b = lag_bit(p, 1, 1, from, 1) as usize;
             assert!((lagged[b] - 1.0).abs() < 1e-12, "required edge marginal {}", lagged[b]);
-            assert_eq!(mcse[b], 0.0);
+            assert!(mcse[b] == 0.0);
         }
     }
 

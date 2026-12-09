@@ -269,14 +269,10 @@ pub(super) fn class_structural_mixture<G>(
     // Exact comparisons on purpose: "every completion is identified" and "they
     // all agree" are exact facts about the mass that was summed and the values
     // that were compared, not measurements with a tolerance.
-    #[allow(
-        clippy::float_cmp,
-        reason = "\"every completion is identified\" and \"they all agree\" are exact facts about summed masses and compared values, not measurements with a tolerance"
-    )]
     let facts = ClassMixtureFacts {
         total_weight: total,
-        point_identified: identified_mass == 1.0
-            && lo == hi
+        point_identified: identified_mass.to_bits() == 1.0_f64.to_bits()
+            && lo.partial_cmp(&hi) == Some(std::cmp::Ordering::Equal)
             && matches!(
                 envelope.status,
                 IdentificationStatus::NonparametricallyIdentified
@@ -381,16 +377,17 @@ pub(super) fn envelope_to_identification_result_for<G>(
         ));
     }
     if let Some(inv) = &envelope.invariant
-        && estimands.is_empty() {
-            // `IdentificationEnvelope::from_cases` sets `invariant` to a clone of
-            // the first identified case's first estimand, so its functional
-            // belongs to that same case's arena.
-            let mut inv = inv.clone();
-            if let Some(source_arena) = first_identified_case_arena {
-                inv.functional = arena.import(source_arena, inv.functional);
-            }
-            estimands.push(inv);
+        && estimands.is_empty()
+    {
+        // `IdentificationEnvelope::from_cases` sets `invariant` to a clone of
+        // the first identified case's first estimand, so its functional
+        // belongs to that same case's arena.
+        let mut inv = inv.clone();
+        if let Some(source_arena) = first_identified_case_arena {
+            inv.functional = arena.import(source_arena, inv.functional);
         }
+        estimands.push(inv);
+    }
     IdentificationResult::from_parts(antecedent_identify::IdentificationResultParts {
         status: envelope.status,
         query,
@@ -899,10 +896,10 @@ fn identified_result_diagnostics(
     if matches!(
         args.estimator_id,
         EstimatorId::FunctionalEffect | EstimatorId::FunctionalDistribution
-    )
-        && let Some(diagnostic) = free_variables_averaged(&args.identification, &args.estimand) {
-            push_unique_diagnostic(&mut diagnostics, &mut seen, diagnostic);
-        }
+    ) && let Some(diagnostic) = free_variables_averaged(&args.identification, &args.estimand)
+    {
+        push_unique_diagnostic(&mut diagnostics, &mut seen, diagnostic);
+    }
     let structural_posteriors = args
         .extras
         .structural_response
@@ -1073,7 +1070,7 @@ pub(super) const PERCENTILE_95_BAND_MIN_SUCCESSES: usize =
 
 #[cfg(test)]
 mod bootstrap_success_floor_tests {
-    use super::{bootstrap_has_enough_successes, PERCENTILE_95_BAND_MIN_SUCCESSES};
+    use super::{PERCENTILE_95_BAND_MIN_SUCCESSES, bootstrap_has_enough_successes};
 
     #[test]
     fn cancelled_two_success_bootstrap_cannot_support_nominal_band() {

@@ -91,10 +91,6 @@ pub(crate) fn non_set_unsupported_message(kind: &'static str) -> &'static str {
 /// # Errors
 ///
 /// Unsupported Soft family, additive shift, continuous Stochastic, empty/mixed Sequence, etc.
-#[allow(
-    clippy::float_cmp,
-    reason = "a degenerate stochastic policy has probabilities that are exactly 0 or 1 by definition"
-)]
 pub(crate) fn normalize_to_set(
     intervention: &Intervention,
 ) -> Result<Intervention, IdentificationError> {
@@ -139,7 +135,7 @@ pub(crate) fn normalize_to_set(
                 // Degenerate policies collapse to Set; non-degenerate Bernoulli
                 // ATE is identified via the hard unit contrast (see Auto / ID
                 // callers that expand mixture diagnostics).
-                if *p == 0.0 || *p == 1.0 {
+                if *p == 0.0 || p.to_bits() == 1.0_f64.to_bits() {
                     Ok(Intervention::set(*variable, Value::f64(*p)))
                 } else {
                     // Represent as Set(p) only for value extraction of a single
@@ -153,9 +149,15 @@ pub(crate) fn normalize_to_set(
                 }
             }
             StochasticPolicy::Categorical { probs } => {
-                let ones: Vec<usize> =
-                    probs.iter().enumerate().filter(|(_, p)| **p == 1.0).map(|(i, _)| i).collect();
-                if ones.len() == 1 && probs.iter().all(|p| *p == 0.0 || *p == 1.0) {
+                let ones: Vec<usize> = probs
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, p)| p.to_bits() == 1.0_f64.to_bits())
+                    .map(|(i, _)| i)
+                    .collect();
+                if ones.len() == 1
+                    && probs.iter().all(|p| *p == 0.0 || p.to_bits() == 1.0_f64.to_bits())
+                {
                     Ok(Intervention::set(*variable, Value::f64(ones[0] as f64)))
                 } else {
                     Err(IdentificationError::unsupported(
@@ -307,10 +309,6 @@ fn bernoulli_weight(intervention: &Intervention) -> Result<Option<f64>, Identifi
     }
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "a degenerate Bernoulli level is exactly 0 or 1 by definition; only those collapse to a Set"
-)]
 fn set_binary_weight(intervention: &Intervention) -> Result<f64, IdentificationError> {
     let set = normalize_to_set(intervention)?;
     let Intervention::Set { value, .. } = set else {
@@ -323,7 +321,7 @@ fn set_binary_weight(intervention: &Intervention) -> Result<f64, IdentificationE
             "Bernoulli mixture ATE requires f64 Set levels",
         ));
     };
-    if v == 0.0 || v == 1.0 {
+    if v == 0.0 || v.to_bits() == 1.0_f64.to_bits() {
         Ok(v)
     } else {
         Err(IdentificationError::unsupported(

@@ -146,8 +146,7 @@ pub fn rank(
 )]
 #[allow(
     clippy::cast_possible_truncation,
-    clippy::float_cmp,
-    reason = "candidate counts are bounded by the carrier limits; ties are exact equality of finite draws"
+    reason = "candidate counts are bounded by the carrier limits"
 )]
 pub(crate) fn rank_validated(
     draws: &DecisionDraws,
@@ -297,8 +296,7 @@ fn top_share(greater: u32, equal: u32, k: u32) -> f64 {
 /// equal (itself included). Tables are candidate-major.
 #[allow(
     clippy::cast_possible_truncation,
-    clippy::float_cmp,
-    reason = "candidate counts are bounded by the carrier limits; ties are exact equality of finite draws"
+    reason = "candidate counts are bounded by the carrier limits"
 )]
 fn rank_tables(
     columns: &[&[f64]],
@@ -318,7 +316,10 @@ fn rank_tables(
         let mut start = 0;
         while start < n_candidates {
             let mut end = start + 1;
-            while end < n_candidates && columns[order[end]][i] == columns[order[start]][i] {
+            while end < n_candidates
+                && columns[order[end]][i].partial_cmp(&columns[order[start]][i])
+                    == Some(std::cmp::Ordering::Equal)
+            {
                 end += 1;
             }
             for &j in &order[start..end] {

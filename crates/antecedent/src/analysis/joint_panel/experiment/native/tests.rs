@@ -229,7 +229,6 @@ fn all_native_target_kinds_execute_full_experiment_matrix_against_independent_re
 }
 #[allow(
     clippy::too_many_lines,
-    clippy::float_cmp,
     reason = "one reference fixture checks the complete experiment and its exact values"
 )]
 fn exercise(
@@ -437,7 +436,10 @@ fn exercise(
     ];
     let ranking = updated.rank_next_samples(&problem, &candidates, 64, &ledger, ctx).unwrap();
     assert_eq!(ranking[0].id, "low_cost");
-    assert_eq!(ranking[0].gross_evsi, ranking[1].gross_evsi);
+    assert_eq!(
+        ranking[0].gross_evsi.partial_cmp(&ranking[1].gross_evsi),
+        Some(std::cmp::Ordering::Equal)
+    );
     let feasible_actions = restricted
         .result
         .actions

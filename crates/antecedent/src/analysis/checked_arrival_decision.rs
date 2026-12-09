@@ -833,16 +833,16 @@ pub fn checked_fixed_trial_arrival_expecting(
         .names
         .get(premises.outcome as usize)
         .ok_or_else(|| bad("missing outcome coordinate"))?;
-    #[allow(
-        clippy::float_cmp,
-        reason = "The assignment level is a declared exact 0 or 1 intervention value, not a computed float."
-    )]
     let is_arm = |assignment: &[(u32, ValueWire)], level: f64| {
         assignment.len() == 1
             && assignment[0].0 == premises.treatment
             && match &assignment[0].1 {
-                ValueWire::Float64(value) => *value == level,
-                ValueWire::Int64(value) => (*value as f64) == level,
+                ValueWire::Float64(value) => {
+                    value.partial_cmp(&level) == Some(std::cmp::Ordering::Equal)
+                }
+                ValueWire::Int64(value) => {
+                    (*value as f64).partial_cmp(&level) == Some(std::cmp::Ordering::Equal)
+                }
                 _ => false,
             }
     };

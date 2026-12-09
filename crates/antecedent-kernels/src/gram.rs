@@ -249,10 +249,6 @@ pub fn solve_square(a_in: &[f64], n: usize, b: &[f64]) -> Option<Vec<f64>> {
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::float_cmp,
-    reason = "These fixtures check exact solutions and power-of-two scales."
-)]
 mod tests {
     use super::*;
 
@@ -305,7 +301,7 @@ mod tests {
         let mut a = [1.0, 0.0, 0.0, 1e-6];
         let mut rhs = [1.0, 1.0];
         let pivot = gauss_jordan_solve_with_pivot(&mut a, &mut rhs, 2, 1).expect("regular");
-        assert_eq!(pivot, 1e-6);
+        assert_eq!(pivot.to_bits(), 1e-6_f64.to_bits());
         assert_eq!(rhs, [1.0, 1e6]);
         let mut singular = [1.0, 0.0, 0.0, 1e-13];
         assert!(gauss_jordan_solve_with_pivot(&mut singular, &mut [1.0, 1.0], 2, 1).is_none());

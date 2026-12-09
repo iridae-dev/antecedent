@@ -112,7 +112,6 @@ fn predictive_quantity() -> ScientificQuantityWire {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the check requires exact equality of the retained values")]
 fn assumption_envelope_retains_two_axes_and_replays_changes() {
     let draft = PropagationChainRecordWire::draft(
         TableConstruction::JointDraws,
@@ -137,8 +136,8 @@ fn assumption_envelope_retains_two_axes_and_replays_changes() {
     let upper: Vec<u64> = [2.0_f64, 3.0, 4.0].iter().map(|x| x.to_bits()).collect();
     assert_eq!(record.output_lower_bounds.as_ref(), Some(&lower));
     assert_eq!(record.output_upper_bounds.as_ref(), Some(&upper));
-    assert_eq!(value(stage(&record, "answer"), "lower"), 2.0);
-    assert_eq!(value(stage(&record, "answer"), "upper"), 3.0);
+    assert_eq!(value(stage(&record, "answer"), "lower").to_bits(), 2.0_f64.to_bits());
+    assert_eq!(value(stage(&record, "answer"), "upper").to_bits(), 3.0_f64.to_bits());
     let decoded =
         PropagationChainRecordWire::decode(&record.export().expect("export")).expect("decode");
     let consumed = decoded.consume(Some(&record.identity), &ctx()).expect("replay");
@@ -432,7 +431,6 @@ fn the_consumer_replays_the_stored_bytes_to_identical_results() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the check requires exact equality of the retained values")]
 fn a_single_effective_draw_replays_as_an_unresolved_decision() {
     let mut log_weights = vec![-1000.0; ROWS];
     log_weights[0] = 0.0;
@@ -440,7 +438,7 @@ fn a_single_effective_draw_replays_as_an_unresolved_decision() {
         .with_change_kernel(ChainChangeWire::reweight("effect", &log_weights), &ctx())
         .unwrap();
     let result = stage(&record, "utility");
-    assert_eq!(value(result, "effective_size"), 1.0);
+    assert_eq!(value(result, "effective_size").to_bits(), 1.0_f64.to_bits());
     assert_eq!(value(result, "variance"), 0.0);
     assert!(value(result, "mean_standard_error").is_infinite());
     assert!(value(result, "decision_band").is_infinite());

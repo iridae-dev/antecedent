@@ -18,11 +18,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "the oracles compare dyadic constants and each test is one scenario"
-)]
+#![allow(clippy::too_many_lines, reason = "each test is one scenario")]
 
 use antecedent_contract::adaptive_design::{
     AdaptiveDesignContract, AdaptiveDesignDeclaration, AssignmentFamily, DelayMechanism,
@@ -720,7 +716,7 @@ fn the_evaluation_identity_follows_the_inputs_and_replays() {
     let (changed, _) = run(&[0.3, 0.7]);
     assert_eq!(first.identity, again.identity);
     assert_ne!(first.identity, changed.identity, "same shape, changed law");
-    assert_ne!(first.target_value, changed.target_value);
+    assert_ne!(first.target_value.to_bits(), changed.target_value.to_bits());
 
     // a stored value that was mutated does not replay
     let law = [0.2, 0.8];

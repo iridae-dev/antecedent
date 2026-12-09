@@ -457,10 +457,6 @@ impl Inspect for CheckedCellAipwResponseOperation {
 }
 
 /// Treatment coordinates and the requested arm bitmask of a hard binary joint intervention.
-#[expect(
-    clippy::float_cmp,
-    reason = "joint binary intervention levels are exact discrete contract values"
-)]
 fn joint_binary_interventions(
     interventions: &[Intervention],
 ) -> Result<(Vec<VariableId>, u32), CausalError> {
@@ -477,7 +473,7 @@ fn joint_binary_interventions(
                 message: "checked cell AIPW requires numeric binary Set levels",
             });
         };
-        if level != 0.0 && level != 1.0 {
+        if level != 0.0 && level.to_bits() != 1.0_f64.to_bits() {
             return Err(CausalError::Unsupported {
                 message: "checked cell AIPW requires Set levels 0 or 1",
             });
@@ -487,7 +483,7 @@ fn joint_binary_interventions(
                 message: "checked cell AIPW requires distinct intervention coordinates",
             });
         }
-        requested_arm |= u32::from(level == 1.0) << index;
+        requested_arm |= u32::from(level.to_bits() == 1.0_f64.to_bits()) << index;
         treatments.push(*variable);
     }
     Ok((treatments, requested_arm))

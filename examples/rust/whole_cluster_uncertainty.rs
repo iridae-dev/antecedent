@@ -54,7 +54,6 @@ fn draft(shift: f64) -> PropagationChainRecordWire {
     })
 }
 
-#[allow(clippy::float_cmp, reason = "replay must reproduce the union endpoints bit for bit")]
 fn main() {
     let ctx = ExecutionContext::for_tests(43);
     let mut original = draft(0.0);
@@ -82,8 +81,8 @@ fn main() {
         &ctx,
     )
     .unwrap();
-    assert_eq!(candidate.result.union_lower, replay.union_lower);
-    assert_eq!(candidate.result.union_upper, replay.union_upper);
+    assert_eq!(candidate.result.union_lower.to_bits(), replay.union_lower.to_bits());
+    assert_eq!(candidate.result.union_upper.to_bits(), replay.union_upper.to_bits());
     println!(
         "Original assumption endpoints: [{}, {}]",
         replay.original_lower, replay.original_upper

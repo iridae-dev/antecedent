@@ -1893,7 +1893,6 @@ mod paired_world_tests {
     /// unearned.
     #[test]
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
-    #[allow(clippy::float_cmp, reason = "the predictive worlds are exactly zero or one")]
     fn bernoulli_predictive_worlds_replay_and_bind_model() {
         crate::evidence_unit!(
             "capability",
@@ -1989,7 +1988,14 @@ mod paired_world_tests {
         )
         .unwrap();
         let result = plan.execute(&ctx).unwrap();
-        assert!(result.producer.worlds.iter().flatten().all(|&value| value == 0.0 || value == 1.0));
+        assert!(
+            result
+                .producer
+                .worlds
+                .iter()
+                .flatten()
+                .all(|&value| value == 0.0 || value.to_bits() == 1.0_f64.to_bits())
+        );
         assert_eq!(result.producer.probabilities.len(), result.producer.worlds.len());
         assert!(result.producer.probabilities.iter().flatten().all(|&p| 0.0 < p && p < 1.0));
         // Known truth: the treatment is randomised against the covariate, so each world's success
@@ -2075,7 +2081,6 @@ mod paired_world_tests {
     /// source assertion is unearned.
     #[test]
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
-    #[allow(clippy::float_cmp, reason = "the paired worlds are compared for any exact difference")]
     fn paired_world_decision_replays() {
         crate::evidence_unit!(
             "capability",

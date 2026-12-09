@@ -88,10 +88,6 @@ pub(in crate::analysis_result_artifact) fn validate_did_graphless(
         cell_clusters[usize::from(query.treated[i])][usize::from(query.post[i])].insert(cluster);
     }
     let representative = did.event_time_effects.iter().find(|effect| effect.2 >= 0);
-    #[allow(
-        clippy::float_cmp,
-        reason = "representative effect/SE must equal the sealed event-time rows exactly"
-    )]
     let event_study_valid = if query.staggered_event_study {
         let mut unit_metadata = std::collections::BTreeMap::<&str, (i64, &str)>::new();
         let mut observed_periods = std::collections::BTreeSet::new();
@@ -150,7 +146,8 @@ pub(in crate::analysis_result_artifact) fn validate_did_graphless(
                     && clusters >= POINT_MIN_CLUSTERS
             })
             && representative.is_some_and(|effect| {
-                did.effect == effect.3 && did.standard_error == Some(effect.6)
+                did.effect.partial_cmp(&effect.3) == Some(std::cmp::Ordering::Equal)
+                    && did.standard_error == Some(effect.6)
             })
     } else {
         did.event_time_effects.is_empty()
@@ -684,10 +681,6 @@ pub(in crate::analysis_result_artifact) fn validate_survival_graphless(
     let band_valid = survival_band_valid(curve, query, pointwise_bootstrap || fitted_band);
     let (scalar_supported, band_supported) =
         survival_support(curve, query, pointwise_bootstrap, band_valid);
-    #[allow(
-        clippy::float_cmp,
-        reason = "survival curve endpoints and tau must equal the frozen query/boundary values exactly"
-    )]
     if result.estimate.is_some()
         || result.standard_error.is_some()
         || result.interval_lower.is_some()
@@ -713,7 +706,7 @@ pub(in crate::analysis_result_artifact) fn validate_survival_graphless(
         )
         || (curve.assignment_counts.is_some_and(|counts| counts.contains(&0)))
         || !band_valid
-        || curve.tau != query.tau
+        || curve.tau.partial_cmp(&query.tau) != Some(std::cmp::Ordering::Equal)
         || curve.target_cause != query.target_cause
         || curve.times.len() < 2
         || curve.control.len() != curve.times.len()
@@ -742,8 +735,8 @@ pub(in crate::analysis_result_artifact) fn validate_survival_graphless(
         || (query.target_cause.is_none()
             && (curve.rmst_control.is_none()
                 || curve.rmst_treated.is_none()
-                || curve.control[0] != 1.0
-                || curve.treated[0] != 1.0))
+                || curve.control[0].to_bits() != 1.0_f64.to_bits()
+                || curve.treated[0].to_bits() != 1.0_f64.to_bits()))
         || [curve.control.as_slice(), curve.treated.as_slice()].into_iter().any(|arm| {
             arm.windows(2)
                 .any(|w| if query.target_cause.is_some() { w[0] > w[1] } else { w[0] < w[1] })

@@ -9,7 +9,6 @@
 //! `y = [3,2,5,1,0,4]`. `b = [2.75, 0.75]`, `RSS = 3.25`, `sigma^2 = 3.25 / 3`, and the treatment
 //! block of the model-based covariance is `V = (3.25 / 36) [[9, -3], [-3, 9]]`. Calibration
 //! (coverage, Type I error, power) is deliberately NOT measured here.
-#![allow(clippy::float_cmp, reason = "bit-identical replay is the property under test")]
 
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::vector_treatment::{
@@ -179,7 +178,7 @@ fn vector_artifact_summary_replay_is_bit_identical_to_the_core_fit() {
     assert_eq!(fit.coefficients, core.coefficients);
     assert_eq!(fit.contrasts, core.contrasts);
     assert_eq!(fit.joint_wald, core.joint_wald);
-    assert_eq!(fit.residual_variance, core.residual_variance);
+    assert_eq!(fit.residual_variance.to_bits(), core.residual_variance.to_bits());
     // The wider request carries the same adjustment declaration.
     assert_eq!(artifact.meta().adjustment, ["w"]);
 }

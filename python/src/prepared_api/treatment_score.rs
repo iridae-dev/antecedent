@@ -47,7 +47,6 @@ impl PyPreparedAnalysis {
     /// An immutable native owner. `penalty` selects the ridge-penalized score; otherwise a
     /// Laplace posterior under `N(0, sd^2)` priors is fitted. A nuisance, never an effect.
     #[pyo3(signature = (histories, *, penalty=None, intercept_sd=1.0, slope_sd=1.0, draws=4000, seed=0, threads=None))]
-    #[allow(clippy::float_cmp, reason = "exact comparison recognizes the declared default options")]
     fn temporal_treatment_score(
         &self,
         py: Python<'_>,
@@ -59,7 +58,11 @@ impl PyPreparedAnalysis {
         seed: u64,
         threads: Option<u32>,
     ) -> PyResult<crate::array_fit_api::PyArrayFit> {
-        if penalty.is_some() && (intercept_sd != 1.0 || slope_sd != 1.0 || draws != 4000) {
+        if penalty.is_some()
+            && (intercept_sd.to_bits() != 1.0_f64.to_bits()
+                || slope_sd.to_bits() != 1.0_f64.to_bits()
+                || draws != 4000)
+        {
             return Err(crate::value_err(
                 "posterior prior and draws options do not apply to penalized temporal score",
             ));

@@ -350,10 +350,6 @@ pub fn longitudinal_observation_digest(
 /// bound by a temporal-panel preparation. An empty `observation_history` is absent.
 #[doc(hidden)]
 #[must_use]
-#[allow(
-    clippy::float_cmp,
-    reason = "An absent censoring law is exactly probability one at every row."
-)]
 pub fn temporal_observation_binding_matches(
     binding: &serde_json::Value,
     periods: usize,
@@ -364,7 +360,7 @@ pub fn temporal_observation_binding_matches(
 ) -> bool {
     let Some(bound) = binding["observation_digest"].as_str() else {
         return outcome_observed.iter().all(|value| *value)
-            && censoring_probabilities.iter().all(|value| *value == 1.0)
+            && censoring_probabilities.iter().all(|value| value.to_bits() == 1.0_f64.to_bits())
             && observation_history.iter().all(|value| *value);
     };
     let Ok(digest) = longitudinal_observation_digest(

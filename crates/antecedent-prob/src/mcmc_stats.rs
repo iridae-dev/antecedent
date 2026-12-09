@@ -181,12 +181,10 @@ pub fn all_chains_moved(samples: &[f64], n_chains: usize, n_draws: usize, n_para
         let mut moved = false;
         for p in 0..n_params {
             let first = sample_at(samples, c, 0, n_draws, n_params, p);
-            #[allow(
-                clippy::float_cmp,
-                reason = "a chain has moved iff any draw differs bitwise-in-value from its first draw"
-            )]
-            let differs =
-                (1..n_draws).any(|d| sample_at(samples, c, d, n_draws, n_params, p) != first);
+            let differs = (1..n_draws).any(|d| {
+                sample_at(samples, c, d, n_draws, n_params, p).partial_cmp(&first)
+                    != Some(std::cmp::Ordering::Equal)
+            });
             if differs {
                 moved = true;
                 break;

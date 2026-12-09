@@ -252,10 +252,6 @@ pub fn median_sorted(sorted: &[f64]) -> f64 {
 /// # Errors
 ///
 /// [`ViewError::InvalidShape`] when `out.len() != values.len()`.
-#[allow(
-    clippy::float_cmp,
-    reason = "Rank ties are exact equality, independent of measurement units"
-)]
 pub fn midranks_into(values: &[f64], out: &mut [f64]) -> Result<(), ViewError> {
     if values.len() != out.len() {
         return Err(ViewError::InvalidShape { message: "midranks_into length mismatch" });
@@ -266,7 +262,9 @@ pub fn midranks_into(values: &[f64], out: &mut [f64]) -> Result<(), ViewError> {
     let mut i = 0usize;
     while i < n {
         let mut j = i + 1;
-        while j < n && values[idx[j]] == values[idx[i]] {
+        while j < n
+            && values[idx[j]].partial_cmp(&values[idx[i]]) == Some(std::cmp::Ordering::Equal)
+        {
             j += 1;
         }
         // 1-based ranks i+1 ..= j average to (i + 1 + j) / 2.
@@ -284,15 +282,11 @@ mod tests {
     use super::*;
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact comparison against exactly representable or bit-identical reference values"
-    )]
     fn sigmoid_is_stable_and_symmetric() {
-        assert_eq!(sigmoid(0.0), 0.5);
-        assert_eq!(sigmoid(f64::INFINITY), 1.0);
+        assert_eq!(sigmoid(0.0).to_bits(), 0.5_f64.to_bits());
+        assert_eq!(sigmoid(f64::INFINITY).to_bits(), 1.0_f64.to_bits());
         assert_eq!(sigmoid(f64::NEG_INFINITY), 0.0);
-        assert_eq!(sigmoid(800.0), 1.0);
+        assert_eq!(sigmoid(800.0).to_bits(), 1.0_f64.to_bits());
         assert!(sigmoid(f64::NAN).is_nan());
         // Reference: 1/(1+e^-2) = 0.8807970779778823 (mpmath).
         assert!((sigmoid(2.0) - 0.880_797_077_977_882_3).abs() < 2e-16);
@@ -305,15 +299,11 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact comparison against exactly representable or bit-identical reference values"
-    )]
     fn mean_dot_and_sample_std_contracts() {
         assert!(mean(&[]).is_nan());
-        assert_eq!(mean(&[1.0, 2.0, 6.0]), 3.0);
+        assert_eq!(mean(&[1.0, 2.0, 6.0]).to_bits(), 3.0_f64.to_bits());
         assert!(mean(&[1.0, f64::NAN]).is_nan());
-        assert_eq!(dot(&[1.0, 2.0, 3.0], &[4.0, 5.0, 6.0]), 32.0);
+        assert_eq!(dot(&[1.0, 2.0, 3.0], &[4.0, 5.0, 6.0]).to_bits(), 32.0_f64.to_bits());
         assert_eq!(dot(&[], &[]), 0.0);
         assert!(dot(&[f64::NAN], &[0.0]).is_nan());
         // 1, 2, 3, 4: s^2 = 5/3.
@@ -324,13 +314,9 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact comparison against exactly representable or bit-identical reference values"
-    )]
     fn softplus_is_stable() {
         assert!((softplus(0.0) - std::f64::consts::LN_2).abs() < 1e-16);
-        assert_eq!(softplus(1000.0), 1000.0);
+        assert_eq!(softplus(1000.0).to_bits(), 1000.0_f64.to_bits());
         assert!((softplus(-800.0) - 0.0).abs() < f64::MIN_POSITIVE);
         // softplus(-x) = -ln sigmoid(x).
         for x in [-30.0, -2.0, 0.5, 8.0] {
@@ -339,10 +325,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact comparison against exactly representable or bit-identical reference values"
-    )]
     fn softmax_in_place_boundaries() {
         let mut v = [1.0, 2.0, 3.0];
         softmax_in_place(&mut v);
@@ -385,15 +367,11 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact comparison against exactly representable or bit-identical reference values"
-    )]
     fn median_and_midranks() {
         assert!(median_sorted(&[]).is_nan());
-        assert_eq!(median_sorted(&[3.0]), 3.0);
-        assert_eq!(median_sorted(&[1.0, 2.0, 9.0]), 2.0);
-        assert_eq!(median_sorted(&[1.0, 2.0, 4.0, 9.0]), 3.0);
+        assert_eq!(median_sorted(&[3.0]).to_bits(), 3.0_f64.to_bits());
+        assert_eq!(median_sorted(&[1.0, 2.0, 9.0]).to_bits(), 2.0_f64.to_bits());
+        assert_eq!(median_sorted(&[1.0, 2.0, 4.0, 9.0]).to_bits(), 3.0_f64.to_bits());
         let mut r = [0.0; 6];
         midranks_into(&[5.0, 1.0, 5.0, 3.0, 5.0, 1.0], &mut r).unwrap();
         // sorted: 1,1 -> 1.5 ; 3 -> 3 ; 5,5,5 -> 5

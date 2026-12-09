@@ -428,9 +428,8 @@ pub fn norm_inv(p: f64) -> f64 {
 /// Acklam's rational approximation of Φ⁻¹(p), relative error ~1.2e-9; the Halley seed of
 /// [`norm_inv`].
 #[allow(
-    clippy::float_cmp,
     clippy::items_after_statements,
-    reason = "the exact comparisons test the endpoints p == 0.0 and p == 1.0, which are special-cased"
+    reason = "the coefficient tables sit after the endpoint early returns"
 )]
 fn norm_inv_acklam(p: f64) -> f64 {
     if !(0.0..=1.0).contains(&p) {
@@ -439,7 +438,7 @@ fn norm_inv_acklam(p: f64) -> f64 {
     if p == 0.0 {
         return f64::NEG_INFINITY;
     }
-    if p == 1.0 {
+    if p.to_bits() == 1.0_f64.to_bits() {
         return f64::INFINITY;
     }
     // Coefficients from Peter J. Acklam's approximation.
@@ -518,10 +517,6 @@ mod tests {
 
     #[test]
     #[allow(
-        clippy::float_cmp,
-        reason = "exact comparison against exactly representable or bit-identical reference values"
-    )]
-    #[allow(
         clippy::excessive_precision,
         reason = "reference coefficients are kept digit for digit as published"
     )]
@@ -569,10 +564,6 @@ mod tests {
 
     #[test]
     #[allow(clippy::approx_constant, reason = "tabulated reference value, kept digit for digit")]
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact comparison against exactly representable or bit-identical reference values"
-    )]
     fn log_norm_cdf_matches_mpmath_across_branches() {
         // `mpmath.log(mpmath.ncdf(x))` at 60 digits; covers the 8-40 sigma band that the
         // previous prob (cf below -8) and stats (series from 30) owners treated differently,
@@ -601,7 +592,7 @@ mod tests {
             let tol = 1e-14 * expected.abs();
             assert!((got - expected).abs() <= tol, "x={x}: got {got:.17e} want {expected:.17e}");
             // The survival-function form is the same function reflected.
-            assert_eq!(log_norm_sf(-x), got);
+            assert_eq!(log_norm_sf(-x).to_bits(), got.to_bits());
         }
         assert_eq!(log_norm_sf(f64::INFINITY), f64::NEG_INFINITY);
         assert_eq!(log_norm_cdf(f64::INFINITY), 0.0);
@@ -649,7 +640,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "exact underflow to zero is the property under test")]
     fn erfc_reflection_and_saturation() {
         // erfc(-x) = 2 - erfc(x).
         for &x in &[0.3, 1.0, 2.5, 5.0] {
@@ -691,7 +681,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "Phi(0) = 1/2 is exact in binary floating point")]
     fn norm_cdf_and_sf_agree_with_reference() {
         #[allow(
             clippy::excessive_precision,
@@ -712,11 +701,13 @@ mod tests {
             let rel_sf = (norm_sf(-x) - expected).abs() / expected;
             assert!(rel_sf < 1e-13, "norm_sf({}) rel error {rel_sf:e}", -x);
         }
-        assert!(norm_cdf(0.0) == 0.5 && norm_sf(0.0) == 0.5);
+        assert!(
+            norm_cdf(0.0).to_bits() == 0.5_f64.to_bits()
+                && norm_sf(0.0).to_bits() == 0.5_f64.to_bits()
+        );
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the saturation of 1 - Phi(x) to exactly 0 is the point")]
     fn norm_sf_survives_where_one_minus_cdf_saturates() {
         // 1 - norm_cdf(x) hits exactly 0 around x = 9; norm_sf keeps going.
         assert_eq!(1.0 - norm_cdf(9.0), 0.0);

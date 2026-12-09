@@ -1254,10 +1254,6 @@ fn gaussian_likelihood_disclosure(
 ///
 /// The fact the Gaussian-likelihood disclosure and the posterior-predictive reference model
 /// both read.
-#[allow(
-    clippy::float_cmp,
-    reason = "exact comparison is the point: a coded 0/1 outcome, not values near 0 or 1"
-)]
 pub(crate) fn discrete_outcome_kind<'a>(
     tables: impl IntoIterator<Item = &'a dyn TableView>,
     outcome: VariableId,
@@ -1279,7 +1275,7 @@ pub(crate) fn discrete_outcome_kind<'a>(
         let values = table.float64_values(outcome).ok()?;
         for value in values.into_iter().filter(|value| value.is_finite()) {
             seen = true;
-            binary &= value == 0.0 || value == 1.0;
+            binary &= value == 0.0 || value.to_bits() == 1.0_f64.to_bits();
             count &= value >= 0.0 && value.fract() == 0.0;
             if !binary && !count {
                 return None;

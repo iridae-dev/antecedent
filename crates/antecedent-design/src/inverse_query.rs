@@ -1298,10 +1298,6 @@ mod posterior_mass_roundoff_tests {
     use super::*;
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the calculation or fixture checks exact discrete or boundary values"
-    )]
     fn inverse_retains_explicit_unresolved_mass_and_real_unassigned_mass() {
         let atom = |id: &str, p| StructuralAtom {
             id: id.into(),
@@ -1323,7 +1319,10 @@ mod posterior_mass_roundoff_tests {
             status("a", FeasibilityStatus::Feasible),
             status("b", FeasibilityStatus::Unidentified),
         ];
-        assert_eq!(posterior(&atoms, &members).unwrap().unresolved_mass, 1e-16);
+        assert_eq!(
+            posterior(&atoms, &members).unwrap().unresolved_mass.to_bits(),
+            1e-16_f64.to_bits()
+        );
         let atoms = [atom("a", 1.0 - 1e-12)];
         let members = [status("a", FeasibilityStatus::Feasible)];
         let unresolved = posterior(&atoms, &members).unwrap().unresolved_mass;

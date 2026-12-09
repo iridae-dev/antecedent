@@ -82,10 +82,6 @@ impl SmoothedDoseTransportQuery {
     /// grid, a non-finite or repeated grid dose, a non-positive or non-finite bandwidth,
     /// an empty or non-finite dose support, blank or equal population keys, or a blank
     /// density provenance.
-    #[allow(
-        clippy::float_cmp,
-        reason = "The grid forbids duplicate dose coordinates by exact numeric equality."
-    )]
     pub fn validate(&self) -> Result<(), QueryError> {
         let (lo, hi) = self.dose_support;
         let mut sorted = self.grid.to_vec();
@@ -93,7 +89,9 @@ impl SmoothedDoseTransportQuery {
         if self.outcome == self.dose
             || self.grid.is_empty()
             || self.grid.iter().any(|a| !a.is_finite())
-            || sorted.windows(2).any(|pair| pair[0] == pair[1])
+            || sorted
+                .windows(2)
+                .any(|pair| pair[0].partial_cmp(&pair[1]) == Some(std::cmp::Ordering::Equal))
             || !self.bandwidth.is_finite()
             || self.bandwidth <= 0.0
             || !lo.is_finite()

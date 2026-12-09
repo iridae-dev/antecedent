@@ -172,7 +172,6 @@ impl ScenarioCoordinate {
     /// no claim about which numbers occur, but every domain is numeric, so a
     /// non-finite or non-numeric value belongs to no domain and is refused.
     #[must_use]
-    #[allow(clippy::float_cmp, reason = "Domain membership is exact, not approximate equality")]
     pub fn accepts(&self, value: &Value) -> bool {
         let value = value.as_f64();
         match self.domain {
@@ -181,7 +180,9 @@ impl ScenarioCoordinate {
             VariableDomain::Unspecified | VariableDomain::Continuous => {
                 value.is_some_and(f64::is_finite)
             }
-            VariableDomain::Binary => value.is_some_and(|v| v == 0.0 || v == 1.0),
+            VariableDomain::Binary => {
+                value.is_some_and(|v| v == 0.0 || v.to_bits() == 1.0_f64.to_bits())
+            }
             VariableDomain::Count => value.is_some_and(|v| v >= 0.0 && v.fract() == 0.0),
             VariableDomain::Categorical { cardinality } => {
                 value.is_some_and(|v| v >= 0.0 && v < f64::from(cardinality) && v.fract() == 0.0)

@@ -123,7 +123,6 @@ fn posterior(look: u32) -> AdaptiveResultSpec {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the artifact contains exact deterministic result values")]
 fn group_sequential_replays_each_performed_look_and_rejects_duplicate_arms() {
     let mut declaration = thompson();
     declaration.cell.assignment = AssignmentFamily::FixedRandomization;
@@ -139,7 +138,7 @@ fn group_sequential_replays_each_performed_look_and_rejects_duplicate_arms() {
     let result = compute_adaptive_result(&contract, &spec, &ctx()).unwrap();
     assert_eq!(result.method, "lan_demets_alpha_spending_group_sequential");
     assert_eq!(result.values.len(), 7);
-    assert_eq!(result.values[0], -1.0);
+    assert_eq!(result.values[0].to_bits(), (-1.0_f64).to_bits());
     assert_eq!(result.values[2], 0.0);
     assert_eq!(result.values[5], 0.0);
     let duplicate =

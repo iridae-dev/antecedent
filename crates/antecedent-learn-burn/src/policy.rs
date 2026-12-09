@@ -1018,7 +1018,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the fallback must replay the cpu fit bit for bit")]
     fn auto_fallback_fit_equals_the_plain_cpu_fit() {
         let n = 20;
         let (x, y) = data(n);

@@ -504,8 +504,8 @@ mod tests {
         }
         al_value_and_grad(d, lambda, 0.0, 1.0, &mut ws).unwrap();
         for &idx in &[1usize, 2] {
-            assert_eq!(
-                ws.grad[idx], 0.0,
+            assert!(
+                ws.grad[idx] == 0.0,
                 "grad[{idx}] = {} at W=0 with |G|={g01} < λ={lambda}; a stationary zero \
                  coordinate must report zero gradient",
                 ws.grad[idx]

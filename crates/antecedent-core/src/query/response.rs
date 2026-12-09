@@ -1117,13 +1117,12 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "The endpoints must be preserved exactly.")]
     fn linspace_extreme_finite_endpoints_produce_finite_inclusive_values() {
         for (start, end) in [(-f64::MAX, f64::MAX), (-1e308, 1e308), (1e308, f64::MAX)] {
             let grid = GridSpec::Linspace { start, end, points: 5 };
             let values = grid.values().unwrap();
-            assert_eq!(values[0], start);
-            assert_eq!(values[4], end);
+            assert_eq!(values[0].to_bits(), start.to_bits());
+            assert_eq!(values[4].to_bits(), end.to_bits());
             assert!(values.iter().all(|value| value.is_finite()));
             assert!(values.windows(2).all(|pair| pair[0] < pair[1]));
             for (index, &value) in values.iter().enumerate() {

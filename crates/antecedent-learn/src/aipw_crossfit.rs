@@ -469,9 +469,8 @@ fn fit_aipw_fold(
 #[allow(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
-    clippy::float_cmp,
     clippy::many_single_char_names,
-    reason = "the controls build small synthetic designs from small indices and compare exact copies"
+    reason = "the controls build small synthetic designs from small indices"
 )]
 mod tests {
     use super::*;
@@ -562,7 +561,7 @@ mod tests {
         }
         for rows in outcome.rows.lock().unwrap().iter() {
             assert_eq!(rows.len(), 2);
-            assert!(rows.iter().all(|&i| t[i as usize] == t[rows[0] as usize]
+            assert!(rows.iter().all(|&i| t[i as usize].to_bits() == t[rows[0] as usize].to_bits()
                 && ids[i as usize] == ids[rows[0] as usize]));
         }
         let bad = ConstantFactory {
@@ -676,9 +675,9 @@ mod tests {
 
     #[test]
     fn the_clip_bounds_a_propensity_and_leaves_interior_values() {
-        assert_eq!(clip_propensity(0.0, 0.05), 0.05);
-        assert_eq!(clip_propensity(1.0, 0.05), 0.95);
-        assert_eq!(clip_propensity(0.4, 0.05), 0.4);
+        assert_eq!(clip_propensity(0.0, 0.05).to_bits(), 0.05_f64.to_bits());
+        assert_eq!(clip_propensity(1.0, 0.05).to_bits(), 0.95_f64.to_bits());
+        assert_eq!(clip_propensity(0.4, 0.05).to_bits(), 0.4_f64.to_bits());
         let mut scores = [0.0, 0.4, 1.0];
         clip_propensities(&mut scores, None);
         assert_eq!(scores, [0.0, 0.4, 1.0]);

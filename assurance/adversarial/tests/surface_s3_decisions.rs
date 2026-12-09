@@ -9,7 +9,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(deprecated, reason = "the deprecated direct entries are the surfaces under test")]
-#![allow(clippy::float_cmp, reason = "hand-derived values are exact")]
 
 use std::sync::Arc;
 
@@ -864,48 +863,48 @@ fn engine_rows_request(
         .collect();
     let mut request: antecedent::analysis::design_ranking::DesignRankingRequestWire =
         serde_json::from_value(serde_json::json!({
-        "decision": {
-            "contract_identity": "contract-1",
-            "utility_unit": "utility",
-            "action_ids": ["a", "b"],
-            "intercepts": [1.0, 0.0],
-            "slopes": [-1.0, 1.0],
-            "prior": {"kind": "draws", "states": [0.0, 1.0]},
-        },
-        "candidates": [{
-            "semantic_id": "engine",
-            "sample_size": 1,
-            "cost": {"amount": 0.0, "unit": "utility"},
-            "signal": {
-                "prior_id": "prior-1",
-                "state_quantity": quantity("state"),
-                "observation_quantity": quantity("signal"),
-                "rng_seed": 7,
-                "evidence_lineage": ["snapshot:a"],
-                "conditional_independence": "iid_given_state",
+            "decision": {
+                "contract_identity": "contract-1",
+                "utility_unit": "utility",
+                "action_ids": ["a", "b"],
+                "intercepts": [1.0, 0.0],
+                "slopes": [-1.0, 1.0],
+                "prior": {"kind": "draws", "states": [0.0, 1.0]},
             },
-            "provider": {
-                "kind": "external",
-                "provider_id": "engine",
-                "object_id": "rows",
-                "version_id": "v1",
-                "snapshot_id": "snap",
-                "attestor": "lab",
-                "law": {
-                    "mode": "posterior_rows",
-                    "states": states,
-                    "weights": weights,
-                    "statistics": statistics,
-                    "branch_masses": branch_masses,
-                    "posterior": posterior,
+            "candidates": [{
+                "semantic_id": "engine",
+                "sample_size": 1,
+                "cost": {"amount": 0.0, "unit": "utility"},
+                "signal": {
+                    "prior_id": "prior-1",
+                    "state_quantity": quantity("state"),
+                    "observation_quantity": quantity("signal"),
+                    "rng_seed": 7,
+                    "evidence_lineage": ["snapshot:a"],
+                    "conditional_independence": "iid_given_state",
                 },
-            },
-        }],
-        "prior_observation_ids": ["obs-prior"],
-        "source_digests": ["digest-a"],
-        "rng_seed": 5,
-    }))
-    .unwrap();
+                "provider": {
+                    "kind": "external",
+                    "provider_id": "engine",
+                    "object_id": "rows",
+                    "version_id": "v1",
+                    "snapshot_id": "snap",
+                    "attestor": "lab",
+                    "law": {
+                        "mode": "posterior_rows",
+                        "states": states,
+                        "weights": weights,
+                        "statistics": statistics,
+                        "branch_masses": branch_masses,
+                        "posterior": posterior,
+                    },
+                },
+            }],
+            "prior_observation_ids": ["obs-prior"],
+            "source_digests": ["digest-a"],
+            "rng_seed": 5,
+        }))
+        .unwrap();
     if let antecedent::analysis::design_ranking::ProviderDeclWire::External(external) =
         &mut request.candidates[0].provider
     {

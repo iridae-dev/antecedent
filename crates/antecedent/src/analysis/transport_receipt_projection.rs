@@ -285,11 +285,7 @@ mod tests {
         }
     }
 
-    #[allow(
-        clippy::float_cmp,
-        clippy::too_many_lines,
-        reason = "ipw bits and receipt refusals share one trial"
-    )]
+    #[allow(clippy::too_many_lines, reason = "ipw bits and receipt refusals share one trial")]
     fn project_the_trial() {
         let ate = ate_result();
         assert_eq!(

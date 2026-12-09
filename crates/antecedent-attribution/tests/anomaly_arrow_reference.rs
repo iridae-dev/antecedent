@@ -225,7 +225,6 @@ fn empirical_reference_uses_the_median_and_scaled_mad_of_the_target_column() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks exact values")]
 fn degenerate_bulk_falls_back_to_the_mean_absolute_deviation_then_to_one() {
     let r = reference();
     let d = &r["degenerate"];
@@ -247,7 +246,7 @@ fn degenerate_bulk_falls_back_to_the_mean_absolute_deviation_then_to_one() {
     let same = data_for(&[vec![5.0; 6]]);
     let out = &score_anomalies(&model, &same, &q).unwrap()[0];
     assert!(out.scores.iter().all(|s| *s == 0.0), "{:?}", out.scores);
-    assert_eq!(f(&d["all_same_scale"]), 1.0);
+    assert_eq!(f(&d["all_same_scale"]).to_bits(), 1.0_f64.to_bits());
 }
 
 #[test]

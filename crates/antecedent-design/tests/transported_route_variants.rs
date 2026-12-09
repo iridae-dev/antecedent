@@ -10,11 +10,7 @@
 //! `29/56`, control mean `1/2`; a surrogate effect of `0.8` maps to
 //! `0.06 + 0.92 * 0.8 = 0.796`.
 
-#![allow(
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "the oracles compare dyadic constants and each test is one scenario"
-)]
+#![allow(clippy::too_many_lines, reason = "each test is one scenario")]
 
 use std::sync::Arc;
 
@@ -806,7 +802,7 @@ fn a_surrogate_bridge_range_perturbs_the_invariance_of_the_surrogate_terminal_re
     assert_eq!(range.coordinate().id, "bridge_invariance.shift");
     assert_eq!(range.coordinate().units, "fraction");
     assert_eq!(range.grid(), &[0.0, 0.25, 0.5]);
-    assert_eq!(range.lower()[0], value);
+    assert_eq!(range.lower()[0].to_bits(), value.to_bits());
     assert!((range.lower()[2] - value * 0.5).abs() < 1e-12);
     assert!((range.upper()[2] - value * 1.5).abs() < 1e-12);
     // The shift at which the range reaches zero is the whole proportional bound

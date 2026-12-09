@@ -13,7 +13,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(deprecated, reason = "exercises the deprecated direct facade entries")]
-#![allow(clippy::float_cmp, reason = "exact zeros and hand-derived constants are compared")]
 
 use std::fmt::Debug;
 use std::sync::Arc;
@@ -1243,7 +1242,7 @@ fn discretized_mean_contrast_of_equal_arms_is_exactly_zero() {
         DiscreteContrast { outcome: "Y".into(), arms: vec![arm("X", 3, 1.0), arm("X", 0, -1.0)] };
     let result = model.mean_contrast(&different, &ctx()).unwrap();
     let x = model.level_values("X").unwrap();
-    assert!(x[3] != x[0]);
+    assert!(x[3].to_bits() != x[0].to_bits());
     assert!((result.closed_form - 6.5 * (x[3] - x[0])).abs() < 1e-9);
     assert!(result.closed_form != 0.0);
     assert!(result.absolute_error <= result.error_bound + 1e-9);

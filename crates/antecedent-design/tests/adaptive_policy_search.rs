@@ -482,7 +482,6 @@ fn search_size_is_governed_by_the_context_work_limit() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks the exact boundary")]
 fn the_in_test_closed_forms_match_the_conformance_document() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
         "../../assurance/verification/conformance/design/adaptive_policy_search/expected.json",

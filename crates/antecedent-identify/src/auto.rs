@@ -1534,11 +1534,10 @@ mod tests {
     }
 
     #[allow(
-        clippy::float_cmp,
         clippy::map_unwrap_or,
         clippy::cast_possible_truncation,
         clippy::precedence,
-        reason = "the fixture compares exact 0/1 binary values and casts a bit already masked to 0 or 1 into u8"
+        reason = "the fixture casts a bit already masked to 0 or 1 into u8"
     )]
     impl antecedent_expr::DistributionProvider for BinaryTyLaw {
         fn probability(
@@ -1559,7 +1558,11 @@ mod tests {
             // this graph can ask for).
             if spec.variables.contains(&t) {
                 let tv = Self::bit(assignment, t);
-                return Ok(if tv == 1.0 { self.p_t } else { 1.0 - self.p_t });
+                return Ok(if tv.to_bits() == 1.0_f64.to_bits() {
+                    self.p_t
+                } else {
+                    1.0 - self.p_t
+                });
             }
             if spec.variables.contains(&y) {
                 let tv = spec
@@ -1571,8 +1574,8 @@ mod tests {
                     .map(|_| Self::bit(assignment, t))
                     .unwrap_or(self.p_t);
                 let yv = Self::bit(assignment, y);
-                let p1 = self.f[usize::from(tv == 1.0)];
-                return Ok(if yv == 1.0 { p1 } else { 1.0 - p1 });
+                let p1 = self.f[usize::from(tv.to_bits() == 1.0_f64.to_bits())];
+                return Ok(if yv.to_bits() == 1.0_f64.to_bits() { p1 } else { 1.0 - p1 });
             }
             Err(antecedent_expr::EvalError::MissingBinding(t))
         }

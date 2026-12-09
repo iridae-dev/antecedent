@@ -333,7 +333,7 @@ fn transition_acceptance_denominator_does_not_saturate_at_u32_max() {
         },
         false,
     );
-    assert_eq!(stats.mean_accept_prob(), 1.0);
+    assert_eq!(stats.mean_accept_prob().to_bits(), 1.0_f64.to_bits());
 }
 
 #[test]

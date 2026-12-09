@@ -39,7 +39,6 @@ fn price_model() -> CompiledCausalModel {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "a decoded program is the same program, so bits are equal")]
 fn a_saved_policy_replays_with_the_same_identity_and_the_same_draws() {
     let model = price_model();
     let ctx = ExecutionContext::for_tests(3);
@@ -64,7 +63,6 @@ fn a_saved_policy_replays_with_the_same_identity_and_the_same_draws() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "a decoded program is the same program, so bits are equal")]
 fn a_saved_lagged_policy_replays_over_time() {
     let model = price_model();
     let ctx = ExecutionContext::for_tests(4);
@@ -104,7 +102,7 @@ fn a_saved_lagged_policy_replays_over_time() {
     let mut price = 40.0_f64;
     for step in &before.steps {
         price = 10.0_f64.max(0.85 * price);
-        assert!(step.column(0).unwrap().iter().all(|p| *p == price));
+        assert!(step.column(0).unwrap().iter().all(|p| p.to_bits() == price.to_bits()));
     }
 }
 
@@ -126,7 +124,6 @@ impl BatchCallback for Discount {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "a replayed callback program is the same program")]
 fn a_saved_recoverable_callback_policy_replays_the_same_draws_and_equals_its_expression() {
     let model = price_model();
     let ctx = ExecutionContext::for_tests(5);

@@ -156,10 +156,6 @@ impl crate::Study {
     ///
     /// # Errors
     /// Incomplete or overlapping windows, invalid prior, or resource refusal.
-    #[allow(
-        clippy::float_cmp,
-        reason = "window boundaries are copied values and must meet exactly"
-    )]
     pub fn prepare_event_update(
         prior: EventBelief,
         observation: EventObservation,
@@ -175,8 +171,10 @@ impl crate::Study {
         observation.window.validate()?;
         forecast.validate()?;
         if observation.source != prior.history.source
-            || observation.window.start != prior.history.window.end
-            || forecast.start != observation.window.end
+            || observation.window.start.partial_cmp(&prior.history.window.end)
+                != Some(std::cmp::Ordering::Equal)
+            || forecast.start.partial_cmp(&observation.window.end)
+                != Some(std::cmp::Ordering::Equal)
             || observation.events.len() > max_events
             || prior.history.left.len() + prior.history.events.len() + observation.events.len()
                 > MAX_EVENTS
@@ -873,10 +871,6 @@ impl DecisionSignal<usize> for ObservedBranch {
     fn finite_support(&self, _n: u64) -> Option<Vec<f64>> {
         Some(vec![0.0, 1.0])
     }
-    #[allow(
-        clippy::float_cmp,
-        reason = "the statistic and the state are both integer counts held in f64, so equality is exact"
-    )]
     fn log_likelihood(
         &self,
         statistic: f64,
@@ -885,7 +879,11 @@ impl DecisionSignal<usize> for ObservedBranch {
         output: &mut [f64],
     ) -> Result<(), DesignError> {
         for (&state, output) in states.iter().zip(output) {
-            *output = if statistic == state as f64 { 0.0 } else { f64::NEG_INFINITY };
+            *output = if statistic.partial_cmp(&(state as f64)) == Some(std::cmp::Ordering::Equal) {
+                0.0
+            } else {
+                f64::NEG_INFINITY
+            };
         }
         Ok(())
     }
@@ -937,7 +935,6 @@ fn preposterior(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[allow(clippy::float_cmp, reason = "the expected values are exact sums of dyadic rationals")]
     fn finite_same_stream_observation_changes_choice() {
         let scores = [vec![10.0, 0.0], vec![0.0, 18.0]];
         let (value, base, actions) = super::preposterior(&scores, [0.75, 0.25], 2).unwrap();

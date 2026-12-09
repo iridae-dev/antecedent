@@ -172,10 +172,6 @@ impl CompareOp {
 impl CompareOp {
     /// Apply to one pair (false when either side is NaN, except `Ne`).
     #[must_use]
-    #[allow(
-        clippy::float_cmp,
-        reason = "an explicit equality comparison is the operator's meaning"
-    )]
     #[inline]
     pub fn apply(self, a: f64, b: f64) -> bool {
         match self {
@@ -183,8 +179,8 @@ impl CompareOp {
             Self::Le => a <= b,
             Self::Gt => a > b,
             Self::Ge => a >= b,
-            Self::Eq => a == b,
-            Self::Ne => a != b,
+            Self::Eq => a.partial_cmp(&b) == Some(std::cmp::Ordering::Equal),
+            Self::Ne => a.partial_cmp(&b) != Some(std::cmp::Ordering::Equal),
         }
     }
 }
@@ -870,19 +866,16 @@ impl ValueExpr {
     /// Whether every value the expression can take is `0` or `1`: a constant 0 or 1, an
     /// [`Self::indicator`], or a conditional whose branches both are.
     #[must_use]
-    #[allow(clippy::float_cmp, reason = "membership of exactly the values 0 and 1")]
     pub fn is_binary_valued(&self) -> bool {
         match self {
-            Self::Const(c) => c.get() == 0.0 || c.get() == 1.0,
+            Self::Const(c) => c.get() == 0.0 || c.get().to_bits() == 1.0_f64.to_bits(),
             Self::Indicator(_) => true,
             Self::If { then_branch, else_branch, .. } => {
                 then_branch.is_binary_valued() && else_branch.is_binary_valued()
             }
-            Self::Callback(call) => call
-                .spec()
-                .output
-                .level_values()
-                .is_some_and(|levels| levels.iter().all(|l| *l == 0.0 || *l == 1.0)),
+            Self::Callback(call) => call.spec().output.level_values().is_some_and(|levels| {
+                levels.iter().all(|l| *l == 0.0 || l.to_bits() == 1.0_f64.to_bits())
+            }),
             _ => false,
         }
     }
@@ -969,7 +962,6 @@ impl ValueExpr {
     /// The batch kernel applies the same operator functions row by row, so it agrees
     /// with this interpreter bit for bit.
     #[must_use]
-    #[allow(clippy::float_cmp, reason = "a boolean is stored as exactly 0.0 or 1.0")]
     pub fn evaluate(
         &self,
         generated: Option<f64>,

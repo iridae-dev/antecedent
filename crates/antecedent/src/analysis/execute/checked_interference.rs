@@ -1408,13 +1408,6 @@ impl Inspect for CheckedInterferenceOperation {
 
 #[cfg(test)]
 mod checked_interference_tests {
-    #![cfg_attr(
-        test,
-        allow(
-            clippy::float_cmp,
-            reason = "tests assert exact deterministic estimates and probabilities"
-        )
-    )]
     use super::*;
     use crate::graph::Dag;
     use antecedent_core::{
@@ -1511,7 +1504,7 @@ mod checked_interference_tests {
             (result.estimate.as_effect().unwrap().se_analytic() - 2.0_f64.sqrt()).abs() < 1e-12
         );
         let interference = result.interference().unwrap();
-        assert_eq!(interference.minimum_exposure_probability, 0.5);
+        assert_eq!(interference.minimum_exposure_probability.to_bits(), 0.5_f64.to_bits());
         let wire = antecedent_io::interference_estimate_to_wire(interference);
         assert_eq!(antecedent_io::interference_estimate_from_wire(&wire), *interference);
         assert!(result.estimate.as_effect().unwrap().provenance.assumptions.entries.iter().any(|entry| matches!(

@@ -17,9 +17,8 @@
 //! batches loosen or tighten it by chance.
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
-    reason = "degrees of freedom and counts are exact small integers; column indices are below 2"
+    reason = "counts are exact small integers; column indices are below 2"
 )]
 
 use std::sync::Arc;
@@ -348,7 +347,7 @@ fn every_interval_names_its_component_and_not_measured_ones_say_so() {
     for s in sampled.sources.iter() {
         assert!(matches!(
             s.status(UncertaintyComponent::PermutationSampling),
-            Some(ComponentStatus::Quantified { stderr, df, .. }) if stderr.is_finite() && *df == 49.0
+            Some(ComponentStatus::Quantified { stderr, df, .. }) if stderr.is_finite() && df.to_bits() == 49.0_f64.to_bits()
         ));
         assert_eq!(
             s.status(UncertaintyComponent::MechanismFit),
@@ -437,7 +436,7 @@ fn the_posterior_over_the_mechanisms_returns_its_refits_beside_the_bootstrap() {
             panic!("whole procedure not quantified: {:?}", posterior.sources[i].whole_procedure);
         };
         assert!(stderr.is_finite() && *stderr > 0.0);
-        assert_eq!(*df, 19.0);
+        assert_eq!(df.to_bits(), 19.0_f64.to_bits());
         assert!(
             (mean - posterior.sources[i].contribution).abs() <= 6.0 * stderr.max(0.1),
             "source {i}: posterior mean {mean} against {}",
@@ -472,7 +471,7 @@ fn a_bootstrap_with_data_quantifies_mechanism_fit_separately() {
             panic!("mechanism fit not quantified: {:?}", s.uncertainty);
         };
         assert!(stderr.is_finite() && *stderr > 0.0 && *stderr < 1.0);
-        assert_eq!(*df, 19.0);
+        assert_eq!(df.to_bits(), 19.0_f64.to_bits());
         assert!((s.contribution - truth).abs() <= 6.0 * stderr.max(0.2), "source {i}");
         assert!(s.quantified_stderr().is_complete());
         // The whole procedure keeps the Monte Carlo noise the mechanism-fit component removes,
@@ -483,7 +482,7 @@ fn a_bootstrap_with_data_quantifies_mechanism_fit_separately() {
             panic!("whole procedure not quantified: {:?}", s.whole_procedure);
         };
         assert!(whole.is_finite() && *whole >= *stderr);
-        assert_eq!(*whole_df, 19.0);
+        assert_eq!(whole_df.to_bits(), 19.0_f64.to_bits());
         assert!(*ci_low <= s.contribution && s.contribution <= *ci_high);
     }
 }

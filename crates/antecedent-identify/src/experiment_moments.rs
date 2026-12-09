@@ -1550,19 +1550,15 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "Neumaier recovers this shifted column exactly; a running f64 sum does not"
-    )]
     fn compensated_sum_keeps_a_shifted_column() {
         let shift = 2.0_f64.powi(53);
         let column = [shift, 1.0, -shift, 1.0];
-        assert_eq!(compensated_sum(column.into_iter()), 2.0);
+        assert_eq!(compensated_sum(column.into_iter()).to_bits(), 2.0_f64.to_bits());
         let mut naive = 0.0_f64;
         for value in column {
             naive += value;
         }
-        assert_eq!(naive, 1.0);
+        assert_eq!(naive.to_bits(), 1.0_f64.to_bits());
     }
 
     #[test]

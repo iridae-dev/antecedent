@@ -3,13 +3,12 @@
 //!
 
 #![allow(
-    clippy::float_cmp,
     clippy::needless_range_loop,
     clippy::too_many_lines,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::type_complexity,
-    reason = "the test oracles index two-state arrays by state and compare exact dyadic constants"
+    reason = "the test oracles index two-state arrays by state"
 )]
 
 use std::collections::BTreeMap;
@@ -1645,14 +1644,14 @@ fn deep_single_branch_horizon_uses_bounded_native_stack() {
         .unwrap()
         .join()
         .unwrap();
-    assert_eq!(evaluation.value, 1_026.0);
+    assert_eq!(evaluation.value.to_bits(), 1_026.0_f64.to_bits());
     assert_eq!(evaluation.nodes_visited, 1_025);
     assert_eq!(evaluation.histories.len(), 1_025);
     assert_eq!(evaluation.decisions.len(), 1_024);
     assert_eq!(evaluation.accounting_residual, 0.0);
     for (time, receipt) in evaluation.histories.iter().enumerate() {
         assert_eq!(receipt.time, time);
-        assert_eq!(receipt.continuation_value, (1_026 - time) as f64);
+        assert_eq!(receipt.continuation_value.to_bits(), ((1_026 - time) as f64).to_bits());
     }
 }
 

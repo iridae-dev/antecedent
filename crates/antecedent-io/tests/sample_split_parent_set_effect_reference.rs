@@ -152,7 +152,6 @@ fn parent_set_and_fixed_graph_acceptance_agree_with_the_definition_on_every_patt
 /// reports the exponential images (ordered, with the delta-method standard error) for a positive
 /// and a negative shift.
 #[test]
-#[allow(clippy::float_cmp, reason = "the reference fixture pins exact values")]
 fn the_parent_set_route_equals_exact_least_squares_for_both_versions_and_scales() {
     use antecedent_core::ExecutionContext;
     use antecedent_io::measured_inference::split_parent_set_effect::{
@@ -206,7 +205,10 @@ fn the_parent_set_route_equals_exact_least_squares_for_both_versions_and_scales(
         assert_eq!(linear.analysis_rows, study["analysis_rows"].as_u64().unwrap());
         assert_eq!(linear.discovery_rows, study["discovery_rows"].as_u64().unwrap());
         let reference = &study["linear"];
-        assert_eq!(linear.coefficient.degrees_of_freedom, reference["df"].as_f64().unwrap());
+        assert_eq!(
+            linear.coefficient.degrees_of_freedom.to_bits(),
+            reference["df"].as_f64().unwrap().to_bits()
+        );
         close(linear.coefficient.point, &reference["point"], "linear point");
         close(linear.coefficient.standard_error, &reference["se"], "linear se");
         close(linear.coefficient.lower, &reference["lower"], "linear lower");

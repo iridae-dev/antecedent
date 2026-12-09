@@ -31,7 +31,6 @@ fn estimates(ses: &Value) -> Vec<McEstimate> {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks exact boundary values")]
 fn the_exact_maximum_and_the_union_bound_equal_the_quadrature_reference() {
     let mut failures = Vec::new();
     for case in reference().as_array().unwrap() {
@@ -61,7 +60,7 @@ fn the_exact_maximum_and_the_union_bound_equal_the_quadrature_reference() {
         {
             let other = winners_curse_bound(&est, n, dependence, 1.5).unwrap();
             assert_eq!(other.bound_kind, BoundKind::UnionBound, "{name}");
-            assert_eq!(other.bound, other.union_bound, "{name}");
+            assert_eq!(other.bound.to_bits(), other.union_bound.to_bits(), "{name}");
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");

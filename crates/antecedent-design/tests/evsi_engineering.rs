@@ -921,7 +921,6 @@ fn monte_carlo_streams_are_keyed_by_replicate_and_shared_across_candidates() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks exact boundary values")]
 fn external_values_use_origin_independent_coherence_and_centered_evsi() {
     let prior = bet_prior();
     let make_law = |shift: f64, bias: f64| {
@@ -947,7 +946,7 @@ fn external_values_use_origin_independent_coherence_and_centered_evsi() {
     let baseline = evaluate(0.0, 0.0).unwrap();
     let translated = evaluate(1e8, 0.0).unwrap();
     assert!((baseline.candidates[0].evsi - 0.25).abs() < 1e-12);
-    assert_eq!(translated.candidates[0].evsi, baseline.candidates[0].evsi);
+    assert_eq!(translated.candidates[0].evsi.to_bits(), baseline.candidates[0].evsi.to_bits());
     let error = evaluate(1e8, -0.5).unwrap_err();
     assert_eq!(error, EvsiError::DecisionValuesIncoherent("external_centered".into()));
 }

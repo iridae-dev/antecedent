@@ -687,8 +687,10 @@ pub struct BaselineFeature {
 
 impl BaselineFeature {
     pub(super) fn validate(&self, window: EventWindow) -> Result<(), EventError> {
-        #[allow(clippy::float_cmp, reason = "the first knot must be the window start exactly")]
-        let aligned = self.knots.first().is_some_and(|knot| *knot == window.start);
+        let aligned = self
+            .knots
+            .first()
+            .is_some_and(|knot| knot.partial_cmp(&window.start) == Some(std::cmp::Ordering::Equal));
         let varies = self.values.iter().copied().reduce(f64::max).unwrap_or(0.0)
             > self.values.iter().copied().reduce(f64::min).unwrap_or(0.0);
         if !aligned

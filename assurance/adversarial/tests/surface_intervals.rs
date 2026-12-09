@@ -15,10 +15,9 @@
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
     clippy::too_many_lines,
     clippy::needless_range_loop,
-    reason = "small fixtures with exact counts; bits and constants are compared exactly; index loops mirror the cell-table laws"
+    reason = "small fixtures with exact counts; index loops mirror the cell-table laws"
 )]
 
 #[allow(unused, reason = "shared fixture generator, each binary uses a subset")]

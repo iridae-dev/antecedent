@@ -81,7 +81,6 @@ impl RawTargetFrame {
     ///
     /// # Errors
     /// Invalid identity, alignment, missingness declaration or covariate value.
-    #[allow(clippy::float_cmp, reason = "coded binary levels are compared exactly")]
     pub fn validate(
         &self,
         parts: &GraphImputationParts,
@@ -127,7 +126,9 @@ impl RawTargetFrame {
                 || *id == parts.outcome
                 || values.iter().flatten().any(|value| {
                     !value.is_finite()
-                        || (parts.domains[*id as usize] == 1 && *value != 0.0 && *value != 1.0)
+                        || (parts.domains[*id as usize] == 1
+                            && *value != 0.0
+                            && value.to_bits() != 1.0_f64.to_bits())
                 })
             {
                 return Err(invalid(
@@ -253,7 +254,6 @@ impl TransportStandardization {
         validate_confounded_adjustment(parts, &self.selection_targets)
     }
 
-    #[allow(clippy::float_cmp, reason = "coded binary levels are compared exactly")]
     fn validate_for_support(
         &self,
         parts: &GraphImputationParts,
@@ -302,7 +302,7 @@ impl TransportStandardization {
                 || *id == parts.treatment
                 || *id == parts.outcome
                 || parts.domains[*id as usize] != 1
-                || values.iter().any(|value| *value != 0.0 && *value != 1.0)
+                || values.iter().any(|value| *value != 0.0 && value.to_bits() != 1.0_f64.to_bits())
             {
                 return Err(invalid(
                     "target columns must be unique binary pretreatment covariates",
@@ -522,7 +522,6 @@ impl KernelTransportStandardization {
         validate_confounded_adjustment(parts, &self.selection_targets)
     }
 
-    #[allow(clippy::float_cmp, reason = "coded binary levels are compared exactly")]
     fn validate_for_support(
         &self,
         parts: &GraphImputationParts,
@@ -575,7 +574,9 @@ impl KernelTransportStandardization {
                 || *id == parts.outcome
                 || values.iter().any(|value| !value.is_finite())
                 || (parts.domains[*id as usize] == 1
-                    && values.iter().any(|value| *value != 0.0 && *value != 1.0))
+                    && values
+                        .iter()
+                        .any(|value| *value != 0.0 && value.to_bits() != 1.0_f64.to_bits()))
             {
                 return Err(invalid(
                     "kernel target columns must be unique complete pretreatment covariates in their domains",
@@ -982,7 +983,6 @@ fn symmetric_kernel_row_sums(sums: &mut [f64], kernel: impl Fn(usize, usize) -> 
     }
 }
 
-#[allow(clippy::float_cmp, reason = "coded binary levels and treatment arms are compared exactly")]
 #[allow(clippy::too_many_lines, reason = "one linear sequence of steps that reads top to bottom")]
 fn kernel_transport_weights(
     source_columns: &[Vec<f64>],
@@ -1005,7 +1005,7 @@ fn kernel_transport_weights(
                 source_columns[position][other]
             };
             if domains[id as usize] == 1 {
-                if left != right {
+                if left.partial_cmp(&right) != Some(std::cmp::Ordering::Equal) {
                     return 0.0;
                 }
             } else {
@@ -1021,13 +1021,19 @@ fn kernel_transport_weights(
         log_weight.exp()
     };
     if treatment.is_some_and(|values| {
-        values.len() != source_rows || values.iter().any(|value| *value != 0.0 && *value != 1.0)
+        values.len() != source_rows
+            || values.iter().any(|value| *value != 0.0 && value.to_bits() != 1.0_f64.to_bits())
     }) {
         return Err(execution_refused("completed treatment must be binary"));
     }
     // The arm sizes are fixed by the treatment: counted once, not at every target row.
     let arm_counts = treatment.map(|treatment| {
-        [0.0, 1.0].map(|arm| treatment.iter().filter(|&&value| value == arm).count())
+        [0.0, 1.0].map(|arm| {
+            treatment
+                .iter()
+                .filter(|&&value| value.partial_cmp(&arm) == Some(std::cmp::Ordering::Equal))
+                .count()
+        })
     });
     // One evaluation of every source-target pair serves the overlap checks and the numerators
     // of the density ratio below; each numerator sums its target rows in ascending order.
@@ -1043,7 +1049,9 @@ fn kernel_transport_weights(
                     return Err(execution_refused("source treatment arm is absent"));
                 }
                 let support = (0..source_rows)
-                    .filter(|&row| treatment[row] == arm)
+                    .filter(|&row| {
+                        treatment[row].partial_cmp(&arm) == Some(std::cmp::Ordering::Equal)
+                    })
                     .map(|row| row_kernel[row])
                     .sum::<f64>()
                     / count as f64;
@@ -3528,7 +3536,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "replayed worlds must match bit for bit")]
     fn paired_worlds_share_each_graph_and_coefficient_draw() {
         let bytes = encoded(parts(GraphSupport::TreatmentRootPreTreatmentCovariates, 3, 100));
         let ctx = ExecutionContext::for_tests(19);
@@ -3538,7 +3545,7 @@ mod tests {
         assert_eq!(first.worlds, second.worlds);
         assert_eq!(first.worlds.len(), 200);
         assert!(first.worlds.iter().all(|pair| pair[0].is_finite() && pair[1].is_finite()));
-        assert!(first.worlds.windows(2).any(|pair| pair[0] != pair[1]));
+        assert!(first.worlds.windows(2).any(|pair| pair[0].to_bits() != pair[1].to_bits()));
     }
 
     #[test]

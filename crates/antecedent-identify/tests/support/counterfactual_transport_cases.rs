@@ -14,12 +14,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    dead_code,
-    missing_docs,
-    reason = "test fixtures: dyadic probabilities, exact enumerated values, shared across test binaries"
-)]
+#![allow(dead_code, missing_docs, reason = "test fixtures shared across test binaries")]
 
 use crate::finite_scm_oracle::{
     Atom, CfVar, EvidenceSpec, FiniteScm, Mechanism, Population, Setting, TargetQuery, all_regimes,

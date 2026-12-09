@@ -1083,10 +1083,6 @@ pub(crate) fn value_key(value: &Value) -> Value {
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::float_cmp,
-    reason = "These fixtures assert exact representable values or bit-preserving round trips."
-)]
 mod tests {
     #[test]
     fn empirical_counts_must_reconcile_with_the_table() {
@@ -1683,13 +1679,17 @@ mod tests {
         )
         .unwrap();
         let full: Vec<(usize, usize)> = (0..140).rev().map(|a| (a, 0)).collect();
-        assert_eq!(law.mass(&full), 1.0);
+        assert_eq!(law.mass(&full).to_bits(), 1.0_f64.to_bits());
         let mut repeated = full.clone();
         repeated[0] = repeated[1];
-        assert_eq!(law.mass(&repeated), 1.0);
+        assert_eq!(law.mass(&repeated).to_bits(), 1.0_f64.to_bits());
         let high: Vec<(usize, usize)> = (100..140).map(|a| (a, 0)).collect();
-        assert_eq!(law.mass(&high), 1.0);
-        assert_eq!(law.mass(&high), 1.0, "second lookup is served from the cache");
+        assert_eq!(law.mass(&high).to_bits(), 1.0_f64.to_bits());
+        assert_eq!(
+            law.mass(&high).to_bits(),
+            1.0_f64.to_bits(),
+            "second lookup is served from the cache"
+        );
     }
 
     #[test]

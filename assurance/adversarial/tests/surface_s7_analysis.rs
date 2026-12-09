@@ -16,10 +16,9 @@
 
 #![allow(
     deprecated,
-    clippy::float_cmp,
     clippy::too_many_lines,
     clippy::cast_precision_loss,
-    reason = "direct entries are the surfaces under test; equality of exact constants is the property"
+    reason = "direct entries are the surfaces under test"
 )]
 
 use std::collections::BTreeMap;

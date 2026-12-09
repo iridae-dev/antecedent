@@ -109,7 +109,6 @@ fn fixture() -> (ScientificTarget, ScientificTarget, ScientificTarget, ClaimEnve
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "The fixture checks exact representable points.")]
 fn checked_world_points_compute_the_declared_target_and_refuse_forgery() {
     let (target, first, second, p0, p1) = fixture();
     let inputs = [
@@ -119,7 +118,7 @@ fn checked_world_points_compute_the_declared_target_and_refuse_forgery() {
     let result =
         compose_checked_world_points(&target, &inputs, &limits(), &ExecutionContext::for_tests(17))
             .unwrap();
-    assert_eq!(result.value(), 3.0);
+    assert_eq!(result.value().to_bits(), 3.0_f64.to_bits());
     assert_eq!(result.target().identity(), target.identity());
     assert_eq!(result.parent_ids().len(), 2);
     assert!(
@@ -134,7 +133,6 @@ fn checked_world_points_compute_the_declared_target_and_refuse_forgery() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "The fixture checks exact representable points.")]
 fn the_computed_point_follows_the_declared_weights_and_the_parent_values() {
     let (target, first, second, p0, p1) = fixture();
     let inputs = [
@@ -156,7 +154,7 @@ fn the_computed_point_follows_the_declared_weights_and_the_parent_values() {
         &ExecutionContext::for_tests(17),
     )
     .unwrap();
-    assert_eq!(updated.value(), 4.0);
+    assert_eq!(updated.value().to_bits(), 4.0_f64.to_bits());
     assert_ne!(updated.proof_identity(), result.proof_identity());
     let TargetForm::Contrast(form) = target.form() else { panic!("contrast") };
     let aggregate = InterventionContrast::linear(
@@ -177,7 +175,7 @@ fn the_computed_point_follows_the_declared_weights_and_the_parent_values() {
         &ExecutionContext::for_tests(17),
     )
     .unwrap();
-    assert_eq!(weighted.value(), 4.25);
+    assert_eq!(weighted.value().to_bits(), 4.25_f64.to_bits());
     assert_ne!(weighted.proof_identity(), result.proof_identity());
 }
 

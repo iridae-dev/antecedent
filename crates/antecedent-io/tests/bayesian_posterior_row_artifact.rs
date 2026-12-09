@@ -5,10 +5,6 @@
 //! computed with numpy from the normal equations on the rescaled design. A fresh consumer must
 //! reproduce the stored result from the embedded table alone and refuse every change,
 //! including one resealed with recomputed digests. The row is not supported: its result says so.
-#![allow(
-    clippy::float_cmp,
-    reason = "bit-identical replay and exact stored markers are the properties under test"
-)]
 
 use antecedent_io::IoError;
 use antecedent_io::bayesian_posterior_row_artifact::{

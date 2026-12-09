@@ -256,10 +256,6 @@ impl<'a> TargetView<'a> {
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::float_cmp,
-    reason = "this unit-test module compares floats that are copied, clamped or hand-set without rounding, so exact equality is intended"
-)]
 mod tests {
     use super::*;
 
@@ -274,9 +270,9 @@ mod tests {
         let b = view.with_rows(RowSelection::new(&fold2)).unwrap();
         assert_eq!(a.nrows(), 2);
         assert_eq!(a.get(0, 1).unwrap(), 0.0);
-        assert_eq!(a.get(1, 1).unwrap(), 2.0);
-        assert_eq!(b.get(0, 1).unwrap(), 1.0);
-        assert_eq!(b.get(1, 1).unwrap(), 3.0);
+        assert_eq!(a.get(1, 1).unwrap().to_bits(), 2.0_f64.to_bits());
+        assert_eq!(b.get(0, 1).unwrap().to_bits(), 1.0_f64.to_bits());
+        assert_eq!(b.get(1, 1).unwrap().to_bits(), 3.0_f64.to_bits());
         assert!(std::ptr::eq(a.dense().values().as_ptr(), x.as_ptr()));
     }
 

@@ -16,8 +16,7 @@
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::cast_precision_loss,
-    clippy::float_cmp,
-    reason = "oracle counts are stored as JSON numbers and closed-form values are compared exactly"
+    reason = "oracle counts are stored as JSON numbers"
 )]
 
 use std::sync::Arc;
@@ -66,8 +65,8 @@ fn beta_binomial_matches_the_oracle() {
         .unwrap();
         let want = nums(&case["posterior"]);
         // Beta(a + k, b + n - k): exact in floating point for these inputs.
-        assert_eq!(post.posterior_kernel().alpha, want[0]);
-        assert_eq!(post.posterior_kernel().beta, want[1]);
+        assert_eq!(post.posterior_kernel().alpha.to_bits(), want[0].to_bits());
+        assert_eq!(post.posterior_kernel().beta.to_bits(), want[1].to_bits());
         close_rel(post.mean(), num(&case["mean"]), 1e-14, "mean");
         close_rel(post.variance(), num(&case["variance"]), 1e-14, "variance");
         for (p, q) in nums(&case["probs"]).into_iter().zip(nums(&case["quantiles"])) {
@@ -182,7 +181,7 @@ fn empirical_bayes_discount_is_the_marginal_likelihood_maximizer_on_a_beta_case(
         .unwrap();
         let index = case["selected_index"].as_u64().unwrap() as usize;
         assert_eq!(report.selected_index, index);
-        assert_eq!(report.selected_alpha, grid[index]);
+        assert_eq!(report.selected_alpha.to_bits(), grid[index].to_bits());
         let scores = nums(&case["scores"]);
         let estimates = nums(&case["estimates"]);
         for (i, row) in report.sensitivity.iter().enumerate() {

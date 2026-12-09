@@ -13,7 +13,6 @@
     clippy::cast_precision_loss,
     reason = "counts are converted to f64 for reference arithmetic"
 )]
-#![allow(clippy::float_cmp, reason = "hand-computed references are exactly representable")]
 
 use antecedent_kernels::{BitMaskView, F64VectorView, portable, scalar};
 
@@ -201,8 +200,8 @@ fn reference_distinguishes_a_plain_sum_from_the_exact_one() {
     // 1e16 + 1 rounds back to 1e16, so the plain sum of this sequence is 1.
     let values = [1e16, 1.0, -1e16, 1.0];
     let plain: f64 = values.iter().sum();
-    assert_eq!(plain, 1.0);
-    assert_eq!(reference_sum(&values).value(), 2.0);
+    assert_eq!(plain.to_bits(), 1.0_f64.to_bits());
+    assert_eq!(reference_sum(&values).value().to_bits(), 2.0_f64.to_bits());
     // The reference is not the kernels' accumulation: it keeps what they drop.
     let x = F64VectorView::contiguous(&values);
     let bound = values.len() as f64 * EPS * abs_sum(&values);

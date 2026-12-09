@@ -1061,7 +1061,6 @@ pub(super) fn validate_finite_affine_mapping(
 }
 
 #[cfg(test)]
-#[allow(clippy::float_cmp, reason = "These fixtures check exact representable propagation values.")]
 mod tests {
     use std::sync::Arc;
 
@@ -1183,8 +1182,14 @@ mod tests {
         let mut second = first.clone();
         second.mapping_uncertainty = Some(negative);
         assert_eq!(first.identity(), second.identity());
-        assert_eq!(first.propagate_affine_uncertainty(2.0, 0.25).unwrap().variance, 0.25);
-        assert_eq!(second.propagate_affine_uncertainty(2.0, 0.25).unwrap().variance, 0.25);
+        assert_eq!(
+            first.propagate_affine_uncertainty(2.0, 0.25).unwrap().variance.to_bits(),
+            0.25_f64.to_bits()
+        );
+        assert_eq!(
+            second.propagate_affine_uncertainty(2.0, 0.25).unwrap().variance.to_bits(),
+            0.25_f64.to_bits()
+        );
     }
 
     fn uncertainty(slope_variance: f64) -> MappingUncertainty {

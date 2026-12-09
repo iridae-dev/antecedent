@@ -173,7 +173,6 @@ fn product_matches_the_noise_summing_structural_reference() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the reference fixture checks exact values")]
 fn target_and_source_laws_are_not_interchangeable() {
     // the answer must move when only the target law moves (no silently ignored law)
     let case = cases().into_iter().find(|c| c["name"] == "diamond_nie").unwrap();
@@ -197,7 +196,7 @@ fn target_and_source_laws_are_not_interchangeable() {
     other.points = vec![(other.points[0].0.clone(), 0.5), (other.points[1].0.clone(), 0.5)];
     let moved = run(&other);
     assert!((base.target_contrast - moved.target_contrast).abs() > 1e-3);
-    assert_eq!(base.source_contrast, moved.source_contrast);
+    assert_eq!(base.source_contrast.to_bits(), moved.source_contrast.to_bits());
 }
 
 #[test]

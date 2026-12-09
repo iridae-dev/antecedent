@@ -2159,10 +2159,6 @@ mod tests {
     /// same noise is the same program, evaluated by the same executor: the two worlds agree
     /// row by row, and both equal an independent hand computation.
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the transformed column is bit-identical across the two routes"
-    )]
     fn a_transform_agrees_between_forward_sampling_and_counterfactual_replay() {
         use antecedent_core::ValueExpr;
         use antecedent_model::{sample_interventional, sample_observational};
@@ -2232,8 +2228,12 @@ mod tests {
         let (p1, d1) = (forward.column(0).unwrap(), forward.column(1).unwrap());
         for i in 0..n {
             let hand_price = 10.0_f64.max(0.85 * p0[i]);
-            assert_eq!(p1[i], hand_price, "forward price, unit {i}");
-            assert_eq!(replay.get(0, DenseNodeId::from_raw(0), i), hand_price, "replayed price");
+            assert_eq!(p1[i].to_bits(), hand_price.to_bits(), "forward price, unit {i}");
+            assert_eq!(
+                replay.get(0, DenseNodeId::from_raw(0), i).to_bits(),
+                hand_price.to_bits(),
+                "replayed price"
+            );
             let hand_demand = 50.0 - 0.8 * hand_price + (d0[i] - (50.0 - 0.8 * p0[i]));
             assert!((replay.get(0, DenseNodeId::from_raw(1), i) - hand_demand).abs() < 1e-9);
             assert!((replay.get(0, DenseNodeId::from_raw(1), i) - d1[i]).abs() < 1e-9);

@@ -306,7 +306,6 @@ fn recovery_distribution_provenance(
 }
 #[allow(
     clippy::too_many_lines,
-    clippy::float_cmp,
     reason = "joint-law checks preserve exact mass and provenance semantics"
 )]
 fn cyclic_joint_columns(
@@ -348,7 +347,10 @@ fn cyclic_joint_columns(
             }
             let mut weights = Vec::with_capacity(count);
             for mass in bounds {
-                if mass.lower != mass.upper || !mass.lower.is_finite() || mass.lower < 0.0 {
+                if mass.lower.partial_cmp(&mass.upper) != Some(std::cmp::Ordering::Equal)
+                    || !mass.lower.is_finite()
+                    || mass.lower < 0.0
+                {
                     return Err(joint_refusal(
                         antecedent_core::reason_code!("joint_law_required"),
                         "cyclic_evidence.nonexact_mass: preserve mass bounds and provide a complete weighted law",

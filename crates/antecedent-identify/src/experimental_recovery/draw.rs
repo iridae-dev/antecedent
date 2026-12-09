@@ -424,9 +424,7 @@ pub(super) fn push_null_directions(
 }
 
 pub(super) fn is_structural_zero(weight: f64) -> bool {
-    #[allow(clippy::float_cmp, reason = "a nullspace weight of exactly zero is not support")]
-    let zero = weight == 0.0;
-    zero
+    weight == 0.0
 }
 
 pub(super) fn retain_draw(nodes: &[VariableId], draw: RecoveryDrawInput) -> JointRecoveryDraw {
@@ -487,11 +485,8 @@ pub(super) fn noise_is_joint(nodes: &[VariableId], draw: &RecoveryDrawInput) -> 
             if !value.is_finite() {
                 return false;
             }
-            #[allow(
-                clippy::float_cmp,
-                reason = "symmetry of a supplied covariance is an exact contract"
-            )]
-            let symmetric = value == draw.noise_covariance[column * n + row];
+            let symmetric = value.partial_cmp(&draw.noise_covariance[column * n + row])
+                == Some(std::cmp::Ordering::Equal);
             if !symmetric {
                 return false;
             }

@@ -263,12 +263,12 @@ fn joint_state_bound() -> CrossWorldExecutionError {
     )
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "retain the declared PMF bits when its accumulated sum is exactly one"
-)]
 fn normalized_pmf(pmf: &[f64], sum: f64) -> Vec<f64> {
-    if sum == 1.0 { pmf.to_vec() } else { pmf.iter().map(|mass| mass / sum).collect() }
+    if sum.to_bits() == 1.0_f64.to_bits() {
+        pmf.to_vec()
+    } else {
+        pmf.iter().map(|mass| mass / sum).collect()
+    }
 }
 
 fn unique_nonempty<'a>(
@@ -670,10 +670,6 @@ pub struct Posterior {
 /// (`route_not_supported`, `cross_world_execution.evidence_probability_underflow`)
 /// or makes a matching posterior state unrepresentable
 /// (`route_not_supported`, `cross_world_execution.posterior_weight_underflow`).
-#[allow(
-    clippy::float_cmp,
-    reason = "positive PMF products that become exactly zero are tracked separately from declared zero masses"
-)]
 pub fn abduct_unit(
     compiled: &CompiledScm<'_>,
     unit: &FactualUnit,

@@ -280,10 +280,6 @@ mod tests {
     use super::*;
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "small-integer Cholesky factors of an integer matrix are exact in f64"
-    )]
     fn factors_hand_matrix() {
         // [[4, 2], [2, 5]] = L L' with L = [[2, 0], [1, 2]].
         let mut l = [9.0; 4];
@@ -367,10 +363,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact comparison against exactly representable or bit-identical reference values"
-    )]
     fn psd_variant_zeroes_rank_deficient_directions_and_refuses_indefinite_matrices() {
         let mut l = [9.0; 4];
         // Perfectly correlated pair: [[1, 1], [1, 1]] = L L' with L = [[1, 0], [1, 0]].
@@ -397,10 +389,12 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the hand-computed bound (4/1)^2 = 16 is exact in f64")]
     fn condition_bound_matches_hand_and_rejects_nan() {
         // Diagonals 4 and 1 -> (4/1)² = 16.
-        assert_eq!(cholesky_condition_lower_bound(&[4.0, 0.0, 3.0, 1.0], 2), 16.0);
+        assert_eq!(
+            cholesky_condition_lower_bound(&[4.0, 0.0, 3.0, 1.0], 2).to_bits(),
+            16.0_f64.to_bits()
+        );
         assert!(cholesky_condition_lower_bound(&[f64::NAN, 0.0, 0.0, 1.0], 2).is_infinite());
         assert!(cholesky_condition_lower_bound(&[1.0, 0.0, 0.0, 0.0], 2).is_infinite());
     }

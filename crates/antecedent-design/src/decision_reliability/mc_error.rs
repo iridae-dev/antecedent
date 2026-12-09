@@ -274,10 +274,6 @@ fn finite_checked(stats: SeriesStats) -> Result<SeriesStats, ReliabilityError> {
 }
 
 /// Mean and standard error of a series under the declared dependence.
-#[allow(
-    clippy::float_cmp,
-    reason = "exact tie and degenerate-variance tests on finite draws; counts are bounded by the carrier limits"
-)]
 pub(crate) fn series_stats(
     values: &[f64],
     weights: Option<&[f64]>,
@@ -648,8 +644,7 @@ pub fn estimate(
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
-    reason = "exact tie and degenerate-variance tests on finite draws; counts are bounded by the carrier limits"
+    reason = "counts are bounded by the carrier limits"
 )]
 pub fn estimate_difference(
     a: &[f64],
@@ -769,10 +764,9 @@ pub(crate) fn estimate_difference_in_context(
 }
 
 #[allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "exact tie and degenerate-variance tests on finite draws; counts are bounded by the carrier limits"
+    reason = "counts are bounded by the carrier limits"
 )]
 #[cfg(test)]
 mod tests {

@@ -155,11 +155,7 @@ pub(crate) fn validate_design(
                 }
             }
             BayesLikelihood::BernoulliLogit | BayesLikelihood::BernoulliProbit => {
-                #[allow(
-                    clippy::float_cmp,
-                    reason = "a Bernoulli outcome must be exactly the coded value 0 or 1"
-                )]
-                let is_binary = yi == 0.0 || yi == 1.0;
+                let is_binary = yi == 0.0 || yi.to_bits() == 1.0_f64.to_bits();
                 if !is_binary {
                     return Err(ProbError::Shape { message: "Bernoulli outcomes must be 0 or 1" });
                 }

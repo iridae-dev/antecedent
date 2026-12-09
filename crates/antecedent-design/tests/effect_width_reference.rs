@@ -172,14 +172,13 @@ fn every_candidate_kind_reduces_the_treatment_se_by_the_full_inverse_value() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks exact boundary values")]
 fn a_noisier_environment_is_a_negative_reduction_and_the_gram_wins_over_declared_rows() {
     let r = reference();
     let ew = context(&r);
     let with_gram = score(&ew, environment(1, 7)).unwrap();
     assert!(with_gram < 0.0, "{with_gram}");
     // `additional_rows` is not consulted once the environment has a Gram: the Gram carries n.
-    assert_eq!(with_gram, score(&ew, environment(1, 100_000)).unwrap());
+    assert_eq!(with_gram.to_bits(), score(&ew, environment(1, 100_000)).unwrap().to_bits());
 }
 
 #[test]

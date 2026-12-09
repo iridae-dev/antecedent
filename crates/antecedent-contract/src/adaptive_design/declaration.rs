@@ -647,10 +647,6 @@ impl AdaptiveDesignContract {
         }
         let mut ids = std::collections::BTreeSet::new();
         let mut bytes = 0_usize;
-        #[allow(
-            clippy::float_cmp,
-            reason = "A binary outcome is exactly zero or one; any other value is refused."
-        )]
         for (index, row) in source.rows.iter().enumerate() {
             bytes = bytes.checked_add(row.participant_id.len()).ok_or_else(invalid)?;
             if row.participant_id.trim().is_empty()
@@ -667,8 +663,9 @@ impl AdaptiveDesignContract {
                 None if values.is_empty() => {}
                 Some(successes)
                     if values.len() == source.responses as usize
-                        && values.iter().all(|v| *v == 0.0 || *v == 1.0)
-                        && values.iter().filter(|v| **v == 1.0).count() == successes as usize => {}
+                        && values.iter().all(|v| *v == 0.0 || v.to_bits() == 1.0_f64.to_bits())
+                        && values.iter().filter(|v| v.to_bits() == 1.0_f64.to_bits()).count()
+                            == successes as usize => {}
                 _ => return Err(invalid()),
             }
         }

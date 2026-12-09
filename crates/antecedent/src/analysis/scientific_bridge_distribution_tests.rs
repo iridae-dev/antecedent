@@ -1147,7 +1147,6 @@ fn compiled_joint_outcome_bridge_maps_each_weighted_row_by_its_affine_terms() {
 /// 1/4 and 3/4 quantiles `[0, 4]`, which hold mass 3/4. Recoupling the slope shifts of the second
 /// and fourth rows moves the atoms to `5` and `9`, so the interval becomes `[0, 5]`.
 #[test]
-#[allow(clippy::float_cmp, reason = "the hand atoms are exact in binary")]
 fn compiled_posterior_affine_bridge_takes_the_joint_weighted_quantiles() {
     use crate::analysis::kernel_programs::bridge_images::{
         BridgeImageRequest, BridgeImageResult, PosteriorAffineBridge, consume_bridge_image,
@@ -1190,7 +1189,7 @@ fn compiled_posterior_affine_bridge_takes_the_joint_weighted_quantiles() {
     };
     let paired = interval(&[&[0., 0., 0.], &[1., 1., 2.], &[2., 0., -1.], &[3., 0., 3.]]);
     assert_eq!(paired.endpoints, [0., 4.]);
-    assert_eq!(paired.attained_mass, 0.75);
+    assert_eq!(paired.attained_mass.to_bits(), 0.75_f64.to_bits());
     let recoupled = interval(&[&[0., 0., 0.], &[1., 1., 3.], &[2., 0., -1.], &[3., 0., 2.]]);
     assert_eq!(recoupled.endpoints, [0., 5.]);
     assert_ne!(recoupled.identity, paired.identity);

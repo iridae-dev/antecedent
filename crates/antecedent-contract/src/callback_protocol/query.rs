@@ -280,12 +280,12 @@ fn support_bounds(support: &SupportDomain) -> Option<Bounds> {
 }
 
 impl Bounds {
-    #[allow(
-        clippy::float_cmp,
-        reason = "declared support endpoints are exact values; the comparison is the bit-for-bit declared rule"
-    )]
     fn holds_value(&self, x: f64) -> bool {
-        if self.binary { x == 0.0 || x == 1.0 } else { x >= self.lower && x <= self.upper }
+        if self.binary {
+            x == 0.0 || x.to_bits() == 1.0_f64.to_bits()
+        } else {
+            x >= self.lower && x <= self.upper
+        }
     }
 
     fn holds_mean(&self, x: f64) -> bool {
@@ -312,10 +312,6 @@ fn require_in_support(
     Ok(())
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "a law's mass below and above its declared support must be exactly zero and one"
-)]
 fn check_cdf(thresholds: &[f64], values: &[f64], bounds: &Bounds) -> Result<(), CallbackRefusal> {
     if values.iter().any(|v| !(0.0..=1.0).contains(v)) {
         return Err(output_not_a_law("cdf.value_outside_unit_interval"));
@@ -327,7 +323,7 @@ fn check_cdf(thresholds: &[f64], values: &[f64], bounds: &Bounds) -> Result<(), 
         if *threshold < bounds.lower && *value != 0.0 {
             return Err(output_not_a_law("cdf.mass_below_support"));
         }
-        if *threshold >= bounds.upper && *value != 1.0 {
+        if *threshold >= bounds.upper && value.to_bits() != 1.0_f64.to_bits() {
             return Err(output_not_a_law("cdf.mass_missing_above_support"));
         }
     }

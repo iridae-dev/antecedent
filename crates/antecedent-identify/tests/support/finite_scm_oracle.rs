@@ -35,11 +35,10 @@
 #![allow(
     clippy::cast_possible_truncation,
     clippy::needless_range_loop,
-    clippy::float_cmp,
     clippy::type_complexity,
     dead_code,
     missing_docs,
-    reason = "test oracle: small exact indices and dyadic probabilities; exact bit comparisons are the assertion"
+    reason = "test oracle: small exact indices; helpers shared across test binaries"
 )]
 
 use std::fmt;

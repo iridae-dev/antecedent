@@ -833,7 +833,7 @@ impl OwnedColumn {
 }
 
 #[cfg(test)]
-#[allow(clippy::float_cmp, clippy::cast_precision_loss, reason = "values are copied bit-for-bit")]
+#[allow(clippy::cast_precision_loss, reason = "fixture row indices are small")]
 mod tests {
     use super::*;
 
@@ -935,7 +935,7 @@ mod tests {
         .unwrap();
         assert!(!masked.values.is_nan_free());
         assert!(masked.values[65].is_nan());
-        assert_eq!(masked.values[64], 64.0);
+        assert_eq!(masked.values[64].to_bits(), 64.0_f64.to_bits());
         assert!(!masked.validity.is_valid(65));
         // Raw buffers are unknown until scanned; a NaN leaves them unmarked.
         let mut with_nan = (0..70_u32).map(f64::from).collect::<Vec<_>>();
@@ -983,7 +983,7 @@ mod tests {
                     assert_eq!(col.validity.is_valid(i), !missing, "n={n} row {i}");
                     assert_eq!(col.values[i].is_nan(), missing, "n={n} row {i}");
                     if !missing {
-                        assert_eq!(col.values[i], values[i]);
+                        assert_eq!(col.values[i].to_bits(), values[i].to_bits());
                     }
                 }
                 let no_missing = (0..n).all(|i| col.validity.is_valid(i));

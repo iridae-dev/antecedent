@@ -106,10 +106,6 @@ fn copy_logical_colmajor(x: DesignView<'_>) -> Result<(Vec<f64>, usize, usize), 
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::float_cmp,
-    reason = "this unit-test module compares floats that are copied, clamped or hand-set without rounding, so exact equality is intended"
-)]
 mod tests {
     use super::*;
 
@@ -127,7 +123,7 @@ mod tests {
         let values = [1.0, 1.0, 1.0, 1e-20, 3.0, 0.0];
         let out = transform_all(&values, 3, 2).unwrap();
         assert_eq!(&out[..3], &[1.0, 1.0, 1.0]);
-        assert_eq!(out[3], 1e-20);
+        assert_eq!(out[3].to_bits(), 1e-20_f64.to_bits());
         assert!((out[4] - 4.0_f64.ln()).abs() < 1e-15);
         assert_eq!(out[5], 0.0);
 

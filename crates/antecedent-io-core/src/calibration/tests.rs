@@ -8,7 +8,6 @@ fn calibration_status_wire_text_is_the_four_status_codes() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the check requires exact equality of the retained values")]
 fn basis_wire_carries_every_field_of_the_basis() {
     let names = ["q", "g", "fixed", "tabular", "Bayesian", "e", "m", "s", "d", "p", "f"];
     let basis = antecedent_core::CalibrationBasis::new(
@@ -41,7 +40,7 @@ fn basis_wire_carries_every_field_of_the_basis() {
     assert_eq!((key.level, key.identification.as_str()), (0.95, "point"));
     assert_eq!(wire.scope.row_count, 120);
     assert_eq!((wire.scope.replicates_ok, wire.scope.posterior_draws), (Some(7), Some(9)));
-    assert_eq!(wire.scope.unidentified_mass, 0.25);
+    assert_eq!(wire.scope.unidentified_mass.to_bits(), 0.25_f64.to_bits());
 }
 
 #[test]

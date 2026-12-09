@@ -1340,10 +1340,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the calculation or fixture checks exact discrete or boundary values"
-    )]
     fn merging_requires_declared_independence_and_matching_premise() {
         let a = evidence(1.0, no_interference());
         let mut b = evidence(1.0, no_interference());

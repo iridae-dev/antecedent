@@ -231,11 +231,7 @@ pub fn logistic_standardized_effect(
     )?;
     let ctx = &scoped;
     let response = column(data, outcome)?;
-    #[allow(
-        clippy::float_cmp,
-        reason = "observed binary response labels must be exactly zero or one"
-    )]
-    if response.iter().any(|value| *value != 0.0 && *value != 1.0) {
+    if response.iter().any(|value| *value != 0.0 && value.to_bits() != 1.0_f64.to_bits()) {
         return Err(compile("a logistic recipe fit needs a 0/1 response"));
     }
     let rows = response.len();

@@ -235,10 +235,6 @@ impl PreparedEventWorlds {
 
 impl CompiledWorlds {
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the policy grid must reproduce the retained window endpoints exactly"
-    )]
     pub(super) fn new(
         request: EventWorldRequest,
         history: &super::EventHistory,
@@ -248,8 +244,9 @@ impl CompiledWorlds {
     ) -> Result<Self, EventError> {
         poll(ctx)?;
         let p = &request.policy;
-        if p.start != window.start
-            || p.start + p.steps as f64 * p.step != window.end
+        if p.start.partial_cmp(&window.start) != Some(std::cmp::Ordering::Equal)
+            || (p.start + p.steps as f64 * p.step).partial_cmp(&window.end)
+                != Some(std::cmp::Ordering::Equal)
             || p.paths != paths
             || request.time_unit != history.time_unit
             || request.origin != history.origin

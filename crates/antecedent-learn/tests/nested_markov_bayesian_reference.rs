@@ -6,7 +6,6 @@
     clippy::needless_range_loop,
     clippy::many_single_char_names,
     clippy::too_many_lines,
-    clippy::float_cmp,
     reason = "independent small polynomial quadrature oracle"
 )]
 use antecedent_core::ExecutionContext;
@@ -279,7 +278,7 @@ fn low_count_full_joint_posterior_matches_independent_integration_and_prior_sens
                 );
             }
         }
-        if shape == 1.0 {
+        if shape.to_bits() == 1.0_f64.to_bits() {
             uniform_effect = posterior.mean[11];
         } else {
             assert!(

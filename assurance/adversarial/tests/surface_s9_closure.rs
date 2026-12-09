@@ -5,10 +5,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::too_many_lines,
-    reason = "exact constants are compared; fixtures are written out in full"
+    reason = "fixtures are written out in full"
 )]
 
 use std::collections::BTreeMap;

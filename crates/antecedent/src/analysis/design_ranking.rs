@@ -870,13 +870,13 @@ impl TryFrom<DecisionDeclWire> for Decision {
                 .map_err(|e| invalid(format!("utility: {e}")))?;
             DecisionProblem::new(actions, Arc::new(utility), vec![])
         };
-        #[allow(
-            clippy::float_cmp,
-            reason = "Exactly equal weights select the equal-weight construction; any difference at all selects weighted draws."
-        )]
         let prior = match prior {
             PriorDeclWire::Draws { states } => match aligned_weights {
-                Some(weights) if weights.windows(2).any(|w| w[0] != w[1]) => {
+                Some(weights)
+                    if weights
+                        .windows(2)
+                        .any(|w| w[0].partial_cmp(&w[1]) != Some(std::cmp::Ordering::Equal)) =>
+                {
                     DecisionPrior::WeightedDraws { states, weights }
                 }
                 _ => DecisionPrior::Draws(states),

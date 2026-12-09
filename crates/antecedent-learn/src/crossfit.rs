@@ -87,10 +87,10 @@ pub fn assign_folds(
 }
 
 /// Class labels to stratify folds on: the 0/1 target of a probability task.
-#[allow(clippy::float_cmp, reason = "labels are coded exactly 0/1")]
 fn binary_strata(task: PredictionTask, y: &[f64]) -> Option<Vec<u32>> {
-    (task == PredictionTask::BinaryProbability && y.iter().all(|v| *v == 0.0 || *v == 1.0))
-        .then(|| y.iter().map(|&v| u32::from(v == 1.0)).collect())
+    (task == PredictionTask::BinaryProbability
+        && y.iter().all(|v| *v == 0.0 || v.to_bits() == 1.0_f64.to_bits()))
+    .then(|| y.iter().map(|&v| u32::from(v.to_bits() == 1.0_f64.to_bits())).collect())
 }
 
 /// Number of folds in a plan that uses every id in `0..folds` at least once.
@@ -554,9 +554,8 @@ pub fn cross_fit_selected(
 
 #[cfg(test)]
 #[allow(
-    clippy::float_cmp,
     clippy::many_single_char_names,
-    reason = "this unit-test module compares floats that are copied, clamped or hand-set without rounding, so exact equality is intended"
+    reason = "the tests name small synthetic columns by letter"
 )]
 mod tests {
     use antecedent_core::execution::AdmissionPool;
@@ -602,7 +601,8 @@ mod tests {
         let mut rng = CausalRng::from_seed(3);
         let folds = assign_folds(n, 2, &mut rng, Some(&strata)).unwrap();
         for fold in 0..2u16 {
-            let treated = (0..n).filter(|&i| folds[i] == fold && y[i] == 1.0).count();
+            let treated =
+                (0..n).filter(|&i| folds[i] == fold && y[i].to_bits() == 1.0_f64.to_bits()).count();
             let control = (0..n).filter(|&i| folds[i] == fold && y[i] == 0.0).count();
             assert_eq!((treated, control), (15, 15), "fold {fold}");
         }

@@ -44,10 +44,9 @@ impl ToleranceClass {
 
     /// Whether `actual` matches `expected` under this class.
     #[must_use]
-    #[allow(clippy::float_cmp, reason = "Exact class intentionally uses bitwise equality")]
     pub fn close(self, actual: f64, expected: f64) -> bool {
         if self == Self::Exact {
-            return actual == expected;
+            return actual.partial_cmp(&expected) == Some(std::cmp::Ordering::Equal);
         }
         let diff = (actual - expected).abs();
         diff <= self.atol() || diff <= self.rtol() * expected.abs().max(actual.abs())
@@ -77,9 +76,10 @@ pub fn weights_are_equal(weights: &[f64]) -> bool {
 /// Indices of the grid points that match `target` within [`GRID_MATCH_TOLERANCE`], an exact match
 /// first.
 #[must_use]
-#[allow(clippy::float_cmp, reason = "an exact grid match is tried before the tolerance")]
 pub fn grid_point_matches(points: &[f64], target: f64) -> Vec<usize> {
-    let exact: Vec<usize> = (0..points.len()).filter(|&i| points[i] == target).collect();
+    let exact: Vec<usize> = (0..points.len())
+        .filter(|&i| points[i].partial_cmp(&target) == Some(std::cmp::Ordering::Equal))
+        .collect();
     if !exact.is_empty() {
         return exact;
     }

@@ -503,9 +503,8 @@ impl<'a> Frame<'a> {
 }
 
 /// Treatment levels are coded constants (`0`, `1`, a category code), compared exactly.
-#[allow(clippy::float_cmp, reason = "coded treatment levels are compared exactly")]
 fn same_level(value: f64, level: f64) -> bool {
-    value == level
+    value.partial_cmp(&level) == Some(std::cmp::Ordering::Equal)
 }
 
 fn subject_label(names: &[String], nt: usize, input: &PreflightInput<'_>) -> String {

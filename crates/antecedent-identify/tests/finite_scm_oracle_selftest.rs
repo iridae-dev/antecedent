@@ -6,11 +6,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::needless_range_loop,
     dead_code,
     missing_docs,
-    reason = "test oracle: dyadic probabilities make exact float equality the assertion"
+    reason = "test oracle: index loops over small tables, helpers used by only some suites"
 )]
 
 #[path = "support/finite_scm_oracle.rs"]
@@ -52,15 +51,15 @@ fn oracle_values_match_hand_calculations() {
     {
         // Y_{X=1} = 1 xor Uy is 1 iff Uy = 0 (3/4); Y_{X=0} = Uy is 1 w.p. 1/4.
         let m = xor_model();
-        assert_eq!(m.probability(&[Atom::new(y_under(1), 1)]), 0.75);
-        assert_eq!(m.probability(&[Atom::new(y_under(0), 1)]), 0.25);
+        assert_eq!(m.probability(&[Atom::new(y_under(1), 1)]).to_bits(), 0.75_f64.to_bits());
+        assert_eq!(m.probability(&[Atom::new(y_under(0), 1)]).to_bits(), 0.25_f64.to_bits());
         // Observational P(Y=1) = 1/2 * 3/4 + 1/2 * 1/4.
-        assert_eq!(m.observational().probability(&[("Y", 1)]), 0.5);
+        assert_eq!(m.observational().probability(&[("Y", 1)]).to_bits(), 0.5_f64.to_bits());
         // The interventional law table agrees with the counterfactual marginal.
         let law = m.interventional(&[("X", 1)]);
-        assert_eq!(law.probability(&[("X", 1), ("Y", 1)]), 0.75);
-        assert_eq!(law.probability(&[("X", 1), ("Y", 0)]), 0.25);
-        assert_eq!(law.probability(&[("X", 0)]), 0.0);
+        assert_eq!(law.probability(&[("X", 1), ("Y", 1)]).to_bits(), 0.75_f64.to_bits());
+        assert_eq!(law.probability(&[("X", 1), ("Y", 0)]).to_bits(), 0.25_f64.to_bits());
+        assert!(law.probability(&[("X", 0)]) == 0.0);
     }
     // counterfactual joint differs from the product of marginals
     {
@@ -68,14 +67,14 @@ fn oracle_values_match_hand_calculations() {
         let m = xor_model();
         let t = m.counterfactual_table(&[y_under(1), y_under(0)]);
         assert_eq!(t.variables, vec!["Y_{X=1}", "Y_{X=0}"]);
-        assert_eq!(t.probability(&[("Y_{X=1}", 1), ("Y_{X=0}", 1)]), 0.0);
-        assert_eq!(t.probability(&[("Y_{X=1}", 1), ("Y_{X=0}", 0)]), 0.75);
-        assert_eq!(t.probability(&[("Y_{X=1}", 0), ("Y_{X=0}", 1)]), 0.25);
-        assert_eq!(t.probability(&[("Y_{X=1}", 0), ("Y_{X=0}", 0)]), 0.0);
+        assert!(t.probability(&[("Y_{X=1}", 1), ("Y_{X=0}", 1)]) == 0.0);
+        assert_eq!(t.probability(&[("Y_{X=1}", 1), ("Y_{X=0}", 0)]).to_bits(), 0.75_f64.to_bits());
+        assert_eq!(t.probability(&[("Y_{X=1}", 0), ("Y_{X=0}", 1)]).to_bits(), 0.25_f64.to_bits());
+        assert!(t.probability(&[("Y_{X=1}", 0), ("Y_{X=0}", 0)]) == 0.0);
         // The product of marginals would put 3/4 * 1/4 = 3/16 on (1,1).
-        let product = 0.75 * 0.25;
-        assert_eq!(product, 0.1875);
-        assert_ne!(t.probability(&[("Y_{X=1}", 1), ("Y_{X=0}", 1)]), product);
+        let product: f64 = 0.75 * 0.25;
+        assert_eq!(product.to_bits(), 0.1875_f64.to_bits());
+        assert_ne!(t.probability(&[("Y_{X=1}", 1), ("Y_{X=0}", 1)]).to_bits(), product.to_bits());
     }
     // consistency
     {
@@ -83,8 +82,8 @@ fn oracle_values_match_hand_calculations() {
         let m = xor_model();
         let cf = m.probability(&[Atom::new(y_under(1), 1), Atom::factual("X", 1)]);
         let fact = m.probability(&[Atom::factual("Y", 1), Atom::factual("X", 1)]);
-        assert_eq!(cf, 0.375);
-        assert_eq!(cf, fact);
+        assert_eq!(cf.to_bits(), 0.375_f64.to_bits());
+        assert_eq!(cf.to_bits(), fact.to_bits());
         let cond = m.conditional(&[Atom::new(y_under(1), 1)], &[Atom::factual("X", 1)]);
         assert_eq!(cond.value(), Some(0.75));
         // Fully pointwise: the joint of (Y_{X=1}, Y, X) puts no mass where X=1 and
@@ -93,7 +92,7 @@ fn oracle_values_match_hand_calculations() {
         for c in 0..t.probs.len() {
             let d = t.decode(c);
             if d[2] == 1 && d[0] != d[1] {
-                assert_eq!(t.probs[c], 0.0);
+                assert!(t.probs[c] == 0.0);
             }
         }
     }
@@ -141,12 +140,18 @@ fn oracle_values_match_hand_calculations() {
                 1,
             )
         };
-        assert_eq!(m.probability(&[nested(1, 0)]), 0.75);
-        assert_eq!(m.probability(&[nested(0, 0)]), 0.25);
-        assert_eq!(m.probability(&[nested(0, 1)]), 0.75);
+        assert_eq!(m.probability(&[nested(1, 0)]).to_bits(), 0.75_f64.to_bits());
+        assert_eq!(m.probability(&[nested(0, 0)]).to_bits(), 0.25_f64.to_bits());
+        assert_eq!(m.probability(&[nested(0, 1)]).to_bits(), 0.75_f64.to_bits());
         // NDE = 3/4 - 1/4 and NIE = 3/4 - 1/4.
-        assert_eq!(m.probability(&[nested(1, 0)]) - m.probability(&[nested(0, 0)]), 0.5);
-        assert_eq!(m.probability(&[nested(0, 1)]) - m.probability(&[nested(0, 0)]), 0.5);
+        assert_eq!(
+            f64::to_bits(m.probability(&[nested(1, 0)]) - m.probability(&[nested(0, 0)])),
+            0.5_f64.to_bits()
+        );
+        assert_eq!(
+            f64::to_bits(m.probability(&[nested(0, 1)]) - m.probability(&[nested(0, 0)])),
+            0.5_f64.to_bits()
+        );
     }
     // conditional counterfactual and zero support
     {
@@ -162,7 +167,7 @@ fn oracle_values_match_hand_calculations() {
         // A null conditioning event is undefined, not zero.
         let degenerate = m.with_exo_law("U", bern(0.0));
         let cond = degenerate.conditional(&event, &[Atom::factual("X", 1)]);
-        assert_eq!(cond.evidence, 0.0);
+        assert!(cond.evidence == 0.0);
         assert_eq!(cond.value(), None);
     }
 }
@@ -170,15 +175,23 @@ fn oracle_values_match_hand_calculations() {
 #[test]
 fn laws_are_normalized() {
     let m = xor_model();
-    assert_eq!(m.observational().total(), 1.0);
-    assert_eq!(m.interventional(&[("X", 0)]).total(), 1.0);
-    assert_eq!(m.counterfactual_table(&[y_under(1), y_under(0)]).total(), 1.0);
+    assert_eq!(m.observational().total().to_bits(), 1.0_f64.to_bits());
+    assert_eq!(m.interventional(&[("X", 0)]).total().to_bits(), 1.0_f64.to_bits());
+    assert_eq!(
+        m.counterfactual_table(&[y_under(1), y_under(0)]).total().to_bits(),
+        1.0_f64.to_bits()
+    );
     for case in all_cases() {
         for pop in &case.populations {
-            assert_eq!(pop.scm.observational().total(), 1.0, "{}", case.name);
+            assert_eq!(
+                pop.scm.observational().total().to_bits(),
+                1.0_f64.to_bits(),
+                "{}",
+                case.name
+            );
         }
         for table in build_evidence(&case.populations, &case.evidence) {
-            assert_eq!(table.table.total(), 1.0, "{}", case.name);
+            assert_eq!(table.table.total().to_bits(), 1.0_f64.to_bits(), "{}", case.name);
         }
     }
 }
@@ -229,10 +242,10 @@ fn two_model_witness_helper_accepts_and_rejects() {
     let q = TargetQuery::new("p", vec![Atom::new(y_under(1), 1)], vec![]);
     let report = verify_non_identifiability_witness(&fa, &fb, &specs, &q, EVIDENCE_TOL, GAP_TOL)
         .expect("a valid witness");
-    assert_eq!(report.max_evidence_discrepancy, 0.0);
-    assert_eq!(report.value_a, 1.0);
-    assert_eq!(report.value_b, 0.5);
-    assert_eq!(report.gap, 0.5);
+    assert!(report.max_evidence_discrepancy == 0.0);
+    assert_eq!(report.value_a.to_bits(), 1.0_f64.to_bits());
+    assert_eq!(report.value_b.to_bits(), 0.5_f64.to_bits());
+    assert_eq!(report.gap.to_bits(), 0.5_f64.to_bits());
     // Supplying the do(X=1) table breaks the agreement.
     let with_do = vec![
         EvidenceSpec::new("p", &[], &["X", "Y"]),
@@ -375,7 +388,7 @@ fn fixture_library_is_consistent_with_its_models() {
         assert_eq!(c.targets[1].class, ExpectedClass::UndefinedZeroSupport);
         // The null event is exactly zero mass in the supplied target table.
         let ev = build_evidence(&c.populations, &c.evidence);
-        assert_eq!(ev[2].table.probability(&[("X", 1)]), 0.0);
+        assert!(ev[2].table.probability(&[("X", 1)]) == 0.0);
     }
 }
 
@@ -407,8 +420,8 @@ fn nonlinear_mediation_values_and_mediation_formula() {
     // NDE and NIE of the nonlinear mechanism.
     let nde = expected[0] - expected[1];
     let nie = expected[3] - expected[1];
-    assert_eq!(nde, 0.5 - 23.0 / 64.0);
-    assert_eq!(nie, 5.0 / 16.0 - 23.0 / 64.0);
+    assert_eq!(nde.to_bits(), f64::to_bits(0.5 - 23.0 / 64.0));
+    assert_eq!(nie.to_bits(), f64::to_bits(5.0 / 16.0 - 23.0 / 64.0));
 }
 
 #[test]
@@ -465,7 +478,7 @@ fn non_identifiability_witnesses_are_valid_obstructions() {
         let alt = c.alternative.as_ref().unwrap();
         // 1 + 4 + 4 + 4 + 2 combos per subset size: all subsets of 4 binary variables = 3^4 regimes.
         assert_eq!(c.evidence.len(), 81);
-        assert_eq!(evidence_discrepancy(&c.populations, alt, &c.evidence), 0.0);
+        assert!(evidence_discrepancy(&c.populations, alt, &c.evidence) == 0.0);
         let report = verify_non_identifiability_witness(
             &c.populations,
             alt,
@@ -475,8 +488,8 @@ fn non_identifiability_witnesses_are_valid_obstructions() {
             GAP_TOL,
         )
         .expect("recanting witness");
-        assert_eq!(report.value_a, 0.75);
-        assert_eq!(report.value_b, 0.25);
+        assert_eq!(report.value_a.to_bits(), 0.75_f64.to_bits());
+        assert_eq!(report.value_b.to_bits(), 0.25_f64.to_bits());
         // Cross-world joint of (W_{X=1}, W_{X=0}): differs although both marginals match.
         let w = [CfVar::under("W", &[("X", 1)]), CfVar::under("W", &[("X", 0)])];
         let ta = c.populations[0].scm.counterfactual_table(&w);
@@ -498,8 +511,8 @@ fn non_identifiability_witnesses_are_valid_obstructions() {
             GAP_TOL,
         )
         .expect("selection-on-outcome witness");
-        assert_eq!(report.value_a, 7.0 / 8.0);
-        assert_eq!(report.value_b, 7.0 / 16.0);
+        assert_eq!(report.value_a.to_bits(), f64::to_bits(7.0 / 8.0));
+        assert_eq!(report.value_b.to_bits(), f64::to_bits(7.0 / 16.0));
         assert_eq!(c.targets[0].expected_value, Some(7.0 / 8.0));
     }
     // missing experiment
@@ -515,8 +528,8 @@ fn non_identifiability_witnesses_are_valid_obstructions() {
             GAP_TOL,
         )
         .expect("missing-experiment witness");
-        assert_eq!(report.value_a, 19.0 / 32.0);
-        assert_eq!(report.value_b, 23.0 / 64.0);
+        assert_eq!(report.value_a.to_bits(), f64::to_bits(19.0 / 32.0));
+        assert_eq!(report.value_b.to_bits(), f64::to_bits(23.0 / 64.0));
         // Supplying the source do(X=1) table separates the two models, so the
         // witness no longer applies: the same target is identified from it.
         let mut with_experiment = c.evidence.clone();

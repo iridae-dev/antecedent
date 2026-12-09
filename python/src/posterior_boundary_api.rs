@@ -51,7 +51,6 @@ impl Trajectories {
     }
 }
 
-#[allow(clippy::float_cmp, reason = "NumPy boolean coercion treats exactly zero as false")]
 fn trajectory_indicator(column: &Bound<'_, PyAny>) -> PyResult<Vec<bool>> {
     if let Ok(column) = column.extract::<PyReadonlyArray1<'_, f64>>() {
         let values: Vec<_> = column.as_array().iter().map(|&value| value != 0.0).collect();

@@ -294,7 +294,6 @@ fn verify_robust_ate_proof(
     )
 }
 
-#[expect(clippy::float_cmp, reason = "the Bernoulli treatment contract requires exact 0/1 coding")]
 fn make_input(
     data: &TabularData,
     query: &AverageEffectQuery,
@@ -302,12 +301,13 @@ fn make_input(
 ) -> Result<BayesianRobustAteInput, CausalError> {
     let (data, query, estimand) = project_for_ate_estimate(data, query, estimand)?;
     let raw_treatment = data.float64_values(query.treatment)?;
-    if raw_treatment.iter().any(|value| *value != 0.0 && *value != 1.0) {
+    if raw_treatment.iter().any(|value| *value != 0.0 && value.to_bits() != 1.0_f64.to_bits()) {
         return Err(CausalError::Unsupported {
             message: "bayesian.robust_ate requires treatment values coded exactly 0/1",
         });
     }
-    let treatment = raw_treatment.iter().map(|value| *value == 1.0).collect();
+    let treatment =
+        raw_treatment.iter().map(|value| value.to_bits() == 1.0_f64.to_bits()).collect();
     let outcome = data.float64_values(query.outcome)?;
     let covariates = estimand
         .adjustment_set

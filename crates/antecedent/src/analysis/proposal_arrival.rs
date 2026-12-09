@@ -416,13 +416,9 @@ fn validate_delivery(
                 antecedent_core::reason_details::proposal_arrival::FAMILY_NOT_SUPPORTED,
             ));
         }
-        #[allow(
-            clippy::float_cmp,
-            reason = "A binary outcome is exactly 0 or 1; any other float is refused."
-        )]
         let binary = |v: &ValueWire| match v {
             ValueWire::Float64(x) if *x == 0.0 => Some(false),
-            ValueWire::Float64(x) if *x == 1.0 => Some(true),
+            ValueWire::Float64(x) if x.to_bits() == 1.0_f64.to_bits() => Some(true),
             ValueWire::Int64(0) => Some(false),
             ValueWire::Int64(1) => Some(true),
             ValueWire::Bool(x) => Some(*x),

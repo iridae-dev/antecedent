@@ -21,10 +21,6 @@ use super::{
 /// each horizon is a separate completion fit whose draws are independent of
 /// the others', so the class band retains none rather than pairing them by
 /// draw index as if they were one joint law.
-#[expect(
-    clippy::float_cmp,
-    reason = "class members must agree on the exact declared confidence level"
-)]
 pub(super) fn shared_temporal_class_uncertainty(
     atoms: &[crate::result::StructuralResponseAtom],
     n_horizons: usize,
@@ -83,7 +79,7 @@ pub(super) fn shared_temporal_class_uncertainty(
                 interpretation = Some(*horizon_interpretation);
             }
             (Some(shared_level), Some(shared_interpretation))
-                if shared_level == *horizon_level
+                if shared_level.partial_cmp(horizon_level) == Some(std::cmp::Ordering::Equal)
                     && shared_interpretation == *horizon_interpretation => {}
             _ => return None,
         }

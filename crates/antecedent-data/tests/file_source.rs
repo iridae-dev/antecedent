@@ -8,12 +8,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::float_cmp,
-    reason = "test file: fixtures unwrap, and read-back values are compared exactly"
-)]
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "test file: fixtures unwrap")]
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -265,12 +260,12 @@ fn parquet_round_trip_keeps_numeric_boolean_time_and_category_kinds() {
     assert_eq!(data.row_count(), 12);
 
     let ColumnView::Float64(y) = column(data, "y") else { panic!("y is float64") };
-    assert_eq!(y.values.as_slice()[0], 1.5);
+    assert_eq!(y.values.as_slice()[0].to_bits(), 1.5_f64.to_bits());
     assert!(!y.validity.is_valid(1), "a null float is invalid");
     assert!(y.values.as_slice()[1].is_nan(), "an invalid float holds NaN");
     assert!(!y.validity.is_valid(2), "a NaN float is invalid");
     let ColumnView::Float64(x32) = column(data, "x32") else { panic!("x32 widens") };
-    assert_eq!(x32.values.as_slice()[3], 0.5);
+    assert_eq!(x32.values.as_slice()[3].to_bits(), 0.5_f64.to_bits());
     let ColumnView::Int64(count) = column(data, "count") else { panic!("count is int64") };
     assert_eq!(count.values[11], -12);
     assert!(!count.validity.is_valid(2));
@@ -677,9 +672,21 @@ fn a_dataset_directory_reads_its_files_in_order_and_refuses_a_different_schema()
     assert_eq!(receipt.rows(), GlobalId::new(50));
     let materialized = table.materialize(&plan, &ctx()).unwrap();
     let ColumnView::Float64(y) = column(materialized.data(), "y") else { panic!("y") };
-    assert_eq!(y.values.as_slice()[30], 101.0, "the second file follows the first");
-    assert_eq!(y.values.as_slice()[29], 1.0 + 2.0 * 29.0, "the first file ends at row 29");
-    assert_eq!(y.values.as_slice()[49], 1.0 + 2.0 * 19.0 + 100.0, "the second file ends last");
+    assert_eq!(
+        y.values.as_slice()[30].to_bits(),
+        101.0_f64.to_bits(),
+        "the second file follows the first"
+    );
+    assert_eq!(
+        y.values.as_slice()[29].to_bits(),
+        (1.0_f64 + 2.0 * 29.0).to_bits(),
+        "the first file ends at row 29"
+    );
+    assert_eq!(
+        y.values.as_slice()[49].to_bits(),
+        (1.0_f64 + 2.0 * 19.0 + 100.0).to_bits(),
+        "the second file ends last"
+    );
 
     let other = Schema::new(vec![Field::new("x", DataType::Int32, false)]);
     let odd =

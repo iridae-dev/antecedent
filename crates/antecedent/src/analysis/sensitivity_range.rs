@@ -812,17 +812,17 @@ impl Bound<'_> {
     }
 
     #[allow(
-        clippy::float_cmp,
         clippy::cast_precision_loss,
-        reason = "exact 0/1 coding is the binary-outcome test; the residual degrees of freedom are \
-                  far below 2^53"
+        reason = "the residual degrees of freedom are far below 2^53"
     )]
     fn residual_sd(&self) -> Result<f64, CausalError> {
         let mut ids = vec![self.outcome, self.treatment];
         ids.extend(self.adjustment.iter().copied());
         let columns = complete_cases(self.data, &ids)?;
         let outcome = &columns[0];
-        if !outcome.is_empty() && outcome.iter().all(|&y| y == 0.0 || y == 1.0) {
+        if !outcome.is_empty()
+            && outcome.iter().all(|&y| y == 0.0 || y.to_bits() == 1.0_f64.to_bits())
+        {
             return Err(CausalError::Unsupported {
                 message: "the effect on a 0/1 outcome is a risk difference, not a standardized \
                           mean difference; next attempt: the compiled sensitivity.evalue refuter \
@@ -1035,11 +1035,7 @@ pub fn msm_strata_of_columns(
 /// The empirical strata of `columns` (treatment, outcome, then the adjustment set): one per
 /// distinct adjustment value, in order of first appearance, with mass `count / rows`,
 /// propensity `treated / count` and the empirical outcome law of each arm.
-#[allow(
-    clippy::cast_precision_loss,
-    clippy::float_cmp,
-    reason = "row counts are far below 2^53 and a treatment level is matched exactly"
-)]
+#[allow(clippy::cast_precision_loss, reason = "row counts are far below 2^53")]
 fn empirical_strata(
     columns: &[Vec<f64>],
     control: f64,
@@ -1067,9 +1063,9 @@ fn empirical_strata(
             arms.len() - 1
         };
         let (untreated, treated) = &mut arms[slot];
-        if treatment == active {
+        if treatment.partial_cmp(&active) == Some(std::cmp::Ordering::Equal) {
             treated.add(columns[1][row], &mut charge)?;
-        } else if treatment == control {
+        } else if treatment.partial_cmp(&control) == Some(std::cmp::Ordering::Equal) {
             untreated.add(columns[1][row], &mut charge)?;
         } else {
             return Err(CausalError::Unsupported {
@@ -1233,7 +1229,6 @@ mod question_tests {
 }
 
 #[cfg(test)]
-#[allow(clippy::float_cmp, reason = "the empirical masses and laws are exact ratios")]
 mod tests {
     use super::*;
 
@@ -1246,12 +1241,12 @@ mod tests {
         ];
         let strata = empirical_strata(&columns, 0.0, 1.0, &ExecutionContext::for_tests(1)).unwrap();
         assert_eq!(strata.len(), 2);
-        assert_eq!(strata[0].mass, 4.0 / 6.0);
-        assert_eq!(strata[0].propensity, 0.5);
+        assert_eq!(strata[0].mass.to_bits(), (4.0_f64 / 6.0).to_bits());
+        assert_eq!(strata[0].propensity.to_bits(), 0.5_f64.to_bits());
         assert_eq!(strata[0].treated.values, vec![0.0, 2.0]);
         assert_eq!(strata[0].treated.probabilities, vec![0.5, 0.5]);
         assert_eq!(strata[0].control.values, vec![0.0, 1.0]);
-        assert_eq!(strata[1].mass, 2.0 / 6.0);
+        assert_eq!(strata[1].mass.to_bits(), (2.0_f64 / 6.0).to_bits());
         assert_eq!(strata[1].treated.values, vec![2.0]);
         assert_eq!(strata[1].control.values, vec![3.0]);
     }

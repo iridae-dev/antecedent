@@ -1,7 +1,5 @@
 //! Unit tests.
 
-#![cfg_attr(test, allow(clippy::float_cmp, reason = "values are copied bit-for-bit"))]
-
 use super::chunks::*;
 
 use antecedent_core::VariableId;

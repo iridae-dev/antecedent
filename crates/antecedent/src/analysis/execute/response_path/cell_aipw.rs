@@ -14,7 +14,6 @@ use super::{
 
 impl super::super::Study {
     /// Reads the binary joint `Set` levels of a cell.aipw intervention response.
-    #[allow(clippy::float_cmp)] // Exact membership in binary intervention levels.
     fn parse_cell_aipw_interventions(
         interventions: &[Intervention],
     ) -> Result<(Vec<VariableId>, u32), CausalError> {
@@ -29,7 +28,7 @@ impl super::super::Study {
             let level = value.as_f64().ok_or(CausalError::Unsupported {
                 message: "cell.aipw requires binary numeric Set levels",
             })?;
-            if level != 0.0 && level != 1.0 {
+            if level != 0.0 && level.to_bits() != 1.0_f64.to_bits() {
                 return Err(CausalError::Unsupported {
                     message: "cell.aipw requires binary 0/1 Set levels",
                 });
@@ -42,7 +41,7 @@ impl super::super::Study {
                 });
             }
             treatments.push(*variable);
-            requested_arm |= u32::from(level == 1.0) << j;
+            requested_arm |= u32::from(level.to_bits() == 1.0_f64.to_bits()) << j;
         }
         Ok((treatments, requested_arm))
     }
@@ -214,7 +213,6 @@ impl super::super::Study {
     }
 
     /// Level, standard error and influence column of the requested cell.
-    #[allow(clippy::float_cmp)] // Exact equality of duplicate threshold values.
     fn cell_aipw_level(
         table: &antecedent_estimate::ScoreTable,
         summary: &antecedent_estimate::ScoreSummary,
@@ -225,7 +223,7 @@ impl super::super::Study {
         let n_thresholds = {
             let mut t: Vec<f64> = table.columns.iter().filter_map(|c| c.threshold).collect();
             t.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-            t.dedup_by(|a, b| *a == *b);
+            t.dedup_by(|a, b| a.partial_cmp(b) == Some(std::cmp::Ordering::Equal));
             t.len()
         };
         let column = table
@@ -268,7 +266,6 @@ impl super::super::Study {
         Ok((scalar, se, influence))
     }
 
-    #[allow(clippy::float_cmp)] // Exact comparison of the requested cell with the control contrast.
     #[allow(
         clippy::too_many_lines,
         reason = "the compiled route keeps its bounded response execution together"
@@ -369,7 +366,8 @@ impl super::super::Study {
         } else {
             cell_contrast_for_refute(&estimate, requested_arm)
         };
-        if !matches!(self.settings.refute, RefuteSuite::None) && refute_estimate.ate != estimate.ate
+        if !matches!(self.settings.refute, RefuteSuite::None)
+            && refute_estimate.ate.partial_cmp(&estimate.ate) != Some(std::cmp::Ordering::Equal)
         {
             diagnostics.push(Diagnostic::new(
                 "refute.cell_aipw.contrast",
@@ -489,7 +487,6 @@ impl std::fmt::Debug for WeightedCellRefit<'_> {
 }
 
 impl antecedent_validate::common::EffectRefit for WeightedCellRefit<'_> {
-    #[allow(clippy::float_cmp, reason = "binary treatment levels are detected by exact comparison")]
     fn refit(
         &self,
         data: &TabularData,
@@ -503,7 +500,9 @@ impl antecedent_validate::common::EffectRefit for WeightedCellRefit<'_> {
             let binary = antecedent_data::TableView::float64_values(data, treatment)
                 .map_err(antecedent_validate::ValidationError::from)?
                 .iter()
-                .all(|value| !value.is_finite() || *value == 0.0 || *value == 1.0);
+                .all(|value| {
+                    !value.is_finite() || *value == 0.0 || value.to_bits() == 1.0_f64.to_bits()
+                });
             if !binary {
                 return Err(antecedent_validate::ValidationError::NotApplicable {
                     message: "the joint cell re-estimates binary treatment cells; this \

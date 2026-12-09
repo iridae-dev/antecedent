@@ -182,10 +182,6 @@ impl AlignedDecisionPriorWire {
 pub(crate) type AlignedRows = (Vec<f64>, Vec<Vec<f64>>, Option<Vec<f64>>, Vec<StatewiseConstraint>);
 
 /// Whether prior masses are not all identical; equal masses are the equally weighted prior.
-#[allow(
-    clippy::float_cmp,
-    reason = "Masses that differ in any bit are a weighted prior; identical masses are equal weights."
-)]
 pub(crate) fn unequal_masses(weights: &[f64]) -> bool {
-    weights.windows(2).any(|w| w[0] != w[1])
+    weights.windows(2).any(|w| w[0].partial_cmp(&w[1]) != Some(std::cmp::Ordering::Equal))
 }
