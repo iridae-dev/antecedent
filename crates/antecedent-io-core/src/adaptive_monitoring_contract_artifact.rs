@@ -74,7 +74,10 @@ use crate::replay_tolerance::{ReplayNonFinite, ReplayScale, ReplayTolerance};
 pub const ADAPTIVE_MONITORING_CONTRACT_VERSION: u16 = 1;
 /// The feature marker of the accepted format.
 pub const ADAPTIVE_MONITORING_CONTRACT_FEATURE: &str = "adaptive_monitoring_contract_v1";
-/// Most bytes a monitoring contract artifact may occupy.
+/// The default ceiling on the bytes of a monitoring contract artifact read without an execution
+/// context. A caller with a context reads through
+/// [`AdaptiveMonitoringContractArtifact::from_bytes_in`], where the context's memory limit is the
+/// ceiling.
 pub const MAX_ADAPTIVE_MONITORING_CONTRACT_BYTES: usize = 256 * 1024 * 1024;
 /// Absolute tolerance when comparing a stored boundary with its recomputation
 /// (transcendental functions may differ in the last bits across platforms).
@@ -1285,7 +1288,7 @@ fn encode_meta_within(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "adaptive_monitoring_contract",
-            max_bytes: MAX_ADAPTIVE_MONITORING_CONTRACT_BYTES,
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -1293,19 +1296,20 @@ fn encode_meta_within(
         meta,
         &[],
     )?;
-    if bytes.len() > export_budget.min(MAX_ADAPTIVE_MONITORING_CONTRACT_BYTES) {
-        return Err(export_refusal(
-            bytes.len(),
-            export_budget.min(MAX_ADAPTIVE_MONITORING_CONTRACT_BYTES),
-        ));
+    if bytes.len() > export_budget {
+        return Err(export_refusal(bytes.len(), export_budget));
     }
     Ok(bytes)
 }
 
 fn decode_meta(bytes: &[u8]) -> Result<MonitoringContractMeta, Error> {
+    decode_meta_within(bytes, MAX_ADAPTIVE_MONITORING_CONTRACT_BYTES)
+}
+
+fn decode_meta_within(bytes: &[u8], max_bytes: usize) -> Result<MonitoringContractMeta, Error> {
     crate::artifact_codec::decode_sectioned(
         ARTIFACT_KIND,
-        MAX_ADAPTIVE_MONITORING_CONTRACT_BYTES,
+        max_bytes,
         META_SECTION,
         &[],
         ADAPTIVE_MONITORING_CONTRACT_VERSION,
@@ -1452,16 +1456,11 @@ impl AdaptiveMonitoringContractArtifact {
         paradigm: InferenceParadigm,
         artifact_id: &str,
     ) -> Result<Vec<u8>, Error> {
-        Self::to_bytes_within(
-            contract,
-            paradigm,
-            artifact_id,
-            MAX_ADAPTIVE_MONITORING_CONTRACT_BYTES,
-        )
+        Self::to_bytes_within(contract, paradigm, artifact_id, usize::MAX)
     }
 
     /// Serialize a sealed contract when the whole artifact fits `export_budget`
-    /// bytes (at most [`MAX_ADAPTIVE_MONITORING_CONTRACT_BYTES`]).
+    /// bytes.
     ///
     /// # Errors
     /// As [`Self::to_bytes`], and `adaptive_inference.artifact_size_exceeded`
@@ -1488,17 +1487,11 @@ impl AdaptiveMonitoringContractArtifact {
         procedure: &ParticipantSpec,
         artifact_id: &str,
     ) -> Result<Vec<u8>, Error> {
-        Self::to_bytes_with_procedure_within(
-            contract,
-            paradigm,
-            procedure,
-            artifact_id,
-            MAX_ADAPTIVE_MONITORING_CONTRACT_BYTES,
-        )
+        Self::to_bytes_with_procedure_within(contract, paradigm, procedure, artifact_id, usize::MAX)
     }
 
     /// [`Self::to_bytes_with_procedure`] when the whole artifact fits
-    /// `export_budget` bytes (at most [`MAX_ADAPTIVE_MONITORING_CONTRACT_BYTES`]).
+    /// `export_budget` bytes.
     ///
     /// # Errors
     /// As [`Self::to_bytes_with_procedure`], and
@@ -1524,8 +1517,28 @@ impl AdaptiveMonitoringContractArtifact {
     /// Corruption, another major version, a missing or inconsistent contract
     /// element, a paradigm the cell is not supported for, a stored derived value
     /// that does not replay, or an identity that does not match.
+    ///
+    /// The size ceiling is [`MAX_ADAPTIVE_MONITORING_CONTRACT_BYTES`], the format's default for
+    /// bytes read without a context; a caller with an execution context reads through
+    /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(bytes: &[u8], expected_identity: Option<&str>) -> Result<Self, Error> {
         check(&decode_meta(bytes)?, expected_identity, None)
+    }
+
+    /// [`Self::from_bytes`] under the execution context: the context's memory limit is the byte
+    /// ceiling, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`], and an admission refusal when the context cannot admit the bytes.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected_identity: Option<&str>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, Error> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let meta =
+            decode_meta_within(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))?;
+        check(&meta, expected_identity, None)
     }
 
     /// Consume a participant-bound artifact against an independently retained source identity.
@@ -1538,6 +1551,22 @@ impl AdaptiveMonitoringContractArtifact {
         expected_source: &str,
     ) -> Result<Self, Error> {
         check(&decode_meta(bytes)?, Some(expected_identity), Some(expected_source))
+    }
+
+    /// [`Self::from_bytes_with_source`] under the execution context, as [`Self::from_bytes_in`].
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes_with_source`], and an admission refusal.
+    pub fn from_bytes_with_source_in(
+        bytes: &[u8],
+        expected_identity: &str,
+        expected_source: &str,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, Error> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let meta =
+            decode_meta_within(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))?;
+        check(&meta, Some(expected_identity), Some(expected_source))
     }
 
     /// Consume a participant-bound artifact after binding its retained bytes.
@@ -1627,5 +1656,13 @@ mod retained_tests {
             AdaptiveMonitoringContractArtifact::from_bytes_expecting(bytes, None, &other).err()
         );
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+
+    #[test]
+    fn adaptive_monitoring_contract_artifact_in_refuses_over_a_small_memory_limit() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        let bytes = vec![7u8; 4096];
+        assert!(AdaptiveMonitoringContractArtifact::from_bytes_in(&bytes, None, &ctx).is_err());
     }
 }

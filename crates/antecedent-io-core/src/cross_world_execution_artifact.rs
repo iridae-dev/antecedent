@@ -41,7 +41,9 @@ pub const CROSS_WORLD_EXECUTION_ARTIFACT_VERSION: u16 = 1;
 pub const CROSS_WORLD_EXECUTION_ARTIFACT_FEATURE: &str = "cross_world_execution_v1";
 /// The only claim of this route.
 pub const CROSS_WORLD_EXECUTION_INFERENCE_CLAIM: &str = "point_only";
-/// Most bytes an artifact may occupy, enforced on export and on consumption.
+/// Default ceiling on the bytes of an artifact consumed without a context-derived bound. A caller
+/// with an execution context consumes through [`CrossWorldExecutionArtifact::from_bytes_in`],
+/// where the context's memory limit is the ceiling. Export has no fixed ceiling.
 pub const MAX_CROSS_WORLD_EXECUTION_ARTIFACT_BYTES: usize = 64 * 1024 * 1024;
 
 const ARTIFACT_KIND: &str = crate::artifact_kinds::CROSS_WORLD_EXECUTION;
@@ -612,7 +614,7 @@ fn encode_parts_impl(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "cross_world_execution_exact_enumeration_point_only",
-            max_bytes: MAX_CROSS_WORLD_EXECUTION_ARTIFACT_BYTES,
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -632,7 +634,7 @@ fn encode_parts_impl(
 /// build deliberately inconsistent or resealed artifacts.
 ///
 /// # Errors
-/// An empty id, an encoding failure or an oversized payload.
+/// An empty id or an encoding failure.
 #[cfg(feature = "test-util")]
 #[doc(hidden)]
 pub fn encode_parts(
@@ -732,7 +734,7 @@ impl CrossWorldExecutionArtifact {
     /// Serialize through the checksummed sectioned container.
     ///
     /// # Errors
-    /// An empty id, an encoding failure or an oversized payload.
+    /// An empty id or an encoding failure.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, CrossWorldExecutionArtifactError> {
         encode_parts_impl(&self.meta, &self.values, artifact_id)
     }
@@ -775,12 +777,34 @@ impl CrossWorldExecutionArtifact {
     /// Corruption, another major version, unsupported semantics, a changed
     /// identity, stored states or numbers that do not replay, cancellation or
     /// an executor refusal.
+    ///
+    /// The byte ceiling is [`MAX_CROSS_WORLD_EXECUTION_ARTIFACT_BYTES`], the format's default;
+    /// [`Self::from_bytes_in`] takes the ceiling from the context's memory limit instead.
     pub fn from_bytes(
         bytes: &[u8],
         expected: Option<&CrossWorldExecutionIdentity>,
         ctx: &ExecutionContext,
     ) -> Result<Self, CrossWorldExecutionArtifactError> {
         Self::from_bytes_within(bytes, expected, ctx, MAX_CROSS_WORLD_EXECUTION_ARTIFACT_BYTES)
+    }
+
+    /// [`Self::from_bytes`] with the context's memory limit as the byte ceiling, the bytes being
+    /// admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`], and an admission refusal when the context cannot admit the bytes.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected: Option<&CrossWorldExecutionIdentity>,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, CrossWorldExecutionArtifactError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::from_bytes_within(
+            bytes,
+            expected,
+            ctx,
+            crate::artifact_admission::artifact_byte_ceiling(ctx),
+        )
     }
 
     /// As [`Self::from_bytes`], admitting only the artifact the consumer retained.
@@ -803,8 +827,7 @@ impl CrossWorldExecutionArtifact {
         })
     }
 
-    /// [`Self::from_bytes`] under the caller's byte bound instead of
-    /// [`MAX_CROSS_WORLD_EXECUTION_ARTIFACT_BYTES`].
+    /// [`Self::from_bytes`] under the caller's byte bound instead of the default ceiling.
     ///
     /// # Errors
     /// As [`Self::from_bytes`]; a file over `max_bytes` is `LimitsExceeded`.
@@ -1002,5 +1025,17 @@ mod identity_site_tests {
         set_laws(&units, |items| sealed(&request(items, &worlds)));
         set_laws(&[(0usize, 1u8), (1, 1)], |items| sealed(&request(&[unit("a", items)], &worlds)));
         ordered_laws(&worlds, |items| Some(request_wire(&request(&units, items))));
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn cross_world_execution_artifact_in_refuses_over_a_small_memory_limit() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        let bytes = vec![0u8; 4096];
+        assert!(CrossWorldExecutionArtifact::from_bytes_in(&bytes, None, &ctx).is_err());
     }
 }

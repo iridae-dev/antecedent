@@ -16,7 +16,10 @@ use crate::external_claim_artifact::{
     EXTERNAL_CLAIM_METADATA_VERSION, ExternalClaimIdentity, values_digest,
 };
 
-/// Maximum artifact bytes accepted before decode allocation.
+/// Default ceiling on the artifact bytes accepted before decode allocation when no execution
+/// context is in hand. A caller with a context reads through
+/// [`ExternalColumnClaimArtifact::from_bytes_in`], where the context's memory limit is the
+/// ceiling.
 pub const MAX_EXTERNAL_COLUMN_CLAIM_ARTIFACT_BYTES: usize = 1024 * 1024;
 /// Maximum rows one column claim covers.
 pub const MAX_EXTERNAL_COLUMN_ROWS: u64 = 16 * 1024 * 1024;
@@ -30,6 +33,15 @@ pub struct ExternalColumnIntakeLimits {
     pub max_bytes: usize,
     /// Most rows one column claim covers.
     pub max_rows: u64,
+}
+
+impl ExternalColumnIntakeLimits {
+    /// The bounds a read under `ctx` applies: the context's memory limit is the byte ceiling, and
+    /// the row count keeps its default.
+    #[must_use]
+    pub fn in_context(ctx: &antecedent_core::ExecutionContext) -> Self {
+        Self { max_bytes: crate::artifact_admission::artifact_byte_ceiling(ctx), ..Self::default() }
+    }
 }
 
 impl Default for ExternalColumnIntakeLimits {
@@ -245,9 +257,16 @@ impl ExternalColumnClaimArtifact {
     /// Serialize through the checksummed sectioned container.
     ///
     /// # Errors
-    /// A blank artifact id or an oversized payload refuses.
+    /// A blank artifact id refuses, as does a row count over its default; the byte size has no
+    /// fixed ceiling.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, IoError> {
-        self.to_bytes_with_limits(artifact_id, &ExternalColumnIntakeLimits::default())
+        self.to_bytes_with_limits(
+            artifact_id,
+            &ExternalColumnIntakeLimits {
+                max_bytes: usize::MAX,
+                ..ExternalColumnIntakeLimits::default()
+            },
+        )
     }
 
     /// [`Self::to_bytes`] under the caller's intake bounds.
@@ -280,8 +299,26 @@ impl ExternalColumnClaimArtifact {
     /// # Errors
     /// Oversized, truncated, corrupt, incompatible or semantically changed
     /// artifacts refuse.
+    ///
+    /// The byte ceiling is [`MAX_EXTERNAL_COLUMN_CLAIM_ARTIFACT_BYTES`], the format's default for
+    /// bytes read without a context; a caller with an execution context reads through
+    /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(bytes: &[u8], expected: &ExternalColumnIdentity) -> Result<Self, IoError> {
         Self::from_bytes_within(bytes, expected, MAX_EXTERNAL_COLUMN_CLAIM_ARTIFACT_BYTES)
+    }
+
+    /// [`Self::from_bytes`] under the execution context: the context's memory limit is the byte
+    /// ceiling, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`], and an admission refusal when the context cannot admit the bytes.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected: &ExternalColumnIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::from_bytes_with_limits(bytes, expected, &ExternalColumnIntakeLimits::in_context(ctx))
     }
 
     /// As [`Self::from_bytes`], admitting only the artifact the consumer retained.
@@ -303,7 +340,7 @@ impl ExternalColumnClaimArtifact {
         })
     }
 
-    /// [`Self::from_bytes`] under the caller's byte bound instead of [`MAX_EXTERNAL_COLUMN_CLAIM_ARTIFACT_BYTES`].
+    /// [`Self::from_bytes`] under the caller's byte bound instead of the default ceiling.
     ///
     /// # Errors
     /// As [`Self::from_bytes`]; a file over `max_bytes` is `TooLarge`.
@@ -339,8 +376,7 @@ impl ExternalColumnClaimArtifact {
         })
     }
 
-    /// [`Self::from_bytes`] under the caller's intake bounds instead of
-    /// [`MAX_EXTERNAL_COLUMN_CLAIM_ARTIFACT_BYTES`] and [`MAX_EXTERNAL_COLUMN_ROWS`].
+    /// [`Self::from_bytes`] under the caller's intake bounds instead of the defaults.
     ///
     /// # Errors
     /// As [`Self::from_bytes`]; a bound of `limits` exceeded is `TooLarge`.
@@ -391,6 +427,23 @@ impl ExternalColumnClaimArtifact {
         crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
             Self::from_bytes_with_limits(bytes, expected, limits)
         })
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn external_column_claim_artifact_in_refuses_over_a_small_memory_limit() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        let bytes = vec![0u8; 4096];
+        let identity = ExternalColumnIdentity {
+            claim: crate::external_claim_artifact::retained_tests::placeholder_identity(),
+            column: ColumnIdentityWire { rows: 0, dtype: "f64".into(), support: vec![] },
+        };
+        assert!(ExternalColumnClaimArtifact::from_bytes_in(&bytes, &identity, &ctx).is_err());
     }
 }
 

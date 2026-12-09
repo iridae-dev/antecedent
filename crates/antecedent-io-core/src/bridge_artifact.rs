@@ -93,7 +93,9 @@ pub const SCIENTIFIC_BRIDGE_ARTIFACT_FEATURE: &str = "scientific_bridge_v1";
 pub const SCIENTIFIC_BRIDGE_EXTENDED_ARTIFACT_VERSION: u16 = 2;
 /// The feature marker of the extended format.
 pub const SCIENTIFIC_BRIDGE_EXTENDED_FEATURE: &str = "scientific_bridge_extended_v1";
-/// Most bytes a scientific bridge artifact may occupy.
+/// Default ceiling on the bytes of a scientific bridge artifact read without an execution
+/// context. A caller with a context reads through the `from_bytes_in` of the artifact types,
+/// where the context's memory limit is the ceiling.
 pub const MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES: usize = 64 * 1024 * 1024;
 /// Most evidence strings a stored source claim may carry.
 pub const MAX_SOURCE_EVIDENCE_ITEMS: usize = 1024;
@@ -1099,11 +1101,10 @@ impl ScientificBridgeArtifact {
         source: &BridgeSource<'_>,
         artifact_id: &str,
     ) -> Result<Vec<u8>, ScientificBridgeArtifactError> {
-        Self::to_bytes_within(bridged, source, artifact_id, MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES)
+        Self::to_bytes_within(bridged, source, artifact_id, usize::MAX)
     }
 
-    /// [`Self::to_bytes`] under the caller's byte bound instead of
-    /// [`MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES`].
+    /// [`Self::to_bytes`] under the caller's byte bound; `to_bytes` itself has no ceiling.
     ///
     /// # Errors
     /// As [`Self::to_bytes`]; a payload over `max_bytes` is refused.
@@ -1129,11 +1130,33 @@ impl ScientificBridgeArtifact {
     /// does not replay, an artifact of a bridge of draws (consume it with
     /// [`ScientificBridgeDrawsArtifact`] or [`ScientificBridgeAny`]), or an
     /// identity that does not match.
+    ///
+    /// The byte ceiling is [`MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES`], the format's default for bytes
+    /// read without a context; a caller with an execution context reads through
+    /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(
         bytes: &[u8],
         expected_identity: Option<&str>,
     ) -> Result<Self, ScientificBridgeArtifactError> {
         Self::from_bytes_within(bytes, expected_identity, MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES)
+    }
+
+    /// [`Self::from_bytes`] under the execution context: the context's memory limit is the byte
+    /// ceiling, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`], and an admission refusal when the context cannot admit the bytes.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected_identity: Option<&str>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, ScientificBridgeArtifactError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::from_bytes_within(
+            bytes,
+            expected_identity,
+            crate::artifact_admission::artifact_byte_ceiling(ctx),
+        )
     }
 
     /// As [`Self::from_bytes`], admitting only the artifact the consumer retained.
@@ -1367,7 +1390,7 @@ impl ScientificBridgeDrawsArtifact {
         };
         meta.identity = compute_identity(&meta)?;
         let artifact =
-            check_draws(&meta, &source_bytes, None, &DistributionIntakeLimits::default())?;
+            check_draws(&meta, &source_bytes, None, &DistributionIntakeLimits::for_writing())?;
         Ok((artifact, meta, source_bytes))
     }
 
@@ -1379,11 +1402,10 @@ impl ScientificBridgeDrawsArtifact {
         bridged: &BridgedDistribution,
         artifact_id: &str,
     ) -> Result<Vec<u8>, ScientificBridgeArtifactError> {
-        Self::to_bytes_within(bridged, artifact_id, MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES)
+        Self::to_bytes_within(bridged, artifact_id, usize::MAX)
     }
 
-    /// [`Self::to_bytes`] under the caller's byte bound instead of
-    /// [`MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES`].
+    /// [`Self::to_bytes`] under the caller's byte bound; `to_bytes` itself has no ceiling.
     ///
     /// # Errors
     /// As [`Self::to_bytes`]; a payload over `max_bytes` is refused.
@@ -1403,6 +1425,10 @@ impl ScientificBridgeDrawsArtifact {
     /// refuses on replay, a stored identity, summary or mapped table that does not
     /// replay bit for bit, or an identity that does not match the one the
     /// consumer retained.
+    ///
+    /// The byte ceiling is [`MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES`], the format's default for bytes
+    /// read without a context; a caller with an execution context reads through
+    /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(
         bytes: &[u8],
         expected_identity: Option<&str>,
@@ -1412,6 +1438,26 @@ impl ScientificBridgeDrawsArtifact {
             expected_identity,
             MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES,
             &DistributionIntakeLimits::default(),
+        )
+    }
+
+    /// [`Self::from_bytes`] under the execution context: the context's memory limit is the byte
+    /// ceiling of the artifact and of its embedded source draw table, and the bytes are admitted
+    /// against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`], and an admission refusal when the context cannot admit the bytes.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected_identity: Option<&str>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, ScientificBridgeArtifactError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::from_bytes_within(
+            bytes,
+            expected_identity,
+            crate::artifact_admission::artifact_byte_ceiling(ctx),
+            &DistributionIntakeLimits::in_context(ctx),
         )
     }
 
@@ -1532,6 +1578,10 @@ impl ScientificBridgeAny {
     /// # Errors
     /// As [`ScientificBridgeArtifact::from_bytes`] and
     /// [`ScientificBridgeDrawsArtifact::from_bytes`].
+    ///
+    /// The byte ceiling is [`MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES`], the format's default for bytes
+    /// read without a context; a caller with an execution context reads through
+    /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(
         bytes: &[u8],
         expected_identity: Option<&str>,
@@ -1541,6 +1591,26 @@ impl ScientificBridgeAny {
             expected_identity,
             MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES,
             &DistributionIntakeLimits::default(),
+        )
+    }
+
+    /// [`Self::from_bytes`] under the execution context: the context's memory limit is the byte
+    /// ceiling of the artifact and of an embedded source draw table, and the bytes are admitted
+    /// against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`], and an admission refusal when the context cannot admit the bytes.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected_identity: Option<&str>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, ScientificBridgeArtifactError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::from_bytes_within(
+            bytes,
+            expected_identity,
+            crate::artifact_admission::artifact_byte_ceiling(ctx),
+            &DistributionIntakeLimits::in_context(ctx),
         )
     }
 
@@ -1610,6 +1680,19 @@ impl ScientificBridgeAny {
     /// Corruption, another major version or a layout that is not a bridge.
     pub fn shape(bytes: &[u8]) -> Result<&'static str, ScientificBridgeArtifactError> {
         Self::shape_within(bytes, MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES)
+    }
+
+    /// [`Self::shape`] under the execution context: the context's memory limit is the byte
+    /// ceiling.
+    ///
+    /// # Errors
+    /// As [`Self::shape`], and an admission refusal when the context cannot admit the bytes.
+    pub fn shape_in(
+        bytes: &[u8],
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<&'static str, ScientificBridgeArtifactError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::shape_within(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))
     }
 
     /// [`Self::shape`] under the caller's byte bound.

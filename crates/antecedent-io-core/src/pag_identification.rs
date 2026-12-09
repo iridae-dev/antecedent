@@ -18,7 +18,6 @@ use crate::expr_wire::{ExprArenaWire, expr_arena_to_wire};
 use crate::{IoError, PagWire, RetainedArtifactIdentity, load_expecting};
 
 const MAGIC: &[u8] = b"ANTE-PAG-ID-1\0";
-const MAX_BYTES: usize = 16 * 1024 * 1024;
 
 /// One oracle PAG query under the no-selection, strictly positive-law premises.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -325,7 +324,7 @@ impl PagIdentificationArtifact {
     /// Export the original premises and the derived proof.
     ///
     /// # Errors
-    /// Encoding failure or oversized artifact.
+    /// Encoding failure.
     pub fn to_bytes(&self) -> Result<Vec<u8>, PagReplayError> {
         let mut bytes = MAGIC.to_vec();
         bytes.extend(to_cbor(&Wire {
@@ -334,9 +333,7 @@ impl PagIdentificationArtifact {
             work: self.work,
             identity: self.identity.clone(),
         })?);
-        if bytes.len() > MAX_BYTES {
-            return Err(IoError::TooLarge.into());
-        }
+        // Writing applies no fixed ceiling; the reader's context bounds what it admits.
         Ok(bytes)
     }
 
@@ -348,6 +345,8 @@ impl PagIdentificationArtifact {
 
     /// Verify the recorded proof by independently rerunning identification.
     ///
+    /// The artifact's size is bounded by the context's memory limit.
+    ///
     /// # Errors
     /// Unknown version, changed declaration or proof, wrong retained identity, or resource stop.
     pub fn consume(
@@ -355,7 +354,8 @@ impl PagIdentificationArtifact {
         expected: Option<&str>,
         ctx: &ExecutionContext,
     ) -> Result<Self, PagReplayError> {
-        if bytes.len() > MAX_BYTES {
+        // The execution context's memory limit, not a constant, bounds the artifact.
+        if bytes.len() > crate::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(IoError::TooLarge.into());
         }
         let body = bytes
@@ -470,5 +470,16 @@ impl PagIdentificationArtifact {
             ctx,
         )?;
         Ok(plan.evaluate(ctx)?)
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_an_oversized_artifact() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(PagIdentificationArtifact::consume(&[0_u8; 4096], None, &ctx).is_err());
     }
 }

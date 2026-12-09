@@ -43,7 +43,9 @@ pub const POLICY_PROGRAM_RECOVERABLE_VERSION: u16 = 2;
 /// Encoding versions this library reads.
 pub const POLICY_PROGRAM_SUPPORTED_VERSIONS: &[u16] =
     &[POLICY_PROGRAM_VERSION, POLICY_PROGRAM_RECOVERABLE_VERSION];
-/// Largest encoding, in bytes, read or written.
+/// The default largest encoding, in bytes, read without an execution context. A caller with a
+/// context reads through [`decode_policy_program_within`] and its siblings, which take the
+/// ceiling from the context's memory limit. Writing applies no fixed ceiling.
 pub const POLICY_PROGRAM_MAX_BYTES: usize = 16_000_000;
 /// Most interventions one encoding carries.
 pub const POLICY_PROGRAM_MAX_INTERVENTIONS: usize = 4096;
@@ -129,8 +131,8 @@ pub fn value_expression_identity(expr: &antecedent_core::ValueExpr) -> Result<[u
 ///
 /// # Errors
 ///
-/// `policy_callback_not_portable` for a runtime-bound program, `TooLarge` over the bounds,
-/// or an encoding failure.
+/// `policy_callback_not_portable` for a runtime-bound program, `TooLarge` over the intervention
+/// bound, or an encoding failure.
 pub fn encode_policy_program(interventions: &[Intervention]) -> Result<Vec<u8>, IoError> {
     let (interventions, recoverable) = wires(interventions)?;
     let envelope = PolicyProgramEnvelope {
@@ -144,17 +146,14 @@ pub fn encode_policy_program(interventions: &[Intervention]) -> Result<Vec<u8>, 
     };
     let mut bytes = POLICY_PROGRAM_MAGIC.to_vec();
     ciborium::into_writer(&envelope, &mut bytes).map_err(IoError::cbor_encode)?;
-    if bytes.len() > POLICY_PROGRAM_MAX_BYTES {
-        return Err(IoError::TooLarge);
-    }
     Ok(bytes)
 }
 
 /// Read the envelope and verify version, identity and shape. The interventions are not yet
 /// decoded.
 #[allow(clippy::items_after_statements, reason = "the local helper is scoped to the validation")]
-fn open_envelope(bytes: &[u8]) -> Result<PolicyProgramEnvelope, IoError> {
-    if bytes.len() > POLICY_PROGRAM_MAX_BYTES {
+fn open_envelope(bytes: &[u8], ceiling: usize) -> Result<PolicyProgramEnvelope, IoError> {
+    if bytes.len() > ceiling {
         return Err(IoError::TooLarge);
     }
     let body = bytes.strip_prefix(POLICY_PROGRAM_MAGIC).ok_or(IoError::BadMagic)?;
@@ -227,8 +226,26 @@ fn decode_interventions(
 /// failure of a decoded program (for instance declared reads that differ from the
 /// expression's); or `policy_callback_unrecoverable` for a program that carries callback
 /// records, which need [`decode_policy_program_with`].
+///
+/// The byte ceiling is the format's default for bytes read without an execution context; a
+/// caller with a context reads through [`decode_policy_program_within`], which raises it to the
+/// context's memory limit.
 pub fn decode_policy_program(bytes: &[u8]) -> Result<Vec<Intervention>, IoError> {
     decode_policy_program_with(bytes, &|_| None)
+}
+
+/// [`decode_policy_program`] under the execution context: the byte ceiling is the context's
+/// memory limit, and the bytes are admitted against it for the decode.
+///
+/// # Errors
+///
+/// As [`decode_policy_program`]; bytes over the ceiling are `TooLarge`, and bytes the context
+/// cannot admit are an admission refusal.
+pub fn decode_policy_program_within(
+    bytes: &[u8],
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<Vec<Intervention>, IoError> {
+    decode_policy_program_with_within(bytes, &|_| None, ctx)
 }
 
 /// As [`decode_policy_program`], admitting only the artifact the consumer retained.
@@ -258,11 +275,37 @@ pub fn decode_policy_program_expecting(
 ///
 /// As [`decode_policy_program`], and `policy_callback_unrecoverable` naming the callback and
 /// the first differing field.
+///
+/// The byte ceiling is the format's default for bytes read without an execution context; a
+/// caller with a context reads through [`decode_policy_program_with_within`].
 pub fn decode_policy_program_with(
     bytes: &[u8],
     supply: &dyn Fn(&RecoveryRecord) -> Option<Arc<dyn BatchCallback>>,
 ) -> Result<Vec<Intervention>, IoError> {
-    let envelope = open_envelope(bytes)?;
+    decode_with_ceiling(bytes, supply, POLICY_PROGRAM_MAX_BYTES)
+}
+
+/// [`decode_policy_program_with`] under the execution context's memory limit; see
+/// [`decode_policy_program_within`].
+///
+/// # Errors
+///
+/// As [`decode_policy_program_with`]; bytes the context cannot admit are an admission refusal.
+pub fn decode_policy_program_with_within(
+    bytes: &[u8],
+    supply: &dyn Fn(&RecoveryRecord) -> Option<Arc<dyn BatchCallback>>,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<Vec<Intervention>, IoError> {
+    let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+    decode_with_ceiling(bytes, supply, crate::artifact_admission::artifact_byte_ceiling(ctx))
+}
+
+fn decode_with_ceiling(
+    bytes: &[u8],
+    supply: &dyn Fn(&RecoveryRecord) -> Option<Arc<dyn BatchCallback>>,
+    ceiling: usize,
+) -> Result<Vec<Intervention>, IoError> {
+    let envelope = open_envelope(bytes, ceiling)?;
     decode_interventions(&envelope, &mut |record| {
         let supplied = supply(record).ok_or_else(|| IoError::Refused {
             code: reason_code!("policy_callback_unrecoverable"),
@@ -308,7 +351,29 @@ pub fn decode_policy_program_with_expecting(
 ///
 /// As [`decode_policy_program`], without the implementation requirement.
 pub fn policy_program_callback_records(bytes: &[u8]) -> Result<Vec<RecoveryRecord>, IoError> {
-    let envelope = open_envelope(bytes)?;
+    callback_records_with_ceiling(bytes, POLICY_PROGRAM_MAX_BYTES)
+}
+
+/// [`policy_program_callback_records`] under the execution context's memory limit; see
+/// [`decode_policy_program_within`].
+///
+/// # Errors
+///
+/// As [`policy_program_callback_records`]; bytes the context cannot admit are an admission
+/// refusal.
+pub fn policy_program_callback_records_within(
+    bytes: &[u8],
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<Vec<RecoveryRecord>, IoError> {
+    let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+    callback_records_with_ceiling(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))
+}
+
+fn callback_records_with_ceiling(
+    bytes: &[u8],
+    ceiling: usize,
+) -> Result<Vec<RecoveryRecord>, IoError> {
+    let envelope = open_envelope(bytes, ceiling)?;
     let program = decode_interventions(&envelope, &mut |record| Ok(unresolved_callback(record)))?;
     Ok(program
         .iter()
@@ -864,5 +929,18 @@ mod retained_tests {
         let refused =
             format!("{:?}", decode_policy_program_with_expecting(bytes, &|_| None, &other).err());
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_an_oversized_program() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(decode_policy_program_within(&[0_u8; 4096], &ctx).is_err());
+        assert!(policy_program_callback_records_within(&[0_u8; 4096], &ctx).is_err());
     }
 }

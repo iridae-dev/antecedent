@@ -17,6 +17,7 @@ use crate::{ArtifactContainer, IoError, RetainedArtifactIdentity, load_expecting
 /// Portable artifact feature for principal-stratum identification and sample bounds.
 pub const PATIENT_SURROGATE_ARTIFACT_KIND: &str = "patient_surrogate_identification_v1";
 const METADATA: &str = "surrogate.identification";
+/// The format's default byte ceiling for an artifact read without an execution context.
 const MAX_BYTES: usize = 16 * 1024 * 1024;
 const MAX_PATIENTS: usize = 100_000;
 const MAX_LABEL: usize = 128;
@@ -512,7 +513,8 @@ impl PatientSurrogateRequest {
             &ArtifactContainer {
                 kind: PATIENT_SURROGATE_ARTIFACT_KIND,
                 note: "patient_surrogate",
-                max_bytes: MAX_BYTES,
+                // Writing applies no fixed ceiling; the reader's context bounds what it admits.
+                max_bytes: usize::MAX,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -545,15 +547,33 @@ pub struct StoredPatientSurrogate {
 }
 
 impl StoredPatientSurrogate {
-    /// Decode the versioned artifact within its byte bound.
+    /// Decode the versioned artifact within the format's default byte ceiling.
+    ///
+    /// The ceiling is the format's default for bytes read without an execution context; a
+    /// caller with a context decodes through [`Self::decode_in`], which raises it to the
+    /// context's memory limit.
     ///
     /// # Errors
     /// Invalid or unsupported artifact format.
     pub fn decode(bytes: &[u8]) -> Result<Self, PatientSurrogateError> {
+        Self::decode_within_ceiling(bytes, MAX_BYTES)
+    }
+
+    /// [`Self::decode`] under the execution context: the byte ceiling is the context's memory
+    /// limit, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// Invalid or unsupported artifact format, or bytes the context cannot admit.
+    pub fn decode_in(bytes: &[u8], ctx: &ExecutionContext) -> Result<Self, PatientSurrogateError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::decode_within_ceiling(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))
+    }
+
+    fn decode_within_ceiling(bytes: &[u8], ceiling: usize) -> Result<Self, PatientSurrogateError> {
         let (meta, []): (ArtifactMeta<PatientSurrogateRequest>, _) =
             crate::artifact_codec::decode_sectioned_io_versioned(
                 PATIENT_SURROGATE_ARTIFACT_KIND,
-                MAX_BYTES,
+                ceiling,
                 METADATA,
                 &[],
                 PATIENT_SURROGATE_ARTIFACT_KIND,
@@ -589,7 +609,27 @@ impl StoredPatientSurrogate {
         program: SemanticDigest,
         result: SemanticDigest,
     ) -> Result<Self, PatientSurrogateError> {
-        let stored = Self::decode(bytes)?;
+        Self::check_expected(Self::decode(bytes)?, program, result)
+    }
+
+    /// [`Self::open`] under the execution context's memory limit; see [`Self::decode_in`].
+    ///
+    /// # Errors
+    /// Invalid format, bytes the context cannot admit, or mismatched expected identities.
+    pub fn open_in(
+        bytes: &[u8],
+        program: SemanticDigest,
+        result: SemanticDigest,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, PatientSurrogateError> {
+        Self::check_expected(Self::decode_in(bytes, ctx)?, program, result)
+    }
+
+    fn check_expected(
+        stored: Self,
+        program: SemanticDigest,
+        result: SemanticDigest,
+    ) -> Result<Self, PatientSurrogateError> {
         if stored.program != program || stored.result != result {
             return Err(PatientSurrogateError::ReplayMismatch);
         }
@@ -639,6 +679,12 @@ impl StoredPatientSurrogate {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_an_oversized_artifact() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(StoredPatientSurrogate::decode_in(&[0_u8; 4096], &ctx).is_err());
+    }
 
     #[test]
     fn patient_surrogate_artifact_rejects_a_resealed_edited_bound() {

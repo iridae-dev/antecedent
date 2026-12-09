@@ -15,7 +15,9 @@ const ARTIFACT_KIND: &str = crate::artifact_kinds::EXTERNAL_CALLBACK;
 const META_SECTION: &str = "external_callback.meta";
 const CLAIM_SECTION: &str = "external_callback.claim";
 const META_VERSION: u16 = 1;
-/// Maximum bytes before decoding an execution envelope.
+/// Default ceiling on the bytes of an execution envelope read without an execution context. A
+/// caller with a context reads through [`ExternalCallbackArtifact::consume_in`] or
+/// [`ExternalCallbackArtifact::inspect_in`], where the context's memory limit is the ceiling.
 pub const MAX_CALLBACK_ARTIFACT_BYTES: usize = 6 * 1024 * 1024;
 /// An independently checked original external claim plus declared execution identities.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -60,15 +62,15 @@ impl ExternalCallbackArtifact {
 
     /// Encode a validated original claim and execution envelope.
     /// # Errors
-    /// Invalid original claim, non-attested trust, or excessive bytes.
+    /// Invalid original claim or non-attested trust; the byte size has no fixed ceiling.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
-        self.validate(crate::external_claim_artifact::MAX_EXTERNAL_CLAIM_ARTIFACT_BYTES)?;
+        self.validate(usize::MAX)?;
         let artifact_id = self.artifact_id();
         crate::artifact_codec::encode_sectioned_io(
             &crate::ArtifactContainer {
                 kind: ARTIFACT_KIND,
                 note: "external_callback",
-                max_bytes: MAX_CALLBACK_ARTIFACT_BYTES,
+                max_bytes: usize::MAX,
                 artifact_id: &artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -93,8 +95,31 @@ impl ExternalCallbackArtifact {
     /// This checks declarations and bytes; it confers no provider numerical verification.
     /// # Errors
     /// Bounds, format, or original external claim refusal.
+    ///
+    /// The byte ceiling is [`MAX_CALLBACK_ARTIFACT_BYTES`], the format's default for bytes read
+    /// without a context; a caller with an execution context reads through [`Self::consume_in`],
+    /// which raises the ceiling to the context's memory limit.
     pub fn consume(bytes: &[u8], request: &[u8; 32], provider: &[u8; 32]) -> Result<Self, IoError> {
         Self::consume_within(bytes, request, provider, MAX_CALLBACK_ARTIFACT_BYTES)
+    }
+
+    /// [`Self::consume`] under the execution context: the context's memory limit is the byte
+    /// ceiling, and the bytes are admitted against it for the decode.
+    /// # Errors
+    /// As [`Self::consume`], and an admission refusal when the context cannot admit the bytes.
+    pub fn consume_in(
+        bytes: &[u8],
+        request: &[u8; 32],
+        provider: &[u8; 32],
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::consume_within(
+            bytes,
+            request,
+            provider,
+            crate::artifact_admission::artifact_byte_ceiling(ctx),
+        )
     }
 
     /// As [`Self::consume`], admitting only the artifact the consumer retained.
@@ -117,7 +142,7 @@ impl ExternalCallbackArtifact {
         })
     }
 
-    /// [`Self::consume`] under the caller's byte bound instead of [`MAX_CALLBACK_ARTIFACT_BYTES`].
+    /// [`Self::consume`] under the caller's byte bound instead of the default ceiling.
     /// # Errors
     /// As [`Self::consume`]; an envelope over `max_bytes` is refused.
     pub fn consume_within(
@@ -166,7 +191,19 @@ impl ExternalCallbackArtifact {
         )
     }
 
-    /// [`Self::inspect`] under the caller's byte bound instead of [`MAX_CALLBACK_ARTIFACT_BYTES`].
+    /// [`Self::inspect`] under the execution context: the context's memory limit is the byte
+    /// ceiling of the envelope and of the claim, and the bytes are admitted against it.
+    /// # Errors
+    /// As [`Self::inspect`], and an admission refusal when the context cannot admit the bytes.
+    pub fn inspect_in(
+        bytes: &[u8],
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::inspect_within(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))
+    }
+
+    /// [`Self::inspect`] under the caller's byte bound instead of the default ceiling.
     /// # Errors
     /// As [`Self::inspect`]; an envelope over `max_bytes` is refused.
     pub fn inspect_within(bytes: &[u8], max_bytes: usize) -> Result<Self, IoError> {

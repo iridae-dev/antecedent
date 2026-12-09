@@ -21,9 +21,11 @@ const ARTIFACT_SECTION: &str = "provider_result.artifact";
 const MAX_HEADER: usize = 1 << 20;
 const MAX_ARTIFACT: usize = 32 << 20;
 
-/// Bounds on a provider envelope. The defaults (1 MiB header, 32 MiB opaque artifact) suit
-/// ordinary provider results; a host exchanging larger ones passes its own to the
-/// `*_within` entry points. Exceeding a bound refuses the envelope.
+/// Bounds on a provider envelope. The defaults (1 MiB header, 32 MiB opaque artifact) are the
+/// format's defaults for envelopes read without an execution context; a caller with a context
+/// builds the bounds with [`ProviderEnvelopeLimits::within`], which takes them from the
+/// context's memory limit, and passes them to the `*_within` entry points or reads through the
+/// `*_in` entry points. Exceeding a bound refuses the envelope.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ProviderEnvelopeLimits {
     /// Largest encoded header, in bytes.
@@ -39,6 +41,19 @@ impl Default for ProviderEnvelopeLimits {
 }
 
 impl ProviderEnvelopeLimits {
+    /// The bounds an execution context admits: the header and the opaque artifact may each
+    /// occupy up to the context's memory limit, or are unbounded when it sets none.
+    #[must_use]
+    pub fn within(ctx: &antecedent_core::ExecutionContext) -> Self {
+        let ceiling = crate::artifact_admission::artifact_byte_ceiling(ctx);
+        Self { max_header_bytes: ceiling, max_artifact_bytes: ceiling }
+    }
+
+    /// No fixed ceiling: what a writer applies, since the reader's context bounds what it admits.
+    fn unbounded() -> Self {
+        Self { max_header_bytes: usize::MAX, max_artifact_bytes: usize::MAX }
+    }
+
     /// Largest sealed result, container framing included.
     fn max_envelope_bytes(&self) -> usize {
         self.max_header_bytes.saturating_add(self.max_artifact_bytes).saturating_add(1 << 20)
@@ -196,7 +211,7 @@ fn validate(envelope: &ProviderEnvelope, limits: &ProviderEnvelopeLimits) -> Res
 /// Validate and seal an external result through the shared container.
 /// The opaque provider artifact is retained byte for byte.
 pub fn seal_provider_envelope(envelope: ProviderEnvelope) -> Result<Vec<u8>, String> {
-    seal_provider_envelope_within(envelope, &ProviderEnvelopeLimits::default())
+    seal_provider_envelope_within(envelope, &ProviderEnvelopeLimits::unbounded())
 }
 
 /// [`seal_provider_envelope`] under the caller's bounds.
@@ -243,8 +258,33 @@ pub fn is_provider_envelope(bytes: &[u8]) -> bool {
 /// Check the checksum and decode an externally attested envelope.
 /// A verified claim requires host-held evidence and must use
 /// [`open_verified_provider_envelope`] instead.
+///
+/// The bounds are the format's defaults for bytes read without an execution context; a caller
+/// with a context reads through [`open_provider_envelope_in`].
 pub fn open_provider_envelope(bytes: &[u8]) -> Result<ProviderEnvelope, String> {
     open_provider_envelope_within(bytes, &ProviderEnvelopeLimits::default())
+}
+
+/// [`open_provider_envelope`] under the execution context: the bounds are the context's
+/// memory limit, and the bytes are admitted against it for the decode.
+pub fn open_provider_envelope_in(
+    bytes: &[u8],
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<ProviderEnvelope, String> {
+    let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())
+        .map_err(|error| error.to_string())?;
+    open_provider_envelope_within(bytes, &ProviderEnvelopeLimits::within(ctx))
+}
+
+/// [`inspect_provider_envelope`] under the execution context: the bounds are the context's
+/// memory limit, and the bytes are admitted against it for the decode.
+pub fn inspect_provider_envelope_in(
+    bytes: &[u8],
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<ProviderEnvelope, String> {
+    let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())
+        .map_err(|error| error.to_string())?;
+    inspect_provider_envelope_within(bytes, &ProviderEnvelopeLimits::within(ctx))
 }
 
 /// As [`open_provider_envelope`], admitting only the artifact the consumer retained.
@@ -455,6 +495,20 @@ fn decode_legacy_frame(
         .is_some()
         .then(|| bytes[prefix + header_len..prefix + header_len + artifact_len].to_vec());
     Ok((header, artifact))
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_an_oversized_envelope() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(open_provider_envelope_in(&[0_u8; 4096], &ctx).is_err());
+        assert!(inspect_provider_envelope_in(&[0_u8; 4096], &ctx).is_err());
+        assert_eq!(ProviderEnvelopeLimits::within(&ctx).max_artifact_bytes, 1024);
+    }
 }
 
 #[cfg(test)]

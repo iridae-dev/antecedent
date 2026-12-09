@@ -836,3 +836,11 @@ fn caller_intake_limits_refuse_what_the_defaults_admit() {
         antecedent_core::reason_details::cohort_decision::OVERSIZED
     );
 }
+
+#[test]
+fn a_small_memory_limit_refuses_the_context_consumer() {
+    let limited = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+    let expectation = CohortExpectation::for_identity("identity");
+    let bytes = vec![0u8; 4096];
+    assert!(CohortDecisionSource::consume_in(&bytes, &expectation, &limited).is_err());
+}

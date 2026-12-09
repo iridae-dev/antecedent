@@ -43,7 +43,9 @@ pub const GENERAL_TEMPORAL_COUNTERFACTUAL_ARTIFACT_FEATURE: &str =
     "temporal_counterfactual_general_v1";
 /// The only claim of this route.
 pub const GENERAL_TEMPORAL_COUNTERFACTUAL_INFERENCE_CLAIM: &str = "point_only";
-/// Most bytes an artifact may occupy, enforced on export and on consumption.
+/// The default most bytes an artifact may occupy when it is consumed by the default reader;
+/// [`GeneralTemporalCounterfactualArtifact::from_bytes_in`] takes the ceiling from the
+/// execution context's memory limit instead. Export applies no fixed ceiling.
 pub const MAX_GENERAL_TEMPORAL_COUNTERFACTUAL_ARTIFACT_BYTES: usize = 128 * 1024 * 1024;
 
 const ARTIFACT_KIND: &str = crate::artifact_kinds::GENERAL_TEMPORAL_COUNTERFACTUAL;
@@ -518,7 +520,7 @@ fn encode_parts_impl(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "temporal_counterfactual_general_shared_abduction_point_only",
-            max_bytes: MAX_GENERAL_TEMPORAL_COUNTERFACTUAL_ARTIFACT_BYTES,
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -549,10 +551,13 @@ pub fn encode_parts(
     encode_parts_impl(meta, values, artifact_id)
 }
 
-fn decode_parts_impl(bytes: &[u8]) -> Result<(GeneralTemporalCounterfactualMeta, Vec<u8>), Error> {
+fn decode_parts_impl(
+    bytes: &[u8],
+    max_bytes: usize,
+) -> Result<(GeneralTemporalCounterfactualMeta, Vec<u8>), Error> {
     let (meta, mut parts) = crate::artifact_codec::decode_sectioned::<Error, _>(
         ARTIFACT_KIND,
-        MAX_GENERAL_TEMPORAL_COUNTERFACTUAL_ARTIFACT_BYTES,
+        max_bytes,
         META_SECTION,
         &[VALUES_SECTION],
         GENERAL_TEMPORAL_COUNTERFACTUAL_ARTIFACT_VERSION,
@@ -575,7 +580,7 @@ pub fn decode_parts(
     bytes: &[u8],
 ) -> Result<(GeneralTemporalCounterfactualMeta, Vec<u8>), GeneralTemporalCounterfactualArtifactError>
 {
-    decode_parts_impl(bytes)
+    decode_parts_impl(bytes, MAX_GENERAL_TEMPORAL_COUNTERFACTUAL_ARTIFACT_BYTES)
 }
 
 fn request_of(
@@ -720,7 +725,7 @@ impl GeneralTemporalCounterfactualArtifact {
     /// Serialize through the checksummed sectioned container.
     ///
     /// # Errors
-    /// An empty id, an encoding failure or an oversized payload.
+    /// An empty id or an encoding failure.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, Error> {
         encode_parts_impl(&self.meta, &values_of(&self.request, &self.result), artifact_id)
     }
@@ -734,12 +739,48 @@ impl GeneralTemporalCounterfactualArtifact {
     /// # Errors
     /// Corruption, another major version, unsupported semantics, a changed identity, a stored
     /// outcome or receipt that does not replay, cancellation, or a core refusal.
+    ///
+    /// The byte ceiling is the format's default; a caller that wants the context's memory limit
+    /// as the ceiling reads through [`Self::from_bytes_in`].
     pub fn from_bytes(
         bytes: &[u8],
         expected: Option<&GeneralTemporalIdentity>,
         ctx: &ExecutionContext,
     ) -> Result<Self, Error> {
-        let (meta, values) = decode_parts_impl(bytes)?;
+        Self::from_bytes_within_ceiling(
+            bytes,
+            expected,
+            ctx,
+            MAX_GENERAL_TEMPORAL_COUNTERFACTUAL_ARTIFACT_BYTES,
+        )
+    }
+
+    /// [`Self::from_bytes`] under the context's memory limit: the byte ceiling is the limit
+    /// instead of the format's default, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`]; a decode refusal when the context cannot admit the bytes.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected: Option<&GeneralTemporalIdentity>,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, Error> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::from_bytes_within_ceiling(
+            bytes,
+            expected,
+            ctx,
+            crate::artifact_admission::artifact_byte_ceiling(ctx),
+        )
+    }
+
+    fn from_bytes_within_ceiling(
+        bytes: &[u8],
+        expected: Option<&GeneralTemporalIdentity>,
+        ctx: &ExecutionContext,
+        max_bytes: usize,
+    ) -> Result<Self, Error> {
+        let (meta, values) = decode_parts_impl(bytes, max_bytes)?;
         if meta.feature != GENERAL_TEMPORAL_COUNTERFACTUAL_ARTIFACT_FEATURE {
             return Err(Error::UnsupportedSemantics("feature marker"));
         }
@@ -1039,5 +1080,19 @@ mod retained_tests {
                 .err()
         );
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_an_oversized_artifact() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(
+            GeneralTemporalCounterfactualArtifact::from_bytes_in(&[0_u8; 4096], None, &ctx)
+                .is_err()
+        );
     }
 }

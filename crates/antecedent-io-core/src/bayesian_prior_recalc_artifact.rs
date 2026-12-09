@@ -6,7 +6,9 @@ use crate::IoError;
 use serde::{Deserialize, Serialize};
 /// Checked source envelope format marker.
 pub const BOUND_PRIOR_MAGIC: &[u8] = b"ANTBOUNDPRIOR1";
-/// Maximum source envelope bytes before decoding or replay.
+/// Default ceiling on source envelope bytes read without an execution context; a caller with a
+/// context reads through [`BoundBayesianPriorWire::decode_in`], where the context's memory limit
+/// is the ceiling.
 pub const BOUND_PRIOR_MAX_BYTES: usize = 16_000_000;
 /// Bounded source Gaussian prior declaration.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -64,20 +66,36 @@ pub struct BoundBayesianPriorWire {
 impl BoundBayesianPriorWire {
     /// Encode a bounded original source declaration. The consumer still replays it.
     /// # Errors
-    /// Oversize or invalid encoding.
+    /// Invalid encoding.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         let mut bytes = BOUND_PRIOR_MAGIC.to_vec();
         ciborium::into_writer(self, &mut bytes).map_err(|e| IoError::Convert(e.to_string()))?;
-        if bytes.len() > BOUND_PRIOR_MAX_BYTES {
-            return Err(IoError::Convert("bound prior envelope exceeds byte limit".into()));
-        }
         Ok(bytes)
     }
-    /// Decode under a byte ceiling; no scientific authority is granted by decoding.
+    /// Decode under [`BOUND_PRIOR_MAX_BYTES`], the format's default ceiling for bytes read without
+    /// a context; no scientific authority is granted by decoding. A caller with an execution
+    /// context reads through [`Self::decode_in`], which raises the ceiling to the context's memory
+    /// limit.
     /// # Errors
     /// Missing marker, corrupt body, or oversize input.
     pub fn decode(bytes: &[u8]) -> Result<Self, IoError> {
-        if bytes.len() > BOUND_PRIOR_MAX_BYTES || !bytes.starts_with(BOUND_PRIOR_MAGIC) {
+        Self::decode_within(bytes, BOUND_PRIOR_MAX_BYTES)
+    }
+
+    /// [`Self::decode`] under the execution context: the context's memory limit is the byte
+    /// ceiling, and the bytes are admitted against it for the decode.
+    /// # Errors
+    /// As [`Self::decode`], and an admission refusal when the context cannot admit the bytes.
+    pub fn decode_in(
+        bytes: &[u8],
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::decode_within(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))
+    }
+
+    fn decode_within(bytes: &[u8], max_bytes: usize) -> Result<Self, IoError> {
+        if bytes.len() > max_bytes || !bytes.starts_with(BOUND_PRIOR_MAGIC) {
             return Err(IoError::Convert("unverified Bayesian prior source envelope".into()));
         }
         ciborium::from_reader(&bytes[BOUND_PRIOR_MAGIC.len()..])
@@ -119,5 +137,14 @@ mod retained_tests {
         let refused =
             format!("{:?}", BoundBayesianPriorWire::decode_expecting(bytes, &other).err());
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+
+    #[test]
+    fn bayesian_prior_recalc_artifact_in_refuses_over_a_small_memory_limit() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        let mut bytes = BOUND_PRIOR_MAGIC.to_vec();
+        bytes.resize(4096, 0);
+        assert!(BoundBayesianPriorWire::decode_in(&bytes, &ctx).is_err());
     }
 }

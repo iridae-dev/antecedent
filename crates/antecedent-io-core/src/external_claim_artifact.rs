@@ -15,7 +15,9 @@ use serde::{Deserialize, Serialize};
 use crate::error::IoError;
 use crate::quantity_wire::{DistributionMeaningWire, ScientificQuantityWire};
 
-/// Maximum artifact bytes accepted before decode allocation.
+/// Default ceiling on the artifact bytes accepted before decode allocation when no execution
+/// context is in hand. A caller with a context reads through
+/// [`ExternalClaimArtifact::from_bytes_in`], where the context's memory limit is the ceiling.
 pub const MAX_EXTERNAL_CLAIM_ARTIFACT_BYTES: usize = 4 * 1024 * 1024;
 /// Maximum number of response coordinates.
 pub const MAX_EXTERNAL_CLAIM_COORDINATES: usize = 100_000;
@@ -550,7 +552,7 @@ impl ExternalClaimArtifact {
     /// Serialize through the checksummed sectioned container.
     ///
     /// # Errors
-    /// Invalid content or an oversized payload refuses.
+    /// Invalid content refuses; the byte size has no fixed ceiling.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, IoError> {
         validate(&self.metadata, &self.values)?;
         let mut value_bytes = Vec::with_capacity(self.values.len() * 8);
@@ -561,7 +563,7 @@ impl ExternalClaimArtifact {
             &crate::ArtifactContainer {
                 kind: ARTIFACT_KIND,
                 note: "external_response_claim",
-                max_bytes: MAX_EXTERNAL_CLAIM_ARTIFACT_BYTES,
+                max_bytes: usize::MAX,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -581,8 +583,30 @@ impl ExternalClaimArtifact {
     /// # Errors
     /// Oversized, truncated, corrupt, incompatible or semantically changed
     /// artifacts refuse before any value is exposed.
+    ///
+    /// The byte ceiling is [`MAX_EXTERNAL_CLAIM_ARTIFACT_BYTES`], the format's default for bytes
+    /// read without a context; a caller with an execution context reads through
+    /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(bytes: &[u8], expected: &ExternalClaimIdentity) -> Result<Self, IoError> {
         Self::from_bytes_within(bytes, expected, MAX_EXTERNAL_CLAIM_ARTIFACT_BYTES)
+    }
+
+    /// [`Self::from_bytes`] under the execution context: the context's memory limit is the byte
+    /// ceiling, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`], and an admission refusal when the context cannot admit the bytes.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected: &ExternalClaimIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::from_bytes_within(
+            bytes,
+            expected,
+            crate::artifact_admission::artifact_byte_ceiling(ctx),
+        )
     }
 
     /// As [`Self::from_bytes`], admitting only the artifact the consumer retained.
@@ -604,7 +628,7 @@ impl ExternalClaimArtifact {
         })
     }
 
-    /// [`Self::from_bytes`] under the caller's byte bound instead of [`MAX_EXTERNAL_CLAIM_ARTIFACT_BYTES`].
+    /// [`Self::from_bytes`] under the caller's byte bound instead of the default ceiling.
     ///
     /// # Errors
     /// As [`Self::from_bytes`]; a file over `max_bytes` is `TooLarge`.
@@ -657,6 +681,20 @@ impl ExternalClaimArtifact {
         crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
             Self::from_bytes_within(bytes, expected, max_bytes)
         })
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn external_claim_artifact_in_refuses_over_a_small_memory_limit() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        let bytes = vec![0u8; 4096];
+        let identity = super::retained_tests::placeholder_identity();
+        assert!(ExternalClaimArtifact::from_bytes_in(&bytes, &identity, &ctx).is_err());
     }
 }
 
