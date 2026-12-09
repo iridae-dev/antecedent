@@ -133,11 +133,6 @@ class CallbackProvider:
             "point_support": response.support,
         }
         result = json.dumps(wire)
-        if len(result.encode()) > 1024 * 1024:
-            raise CausalValueError(
-                "external_recalc.limits_exceeded: response exceeds byte bound",
-                reason_code="invalid_argument",
-            )
         return result
 
 

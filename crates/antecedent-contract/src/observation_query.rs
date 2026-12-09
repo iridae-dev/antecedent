@@ -294,7 +294,8 @@ pub fn check_observation_slots(
 ///
 /// # Errors
 /// An invalid indicator, repeated identity, mixed construct or incomplete
-/// dependence declaration, plus every refusal of [`check_observation_slots`].
+/// dependence declaration (the number of slots and indicators is bounded by the evaluation's
+/// work and memory admission, not here), plus every refusal of [`check_observation_slots`].
 #[allow(clippy::result_large_err, reason = "a scientific refusal is the cold path")]
 pub fn check_joint_measured_slots(
     request: &ObservationSlotsRequest<'_>,
@@ -307,13 +308,12 @@ pub fn check_joint_measured_slots(
             .filter(|slot| matches!(&slot.value, SlotValue::Measured(_)))
             .count()
             < 2
-        || request.conditioning.len() > 32
     {
         return Err(refuse(
             antecedent_core::reason_code!("invalid_argument"),
             antecedent_core::reason_details::observation_query::INVALID_DECLARATION,
             "joint measurement",
-            "declare 2-16 indicators and conditional independence of their errors given one construct",
+            "declare at least 2 indicators and conditional independence of their errors given one construct",
         ));
     }
     let mut direct = Vec::new();
@@ -323,14 +323,6 @@ pub fn check_joint_measured_slots(
             SlotValue::Direct => direct.push(slot.clone()),
             SlotValue::Measured(indicator) => measured.push((slot, indicator)),
         }
-    }
-    if measured.len() > 16 {
-        return Err(refuse(
-            antecedent_core::reason_code!("invalid_argument"),
-            antecedent_core::reason_details::observation_query::INVALID_DECLARATION,
-            "joint measurement",
-            "declare at most 16 indicators of one construct",
-        ));
     }
     let construct = measured[0].0.variable_id.clone();
     let mut ids = BTreeSet::new();

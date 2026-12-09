@@ -189,8 +189,11 @@ def test_arrival_loaded_bundle_requires_original_artifacts_and_expected_identity
         consume_arrival(bytes(result.export()), expected_proposal="other-proposal")
     with pytest.raises(CausalSerializationError):
         consume_arrival(bytes(result.export())[:-1], expected_proposal=bundle.identity)
-    with pytest.raises(CausalValueError, match="bounds_exceeded"):
-        consume_arrival(b"x" * (32 * 1024 * 1024 + 1), expected_proposal=bundle.identity)
+    from antecedent import Execution, ResourceLimits
+
+    starved = Execution(limits=ResourceLimits(memory_bytes=1024))
+    with pytest.raises(CausalValueError, match="memory"):
+        consume_arrival(b"x" * 4096, expected_proposal=bundle.identity, execution=starved)
 
 
 def test_hedge_requires_declared_fixed_assignment_and_distinct_worlds():

@@ -24,7 +24,7 @@ use pyo3::types::PyBytes;
 use serde_json::{Value as Json, json};
 
 use crate::PyCancellationToken;
-use crate::bridge::{MAX_DATA_DECLARATION_BYTES, RefusalJson, external_refusal_json};
+use crate::bridge::{RefusalJson, external_refusal_json};
 use crate::propagation_chain_api::{ChainParts, chain_parts};
 use crate::transported_response_api::{TransportedResponseHandle, support_policy_of};
 
@@ -114,9 +114,8 @@ fn invalid_json(message: &str) -> String {
 }
 
 fn parse_record(record_json: &str) -> Result<PropagationChainRecordWire, String> {
-    if record_json.len() > MAX_DATA_DECLARATION_BYTES {
-        return Err(invalid_json("the chain record exceeds its byte bound"));
-    }
+    crate::bridge::check_declared_size(record_json, "chain record")
+        .map_err(|_| invalid_json("the chain record exceeds the memory limit"))?;
     serde_json::from_str(record_json).map_err(|error| invalid_json(&error.to_string()))
 }
 

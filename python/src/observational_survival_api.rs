@@ -14,9 +14,6 @@ use pyo3::prelude::*;
 
 use crate::{detach_catch, py_err, value_err, with_reason_code};
 
-/// Largest declaration JSON accepted.
-const MAX_JSON_BYTES: usize = crate::bridge::MAX_DECLARED_ARTIFACT_BYTES;
-
 /// Estimate the declared survival effects and return the report as JSON.
 ///
 /// `adjustment_columns[j]` is the column named `adjustment_names[j]`.
@@ -34,7 +31,7 @@ fn evaluate_observational_survival(
     memory_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
-    check_declared_size(declaration_json, MAX_JSON_BYTES, "observational survival")?;
+    check_declared_size(declaration_json, "observational survival")?;
     let spec: ObservationalSurvivalSpecWire =
         serde_json::from_str(declaration_json).map_err(|e| {
             with_reason_code(

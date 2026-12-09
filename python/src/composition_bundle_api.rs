@@ -26,9 +26,6 @@ use pyo3::types::PyBytes;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-/// Largest declaration JSON (facts, requirement, supplied sources) accepted.
-const MAX_DECLARATION_BYTES: usize = crate::bridge::MAX_CONFIG_DECLARATION_BYTES;
-
 type Refusal = Option<String>;
 
 mod compact_refit;
@@ -75,7 +72,7 @@ fn kind_refusal(name: &str) -> String {
 }
 
 fn check_size(text: &str) -> PyResult<()> {
-    check_declared_size(text, MAX_DECLARATION_BYTES, "composition")
+    check_declared_size(text, "composition")
 }
 
 fn requires_json(requires: &ProviderOrData) -> Value {

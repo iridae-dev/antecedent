@@ -14,9 +14,6 @@ use pyo3::prelude::*;
 use crate::bridge::external_refusal_json;
 use crate::distribution_api::PyJointDistributionArtifact;
 
-/// Most draw bytes the claims of one decision may copy between them.
-const MAX_CLAIM_DRAW_BYTES: usize = 512 * 1024 * 1024;
-
 /// A refusal of malformed claim JSON, at the adapt stage.
 pub(crate) fn invalid_json(detail: &str, offending: Option<String>) -> String {
     external_refusal_json(&ExternalRefusal {
@@ -181,10 +178,13 @@ pub(crate) fn supplied_claims(
         .try_fold(0usize, |total, source| {
             total.checked_add(source.inner().draws().len().checked_mul(size_of::<f64>())?)
         });
-    if cloned_bytes.is_none_or(|bytes| bytes > MAX_CLAIM_DRAW_BYTES) {
+    let memory_limit = crate::execution_api::context(0).memory_limit_bytes();
+    if cloned_bytes.is_none_or(|bytes| {
+        memory_limit.is_some_and(|limit| u64::try_from(bytes).map_or(true, |bytes| bytes > limit))
+    }) {
         return Err(invalid_json(
             antecedent::reason::reason_details::decision_adapters::CLAIM_DRAWS_TOO_LARGE,
-            Some(format!("the {subject} copy more than {MAX_CLAIM_DRAW_BYTES} bytes of draws")),
+            Some(format!("the {subject} copy more draws than the execution memory limit holds")),
         ));
     }
     let claims = wires

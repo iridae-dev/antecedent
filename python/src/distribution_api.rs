@@ -67,11 +67,7 @@ impl PyJointDistributionArtifact {
     #[new]
     fn new(metadata_json: &str, draws: PyReadonlyArray2<'_, f64>) -> PyResult<Self> {
         crate::catch_ffi(|| {
-            check_declared_size(
-                metadata_json,
-                MAX_DISTRIBUTION_ARTIFACT_BYTES,
-                "distribution metadata",
-            )?;
+            check_declared_size(metadata_json, "distribution metadata")?;
             let metadata_json = normalize_distribution_metadata(metadata_json)?;
             let metadata: DistributionMetadata =
                 serde_json::from_str(&metadata_json).map_err(artifact_error)?;
@@ -96,16 +92,8 @@ impl PyJointDistributionArtifact {
     #[staticmethod]
     fn load(data: &[u8], expected_identity_json: &str) -> PyResult<Self> {
         crate::catch_ffi(|| {
-            check_declared_len(
-                data.len(),
-                MAX_DISTRIBUTION_ARTIFACT_BYTES,
-                "distribution artifact",
-            )?;
-            check_declared_size(
-                expected_identity_json,
-                MAX_DISTRIBUTION_ARTIFACT_BYTES,
-                "distribution identity",
-            )?;
+            check_declared_len(data.len(), "distribution artifact")?;
+            check_declared_size(expected_identity_json, "distribution identity")?;
             let expected: DistributionIdentity =
                 serde_json::from_str(expected_identity_json).map_err(artifact_error)?;
             let artifact = antecedent::analysis::joint_law_propagation::consume_joint_distribution(
@@ -200,17 +188,9 @@ fn convert_legacy_posterior(
     bindings_json: &str,
 ) -> PyResult<PyJointDistributionArtifact> {
     crate::catch_ffi(|| {
-        check_declared_len(legacy.len(), MAX_DISTRIBUTION_ARTIFACT_BYTES, "legacy posterior")?;
-        check_declared_size(
-            expected_identity_json,
-            MAX_DISTRIBUTION_ARTIFACT_BYTES,
-            "distribution identity",
-        )?;
-        check_declared_size(
-            bindings_json,
-            MAX_DISTRIBUTION_ARTIFACT_BYTES,
-            "legacy posterior bindings",
-        )?;
+        check_declared_len(legacy.len(), "legacy posterior")?;
+        check_declared_size(expected_identity_json, "distribution identity")?;
+        check_declared_size(bindings_json, "legacy posterior bindings")?;
         let expected: DistributionIdentity =
             serde_json::from_str(expected_identity_json).map_err(artifact_error)?;
         let bindings: Vec<LegacyPosteriorBinding> =

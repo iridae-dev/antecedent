@@ -24,9 +24,6 @@ use serde::Deserialize;
 
 use crate::{detach_catch, value_err, with_reason_code};
 
-/// Largest declaration or expectation JSON accepted.
-const MAX_JSON_BYTES: usize = crate::bridge::MAX_DECLARED_ARTIFACT_BYTES;
-
 type EvaluatePayload = (Option<String>, Option<Vec<u8>>, Option<String>);
 type ConsumePayload = (Option<String>, Option<String>);
 /// `(artifact body, artifact bytes, lowered program identity, refusal)`.
@@ -75,7 +72,7 @@ impl From<ExpectationWire> for ConsumeExpectation {
 }
 
 fn check_size(text: &str) -> PyResult<()> {
-    check_declared_size(text, MAX_JSON_BYTES, "design ranking")
+    check_declared_size(text, "design ranking")
 }
 
 fn invalid_declaration(error: &serde_json::Error) -> PyErr {

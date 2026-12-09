@@ -38,7 +38,7 @@
 //!
 //! The route is exact but not unconditionally cheap: its cost is exponential in the width of
 //! the elimination order (the largest table it must form). A plan whose largest table exceeds
-//! [`MAX_ELIMINATION_TABLE_ENTRIES`] is refused with
+//! the execution context's memory pool is refused with
 //! `cross_world_execution.elimination_bound_exceeded`; the model stays computable but not by
 //! this bounded plan.
 //!
@@ -51,11 +51,26 @@ use antecedent_core::{CanonicalWriter, ExecutionContext};
 use super::finite_scm::{CompiledScm, FactualUnit, FiniteQuantity, FiniteScm, WorldPlan};
 use super::refusal::{CrossWorldExecutionError, invalid, poll, refuse};
 
-/// Most entries of any table the elimination forms (a factor or an intermediate product).
+/// Former fixed ceiling on the entries of one elimination table. No longer enforced: each
+/// table is admitted against the execution context's memory pool.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the execution context's memory limit admits each table; removed in 4.0"
+)]
 pub const MAX_ELIMINATION_TABLE_ENTRIES: usize = 1 << 22;
-/// Most variables (exogenous terms plus world variables) of one unit's factor graph.
+/// Former fixed ceiling on the variables of one unit's factor graph. No longer enforced: the
+/// elimination's work and table memory are charged to the execution context.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the execution context's work and memory limits govern; removed in 4.0"
+)]
 pub const MAX_ELIMINATION_NODES: usize = 1 << 13;
-/// Most multiply-accumulate operations of one request, summed over its units.
+/// Former fixed ceiling on the multiply-accumulate operations of one request. No longer
+/// enforced: the operations are charged against the execution context's fit work limit.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the execution context's fit work limit governs; removed in 4.0"
+)]
 pub const MAX_ELIMINATION_WORK: u64 = 1 << 32;
 
 const POLL_EVERY_CELLS: usize = 1 << 15;
@@ -90,6 +105,17 @@ struct Factor {
 enum Label {
     Exogenous(usize),
     World { world: usize, variable: usize },
+}
+
+/// Admit one table of `cells` entries against the context's memory pool for the moment it is
+/// formed; a table the pool cannot hold refuses with the elimination bound.
+fn admit_table(
+    ctx: &ExecutionContext,
+    cells: u64,
+    what: &str,
+) -> Result<(), CrossWorldExecutionError> {
+    poll(ctx)?;
+    ctx.acquire_admission(0, cells.saturating_mul(8)).map(drop).map_err(|_| bound_exceeded(what))
 }
 
 fn bound_exceeded(what: &str) -> CrossWorldExecutionError {
@@ -293,9 +319,7 @@ fn build_factors(
             scope.dedup();
             let dims: Vec<usize> = scope.iter().map(|v| domains[*v]).collect();
             let size = product(dims.iter().copied());
-            if size > MAX_ELIMINATION_TABLE_ENTRIES {
-                return Err(bound_exceeded(&var.name));
-            }
+            admit_table(ctx, size as u64, &var.name)?;
             let position = |node: usize| scope.iter().position(|v| *v == node);
             let u_at = position(u_node);
             let out_at = out_node.and_then(position);
@@ -399,10 +423,6 @@ pub(crate) fn infer_unit(
             }
         }
     }
-    if labels.len() > MAX_ELIMINATION_NODES {
-        return Err(bound_exceeded("variables"));
-    }
-
     let mut factors = build_factors(
         compiled,
         plans,
@@ -434,9 +454,7 @@ pub(crate) fn infer_unit(
     order.word(labels.len() as u64);
     while let Some((cells, x)) = queue.pop_first() {
         poll(ctx)?;
-        if usize::try_from(cells).map_or(true, |c| c > MAX_ELIMINATION_TABLE_ENTRIES) {
-            return Err(bound_exceeded("elimination_table"));
-        }
+        admit_table(ctx, u64::try_from(cells).unwrap_or(u64::MAX), "elimination_table")?;
         match labels[x] {
             Label::Exogenous(k) => order.word(0).word(k as u64),
             Label::World { world, variable } => {
@@ -456,7 +474,7 @@ pub(crate) fn infer_unit(
         let outcome = combine(&inputs, Some(x), &domains, ctx)?;
         multiplications = multiplications.saturating_add(outcome.multiplications);
         work.multiplications = work.multiplications.saturating_add(outcome.multiplications);
-        if work.multiplications > MAX_ELIMINATION_WORK {
+        if work.multiplications > ctx.fit_work_limit() {
             return Err(invalid(
                 antecedent_core::reason_details::cross_world_execution::BOUNDS_EXCEEDED,
                 "elimination_work",
@@ -496,7 +514,7 @@ pub(crate) fn infer_unit(
     let joint = combine(&remaining, None, &domains, ctx)?;
     multiplications = multiplications.saturating_add(joint.multiplications);
     work.multiplications = work.multiplications.saturating_add(joint.multiplications);
-    if work.multiplications > MAX_ELIMINATION_WORK {
+    if work.multiplications > ctx.fit_work_limit() {
         return Err(invalid(
             antecedent_core::reason_details::cross_world_execution::BOUNDS_EXCEEDED,
             "elimination_work",
@@ -554,9 +572,7 @@ fn combine(
     let kept: Vec<usize> = union.iter().copied().filter(|v| Some(*v) != sum_out).collect();
     let kept_dims: Vec<usize> = kept.iter().map(|v| domains[*v]).collect();
     let out_size = product(kept_dims.iter().copied());
-    if out_size > MAX_ELIMINATION_TABLE_ENTRIES {
-        return Err(bound_exceeded("elimination_table"));
-    }
+    admit_table(ctx, out_size as u64, "elimination_table")?;
     let summed = sum_out.map_or(1, |x| domains[x]);
     // Strides of each input factor along each kept variable and along the summed variable.
     let strides_of = |factor: &Factor| -> Vec<usize> {

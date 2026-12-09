@@ -28,8 +28,6 @@ use crate::bridge::{RefusalJson, check_declared_size, external_refusal_json};
 use crate::composition_api::{boundary_refusal, parse_support, parse_unsupported, supported_json};
 use crate::{detach_catch, value_err_code};
 
-const MAX_JSON_BYTES: usize = crate::bridge::MAX_DECLARED_ARTIFACT_BYTES;
-
 type BuildPayload = (Option<String>, Option<Vec<u8>>, Option<String>);
 type ConsumePayload = (Option<String>, Option<String>);
 
@@ -87,7 +85,7 @@ enum ModelKind {
 }
 
 fn check_size(text: &str, what: &str) -> PyResult<()> {
-    check_declared_size(text, MAX_JSON_BYTES, what)
+    check_declared_size(text, what)
 }
 
 fn parse_cohort(text: &str) -> PyResult<Result<CohortBinding, CohortRefusal>> {

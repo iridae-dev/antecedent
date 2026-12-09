@@ -31,17 +31,7 @@ __all__ = [
 
 def _review(source: EffectConstancyResult, request: Mapping[str, Any]) -> dict[str, Any]:
     artifact = bytes(source.export())
-    if len(artifact) > 64 * 1024 * 1024:
-        raise CausalValueError(
-            "effect_constancy_consumer.invalid_request: artifact exceeds bounds",
-            reason_code="invalid_argument",
-        )
     text = json.dumps(request)
-    if len(text.encode()) > 64 * 1024 * 1024:
-        raise CausalValueError(
-            "effect_constancy_consumer.invalid_request: request exceeds bounds",
-            reason_code="invalid_argument",
-        )
     return dict(
         json.loads(
             _native.review_effect_constancy(artifact, json.dumps(source.identity._wire()), text)
@@ -119,14 +109,7 @@ def rank_prior_sources(
     allow_unidentified: bool = False,
 ) -> PriorSourceRanking:
     """Original catalog filtering followed by explicit data-dependent effect proximity ranking."""
-    if (
-        sum(len(s.artifact or b"") for s in catalog.sources) > 16 * 1024 * 1024
-        or len(catalog.sources) > 1024
-        or len(partitions) > 1024
-        or any(
-            s.artifact is not None and len(s.artifact) > 16 * 1024 * 1024 for s in catalog.sources
-        )
-    ):
+    if len(catalog.sources) > 1024 or len(partitions) > 1024:
         raise CausalValueError(
             "effect_constancy_consumer.invalid_request: catalog exceeds bounds",
             reason_code="invalid_argument",

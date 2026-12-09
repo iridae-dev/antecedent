@@ -358,12 +358,7 @@ impl PyDesignSession {
         memory_limit_bytes: Option<u64>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<ReplayPayload> {
-        if artifact.len() > crate::bridge::MAX_DECLARED_ARTIFACT_BYTES {
-            return Err(invalid(
-                antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-                "design artifact exceeds byte bound",
-            ));
-        }
+        crate::bridge::check_declared_len(artifact.len(), "design artifact")?;
         let ctx = bounded_context(seed, threads, memory_limit_bytes, cancel);
         let request = match (names, columns.as_ref(), specification) {
             (Some(names), Some(columns), Some(text)) => Some(request(names, columns, text, &ctx)?),

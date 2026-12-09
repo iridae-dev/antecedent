@@ -34,6 +34,7 @@
 #[path = "propagation/joint.rs"]
 mod joint;
 
+#[allow(deprecated, reason = "the retired constants stay reachable until their removal")]
 pub use joint::{
     JointLaw, JointPropagation, MAX_JOINT_LAW_DIMENSION, MAX_PROPAGATION_WORK,
     MAX_SIMULATION_DRAWS, PropagationMethod, propagate_joint,
@@ -1796,8 +1797,7 @@ mod joint_tests {
     use super::super::super::mapping::BridgeMapping;
     use super::super::{BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeScope};
     use super::{
-        JointLaw, MAX_JOINT_LAW_DIMENSION, MAX_PROPAGATION_WORK, MAX_SIMULATION_DRAWS,
-        MappingUncertainty, PropagationMethod, SourceMappingDependence, delta_work,
+        JointLaw, MappingUncertainty, PropagationMethod, SourceMappingDependence, delta_work,
         propagate_joint, propagate_nonlinear, simulation_work, unscented_work,
     };
     use crate::{QuantityRole, ScientificQuantity};
@@ -2089,35 +2089,41 @@ mod joint_tests {
     }
 
     #[test]
-    fn a_joint_law_refuses_one_past_the_dimension_limit() {
-        let at_limit = identity_law(MAX_JOINT_LAW_DIMENSION);
-        assert_eq!(at_limit.dimension(), MAX_JOINT_LAW_DIMENSION);
-        let n = MAX_JOINT_LAW_DIMENSION + 1;
-        let error = JointLaw::new(
-            (0..n).map(|index| format!("z{index}")).collect(),
-            vec![0.0; n],
-            vec![0.0; n * n],
-        )
+    fn a_joint_law_is_bounded_by_the_work_limit_not_a_dimension() {
+        // Above the retired dimension cap and well inside the default work limit.
+        let wide = identity_law(96);
+        assert_eq!(wide.dimension(), 96);
+        // A workflow whose fit work limit is below the factorization refuses.
+        let small = ExecutionContext::for_tests(1).with_fit_work_limit(1_000);
+        let n = 16;
+        let refused = antecedent_core::numerical_admission::with_context(&small, || {
+            JointLaw::new(
+                (0..n).map(|index| format!("z{index}")).collect(),
+                vec![0.0; n],
+                vec![0.0; n * n],
+            )
+        })
         .unwrap_err();
         assert!(is_resource(
-            &error,
+            &refused,
             antecedent_core::reason_details::scientific_bridge::JOINT_LAW_DIMENSION_LIMIT
         ));
     }
 
     #[test]
-    fn a_simulation_refuses_one_past_the_draw_limit_before_it_runs() {
+    fn a_simulation_whose_draws_pass_the_work_limit_refuses_before_it_runs() {
         let (law, ..) = lognormal_law();
         let calls = std::cell::Cell::new(0_usize);
         let counting = |point: &[f64]| {
             calls.set(calls.get() + 1);
             exp_sum(point)
         };
+        let limited = ExecutionContext::for_tests(1).with_fit_work_limit(10_000);
         let error = propagate_joint(
             &law,
             &counting,
-            PropagationMethod::Simulation { draws: MAX_SIMULATION_DRAWS + 1, seed: 1 },
-            &ctx(),
+            PropagationMethod::Simulation { draws: 1_000_000, seed: 1 },
+            &limited,
         )
         .unwrap_err();
         assert!(is_resource(
@@ -2128,32 +2134,26 @@ mod joint_tests {
     }
 
     #[test]
-    fn the_work_cap_refuses_one_past_the_bound_and_covers_the_second_order_delta() {
-        // The plan is a pure function of the dimension and the draws, so the bound itself
-        // is exercised without running billions of operations.
-        let n = MAX_JOINT_LAW_DIMENSION as u64;
-        assert!(delta_work(n) <= MAX_PROPAGATION_WORK);
-        assert!(unscented_work(n) <= MAX_PROPAGATION_WORK);
-        let per_draw = simulation_work(n, 1) - simulation_work(n, 0);
-        let last_admitted = (MAX_PROPAGATION_WORK - simulation_work(n, 0)) / per_draw;
-        assert!(simulation_work(n, last_admitted) <= MAX_PROPAGATION_WORK);
-        assert!(simulation_work(n, last_admitted + 1) > MAX_PROPAGATION_WORK);
+    fn the_work_limit_covers_the_second_order_delta_and_admits_the_retired_capacity() {
+        // The plan is a pure function of the dimension and the draws.
+        let default_limit = ExecutionContext::DEFAULT_FIT_WORK_LIMIT;
+        let n = 64_u64;
+        // The retired dimension cap and work cap stay admitted under the default limit.
+        assert!(delta_work(n) <= default_limit);
+        assert!(unscented_work(n) <= default_limit);
+        assert!(simulation_work(n, 7_800_000) <= default_limit);
         // The second-order delta grows as the cube of the dimension: it is charged, not free.
         assert!(delta_work(2 * n) > 4 * delta_work(n));
-        // A full-dimension simulation at the draw limit is over the cap and is refused whole.
-        let law = identity_law(MAX_JOINT_LAW_DIMENSION);
+        // A tight limit refuses the second-order delta before any evaluation.
+        let law = identity_law(8);
         let calls = std::cell::Cell::new(0_usize);
         let counting = |point: &[f64]| {
             calls.set(calls.get() + 1);
             point.iter().sum::<f64>()
         };
-        let error = propagate_joint(
-            &law,
-            &counting,
-            PropagationMethod::Simulation { draws: MAX_SIMULATION_DRAWS, seed: 1 },
-            &ctx(),
-        )
-        .unwrap_err();
+        let tight = ExecutionContext::for_tests(1).with_fit_work_limit(delta_work(8) - 1);
+        let error = propagate_joint(&law, &counting, PropagationMethod::SecondOrderDelta, &tight)
+            .unwrap_err();
         assert!(is_resource(
             &error,
             antecedent_core::reason_details::scientific_bridge::PROPAGATION_WORK_LIMIT

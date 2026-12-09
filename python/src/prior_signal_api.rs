@@ -1,8 +1,5 @@
 //! Original posterior artifacts through the checked prior/future-signal adapter.
-use crate::bridge::{
-    MAX_DECLARED_ARTIFACT_BYTES, RefusalJson, check_declared_len, check_declared_size,
-    external_refusal_json,
-};
+use crate::bridge::{RefusalJson, check_declared_len, check_declared_size, external_refusal_json};
 use crate::value_err;
 use antecedent::analysis::design_ranking::{
     DesignRankingRequestWire, PriorDeclWire, ProviderDeclWire,
@@ -22,8 +19,6 @@ use antecedent::io::{
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict, PyList};
 use serde::Deserialize;
-
-const MAX_BYTES: usize = MAX_DECLARED_ARTIFACT_BYTES;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -163,7 +158,7 @@ fn load_sources(
         let bytes = if let Some(object) = bytes_object {
             let object = object.cast::<PyBytes>()?;
             total_bytes = total_bytes.saturating_add(object.as_bytes().len());
-            check_declared_len(total_bytes, MAX_BYTES, "prior signal artifacts")?;
+            check_declared_len(total_bytes, "prior signal artifacts")?;
             Some(object.as_bytes().to_vec())
         } else {
             None
@@ -260,7 +255,7 @@ pub(crate) fn adapt_prior_signal(
     request_json: &str,
 ) -> PyResult<(Option<CheckedPriorSignal>, Option<String>)> {
     crate::catch_ffi(|| {
-        check_declared_size(request_json, MAX_BYTES, "prior signal")?;
+        check_declared_size(request_json, "prior signal")?;
         let wire: RequestWire = serde_json::from_str(request_json)
             .map_err(|e| value_err(format!("prior_signal.invalid_request: {e}")))?;
         if wire.state.population_id != wire.target_population {

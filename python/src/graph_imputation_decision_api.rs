@@ -256,8 +256,8 @@ struct DeclaredTarget {
     clusters: Option<Vec<String>>,
 }
 
-fn parse<T: DeserializeOwned>(text: &str, limit: usize, what: &str) -> PyResult<T> {
-    check_declared_size(text, limit, what)?;
+fn parse<T: DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
+    check_declared_size(text, what)?;
     serde_json::from_str(text).map_err(|error| crate::value_err(format!("invalid {what}: {error}")))
 }
 
@@ -1011,30 +1011,16 @@ fn graph_imputation_decision_compile(
     residual_json: Option<&str>,
     seed: u64,
 ) -> PyResult<Refused<PyGraphImputationDecision>> {
-    check_declared_size(
-        contract_json,
-        crate::bridge::MAX_CONFIG_DECLARATION_BYTES,
-        "decision contract",
-    )?;
+    check_declared_size(contract_json, "decision contract")?;
     let contract = match contract_from_json_refusal(contract_json) {
         Ok(contract) => contract,
         Err(refused) => return Ok((None, Some(external_refusal_json(&refused)))),
     };
-    let target = target_json
-        .map(|text| {
-            parse::<TargetIn>(text, crate::bridge::MAX_DATA_DECLARATION_BYTES, "transport target")
-        })
-        .transpose()?;
-    let bootstrap = bootstrap_json
-        .map(|text| {
-            parse::<BootstrapIn>(text, crate::bridge::MAX_CONFIG_DECLARATION_BYTES, "bootstrap")
-        })
-        .transpose()?;
-    let residual = residual_json
-        .map(|text| {
-            parse::<ResidualIn>(text, crate::bridge::MAX_CONFIG_DECLARATION_BYTES, "residual law")
-        })
-        .transpose()?;
+    let target = target_json.map(|text| parse::<TargetIn>(text, "transport target")).transpose()?;
+    let bootstrap =
+        bootstrap_json.map(|text| parse::<BootstrapIn>(text, "bootstrap")).transpose()?;
+    let residual =
+        residual_json.map(|text| parse::<ResidualIn>(text, "residual law")).transpose()?;
     let declaration = producer.declaration.clone();
     let ctx = crate::execution_api::context(seed);
     let compiled = crate::detach_catch(py, move || {

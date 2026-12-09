@@ -28,8 +28,6 @@ from .errors import (
 from .execution import Execution, native_controls, resolve_execution
 from .measurement import Measurement, measurement_of
 
-MAX_ARTIFACT_BYTES = 64 * 1024 * 1024
-
 CalibrationStatus = Literal[
     "calibrated", "outside_measured_scope", "measured_below_nominal", "not_measured"
 ]
@@ -313,8 +311,6 @@ class MeasuredInference:
             raise CausalTypeError("artifact must be bytes")
         if not isinstance(expected, MeasuredInferenceIdentity):
             raise CausalTypeError("expected must be a retained MeasuredInferenceIdentity")
-        if len(artifact) > MAX_ARTIFACT_BYTES:
-            raise CausalValueError("measured inference artifact exceeds the byte bound")
         consume = getattr(_native, "consume_measured_inference", None)
         if consume is None:
             raise CausalUnsupportedError(
@@ -325,7 +321,6 @@ class MeasuredInference:
             consume,
             artifact,
             json.dumps(expected._wire(), allow_nan=False),
-            max_bytes=MAX_ARTIFACT_BYTES,
             **native_controls(execution, cancel="cancel", memory="memory_limit_bytes"),
         )
         return cls._from_native(native)

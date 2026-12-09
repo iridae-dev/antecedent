@@ -91,10 +91,6 @@ def test_bounds_and_missing_native_cannot_be_overridden_by_basis(monkeypatch):
     import antecedent._measured_inference as module
 
     monkeypatch.delattr(module._native, "consume_measured_inference", raising=False)
-    with pytest.raises(
-        CausalValueError, match=r"measured inference artifact exceeds the byte bound"
-    ):
-        MeasuredInference.load(b"\0" * (64 * 1024 * 1024 + 1), expected=identity())
     for kwargs in [{"max_bytes": 0}, {"memory_limit_bytes": 0}, {"cancel": None}]:
         with pytest.raises(TypeError, match="unexpected keyword"):
             MeasuredInference.load(b"", expected=identity(), **kwargs)

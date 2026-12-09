@@ -32,10 +32,7 @@ use crate::distribution_api::PyJointDistributionArtifact;
 
 /// Admit a declaration against the execution's memory limit; it sets no fixed ceiling.
 fn check_size(text: &str) -> PyResult<()> {
-    let ctx = crate::transport_common::execution_context(0, None, None);
-    let limit =
-        ctx.memory_limit_bytes().map_or(usize::MAX, |l| usize::try_from(l).unwrap_or(usize::MAX));
-    check_declared_size(text, limit, "inverse query")
+    check_declared_size(text, "inverse query")
 }
 
 fn plain_refusal(code: &'static str, detail: &str, offending: Option<String>) -> String {

@@ -1,6 +1,6 @@
 //! Factory-only measured scalar carrier and bounded fresh native consumer.
 use antecedent::analysis::cohort_decision::MeasuredInference;
-use antecedent::io::measured_inference::{MAX_MEASURED_ARTIFACT_BYTES, MeasuredExpectation};
+use antecedent::io::measured_inference::MeasuredExpectation;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use std::sync::{Arc, OnceLock};
@@ -252,19 +252,18 @@ pub(crate) fn context(
 }
 
 #[pyfunction]
-#[pyo3(signature=(artifact,expected_identity_json,*,max_bytes=67_108_864,memory_limit_bytes=None,cancel=None))]
+#[pyo3(signature=(artifact,expected_identity_json,*,max_bytes=None,memory_limit_bytes=None,cancel=None))]
 fn consume_measured_inference(
     py: Python<'_>,
     artifact: &[u8],
     expected_identity_json: &str,
-    max_bytes: usize,
+    max_bytes: Option<usize>,
     memory_limit_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<NativeMeasuredInference> {
-    if max_bytes > MAX_MEASURED_ARTIFACT_BYTES
-        || artifact.len() > max_bytes
-        || expected_identity_json.len() > 64 * 1024
-    {
+    crate::bridge::check_declared_size(expected_identity_json, "measured inference identity")?;
+    // An optional caller bound on the artifact; without one the memory limit admits it.
+    if max_bytes.is_some_and(|max| artifact.len() > max) {
         return Err(crate::CausalResourceError::new_err(
             "measured_inference.consumer_bounds_exceeded",
         ));

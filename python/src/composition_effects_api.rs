@@ -157,11 +157,7 @@ fn composition_plan_declaration(
 }
 
 fn decode<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
-    crate::bridge::check_declared_size(
-        text,
-        crate::bridge::MAX_CONFIG_DECLARATION_BYTES,
-        &format!("composition {what}"),
-    )?;
+    crate::bridge::check_declared_size(text, &format!("composition {what}"))?;
     serde_json::from_str(text)
         .map_err(|e| crate::value_err(format!("invalid composition {what} declaration: {e}")))
 }

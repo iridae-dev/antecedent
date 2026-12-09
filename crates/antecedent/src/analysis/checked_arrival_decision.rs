@@ -1002,9 +1002,6 @@ impl CheckedArrivalEvidence {
     }
 }
 
-/// Maximum size of a checked join and its retained source artifacts.
-const MAX_JOIN_BYTES: usize = 2 * super::proposal_arrival::MAX_ARRIVAL_BYTES + 8 * 1024 * 1024;
-
 /// Portable checked join: the producer artifacts and original decision are kept
 /// with independently retained identities, then replayed by the consumer.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -1197,9 +1194,6 @@ impl CheckedArrivalDecisionReceipt {
             }
         }
         receipt.digest = receipt.digest()?;
-        if to_cbor(&receipt).map_err(artifact_error)?.len() > MAX_JOIN_BYTES {
-            return Err(CheckedArrivalError::Resource);
-        }
         Ok((receipt, result, source))
     }
 
@@ -1231,13 +1225,9 @@ impl CheckedArrivalDecisionReceipt {
     /// Encode the bounded receipt. Retain the identity of these bytes separately.
     ///
     /// # Errors
-    /// The receipt cannot be encoded or exceeds the size bound.
+    /// The receipt cannot be encoded.
     pub fn to_bytes(&self) -> Result<Vec<u8>, CheckedArrivalError> {
-        let bytes = to_cbor(self).map_err(artifact_error)?;
-        if bytes.len() > MAX_JOIN_BYTES {
-            return Err(CheckedArrivalError::Resource);
-        }
-        Ok(bytes)
+        to_cbor(self).map_err(artifact_error)
     }
 
     /// Admit independently retained bytes, reconsume both producer artifacts,
@@ -1256,9 +1246,6 @@ impl CheckedArrivalDecisionReceipt {
         CheckedArrivalError,
     > {
         use antecedent_design::decision_artifact::DecisionContractArtifact;
-        if bytes.len() > MAX_JOIN_BYTES {
-            return Err(CheckedArrivalError::Resource);
-        }
         bind_retained_artifact(bytes, retained).map_err(artifact_error)?;
         let quote = u64::try_from(bytes.len())
             .unwrap_or(u64::MAX)

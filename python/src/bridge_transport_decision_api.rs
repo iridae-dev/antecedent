@@ -52,10 +52,7 @@ use serde::Deserialize;
 use serde_json::{Value as Json, json};
 
 use crate::PyCancellationToken;
-use crate::bridge::{
-    MAX_DECLARED_ARTIFACT_BYTES, MAX_SEALED_ARTIFACT_BYTES, RefusalJson, check_declared_len,
-    check_declared_size, external_refusal_json,
-};
+use crate::bridge::{RefusalJson, check_declared_len, check_declared_size, external_refusal_json};
 use crate::distribution_api::PyJointDistributionArtifact;
 
 type Refused<T> = (Option<T>, Option<String>);
@@ -282,7 +279,7 @@ fn context(
 }
 
 fn decision_contract(text: &str, what: &str) -> PyResult<Result<DecisionContract, String>> {
-    check_declared_size(text, MAX_DECLARED_ARTIFACT_BYTES, what)?;
+    check_declared_size(text, what)?;
     Ok(contract_from_json_refusal(text).map_err(|refusal| external_refusal_json(&refusal)))
 }
 
@@ -504,7 +501,7 @@ struct AssessmentIn {
 }
 
 fn assessment_request(text: &str) -> PyResult<BridgeTransportPremiseAssessmentRequest> {
-    check_declared_size(text, MAX_DECLARED_ARTIFACT_BYTES, "premise assessment")?;
+    check_declared_size(text, "premise assessment")?;
     let wire: AssessmentIn = serde_json::from_str(text).map_err(|error| {
         crate::value_err(format!("invalid premise assessment declaration: {error}"))
     })?;
@@ -635,7 +632,7 @@ fn bridge_premise_assessment_consume(
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<Refused<String>> {
-    check_declared_len(artifact.len(), MAX_SEALED_ARTIFACT_BYTES, "premise assessment artifact")?;
+    check_declared_len(artifact.len(), "premise assessment artifact")?;
     let expected = crate::digest::digest(expected_identity, "expected_identity")?;
     let ctx = context(seed, threads, cancel);
     let outcome = crate::detach_catch(py, || {
@@ -992,11 +989,7 @@ fn bridge_transport_decision_compile(
         let premises = match target_posterior_json {
             None => None,
             Some(text) => {
-                check_declared_size(
-                    text,
-                    MAX_DECLARED_ARTIFACT_BYTES,
-                    "target posterior premises",
-                )?;
+                check_declared_size(text, "target posterior premises")?;
                 Some(serde_json::from_str::<BridgeTargetPosteriorPremises>(text).map_err(
                     |error| crate::value_err(format!("invalid target posterior premises: {error}")),
                 )?)
@@ -1076,11 +1069,7 @@ fn bridge_transport_decision_consume(
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<Refused<BridgeTransportDecisionResultHandle>> {
-    check_declared_len(
-        artifact.len(),
-        MAX_SEALED_ARTIFACT_BYTES,
-        "bridge transport decision artifact",
-    )?;
+    check_declared_len(artifact.len(), "bridge transport decision artifact")?;
     let expected = crate::digest::digest(expected_identity, "expected_identity")?;
     let probe: FeatureProbe = antecedent::io::from_cbor(artifact)
         .map_err(|error| crate::serialization_err(error.to_string()))?;
@@ -1186,7 +1175,7 @@ fn bridge_bundle_recomputation_compile(
     stream: u64,
 ) -> PyResult<Refused<BridgeBundleRecomputationHandle>> {
     crate::catch_ffi(|| {
-        check_declared_len(bundle.len(), MAX_SEALED_ARTIFACT_BYTES, "composition bundle")?;
+        check_declared_len(bundle.len(), "composition bundle")?;
         let contract = bridge_contract(contract_json)?;
         let bundle = match CompositionBundle::from_bytes(
             bundle,
@@ -1228,7 +1217,7 @@ fn bridge_bundle_recomputation_consume(
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<Refused<String>> {
-    check_declared_len(artifact.len(), MAX_SEALED_ARTIFACT_BYTES, "bridge bundle artifact")?;
+    check_declared_len(artifact.len(), "bridge bundle artifact")?;
     let expected = crate::digest::digest(expected_identity, "expected_identity")?;
     let ctx = context(seed, threads, cancel);
     let outcome = crate::detach_catch(py, || {

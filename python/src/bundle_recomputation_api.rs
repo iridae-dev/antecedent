@@ -54,9 +54,7 @@ use pyo3::types::PyBytes;
 use serde_json::{Value as Json, json};
 
 use crate::PyCancellationToken;
-use crate::bridge::{
-    MAX_DATA_DECLARATION_BYTES, RefusalJson, check_declared_size, external_refusal_json,
-};
+use crate::bridge::{RefusalJson, check_declared_size, external_refusal_json};
 use crate::chain_decision_api::{chain_refusal_json, context, io_refusal_json};
 use crate::composition_bundle_api::{PyBundleBuilder, PyCompositionBundle, error_refusal};
 use crate::distribution_api::PyJointDistributionArtifact;
@@ -461,8 +459,8 @@ fn chain_bundle_recomputation_compile(
 ) -> PyResult<Refused<PyBundleRecomputationPlan>> {
     crate::catch_ffi(|| {
         let record = match record_json {
-            Some(text) if text.len() > MAX_DATA_DECLARATION_BYTES => {
-                return Ok((None, Some(request_json("the chain record exceeds its byte bound"))));
+            Some(text) if crate::bridge::check_declared_size(text, "chain record").is_err() => {
+                return Ok((None, Some(request_json("the chain record exceeds the memory limit"))));
             }
             Some(text) => match serde_json::from_str::<PropagationChainRecordWire>(text) {
                 Ok(record) => record,
@@ -645,7 +643,7 @@ fn composition_select_ledger_pool(
 ) -> PyResult<Refused<Py<PyBytes>>> {
     let result = ResultId::from_hex(result)
         .ok_or_else(|| crate::value_err("invalid ledger result identity"))?;
-    check_declared_size(quantity_json, MAX_DATA_DECLARATION_BYTES, "pooled quantity")?;
+    check_declared_size(quantity_json, "pooled quantity")?;
     let wire: ScientificQuantityWire =
         serde_json::from_str(quantity_json).map_err(|error| crate::value_err(error.to_string()))?;
     let quantity = wire.try_into().map_err(crate::value_err)?;

@@ -2,7 +2,7 @@
 //! Historical numerical replay preserves source standing and issues no native authority.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
-use crate::bridge::serialization;
+use crate::bridge::{check_declared_len, check_declared_size, serialization};
 use crate::{detach_catch, value_err, value_err_code, with_reason_code};
 use pyo3::prelude::*;
 
@@ -11,6 +11,10 @@ fn invalid_rollout_request(error: serde_json::Error) -> PyErr {
         value_err(format!("rollout.invalid_request: {error}")),
         antecedent::reason::reason_code!("invalid_argument"),
     )
+}
+
+fn check_binding_size(json: &str) -> PyResult<()> {
+    check_declared_size(json, "rollout binding")
 }
 
 /// Bind and independently check the original finite source law and ranking.
@@ -24,6 +28,17 @@ fn export_rollout(
     artifact_id: &str,
     source_evidence: Option<&[u8]>,
 ) -> PyResult<(String, Vec<u8>)> {
+    check_binding_size(binding_json)?;
+    check_declared_len(source.len(), "rollout source")?;
+    check_declared_len(ranking.len(), "rollout ranking")?;
+    if source_evidence.is_some_and(|bytes| {
+        bytes.len() > antecedent::analysis::source_evidence::MAX_SOURCE_EVIDENCE_BYTES
+    }) {
+        return Err(with_reason_code(
+            value_err(antecedent::reason::reason_details::rollout::SOURCE_EVIDENCE_MISMATCH),
+            antecedent::reason::reason_code!("invalid_argument"),
+        ));
+    }
     let source_evidence = source_evidence.map(<[u8]>::to_vec);
     let source = source.to_vec();
     let ranking = ranking.to_vec();
@@ -105,6 +120,8 @@ fn consume_rollout(
     retained_identity: Option<&str>,
 ) -> PyResult<String> {
     let retained = crate::retained_artifact_api::retained(retained_identity)?;
+    check_binding_size(expectation_json)?;
+    check_declared_len(artifact.len(), "rollout artifact")?;
     let artifact = artifact.to_vec();
     let expected: antecedent::design::rollout_artifact::RolloutExpectation =
         serde_json::from_str(expectation_json).map_err(invalid_rollout_request)?;
@@ -132,6 +149,8 @@ fn rollout_ranking(
     retained_identity: Option<&str>,
 ) -> PyResult<Vec<u8>> {
     let retained = crate::retained_artifact_api::retained(retained_identity)?;
+    check_binding_size(expectation_json)?;
+    check_declared_len(artifact.len(), "rollout artifact")?;
     let expected = serde_json::from_str(expectation_json).map_err(invalid_rollout_request)?;
     let ctx = crate::transport_common::execution_context(0, None, None);
     let consumed = match &retained {

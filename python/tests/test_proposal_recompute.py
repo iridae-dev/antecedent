@@ -30,13 +30,13 @@ from test_proposal_arrival import EXPECTED, arrived_study
 from test_proposals import experiment, semantic_ids
 
 
-def test_checked_arrival_receipt_bound_precedes_identity_check(monkeypatch):
-    from antecedent import proposal_arrival
-    from antecedent.errors import CausalResourceError
+def test_arrival_artifact_is_admitted_against_the_memory_limit_not_a_byte_count():
+    from antecedent import Execution, ResourceLimits
+    from antecedent.errors import CausalResourceError, CausalValueError
 
-    monkeypatch.setattr(proposal_arrival, "_MAX_CHECKED_ARRIVAL_BYTES", 2)
-    with pytest.raises(CausalResourceError):
-        consume_arrival_decision(b"abc", expected_proposal="bad", retained_identity="bad")
+    starved = Execution(limits=ResourceLimits(memory_bytes=1024))
+    with pytest.raises((CausalResourceError, CausalValueError)):
+        consume_arrival(b"x" * 4096, expected_proposal="bad", execution=starved)
 
 
 def test_fixed_trial_recomputes_the_original_point_decision():

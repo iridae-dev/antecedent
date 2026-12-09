@@ -33,7 +33,7 @@ use serde::Deserialize;
 use serde_json::{Value as Json, json};
 
 use crate::PyCancellationToken;
-use crate::bridge::{MAX_DATA_DECLARATION_BYTES, check_declared_size, serialization};
+use crate::bridge::{check_declared_size, serialization};
 use crate::composition_bundle_api::{PyBundleBuilder, PyCompositionBundle, error_refusal};
 use crate::observational_policy_api::policy_request;
 use crate::sequential_evaluation_api::{
@@ -84,7 +84,7 @@ fn observational_policy_export(
 ) -> PyResult<(Py<PyBytes>, String)> {
     let request =
         policy_request(outcome, treatment, adjustment_names, adjustment_columns, declaration_json)?;
-    check_declared_size(report_json, MAX_DATA_DECLARATION_BYTES, "observational policy report")?;
+    check_declared_size(report_json, "observational policy report")?;
     let report: ObservationalPolicyReportWire =
         serde_json::from_str(report_json).map_err(|error| {
             crate::value_err(format!("invalid observational policy report: {error}"))

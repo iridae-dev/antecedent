@@ -25,11 +25,7 @@ fn joint_target_contrast(target_json: &str, contrast_json: &str) -> PyResult<Str
     crate::catch_ffi(|| {
         for (text, what) in [(target_json, "scientific target"), (contrast_json, "target contrast")]
         {
-            crate::bridge::check_declared_size(
-                text,
-                crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-                what,
-            )?;
+            crate::bridge::check_declared_size(text, what)?;
         }
         let wire: ScientificTargetWire =
             serde_json::from_str(target_json).map_err(|e| crate::value_err(e.to_string()))?;

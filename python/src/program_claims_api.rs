@@ -34,9 +34,7 @@ fn malformed(error: impl Display) -> PyErr {
 }
 
 fn check_size(parts: &[&str]) -> PyResult<()> {
-    parts
-        .iter()
-        .try_for_each(|part| check_declared_size(part, MAX_BINDING_WIRE_BYTES, "program binding"))
+    parts.iter().try_for_each(|part| check_declared_size(part, "program binding"))
 }
 
 fn refusal_json(refusal: ExternalRefusal) -> PyResult<String> {

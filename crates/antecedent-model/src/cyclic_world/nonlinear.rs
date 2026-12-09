@@ -3,9 +3,9 @@ use super::{
     CyclicFamily, CyclicInterventionRefusal, CyclicRefusalKind, CyclicVariables,
     CyclicWorldOutcome, CyclicWorldRequest, CyclicWorldResult, Equation, EquilibriumAction,
     EquilibriumError, EquilibriumModel, EquilibriumOutcome, ExecutionContext, MechanismReplacement,
-    NONLINEAR_WORLD_MAX_WORK, OUTCOME_OVERHEAD_BYTES, RESULT_OVERHEAD_BYTES,
-    RETAINED_FAILED_DRAWS_ATTEMPT, ResolvedCyclicWorld, SolvePolicy, WorldCertificate, WorldMass,
-    WorldSolvedBy, execution_refusal, refusal, resolve_cyclic_world, specification_refusal,
+    OUTCOME_OVERHEAD_BYTES, RESULT_OVERHEAD_BYTES, RETAINED_FAILED_DRAWS_ATTEMPT,
+    ResolvedCyclicWorld, SolvePolicy, WorldCertificate, WorldMass, WorldSolvedBy,
+    execution_refusal, refusal, resolve_cyclic_world, specification_refusal,
 };
 
 /// Specified nonlinear additive-noise equilibrium with bound variables.
@@ -166,13 +166,14 @@ pub fn evaluate_nonlinear_world(
     let blocks = plan.blocks().map_err(classify)?;
     let draw_count = noise_draws.len() / n;
     let (work, retained) = nonlinear_world_cost(n, draw_count, blocks.len(), &policy);
-    if work.is_none_or(|work| work > NONLINEAR_WORLD_MAX_WORK) {
+    let work_limit = ctx.fit_work_limit();
+    if work.is_none_or(|work| work > work_limit) {
         return Err(execution_refusal(
             family,
             world,
             format_args!(
                 "{}{}: cyclic_world.work_limit: {draw_count} draws over {n} variables exceed \
-                 the world work limit of {NONLINEAR_WORLD_MAX_WORK}. Next attempt: fewer draws, \
+                 the world work limit of {work_limit}. Next attempt: fewer draws, \
                  a smaller iteration bound, or split the draws across requests",
                 antecedent_core::reason_code::PREFIX,
                 antecedent_core::reason_code!("execution_resource_limit"),

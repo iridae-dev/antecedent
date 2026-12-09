@@ -15,9 +15,6 @@ use pyo3::prelude::*;
 
 use crate::{detach_catch, value_err, with_reason_code};
 
-/// Largest request / identity JSON accepted (a 1024-partition covariance is about 25 MB).
-const MAX_JSON_BYTES: usize = crate::bridge::MAX_DATA_DECLARATION_BYTES;
-
 type EvaluatePayload = (Option<String>, Option<Vec<u8>>, Option<String>);
 type ConsumePayload = (Option<String>, Option<String>);
 
@@ -41,7 +38,7 @@ fn failure(error: &EffectConstancyArtifactError) -> PyErr {
 }
 
 fn check_size(text: &str) -> PyResult<()> {
-    check_declared_size(text, MAX_JSON_BYTES, "effect constancy")
+    check_declared_size(text, "effect constancy")
 }
 
 /// The report as JSON with the measurement of the unit the result ran under, which Python reads.

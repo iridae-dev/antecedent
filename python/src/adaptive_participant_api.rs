@@ -186,11 +186,7 @@ struct ParticipantSourceRowDecl {
 }
 
 fn source_of(text: &str) -> PyResult<ParticipantAggregateSource> {
-    crate::bridge::check_declared_size(
-        text,
-        crate::bridge::MAX_DATA_DECLARATION_BYTES,
-        "participant source",
-    )?;
+    crate::bridge::check_declared_size(text, "participant source")?;
     let source: ParticipantSourceDecl = serde_json::from_str(text)
         .map_err(|error| crate::value_err(format!("invalid participant source: {error}")))?;
     Ok(ParticipantAggregateSource {

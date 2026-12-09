@@ -21,9 +21,6 @@ use pyo3::types::{PyDict, PyString};
 use pyo3::{PyTraverseError, PyVisit};
 use serde::Deserialize;
 
-/// Largest output text an external recalculation callback may return.
-const MAX_CALLBACK_OUTPUT_BYTES: usize = crate::bridge::MAX_CONFIG_DECLARATION_BYTES;
-
 use crate::invalid_detail as invalid;
 
 #[derive(Deserialize)]
@@ -198,19 +195,8 @@ impl ExternalMeanProvider for PythonProvider {
             )?;
             let output = self.callback.bind(py).call1((payload,))?;
             let text = output.cast::<PyString>()?;
-            if text.len()? > MAX_CALLBACK_OUTPUT_BYTES {
-                return Err(invalid(
-                    antecedent::reason::reason_details::external_recalc::LIMITS_EXCEEDED,
-                    "callback output exceeds byte bound",
-                ));
-            }
+            crate::bridge::check_declared_len(text.len()?, "callback output")?;
             let json = text.to_str()?;
-            if json.len() > MAX_CALLBACK_OUTPUT_BYTES {
-                return Err(invalid(
-                    antecedent::reason::reason_details::external_recalc::LIMITS_EXCEEDED,
-                    "callback output exceeds byte bound",
-                ));
-            }
             let response: ResponseWire = parse_json(json, "callback output")?;
             if response.values.len() > 1024 || response.quantities.len() > 1024 {
                 return Err(invalid(
@@ -402,12 +388,7 @@ impl PyCallbackSession {
         memory_limit_bytes: Option<u64>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(Option<Self>, Option<String>)> {
-        if data.len() > crate::bridge::MAX_DECLARED_ARTIFACT_BYTES {
-            return Err(invalid(
-                antecedent::reason::reason_details::external_recalc::LIMITS_EXCEEDED,
-                "callback artifact exceeds byte bound",
-            ));
-        }
+        crate::bridge::check_declared_len(data.len(), "callback artifact")?;
         let ctx = bounded_context(0, None, memory_limit_bytes, cancel);
         let req = request(names, &columns, text, &ctx)?;
         match ExternalCallbackSession::resume(data, &req) {

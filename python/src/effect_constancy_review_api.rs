@@ -56,11 +56,6 @@ fn invalid(message: impl std::fmt::Display) -> PyErr {
 }
 
 /// Recompute source evidence and invoke its explicitly declared downstream consumer.
-/// The sealed effect-constancy artifact and the review request over it.
-const MAX_ARTIFACT_BYTES: usize = crate::bridge::MAX_DATA_DECLARATION_BYTES;
-const MAX_REQUEST_BYTES: usize = crate::bridge::MAX_DATA_DECLARATION_BYTES;
-/// The retained expected identity: a handful of digests.
-const MAX_IDENTITY_BYTES: usize = 4096;
 
 #[pyfunction]
 fn review_effect_constancy(
@@ -69,12 +64,9 @@ fn review_effect_constancy(
     identity_json: &str,
     request_json: &str,
 ) -> PyResult<String> {
-    if artifact.as_bytes().len() > MAX_ARTIFACT_BYTES
-        || request_json.len() > MAX_REQUEST_BYTES
-        || identity_json.len() > MAX_IDENTITY_BYTES
-    {
-        return Err(invalid("byte limit exceeded"));
-    }
+    crate::bridge::check_declared_len(artifact.as_bytes().len(), "effect constancy artifact")?;
+    crate::bridge::check_declared_size(request_json, "review request")?;
+    crate::bridge::check_declared_size(identity_json, "expected identity")?;
     let expected: EffectConstancyIdentity = serde_json::from_str(identity_json).map_err(invalid)?;
     let request: ReviewWire = serde_json::from_str(request_json).map_err(invalid)?;
     let bytes = artifact.as_bytes().to_vec();
@@ -90,13 +82,11 @@ fn review_effect_constancy(
                 serde_json::json!({"evidence": out.evidence, "separate_transport_identification_required": out.separate_transport_identification_required, "contrast": {"left": c.left, "right": c.right, "difference": c.difference, "standard_error": c.standard_error, "z": c.z, "p_value": c.p_value, "p_holm": c.p_holm, "rejected": c.rejected}})
             }
             ReviewWire::Prior { sources, target, target_partition, bindings } => {
-                // Catalog and binding counts are bounded by the request byte limit above.
-                if sources.iter().any(|s| {
-                    s.artifact
-                        .as_ref()
-                        .is_some_and(|a| a.len() > crate::bridge::MAX_DECLARED_ARTIFACT_BYTES)
-                }) {
-                    return Err(invalid("prior catalog exceeds bounds"));
+                // Catalog and binding counts are bounded by the request size admitted above.
+                for source in &sources {
+                    if let Some(artifact) = &source.artifact {
+                        crate::bridge::check_declared_len(artifact.len(), "prior catalog source")?;
+                    }
                 }
                 let catalog = PriorCatalog::from_sources(
                     sources

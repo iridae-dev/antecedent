@@ -140,11 +140,7 @@ fn prepare_randomized_program_selection(
     max_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyPreparedRandomizedSelection> {
-    crate::bridge::check_declared_size(
-        declaration_json,
-        crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-        "randomized program selection",
-    )?;
+    crate::bridge::check_declared_size(declaration_json, "randomized program selection")?;
     let ctx = context(seed, threads, max_bytes, cancel)?;
     if ctx.cancellation.is_cancelled() {
         return Err(crate::CausalCancelledError::new_err("randomized selection cancelled"));

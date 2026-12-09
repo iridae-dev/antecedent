@@ -22,6 +22,10 @@
 
 use std::sync::Arc;
 
+use antecedent::analysis::transport_identification::{
+    TransportIdentificationOutcome, TransportIdentificationRequest,
+    compile_transport_identification,
+};
 use antecedent::analysis::{ExactPreparedState, PreparedStudy, StudyBuilder};
 use antecedent::prelude::*;
 use antecedent_contract::ReasoningView;
@@ -36,7 +40,6 @@ use antecedent_expr::{
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
 use antecedent_identify::{
     BoundTransportFunctional, CatalogTransportResult, ClassicalTransportQuery, SidLimits,
-    identify_catalog_transport,
 };
 
 fn v(id: u32) -> VariableId {
@@ -107,8 +110,17 @@ pub(crate) fn identify()
         [],
         Some(TargetSampling::RepresentativeSample),
     )?;
-    let CatalogTransportResult::Identified(functional) =
-        identify_catalog_transport(&diagram, &query, &catalog, SidLimits::default(), &ctx)?
+    let compiled = compile_transport_identification(
+        TransportIdentificationRequest::Catalog {
+            diagram: diagram.clone(),
+            query,
+            catalog,
+            limits: SidLimits::default(),
+        },
+        &ctx,
+    )?;
+    let TransportIdentificationOutcome::Catalog(CatalogTransportResult::Identified(functional)) =
+        compiled.identify(&ctx)?
     else {
         return Err("expected catalog-bound exact transport".into());
     };

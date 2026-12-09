@@ -14,11 +14,8 @@ use antecedent_io::temporal_recalc_artifact::{TemporalFunctionalWire, TemporalRe
 use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-/// Largest original source a measured temporal artifact carries under
-/// [`MeasuredLimits::default`].
-const MAX_SOURCE_BYTES: usize = 16 * 1024 * 1024;
-
-/// Byte bound of the original source inside a measured temporal artifact.
+/// Optional caller byte bound of the original source inside a measured temporal artifact.
+/// The default states none: the source is admitted against the context's memory limit.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct MeasuredLimits {
     /// Largest original source proof, in bytes.
@@ -27,7 +24,7 @@ pub struct MeasuredLimits {
 
 impl Default for MeasuredLimits {
     fn default() -> Self {
-        Self { max_source_bytes: MAX_SOURCE_BYTES }
+        Self { max_source_bytes: usize::MAX }
     }
 }
 

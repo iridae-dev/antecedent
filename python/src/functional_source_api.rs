@@ -13,14 +13,7 @@ fn export_law_functional_source(
     input: &crate::composition_api::PyDecisionInput,
 ) -> PyResult<(String, Vec<u8>)> {
     crate::catch_ffi(|| {
-        if contract_json.len() > crate::bridge::MAX_CONFIG_DECLARATION_BYTES {
-            return Err(crate::with_reason_code(
-                crate::value_err(
-                    antecedent::reason::reason_details::functional_source::INVALID_CONTRACT,
-                ),
-                antecedent::reason::reason_code!("invalid_argument"),
-            ));
-        }
+        crate::bridge::check_declared_size(contract_json, "functional source contract")?;
         let functional = crate::composition_api::parsed_functional(functional_json)?;
         let contract = contract_from_json_refusal(contract_json)
             .map_err(|cause| crate::value_err_code(cause.code, cause.detail))?;

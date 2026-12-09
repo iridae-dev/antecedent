@@ -479,11 +479,7 @@ impl PyPreparedJointPanel {
         max_bytes: Option<u64>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Self> {
-        crate::bridge::check_declared_size(
-            worlds_json,
-            crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-            "panel worlds",
-        )?;
+        crate::bridge::check_declared_size(worlds_json, "panel worlds")?;
         let declarations = serde_json::from_str(worlds_json)
             .map_err(|error| crate::value_err(error.to_string()))?;
         let worlds = worlds(&self.names, declarations)?;
@@ -516,11 +512,7 @@ impl PyPreparedJointPanel {
         max_bytes: Option<u64>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Self> {
-        crate::bridge::check_declared_size(
-            declaration_json,
-            crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-            "unrolled panel graph",
-        )?;
+        crate::bridge::check_declared_size(declaration_json, "unrolled panel graph")?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let (graph, outcome_periods, _lease) = unrolled::graph_from_json(declaration_json, &ctx)?;
         let inner = crate::detach_catch(py, || {
@@ -580,11 +572,7 @@ impl PyJointPanelResult {
         use antecedent::design::program_search::{
             FiniteProgramDomain, ProgramControl, ProgramRestriction,
         };
-        crate::bridge::check_declared_size(
-            declaration_json,
-            crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-            "panel program certificate",
-        )?;
+        crate::bridge::check_declared_size(declaration_json, "panel program certificate")?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let _input =
             antecedent::execution::retain(&ctx, (declaration_json.len() as u64).saturating_mul(8))
@@ -675,11 +663,7 @@ impl PyJointPanelResult {
         max_bytes: Option<u64>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
-        crate::bridge::check_declared_size(
-            declaration_json,
-            crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-            "panel reference decomposition",
-        )?;
+        crate::bridge::check_declared_size(declaration_json, "panel reference decomposition")?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let declaration: DecompositionDeclaration = serde_json::from_str(declaration_json)
             .map_err(|error| crate::value_err(error.to_string()))?;
@@ -746,11 +730,7 @@ impl PyJointPanelResult {
     /// draw so the cross-world covariance is carried by the draws.
     #[pyo3(signature=(functional_json,level))]
     fn scheduled_contrast(&self, functional_json: &str, level: f64) -> PyResult<String> {
-        crate::bridge::check_declared_size(
-            functional_json,
-            crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-            "panel contrast functional",
-        )?;
+        crate::bridge::check_declared_size(functional_json, "panel contrast functional")?;
         let functional: ContrastFunctional = serde_json::from_str(functional_json)
             .map_err(|error| crate::value_err(error.to_string()))?;
         let contrast =
@@ -851,11 +831,7 @@ fn admit_declaration(
     ctx: &ExecutionContext,
     declaration_json: &str,
 ) -> PyResult<antecedent::execution::Retention> {
-    crate::bridge::check_declared_size(
-        declaration_json,
-        crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-        "joint panel",
-    )?;
+    crate::bridge::check_declared_size(declaration_json, "joint panel")?;
     admit_bytes(ctx, u64::try_from(declaration_json.len()).unwrap_or(u64::MAX).saturating_mul(4))
 }
 /// Charge `bytes` to the caller's admission: a cancelled run or an unfunded request is an

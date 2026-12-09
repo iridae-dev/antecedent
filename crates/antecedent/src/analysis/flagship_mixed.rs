@@ -1686,9 +1686,6 @@ fn decode_decision(
     if ctx.cancellation.is_cancelled() {
         return Err(FlagshipError::Route("decision consumption cancelled"));
     }
-    if bytes.len() > 128 * 1024 * 1024 {
-        return Err(FlagshipError::Route("decision artifact byte limit"));
-    }
     let lease = ctx
         .acquire_admission(0, (bytes.len() as u64).saturating_mul(8))
         .map_err(FlagshipError::Admission)?;

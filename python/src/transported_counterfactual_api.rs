@@ -17,9 +17,6 @@ use pyo3::prelude::*;
 
 use crate::{detach_catch, py_err, py_execution_context, value_err, with_reason_code};
 
-/// Largest request / identity JSON accepted.
-const MAX_JSON_BYTES: usize = crate::bridge::MAX_DATA_DECLARATION_BYTES;
-
 type EvaluatePayload = (Option<String>, Option<Vec<u8>>, Option<String>);
 type ConsumePayload = (Option<String>, Option<String>);
 
@@ -45,7 +42,7 @@ fn failure(error: &TransportedCounterfactualArtifactError) -> PyErr {
 }
 
 fn check_size(text: &str) -> PyResult<()> {
-    check_declared_size(text, MAX_JSON_BYTES, "transported counterfactual")
+    check_declared_size(text, "transported counterfactual")
 }
 
 /// Evaluate the transported contrast and seal it through its compiled program

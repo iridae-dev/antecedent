@@ -37,11 +37,7 @@ struct Declaration {
 fn parse(
     declaration_json: &str,
 ) -> PyResult<(Vec<JointEvidenceComponent>, facade::PanelExperimentEvidence)> {
-    crate::bridge::check_declared_size(
-        declaration_json,
-        crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-        "joint panel experiment",
-    )?;
+    crate::bridge::check_declared_size(declaration_json, "joint panel experiment")?;
     let d: Declaration =
         serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;
     let components = d
@@ -93,11 +89,7 @@ impl PyJointPanelResult {
         max_bytes: Option<u64>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyJointExperiment> {
-        crate::bridge::check_declared_size(
-            excursion_json,
-            crate::decision_evidence_api::MAX_DECISION_SOURCE_JSON,
-            "compiled excursion evidence",
-        )?;
+        crate::bridge::check_declared_size(excursion_json, "compiled excursion evidence")?;
         let (components, evidence) = parse(declaration_json)?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let source =

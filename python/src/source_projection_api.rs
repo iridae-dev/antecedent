@@ -45,12 +45,7 @@ fn produce_source_projection(
     projection_json: &str,
 ) -> PyResult<(String, Vec<u8>)> {
     bounded(source)?;
-    if projection_json.len() > crate::bridge::MAX_CONFIG_DECLARATION_BYTES {
-        return Err(invalid(
-            antecedent::reason::reason_details::source_projection::LIMITS_EXCEEDED,
-            "projection declaration exceeds byte bound",
-        ));
-    }
+    crate::bridge::check_declared_size(projection_json, "source projection")?;
     let projection: SourceProjection = serde_json::from_str(projection_json).map_err(|e| {
         invalid(antecedent::reason::reason_details::source_projection::INVALID_REQUEST, e)
     })?;

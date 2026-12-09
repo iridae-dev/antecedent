@@ -3,10 +3,10 @@
 
 use super::{
     ActionTiming, AdmissionError, CensoringAssignmentWeight, ExecutionContext, HistoryConstruction,
-    HistoryExecutionError, HistoryOperatorError, InitialState, MAX_ROLLOUT_WORK, PolicyEvaluation,
-    PolicyRule, ROLLOUT_POLL_STEPS, ROLLOUT_WORLDS, RolloutBudget, SequentialRegression,
-    TickSeries, TrajectoryExecution, TrajectoryReduction, Transition, admit_rollout_work,
-    horizon_steps, rollout_bytes, rollout_work,
+    HistoryExecutionError, HistoryOperatorError, InitialState, PolicyEvaluation, PolicyRule,
+    ROLLOUT_POLL_STEPS, ROLLOUT_WORLDS, RolloutBudget, SequentialRegression, TickSeries,
+    TrajectoryExecution, TrajectoryReduction, Transition, admit_rollout_work, horizon_steps,
+    rollout_bytes, rollout_work,
 };
 
 /// The kinds of operator a temporal program lowers to.
@@ -280,7 +280,8 @@ impl HistoryProgram {
         let start = u32::try_from(self.timing.at_ns() / self.history.frame().interval_ns())
             .unwrap_or(u32::MAX);
         let state_len = state.outcomes.len() + state.actions.len() + 1;
-        admit_rollout_work(rollout_work(steps, state_len), MAX_ROLLOUT_WORK)?;
+        let work_cap = ctx.composition_work_limit();
+        admit_rollout_work(rollout_work(steps, state_len), work_cap)?;
         let required_bytes = rollout_bytes(steps, d).unwrap_or(u64::MAX);
         let _lease = ctx.acquire_admission(0, required_bytes).map_err(|error| match error {
             AdmissionError::Cancelled => HistoryExecutionError::Cancelled,
@@ -289,7 +290,7 @@ impl HistoryProgram {
                 available_bytes: ctx.admission().available().bytes(),
             },
         })?;
-        let mut budget = RolloutBudget { cap: MAX_ROLLOUT_WORK, spent: 0 };
+        let mut budget = RolloutBudget { cap: work_cap, spent: 0 };
         let mut roll = |rule: PolicyRule| -> Result<Vec<f64>, HistoryExecutionError> {
             let mut outcomes = state.outcomes.clone();
             let mut actions = state.actions.clone();

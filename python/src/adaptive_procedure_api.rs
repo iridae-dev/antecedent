@@ -959,7 +959,6 @@ impl RepeatedMeasuresProcedureHandle {
         crate::catch_ffi(|| {
             crate::bridge::check_declared_size(
                 request_json,
-                crate::bridge::MAX_DECLARED_ARTIFACT_BYTES,
                 "repeated-measures posterior request",
             )?;
             let wire: antecedent::analysis::repeated_measures_posterior_report::RepeatedMeasuresPosteriorRequestWire =
@@ -981,11 +980,7 @@ impl RepeatedMeasuresProcedureHandle {
     /// this procedure.
     fn posterior_artifact(&self, report_json: &str) -> PyResult<Refused<String>> {
         crate::catch_ffi(|| {
-            crate::bridge::check_declared_size(
-                report_json,
-                crate::bridge::MAX_DECLARED_ARTIFACT_BYTES,
-                "repeated-measures posterior report",
-            )?;
+            crate::bridge::check_declared_size(report_json, "repeated-measures posterior report")?;
             let report: antecedent::analysis::repeated_measures_posterior_report::RepeatedMeasuresPosteriorReport =
             serde_json::from_str(report_json).map_err(|error| {
                 crate::value_err(format!("invalid repeated-measures posterior report: {error}"))
@@ -1016,11 +1011,7 @@ impl RepeatedMeasuresProcedureHandle {
             };
             let text = serde_json::to_string(&bundle)
                 .map_err(|error| crate::serialization_err(error.to_string()))?;
-            crate::bridge::check_declared_size(
-                &text,
-                crate::bridge::MAX_DECLARED_ARTIFACT_BYTES,
-                "repeated-measures posterior bundle",
-            )?;
+            crate::bridge::check_declared_size(&text, "repeated-measures posterior bundle")?;
             Ok((Some((text, identity)), None))
         })
     }
@@ -1029,11 +1020,7 @@ impl RepeatedMeasuresProcedureHandle {
     /// report's JSON.
     fn load_posterior_artifact(&self, artifact: &str) -> PyResult<Refused<String>> {
         crate::catch_ffi(|| {
-            crate::bridge::check_declared_size(
-                artifact,
-                crate::bridge::MAX_DECLARED_ARTIFACT_BYTES,
-                "repeated-measures posterior artifact",
-            )?;
+            crate::bridge::check_declared_size(artifact, "repeated-measures posterior artifact")?;
             Ok(
             match antecedent::analysis::repeated_measures_posterior_report::load_repeated_measures_posterior_report(artifact, &self.inner) {
                 Ok(report) => match serde_json::to_string(&report) {
@@ -1084,11 +1071,7 @@ fn repeated_measures_posterior_consume(
     expected_identity: Option<&str>,
 ) -> PyResult<Refused<(String, String)>> {
     crate::catch_ffi(|| {
-        crate::bridge::check_declared_size(
-            artifact,
-            crate::bridge::MAX_DECLARED_ARTIFACT_BYTES,
-            "repeated-measures posterior bundle",
-        )?;
+        crate::bridge::check_declared_size(artifact, "repeated-measures posterior bundle")?;
         let bundle: PosteriorBundle = serde_json::from_str(artifact)
             .map_err(|error| crate::serialization_err(error.to_string()))?;
         if bundle.format != POSTERIOR_BUNDLE_FORMAT || bundle.version != 1 {

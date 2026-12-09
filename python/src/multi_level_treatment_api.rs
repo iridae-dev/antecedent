@@ -13,9 +13,6 @@ use pyo3::prelude::*;
 
 use crate::{detach_catch, py_err, value_err, with_reason_code};
 
-/// Largest declaration JSON accepted.
-const MAX_JSON_BYTES: usize = crate::bridge::MAX_DECLARED_ARTIFACT_BYTES;
-
 /// Estimate the declared multi-level contrast and return the report as JSON.
 ///
 /// `adjustment_columns[j]` is the column named `adjustment_names[j]`.
@@ -32,7 +29,7 @@ fn evaluate_multi_level_treatment(
     memory_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
-    check_declared_size(declaration_json, MAX_JSON_BYTES, "multi-level treatment")?;
+    check_declared_size(declaration_json, "multi-level treatment")?;
     let spec: MultiLevelSpecWire = serde_json::from_str(declaration_json).map_err(|e| {
         with_reason_code(
             value_err(format!("treatment_levels.invalid_request: {e}")),

@@ -1,7 +1,7 @@
 //! Actual bounded proposal-arrival point estimation and raw-provider artifact replay.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use crate::{detach_catch, value_err, value_err_code, with_reason_code};
-use antecedent::analysis::proposal_arrival::{ArrivalArtifact, ArrivalRequest, MAX_ARRIVAL_BYTES};
+use antecedent::analysis::proposal_arrival::{ArrivalArtifact, ArrivalRequest};
 use antecedent::io::IoError;
 use antecedent::reason::reason_code;
 use pyo3::prelude::*;
@@ -240,12 +240,7 @@ fn consume_proposal_arrival(
     expected_proposal: &str,
     seed: u64,
 ) -> PyResult<String> {
-    if artifact.len() > MAX_ARRIVAL_BYTES {
-        return Err(with_reason_code(
-            value_err(antecedent::reason::reason_details::proposal_arrival::BOUNDS_EXCEEDED),
-            reason_code!("route_not_supported"),
-        ));
-    }
+    admit_bytes(&[artifact.len()], seed)?;
     let bytes = artifact.to_vec();
     let expected = expected_proposal.to_owned();
     let ctx = crate::execution_api::context(seed);
@@ -297,10 +292,7 @@ fn checked_proposal_arrival_decision(
 ) -> PyResult<(String, Vec<u8>, String)> {
     use antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt;
     use antecedent::io::RetainedArtifactIdentity;
-    admit_bytes(&[contract_json.len()], seed)?;
-    if active.len() > MAX_ARRIVAL_BYTES || control.len() > MAX_ARRIVAL_BYTES {
-        return Err(crate::CausalResourceError::new_err("checked arrival input exceeds bounds"));
-    }
+    admit_bytes(&[contract_json.len(), active.len(), control.len()], seed)?;
     let a = RetainedArtifactIdentity::from_hex(active_id).map_err(|e| value_err(e.to_string()))?;
     let c = RetainedArtifactIdentity::from_hex(control_id).map_err(|e| value_err(e.to_string()))?;
     let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
@@ -387,10 +379,10 @@ fn checked_longitudinal_proposal_arrival_decision(
         plan: antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan,
         retained_artifact_identity: String,
     }
-    admit_bytes(&[repair.len(), ranking.len(), contract_json.len(), delivery_json.len()], seed)?;
-    if artifact.len() > MAX_ARRIVAL_BYTES {
-        return Err(crate::CausalResourceError::new_err("checked arrival input exceeds bounds"));
-    }
+    admit_bytes(
+        &[repair.len(), ranking.len(), contract_json.len(), delivery_json.len(), artifact.len()],
+        seed,
+    )?;
     let (names, repair_artifact) = crate::transport_common::unframe_named_artifact(
         crate::repair_api::REPAIR_PREFIX,
         repair,
@@ -477,10 +469,10 @@ fn checked_adaptive_proposal_arrival_decision(
         monitoring_identity: String,
         source_identity: String,
     }
-    admit_bytes(&[repair.len(), ranking.len(), contract_json.len(), delivery_json.len()], seed)?;
-    if artifact.len() > MAX_ARRIVAL_BYTES {
-        return Err(crate::CausalResourceError::new_err("checked arrival input exceeds bounds"));
-    }
+    admit_bytes(
+        &[repair.len(), ranking.len(), contract_json.len(), delivery_json.len(), artifact.len()],
+        seed,
+    )?;
     let (names, repair_artifact) = crate::transport_common::unframe_named_artifact(
         crate::repair_api::REPAIR_PREFIX,
         repair,

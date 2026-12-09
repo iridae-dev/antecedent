@@ -139,12 +139,7 @@ fn consume_nested_markov_posterior_candidate(
     bytes: &[u8],
     expected_identity: &str,
 ) -> PyResult<Candidate> {
-    if bytes.len() > crate::bridge::MAX_DECLARED_ARTIFACT_BYTES {
-        return Err(crate::with_reason_code(
-            crate::value_err("nested_markov.bayesian_artifact_limits: candidate byte bound"),
-            reason_code!("invalid_argument"),
-        ));
-    }
+    crate::bridge::check_declared_len(bytes.len(), "nested Markov candidate artifact")?;
     if antecedent::identity::blake3_hex(bytes) != expected_identity {
         return Err(crate::with_reason_code(
             crate::value_err(
@@ -206,7 +201,7 @@ fn nested_markov_posterior_step(
         // cancellation that already rules that out before any chain runs.
         crate::measured_inference_api::before_work(
             0,
-            crate::bridge::MAX_DECLARED_ARTIFACT_BYTES,
+            held.iter().map(|(bytes, _)| bytes.len()).sum(),
             ctx.memory_limit_bytes(),
             None,
         )?;

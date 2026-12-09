@@ -585,11 +585,17 @@ def test_empirical_msm_adjustment_errors_are_domain_errors(adjustment) -> None:
         result.msm_sensitivity(data=data, lambda_max=2.0, adjustment=adjustment)
 
 
-def test_empirical_msm_support_limit_rejects_new_distinct_outcome() -> None:
+def test_empirical_msm_support_is_bounded_by_the_memory_limit_not_a_count() -> None:
+    from antecedent import Execution, ResourceLimits
+    from antecedent.errors import CausalResourceError
+
     data = {"a": np.tile([0.0, 1.0], 300), "y": np.repeat(np.arange(300, dtype=float), 2)}
     result = _analysis(data, query=AverageEffect("a", "y"), graph=[("a", "y")])
-    with pytest.raises(CausalUnsupportedError, match="256 distinct outcomes"):
-        result.msm_sensitivity(data=data, lambda_max=2.0)
+    # More distinct outcomes than any fixed count the model once read are admitted.
+    result.msm_sensitivity(data=data, lambda_max=2.0)
+    starved = Execution(limits=ResourceLimits(memory_bytes=1024))
+    with pytest.raises((CausalValueError, CausalResourceError)):
+        result.msm_sensitivity(data=data, lambda_max=2.0, execution=starved)
 
 
 @pytest.mark.parametrize(

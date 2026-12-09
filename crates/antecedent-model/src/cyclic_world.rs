@@ -173,10 +173,14 @@ pub const CERTIFYING_EVIDENCE_ATTEMPT: NextAttempt = NextAttempt::new(
     "name a component id, a source id, and certifying evidence other than the source",
 );
 
-/// Work, in solver iteration units, one nonlinear world may spend across its draws: the draws,
-/// times the iterations each draw can take (the policy's total bound, or its per-block bound
-/// over every block, whichever is lower), times the squared order. A world over it is
-/// refused before any draw is solved.
+/// Former fixed ceiling on the work, in solver iteration units, of one nonlinear world. No
+/// longer enforced: the work (the draws, times the iterations each draw can take, times the
+/// squared order) is charged against the execution context's fit work limit, and a world over
+/// it is refused before any draw is solved.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the execution context's fit work limit governs; removed in 4.0"
+)]
 pub const NONLINEAR_WORLD_MAX_WORK: u64 = 10_000_000_000_000;
 
 /// Fixed bytes charged for one retained result besides its numbers: the request, the resolved
@@ -1634,7 +1638,8 @@ mod admission_tests {
     fn a_world_over_the_work_limit_is_refused_before_any_draw_is_solved() {
         let policy = SolvePolicy::default();
         let (work, _) = nonlinear_world_cost(100, usize::MAX / 4, 1, &policy);
-        assert!(work.is_none_or(|work| work > NONLINEAR_WORLD_MAX_WORK));
+        let limit = antecedent_core::ExecutionContext::for_tests(1).fit_work_limit();
+        assert!(work.is_none_or(|work| work > limit));
     }
 
     #[test]

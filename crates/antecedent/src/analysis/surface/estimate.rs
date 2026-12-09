@@ -11,9 +11,13 @@ pub use antecedent_core::{assignment_probabilities_agree, assignment_row_totals_
 /// Forward-origin scoring of external nuisance predictions, for the Python binding.
 #[doc(hidden)]
 pub use antecedent_estimate::forward_external;
-/// Rust accumulators shared by the compiled DiD route and its native binding.
+/// Row selection for the binary studies of a categorical difference-in-differences display:
+/// an input builder that partitions the treatment levels, not an estimator. Each selected
+/// binary study runs through the compiled DiD route.
+pub use antecedent_estimate::four_cell_did::CategoricalDidGroups;
+/// Rust accumulator shared by the compiled DiD route and its native binding.
 #[doc(hidden)]
-pub use antecedent_estimate::four_cell_did::{CategoricalDidGroups, FourCellDid};
+pub use antecedent_estimate::four_cell_did::FourCellDid;
 pub use antecedent_estimate::{
     CausalPosterior, ConditionalLinearAdjustment, ContinuousResponseOptions, EffectEstimate,
     EstimationError, InterferenceEstimate, OverlapPolicy, ResponseGridInputs,

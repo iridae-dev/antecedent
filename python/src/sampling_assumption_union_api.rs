@@ -41,7 +41,7 @@ use serde::de::DeserializeOwned;
 use serde_json::json;
 
 use crate::PyCancellationToken;
-use crate::bridge::{MAX_DATA_DECLARATION_BYTES, check_declared_size};
+use crate::bridge::check_declared_size;
 use crate::transport_common::execution_context;
 
 type Refused<T> = (Option<T>, Option<String>);
@@ -156,7 +156,7 @@ impl Compiled {
 }
 
 fn request<T: DeserializeOwned>(text: &str) -> PyResult<T> {
-    check_declared_size(text, MAX_DATA_DECLARATION_BYTES, "sampling assumption union")?;
+    check_declared_size(text, "sampling assumption union")?;
     serde_json::from_str(text).map_err(|error| {
         crate::value_err(format!("invalid sampling assumption union declaration: {error}"))
     })

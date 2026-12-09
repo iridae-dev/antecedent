@@ -39,8 +39,6 @@ const CPDAG_PREFIX: &[u8] = b"ANTECEDENT-CPDAG-SCENARIOS\x01";
 const COVARIANCE_PREFIX: &[u8] = b"ANTECEDENT-SCENARIO-COVARIANCE\x01";
 const CPDAG_SCOPE: &str = "cpdag_completion_scenarios_structural_envelope";
 const COVARIANCE_SCOPE: &str = "shared_row_covariance_point_only";
-/// Largest spec JSON the covariance bridge accepts.
-const MAX_SPEC_JSON_BYTES: usize = crate::bridge::MAX_SPEC_DECLARATION_BYTES;
 
 /// One declared coordinate: `(name, domain, cardinality, unit)`.
 type CoordinateTuple = (String, String, Option<u32>, Option<String>);
@@ -590,7 +588,7 @@ fn scenario_covariance_step(
     implementation: [u8; 32],
     deliveries: Option<Vec<(Bound<'_, PyBytes>, String)>>,
 ) -> PyResult<UnitStepWire<ScenarioCovarianceRun>> {
-    check_declared_size(spec_json, MAX_SPEC_JSON_BYTES, "covariance")?;
+    check_declared_size(spec_json, "covariance")?;
     // The declaration is parsed and the delivered state copied below; reserve those bytes from
     // the execution's budget before either happens.
     let ctx = crate::execution_api::context(0);

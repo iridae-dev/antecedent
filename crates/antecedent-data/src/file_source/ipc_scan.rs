@@ -28,8 +28,8 @@ use super::provider::{format_error, open_file};
 /// offset or validity bookkeeping a decoder builds next to the data buffers.
 pub(crate) const NODE_OVERHEAD_BYTES: u64 = 256;
 
-/// Largest message metadata or footer read; a larger one is a corrupt length.
-const MAX_METADATA_BYTES: u64 = 256 << 20;
+// A footer or message metadata block is read only when it lies inside the file, so the file's
+// own length bounds the read; a length that runs past it is a corrupt length and is refused.
 const CONTINUATION: u32 = 0xFFFF_FFFF;
 const MAGIC: &[u8; 6] = b"ARROW1";
 // Arrow's mutable buffer rounds allocation capacity to at least a 64-byte multiple.
@@ -82,7 +82,7 @@ pub(super) fn read_footer_bytes(
     }
     let footer_len =
         u64::from(u32::from_le_bytes([trailer[0], trailer[1], trailer[2], trailer[3]]));
-    if footer_len == 0 || footer_len > length - 10 || footer_len > MAX_METADATA_BYTES {
+    if footer_len == 0 || footer_len > length - 10 {
         return Err(format_error(path, &"the footer length is outside the file"));
     }
     let mut footer_bytes = vec![0_u8; usize_of(footer_len, path)?];
@@ -155,9 +155,7 @@ pub(super) fn read_metadata(
     length: u64,
     path: &Path,
 ) -> Result<Vec<u8>, FileSourceError> {
-    if meta_len > MAX_METADATA_BYTES
-        || meta_start.checked_add(meta_len).is_none_or(|end| end > length)
-    {
+    if meta_start.checked_add(meta_len).is_none_or(|end| end > length) {
         return Err(format_error(path, &"a message's metadata runs past the end of the file"));
     }
     let mut bytes = vec![0_u8; usize_of(meta_len, path)?];

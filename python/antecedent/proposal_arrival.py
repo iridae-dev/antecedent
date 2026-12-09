@@ -43,9 +43,6 @@ if TYPE_CHECKING:
     from .results.sources import MeanSource
 
 
-_MAX_CHECKED_ARRIVAL_BYTES = 72 * 1024 * 1024
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LongitudinalArrivalPlan:
     """Fixed full-history design, prior and ordered regime-mean coordinates.
@@ -803,10 +800,6 @@ def consume_arrival(
     data = container_bytes(data)
     if not isinstance(data, bytes):
         raise CausalTypeError("data must be bytes from ArrivalResult.export()")
-    if len(data) > 32 * 1024 * 1024:
-        raise CausalValueError(
-            _reason_details.proposal_arrival.BOUNDS_EXCEEDED, reason_code="route_not_supported"
-        )
     execution = resolve_execution(execution)
     report = execution._call(
         _native.consume_proposal_arrival, data, expected_proposal, execution.seed
@@ -826,8 +819,6 @@ def consume_arrival_decision(
     This checks artifact integrity and producer replay; source currentness is not checked.
     """
     data = container_bytes(data)
-    if len(data) > _MAX_CHECKED_ARRIVAL_BYTES:
-        raise CausalResourceError("checked arrival receipt exceeds bounds")
     _retained.admit(
         data,
         retained_identity,

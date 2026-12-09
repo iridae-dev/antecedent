@@ -22,6 +22,10 @@
 
 use std::sync::Arc;
 
+use antecedent::analysis::transport_identification::{
+    TransportIdentificationOutcome, TransportIdentificationRequest,
+    compile_transport_identification,
+};
 use antecedent::analysis::{
     PreparedStudy, StudyBuilder, TransportGridData, TransportGridPoint, TransportGridQuery,
     TransportGridState,
@@ -37,9 +41,7 @@ use antecedent_expr::{
     InterventionAssignment, LawTolerance,
 };
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
-use antecedent_identify::{
-    ClassicalTransportResult, MetaSource, MetaTransportQuery, SidLimits, identify_meta_transport,
-};
+use antecedent_identify::{ClassicalTransportResult, MetaSource, MetaTransportQuery, SidLimits};
 
 fn v(id: u32) -> VariableId {
     VariableId::from_raw(id)
@@ -108,8 +110,16 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         ],
     };
     let ctx = ExecutionContext::for_tests(0);
-    let ClassicalTransportResult::Identified(proof) =
-        identify_meta_transport(&graph, &query, SidLimits::default(), &ctx)?
+    let compiled = compile_transport_identification(
+        TransportIdentificationRequest::Meta {
+            graph: graph.clone(),
+            query: query.clone(),
+            limits: SidLimits::default(),
+        },
+        &ctx,
+    )?;
+    let TransportIdentificationOutcome::Meta(ClassicalTransportResult::Identified(proof)) =
+        compiled.identify(&ctx)?
     else {
         return Err("expected complementary sources to identify".into());
     };

@@ -46,15 +46,12 @@ use serde_json::{Map, Value as Json, json};
 use crate::provider_api::PyProviderVerificationReceipt;
 use crate::transport_common::execution_context;
 
-/// Largest declaration this bridge parses, in bytes of JSON text.
-const MAX_DECLARATION_BYTES: usize = 16 * 1024 * 1024;
-
 // ---------------------------------------------------------------------------
 // JSON access: malformed declarations are input errors, never refusals.
 // ---------------------------------------------------------------------------
 
 pub(crate) fn parse(text: &str, what: &str) -> PyResult<Json> {
-    crate::bridge::check_declared_size(text, MAX_DECLARATION_BYTES, what)?;
+    crate::bridge::check_declared_size(text, what)?;
     serde_json::from_str(text)
         .map_err(|error| crate::value_err(format!("invalid {what} declaration: {error}")))
 }
@@ -1278,11 +1275,7 @@ fn measurement_model_consume(
     artifact: &[u8],
     expected_model_identity: &str,
 ) -> PyResult<(Option<ConsumedMeasurementHandle>, Option<String>)> {
-    crate::bridge::check_declared_len(
-        artifact.len(),
-        crate::bridge::MAX_SEALED_ARTIFACT_BYTES,
-        "measurement model artifact",
-    )?;
+    crate::bridge::check_declared_len(artifact.len(), "measurement model artifact")?;
     let outcome =
         py.detach(|| consume_measurement_model_artifact(artifact, expected_model_identity));
     Ok(match outcome {

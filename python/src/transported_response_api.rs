@@ -41,10 +41,8 @@ use crate::sensitivity_decision_api::PySensitivityArtifact;
 
 type Refused<T> = (Option<T>, Option<String>);
 
-const MAX_JSON_BYTES: usize = crate::bridge::MAX_DECLARED_ARTIFACT_BYTES;
-
 fn check_size(text: &str, what: &str) -> PyResult<()> {
-    check_declared_size(text, MAX_JSON_BYTES, what)
+    check_declared_size(text, what)
 }
 
 /// A transported response a decision, an inverse query or a scene reads.

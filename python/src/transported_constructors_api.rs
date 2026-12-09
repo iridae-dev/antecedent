@@ -42,8 +42,6 @@ use crate::evidence_ledger_api::EvidenceLedgerHandle;
 use crate::transport_common::execution_context;
 use crate::transported_response_api::{TransportedResponseHandle, quantity_of};
 
-const MAX_JSON_BYTES: usize = crate::bridge::MAX_DECLARED_ARTIFACT_BYTES;
-
 /// `(response, evaluation json, refusal json)`.
 type Built = (Option<TransportedResponseHandle>, Option<String>, Option<String>);
 
@@ -218,7 +216,7 @@ fn adaptive_construction(
 }
 
 fn declaration<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
-    check_declared_size(text, MAX_JSON_BYTES, what)?;
+    check_declared_size(text, what)?;
     serde_json::from_str(text)
         .map_err(|error| crate::value_err(format!("invalid {what} declaration: {error}")))
 }
@@ -742,7 +740,7 @@ fn adaptive_trial_construct(
     let session = match design_json {
         None => None,
         Some(text) => {
-            check_declared_size(text, MAX_JSON_BYTES, "adaptive design")?;
+            check_declared_size(text, "adaptive design")?;
             let json: Json = serde_json::from_str(text).map_err(|error| {
                 crate::value_err(format!("invalid adaptive design declaration: {error}"))
             })?;
@@ -980,7 +978,7 @@ fn surrogate_bridge_construct(
         terminal_variable: wire.terminal_variable,
         relation_modifiers: wire.relation_modifiers,
     };
-    check_declared_size(claim_json, MAX_JSON_BYTES, "source claim")?;
+    check_declared_size(claim_json, "source claim")?;
     let claim_value: Json = serde_json::from_str(claim_json)
         .map_err(|error| crate::value_err(format!("invalid source claim declaration: {error}")))?;
     let claim_member = claim_value
@@ -1201,7 +1199,7 @@ fn adaptive_trial_verify(
     let session = match design_json {
         None => None,
         Some(text) => {
-            check_declared_size(text, MAX_JSON_BYTES, "adaptive design")?;
+            check_declared_size(text, "adaptive design")?;
             let json: Json = serde_json::from_str(text).map_err(|error| {
                 crate::value_err(format!("invalid adaptive design declaration: {error}"))
             })?;

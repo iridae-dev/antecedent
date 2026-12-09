@@ -59,11 +59,16 @@ fn arrival_publication(
         })
 }
 
-/// Maximum self-contained input/result body under [`ArrivalLimits::default`], checked before
-/// decoding.
+/// Former fixed ceiling on a self-contained input/result body. No longer enforced: a body is
+/// admitted against the execution context's memory limit before it is decoded.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the execution context's memory limit admits the body; removed in 4.0"
+)]
 pub const MAX_ARRIVAL_BYTES: usize = 32 * 1024 * 1024;
 
-/// Byte bounds of an arrival request and artifact, checked before decoding.
+/// Optional caller byte bounds of an arrival request and artifact, checked before decoding.
+/// The default states none: the execution context's memory limit admits the bytes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ArrivalLimits {
     /// Largest self-contained artifact body.
@@ -74,7 +79,7 @@ pub struct ArrivalLimits {
 
 impl Default for ArrivalLimits {
     fn default() -> Self {
-        Self { max_bytes: MAX_ARRIVAL_BYTES, max_source_artifact_bytes: 8 * 1024 * 1024 }
+        Self { max_bytes: usize::MAX, max_source_artifact_bytes: usize::MAX }
     }
 }
 /// Actual arrived-study input, retaining the original proposal-producing artifacts.
@@ -777,6 +782,21 @@ impl ArrivalArtifact {
         if bytes.len() > limits.max_bytes {
             return Err(IoError::TooLarge);
         }
+        // The decoded copy and its rebuilt tables are held beside the input bytes.
+        let decode_bytes = u64::try_from(bytes.len()).unwrap_or(u64::MAX).saturating_mul(4);
+        let _decoded = ctx.acquire_admission(0, decode_bytes).map_err(|error| {
+            if ctx.cancellation.is_cancelled() {
+                IoError::Refused {
+                    code: reason_code!("cancelled_no_claim"),
+                    message: "the arrival consumption was cancelled".into(),
+                }
+            } else {
+                IoError::Refused {
+                    code: reason_code!("execution_resource_limit"),
+                    message: format!("the arrival artifact exceeds the memory limit: {error}"),
+                }
+            }
+        })?;
         let artifact: Self = from_cbor(bytes)?;
         bounds(&artifact.request, limits)?;
         budget(&artifact.request, ctx)?;
