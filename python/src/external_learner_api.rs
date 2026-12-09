@@ -328,6 +328,7 @@ fn external_aipw_crossfit(
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(external_aipw_crossfit, module)?)?;
     module.add_function(wrap_pyfunction!(declared::declared_learner_ate, module)?)?;
+    module.add_function(wrap_pyfunction!(declared::forward_external_effect, module)?)?;
     module
         .add_function(wrap_pyfunction!(smoothed_dose::smoothed_dose_learner_transport, module)?)?;
     module.add_function(wrap_pyfunction!(trial_aipw::trial_aipw_learner_transport, module)?)?;

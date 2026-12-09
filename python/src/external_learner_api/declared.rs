@@ -35,14 +35,16 @@ impl Configured {
     fn new(
         method: &str,
         score: &str,
-        folds: usize,
+        folds: Option<usize>,
         sampling: Option<antecedent::estimate::SamplingWeights>,
     ) -> PyResult<Self> {
         Ok(match method {
             "dml" => {
                 let score = antecedent::estimate::DmlScore::parse(score).map_err(crate::py_err)?;
-                let mut estimator =
-                    antecedent::estimate::DmlAte::new().with_folds(folds).with_score(score);
+                let mut estimator = antecedent::estimate::DmlAte::new().with_score(score);
+                if let Some(folds) = folds {
+                    estimator = estimator.with_folds(folds);
+                }
                 if let Some(weights) = sampling {
                     estimator = estimator.with_sampling_weights(weights);
                 }
@@ -52,7 +54,7 @@ impl Configured {
                 if score != "aipw" {
                     return Err(crate::value_err("AIPW requires the AIPW score"));
                 }
-                if folds != 5 {
+                if folds.is_some_and(|folds| folds != 5) {
                     return Err(crate::value_err("AIPW uses five folds"));
                 }
                 let mut estimator =
@@ -66,14 +68,17 @@ impl Configured {
                 if score != "aipw" {
                     return Err(crate::value_err("DR learner requires the AIPW score"));
                 }
-                let mut estimator = antecedent::estimate::DrLearner::new().with_folds(folds);
+                let mut estimator = antecedent::estimate::DrLearner::new();
+                if let Some(folds) = folds {
+                    estimator = estimator.with_folds(folds);
+                }
                 if let Some(weights) = sampling {
                     estimator = estimator.with_sampling_weights(weights);
                 }
                 Self::DrLearner(estimator)
             }
             "causal_forest" => {
-                if score != "aipw" || folds != 5 || sampling.is_some() {
+                if score != "aipw" || folds.is_some_and(|folds| folds != 5) || sampling.is_some() {
                     return Err(crate::value_err(
                         "causal forest requires its five-fold AIPW score and does not support \
                          sampling weights",
@@ -130,12 +135,17 @@ type DeclaredAte = (
     Option<Vec<f64>>,
     Vec<PythonReceipt>,
     Option<Vec<f64>>,
+    IdentificationRecord,
 );
+
+/// The compiled identification of a declared-learner study as
+/// `(status, method, assumption_count, derivation_step_count)`.
+type IdentificationRecord = (String, String, usize, usize);
 
 /// Run the compiled static average-effect study with two registered Python providers declared
 /// as its learner factories under `identity`.
 #[pyfunction]
-#[pyo3(signature = (names, columns, edges, treatment_name, outcome_name, outcome, treatment, *, identity, folds=5, weights=None, seed=1, cancel=None, method="dml", score="aipw", memory_limit_bytes=None))]
+#[pyo3(signature = (names, columns, edges, treatment_name, outcome_name, outcome, treatment, *, identity, folds=None, weights=None, seed=1, cancel=None, method="dml", score="aipw", memory_limit_bytes=None))]
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 pub(super) fn declared_learner_ate(
     py: Python<'_>,
@@ -147,7 +157,7 @@ pub(super) fn declared_learner_ate(
     outcome: Py<PyAny>,
     treatment: Py<PyAny>,
     identity: String,
-    folds: usize,
+    folds: Option<usize>,
     weights: Option<numpy::PyReadonlyArray1<'_, f64>>,
     seed: u64,
     cancel: Option<crate::PyCancellationToken>,
@@ -225,6 +235,12 @@ pub(super) fn declared_learner_ate(
             let n = table.n_rows;
             (table.propensities.len() == 2 * n).then(|| table.propensities[n..].to_vec())
         });
+        let identification = (
+            format!("{:?}", compiled.identification.status),
+            compiled.estimand.method.to_string(),
+            effect.provenance.assumptions.len(),
+            compiled.identification.derivation.steps.len(),
+        );
         Ok((
             effect.ate,
             effect.se_analytic(),
@@ -236,10 +252,23 @@ pub(super) fn declared_learner_ate(
             effect.heterogeneity.cate.as_deref().map(<[f64]>::to_vec),
             effect.heterogeneity.cate_se.as_deref().map(<[f64]>::to_vec),
             propensity,
+            identification,
         ))
     });
     let (
-        (estimate, se, rows, fold_ids, adjustment, provenance, assumptions, cate, cate_se, e),
+        (
+            estimate,
+            se,
+            rows,
+            fold_ids,
+            adjustment,
+            provenance,
+            assumptions,
+            cate,
+            cate_se,
+            e,
+            identification,
+        ),
         receipts,
     ) = state.finish(result)?;
     Ok((
@@ -254,5 +283,104 @@ pub(super) fn declared_learner_ate(
         cate_se,
         receipts,
         e,
+        identification,
+    ))
+}
+
+/// The effect of forward-origin nuisance predictions with the identification the compiler
+/// derives for the declared graph.
+///
+/// `estimator` is `"aipw"` (arm outcome means and propensity) or `"dml"` (treatment and outcome
+/// predictions). Returns `(point, standard_error, adjustment names, identification)`.
+#[pyfunction]
+#[pyo3(signature = (names, columns, edges, treatment_name, outcome_name, estimator, treatment, outcome, *, control_mean=None, treated_mean=None, propensity=None, treatment_hat=None, outcome_hat=None, seed=1, cancel=None, memory_limit_bytes=None))]
+#[allow(clippy::too_many_arguments)]
+pub(super) fn forward_external_effect(
+    names: Vec<String>,
+    columns: Vec<numpy::PyReadonlyArray1<'_, f64>>,
+    edges: Vec<(String, String)>,
+    treatment_name: String,
+    outcome_name: String,
+    estimator: &str,
+    treatment: numpy::PyReadonlyArray1<'_, f64>,
+    outcome: numpy::PyReadonlyArray1<'_, f64>,
+    control_mean: Option<numpy::PyReadonlyArray1<'_, f64>>,
+    treated_mean: Option<numpy::PyReadonlyArray1<'_, f64>>,
+    propensity: Option<numpy::PyReadonlyArray1<'_, f64>>,
+    treatment_hat: Option<numpy::PyReadonlyArray1<'_, f64>>,
+    outcome_hat: Option<numpy::PyReadonlyArray1<'_, f64>>,
+    seed: u64,
+    cancel: Option<crate::PyCancellationToken>,
+    memory_limit_bytes: Option<u64>,
+) -> PyResult<(f64, f64, Vec<String>, IdentificationRecord)> {
+    use antecedent::data::TableView;
+    use antecedent::estimate::forward_external::{
+        forward_aipw_effect, forward_partially_linear_effect,
+    };
+    if names.len() != columns.len() || names.is_empty() {
+        return Err(crate::value_err("one data column is required per name"));
+    }
+    let slice = |value: &numpy::PyReadonlyArray1<'_, f64>| super::copy_numeric_array(value);
+    let required = |value: &Option<numpy::PyReadonlyArray1<'_, f64>>, what: &str| {
+        value
+            .as_ref()
+            .map(slice)
+            .ok_or_else(|| crate::value_err(format!("the {estimator} forward effect needs {what}")))
+    };
+    let (t, y) = (slice(&treatment), slice(&outcome));
+    let effect = match estimator {
+        "aipw" => forward_aipw_effect(
+            &t,
+            &y,
+            &required(&control_mean, "the control-arm outcome predictions")?,
+            &required(&treated_mean, "the treated-arm outcome predictions")?,
+            &required(&propensity, "the propensity predictions")?,
+        ),
+        "dml" => forward_partially_linear_effect(
+            &t,
+            &y,
+            &required(&treatment_hat, "the treatment predictions")?,
+            &required(&outcome_hat, "the outcome predictions")?,
+        ),
+        _ => return Err(crate::value_err("unknown forward external estimator")),
+    }
+    .map_err(crate::py_err)?;
+    let ctx = callback_context(seed, cancel, memory_limit_bytes)?;
+    let data = super::learner_table(&names, &columns)?;
+    let identification = {
+        let t_id = data.schema().id_of(&treatment_name).map_err(crate::py_err)?;
+        let y_id = data.schema().id_of(&outcome_name).map_err(crate::py_err)?;
+        let dag = crate::dag_from_named_edges(data.schema(), &edges)?;
+        antecedent::Study::tabular(data)
+            .graph(dag)
+            .query(antecedent::query::AverageEffectQuery::binary_ate(t_id, y_id))
+            .identify_structure_within(&ctx)
+            .map_err(crate::py_err)?
+    };
+    let antecedent::Identification::Point { result, .. } = &identification else {
+        return Err(crate::value_err("a declared DAG identifies to a single result"));
+    };
+    let Some(estimand) = result.estimands.first().filter(|_| identification.is_identified()) else {
+        return Err(crate::py_err(antecedent::CausalError::not_identified(
+            identification.status(),
+            false,
+            "the origin-scoped learner route",
+        )));
+    };
+    let adjustment = estimand
+        .adjustment_set
+        .iter()
+        .map(|id| names.get(id.as_usize()).cloned().unwrap_or_else(|| format!("var{}", id.raw())))
+        .collect();
+    Ok((
+        effect.point,
+        effect.standard_error,
+        adjustment,
+        (
+            format!("{:?}", result.status),
+            estimand.method.to_string(),
+            result.required_assumptions.len(),
+            result.derivation.steps.len(),
+        ),
     ))
 }
