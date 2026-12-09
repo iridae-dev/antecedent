@@ -124,6 +124,11 @@ fn nonunit_storage_weights_refuse_instead_of_changing_population_silently() {
         .prepare(&ExecutionContext::for_tests(3))
         .unwrap_err();
     assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
+        "{error}"
+    );
 }
 
 #[test]
@@ -140,4 +145,9 @@ fn declared_sampling_weights_refuse_even_when_the_storage_is_unweighted() {
         .unwrap();
     let error = prepared.treatment_score_posterior_retained(&spec(vec![0])).unwrap_err();
     assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
+        "{error}"
+    );
 }

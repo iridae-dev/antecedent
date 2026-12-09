@@ -204,11 +204,7 @@ fn a_route_that_does_not_read_the_premise_refuses_it() {
 /// residual-autocorrelation detail of the coded estimation refusal.
 fn assert_autocorrelation_refusal(error: &antecedent::CausalError) {
     assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
-    let antecedent::CausalError::Estimate(inner) = error.peeled() else {
-        panic!("expected an estimation refusal, got {error}");
-    };
-    let (_, message) = inner.coded_refusal().expect("a coded refusal");
-    assert_eq!(message.detail(), Some("white_innovation.residual_autocorrelation"), "{error}");
+    assert_eq!(error.detail(), Some("white_innovation.residual_autocorrelation"), "{error}");
 }
 
 fn curve(horizons: Vec<u32>) -> CausalQuery {

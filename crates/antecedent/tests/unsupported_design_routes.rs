@@ -438,6 +438,10 @@ fn matching_posteriors_are_the_typed_boundary_through_the_study_flow() {
         .build()
         .expect_err("history boundary");
     assert_eq!(refused.reason_code(), Some("route_not_supported"));
+    assert_eq!(
+        refused.detail(),
+        Some(antecedent_core::reason_details::matching_posterior::HISTORY_SETTING)
+    );
 
     let (data, dag, query) = fixtures::confounded_scm(64, 3);
     for estimator in [EstimatorId::PropensityMatching, EstimatorId::DistanceMatching] {
@@ -450,6 +454,10 @@ fn matching_posteriors_are_the_typed_boundary_through_the_study_flow() {
             .build()
             .expect_err("static boundary");
         assert_eq!(error.reason_code(), Some("route_not_supported"));
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::matching_posterior::STATIC_SETTING)
+        );
     }
 }
 

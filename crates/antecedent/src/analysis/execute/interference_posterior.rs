@@ -43,10 +43,13 @@ impl super::Study {
     ) -> Result<StudyResult, CausalError> {
         query.validate()?;
         if gp.n_vars() != data.schema().len() {
-            return Err(CausalError::Unsupported {
-                message: "InterferenceQuery over a graph posterior binds the unit schema: the \
-                          posterior's atoms must cover exactly the unit table's variables",
-            });
+            return Err(crate::unsupported_reason!(
+                "route_not_supported",
+                detail =
+                    antecedent_core::reason_details::interference_posterior::UNIT_SCHEMA_MISMATCH,
+                "InterferenceQuery over a graph posterior binds the unit schema: the \
+                 posterior's atoms must cover exactly the unit table's variables"
+            ));
         }
         let (identified, identify_cached) =
             self.interference_posterior_identification(gp, query, physical, ctx)?;

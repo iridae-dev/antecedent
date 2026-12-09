@@ -1150,20 +1150,22 @@ fn check_declarations(
         if !arm {
             return Err(crate::compile_reason!(
                 "option_not_applicable",
-                "the declared dependent time series is read by the arm designs with the mean \
+                "{}: the declared dependent time series is read by the arm designs with the mean \
                  functional (a Newey-West variance over the periods); this design resamples \
                  whole units and has no serially dependent construction. Next attempt: declare \
                  independent subject trajectories or a clustered panel, or ask for an arm design \
-                 with the mean functional"
+                 with the mean functional",
+                antecedent_core::reason_details::temporal_design::DEPENDENT_SERIES_ARM_ONLY
             ));
         }
         if bayesian {
             return Err(crate::compile_reason!(
                 "option_not_applicable",
-                "the declared dependent time series has no posterior here: the Bayesian \
+                "{}: the declared dependent time series has no posterior here: the Bayesian \
                  bootstrap reweights independent units, which a dependent series does not have. \
                  Next attempt: ask for the frequentist Newey-West interval, or declare a \
-                 clustered panel"
+                 clustered panel",
+                antecedent_core::reason_details::temporal_design::DEPENDENT_SERIES_NO_POSTERIOR
             ));
         }
     }

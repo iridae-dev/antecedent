@@ -109,7 +109,7 @@ fn balanced_panel<'a>(
     if all_periods.len() < 2 {
         return Err(crate::util::refuse(
             antecedent_core::reason_code!("invalid_argument"),
-            "bayesian_event_study_periods",
+            antecedent_core::reason_details::bayesian_event_study::PERIODS,
             &format!(
                 "{balanced_message}. Next attempt: a table with the periods before and after \
                  each adoption, or the static randomized effect for one period"

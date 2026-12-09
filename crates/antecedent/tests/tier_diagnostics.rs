@@ -176,6 +176,11 @@ fn an_evalue_refuter_value_embeds_an_interval_endpoint_and_is_not_a_point_value(
             matches!(refusal, CausalError::Support { id: SupportRefusal::NotSupported, .. }),
             "{refusal}"
         );
+        assert_eq!(
+            refusal.detail(),
+            Some(antecedent_core::reason_details::support_recipe::TIER_REFUTER_SUITE),
+            "{refusal}"
+        );
     }
     let mut result =
         codetermined_study(&data, RefuteSuite::None).build().unwrap().run(&ctx).unwrap();

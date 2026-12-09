@@ -26,6 +26,11 @@ pub(super) fn refusal_text(refusal: RecipeRefusal) -> &'static str {
     RECIPE_REFUSALS.iter().find(|(id, _)| *id == detail).map_or(detail, |(_, text)| text)
 }
 
+/// The registered recipe-refusal detail whose text is `text`, when `text` is one.
+pub(crate) fn recipe_detail_of_text(text: &str) -> Option<&'static str> {
+    RECIPE_REFUSALS.iter().find(|(_, known)| *known == text).map(|(id, _)| *id)
+}
+
 fn key(cell: SupportCell) -> [&'static str; 5] {
     [
         cell.query.as_str(),

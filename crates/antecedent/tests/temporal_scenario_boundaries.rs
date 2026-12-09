@@ -234,6 +234,14 @@ fn a_three_level_treatment_is_refused_by_name_on_every_graph_class_with_or_witho
                 .and_then(|study| study.run(&ExecutionContext::for_tests(5)))
                 .expect_err(&format!("{class}: a three-level treatment must be refused"));
             assert_eq!(error.reason_code(), Some("treatment_level_undeclared"), "{class}: {error}");
+            assert!(
+                [
+                    antecedent_core::reason_details::treatment_levels::UNDECLARED_LEVEL,
+                    antecedent_core::reason_details::treatment_levels::FULL_POPULATION_UNDECLARED_LEVEL,
+                ]
+                .contains(&error.detail().unwrap_or_default()),
+                "{class}: {error}"
+            );
         }
     }
 }

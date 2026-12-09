@@ -590,12 +590,20 @@ fn temporal_admg_window_posterior_mixes_by_posterior_weight_and_accounts_for_uni
                 antecedent::evidence_unit!("matrix", &unit.record_id());
             }
             assert_eq!(result.identification.status, IdentificationStatus::GraphDependent);
+            let window = result
+                .diagnostics
+                .iter()
+                .find(|d| d.code.as_ref() == "estimate.graph_posterior.temporal_admg_window")
+                .expect("window disclosure");
+            let periods = window
+                .fields
+                .iter()
+                .find(|(key, _)| key.as_ref() == "window_periods")
+                .map(|(_, value)| value.as_ref());
             assert!(
-                result
-                    .diagnostics
-                    .iter()
-                    .any(|d| d.code.as_ref() == "estimate.graph_posterior.temporal_admg_window"),
-                "window disclosure"
+                periods.is_some_and(|value| value.split(',').any(|p| p == "3")),
+                "{:?}",
+                window.fields
             );
         }
     }

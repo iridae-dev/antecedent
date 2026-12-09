@@ -11,10 +11,12 @@ use antecedent::analysis::dose_grid_functional::{
 };
 use antecedent::prelude::ExecutionContext;
 use antecedent::{
-    BayesianConfig, InferenceMode, PanelDidQuery, PreparedSmoothedDose, Study, StudyBuilder,
-    consume_smoothed_dose_artifact,
+    BayesianConfig, CausalError, CompileCause, InferenceMode, PanelDidQuery, PreparedSmoothedDose,
+    Study, StudyBuilder, consume_smoothed_dose_artifact,
 };
-use antecedent_core::{DiscoverQuery, SyntheticControlQuery, VariableId};
+use antecedent_core::{
+    DiscoverQuery, PanelDesignFault, QueryError, SyntheticControlQuery, VariableId,
+};
 use antecedent_data::TabularData;
 use antecedent_estimate::smoothed_dose::SmoothedDoseInput;
 use antecedent_identify::TransportIdentifier;
@@ -246,6 +248,11 @@ fn the_bayesian_synthetic_control_is_refused_on_a_single_period_table() {
         .and_then(|study| study.run(&ctx))
         .expect_err("a single period table has no pre-treatment path");
     assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::bayesian_synthetic_control::PERIODS),
+        "{error}"
+    );
 }
 
 #[test]
@@ -268,6 +275,11 @@ fn the_bayesian_staggered_event_study_is_refused_on_a_single_period_table_with_a
         .and_then(|study| study.run(&ctx))
         .expect_err("one period defines no event-time contrast");
     assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::bayesian_event_study::PERIODS),
+        "{error}"
+    );
 }
 
 #[test]
@@ -302,4 +314,16 @@ fn the_bayesian_augmented_panel_is_refused_when_a_subject_repeats_instead_of_pai
         .and_then(|study| study.run(&ctx))
         .expect_err("a repeated subject was paired as two periods of one unit");
     assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
+    assert!(
+        matches!(
+            error.peeled(),
+            CausalError::Rejected(failure) if matches!(
+                failure.cause(),
+                CompileCause::Query(QueryError::InvalidRandomizedEffect(
+                    PanelDesignFault::AugmentedColumns
+                ))
+            )
+        ),
+        "{error}"
+    );
 }

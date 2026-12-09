@@ -40,15 +40,16 @@ fn refusal_of(study: Study, data: &TabularData) -> CausalError {
 }
 
 fn assert_weights_refused(error: &CausalError, design: &str) {
+    assert_weights_refused_with(
+        error,
+        design,
+        antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED,
+    );
+}
+
+fn assert_weights_refused_with(error: &CausalError, design: &str, detail: &str) {
     assert_eq!(error.reason_code(), Some("option_not_applicable"), "{design}: {error}");
-    if let CausalError::Estimate(inner) = error.peeled() {
-        let (_, message) = inner.coded_refusal().expect("a coded refusal");
-        assert_eq!(
-            message.detail(),
-            Some(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
-            "{design}: {error}"
-        );
-    }
+    assert_eq!(error.detail(), Some(detail), "{design}: {error}");
 }
 
 fn weighted(data: &TabularData, weights: Vec<f64>) -> TabularData {
@@ -225,6 +226,12 @@ fn graphless_routes_refuse_hidden_analysis_rows_on_fresh_and_retained_entries() 
                 "{}: {error}",
                 case.name
             );
+            assert_eq!(
+                error.detail(),
+                Some(antecedent_core::reason_details::analysis_mask::NOT_APPLIED),
+                "{}: {error}",
+                case.name
+            );
         }
         // Failed refresh does not replace the original observations.
         let original = refreshed.estimate(&case.data, &ctx()).unwrap();
@@ -279,7 +286,13 @@ fn association_bounds_and_history_match_refuse_storage_weights_on_fresh_and_reta
                 prepared.rebind_data(weighted.clone(), &ctx()).unwrap_err(),
                 refreshed.apply_refresh(&preview, weighted, &ctx()).unwrap_err(),
             ] {
-                assert_weights_refused(&error, "association/bounds/history");
+                let detail =
+                    if matches!(query, CausalQuery::IvBounds(_) | CausalQuery::HistoryMatch(_)) {
+                        antecedent_core::reason_details::sampling_weights::QUERY_NAMES_WEIGHT_COLUMN
+                    } else {
+                        antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED
+                    };
+                assert_weights_refused_with(&error, "association/bounds/history", detail);
             }
             refreshed.estimate(&data, &ctx()).unwrap();
         }

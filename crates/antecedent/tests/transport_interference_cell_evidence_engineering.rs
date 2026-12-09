@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use antecedent::analysis::RetainedOperation;
 use antecedent::{
-    AcceptedGraph, BayesianConfig, CausalError, CellStatus, InferenceMode, InterferenceSpec,
-    RefuteSuite, Study, StudyBuilder, StudyResult, TransportTrialSpec,
+    AcceptedGraph, BayesianConfig, CellStatus, InferenceMode, InterferenceSpec, RefuteSuite, Study,
+    StudyBuilder, StudyResult, TransportTrialSpec,
 };
 use antecedent_core::{
     AssignmentDesign, CausalQuery, ContinuousDomain, DeclaredSamplingDesign, ExecutionContext,
@@ -771,7 +771,12 @@ fn interference_posterior_over_other_variables_than_the_unit_table_is_refused() 
             .and_then(|study| study.run(&ExecutionContext::for_tests(8_411)))
             .err()
             .expect("the run must be refused");
-        assert!(matches!(error.peeled(), CausalError::Unsupported { .. }), "{error}");
+        assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::interference_posterior::UNIT_SCHEMA_MISMATCH),
+            "{error}"
+        );
     });
 }
 

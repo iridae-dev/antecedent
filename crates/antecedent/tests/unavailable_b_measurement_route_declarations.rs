@@ -227,11 +227,7 @@ fn unavailable_b_the_interval_is_by_whole_unit_and_a_clustered_declaration_reads
 fn assert_refusal(error: &CausalError, reason: &str, detail: Option<&str>) {
     assert_eq!(error.reason_code(), Some(reason), "{error}");
     if let Some(detail) = detail {
-        let CausalError::Estimate(inner) = error.peeled() else {
-            panic!("expected an estimation refusal, got {error}");
-        };
-        let (_, message) = inner.coded_refusal().expect("a coded refusal");
-        assert_eq!(message.detail(), Some(detail), "{error}");
+        assert_eq!(error.detail(), Some(detail), "{error}");
     }
 }
 
@@ -467,7 +463,11 @@ fn unavailable_b_weights_and_policies_the_design_cannot_read_stay_refused() {
         .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(50)))
         .sampling_design(DeclaredSamplingDesign::DependentTimeSeries))
     .expect_err("a dependent series has no posterior");
-    assert_refusal(&error, "option_not_applicable", None);
+    assert_refusal(
+        &error,
+        "option_not_applicable",
+        Some(antecedent_core::reason_details::temporal_design::DEPENDENT_SERIES_NO_POSTERIOR),
+    );
 }
 
 #[test]
@@ -498,5 +498,9 @@ fn unavailable_b_the_dependent_series_and_policies_are_refused_by_designs_that_c
     let error = run(builder(table(&p.recorded), two_arm)
         .sampling_design(DeclaredSamplingDesign::DependentTimeSeries))
     .expect_err("the quantile design reads no dependent series");
-    assert_refusal(&error, "option_not_applicable", None);
+    assert_refusal(
+        &error,
+        "option_not_applicable",
+        Some(antecedent_core::reason_details::temporal_design::DEPENDENT_SERIES_ARM_ONLY),
+    );
 }

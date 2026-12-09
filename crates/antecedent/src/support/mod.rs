@@ -110,8 +110,8 @@ pub use cell::{
 };
 pub(crate) use gate::{capability_release_supported, capability_supported};
 pub(crate) use matrix::{
-    UNSUPPORTED as UNSUPPORTED_CELL, recipe_refusal_error, release_missing_evidence,
-    retarget_permitted,
+    UNSUPPORTED as UNSUPPORTED_CELL, recipe_detail_of_text, recipe_refusal_error,
+    release_missing_evidence, retarget_permitted,
 };
 pub use matrix::{
     cell_coordinate, classify, classify_estimator, refuse_if_not_applicable,

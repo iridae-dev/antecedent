@@ -1128,6 +1128,12 @@ codes = ["quantity_semantics_mismatch"]
 meaning = "A threshold probability is requested on an observational or non-outcome coordinate."
 
 [[detail]]
+id = "analysis_mask.not_applied"
+family = "analysis_mask"
+codes = ["option_not_applicable"]
+meaning = "A route reads positional design arrays and does not apply the table analysis mask, so hidden rows would enter the estimate; select the rows explicitly and rebind the design, or remove the mask."
+
+[[detail]]
 id = "batch_retarget.cancelled"
 family = "batch_retarget"
 codes = ["cancelled_no_claim"]
@@ -1264,6 +1270,18 @@ id = "batch_retarget_posterior.non_positive_scale"
 family = "batch_retarget_posterior"
 codes = ["invalid_argument"]
 meaning = "The prior scale is not finite and positive."
+
+[[detail]]
+id = "bayesian_event_study.periods"
+family = "bayesian_event_study"
+codes = ["invalid_argument"]
+meaning = "A Bayesian event study needs a balanced panel with at least two common periods; supply the periods before and after each adoption, or use the static randomized effect for one period."
+
+[[detail]]
+id = "bayesian_synthetic_control.periods"
+family = "bayesian_synthetic_control"
+codes = ["invalid_argument"]
+meaning = "A Bayesian synthetic control needs at least two pre-periods and one post-period; supply a panel with periods before and at or after the intervention period."
 
 [[detail]]
 id = "bayesian_transport.admission_refused"
@@ -6810,6 +6828,12 @@ codes = ["interface_contract_quantity_mismatch"]
 meaning = "The producer's variable or role is not the consumer's."
 
 [[detail]]
+id = "interference_posterior.unit_schema_mismatch"
+family = "interference_posterior"
+codes = ["route_not_supported"]
+meaning = "An interference query over a graph posterior binds the unit schema, so the posterior's atoms must cover exactly the unit table's variables."
+
+[[detail]]
 id = "intrinsic_influence.correlated_noise"
 family = "intrinsic_influence"
 codes = ["route_not_supported"]
@@ -8032,6 +8056,18 @@ id = "matched_design_sensitivity.reentry"
 family = "matched_design_sensitivity"
 codes = ["public_builder_reentry"]
 meaning = "A compiled matched-design sensitivity analysis is compiled inside the lowered dispatch of another program."
+
+[[detail]]
+id = "matching_posterior.history_setting"
+family = "matching_posterior"
+codes = ["route_not_supported"]
+meaning = "A posterior of the history-matched contrast is refused: a matching rule has no likelihood; declare a Bayesian outcome model on the pre-treatment history and calendar period instead."
+
+[[detail]]
+id = "matching_posterior.static_setting"
+family = "matching_posterior"
+codes = ["route_not_supported"]
+meaning = "A posterior of the nearest-neighbor matching contrast on covariates or a propensity score is refused: a matching rule has no likelihood; declare a Bayesian outcome model on the same covariates instead."
 
 [[detail]]
 id = "measured_inference.artifact_mismatch"
@@ -14910,6 +14946,12 @@ codes = ["sampling_weights_invalid"]
 meaning = "A declared weight is negative, NaN or infinite (the refusal names the first offending row), every weight is zero, the declaration does not cover the table's rows, no analysed row has a positive weight, or the two rows of a panel subject carry different weights."
 
 [[detail]]
+id = "sampling_weights.query_names_weight_column"
+family = "sampling_weights"
+codes = ["option_not_applicable"]
+meaning = "The table carries observation weights that this route does not read; the route reads only the weight column its query names, so name the weight column in the query and remove the table weights, or drop the weights."
+
+[[detail]]
 id = "sampling_weights.route_unsupported"
 family = "sampling_weights"
 codes = ["option_not_applicable"]
@@ -17286,6 +17328,18 @@ codes = ["route_not_supported"]
 meaning = "Factual and counterfactual histories cannot be paired by the same unit and exogenous draw (a missing, extra or duplicated unit in a world)."
 
 [[detail]]
+id = "temporal_design.dependent_series_arm_only"
+family = "temporal_design"
+codes = ["option_not_applicable"]
+meaning = "A declared dependent time series is read only by the arm designs with the mean functional; declare independent subject trajectories or a clustered panel, or ask for such an arm design."
+
+[[detail]]
+id = "temporal_design.dependent_series_no_posterior"
+family = "temporal_design"
+codes = ["option_not_applicable"]
+meaning = "A declared dependent time series has no posterior: the Bayesian bootstrap reweights independent units; ask for the frequentist Newey-West interval or declare a clustered panel."
+
+[[detail]]
 id = "temporal_interval.consumer_unavailable"
 family = "temporal_interval"
 codes = ["route_not_supported"]
@@ -19366,6 +19420,7 @@ id = "cyclic_component.not_supported"
 family = "cyclic_component"
 codes = ["not_supported"]
 meaning = "A release build refuses the connected feedback decision because its support unit is not supported."
+
 [[detail]]
 id = "z_transport_estimate.combination_atom_limit"
 family = "z_transport_estimate"
