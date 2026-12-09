@@ -854,8 +854,12 @@ class HistoryMatchSection:
     matched_donors: list[int]
     differences: list[float]
     pair_weights: list[float]
+    query_variances: list[float]
+    donor_variances: list[float]
     unmatched_treated: list[int]
     periods_matched: int
+    pair_periods: list[int]
+    serial_bandwidth: int
     serial_standard_error: float | None
     interval_lower: float | None
     interval_upper: float | None

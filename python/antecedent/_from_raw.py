@@ -1033,6 +1033,10 @@ def _history_match_from_raw(raw: Any) -> PeriodHistoryMatchEstimate | None:
         interval_upper=section.interval_upper,
         supported=bool(section.supported),
         support_status="supported" if section.supported else "unsupported_uncalibrated",
+        query_variances=tuple(section.query_variances),
+        donor_variances=tuple(section.donor_variances),
+        pair_periods=tuple(section.pair_periods),
+        serial_bandwidth=int(section.serial_bandwidth),
     )
 
 

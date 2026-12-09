@@ -1064,6 +1064,14 @@ class PeriodHistoryMatchEstimate:
     supported: bool = False
     calibration_measured: bool = False
     support_status: str = _direct_status.UNSUPPORTED_UNCALIBRATED
+    #: Within-arm outcome variance of each matched treated unit and of the control it used, in
+    #: pair order; empty exactly when ``standard_error`` is ``None``.
+    query_variances: tuple[float, ...] = ()
+    donor_variances: tuple[float, ...] = ()
+    #: Calendar period of each matched treated unit, in pair order.
+    pair_periods: tuple[int, ...] = ()
+    #: Bartlett truncation lag of the Newey-West estimate; ``0`` when it is absent.
+    serial_bandwidth: int = 0
 
 
 @dataclass(frozen=True, slots=True)
