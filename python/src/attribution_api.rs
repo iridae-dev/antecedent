@@ -755,6 +755,18 @@ fn attribution_uncertainty(
     })
 }
 
+/// The approximate-fit statements of a result's `gcm.mechanism.fit_route` diagnostics, joined;
+/// `None` when every mechanism was fitted exactly.
+pub(crate) fn fit_route_of(result: &antecedent::StudyResult) -> Option<String> {
+    let statements: Vec<&str> = result
+        .diagnostics
+        .iter()
+        .filter(|d| d.code.as_ref() == "gcm.mechanism.fit_route")
+        .map(|d| d.message.as_ref())
+        .collect();
+    (!statements.is_empty()).then(|| statements.join("; "))
+}
+
 fn attribution_uncertainty_output(
     outcome: &AttributionOutcome,
     result: &antecedent::StudyResult,
@@ -805,6 +817,7 @@ fn attribution_uncertainty_output(
         "point": point_json,
         "posterior": posterior,
         "bootstrap": bootstrap,
+        "fit_route": fit_route_of(result),
     })
     .to_string()
 }
@@ -1066,6 +1079,7 @@ fn temporal_model_output(
                 "steps": steps,
                 "posterior": posterior,
                 "bootstrap": bootstrap,
+                "fit_route": fit_route_of(result),
             })
         }
     };

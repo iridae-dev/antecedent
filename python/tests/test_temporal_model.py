@@ -57,6 +57,7 @@ def test_the_rollout_steps_the_dynamics_and_carries_block_refit_uncertainty():
     names, cols = _series(0.0)
     hold = [{"variable": "x", "value": 1.0, "from": 0, "until": 3}]
     rolled = rollout_dynamics(names, cols, EDGES, n_steps=4, interventions=hold)
+    assert rolled.fit_route is None  # an exact fit states no approximate route
     assert rolled.mean(2, "y") == pytest.approx(3.0, abs=0.4)  # y = 1 + 2 * x_{t-1}
     bayes = rollout_dynamics(names, cols, EDGES, n_steps=4, interventions=hold, posterior_draws=10)
     assert bayes.uncertainty is not None and bayes.uncertainty.draws == 10

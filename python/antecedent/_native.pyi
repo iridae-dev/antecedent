@@ -3231,6 +3231,7 @@ class DoSample:
     accept_rate: float | None
     bandwidth: float | None
     ess: float | None
+    fit_route: str | None
     @property
     def values(self) -> NDArray[np.float64]: ...
     @property
@@ -3248,6 +3249,7 @@ class ModelEvaluation:
     falsified: bool
     alpha: float
     notes: list[str]
+    fit_route: str | None
 
 class ModelOperationAnswer:
     kind: str

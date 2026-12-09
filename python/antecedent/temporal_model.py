@@ -64,6 +64,8 @@ class Rollout:
     variables: tuple[str, ...]
     steps: tuple[tuple[float, ...], ...]
     uncertainty: RolloutUncertainty | None
+    #: Stated only when an approximate route stood in for an exact mechanism fit.
+    fit_route: str | None = None
 
     def mean(self, step: int, variable: str) -> float:
         """Mean of ``variable`` at ``step``."""
@@ -140,7 +142,8 @@ def rollout_dynamics(
         "seed": execution.seed,
     }
     raw = json.loads(
-        _native.temporal_model_query(
+        execution._call(
+            _native.temporal_model_query,
             list(names), list(columns), [(str(a), int(b), str(c), int(d)) for a, b, c, d in lagged_edges],
             "rollout", json.dumps(params),
             posterior_draws=posterior_draws, bootstrap_replicates=bootstrap_replicates,
@@ -161,6 +164,7 @@ def rollout_dynamics(
         variables=tuple(raw["variables"]),
         steps=tuple(tuple(step) for step in raw["steps"]),
         uncertainty=uncertainty,
+        fit_route=raw.get("fit_route"),
     )
 
 

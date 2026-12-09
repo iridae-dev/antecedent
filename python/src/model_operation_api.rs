@@ -156,6 +156,7 @@ struct Operated {
     answer: ModelOperationAnswer,
     route: String,
     identity: String,
+    fit_route: Option<String>,
 }
 
 fn operated(
@@ -196,7 +197,10 @@ fn run_operation(input: Input, operation: &ModelOperation) -> PyResult<Operated>
     let compiled = prepared.model_operation(operation, &ctx).map_err(py_err)?;
     let route = compiled.lowered().route().to_owned();
     let identity = compiled.lowered().identity().to_hex();
-    Ok(Operated { answer: compiled.into_answer(), route, identity })
+    let fit_route = crate::gcm_estimand_api::join_fit_route(
+        compiled.fit_diagnostics().iter().map(|d| d.message.as_ref()),
+    );
+    Ok(Operated { answer: compiled.into_answer(), route, identity, fit_route })
 }
 
 fn name_of(names: &[String], id: VariableId) -> String {
@@ -365,7 +369,8 @@ fn model_operation_do_sample(
     let ModelOperationAnswer::DoSample(result) = &run.answer else {
         return Err(outcome_mismatch());
     };
-    let value = Py::new(py, PyDoSample::from_result(result.clone()))?.into_any();
+    let value =
+        Py::new(py, PyDoSample::from_result(result.clone(), run.fit_route.clone()))?.into_any();
     Ok(operated(py, "do_sample", value, &run))
 }
 
@@ -406,6 +411,7 @@ fn model_operation_evaluation(
             falsified: report.falsified,
             alpha: report.alpha,
             notes: report.notes.iter().map(ToString::to_string).collect(),
+            fit_route: run.fit_route.clone(),
         },
     )?
     .into_any();

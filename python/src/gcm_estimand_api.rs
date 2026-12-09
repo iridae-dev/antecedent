@@ -164,11 +164,15 @@ pub struct PyDoSample {
     /// Effective sample size of the normalized importance weights, confounded branch only.
     #[pyo3(get)]
     pub ess: Option<f64>,
+    /// Stated only when an approximate route stood in for an exact mechanism fit the sample was
+    /// drawn from.
+    #[pyo3(get)]
+    pub fit_route: Option<String>,
 }
 
 impl PyDoSample {
     /// The Python view of a do-sampler result.
-    pub(crate) fn from_result(result: DoSampleResult) -> Self {
+    pub(crate) fn from_result(result: DoSampleResult, fit_route: Option<String>) -> Self {
         Self {
             mean: WeightingDoSampler::weighted_mean(&result),
             method: result.method.to_string(),
@@ -176,6 +180,7 @@ impl PyDoSample {
             accept_rate: result.accept_rate,
             bandwidth: result.bandwidth,
             ess: result.ess,
+            fit_route,
             inner: result,
         }
     }
@@ -246,6 +251,16 @@ pub struct PyModelEvaluation {
     /// Notes.
     #[pyo3(get)]
     pub notes: Vec<String>,
+    /// Stated only when an approximate route stood in for an exact mechanism fit the evaluation
+    /// read.
+    #[pyo3(get)]
+    pub fit_route: Option<String>,
+}
+
+/// The `gcm.mechanism.fit_route` statements joined, `None` when every fit was exact.
+pub(crate) fn join_fit_route<'a>(statements: impl Iterator<Item = &'a str>) -> Option<String> {
+    let statements: Vec<&str> = statements.collect();
+    (!statements.is_empty()).then(|| statements.join("; "))
 }
 
 #[pymethods]
@@ -565,12 +580,15 @@ impl PyFittedGcm {
                 &ctx,
             )
             .map_err(py_err)?;
+            let fit_route =
+                join_fit_route(compiled.fit_diagnostics().iter().map(|d| d.message.as_ref()));
             match compiled.into_answer() {
-                ModelOperationAnswer::DoSample(result) => Ok(result),
+                ModelOperationAnswer::DoSample(result) => Ok((result, fit_route)),
                 _ => Err(outcome_mismatch()),
             }
         })?;
-        Ok(PyDoSample::from_result(result))
+        let (result, fit_route) = result;
+        Ok(PyDoSample::from_result(result, fit_route))
     }
 
     /// Evaluate the fitted model on its own data: in-sample log-likelihood, residual
@@ -606,11 +624,14 @@ impl PyFittedGcm {
                 &ctx,
             )
             .map_err(py_err)?;
+            let fit_route =
+                join_fit_route(compiled.fit_diagnostics().iter().map(|d| d.message.as_ref()));
             match compiled.into_answer() {
-                ModelOperationAnswer::ModelEvaluation(report) => Ok(report),
+                ModelOperationAnswer::ModelEvaluation(report) => Ok((report, fit_route)),
                 _ => Err(outcome_mismatch()),
             }
         })?;
+        let (report, fit_route) = report;
         Ok(PyModelEvaluation {
             in_sample_loglik: report.in_sample_loglik,
             zero_probability_rows: report.zero_probability_rows,
@@ -621,6 +642,7 @@ impl PyFittedGcm {
             falsified: report.falsified,
             alpha: report.alpha,
             notes: report.notes.iter().map(ToString::to_string).collect(),
+            fit_route,
         })
     }
 }
