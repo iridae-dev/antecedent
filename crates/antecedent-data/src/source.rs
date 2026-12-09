@@ -689,6 +689,50 @@ mod tests {
         assert_eq!(format!("{:?}", None::<CategoryDomainId>), "None");
     }
 
+    /// The digest of a schema covering every value type and a category domain. A change here
+    /// changes every stored table identity: do not edit the literal to make the test pass.
+    #[test]
+    fn schema_digest_of_a_fixture_schema_is_pinned() {
+        use antecedent_core::{
+            CategoryDomainId, CausalSchemaBuilder, MeasurementSpec, RoleHint, ScalarType,
+            SmallRoleSet, ValueType,
+        };
+        use std::num::NonZeroU32;
+
+        let mut builder = CausalSchemaBuilder::new();
+        let plain = [
+            ("continuous", ValueType::Continuous, None),
+            ("count", ValueType::Count, None),
+            ("binary", ValueType::Binary, None),
+            ("categorical", ValueType::Categorical, Some(CategoryDomainId::from_raw(3))),
+            ("ordinal", ValueType::Ordinal, Some(CategoryDomainId::from_raw(5))),
+            ("unspecified", ValueType::Unspecified, None),
+            (
+                "vector",
+                ValueType::Vector {
+                    width: NonZeroU32::new(4).unwrap(),
+                    element: ScalarType::Float64,
+                },
+                None,
+            ),
+        ];
+        for (name, value_type, domain) in plain {
+            builder
+                .add_variable(
+                    name,
+                    value_type,
+                    SmallRoleSet::from_hint(RoleHint::OutcomeCandidate),
+                    Some("unit".into()),
+                    domain,
+                    MeasurementSpec::default(),
+                )
+                .unwrap();
+        }
+        let schema = builder.build().unwrap();
+        let hex: String = schema_digest(&schema).iter().map(|byte| format!("{byte:02x}")).collect();
+        assert_eq!(hex, "01338f051692bca06973611b9c2b4ddb127a90a3be9867b6be68285f6ca6788a");
+    }
+
     fn table(values: &[f64]) -> OwnedColumnarStorage {
         TabularData::from_f64_columns([("x", values)]).unwrap().storage().clone()
     }

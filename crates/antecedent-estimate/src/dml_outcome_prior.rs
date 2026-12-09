@@ -487,6 +487,29 @@ mod tests {
         .unwrap()
     }
 
+    fn alpha_request(seed: u64) -> AlphaSelectionRequest {
+        let mut options = antecedent_prob::AlphaSelectionOptions::new(
+            antecedent_prob::AlphaCriterion::EmpiricalBayes,
+        );
+        options.seed = seed;
+        AlphaSelectionRequest {
+            sources: Vec::new(),
+            baseline: PriorSet::default(),
+            coefficient_names: names(&["intercept", "coef_t"]),
+            options,
+        }
+    }
+
+    #[test]
+    fn an_alpha_selection_source_has_a_deterministic_identity_that_follows_the_seed() {
+        let first = OutcomePriorSource::from_alpha_selection(alpha_request(7)).identity_key();
+        let again = OutcomePriorSource::from_alpha_selection(alpha_request(7)).identity_key();
+        assert_eq!(first, again);
+        assert!(first.contains("alpha_selection:v2:"));
+        let other = OutcomePriorSource::from_alpha_selection(alpha_request(8)).identity_key();
+        assert_ne!(first, other);
+    }
+
     #[test]
     fn named_pairs_hydrate_the_design_coordinates_on_the_conjugate_scale() {
         let mapping = HydrateMapping::NamedParameters {
