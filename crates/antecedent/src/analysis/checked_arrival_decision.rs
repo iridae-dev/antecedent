@@ -381,8 +381,8 @@ fn checked_longitudinal_arrival(
         expected_proposal,
         ctx,
     )?;
-    let ranking =
-        DesignRankingArtifactWire::from_bytes(&request.ranking_artifact).map_err(artifact_error)?;
+    let ranking = DesignRankingArtifactWire::from_bytes_within(&request.ranking_artifact, ctx)
+        .map_err(artifact_error)?;
     if ranking.decision.aligned_prior.is_none() {
         return Err(bad(
             "longitudinal joint arrival requires the original aligned joint ranking prior",
@@ -805,9 +805,10 @@ pub fn checked_fixed_trial_arrival_expecting(
     {
         return Err(bad("arrived arms differ in evidence, snapshot or proposal"));
     }
-    let repair = RepairReportArtifact::from_bytes(&left.repair_artifact).map_err(artifact_error)?;
-    let ranking =
-        DesignRankingArtifactWire::from_bytes(&left.ranking_artifact).map_err(artifact_error)?;
+    let repair = RepairReportArtifact::from_bytes_within(&left.repair_artifact, ctx)
+        .map_err(artifact_error)?;
+    let ranking = DesignRankingArtifactWire::from_bytes_within(&left.ranking_artifact, ctx)
+        .map_err(artifact_error)?;
     let bundle = ProposalBundle::build(&repair, &ranking).map_err(artifact_error)?;
     if bundle.proposal(&active.result.candidate_id).is_some_and(|p| p.arrival_requirement.is_some())
     {
