@@ -88,6 +88,39 @@ pub fn assert_all_close(actual: &[f64], expected: &[f64], tolerance: f64) {
     }
 }
 
+/// Assert two floats have identical bits (so `NaN` equals the same `NaN` and `0.0` differs from `-0.0`).
+///
+/// # Panics
+///
+/// Panics, naming both values, when the bit patterns differ.
+#[track_caller]
+pub fn assert_bits_eq(actual: f64, expected: f64) {
+    assert_eq!(
+        actual.to_bits(),
+        expected.to_bits(),
+        "{actual} differs from {expected} bit for bit"
+    );
+}
+
+/// Assert two slices have one length and identical bits elementwise.
+///
+/// # Panics
+///
+/// Panics on a length mismatch or on the first element whose bits differ.
+#[track_caller]
+pub fn assert_all_bits_eq(actual: &[f64], expected: &[f64]) {
+    assert_eq!(actual.len(), expected.len(), "slice lengths differ");
+    for (actual, expected) in actual.iter().zip(expected) {
+        assert_bits_eq(*actual, *expected);
+    }
+}
+
+/// Whether two floats have identical bits.
+#[must_use]
+pub fn bits_eq(a: f64, b: f64) -> bool {
+    a.to_bits() == b.to_bits()
+}
+
 /// `|a - b| <= tol`.
 #[must_use]
 pub fn within(a: f64, b: f64, tol: f64) -> bool {
