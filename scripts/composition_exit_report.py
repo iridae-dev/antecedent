@@ -5,7 +5,8 @@ Inputs are the captured logs of the two story suites. This script decides nothin
 science, only whether every story passed. Measurement is an annotation shown beside the table by
 assurance/measurement/measurement_status.py and is never read here:
 
-    python3 scripts/composition_exit_report.py --rust rust.log --python py.log
+    python3 scripts/composition_exit_report.py --rust rust.log --python py.log \
+        [--rust-rc N] [--python-rc N]
     python3 scripts/composition_exit_report.py --self-test
 
 Per-story status:
@@ -56,7 +57,9 @@ def outcomes(pattern: re.Pattern[str], log: str, passing: set[str]) -> dict[int,
     return {n: ("PASS" if all(v) else "FAIL") for n, v in seen.items()}
 
 
-def evaluate(rust_log: str, python_log: str) -> tuple[list[str], int]:
+def evaluate(
+    rust_log: str, python_log: str, rust_rc: int = 0, python_rc: int = 0
+) -> tuple[list[str], int]:
     rust = outcomes(RUST, rust_log, {"ok"})
     python = outcomes(PYTHON, python_log, {"PASSED"})
     rows: list[tuple[str, str, str, str, str]] = []
@@ -69,7 +72,10 @@ def evaluate(rust_log: str, python_log: str) -> tuple[list[str], int]:
     for item, title, r, p, status in rows:
         lines.append(f"{item:<{width[0]}}  {title:<{width[1]}}  {r:<7}  {p:<7}  {status}")
     lines.append("")
-    if any(row[4] == "FAIL" for row in rows):
+    for runner, rc in (("rust", rust_rc), ("python", python_rc)):
+        if rc != 0:
+            lines.append(f"the {runner} runner exited {rc}")
+    if rust_rc != 0 or python_rc != 0 or any(row[4] == "FAIL" for row in rows):
         lines.append("verdict: FAIL")
         return lines, 1
     lines.append("verdict: PASS")
@@ -85,8 +91,10 @@ def self_test() -> int:
     ok_py += "tests/test_composition_exit_gate.py::test_story_3_x[nested_cohort] PASSED\n"
     failures: list[str] = []
 
-    def expect(label: str, rust: str, py: str, code: int, verdict: str) -> None:
-        lines, rc = evaluate(rust, py)
+    def expect(
+        label: str, rust: str, py: str, code: int, verdict: str, rust_rc: int = 0, python_rc: int = 0
+    ) -> None:
+        lines, rc = evaluate(rust, py, rust_rc, python_rc)
         text = "\n".join(lines)
         if rc != code or verdict not in text:
             failures.append(f"'{label}': rc={rc} (want {code}), want {verdict!r}\n{text}")
@@ -101,6 +109,8 @@ def self_test() -> int:
         1,
         "verdict: FAIL",
     )
+    expect("a nonzero Rust runner exit fails", ok_rust, ok_py, 1, "the rust runner exited 101", 101)
+    expect("a nonzero Python runner exit fails", ok_rust, ok_py, 1, "the python runner exited 2", 0, 2)
     expect(
         "a failed Python story fails",
         ok_rust,
@@ -150,7 +160,9 @@ def main(argv: list[str]) -> int:
     args = dict(zip(argv[::2], argv[1::2], strict=False))
     rust_log = Path(args["--rust"]).read_text(encoding="utf-8") if "--rust" in args else ""
     python_log = Path(args["--python"]).read_text(encoding="utf-8") if "--python" in args else ""
-    lines, code = evaluate(rust_log, python_log)
+    lines, code = evaluate(
+        rust_log, python_log, int(args.get("--rust-rc", 0)), int(args.get("--python-rc", 0))
+    )
     print("\n".join(lines))
     return code
 

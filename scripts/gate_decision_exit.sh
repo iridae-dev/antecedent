@@ -83,5 +83,9 @@ python3 scripts/decision_exit_report.py --runs "$tmp/runs.tsv" \
 
 echo
 echo "== calibration annotation (informational) =="
-python3 assurance/measurement/measurement_status.py intervals || true
+annotation_rc=0
+python3 assurance/measurement/measurement_status.py intervals || annotation_rc=$?
+if [[ "$annotation_rc" -ne 0 ]]; then
+  echo "(annotation exited $annotation_rc; informational, the verdict above stands)"
+fi
 exit "$status"
