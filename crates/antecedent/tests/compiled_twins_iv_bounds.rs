@@ -18,7 +18,7 @@
     reason = "fixture counts convert exactly and the direct entry under comparison is deprecated"
 )]
 use antecedent::identify::{BinaryIvLaw, binary_iv_ate_bounds};
-use antecedent::{CausalError, CausalQuery, IvBoundsQuery, RefuteSuite, Study};
+use antecedent::{CausalQuery, IvBoundsQuery, RefuteSuite, Study};
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 

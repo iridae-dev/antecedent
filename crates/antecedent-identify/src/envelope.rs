@@ -360,7 +360,7 @@ mod tests {
             },
         ]);
         assert_eq!(env.truncated_completions, 0);
-        assert!(env.truncated_weight() == 0.0);
+        assert_eq!(env.truncated_weight(), 0.0);
         assert_eq!(env.unidentified_weight.0.to_bits(), 0.5_f64.to_bits());
     }
 
@@ -421,7 +421,7 @@ mod tests {
             result: dummy_result(IdentificationStatus::NotIdentified),
             weight: ProbabilityMass(1.0),
         }]);
-        assert!(complete.truncated_weight() == 0.0);
+        assert_eq!(complete.truncated_weight(), 0.0);
     }
 
     /// A general-ID estimand has no adjustment set, instruments or mediators: its functional

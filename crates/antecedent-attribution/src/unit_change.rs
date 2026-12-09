@@ -317,7 +317,7 @@ mod tests {
         // Player 0: unit se 3 and 4 over 2 units → √(9 + 16)/2 = 2.5; player 1: 0.
         let se = pooled_stderr(&[25.0, 0.0], 2.0);
         assert!((se[0] - 2.5).abs() < 1e-15);
-        assert!(se[1] == 0.0);
+        assert_eq!(se[1], 0.0);
     }
 
     /// `unit_rows` equal to `n` (first past the last valid index) must be a typed

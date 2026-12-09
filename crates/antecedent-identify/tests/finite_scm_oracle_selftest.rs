@@ -59,7 +59,7 @@ fn oracle_values_match_hand_calculations() {
         let law = m.interventional(&[("X", 1)]);
         assert_eq!(law.probability(&[("X", 1), ("Y", 1)]).to_bits(), 0.75_f64.to_bits());
         assert_eq!(law.probability(&[("X", 1), ("Y", 0)]).to_bits(), 0.25_f64.to_bits());
-        assert!(law.probability(&[("X", 0)]) == 0.0);
+        assert_eq!(law.probability(&[("X", 0)]), 0.0);
     }
     // counterfactual joint differs from the product of marginals
     {
@@ -67,10 +67,10 @@ fn oracle_values_match_hand_calculations() {
         let m = xor_model();
         let t = m.counterfactual_table(&[y_under(1), y_under(0)]);
         assert_eq!(t.variables, vec!["Y_{X=1}", "Y_{X=0}"]);
-        assert!(t.probability(&[("Y_{X=1}", 1), ("Y_{X=0}", 1)]) == 0.0);
+        assert_eq!(t.probability(&[("Y_{X=1}", 1), ("Y_{X=0}", 1)]), 0.0);
         assert_eq!(t.probability(&[("Y_{X=1}", 1), ("Y_{X=0}", 0)]).to_bits(), 0.75_f64.to_bits());
         assert_eq!(t.probability(&[("Y_{X=1}", 0), ("Y_{X=0}", 1)]).to_bits(), 0.25_f64.to_bits());
-        assert!(t.probability(&[("Y_{X=1}", 0), ("Y_{X=0}", 0)]) == 0.0);
+        assert_eq!(t.probability(&[("Y_{X=1}", 0), ("Y_{X=0}", 0)]), 0.0);
         // The product of marginals would put 3/4 * 1/4 = 3/16 on (1,1).
         let product: f64 = 0.75 * 0.25;
         assert_eq!(product.to_bits(), 0.1875_f64.to_bits());
@@ -92,7 +92,7 @@ fn oracle_values_match_hand_calculations() {
         for c in 0..t.probs.len() {
             let d = t.decode(c);
             if d[2] == 1 && d[0] != d[1] {
-                assert!(t.probs[c] == 0.0);
+                assert_eq!(t.probs[c], 0.0);
             }
         }
     }
@@ -167,7 +167,7 @@ fn oracle_values_match_hand_calculations() {
         // A null conditioning event is undefined, not zero.
         let degenerate = m.with_exo_law("U", bern(0.0));
         let cond = degenerate.conditional(&event, &[Atom::factual("X", 1)]);
-        assert!(cond.evidence == 0.0);
+        assert_eq!(cond.evidence, 0.0);
         assert_eq!(cond.value(), None);
     }
 }
@@ -242,7 +242,7 @@ fn two_model_witness_helper_accepts_and_rejects() {
     let q = TargetQuery::new("p", vec![Atom::new(y_under(1), 1)], vec![]);
     let report = verify_non_identifiability_witness(&fa, &fb, &specs, &q, EVIDENCE_TOL, GAP_TOL)
         .expect("a valid witness");
-    assert!(report.max_evidence_discrepancy == 0.0);
+    assert_eq!(report.max_evidence_discrepancy, 0.0);
     assert_eq!(report.value_a.to_bits(), 1.0_f64.to_bits());
     assert_eq!(report.value_b.to_bits(), 0.5_f64.to_bits());
     assert_eq!(report.gap.to_bits(), 0.5_f64.to_bits());
@@ -388,7 +388,7 @@ fn fixture_library_is_consistent_with_its_models() {
         assert_eq!(c.targets[1].class, ExpectedClass::UndefinedZeroSupport);
         // The null event is exactly zero mass in the supplied target table.
         let ev = build_evidence(&c.populations, &c.evidence);
-        assert!(ev[2].table.probability(&[("X", 1)]) == 0.0);
+        assert_eq!(ev[2].table.probability(&[("X", 1)]), 0.0);
     }
 }
 
@@ -478,7 +478,7 @@ fn non_identifiability_witnesses_are_valid_obstructions() {
         let alt = c.alternative.as_ref().unwrap();
         // 1 + 4 + 4 + 4 + 2 combos per subset size: all subsets of 4 binary variables = 3^4 regimes.
         assert_eq!(c.evidence.len(), 81);
-        assert!(evidence_discrepancy(&c.populations, alt, &c.evidence) == 0.0);
+        assert_eq!(evidence_discrepancy(&c.populations, alt, &c.evidence), 0.0);
         let report = verify_non_identifiability_witness(
             &c.populations,
             alt,

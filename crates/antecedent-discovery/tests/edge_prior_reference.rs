@@ -243,8 +243,8 @@ fn hard_tiers_win_over_soft_tiers() {
     assert_close(&composed.edge_marginals, &alone.edge_marginals, 1e-12, "hard wins");
     assert!((composed.log_evidence - alone.log_evidence).abs() < 1e-9);
     // And every edge the hard tiers forbid keeps exactly zero mass.
-    assert!(composed.edge_marginals[3 * n] == 0.0);
-    assert!(composed.edge_marginals[3 * n + 1] == 0.0);
+    assert_eq!(composed.edge_marginals[3 * n], 0.0);
+    assert_eq!(composed.edge_marginals[3 * n + 1], 0.0);
 }
 
 fn small_problem() -> (TabularData, Vec<VariableId>, GraphPrior) {

@@ -2189,7 +2189,7 @@ mod tests {
             }
         }
         let s = graph_chain_summary(&traces, n_chains, n_draws, n_params);
-        assert!(s.mcse[0] == 0.0);
+        assert_eq!(s.mcse[0], 0.0);
         assert!(s.mcse[1] > 0.0 && s.mcse[1] < 0.5, "mcse={}", s.mcse[1]);
     }
 
@@ -2300,7 +2300,7 @@ mod tests {
         let n_draws = 64;
         let traces = traces_of(n_draws, &|c, d| [1.0, mixed(c, d)]);
         let s = graph_chain_summary(&traces, n_chains, n_draws, n_params);
-        assert!(s.mcse[0] == 0.0);
+        assert_eq!(s.mcse[0], 0.0);
         assert!(s.mcse[1] > 0.0 && s.mcse[1] < 0.5, "mcse={}", s.mcse[1]);
 
         // Param 0 constant at zero: a perfect score; param 1 a finite pair.

@@ -122,7 +122,7 @@ fn cells_03_quantile_complete_case_is_row_deletion_and_the_error_policy_names_th
         [0, 1, 2].map(|column| kept.iter().map(|&row| gapped[column][row]).collect());
     let reference = effect_of(&quantile(table(&deleted), (0.0, 1.0), plain(), None).unwrap());
     for missing in [None, Some(MissingDeclaration::new(MissingPolicy::CompleteCase))] {
-        let declared = missing.is_some();
+        let _declared = missing.is_some();
         let result = quantile(table(&gapped), (0.0, 1.0), plain(), missing).unwrap();
         assert_effect_bits_eq(effect_of(&result), reference);
         let report = result.missing_data().as_ref().expect("a missing-data report");

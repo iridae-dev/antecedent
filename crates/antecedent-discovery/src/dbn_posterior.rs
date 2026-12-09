@@ -1988,7 +1988,7 @@ mod tests {
         for from in [0usize, 2] {
             let b = lag_bit(p, 1, 1, from, 1) as usize;
             assert!((lagged[b] - 1.0).abs() < 1e-12, "required edge marginal {}", lagged[b]);
-            assert!(mcse[b] == 0.0);
+            assert_eq!(mcse[b], 0.0);
         }
     }
 

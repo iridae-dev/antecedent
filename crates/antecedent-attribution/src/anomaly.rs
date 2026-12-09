@@ -892,7 +892,7 @@ mod tests {
     #[test]
     fn outlier_tail_score_is_the_negative_log_two_sided_tail() {
         let tail = OutlierTail { center: 0.0, scale: 1.0 };
-        assert!(tail.score(0.0).unwrap() == 0.0);
+        assert_eq!(tail.score(0.0).unwrap(), 0.0);
         let expected = -(0.317_310_507_862_914_1_f64).ln();
         assert!((tail.score(-1.0).unwrap() - expected).abs() < 1e-9);
     }
@@ -1330,9 +1330,9 @@ mod tests {
         let err = arrow_strengths(&single_parent(1.0, 1.0, 0.0)).unwrap_err();
         assert!(matches!(err, AttributionError::InvalidInput { .. }), "{err:?}");
         let null_edge = arrow_strengths(&single_parent(1.0, 0.0, 0.0)).unwrap();
-        assert!(null_edge[0].strength == 0.0);
+        assert_eq!(null_edge[0].strength, 0.0);
         let no_variance_parent = arrow_strengths(&single_parent(0.0, 3.0, 0.0)).unwrap();
-        assert!(no_variance_parent[0].strength == 0.0);
+        assert_eq!(no_variance_parent[0].strength, 0.0);
         let overflow = arrow_strengths(&single_parent(1e300, 1e10, 1e-10)).unwrap_err();
         assert!(matches!(overflow, AttributionError::InvalidInput { .. }), "{overflow:?}");
     }

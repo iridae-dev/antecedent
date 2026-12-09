@@ -353,7 +353,6 @@ use std::panic::{self, AssertUnwindSafe};
 use std::sync::Arc;
 
 use antecedent::data::{DataError, TableView};
-use antecedent::design::DecisionProblem;
 use antecedent::discovery::{
     DiscoverParams, DiscoveryPerformanceRecord, LaggedParent, MultiDatasetConstraints, PcSepsets,
     RegimeAssignment, ScoredLink, StaticDiscoverParams, pag_definite_directed_edge_count,
@@ -361,7 +360,6 @@ use antecedent::discovery::{
 };
 use antecedent::error::PendingEdge as FacadePendingEdge;
 use antecedent::execution::{CachePolicy, KernelPolicy};
-use antecedent::gcm::fit_gcm_in;
 use antecedent::graph::{
     Cpdag, CpdagReview, Dag, DagReview, DenseNodeId, Endpoint, GraphError, Lag, MarkedEdge,
     MiddleMark, NodeRef, Pag, PagReview, TemporalCpdag, TemporalCpdagReview, TemporalGraphReview,
@@ -370,18 +368,15 @@ use antecedent::graph::{
 use antecedent::inference::{FdrAdjustment, PartialCorrelation};
 use antecedent::io::{
     CausalPosteriorWire, IoError, PosteriorQuantityWire, encode_causal_posterior_bytes,
-    encode_posterior_artifact as encode_posterior_wire,
 };
 use antecedent::prelude::{
     ExecutionContext, Intervention, MultiEnvironmentData, TimeSeriesData, Value, VariableId,
 };
 use antecedent::query::{
-    AllocationMethod, AttributionComponents, ChangeAttributionQuery, MechanismChangeQuery,
-    MediationContrast, MediationQuery, PopulationRegistry, PopulationSelector, PredicateExpr,
-    ShapleyConfig, TargetPopulation, TemporalEffectQuery, TemporalPolicy, UnitChangeQuery,
+    MediationContrast, MediationQuery, PopulationRegistry, PredicateExpr, TargetPopulation, TemporalEffectQuery, TemporalPolicy,
 };
 use antecedent::review::{PendingCpdagReview, PendingGraphReview};
-use antecedent::schema::{DistributionRef, RegimeId, SchemaError, VERSION};
+use antecedent::schema::{DistributionRef, RegimeId, SchemaError};
 use antecedent::validate::{PredictiveCheckKind, RefutationReport};
 use antecedent::{
     AcceptedGraph, BayesianConfig, CausalError as RustCausalError, InferenceMode, RefuteSuite,

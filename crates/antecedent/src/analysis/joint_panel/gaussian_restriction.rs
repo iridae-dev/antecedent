@@ -247,10 +247,10 @@ impl PreparedStudy<JointPanelState> {
                     "the mean is not represented by the fitted mechanism in {feature}"
                 ));
             }
-            let detail = if !diagnostics.linearity_flags().is_empty() {
-                antecedent_core::reason_details::joint_panel::RESTRICTION_MEAN_NOT_REPRESENTED
-            } else {
+            let detail = if diagnostics.linearity_flags().is_empty() {
                 antecedent_core::reason_details::joint_panel::RESTRICTION_INNOVATIONS_NOT_GAUSSIAN
+            } else {
+                antecedent_core::reason_details::joint_panel::RESTRICTION_MEAN_NOT_REPRESENTED
             };
             return self.withdrawn(position, detail, format!("{}; {summary}", reasons.join("; ")));
         }

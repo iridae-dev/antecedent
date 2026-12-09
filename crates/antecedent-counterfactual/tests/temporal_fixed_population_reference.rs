@@ -185,7 +185,7 @@ fn product_matches_exact_abduction_action_prediction() {
 fn identical_histories_have_exactly_zero_contrast() {
     let case = cases().into_iter().find(|c| c["name"] == "identical_histories").unwrap();
     let r = run(&spec(&case)).unwrap();
-    assert!(r.mean_contrast == 0.0);
+    assert_eq!(r.mean_contrast, 0.0);
     for u in &r.units {
         assert_eq!(u.plus_outcome.to_bits(), u.minus_outcome.to_bits());
     }

@@ -653,7 +653,7 @@ fn a_pag_sampler_is_a_compiled_bayesian_route_beyond_four_variables() {
             .and_then(|study| {
                 CompiledExecution::run(&study, &ctx().with_fit_work_limit(1 << 36)).map(|_| ())
             });
-        let error = refused.unwrap_err();
+        let _error = refused.unwrap_err();
     });
 }
 

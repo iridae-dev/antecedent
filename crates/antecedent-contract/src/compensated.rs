@@ -52,7 +52,7 @@ mod tests {
     #[test]
     fn keeps_a_unit_next_to_a_huge_shift() {
         let values = [1e16, 1.0, -1e16];
-        assert!(values.iter().sum::<f64>() == 0.0);
+        assert_eq!(values.iter().sum::<f64>(), 0.0);
         assert_eq!(compensated_sum(values).to_bits(), 1.0_f64.to_bits());
     }
 
@@ -60,6 +60,6 @@ mod tests {
     fn infinities_and_nan_propagate() {
         assert_eq!(compensated_sum([1.0, f64::INFINITY]), f64::INFINITY);
         assert!(compensated_sum([1.0, f64::NAN]).is_nan());
-        assert!(compensated_sum(std::iter::empty()) == 0.0);
+        assert_eq!(compensated_sum(std::iter::empty()), 0.0);
     }
 }
