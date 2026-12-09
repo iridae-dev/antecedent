@@ -202,23 +202,24 @@ fn dynamic_scm_interval_observed_state_estimand_is_labelled_distinctly() {
 #[test]
 fn dynamic_scm_interval_refuses_bounds_unsupported_histories_and_cancellation() {
     let p = panel(30);
-    // Replicates above the cap are refused with the documented detail; the cap itself is admitted.
+    // A request whose replicates times histories exceed the execution's composition work limit
+    // is refused with the bounds detail; the same request under the default limit is not.
     let estimator =
         antecedent_estimate::temporal_dependent_interval::BalancedTemporalEstimator::Marginalized(
             target_query(),
         );
-    let many = DependentIntervalConfig {
-        replicates: antecedent_estimate::temporal_dependent_interval::INTERVAL_MAX_REPLICATES + 1,
-        ..config(1)
-    };
+    let many = DependentIntervalConfig { replicates: 5000, ..config(1) };
+    let tight = ctx().with_composition_work_limit(1000);
     let (code, message) =
-        refused(dependent_unit_interval(&p, &estimator, &many, &ctx()).unwrap_err());
+        refused(dependent_unit_interval(&p, &estimator, &many, &tight).unwrap_err());
     assert_eq!(code, "route_not_supported");
     assert!(
-        message.contains(antecedent_core::reason_details::temporal_interval::TOO_MANY_REPLICATES),
+        message.contains(
+            antecedent_core::reason_details::temporal_interval::STUDENTIZED_BOUNDS_EXCEEDED
+        ),
         "{message}"
     );
-    assert!(message.contains("2001 replicates exceed the cap of 2000"), "{message}");
+    assert!(message.contains("composition work limit"), "{message}");
 
     let few = panel(5);
     let (code, message) =

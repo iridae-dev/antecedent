@@ -17,8 +17,8 @@
 use antecedent_core::reason_code;
 use antecedent_estimate::temporal_dependent_interval::{
     DependentIntervalConfig, INTERVAL_MIN_REPLICATES, ObservedStateSequence,
-    TEMPORAL_INTERVAL_TOO_FEW_UNITS, TEMPORAL_INTERVAL_TOO_MANY_REPLICATES,
-    TEMPORAL_INTERVAL_UNSUPPORTED_HISTORY, TemporalEstimator, TemporalUnitPanel, UnitHistories,
+    TEMPORAL_INTERVAL_TOO_FEW_UNITS, TEMPORAL_INTERVAL_UNSUPPORTED_HISTORY, TemporalEstimator,
+    TemporalUnitPanel, UnitHistories,
 };
 use antecedent_estimate::temporal_initial_state::{
     FixedStateEffect, FixedStateQuery, InitialStateSpec, MarginalizedEffect, MarginalizedQuery,
@@ -426,12 +426,6 @@ pub enum IntervalEstimand {
 }
 
 fn validate_interval_design(config: &DependentIntervalConfig, units: usize) -> Result<(), IoError> {
-    if let Err(error) = antecedent_estimate::temporal_dependent_interval::validate_config(config)
-        && let Some((code, message)) = error.coded_refusal()
-        && message.detail() == Some(TEMPORAL_INTERVAL_TOO_MANY_REPLICATES)
-    {
-        return Err(IoError::Refused { code, message: message.as_str().to_owned() });
-    }
     let bad = |message: &str| IoError::Refused {
         code: reason_code!("invalid_argument"),
         message: message.to_owned(),

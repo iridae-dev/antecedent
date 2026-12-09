@@ -512,14 +512,6 @@ def test_dependent_interval_validates_its_arguments():
 
     error = refusal_of(
         lambda: temporal_dependent_interval(
-            interval_panel(), sequence=SEQUENCE, target_law=target_law(), replicates=5000
-        )
-    )
-    assert error.reason_code == "route_not_supported"
-    assert error.detail == reason_details.temporal_interval.TOO_MANY_REPLICATES
-
-    error = refusal_of(
-        lambda: temporal_dependent_interval(
             interval_panel(), sequence=SEQUENCE, target_law=target_law(), replicates=10
         )
     )

@@ -120,16 +120,14 @@ fn validate_floor(floor: f64) -> Result<(), EstimationError> {
 pub const MIN_CLUSTERS: usize = 2;
 /// Default Gaussian multiplier replicates of a simultaneous band.
 pub const DEFAULT_BAND_REPLICATES: usize = 2000;
-/// Most Gaussian multiplier replicates a band is computed from.
-///
-/// A resource policy, not a validity bound: the Monte Carlo rank of the critical value is
-/// valid for any replicate count of two or more, and beyond this count the standard error of
-/// the rank is already far below the `not_measured` calibration error of the band. A larger request
-/// is refused rather than silently reduced.
+/// Retired replicate cap of a band. The cost of a band is bounded by the execution's
+/// composition work limit (replicates, times clusters, times coordinates) and its memory by the
+/// admission pool; this value is no longer read.
+#[deprecated(note = "no longer enforced: a band is bounded by the execution's work limit")]
 pub const MAX_BAND_REPLICATES: usize = 100_000;
-/// Most multiplier-sum multiply-adds one band may cost: replicates, times clusters, times band
-/// coordinates (and one normal draw per cluster per replicate). The caller's admission pool
-/// bounds the memory of a band; this bounds its time, which no pool does.
+/// Retired multiplier-operation cap of a band, superseded by the execution's composition work
+/// limit; this value is no longer read.
+#[deprecated(note = "no longer enforced: a band is bounded by the execution's work limit")]
 pub const MAX_BAND_WORK: u128 = 10_000_000_000;
 
 /// Stream key of the simultaneous-band multipliers.
@@ -489,9 +487,8 @@ pub(crate) fn attach_band(
 /// Monte Carlo rank of [`NOMINAL_LEVEL`] among the replicate statistics.
 ///
 /// # Errors
-/// Fewer than two replicates, a coordinate out of range, a zero standard error, a replicate count
-/// above [`MAX_BAND_REPLICATES`] or work above [`MAX_BAND_WORK`] (typed refusals), admission or
-/// cancellation.
+/// Fewer than two replicates, a coordinate out of range, a zero standard error, work (replicates times clusters times coordinates) above the execution's composition work
+/// limit (typed refusals), admission or cancellation.
 pub fn sup_t_critical(
     residuals: &[f64],
     coordinates: usize,
@@ -524,15 +521,16 @@ pub fn sup_t_critical(
     let width = band_coordinates.len();
     let work =
         (replicates as u128).saturating_mul(g_count as u128).saturating_mul(width as u128 + 1);
-    if replicates > MAX_BAND_REPLICATES || work > MAX_BAND_WORK {
+    if work > u128::from(ctx.composition_work_limit()) {
         return Err(refuse(
             antecedent_core::reason_code!("execution_resource_limit"),
             "temporal_design.band_work_limit",
             &format!(
                 "a band of {replicates} replicates over {g_count} clusters and {width} \
-                 coordinates exceeds the limit of {MAX_BAND_REPLICATES} replicates and \
-                 {MAX_BAND_WORK} multiplier operations. Next attempt: fewer replicates or a \
-                 coarser grid"
+                 coordinates needs {work} multiplier operations, above the composition work \
+                 limit {}. Next attempt: fewer replicates, a coarser grid, or a larger \
+                 work limit",
+                ctx.composition_work_limit()
             ),
         ));
     }
@@ -795,18 +793,13 @@ mod tests {
         cancelled.cancellation.cancel();
         assert!(sup_t_critical(&residuals, 2, 1.0, &se, &band, 50, &cancelled).is_err());
 
-        // Over the replicate limit, and many clusters pushing replicates x clusters x
-        // coordinates past the work limit: both are the typed resource-limit refusal.
-        let clusters = 40_000;
-        let limits = [
-            ("replicate limit", residuals.clone(), MAX_BAND_REPLICATES + 1),
-            ("work limit", vec![1.0; clusters * 2], MAX_BAND_REPLICATES),
-        ];
-        for (case, residuals, replicates) in limits {
-            let error =
-                sup_t_critical(&residuals, 2, 1.0, &se, &band, replicates, &ok).unwrap_err();
-            assert_eq!(error.reason_code(), Some("execution_resource_limit"), "{case}: {error:?}");
-        }
+        // Replicates x clusters x coordinates past the execution's work limit is the typed
+        // resource-limit refusal; the same band under the default limit is admitted.
+        let tight = ExecutionContext::for_tests(1).with_composition_work_limit(100);
+        let error = sup_t_critical(&residuals, 2, 1.0, &se, &band, 50, &tight).unwrap_err();
+        assert_eq!(error.reason_code(), Some("execution_resource_limit"), "{error:?}");
+        let many = vec![1.0; 40_000 * 2];
+        assert!(sup_t_critical(&many, 2, 1.0, &se, &band, 50, &ok).is_ok());
     }
 
     #[test]
