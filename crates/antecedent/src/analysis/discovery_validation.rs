@@ -25,7 +25,7 @@ use std::sync::Arc;
 use antecedent_core::{
     CanonicalWriter, CausalQuery, DiscoveryMethod, ExecutionContext, VariableId,
 };
-use antecedent_data::{EnvHoldoutSplit, TimeSeriesData};
+use antecedent_data::{EnvHoldoutSplit, TableView, TimeSeriesData};
 use antecedent_discovery::DiscoveryWorkspace;
 use antecedent_validate::{
     AlphaThresholdSensitivity, BlockBootstrapStability, CiTestSensitivity, EnvironmentHoldout,
