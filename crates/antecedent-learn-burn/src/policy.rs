@@ -176,7 +176,7 @@ pub struct AdapterSummary {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum AdapterError {
-    /// [`DISABLE_DEVICE_ENV`] hides the device from this process.
+    /// The execution context ([`DisabledProbe`]) or [`DISABLE_DEVICE_ENV`] hides the device.
     Disabled,
     /// This build does not link the device library.
     NotLinked,
@@ -187,7 +187,10 @@ pub enum AdapterError {
 impl fmt::Display for AdapterError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Disabled => write!(f, "the device is disabled by {DISABLE_DEVICE_ENV}"),
+            Self::Disabled => write!(
+                f,
+                "the device is disabled (by the execution context or {DISABLE_DEVICE_ENV})"
+            ),
             Self::NotLinked => f.write_str("the device library is not linked in this build"),
             Self::Unavailable(detail) => f.write_str(detail),
         }
@@ -220,13 +223,41 @@ impl DeviceProbe for SystemProbe {
 
     fn adapter(&self) -> Result<AdapterSummary, AdapterError> {
         if let Some(reason) = device_disabled(std::env::var(DISABLE_DEVICE_ENV).ok().as_deref()) {
+            warn_env_deprecated();
             return Err(reason);
         }
         system_adapter()
     }
 }
 
-/// Environment variable that hides the device from this process when set to a non-empty value
+/// A probe that reports no usable device, for a run whose context keeps fits on the CPU
+/// (`DeviceAccess::CpuOnly`). It still reports whether the build links the device library.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct DisabledProbe;
+
+impl DeviceProbe for DisabledProbe {
+    fn compiled(&self) -> bool {
+        SystemProbe.compiled()
+    }
+
+    fn adapter(&self) -> Result<AdapterSummary, AdapterError> {
+        Err(AdapterError::Disabled)
+    }
+}
+
+/// Say once that the environment switch is deprecated in favour of the context setting.
+fn warn_env_deprecated() {
+    static WARNED: std::sync::Once = std::sync::Once::new();
+    WARNED.call_once(|| {
+        eprintln!(
+            "warning: {DISABLE_DEVICE_ENV} is deprecated and will be removed in 4.0; set the \
+             execution context's device access to cpu (Python: Execution(device=\"cpu\"))"
+        );
+    });
+}
+
+/// Deprecated: set the execution context's device access to `CpuOnly` instead. Environment
+/// variable that hides the device from this process when set to a non-empty value
 /// other than `0`. A device-capable build then behaves as if no adapter were present, so
 /// `gpu` is refused with `no_device` and `auto` falls back to the CPU. Use it on shared hosts
 /// that must keep jobs off the GPU, and to exercise the missing-device refusal.
@@ -889,6 +920,16 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(message.contains("accelerator distribution"), "{message}");
+    }
+
+    #[test]
+    fn the_disabled_probe_refuses_the_gpu_policy_and_sends_auto_to_the_cpu() {
+        match plan(&request(ComputePolicy::Gpu, 16), &DisabledProbe, None, EAGER) {
+            Err(PolicyError::Refused(reason)) => assert_eq!(reason.code(), "no_device"),
+            other => panic!("expected a no_device refusal, got {other:?}"),
+        }
+        let auto = plan(&request(ComputePolicy::Auto, 16), &DisabledProbe, None, EAGER).unwrap();
+        assert_eq!(auto.route, Route::Cpu);
     }
 
     #[test]

@@ -14036,6 +14036,7 @@ class _Execution:
         temporal_materialization_limits: tuple[int, int, int, int, int] | None = None,
         randomization_test_max_row_visits: int | None = None,
         id_work_limit: int | None = None,
+        device: str | None = None,
     ) -> None: ...
     @property
     def available_memory_bytes(self) -> int: ...

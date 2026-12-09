@@ -34,7 +34,7 @@ pub use admission::{
 };
 pub use budget::{
     ARCH_SIMD_COMPILED, AdaptiveBootstrapBudget, AdaptiveDrawBudget, CacheBudget, CachePolicy,
-    DEFAULT_USER_THREAD_CAP, Determinism, KernelPolicy, MonteCarloBudget, MonteCarloError,
+    DEFAULT_USER_THREAD_CAP, Determinism, DeviceAccess, KernelPolicy, MonteCarloBudget, MonteCarloError,
     NonZeroThreadCount, Parallelism, default_user_threads,
 };
 pub use cancel::{CancellationToken, ProgressSink, WeakCancellationToken};

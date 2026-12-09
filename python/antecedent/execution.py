@@ -194,6 +194,9 @@ class Execution:
     * ``kernels`` -- numerical kernel selection: ``"auto"`` (default, the production policy),
       ``"portable"`` (optimized kernels without architecture-specific SIMD) or ``"scalar"``
       (scalar kernels only).
+    * ``device`` -- accelerator use: ``None`` or ``"auto"`` (default) lets a learner use a
+      device when its own policy and the host allow; ``"cpu"`` keeps every fit on the CPU, as
+      if the host had no device (a learner that requires one is refused with ``no_device``).
     * ``cancel`` -- a :class:`~antecedent.CancellationToken`; calling its ``cancel()`` from
       another thread stops the running operation, which raises
       :class:`~antecedent.errors.CausalCancelledError`. Default ``None``.
@@ -250,8 +253,8 @@ class Execution:
     Raises:
         CausalTypeError: when a field has the wrong type (for example ``cancel`` is not a
             ``CancellationToken`` or an observer is not callable).
-        CausalValueError: when a number is outside its range or ``kernels`` is not one of the
-            three names.
+        CausalValueError: when a number is outside its range ``kernels`` is not one of the
+            three names, or ``device`` is not ``auto`` or ``cpu``.
     """
 
     seed: int = 1
@@ -274,6 +277,7 @@ class Execution:
     fit_work_limit: int | None = None
     exact_fit_work_limit: int | None = None
     id_work_limit: int | None = None
+    device: Literal["auto", "cpu"] | None = None
     _handle: Any = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -308,6 +312,8 @@ class Execution:
             self.randomization_test, RandomizationTestLimits
         ):
             raise CausalTypeError("randomization_test must be RandomizationTestLimits or None")
+        if self.device not in (None, "auto", "cpu"):
+            raise CausalValueError("device must be auto, cpu or None")
         if self.kernels not in ("auto", "portable", "scalar"):
             raise CausalValueError("kernels must be auto, portable or scalar")
         for name in ("on_progress", "on_stage"):
@@ -335,6 +341,7 @@ class Execution:
                 fit_work_limit=self.fit_work_limit,
                 exact_fit_work_limit=self.exact_fit_work_limit,
                 id_work_limit=self.id_work_limit,
+                device=self.device,
                 randomization_test_max_row_visits=(
                     None
                     if self.randomization_test is None

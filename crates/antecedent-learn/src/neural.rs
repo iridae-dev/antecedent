@@ -144,8 +144,14 @@ impl NeuralNetLearner {
         };
         let request = FitRequest::neural(policy, &mlp, nrows, ncols);
         let stop = || ctx.cancellation.is_cancelled();
+        let probe: &dyn antecedent_learn_burn::policy::DeviceProbe =
+            if ctx.device_access() == antecedent_core::DeviceAccess::CpuOnly {
+                &antecedent_learn_burn::policy::DisabledProbe
+            } else {
+                &SystemProbe
+            };
         let context = PolicyContext {
-            probe: &SystemProbe,
+            probe,
             device_pool: system_device_pool(),
             auto: AutoPolicy::default(),
             stop: &stop,

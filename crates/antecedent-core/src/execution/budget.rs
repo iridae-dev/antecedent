@@ -108,6 +108,29 @@ impl KernelPolicy {
     }
 }
 
+/// Whether a run may use an accelerator device.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Hash)]
+#[non_exhaustive]
+pub enum DeviceAccess {
+    /// Use a device when the learner's own device policy and the host allow it.
+    #[default]
+    Auto,
+    /// Keep every fit on the host CPU, as if the host had no device: a learner that asks
+    /// for a device is refused with `no_device`, and one that may fall back does.
+    CpuOnly,
+}
+
+impl DeviceAccess {
+    /// Stable lowercase name.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::CpuOnly => "cpu",
+        }
+    }
+}
+
 /// Cache usage policy.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub struct CachePolicy {

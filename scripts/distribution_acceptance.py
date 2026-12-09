@@ -225,14 +225,14 @@ def venv_probe(
     expect: str,
     work: Path,
     *,
-    env_extra: dict[str, str] | None = None,
+    hide_device: bool = False,
     artifact_out: Path | None = None,
     artifact_in: Path | None = None,
     index_args: list[str] | None = None,
 ) -> dict[str, object]:
     """Install ``wheel`` in a fresh environment and run the probe there."""
     work = work.resolve()
-    venv = work / f"venv-{expect}-{'hidden' if env_extra else 'visible'}-{os.getpid()}"
+    venv = work / f"venv-{expect}-{'hidden' if hide_device else 'visible'}-{os.getpid()}"
     if venv.exists():
         shutil.rmtree(venv)
     run([sys.executable, "-m", "venv", str(venv)])
@@ -250,13 +250,14 @@ def venv_probe(
         "--version",
         wheel_version(wheel),
     ]
+    if hide_device:
+        cmd += ["--hide-device"]
     if artifact_out:
         cmd += ["--artifact-out", str(artifact_out)]
     if artifact_in:
         cmd += ["--artifact-in", str(artifact_in)]
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     env.pop("ANTECEDENT_DISABLE_DEVICE", None)
-    env.update(env_extra or {})
     done = subprocess.run(cmd, cwd=work, env=env, text=True, capture_output=True, check=False)  # noqa: S603
     try:
         report = json.loads(done.stdout.strip().splitlines()[-1])
@@ -264,7 +265,7 @@ def venv_probe(
         report = {"ok": False, "checks": [], "error": done.stdout + done.stderr}
     report["returncode"] = done.returncode
     report["wheel"] = wheel.name
-    report["hidden_device"] = bool(env_extra)
+    report["hidden_device"] = hide_device
     if done.returncode != 0:
         report["stderr"] = done.stderr[-2000:]
     return report
@@ -287,7 +288,7 @@ def acceptance(
         venv_probe(cpu, "cpu", work, artifact_out=cpu_artifact, index_args=index_args),
         venv_probe(accelerator, "accelerator", work, artifact_out=acc_artifact, index_args=index_args),
         venv_probe(
-            accelerator, "accelerator", work, env_extra={"ANTECEDENT_DISABLE_DEVICE": "1"},
+            accelerator, "accelerator", work, hide_device=True,
             artifact_in=cpu_artifact, index_args=index_args,
         ),
         venv_probe(cpu, "cpu", work, artifact_in=acc_artifact, index_args=index_args),

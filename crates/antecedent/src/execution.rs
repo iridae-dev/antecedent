@@ -23,7 +23,9 @@ pub use antecedent_core::{
 /// Physical operator metadata published before R, D, N, Y, and G integration.
 pub use antecedent_core::{ByteEstimates, PhysicalEffect, PhysicalOperator, SourceDependencyId};
 /// Execution context: parallelism, kernel and cache policy, and Monte Carlo budgets.
-pub use antecedent_core::{CacheBudget, CachePolicy, KernelPolicy, default_user_threads};
+pub use antecedent_core::{
+    CacheBudget, CachePolicy, DeviceAccess, KernelPolicy, default_user_threads,
+};
 /// Execution context: cancellation tokens and progress reporting.
 pub use antecedent_core::{CancellationToken, ProgressSink, WeakCancellationToken};
 /// Execution context: deterministic RNG streams.

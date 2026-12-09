@@ -1055,3 +1055,13 @@ fn absorb_folds_holdings_into_one_lease_and_releases_them_once() {
     drop(held);
     assert_eq!(pool.available(), AdmissionRemainder::new(4, 1_000));
 }
+
+#[test]
+fn device_access_defaults_to_auto_and_is_scoped_to_the_derived_context() {
+    let ctx = ExecutionContext::production_default(1);
+    assert_eq!(ctx.device_access(), DeviceAccess::Auto);
+    let cpu = ctx.with_device_access(DeviceAccess::CpuOnly);
+    assert_eq!(cpu.device_access(), DeviceAccess::CpuOnly);
+    assert_eq!(ctx.device_access(), DeviceAccess::Auto);
+    assert_eq!(cpu.with_point_only().device_access(), DeviceAccess::CpuOnly);
+}

@@ -5,8 +5,8 @@ use super::admission::{
     AdmissionError, AdmissionLease, AdmissionPool, AdmissionRequest, AdmissionWait, admit,
 };
 use super::budget::{
-    AdaptiveBootstrapBudget, AdaptiveDrawBudget, CachePolicy, Determinism, KernelPolicy,
-    NonZeroThreadCount, Parallelism, default_user_threads,
+    AdaptiveBootstrapBudget, AdaptiveDrawBudget, CachePolicy, Determinism, DeviceAccess,
+    KernelPolicy, NonZeroThreadCount, Parallelism, default_user_threads,
 };
 use super::cancel::{CancellationToken, ProgressSink};
 use super::rng::RngFactory;
@@ -67,6 +67,9 @@ pub struct ExecutionContext {
     /// Frequentist resampling interval is then skipped. Private, set by
     /// [`Self::with_point_only`]; every constructor leaves it unset.
     pub(super) point_only: bool,
+    /// Whether fits on this context may use an accelerator device; see
+    /// [`Self::with_device_access`]. Every constructor leaves it at `Auto`.
+    pub(super) device_access: DeviceAccess,
     /// Most observed treatment ranges a pulse's active level may lie beyond the observed
     /// treatment interval. Private, set by [`Self::with_pulse_extrapolation_ranges`]; every
     /// constructor leaves it unset, which reads as [`Self::DEFAULT_PULSE_EXTRAPOLATION_RANGES`].
@@ -159,6 +162,21 @@ impl ExecutionContext {
         let mut scoped = self.clone();
         scoped.imputation_bootstrap = (replicates > 0).then_some(replicates);
         scoped
+    }
+
+    /// This context with accelerator use set. [`DeviceAccess::CpuOnly`] keeps every fit on
+    /// the host CPU.
+    #[must_use]
+    pub fn with_device_access(&self, access: DeviceAccess) -> Self {
+        let mut scoped = self.clone();
+        scoped.device_access = access;
+        scoped
+    }
+
+    /// Whether fits on this context may use an accelerator device.
+    #[must_use]
+    pub const fn device_access(&self) -> DeviceAccess {
+        self.device_access
     }
 
     /// This context running a refit whose consumer reads only the point estimate.
@@ -372,6 +390,7 @@ impl ExecutionContext {
             lowered_scope: None,
             imputation_bootstrap: None,
             point_only: false,
+            device_access: DeviceAccess::Auto,
             pulse_extrapolation_ranges: None,
             exposure_probability_work_limit: None,
             hmc_work_limit: None,
@@ -437,6 +456,7 @@ impl ExecutionContext {
             lowered_scope: None,
             imputation_bootstrap: None,
             point_only: false,
+            device_access: DeviceAccess::Auto,
             pulse_extrapolation_ranges: None,
             exposure_probability_work_limit: None,
             hmc_work_limit: None,
@@ -649,6 +669,7 @@ impl core::fmt::Debug for ExecutionContext {
             .field("lowered_scope", &self.lowered_scope)
             .field("imputation_bootstrap", &self.imputation_bootstrap)
             .field("point_only", &self.point_only)
+            .field("device_access", &self.device_access)
             .field("pulse_extrapolation_ranges", &self.pulse_extrapolation_ranges)
             .field("exposure_probability_work_limit", &self.exposure_probability_work_limit)
             .field("hmc_work_limit", &self.hmc_work_limit)
