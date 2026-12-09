@@ -384,14 +384,13 @@ fn unread_prior_body() {
     let prepared = study(&data, cpdag_posterior(), Some(ClassPrior::uniform(UNIFORM).unwrap()))
         .prepare(&ctx)
         .unwrap();
-    let refused = prepared.estimate_retained(&ctx).unwrap_err().to_string();
-    assert!(
-        refused.contains(
-            antecedent::reason::reason_details::structure_posterior::CLASS_PRIOR_NOT_READ
-        ),
+    let refused = prepared.estimate_retained(&ctx).unwrap_err();
+    assert_eq!(
+        refused.detail(),
+        Some(antecedent::reason::reason_details::structure_posterior::CLASS_PRIOR_NOT_READ),
         "{refused}"
     );
-    assert!(refused.contains("option_not_applicable"), "{refused}");
+    assert_eq!(refused.reason_code(), Some("option_not_applicable"), "{refused}");
     // Without the prior the same mixture estimates.
     let plain = study(&data, cpdag_posterior(), None).prepare(&ctx).unwrap();
     assert!(plain.estimate_retained(&ctx).is_ok());

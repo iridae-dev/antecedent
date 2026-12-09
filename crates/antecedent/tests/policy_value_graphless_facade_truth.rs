@@ -17,7 +17,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(
     clippy::cast_precision_loss,
-    clippy::float_cmp,
     reason = "fixtures build small counters; the reference fixture preserves exact values"
 )]
 
@@ -72,7 +71,7 @@ fn idx(v: &Value) -> Vec<usize> {
 
 /// The reference script lists one value per row; a constant list is passed in its scalar form.
 fn scalar_or_rows(v: &[f64]) -> Arc<[f64]> {
-    if v.iter().all(|x| *x == v[0]) { Arc::from([v[0]]) } else { Arc::from(v) }
+    if v.iter().all(|x| x.to_bits() == v[0].to_bits()) { Arc::from([v[0]]) } else { Arc::from(v) }
 }
 
 /// The kernel checks' tolerance: 1e-10 relative to the larger of the value and one.

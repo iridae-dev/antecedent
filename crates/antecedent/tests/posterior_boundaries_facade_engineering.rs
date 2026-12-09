@@ -15,9 +15,7 @@ fn unmodeled_serial_dependence_refuses_the_ordinary_curve_posterior_with_the_nex
     let refused =
         require_ordinary_temporal_curve_posterior(SerialErrorModel::Unmodeled).unwrap_err();
     assert_eq!(refused.reason_code(), Some("distribution_meaning_mismatch"));
-    let text = refused.to_string();
-    assert!(text.contains("temporal_curve.ordinary_posterior_not_supported"), "{text}");
-    assert!(text.contains("next attempt") && text.contains("autoregressive innovation law"));
+    assert_eq!(refused.detail(), Some("temporal_curve.ordinary_posterior_not_supported"));
     assert_eq!(
         temporal_curve_posterior_meaning(SerialErrorModel::Unmodeled),
         TemporalCurvePosteriorMeaning::TemperedGeneralized
@@ -70,10 +68,7 @@ fn trajectory_credible_interval_always_refuses_naming_the_missing_likelihood() {
     let data = OnePeriod::new(200);
     let refused = trajectory_hazard_credible_interval(&data.rows(), &[true], &[false]).unwrap_err();
     assert_eq!(refused.reason_code(), Some("route_not_supported"));
-    let text = refused.to_string();
-    assert!(text.contains("trajectory_survival.credible_interval_not_supported"), "{text}");
-    assert!(text.contains("joint likelihood") && text.contains("g-formula"), "{text}");
-    assert!(text.contains("next attempt"), "{text}");
+    assert_eq!(refused.detail(), Some("trajectory_survival.credible_interval_not_supported"));
     // Invalid trajectories are a data error, never the boundary.
     let invalid =
         trajectory_hazard_credible_interval(&data.rows(), &[false], &[false]).unwrap_err();

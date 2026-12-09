@@ -100,11 +100,13 @@ fn expectation(weights: &[f64]) -> f64 {
         .value
 }
 
-fn refusal(error: antecedent_estimate::EstimationError) -> String {
+/// The reason code and the registered detail id of a coded refusal.
+fn refusal(error: antecedent_estimate::EstimationError) -> (&'static str, String) {
     let antecedent_estimate::EstimationError::Refused { code, message } = error else {
         panic!("expected a coded refusal, got {error:?}");
     };
-    format!("{code} {message}")
+    let detail = message.detail().expect("a refusal that names its detail").to_owned();
+    (code, detail)
 }
 
 #[test]
@@ -129,7 +131,7 @@ fn decision_posterior_mean_keeps_the_finite_law_expectation() {
 
 #[test]
 fn decision_posterior_refuses_a_mapped_prior() {
-    let message = refusal(
+    let (code, detail) = refusal(
         dirichlet_posterior_mean(
             &[1.0, 3.0],
             PosteriorRequest::MappedCoefficient,
@@ -137,11 +139,8 @@ fn decision_posterior_refuses_a_mapped_prior() {
         )
         .unwrap_err(),
     );
-    assert!(message.contains("route_not_supported"), "{message}");
-    assert!(
-        message.contains(antecedent_core::reason_details::decision_posterior::MAPPED_PRIOR),
-        "{message}"
-    );
+    assert_eq!(code, "route_not_supported");
+    assert_eq!(detail, antecedent_core::reason_details::decision_posterior::MAPPED_PRIOR);
 }
 
 #[test]
@@ -200,7 +199,7 @@ fn functional_inverse_posterior_uses_the_dirichlet_mean() {
 
 #[test]
 fn functional_inverse_posterior_refuses_an_external_power_prior() {
-    let message = refusal(
+    let (_, detail) = refusal(
         dirichlet_posterior_mean(
             &[1.0, 3.0],
             PosteriorRequest::ExternalPower,
@@ -208,11 +207,9 @@ fn functional_inverse_posterior_refuses_an_external_power_prior() {
         )
         .unwrap_err(),
     );
-    assert!(
-        message.contains(
-            antecedent_core::reason_details::functional_inverse_posterior::EXTERNAL_POWER_PRIOR
-        ),
-        "{message}"
+    assert_eq!(
+        detail,
+        antecedent_core::reason_details::functional_inverse_posterior::EXTERNAL_POWER_PRIOR
     );
 }
 
@@ -243,7 +240,7 @@ fn finite_action_inverse_posterior_uses_the_dirichlet_mean() {
 
 #[test]
 fn finite_action_inverse_posterior_refuses_an_not_measured_band() {
-    let message = refusal(
+    let (_, detail) = refusal(
         dirichlet_posterior_mean(
             &[1.0, 3.0],
             PosteriorRequest::CredibleBand,
@@ -251,11 +248,9 @@ fn finite_action_inverse_posterior_refuses_an_not_measured_band() {
         )
         .unwrap_err(),
     );
-    assert!(
-        message.contains(
-            antecedent_core::reason_details::finite_action_posterior::BAND_NOT_CONSTRUCTED
-        ),
-        "{message}"
+    assert_eq!(
+        detail,
+        antecedent_core::reason_details::finite_action_posterior::BAND_NOT_CONSTRUCTED
     );
 }
 

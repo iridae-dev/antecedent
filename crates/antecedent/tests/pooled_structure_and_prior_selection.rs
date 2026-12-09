@@ -25,7 +25,6 @@
 )]
 #![allow(clippy::cast_possible_truncation, reason = "small graph node counts")]
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::too_many_lines,
     reason = "integration test with a planted truth and a hand-composed reference"
@@ -331,9 +330,9 @@ fn closed_form_selection_on_a_known_variance_intercept() {
     // The best grid point wins by far more than any tie rule or rounding could decide.
     assert!(scored[0].0 - scored[1].0 > 1e-5, "{scored:?}");
     let alpha = scored[0].1;
-    assert_eq!(alpha, 0.55, "the closed form selects 0.55 on this design");
+    assert_eq!(alpha.to_bits(), 0.55_f64.to_bits(), "the closed form selects 0.55 on this design");
     let report = &resolved.report;
-    assert_eq!(report.selected_alpha, alpha);
+    assert_eq!(report.selected_alpha.to_bits(), alpha.to_bits());
     let (prior_mean, prior_variance) = composed(alpha);
     let gaussian = resolved.composed.prior.gaussian_coefficients().expect("a Gaussian prior");
     assert!((gaussian.mean[0] - prior_mean).abs() < 1e-12, "{} vs {prior_mean}", gaussian.mean[0]);
@@ -362,7 +361,7 @@ fn closed_form_selection_on_a_known_variance_intercept() {
     assert_eq!(report.discrepancy_bound, None);
     near(report.interval.0, uniform.0, "reported lower");
     near(report.interval.1, uniform.1, "reported upper");
-    assert_eq!(report.level, 0.95);
+    assert_eq!(report.level.to_bits(), 0.95_f64.to_bits());
 }
 
 fn measure_outcome_alpha_selection(

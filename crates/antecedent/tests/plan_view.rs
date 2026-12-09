@@ -8,8 +8,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "masses are compared to exact sums of the same weights")]
-
 use std::sync::{Arc, Mutex};
 
 use antecedent::analysis::RetainedOperation;
@@ -446,5 +444,5 @@ fn a_plan_without_a_lowered_program_has_no_view() {
     let study = static_effect_study();
     let plan = study.compile_logical().unwrap().compile_physical(&ctx).unwrap();
     let refusal = plan.plan_view().unwrap_err();
-    assert!(refusal.to_string().contains("route_not_lowered"), "{refusal}");
+    assert_eq!(refusal.reason_code(), Some("route_not_lowered"), "{refusal}");
 }

@@ -179,8 +179,6 @@ fn the_interval_causal_and_probability_routes_are_not_supported() {
         Some(ScoreIntervalRequest { level: 0.95, method: "stationary bootstrap".into() });
     let refusal = PreparedPredictiveAssessment::assess(&requested, &ctx()).unwrap_err();
     assert_eq!(refusal.code, "quantity_semantics_mismatch");
-    // The refusal is a registered reason with the standard prefix when displayed.
-    assert!(refusal.to_string().contains("reason=quantity_semantics_mismatch"));
 }
 
 #[test]

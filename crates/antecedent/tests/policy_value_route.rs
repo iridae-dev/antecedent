@@ -1,6 +1,5 @@
 //! End-to-end retained randomized policy-value execution.
 #![allow(
-    clippy::float_cmp,
     clippy::bool_assert_comparison,
     reason = "integration test asserts exact deterministic estimates and an explicit boolean predicate"
 )]
@@ -9,7 +8,10 @@ use std::sync::Arc;
 
 use antecedent::prelude::ExecutionContext;
 use antecedent::{PrimaryEstimate, Study};
-use antecedent_core::{CausalQuery, MultiActionPolicyInputs, PolicyValueQuery, VariableId};
+use antecedent_core::{
+    CausalQuery, MultiActionPolicyInputs, PolicyValueFault, PolicyValueQuery, QueryError,
+    VariableId,
+};
 use antecedent_data::TabularData;
 
 #[path = "common/retained_graphless.rs"]
@@ -151,7 +153,7 @@ fn policy_answer_is_not_an_ate_and_survives_retained_reexecution() {
     let bytes = prepared.encode_contracted_result(&first, "policy-value", &ctx).unwrap();
     let (_, _, body) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
     let policy_wire = body.policy_value.as_ref().unwrap();
-    assert_eq!(policy_wire.policy_value, answer.policy_value);
+    assert_eq!(policy_wire.policy_value.to_bits(), answer.policy_value.to_bits());
     assert_eq!(policy_wire.incremental_standard_error, answer.incremental_standard_error);
     assert_eq!(policy_wire.uncertainty, "row_score_standard_error_independent_subjects");
     assert_eq!(body.estimate, None, "policy values must never be serialized as ATEs");
@@ -188,7 +190,7 @@ fn retained_uplift_bins_recover_ranked_randomized_contrasts_and_round_trip() {
     assert!(bins.iter().all(|bin| bin.interval_95.is_none()));
     let bytes = prepared.encode_contracted_result(&result, "ranked-policy", &ctx).unwrap();
     let (_, _, body) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
-    assert_eq!(body.policy_value.unwrap().uplift_bins[0].effect, 2.0);
+    assert!((body.policy_value.unwrap().uplift_bins[0].effect - 2.0).abs() < 1e-12);
     ranked.uplift_training_subject_ids = Arc::from([Arc::<str>::from("a")]);
     assert!(ranked.validate().is_err());
 }
@@ -286,17 +288,15 @@ fn retained_held_out_uplift_intervals_round_trip_and_refuse_forged_bounds() {
 fn policy_query_refuses_missing_ownership_or_overlap() {
     let mut invalid = query();
     invalid.disjoint_training_subjects = false;
-    let ownership = invalid.validate().unwrap_err().to_string();
-    assert!(
-        ownership.contains("prediction ownership requires disjoint training IDs"),
-        "{ownership}"
+    assert_eq!(
+        invalid.validate().unwrap_err(),
+        QueryError::InvalidPolicyValue(PolicyValueFault::PredictionOwnership)
     );
     invalid = query();
     invalid.propensity = Arc::from([0.0]);
-    let overlap = invalid.validate().unwrap_err().to_string();
-    assert!(
-        overlap.contains("propensities must be finite and strictly between zero and one"),
-        "{overlap}"
+    assert_eq!(
+        invalid.validate().unwrap_err(),
+        QueryError::InvalidPolicyValue(PolicyValueFault::PropensityRange)
     );
 }
 
@@ -556,7 +556,10 @@ fn retained_multi_action_value_matches_known_randomized_truth_and_round_trips() 
     );
     let artifact = prepared.encode_contracted_result(&result, "multi-policy", &ctx).unwrap();
     let (_, _, body) = antecedent_io::decode_analysis_result_artifact(&artifact).unwrap();
-    assert_eq!(body.policy_value.as_ref().unwrap().policy_value, answer.policy_value);
+    assert_eq!(
+        body.policy_value.as_ref().unwrap().policy_value.to_bits(),
+        answer.policy_value.to_bits()
+    );
     assert_eq!(
         body.query,
         antecedent_io::causal_query_to_wire(&CausalQuery::PolicyValue(q.clone())).unwrap()
@@ -580,7 +583,10 @@ fn retained_multi_action_value_matches_known_randomized_truth_and_round_trips() 
         grouped_prepared.encode_contracted_result(&grouped_result, "grouped-policy", &ctx).unwrap();
     let (_, _, mut grouped_body) =
         antecedent_io::decode_analysis_result_artifact(&grouped_artifact).unwrap();
-    assert_eq!(grouped_body.policy_value.as_ref().unwrap().multi_action_cate[0].effect, 1.0);
+    assert!(
+        (grouped_body.policy_value.as_ref().unwrap().multi_action_cate[0].effect - 1.0).abs()
+            < 1e-12
+    );
     grouped_body.policy_value.as_mut().unwrap().graphless_support_status = Some("supported".into());
     assert!(
         antecedent_io::encode_analysis_result_artifact(

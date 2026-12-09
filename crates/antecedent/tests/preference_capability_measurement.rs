@@ -619,10 +619,6 @@ fn reference_normal_inverse(p: f64) -> f64 {
 #[doc = "antecedent-measurement-assay capability:structural.sampled_observation_recovery sampled_observation_recovery.bca cov.sampled_observation_recovery.not_applicable.frequentist.none.l95.bca_interval_matches_the_every_row_reference.v2_validation_not_applicable.known_truth"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference reproduces the declared exact-tie BCa convention"
-)]
 fn bca_interval_matches_the_every_row_reference() {
     let test = "bca_interval_matches_the_every_row_reference";
     let ctx = ExecutionContext::for_tests(1);
@@ -672,7 +668,8 @@ fn bca_interval_matches_the_every_row_reference() {
     let acceleration = sum3 / (6.0 * sum2.powf(1.5));
     passed &= (bca.acceleration - acceleration).abs() < 1e-10;
     let below = result.replicate_effects.iter().filter(|x| **x < result.effect).count();
-    let ties = result.replicate_effects.iter().filter(|x| **x == result.effect).count();
+    let ties =
+        result.replicate_effects.iter().filter(|x| x.to_bits() == result.effect.to_bits()).count();
     let z0 = reference_normal_inverse((below as f64 + 0.5 * ties as f64) / 2000.0);
     passed &= (bca.bias_correction - z0).abs() < 1e-7;
     let mut sorted = result.replicate_effects.clone();
