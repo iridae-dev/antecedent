@@ -507,6 +507,27 @@ doc = false
 bench = false
 
 [[bin]]
+name = "analysis_entries"
+path = "fuzz_targets/analysis_entries.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "validate_entries"
+path = "fuzz_targets/validate_entries.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "registry_executor_entries"
+path = "fuzz_targets/registry_executor_entries.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "audited_facade_entries"
 path = "../adversarial/tests/surface_compiled_routes.rs"
 test = false
