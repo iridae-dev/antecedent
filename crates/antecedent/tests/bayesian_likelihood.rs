@@ -156,8 +156,7 @@ fn run_dag(
 
 fn assert_refused(result: Result<Study, CausalError>, what: &str) {
     let error = result.err().unwrap_or_else(|| panic!("{what}: expected a refusal"));
-    let message = error.to_string();
-    assert!(message.contains("reason=likelihood_not_supported"), "{what}: {message}");
+    assert_eq!(error.reason_code(), Some("likelihood_not_supported"), "{what}: {error}");
 }
 
 fn disclosed(result: &StudyResult) -> Option<String> {

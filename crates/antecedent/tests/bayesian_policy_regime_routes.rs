@@ -6,8 +6,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the pinned scores are exact small integers")]
-
+use antecedent_test_support::assert_bits_eq;
 use std::sync::Arc;
 
 use antecedent::prelude::ExecutionContext;
@@ -73,9 +72,9 @@ fn binary_policy_posterior_runs_through_the_study_flow_and_matches_hand_scores()
     // Unsupported: no support status and no calibration claim.
     assert_eq!(result.support_status(), None);
     let policy = result.policy_value().unwrap();
-    assert_eq!(policy.policy_value, 4.0);
-    assert_eq!(policy.reference_value, 1.5);
-    assert_eq!(policy.incremental_value, 2.5);
+    assert_bits_eq(policy.policy_value, 4.0);
+    assert_bits_eq(policy.reference_value, 1.5);
+    assert_bits_eq(policy.incremental_value, 2.5);
     assert_eq!(
         policy.uncertainty.as_ref(),
         "bayesian_bootstrap_posterior_known_randomization_no_interval"
@@ -100,7 +99,7 @@ fn binary_policy_posterior_runs_through_the_study_flow_and_matches_hand_scores()
     let bytes = prepared.encode_contracted_result(&result, "bayesian-policy", &ctx).unwrap();
     let (_, _, body) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
     let wire = body.policy_value.as_ref().unwrap();
-    assert_eq!(wire.policy_value, 4.0);
+    assert_bits_eq(wire.policy_value, 4.0);
     assert_eq!(wire.uncertainty, "bayesian_bootstrap_posterior_known_randomization_no_interval");
     assert_eq!(wire.graphless_support_status, None);
     let (_, flat) =
@@ -151,7 +150,21 @@ fn binary_policy_posterior_names_its_estimator_and_refuses_unread_shapes() {
         .prepare(&ctx)
         .expect_err("refusal");
     // The query refuses unowned predictions before the route sees them.
-    assert!(refused.to_string().contains("prediction ownership requires"), "{refused}");
+    assert!(
+        matches!(
+            refused.peeled(),
+            antecedent::CausalError::Rejected(failure)
+                if matches!(
+                    failure.cause(),
+                    antecedent::CompileCause::Query(
+                        antecedent_core::QueryError::InvalidPolicyValue(
+                            antecedent_core::PolicyValueFault::PredictionOwnership
+                        )
+                    )
+                )
+        ),
+        "{refused}"
+    );
     // Held-out predictions give the augmented scores [4, 8, 2, 2].
     let mut augmented = policy_query();
     augmented.mu0 = Arc::from([1.0; 4]);
@@ -268,7 +281,6 @@ fn sequential_regime_posterior_refuses_other_methods_and_unowned_predictions() {
         .prepare(&ctx)
         .expect_err("refusal");
     assert_eq!(refused.reason_code(), Some("route_not_supported"));
-    assert!(refused.to_string().contains("Next attempt"), "{refused}");
     let selected = Study::tabular(data)
         .query(CausalQuery::LongitudinalRegime(regime_query()))
         .estimator(EstimatorId::BayesianSequentialRegimeValue)

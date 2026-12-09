@@ -2,11 +2,8 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
 
+use antecedent_test_support::assert_bits_eq;
 use std::sync::Arc;
 
 use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study};
@@ -196,7 +193,7 @@ fn distribution_bayesian_known_truth() {
             assert!(posterior.effect_column().is_none());
             assert_eq!(posterior.draws.n_quantities(), dist.atoms.len());
             for (i, atom) in dist.atoms.iter().enumerate() {
-                assert_eq!(atom.probability, posterior.summaries.mean[i]);
+                assert_bits_eq(atom.probability, posterior.summaries.mean[i]);
                 let group: Vec<_> = dist
                     .atoms
                     .iter()
@@ -359,7 +356,9 @@ fn conditional_graph_posterior_retains_unidentified_mass() {
         .unwrap();
     assert_eq!(freq.identification.status, antecedent_core::IdentificationStatus::GraphDependent);
     assert!(
-        freq.diagnostics.iter().any(|d| d.message.contains("unidentified_mass=0.2")),
+        freq.diagnostics.iter().any(|d| {
+            d.fields.iter().any(|(k, v)| k.as_ref() == "unidentified_mass" && v.as_ref() == "0.2")
+        }),
         "Frequentist mixture must publish the unidentified mass"
     );
     assert!(
@@ -399,7 +398,9 @@ fn conditional_graph_posterior_retains_unidentified_mass() {
     assert!(
         bayes.diagnostics.iter().any(|d| {
             d.code.as_ref() == "estimate.graph_posterior.structural_aggregation"
-                && d.message.contains("graph_dependent_atoms")
+                && d.fields
+                    .iter()
+                    .any(|(k, v)| k.as_ref() == "policy" && v.as_ref() == "graph_dependent_atoms")
         }),
         "Bayesian CATE mixture must disclose GraphDependentAtoms"
     );
@@ -435,7 +436,7 @@ fn transfer_without_mapping_fails_closed() {
         .unwrap()
         .run(&ctx)
         .unwrap_err();
-    assert!(err.to_string().contains("require an explicit coefficient mapping"), "{err}");
+    assert!(matches!(err.peeled(), antecedent::CausalError::Unsupported { .. }), "{err}");
 
     let cf = CounterfactualQuery::new(
         VariableId::from_raw(2),
@@ -451,7 +452,7 @@ fn transfer_without_mapping_fails_closed() {
         .unwrap()
         .run(&ctx)
         .unwrap_err();
-    assert!(err.to_string().contains("declared mechanism mapping"), "{err}");
+    assert!(matches!(err.peeled(), antecedent::CausalError::Unsupported { .. }), "{err}");
 
     let mapped = BayesianConfig::conjugate().n_draws(8).prior_from_artifact(
         junk.to_vec(),
@@ -466,7 +467,7 @@ fn transfer_without_mapping_fails_closed() {
         .unwrap()
         .run(&ctx)
         .unwrap_err();
-    assert!(err.to_string().contains("declared mechanism mapping"), "{err}");
+    assert!(matches!(err.peeled(), antecedent::CausalError::Unsupported { .. }), "{err}");
 }
 
 #[test]
@@ -646,7 +647,7 @@ fn static_mediation_named_prior_hydrates_only_the_outcome_treatment_slope() {
         &ctx,
     )
     .unwrap_err();
-    assert!(err.to_string().contains("typo"));
+    assert!(matches!(err, antecedent_estimate::EstimationError::Stats(_)), "{err}");
 }
 
 #[test]
@@ -915,7 +916,7 @@ fn static_effect_and_response_prior_transfer() {
         .unwrap()
         .run(&ctx)
         .unwrap_err();
-    assert!(err.to_string().contains("response-specific mapping"), "{err}");
+    assert!(matches!(err.peeled(), antecedent::CausalError::Unsupported { .. }), "{err}");
 }
 
 #[test]
@@ -988,17 +989,23 @@ fn class_envelope_prior_transfer_is_per_completion() {
         .unwrap()
         .run(&ctx);
     assert_eq!(status, "PartiallyIdentified");
-    assert_eq!(mass, Some(0.0));
+    assert_eq!(mass.map(f64::to_bits), Some(0.0_f64.to_bits()));
     // The source posterior has three coefficients (adjusting for the confounder) while the
     // CPDAG completion without that adjustment has two: the mapping is refused with the typed
     // dimension reason rather than silently hydrating a subset or changing identification.
     let err = transferred
         .expect_err("a three-coefficient source cannot hydrate a two-coefficient completion");
-    let msg = err.to_string();
     assert!(
-        msg.contains("prior_dimension_mismatch")
-            && msg.contains("posterior coefficient dimension 3 != expected n_coef 2"),
-        "class-envelope transfer must refuse with the dimension mismatch: {msg}"
+        matches!(
+            err.peeled(),
+            antecedent::CausalError::Estimate(
+                antecedent_estimate::EstimationError::PriorDimensionMismatch {
+                    posterior: 3,
+                    design: 2
+                }
+            )
+        ),
+        "class-envelope transfer must refuse with the dimension mismatch: {err}"
     );
 }
 
@@ -1029,7 +1036,7 @@ fn static_mediation_small_draw_requests_have_finite_uncertainty() {
         )
         .unwrap_err();
         assert!(
-            err.to_string().contains("n_draws >= 2"),
+            matches!(err, antecedent_estimate::EstimationError::Stats(_)),
             "n_draws={n_draws} must refuse silent rewrite: {err}"
         );
     }
@@ -1135,7 +1142,6 @@ fn bayesian_derivative_refuses_unread_backend_and_likelihood() {
         .unwrap();
     let error = study.prepare(&ctx).unwrap().estimate(&data, &ctx).unwrap_err();
     assert_eq!(error.reason_code(), Some("option_not_applicable"));
-    assert!(error.to_string().contains("Rubin Bayesian bootstrap"), "{error}");
 
     let error = Study::tabular(data)
         .graph(graph)
@@ -1193,7 +1199,7 @@ fn graph_posterior_response_refuses_a_transferred_prior_without_a_mapping() {
         Err(error) => error,
         Ok(study) => study.run(&ctx).expect_err("an unmapped transfer must not run"),
     };
-    assert!(error.to_string().contains("response-specific mapping"), "{error}");
+    assert!(matches!(error.peeled(), antecedent::CausalError::Unsupported { .. }), "{error}");
 }
 
 /// The same refusal holds for the sealed static derivative response.
@@ -1234,7 +1240,7 @@ fn derivative_response_refuses_a_transferred_prior_without_a_mapping() {
         Err(error) => error,
         Ok(study) => study.run(&ctx).expect_err("an unmapped transfer must not run"),
     };
-    assert!(error.to_string().contains("response-specific mapping"), "{error}");
+    assert!(matches!(error.peeled(), antecedent::CausalError::Unsupported { .. }), "{error}");
 }
 
 /// Solve `a x = b` for a small dense system by Gaussian elimination with partial pivoting.

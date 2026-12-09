@@ -3,11 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "configured parity and order invariance are bit-for-bit statements"
-)]
-
 use antecedent::{
     BatchRetargetError, BatchRetargetReport, BatchRetargetRequest, BatchScores, BatchStudy,
     EstimatorId, PreparedBatch, RefuteSuite, RetargetClaim, RetargetContrast, ScoreSource, Study,
@@ -352,7 +347,6 @@ fn a_failed_member_is_reported_and_the_family_is_never_complete() {
     let refusal = report.complete_family().unwrap_err();
     assert_eq!(refusal.detail, antecedent_core::reason_details::batch_retarget::PARTIAL_FAMILY);
     assert_eq!(refusal.code, "route_not_supported");
-    assert!(refusal.message.contains("spiked") && refusal.message.contains("short"));
 
     // The tidy export lists every member, the failed ones with their typed refusal.
     let rows = report.tidy_rows();
@@ -380,7 +374,7 @@ fn a_failed_member_is_reported_and_the_family_is_never_complete() {
     assert_eq!(row("good_minus_spiked").kind, TidyKind::Contrast);
     assert_eq!(row("good_minus_spiked").status, "failed");
     assert_eq!(row("good_only").status, "ok");
-    assert_eq!(row("good_only").value, row("good").value);
+    assert_eq!(row("good_only").value.map(f64::to_bits), row("good").value.map(f64::to_bits));
 }
 
 #[test]

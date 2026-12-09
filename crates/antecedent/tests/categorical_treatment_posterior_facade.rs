@@ -15,7 +15,17 @@ use antecedent::analysis::categorical_treatment::{
     CategoricalPosteriorDeclaration, CategoricalSpecWire, CategoricalTreatment,
     CategoricalTreatmentRequest, CovarianceKindWire, LevelScaleWire, MonotonicityDirectionWire,
 };
-use antecedent_io::categorical_treatment_artifact::{decode_parts, encode_parts};
+use antecedent_io::categorical_treatment_artifact::{
+    CategoricalTreatmentArtifactError, decode_parts, encode_parts,
+};
+
+/// Assert `error` is the coded refusal of a changed stored identity field.
+fn assert_changed_identity(error: &CategoricalTreatmentArtifactError, field: &str) {
+    let (code, detail, explanation) = error.refusal().expect("a changed identity is a refusal");
+    assert_eq!(code, "route_not_supported");
+    assert_eq!(detail, "categorical_treatment.wrong_contract");
+    assert_eq!(explanation, format!("{field} changed"));
+}
 
 fn close(actual: f64, expected: f64, tolerance: f64, what: &str) {
     assert!((actual - expected).abs() <= tolerance, "{what}: {actual} vs {expected}");
@@ -210,18 +220,19 @@ fn an_independent_consumer_recomputes_the_section_and_refuses_edits() {
     let (mut meta, numbers) = decode_parts(&bytes).unwrap();
     meta.posterior.as_mut().unwrap().level_contrasts[0].location += 0.5;
     let forged = encode_parts(&meta, &numbers, "forged").unwrap();
-    assert_eq!(
-        CategoricalTreatment::consume(&forged, None).err().unwrap().to_string(),
-        "stored categorical treatment result does not replay: posterior contrasts, moments or monotonicity bounds"
-    );
+    assert!(matches!(
+        CategoricalTreatment::consume(&forged, None).err().unwrap(),
+        CategoricalTreatmentArtifactError::ResultMismatch(what)
+            if what == "posterior contrasts, moments or monotonicity bounds"
+    ));
 
     // A changed prior also violates the authenticated posterior declaration.
     let (mut meta, numbers) = decode_parts(&bytes).unwrap();
     meta.posterior.as_mut().unwrap().declaration.level_precision = 4.0;
     let forged = encode_parts(&meta, &numbers, "forged-prior").unwrap();
-    assert_eq!(
-        CategoricalTreatment::consume(&forged, None).err().unwrap().to_string(),
-        "categorical_treatment.wrong_contract: posterior_declaration changed"
+    assert_changed_identity(
+        &CategoricalTreatment::consume(&forged, None).err().unwrap(),
+        "posterior_declaration",
     );
 
     // Even a coherent replacement computed under a different prior is not the
@@ -235,19 +246,20 @@ fn an_independent_consumer_recomputes_the_section_and_refuses_edits() {
     .unwrap();
     let changed = replacement.export("different-prior").unwrap();
     assert!(CategoricalTreatment::consume(&changed, None).is_ok());
-    assert_eq!(
-        CategoricalTreatment::consume(&changed, Some(sealed.identity())).err().unwrap().to_string(),
-        "categorical_treatment.wrong_contract: posterior_declaration changed"
+    assert_changed_identity(
+        &CategoricalTreatment::consume(&changed, Some(sealed.identity())).err().unwrap(),
+        "posterior_declaration",
     );
 
     // And a claimed support.
     let (mut meta, numbers) = decode_parts(&bytes).unwrap();
     meta.posterior.as_mut().unwrap().supported = true;
     let forged = encode_parts(&meta, &numbers, "forged-support").unwrap();
-    assert_eq!(
-        CategoricalTreatment::consume(&forged, None).err().unwrap().to_string(),
-        "stored categorical treatment result does not replay: posterior contrasts, moments or monotonicity bounds"
-    );
+    assert!(matches!(
+        CategoricalTreatment::consume(&forged, None).err().unwrap(),
+        CategoricalTreatmentArtifactError::ResultMismatch(what)
+            if what == "posterior contrasts, moments or monotonicity bounds"
+    ));
 
     // An artifact sealed without the section stays readable and carries none.
     let plain = CategoricalTreatment::evaluate_with(

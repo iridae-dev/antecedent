@@ -47,14 +47,14 @@ fn exported(
 /// Whether the artifact check refuses `forged` for a support row its section does not meet.
 fn refused(names: &[String], forged: &AnalysisResultWire) -> bool {
     antecedent_io::encode_analysis_result_artifact(forged, names.to_vec(), "forged-support")
-        .is_err_and(|error| error.to_string().contains("states a graphless support row"))
+        .is_err_and(|error| matches!(error, antecedent_io::IoError::Convert(_)))
 }
 
 /// Whether the artifact check refuses `forged` for the section's own `supported` flag, which
 /// no producer sets.
 fn refused_flag(names: &[String], forged: &AnalysisResultWire) -> bool {
     antecedent_io::encode_analysis_result_artifact(forged, names.to_vec(), "forged-flag")
-        .is_err_and(|error| error.to_string().contains("claims no support"))
+        .is_err_and(|error| matches!(error, antecedent_io::IoError::Convert(_)))
 }
 
 /// Whether the exported body states the support row `code` names.

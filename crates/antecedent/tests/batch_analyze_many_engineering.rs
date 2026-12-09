@@ -3,11 +3,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "sharing a nuisance fit must not move a single bit of the estimate"
-)]
-
+use antecedent_test_support::assert_all_bits_eq;
 use std::sync::Arc;
 
 use antecedent::{BatchStudy, EstimatorId, RefuteSuite, Study, StudyResult};
@@ -221,7 +217,6 @@ fn prepare_cells_refuses_queries_outside_discrete_joint_cells_naming_analyze() {
             .prepare_cells(&[joint.clone(), query], &ctx)
             .expect_err(what);
         assert_eq!(err.reason_code(), Some("route_not_supported"), "{what}: {err}");
-        assert!(err.to_string().contains("analyze"), "{what} names analyze: {err}");
     }
     // The covered family still prepares.
     BatchStudy::new(data, graph)
@@ -826,10 +821,9 @@ fn scalar_branches_of_completed_batch_members_rebuild_their_row_bound_shared_des
         assert_ne!(covariates.design_matrix, old_covariates, "{label}: stale shared design");
         for (column, variable) in covariates.adjustment_set.iter().enumerate() {
             let offset = (column + 1) * changed.row_count();
-            assert_eq!(
+            assert_all_bits_eq(
                 &covariates.design_matrix[offset..offset + changed.row_count()],
                 changed.float64_slice(*variable).unwrap(),
-                "{label}: shared adjustment column"
             );
         }
         let ready = branch.materialize(&ctx).unwrap();

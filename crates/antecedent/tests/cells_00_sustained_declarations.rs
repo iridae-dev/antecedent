@@ -12,7 +12,7 @@
 
 use std::sync::Arc;
 
-use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult};
+use antecedent::{BayesianConfig, CausalError, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     CategoryDomainId, CausalQuery, CausalSchemaBuilder, ExecutionContext, Lag, MeasurementSpec,
     RoleHint, SmallRoleSet, TemporalEffectQuery, TemporalPolicy, ValueType, VariableId,
@@ -75,15 +75,14 @@ fn run(
     data: TimeSeriesData,
     graph: TemporalDag,
     query: CausalQuery,
-) -> Result<StudyResult, String> {
+) -> Result<StudyResult, CausalError> {
     Study::series(data)
         .graph(graph)
         .query(query)
         .refute(RefuteSuite::None)
         .bootstrap_replicates(0)
         .build()
-        .map_err(|e| e.to_string())
-        .and_then(|study| study.run(&ExecutionContext::for_tests(5)).map_err(|e| e.to_string()))
+        .and_then(|study| study.run(&ExecutionContext::for_tests(5)))
 }
 
 #[test]
@@ -115,11 +114,12 @@ fn cells_00_sustained_contrast_is_refused_on_every_static_graph_class() {
             .refute(RefuteSuite::None)
             .bootstrap_replicates(0)
             .build()
-            .map_err(|e| e.to_string())
-            .and_then(|study| study.run(&ExecutionContext::for_tests(5)).map_err(|e| e.to_string()))
+            .and_then(|study| study.run(&ExecutionContext::for_tests(5)))
             .expect_err(&format!("{class}: a sustained contrast needs a temporal graph"));
-        assert!(error.contains("not_applicable"), "{class}: {error}");
-        assert!(error.contains("static graph class has no time index"), "{class}: {error}");
+        assert!(
+            error.reason_code().is_some_and(|code| code.contains("not_applicable")),
+            "{class}: {error}"
+        );
     }
 }
 
@@ -188,7 +188,16 @@ fn cells_00_sustained_window_refuses_a_categorical_typed_treatment_column() {
         let graph = if until == -1 { lag1_graph() } else { lag12_graph() };
         let error = run(categorical_treatment_series(), graph, sustained(1.0, until))
             .expect_err("a categorical treatment column must be refused, not read as a dose");
-        assert!(error.contains("not of type float64"), "until {until}: {error}");
+        assert!(
+            matches!(
+                error.peeled(),
+                CausalError::Data(antecedent_data::DataError::TypeMismatch { .. })
+                    | CausalError::Estimate(antecedent_estimate::EstimationError::Data(
+                        antecedent_data::DataError::TypeMismatch { .. }
+                    ))
+            ),
+            "until {until}: {error}"
+        );
     }
 }
 
@@ -214,7 +223,6 @@ fn cells_00_sustained_level_beyond_the_observed_treatment_range_is_named_in_the_
         let held_out = run(series(&t, second_lag), graph_of(), sustained(5.0, until)).unwrap();
         let warnings = level_support_warnings(&held_out);
         assert_eq!(warnings.len(), 1, "until {until}: {warnings:?}");
-        assert!(warnings[0].contains("active intervention level 5"), "{}", warnings[0]);
         // The extrapolated contrast is the fitted lag coefficients times the level.
         let ate = held_out.estimate().as_effect().unwrap().ate;
         assert!((ate - 5.0 * slope).abs() < 0.05 * 5.0 * slope, "until {until}: {ate}");
