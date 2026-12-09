@@ -71,6 +71,8 @@ pub use ci::{
 };
 #[cfg(test)]
 pub(crate) use cluster::panel_effective_lag;
+#[allow(deprecated, reason = "re-exported until its 4.0 removal")]
+pub use cluster::{MAX_CLUSTER_DIMENSIONS, MAX_MULTIWAY_WORK};
 pub use cluster::{
     bartlett_weight, cluster_meat_scalar, combine_inclusion_exclusion, effective_nw_lag,
     few_cluster_t_ratio, intern_cluster_tuples, multiway_subset_masks, multiway_work,
@@ -155,6 +157,8 @@ pub use observation::{
     fit_observation_logistic, fit_observation_logistic_admitting,
     gaussian_observation_log_likelihood, kaplan_meier_ipcw, selected_outcome_pseudo_values,
 };
+#[allow(deprecated, reason = "re-exported until its 4.0 removal")]
+pub use propagation_chain::MAX_EXPRESSION_TERMS;
 pub use propagation_chain::{
     ChainError, Coefficient, ColumnSummary, Combine, Decision, Enclosure, Evaluated, ExprTerm,
     PoolOutcome, Preposterior, PreposteriorOutcome, StageOp, StageSpec, UnaryFn, decide,
