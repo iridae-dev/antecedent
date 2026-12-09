@@ -194,7 +194,6 @@ fn registry_tree_fit_wiring_reference_additive_fits_use_the_documented_settings_
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "categorical levels require exact equality")]
 fn registry_tree_fit_wiring_reference_classifiers_fit_the_indicator_of_each_level() {
     let (x, _) = series();
     let n = x.len();
@@ -249,8 +248,10 @@ fn registry_tree_fit_wiring_reference_classifiers_fit_the_indicator_of_each_leve
                 if levels.len() == 2 { vec![1] } else { (0..levels.len()).collect() };
             assert_eq!(classifiers.len(), wanted_levels.len(), "{}", family.id());
             for (classifier, level) in classifiers.iter().zip(wanted_levels) {
-                let target: Vec<f64> =
-                    y.iter().map(|v| f64::from(u8::from(*v == levels[level]))).collect();
+                let target: Vec<f64> = y
+                    .iter()
+                    .map(|v| f64::from(u8::from(v.to_bits() == levels[level].to_bits())))
+                    .collect();
                 let want = direct(learner, PredictionTask::BinaryProbability, &x, &target);
                 assert_eq!(classifier.predictor(), &want, "{}: level {level}", family.id());
             }

@@ -112,7 +112,6 @@ fn cyclic_general_systems_dormand_prince_matches_exact_rk_and_step_control() {
 // ---------------------------------------------------------------- counter noise
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks exact values")]
 fn cyclic_general_systems_splitmix_and_box_muller_match_big_integer_definition() {
     let document = document();
     for pair in document["rng"]["mixes"].as_array().unwrap() {
@@ -187,7 +186,6 @@ fn cyclic_general_systems_counter_normals_are_standard_normal_and_distinct_by_ad
 // ---------------------------------------------------------------- Euler-Maruyama / Milstein
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks exact values")]
 #[allow(clippy::too_many_lines, reason = "the reference fixture keeps its checks together")]
 fn cyclic_general_systems_euler_maruyama_and_milstein_replay_the_frozen_noise_exactly() {
     let document = document();
@@ -255,7 +253,7 @@ fn cyclic_general_systems_euler_maruyama_and_milstein_replay_the_frozen_noise_ex
                 &format!("{label} covariance"),
             );
             let numerical = world.numerical.as_ref().unwrap();
-            assert_eq!(numerical.refined_step, policy.step / 2.0);
+            assert_eq!(numerical.refined_step.to_bits(), (policy.step / 2.0).to_bits());
             close_grid(
                 &numerical.weak_difference,
                 &grid(&reference["weak_difference"]),

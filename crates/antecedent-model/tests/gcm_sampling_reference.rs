@@ -237,7 +237,6 @@ fn the_weighting_sampler_honours_cancellation_and_the_memory_limit() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks exact values")]
 fn the_root_matching_window_selects_exactly_the_units_the_definition_selects() {
     let ctx = ExecutionContext::for_tests(1);
     for case in reference()["root"].as_array().unwrap() {
@@ -255,7 +254,10 @@ fn the_root_matching_window_selects_exactly_the_units_the_definition_selects() {
         }
         let got = got.unwrap();
         assert_eq!(got.values.to_vec(), want, "{name}");
-        assert!(got.weights.iter().all(|w| *w == 1.0), "{name}: unit weights");
+        assert!(
+            got.weights.iter().all(|w| w.to_bits() == 1.0_f64.to_bits()),
+            "{name}: unit weights"
+        );
     }
     // A negative or non-finite window is refused, not treated as exact matching.
     let data = table(&[("t", &[0.0, 1.0]), ("y", &[1.0, 2.0])]);

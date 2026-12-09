@@ -161,7 +161,6 @@ fn assert_close(label: &str, got: &[f64], want: &[f64]) {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks exact values")]
 #[allow(clippy::needless_range_loop, reason = "the fixture follows the mathematical indexing")]
 fn the_report_matches_the_high_precision_evaluation() {
     let model = model();

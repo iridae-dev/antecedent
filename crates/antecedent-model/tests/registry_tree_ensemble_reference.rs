@@ -41,10 +41,10 @@ fn column_major(rows: &Value) -> (Vec<f64>, usize) {
     (values, n)
 }
 
-#[allow(clippy::float_cmp, reason = "the fixture checks exact values")]
 fn close(got: f64, want: f64, rel: f64, what: &str) {
     assert!(
-        got == want || (got - want).abs() <= rel * want.abs().max(1.0),
+        got.partial_cmp(&want) == Some(std::cmp::Ordering::Equal)
+            || (got - want).abs() <= rel * want.abs().max(1.0),
         "{what}: {got} vs {want}"
     );
 }

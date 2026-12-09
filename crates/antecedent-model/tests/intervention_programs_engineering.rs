@@ -1,10 +1,6 @@
 //! Engineering tests of the surface `intervention_programs.rs` covers. `intervention_programs.rs` keeps the
 //! registered verification assertions and measurement tests of that surface.
 //!
-#![allow(
-    clippy::float_cmp,
-    reason = "the kernel is bit-identical to the interpreter and to hand arithmetic, so equality is exact"
-)]
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -135,7 +131,7 @@ fn a_transform_keeps_the_noise_and_incoming_edges_while_an_assignment_replaces_t
         assert!((xt[i] - (x0[i] + 1.0)).abs() < 1e-12);
         assert!((yt[i] - (y0[i] - 2.0)).abs() < 1e-9);
         // Assignment: x' ignores z and its noise; y keeps only its own noise.
-        assert_eq!(xa[i], 1.0);
+        assert_eq!(xa[i].to_bits(), 1.0_f64.to_bits());
     }
     // An assignment draws no noise for x, so y's disturbance comes from a different place in
     // the stream than in the observational run, and the moments of the assigned and
@@ -143,7 +139,7 @@ fn a_transform_keeps_the_noise_and_incoming_edges_while_an_assignment_replaces_t
     // measured by `a_transform_keeps_the_noise_and_incoming_edges_while_an_assignment_replaces_them_in_moments`
     // in `model_measurement.rs`. Here: an assignment severs the edge exactly, and a
     // transform leaves the spread of y untouched row for row.
-    assert!(xa.iter().all(|v| *v == 1.0), "an assignment severs it");
+    assert!(xa.iter().all(|v| v.to_bits() == 1.0_f64.to_bits()), "an assignment severs it");
     let variance = |v: &[f64]| {
         let m = v.iter().sum::<f64>() / n as f64;
         v.iter().map(|p| (p - m).powi(2)).sum::<f64>() / n as f64
@@ -206,7 +202,7 @@ fn clipping_bounds_every_draw_and_the_clipped_mass_is_the_tail_probability() {
     let xc = column(&clipped, 1);
     assert!(xc.iter().all(|v| (-1.0..=1.0).contains(v)));
     for i in 0..n {
-        assert_eq!(xc[i], x0[i].clamp(-1.0, 1.0));
+        assert_eq!(xc[i].to_bits(), x0[i].clamp(-1.0, 1.0).to_bits());
     }
     // The share of draws clipped to the bound is a repeated-sampling claim, measured by
     // `the_clipped_mass_is_the_gaussian_tail_probability` in `model_measurement.rs`.
@@ -235,7 +231,7 @@ fn a_conditional_branch_selects_per_row_from_the_sampled_condition() {
     let xb = column(&branched, 1);
     for i in 0..n {
         let expected = if z0[i] > 0.0 { x0[i] + 2.0 } else { x0[i] };
-        assert_eq!(xb[i], expected, "row {i}");
+        assert_eq!(xb[i].to_bits(), expected.to_bits(), "row {i}");
     }
 }
 
@@ -261,8 +257,8 @@ fn policies_are_evaluated_in_dependency_order_not_declaration_or_node_order() {
         &mut MechanismWorkspace::default(),
     )
     .unwrap();
-    assert!(column(&batch, 1).iter().all(|v| *v == 4.0));
-    assert!(column(&batch, 0).iter().all(|v| *v == 8.0));
+    assert!(column(&batch, 1).iter().all(|v| v.to_bits() == 4.0_f64.to_bits()));
+    assert!(column(&batch, 0).iter().all(|v| v.to_bits() == 8.0_f64.to_bits()));
     // Declaring the policies in the other order changes nothing.
     let reversed = [policies[1].clone(), policies[0].clone()];
     let again = draw(&model, &reversed, 16);
@@ -454,7 +450,12 @@ fn output_types_are_checked_against_the_expression_and_the_node() {
     let batch = draw(&model, &[Intervention::assign(t, flag)], 1_000);
     let base = observe(&model_with_vacant_treatment(), 1_000);
     let (x_col, t_col) = (column(&batch, 0), column(&batch, 1));
-    assert!(t_col.iter().zip(&x_col).all(|(t, x)| *t == f64::from(u8::from(*x > 0.0))));
+    assert!(
+        t_col
+            .iter()
+            .zip(&x_col)
+            .all(|(t, x)| t.to_bits() == f64::from(u8::from(*x > 0.0)).to_bits())
+    );
     assert_eq!(column(&base, 0), x_col, "the assignment draws no randomness of its own");
 }
 
@@ -595,7 +596,7 @@ fn the_conditional_sampler_runs_programs_and_refuses_to_condition_on_them() {
     )
     .unwrap();
     // y is clamped to the evidence and the transform is in force: x = (0.8 z + e) + 1.
-    assert!(column(&batch, 2).iter().all(|v| *v == 0.5));
+    assert!(column(&batch, 2).iter().all(|v| v.to_bits() == 0.5_f64.to_bits()));
     // The structural residual x - 1 - 0.8 z of the retained rows follows the folded-normal
     // law of the conditional posterior: a repeated-sampling claim, measured by
     // `the_conditional_sampler_residual_follows_the_conditional_posterior` in
@@ -638,7 +639,7 @@ fn the_conditional_sampler_runs_programs_under_clamped_evidence() {
     )
     .unwrap();
     // y is clamped to the evidence and the transform is in force: x = (0.8 z + e) + 1.
-    assert!(column(&batch, 2).iter().all(|v| *v == 0.5));
+    assert!(column(&batch, 2).iter().all(|v| v.to_bits() == 0.5_f64.to_bits()));
     // The structural residual x - 1 - 0.8 z of the retained rows follows the folded-normal
     // law of the conditional posterior: a repeated-sampling claim, measured by
     // `the_conditional_sampler_residual_follows_the_conditional_posterior` in
@@ -724,9 +725,9 @@ fn affine_and_comparison_programs_have_their_gaussian_closed_forms() {
     // `affine_and_comparison_programs_have_their_gaussian_closed_forms` in
     // `model_measurement.rs`. Here the flag reads the transformed x row for row.
     let flag = column(&batch, 1);
-    assert!(flag.iter().all(|v| *v == 0.0 || *v == 1.0));
+    assert!(flag.iter().all(|v| *v == 0.0 || v.to_bits() == 1.0_f64.to_bits()));
     for (xi, fi) in x.iter().zip(&flag) {
-        assert_eq!(*fi, f64::from(u8::from(*xi > 1.5)));
+        assert_eq!(fi.to_bits(), f64::from(u8::from(*xi > 1.5)).to_bits());
     }
 }
 
@@ -743,7 +744,7 @@ fn an_explicit_reference_reads_the_current_value_of_the_other_variable_in_the_sa
     let plain = draw(&model, &[Intervention::transform(var(1), reads_z.clone())], n);
     let x = column(&plain, 1);
     for i in 0..n {
-        assert_eq!(x[i], 0.5 * z0[i] + x0[i], "row {i}");
+        assert_eq!(x[i].to_bits(), (0.5_f64 * z0[i] + x0[i]).to_bits(), "row {i}");
     }
 
     // When z is itself transformed, x reads the transformed z of the same draw, and its
@@ -753,7 +754,7 @@ fn an_explicit_reference_reads_the_current_value_of_the_other_variable_in_the_sa
     let both = draw(&model, &[shifted_z, Intervention::transform(var(1), reads_z)], n);
     let (z1, x1) = (column(&both, 0), column(&both, 1));
     for i in 0..n {
-        assert_eq!(z1[i], z0[i] + 2.0);
+        assert_eq!(z1[i].to_bits(), (z0[i] + 2.0).to_bits());
         let generated = x0[i] + 0.7 * (z1[i] - z0[i]);
         assert!((x1[i] - (0.5 * z1[i] + generated)).abs() < 1e-9, "row {i}");
     }
@@ -874,7 +875,7 @@ fn callback_inputs_are_reads_like_any_expression_variable() {
         Intervention::assign(var(1), ValueExpr::callback(double.clone(), [ValueExpr::var(var(0))]));
     let drawn = draw(&model, &[assign], 500);
     let (price, demand) = (column(&drawn, 0), column(&drawn, 1));
-    assert!(price.iter().zip(&demand).all(|(p, d)| *d == 2.0 * p));
+    assert!(price.iter().zip(&demand).all(|(p, d)| d.to_bits() == (2.0_f64 * p).to_bits()));
 
     // price := f(revenue) closes a cycle through the graph.
     let circular =
