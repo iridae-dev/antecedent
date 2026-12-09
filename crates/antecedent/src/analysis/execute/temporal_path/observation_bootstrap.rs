@@ -28,6 +28,7 @@ pub(super) fn class_observation_band_note(class_band_applied: bool) -> Diagnosti
              joint observation/curve bands stay unavailable at the class level"
         },
     )
+    .with_fields([("class_band_applied", if class_band_applied { "true" } else { "false" })])
 }
 
 /// Pointwise band `center ± z·SD` of the (already fixed-b scaled) joint replicates.

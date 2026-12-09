@@ -1389,19 +1389,27 @@ pub(super) fn temporal_dependence_se_diagnostics(
         "the rule max(structural span, ceil(n^(1/3))) capped at n; the dependence-aware \
          lengthening scans the estimating scores only when replicates are drawn"
     };
-    let mut out = vec![Diagnostic::new(
-        "estimate.temporal.circular_block_se",
-        DiagnosticKind::Scientific,
-        DiagnosticSeverity::Info,
-        format!(
-            "dependence-honest SE: circular-block length {block_length} ({length}), \
+    let mut out = vec![
+        Diagnostic::new(
+            "estimate.temporal.circular_block_se",
+            DiagnosticKind::Scientific,
+            DiagnosticSeverity::Info,
+            format!(
+                "dependence-honest SE: circular-block length {block_length} ({length}), \
              n={rows} lag-aligned rows; \
              replicate SD scaled by the circular-Bartlett fixed-b factor {scale:.4} and \
              the Bartlett kernel-bias factor {kernel_bias:.4} of the estimating score; \
              score effective rows {effective_rows:.1} (the smaller of the lag-1 and \
              block-length readings); {detail}"
-        ),
-    )];
+            ),
+        )
+        .with_fields([
+            ("block_length", block_length.to_string()),
+            ("rows", rows.to_string()),
+            ("dependence_aware", dependence_aware.to_string()),
+            ("effective_rows", effective_rows.to_string()),
+        ]),
+    ];
     out.extend(short_series_warning(effective_rows, family));
     out
 }

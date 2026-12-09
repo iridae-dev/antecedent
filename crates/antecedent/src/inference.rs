@@ -813,14 +813,13 @@ fn require_lag_aware_transfer(
     let source_names = source.coefficient_names();
     let target_list = target_names.iter().map(AsRef::as_ref).collect::<Vec<&str>>().join(", ");
     if source_names.iter().any(Option::is_none) {
-        return Err(CausalError::Compile {
-            message: format!(
-                "temporal prior transfer refused: the source posterior carries no lag-aware \
-                 coefficient names, so its lag structure cannot be checked \
-                 against the target [{target_list}]; refit the source or declare \
-                 PriorMapping::NamedParameters"
-            ),
-        });
+        return Err(crate::compile_reason!(
+            "prior_dimension_mismatch",
+            "temporal prior transfer refused: the source posterior carries no lag-aware \
+             coefficient names, so its lag structure cannot be checked \
+             against the target [{target_list}]; refit the source or declare \
+             PriorMapping::NamedParameters"
+        ));
     }
     let source_names: Vec<&str> = source_names.into_iter().flatten().collect();
     let source_list = source_names.join(", ");
@@ -829,14 +828,13 @@ fn require_lag_aware_transfer(
             if source_names.len() != target_names.len()
                 || source_names.iter().zip(target_names).any(|(s, t)| *s != t.as_ref())
             {
-                return Err(CausalError::Compile {
-                    message: format!(
-                        "temporal prior transfer refused: identical-subspace mapping binds by \
-                         position, but source coefficients [{source_list}] differ from target \
-                         [{target_list}] (lag structure or covariates); declare \
-                         PriorMapping::NamedParameters"
-                    ),
-                });
+                return Err(crate::compile_reason!(
+                    "prior_dimension_mismatch",
+                    "temporal prior transfer refused: identical-subspace mapping binds by \
+                     position, but source coefficients [{source_list}] differ from target \
+                     [{target_list}] (lag structure or covariates); declare \
+                     PriorMapping::NamedParameters"
+                ));
             }
         }
         HydrateMapping::EffectFunctional { .. } => {
@@ -845,14 +843,13 @@ fn require_lag_aware_transfer(
                 .map(AsRef::as_ref)
                 .unwrap_or_default();
             if !source_names.contains(&treatment) {
-                return Err(CausalError::Compile {
-                    message: format!(
-                        "temporal prior transfer refused: effect-functional mapping onto \
-                         `{treatment}` needs a source fitted at the same treatment lag, but the \
-                         source coefficients are [{source_list}]; declare \
-                         PriorMapping::NamedParameters"
-                    ),
-                });
+                return Err(crate::compile_reason!(
+                    "prior_dimension_mismatch",
+                    "temporal prior transfer refused: effect-functional mapping onto \
+                     `{treatment}` needs a source fitted at the same treatment lag, but the \
+                     source coefficients are [{source_list}]; declare \
+                     PriorMapping::NamedParameters"
+                ));
             }
         }
         HydrateMapping::NamedParameters { .. } => {}

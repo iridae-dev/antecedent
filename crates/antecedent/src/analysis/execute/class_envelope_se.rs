@@ -583,7 +583,12 @@ pub fn envelope_shared_block_diagnostics(
                 block,
             ),
         )
-        .with_fields(super::mass_fields(Some(identified_mass), unidentified_mass)),
+        .with_fields(
+            super::mass_fields(Some(identified_mass), unidentified_mass).into_iter().chain([(
+                std::sync::Arc::<str>::from("effective_rows"),
+                std::sync::Arc::<str>::from(block.effective_rows.to_string()),
+            )]),
+        ),
     ];
     out.extend(super::short_series_warning(
         block.effective_rows,
