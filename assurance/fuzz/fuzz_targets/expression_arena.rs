@@ -1,4 +1,7 @@
 //! Fuzz expression arena intern / estimand method parsing.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
 use std::str::FromStr;

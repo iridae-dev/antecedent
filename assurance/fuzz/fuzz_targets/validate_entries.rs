@@ -2,6 +2,9 @@
 //! Bayesian design. The first byte picks one entry; the rest is decoded (never failing) into a
 //! small design, a coefficient prior, a check specification, a table, a staleness policy or
 //! baseline bytes for it, and every call accepts the input or returns its typed refusal.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 #![allow(deprecated, reason = "the direct entries are the surfaces under test")]
 

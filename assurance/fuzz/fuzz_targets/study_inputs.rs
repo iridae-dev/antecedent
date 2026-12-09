@@ -1,6 +1,9 @@
 //! Fuzz study construction through the public builder: a small byte-decoded table, graph and
 //! average-effect query are compiled and prepared, and the event-forecast and inverse-outcome
 //! requests are decoded from the same bytes.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
 use antecedent::analysis::events::EventForecastRequest;

@@ -2,6 +2,9 @@
 //! admissibility wrapper, decision draws, distribution and retained-artifact identities, finite
 //! sequential models, adaptive and choice result requests, preference declarations, planner
 //! candidates and prior composition options, all built from raw bytes.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
 use std::sync::Arc;

@@ -3,6 +3,9 @@
 //! estimate, the uncertain-initial-state preparation and the cohort transport from a retained
 //! result. The first byte picks one entry; the rest is decoded (never failing) into the request
 //! tables or bytes for it, and every call accepts the input or returns its typed refusal.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 #![allow(deprecated, reason = "the direct entries are the surfaces under test")]
 

@@ -1,4 +1,7 @@
 //! Fuzz the provider verification receipt reader; the first 32 bytes seed the retained digest.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
 use antecedent_io_core::from_cbor;

@@ -4,6 +4,9 @@
 //! producer draws, a z-transport plan, measured-inference artifacts, mediation columns and
 //! marginal sensitivity artifacts) and drives the module's public entry. The first byte picks the
 //! arm.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
 #[path = "../../../examples/rust/joint_panel_fixture.rs"]

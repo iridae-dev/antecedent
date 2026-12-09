@@ -7,6 +7,9 @@
 //! (cycles, repeated and self edges included, refused as the graph's own errors) and a query over
 //! its variables, and calls the kernel, which must return a result or a typed error and never
 //! panic. The first byte picks the arm.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
 use std::sync::Arc;

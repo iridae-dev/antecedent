@@ -1,4 +1,7 @@
 //! Fuzz the external callback artifact and provider envelope readers (declared inspect paths).
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
 use antecedent_io_core::external_callback_artifact::ExternalCallbackArtifact;

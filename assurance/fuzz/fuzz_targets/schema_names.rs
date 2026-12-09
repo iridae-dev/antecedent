@@ -1,9 +1,10 @@
 //! Fuzz CausalSchemaBuilder name uniqueness and dense ID assignment.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
-use antecedent_core::{
-    CausalSchemaBuilder, MeasurementSpec, SmallRoleSet, ValueType,
-};
+use antecedent_core::{CausalSchemaBuilder, MeasurementSpec, SmallRoleSet, ValueType};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {

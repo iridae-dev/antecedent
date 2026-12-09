@@ -1,4 +1,7 @@
 //! Fuzz temporal LaggedSamplePlan / LaggedFrame construction.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
 use std::sync::Arc;
@@ -37,7 +40,9 @@ fuzz_target!(|data: &[u8]| {
     let mut cols = Vec::with_capacity(n_vars);
     for i in 0..n_vars {
         let values: Vec<f64> = (0..n)
-            .map(|r| f64::from(data.get(3 + (r + i) % (data.len() - 3).max(1)).copied().unwrap_or(0)))
+            .map(|r| {
+                f64::from(data.get(3 + (r + i) % (data.len() - 3).max(1)).copied().unwrap_or(0))
+            })
             .collect();
         let Ok(col) = Float64Column::new(
             VariableId::from_raw(i as u32),
@@ -58,5 +63,10 @@ fuzz_target!(|data: &[u8]| {
         return;
     };
     let vars: Vec<VariableId> = (0..n_vars as u32).map(VariableId::from_raw).collect();
-    let _ = LaggedFrame::from_series(&series, &vars, max_lag, &antecedent_core::KernelPolicy::default_policy());
+    let _ = LaggedFrame::from_series(
+        &series,
+        &vars,
+        max_lag,
+        &antecedent_core::KernelPolicy::default_policy(),
+    );
 });

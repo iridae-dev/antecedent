@@ -1,6 +1,9 @@
 //! Fuzz the artifact decoders of the formats defined in the facade crate. The first byte
 //! selects one format; the remainder is the artifact, replayed under default limits and
 //! re-encoded when it decodes.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
 use antecedent::PreparedStudy;

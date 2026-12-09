@@ -1,4 +1,7 @@
 //! Fuzz Python-boundary Rust helpers (DOT parse + schema names).
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
 use antecedent_core::{CausalSchemaBuilder, MeasurementSpec, SmallRoleSet, ValueType};

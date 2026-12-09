@@ -1,5 +1,8 @@
 //! Fuzz the joint-law propagation artifact: wire decode (version gate, bounds, values), then
 //! replay of whatever decodes so the consume cost is exercised.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
 use antecedent_core::ExecutionContext;

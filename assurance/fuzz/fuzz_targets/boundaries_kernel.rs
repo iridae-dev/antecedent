@@ -1,6 +1,9 @@
 //! Fuzz the operation boundaries of the contract, core, design and io-core crates. The first byte
 //! selects one boundary; the remainder drives the declaration, graph, identity or wire it
 //! builds or decodes.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 #![allow(deprecated, reason = "the direct entries are the surfaces under test")]
 

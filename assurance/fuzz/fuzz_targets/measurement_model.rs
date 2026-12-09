@@ -1,4 +1,7 @@
 //! Fuzz the measurement model artifact; the first 32 bytes seed the expected model identity.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
 use antecedent_io_core::measurement_model_wire::MeasurementModelArtifact;

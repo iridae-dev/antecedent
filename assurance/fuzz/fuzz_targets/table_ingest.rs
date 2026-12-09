@@ -1,6 +1,9 @@
 //! Fuzz the dataset constructors with columns decoded from raw bytes: tabular, time-series,
 //! panel, network and multi-environment data. Non-finite cells are passed through so the
 //! missing-cell and refusal paths are exercised.
+//!
+//! Discarded results carry no cheap contractual invariant, so this target checks the absence of
+//! panics and undefined behaviour only.
 #![no_main]
 
 use antecedent_data::table::TableView;
