@@ -19,6 +19,12 @@ use antecedent_io_core::capacity_account::{DesignShape, WeightedCapacityError, W
 
 use crate::overlap::ClipSensitivity;
 
+/// Whether two declared treatment levels are the same category label (IEEE equality, so `-0.0`
+/// and `0.0` agree and `NaN` matches nothing).
+pub(crate) fn same_level(a: f64, b: f64) -> bool {
+    a.partial_cmp(&b) == Some(std::cmp::Ordering::Equal)
+}
+
 /// What each row contributes to the engine.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum RowMode<'a> {
@@ -139,10 +145,6 @@ impl WeightedRowSource for MaskedRows<'_> {
         Ok(())
     }
 
-    #[allow(
-        clippy::float_cmp,
-        reason = "the declared treatment level is an exact category label, not a computed value"
-    )]
     fn read_batch(
         &mut self,
         max_rows: usize,
@@ -172,7 +174,7 @@ impl WeightedRowSource for MaskedRows<'_> {
                     continue;
                 }
                 if let Some(arm) = &filter.arm
-                    && (arm.treatment[row] == arm.active) != arm.treated
+                    && same_level(arm.treatment[row], arm.active) != arm.treated
                 {
                     continue;
                 }
@@ -194,7 +196,7 @@ impl WeightedRowSource for MaskedRows<'_> {
                 }
                 RowMode::LogisticWorking { treatment, active, beta } => {
                     let eta: f64 = cells.iter().zip(beta).map(|(x, b)| x * b).sum();
-                    let coded = if treatment[row] == active { 1.0 } else { 0.0 };
+                    let coded = if same_level(treatment[row], active) { 1.0 } else { 0.0 };
                     let (variance, response) = antecedent_stats::logit_working_row(eta, coded);
                     y[taken] = response;
                     weights[taken] = variance;
@@ -322,10 +324,6 @@ pub(crate) struct RowView<'r> {
 }
 
 /// Visit every kept row with its place among the kept rows.
-#[allow(
-    clippy::float_cmp,
-    reason = "the declared treatment level is an exact category label, not a computed value"
-)]
 pub(crate) fn for_each_kept_row(
     mask: &[bool],
     covariates: &[&[f64]],
@@ -346,7 +344,11 @@ pub(crate) fn for_each_kept_row(
         }
         visit(
             place,
-            RowView { design: &design, treated: treatment[row] == active, outcome: outcome[row] },
+            RowView {
+                design: &design,
+                treated: same_level(treatment[row], active),
+                outcome: outcome[row],
+            },
         );
         place += 1;
     }

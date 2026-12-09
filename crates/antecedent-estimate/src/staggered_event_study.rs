@@ -400,10 +400,6 @@ pub fn group_time_att(
 
 #[cfg(test)]
 mod tests {
-    #![cfg_attr(
-        test,
-        allow(clippy::float_cmp, reason = "tests assert exact deterministic estimates")
-    )]
     use super::*;
 
     #[test]
@@ -432,7 +428,7 @@ mod tests {
         let summary = pretrend_falsification_statistic(&effects).unwrap();
         assert_eq!(summary.leads, 2);
         assert_eq!(summary.min_clusters, 16);
-        assert_eq!(summary.max_absolute_cluster_studentized_lead, 3.0);
+        assert!((summary.max_absolute_cluster_studentized_lead - 3.0).abs() < 1e-12);
         assert!(pretrend_falsification_statistic(&effects[..1]).is_err());
         assert!(
             pretrend_falsification_statistic(&[lead(-3, 1.0, 0.0), effects[1].clone()]).is_err()

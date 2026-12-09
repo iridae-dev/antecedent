@@ -1287,10 +1287,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn a_slope_fit_marginalizes_adjustment_columns_in_every_realization() {
         let n = 64;
         let sign = |row: usize, bit: usize| if (row >> bit) & 1 == 0 { -1.0 } else { 1.0 };
@@ -1305,7 +1301,9 @@ mod tests {
         assert!((full.intercept() - 23.0).abs() < 1e-9);
         // Duplicate the high-Z periods: the resampled population has E[Z] = 16/3.
         let rows: Vec<usize> = (0..n)
-            .flat_map(|row| std::iter::repeat_n(row, if z[row] == 6.0 { 2 } else { 1 }))
+            .flat_map(|row| {
+                std::iter::repeat_n(row, if z[row].to_bits() == 6.0_f64.to_bits() { 2 } else { 1 })
+            })
             .collect();
         let refit = design.refit_rows(&rows, &mut SlopeRefitScratch::default()).unwrap();
         let weighted_truth = 3.0 + 4.0 * 16.0 / 3.0;
@@ -1320,7 +1318,9 @@ mod tests {
         assert!((joint[0].mean[0] - 23.0).abs() < 1e-6);
         let mean = joint[0].draws.iter().map(|draw| draw[0]).sum::<f64>() / spec.draws as f64;
         assert!((mean - 23.0).abs() < 0.01);
-        design.row_weights = Some(z.iter().map(|z| if *z == 6.0 { 2.0 } else { 1.0 }).collect());
+        design.row_weights = Some(
+            z.iter().map(|z| if z.to_bits() == 6.0_f64.to_bits() { 2.0 } else { 1.0 }).collect(),
+        );
         assert!((design.fit(None).unwrap().intercept() - weighted_truth).abs() < 1e-9);
     }
 

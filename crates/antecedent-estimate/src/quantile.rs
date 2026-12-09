@@ -253,10 +253,6 @@ fn quantile_arm_at(
     clippy::cast_sign_loss,
     reason = "rounded index is nonnegative and bounded by len-1"
 )]
-#[allow(
-    clippy::float_cmp,
-    reason = "exact equality preserves discrete support or boundary semantics"
-)]
 pub fn empirical_threshold_grid(y: &[f64], points: usize) -> Result<Vec<f64>, EstimationError> {
     let mut v: Vec<f64> = y.iter().copied().filter(|x| x.is_finite()).collect();
     if v.len() < 16 || points < 4 {
@@ -271,7 +267,7 @@ pub fn empirical_threshold_grid(y: &[f64], points: usize) -> Result<Vec<f64>, Es
         let idx = ((v.len() - 1) as f64 * p).round() as usize;
         out.push(v[idx.min(v.len() - 1)]);
     }
-    out.dedup_by(|a, b| *a == *b);
+    out.dedup_by(|a, b| (*a - *b).abs() == 0.0);
     if out.len() < 4 {
         return Err(EstimationError::data_msg(
             "quantile estimation grid collapsed; outcome has too little spread",

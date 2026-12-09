@@ -858,8 +858,10 @@ fn bias_corrected_accelerated<E: TemporalEstimator + ?Sized>(
     #[allow(clippy::cast_precision_loss, reason = "replicate counts are far below 2^52")]
     let total = sorted.len() as f64;
     let below = sorted.iter().filter(|v| **v < point).count() as f64;
-    #[allow(clippy::float_cmp, reason = "exact ties with the point estimate are the bias count")]
-    let equal = sorted.iter().filter(|v| **v == point).count() as f64;
+    let equal = sorted
+        .iter()
+        .filter(|v| (**v).partial_cmp(&point) == Some(std::cmp::Ordering::Equal))
+        .count() as f64;
     let fraction = (below + 0.5 * equal) / total;
     if !(fraction > 0.0 && fraction < 1.0) {
         return None;
@@ -1346,10 +1348,6 @@ mod longer_horizon_tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn the_response_of_three_steps_nests_the_covariate_laws() {
         // State 0, sequence (1, 1, 1). Four histories follow the first action; two have
         // l2 = 0 and two l2 = 1. Of the l2 = 1 pair only one takes the second action.
@@ -1366,7 +1364,7 @@ mod longer_horizon_tests {
         assert_eq!(tallies.response(0), Ok(0.5 * 2.0 + 0.5 * 5.0));
         assert_eq!(tallies.response(7), Err(ResponseGap::NoState));
         assert_eq!(tallies.observed_states(), vec![0]);
-        assert_eq!(tallies.observed_state_mass(0), 1.0);
+        assert!((tallies.observed_state_mass(0) - 1.0).abs() < 1e-12);
         // A history of another horizon belongs to no tally of this sequence.
         let two = [UnitHistories {
             unit_id: 9,

@@ -1220,10 +1220,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the kernel bias factor is a deterministic function of the same score and lag, so the test asserts bit-identical values"
-    )]
     fn kernel_bias_scale_grows_with_score_memory_and_shrinks_with_block_length() {
         let alternating: Vec<f64> = (0..200).map(|t| if t % 2 == 0 { 1.0 } else { -1.0 }).collect();
         // AR(1)(0.81) score of length 400 (the persistent ρ = 0.9 design's score):
@@ -1244,8 +1240,11 @@ mod tests {
         // One correction for one score: the scalar SE reads exactly the factor the
         // response bands read per cell (Kendall-corrected AR(1) / BIC AR(q)), and a
         // mildly persistent score is not left at the raw-lag-1 reading.
-        assert_eq!(at_74, crate::ar_kernel::kernel_bias_factor(&persistent, 74));
-        assert_eq!(at_20, crate::kernel_bias_factor(&persistent, 20));
+        assert_eq!(
+            at_74.to_bits(),
+            crate::ar_kernel::kernel_bias_factor(&persistent, 74).to_bits()
+        );
+        assert_eq!(at_20.to_bits(), crate::kernel_bias_factor(&persistent, 20).to_bits());
         // The largest over several scores, and the ρ̂ cap keeps it finite.
         assert!((kernel_bias_scale(&[&alternating, &persistent], 74) - at_74).abs() < 1e-12);
         let ramp: Vec<f64> = (0..400).map(f64::from).collect();

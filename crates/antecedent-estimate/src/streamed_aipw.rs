@@ -48,7 +48,7 @@ use crate::se::AnalyticSeKind;
 use crate::streamed_rows::{
     ArmFilter, BOUNDARY, EngineFacts, MaskedRows, RowFilter, RowMode, RowView, WeightSums,
     clip_sensitivity_report, clip_sensitivity_thresholds, fit_logistic_streamed, fitted_propensity,
-    for_each_kept_row, run_engine,
+    for_each_kept_row, run_engine, same_level,
 };
 use crate::util::dot;
 
@@ -315,10 +315,6 @@ impl AipwAte {
     /// Validate the estimator and query, read the float columns and the complete-case mask,
     /// count the rows at each declared level (none may sit elsewhere) and plan the folds.
     #[allow(
-        clippy::float_cmp,
-        reason = "the declared treatment levels are exact category labels, not computed values"
-    )]
-    #[allow(
         clippy::too_many_lines,
         reason = "the bounded estimation procedure keeps its related calculations together"
     )]
@@ -403,10 +399,10 @@ impl AipwAte {
                 continue;
             }
             let level = treatment[row];
-            if level == active {
+            if same_level(level, active) {
                 at_active += 1;
                 strata.push(u32::from(active_is_higher));
-            } else if level == control {
+            } else if same_level(level, control) {
                 at_control += 1;
                 strata.push(u32::from(!active_is_higher));
             } else {
@@ -626,10 +622,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn the_streamed_reduction_equals_the_resident_cross_fit_estimate_standard_error_and_report() {
         let (data, estimand, query) = fixture(3_000, false);
         let estimator = AipwAte::new().with_bootstrap_replicates(0);
@@ -687,7 +679,7 @@ mod tests {
                 1 << 24,
             )
             .unwrap();
-        assert_ne!(other.ate, streamed.ate);
+        assert_ne!(other.ate.to_bits(), streamed.ate.to_bits());
     }
 
     #[test]

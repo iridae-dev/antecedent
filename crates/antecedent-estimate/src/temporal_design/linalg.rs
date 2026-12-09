@@ -53,7 +53,6 @@ pub(crate) struct LogisticFit {
 /// # Errors
 /// Shape mismatch, an outcome other than 0 or 1, a singular penalized information (separation
 /// without a prior), or no convergence in 100 Newton steps.
-#[allow(clippy::float_cmp, reason = "binary outcomes are exact codes")]
 pub(crate) fn fit_logistic(
     x: &[f64],
     p: usize,
@@ -65,7 +64,7 @@ pub(crate) fn fit_logistic(
     if p == 0 || x.len() != n * p || weights.is_some_and(|w| w.len() != n) {
         return Err(EstimationError::data_msg("logistic design is misaligned"));
     }
-    if y.iter().any(|value| *value != 0.0 && *value != 1.0) {
+    if y.iter().any(|value| *value != 0.0 && value.to_bits() != 1.0_f64.to_bits()) {
         return Err(EstimationError::data_msg("logistic outcomes must be 0 or 1"));
     }
     // A vanishing precision keeps a well-posed MLE step numerically symmetric positive

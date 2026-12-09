@@ -17,13 +17,6 @@ use antecedent_stats::survival::for_each_resampled_subject;
 
 #[cfg(test)]
 mod tests {
-    #![cfg_attr(
-        test,
-        allow(
-            clippy::float_cmp,
-            reason = "tests assert exact deterministic estimates and match exact event times"
-        )
-    )]
     use super::*;
 
     #[test]
@@ -925,7 +918,10 @@ mod tests {
             .contains("80 subjects")
         );
         let duration = (0..160).map(|i| if i % 5 == 0 { 1.0 } else { 3.0 }).collect::<Vec<_>>();
-        let event = duration.iter().map(|time| i64::from(*time == 1.0)).collect::<Vec<_>>();
+        let event = duration
+            .iter()
+            .map(|time| i64::from(time.to_bits() == 1.0_f64.to_bits()))
+            .collect::<Vec<_>>();
         let treated = (0..160).map(|i| i >= 80).collect::<Vec<_>>();
         let first = randomized_survival_bootstrap_difference_band(
             &duration,
@@ -1173,7 +1169,7 @@ mod tests {
         assert_eq!(summary.treated, [1.0, 1.0, 1.0]);
         assert_eq!(summary.rmst_control, Some(1.5));
         assert_eq!(summary.rmst_treated, Some(2.0));
-        assert_eq!(minimum_g, 1.0);
+        assert_eq!(minimum_g.to_bits(), 1.0_f64.to_bits());
     }
 
     #[test]

@@ -337,10 +337,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn diagonal_reproduces_the_marginal_cluster_neyman_contrast() {
         let (sizes, control, treated) = population();
         let rows = sizes.iter().sum::<usize>();
@@ -362,7 +358,7 @@ mod tests {
                 (joint.effect_covariance[k * 2 + k] - marginal.variance_upper_bound).abs() < 1e-12
             );
         }
-        assert_eq!(joint.effect_covariance[1], joint.effect_covariance[2]);
+        assert_eq!(joint.effect_covariance[1].to_bits(), joint.effect_covariance[2].to_bits());
         assert!(joint.interval_supported);
     }
 

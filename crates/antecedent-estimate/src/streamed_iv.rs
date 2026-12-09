@@ -346,10 +346,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn the_streamed_reduction_equals_the_resident_fit_diagnostics_and_ar_set() {
         let (data, estimand, query) = fixture(4_000);
         let estimator = TwoStageLeastSquares::new().with_bootstrap_replicates(0);
@@ -382,7 +378,7 @@ mod tests {
                     close(lo, want_lo) && close(hi, want_hi),
                     "AR [{lo}, {hi}] vs [{want_lo}, {want_hi}]"
                 );
-                assert_eq!(level, want_level);
+                assert_eq!(level.to_bits(), want_level.to_bits());
             }
             (None, None) => {}
             other => panic!("the Anderson-Rubin sets disagree: {other:?}"),

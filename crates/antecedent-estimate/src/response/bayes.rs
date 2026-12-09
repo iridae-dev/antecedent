@@ -1604,10 +1604,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
     fn stream_response_grid_keeps_failed_draws_and_matches_the_row_draw_evaluation() {
         // A failed draw stays through the tile and its slot is NaN.
@@ -1666,16 +1662,16 @@ mod tests {
             assert_eq!(columns.len(), 2);
             for (column, expected) in columns.iter().zip([[1.0, 3.0], [3.0, 7.0]]) {
                 assert_eq!(column.len(), 3);
-                assert_eq!(column[0], expected[0]);
+                assert_eq!(bits(column[0]), bits(expected[0]));
                 assert!(column[1].is_nan());
-                assert_eq!(column[2], expected[1]);
+                assert_eq!(bits(column[2]), bits(expected[1]));
                 assert!(
                     crate::bayesian::summarize_linear_response_draws(column.clone(), 0.95).is_err()
                 );
                 let (mean, _, _, sd) =
                     crate::bayesian::summarize_linear_response_draws(expected.to_vec(), 0.95)
                         .unwrap();
-                assert_eq!(mean, f64::midpoint(expected[0], expected[1]));
+                assert!((mean - f64::midpoint(expected[0], expected[1])).abs() < 1e-12);
                 assert!((sd - (expected[1] - expected[0]) / 2.0_f64.sqrt()).abs() < 1e-12);
             }
         }

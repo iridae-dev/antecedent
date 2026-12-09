@@ -1818,10 +1818,6 @@ mod tests {
     /// The standard error of a mean is `√(γ₀ (1 + ρ)/(1 − ρ) / n)` for an AR(1); the
     /// iid reading is a floor, so a white series reads `√(γ₀/n)` up to the estimated ratio.
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "a constant or two-point series has an exactly zero standard error by construction"
-    )]
     fn mean_standard_error_reads_the_long_run_variance_of_the_mean() {
         let (n, rho) = (6000usize, 0.8_f64);
         let mut rng = CausalRng::from_seed(101);

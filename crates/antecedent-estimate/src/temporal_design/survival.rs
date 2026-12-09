@@ -350,10 +350,6 @@ struct OutcomeModels {
     transitions: Vec<(Vec<f64>, f64)>,
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "a subject absent from a bootstrap replicate has a weight of exactly zero"
-)]
 fn fit_outcome_models(
     data: &Trajectories,
     design: &ProcedureDesign,
@@ -438,10 +434,6 @@ fn fit_outcome_models(
 /// replicate): both models refit by maximum likelihood, then each subject's baseline
 /// confounders are carried forward through the fitted law under each regime on the shared
 /// innovations and the fitted hazards multiplied out.
-#[allow(
-    clippy::float_cmp,
-    reason = "a subject absent from a bootstrap replicate has a weight of exactly zero"
-)]
 fn gformula_procedure_on(
     data: &Trajectories,
     design: &ProcedureDesign,

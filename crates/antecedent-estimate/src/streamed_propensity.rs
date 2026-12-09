@@ -37,6 +37,7 @@ use crate::propensity::{clip_of, trim_of};
 use crate::streamed_rows::{
     BOUNDARY, EngineFacts, RowView, WeightSums, clip_sensitivity_report,
     clip_sensitivity_thresholds, fit_logistic_streamed, fitted_propensity, for_each_kept_row,
+    same_level,
 };
 
 /// Effect, standard error and overlap report from a streamed reduction, with the facts of the
@@ -231,10 +232,6 @@ impl PropensityWeighting {
 
     /// Validate the estimator and query, then read the float columns, the complete-case mask
     /// and the rows at each declared treatment level (none may sit elsewhere).
-    #[allow(
-        clippy::float_cmp,
-        reason = "the declared treatment levels are exact category labels, not computed values"
-    )]
     fn streamed_inputs<'a>(
         &self,
         data: &'a TabularData,
@@ -308,9 +305,9 @@ impl PropensityWeighting {
                 continue;
             }
             rows += 1;
-            if treatment[row] == active {
+            if same_level(treatment[row], active) {
                 at_active += 1;
-            } else if treatment[row] == control {
+            } else if same_level(treatment[row], control) {
                 at_control += 1;
             } else {
                 elsewhere += 1;

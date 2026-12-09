@@ -731,11 +731,7 @@ fn analytic_se_treatment(x_colmajor: &[f64], nrows: usize, sigma2: f64) -> f64 {
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::many_single_char_names,
-    clippy::float_cmp,
-    reason = "this unit-test module compares floats that are copied, clamped or hand-set without rounding, so exact equality is intended"
-)]
+#[allow(clippy::many_single_char_names, reason = "unit-test fixtures use short mathematical names")]
 mod tests {
     use antecedent_core::StreamDomain;
 
@@ -912,7 +908,7 @@ mod tests {
             .with_bootstrap_replicates(0);
         let checked = estimator.prepare_checked(&data, &identification, 0).unwrap();
         assert_eq!(checked.lowering().running_variable, VariableId::from_raw(2));
-        assert_eq!(checked.lowering().bandwidth, bandwidth);
+        assert_eq!(checked.lowering().bandwidth.to_bits(), bandwidth.to_bits());
         assert_ne!(checked.program().mapping().source, checked.program().mapping().executable);
         assert!(checked.factor_requirements().iter().all(|factor| {
             factor.domain == DomainRef::Observational && factor.intervention.is_empty()
