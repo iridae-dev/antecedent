@@ -226,7 +226,10 @@ def _derivation(derivation: Derivation | Mapping[str, Any] | None) -> dict[str, 
         raise CausalTypeError(
             "derivation must be a Derivation from MechanismRevisionSession.identify"
         )
-    wire = {"target": dict(derivation["target"]), "product": dict(derivation["product"])}
+    wire: dict[str, Any] = {
+        "target": dict(derivation["target"]),
+        "product": dict(derivation["product"]),
+    }
     if "premises" in derivation:
         wire["premises"] = str(derivation["premises"])
     return wire
