@@ -469,7 +469,7 @@ fn compiled_contract_on_a_law_equals_evaluate_contract() {
 
     // A pays x*y = 0 on both rows; B the constant 1; X pays x, 0 or 2, so 1 in expectation and
     // ties B. Only the joint rows give A's 0: independent marginals would give E[x]E[y] = 1.
-    assert_eq!(compiled.actions[0].expected_utility.to_bits(), 0.0_f64.to_bits());
+    assert_eq!(compiled.actions[0].expected_utility.abs().to_bits(), 0_u64);
     assert_eq!(compiled.actions[1].expected_utility.to_bits(), 1.0_f64.to_bits());
     assert_eq!(compiled.actions[2].expected_utility.to_bits(), 1.0_f64.to_bits());
 }

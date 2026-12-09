@@ -336,7 +336,7 @@ fn the_chain_recovers_the_closed_form_population_effect_and_names_every_stage() 
         let draws = measured.draws();
         assert_eq!(draws.draw_count, DRAWS);
         assert!(draws.draws.iter().all(|&value| {
-            antecedent_test_support::bits_eq(value, 0.0)
+            antecedent_test_support::within(value, 0.0, 0.0)
                 || antecedent_test_support::bits_eq(value, 1.0)
         }));
         assert!(!draws.declaration_identity.is_empty() && !draws.data_identity.is_empty());

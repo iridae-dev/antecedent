@@ -989,7 +989,14 @@ fn reduced_retention_serves_only_the_summary() {
             RetainedOperation::RowReconstruction => consumer.replay_rows().unwrap_err(),
             other => panic!("{other} has no summary operation to refuse"),
         };
-        assert!(mode.require(operation).is_err(), "{name}: {error}");
+        assert!(
+            matches!(
+                error,
+                antecedent_state::StateError::RetentionRefused(refusal)
+                    if refusal.mode() == mode && refusal.operation() == operation
+            ),
+            "{name}: {error}"
+        );
     }
     // A refused operation leaves the served summary as it was.
     antecedent_test_support::assert_all_bits_eq(consumer.beta().unwrap(), beta);
@@ -1025,8 +1032,10 @@ fn a_tampered_reduced_summary_never_reads_as_a_different_summary() {
 
     // The summary is not the full ledger, in either direction.
     let downgrade = PeriodRefreshArtifactWire::consume(&bytes).unwrap_err();
-    assert!(
-        matches!(downgrade, antecedent_io::IoError::Refused { code: "invalid_argument", .. }),
+    assert_eq!(downgrade.reason_code(), Some("invalid_argument"), "{downgrade}");
+    assert_eq!(
+        downgrade.reason_detail(),
+        Some(antecedent_core::reason_details::period_refresh::SUMMARY_ONLY),
         "{downgrade}"
     );
 }

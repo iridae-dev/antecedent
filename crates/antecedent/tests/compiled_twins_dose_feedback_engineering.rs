@@ -188,6 +188,11 @@ mod dose_grid {
                 .unwrap_err();
         assert_eq!(compiled.to_string(), direct.to_string());
         assert_eq!(direct.reason_code(), Some("invalid_argument"), "{direct}");
+        assert_eq!(
+            direct.coded_refusal().and_then(|(_, message)| message.detail()),
+            Some(antecedent_core::reason_details::dose_grid::INVALID_REQUEST),
+            "{direct}"
+        );
         let observational = DoseGridRequest { design: DoseDesign::Observational, ..row };
         assert!(
             Study::compile_dose_grid_bias_aware(DoseGridBiasAwareRequest::new(
@@ -494,6 +499,11 @@ mod smoothed_dose {
         .unwrap_err();
         // The kernel refuses with a coded error; the code travels as the refusal's reason code.
         assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::dose_response::FACTORIES_STATIC_FOLDS),
+            "{error}"
+        );
     }
 
     #[test]
@@ -691,13 +701,16 @@ mod external_feedback {
             .unwrap()
             .execute(None, &ExecutionContext::for_tests(7))
             .unwrap_err();
-        assert!(
-            matches!(
-                error,
-                ExternalFeedbackFitError::Model(
-                    antecedent_model::nonlinear_equilibrium::EquilibriumError::Invalid(_)
-                )
-            ),
+        let ExternalFeedbackFitError::Model(
+            antecedent_model::nonlinear_equilibrium::EquilibriumError::Invalid(message),
+        ) = &error
+        else {
+            panic!("expected the kernel's invalid-input refusal, got {error:?}");
+        };
+        // The refusal travels as its wire form: the registered reason code leads the text.
+        assert_eq!(
+            antecedent_core::reason_code::split_prefix(message).map(|(code, _)| code),
+            Some("mechanism_resolver_missing"),
             "{error:?}"
         );
     }

@@ -186,16 +186,16 @@ fn same_refusal(direct: Result<GraphPosterior, antecedent::CausalError>, study: 
     let direct = direct.map(|_| ()).expect_err("the direct engine refuses the posterior");
     let compiled =
         CompiledExecution::run(study, &ctx()).map(|_| ()).expect_err("the compiled route refuses");
-    let gate_refusal = |error: &antecedent::CausalError| {
-        matches!(
-            error.peeled(),
-            antecedent::CausalError::Discovery(
-                antecedent_discovery::DiscoveryError::Unsupported { .. }
-            )
-        )
+    let gate_refusal = |error: &antecedent::CausalError| match error.peeled() {
+        antecedent::CausalError::Discovery(antecedent_discovery::DiscoveryError::Unsupported {
+            message,
+        }) => Some(*message),
+        _ => None,
     };
-    assert!(gate_refusal(&direct), "{direct}");
-    assert!(gate_refusal(&compiled), "{compiled}");
+    let direct_gate = gate_refusal(&direct).unwrap_or_else(|| panic!("{direct}"));
+    let compiled_gate = gate_refusal(&compiled).unwrap_or_else(|| panic!("{compiled}"));
+    // The compiled route runs the same engine: it refuses with the engine's own gate refusal.
+    assert_eq!(direct_gate, compiled_gate);
 }
 
 fn static_study(data: &TabularData, spec: DiscoverySpec) -> Study {

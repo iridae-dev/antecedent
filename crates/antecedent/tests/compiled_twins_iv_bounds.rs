@@ -126,7 +126,11 @@ fn a_law_the_instrument_premises_cannot_produce_is_refused_by_both() {
     let law = law_of(&counts);
     let direct = binary_iv_ate_bounds(law).expect_err("the inequality is violated");
     assert!(
-        matches!(direct, antecedent_identify::IdentificationError::UnsupportedQuery { .. }),
+        matches!(
+            direct,
+            antecedent_identify::IdentificationError::UnsupportedQuery { message }
+                if message.contains("instrumental inequality")
+        ),
         "{direct}"
     );
     let ctx = ExecutionContext::for_tests(11);
@@ -137,11 +141,10 @@ fn a_law_the_instrument_premises_cannot_produce_is_refused_by_both() {
         .unwrap()
         .run(&ctx)
         .expect_err("the compiled study refuses the same law");
-    assert!(
-        matches!(
-            compiled,
-            CausalError::Estimate(antecedent_estimate::EstimationError::Unsupported { .. })
-        ),
+    assert_eq!(compiled.reason_code(), Some("route_not_supported"), "{compiled}");
+    assert_eq!(
+        compiled.detail(),
+        Some(antecedent_core::reason_details::iv_bounds::INSTRUMENTAL_INEQUALITY_VIOLATED),
         "{compiled}"
     );
 }

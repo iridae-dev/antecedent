@@ -385,7 +385,11 @@ fn retarget_preview_reports_the_refusal_the_apply_raises() {
     let weights = vec![1.0; 96];
     let applied = linear.retarget(&weights, &[], &ctx).unwrap_err();
     assert_eq!(applied.reason_code(), Some("score_table_unavailable"));
-    assert!(preview.refusal.is_some(), "the preview carries the refusal");
+    let preview_refusal = preview.refusal.as_deref().expect("the preview carries the refusal");
+    assert_eq!(
+        antecedent_core::reason_code::split_prefix(preview_refusal).map(|(code, _)| code),
+        applied.reason_code()
+    );
     let refused_apply = linear.apply_retarget(&preview, &weights, &[], &ctx).unwrap_err();
     assert_eq!(refused_apply.reason_code(), Some("score_table_unavailable"));
 

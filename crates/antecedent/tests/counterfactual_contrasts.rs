@@ -140,7 +140,13 @@ fn two_outcomes_under_two_interventions_recover_the_known_effects() {
     };
     assert_eq!(outcome_field(support[0]).as_deref(), Some("y1"));
     assert_eq!(outcome_field(support[1]).as_deref(), Some("y2"));
-    assert!(diagnostics(&result, "gcm.counterfactual").next().is_some());
+    let engine = diagnostics(&result, "gcm.counterfactual").next().unwrap();
+    let engine_field = |key: &str| {
+        engine.fields.iter().find(|(k, _)| k.as_ref() == key).map(|(_, v)| v.to_string())
+    };
+    assert_eq!(engine_field("control").as_deref(), Some("x1=0,x2=0"));
+    assert_eq!(engine_field("active").as_deref(), Some("x1=1,x2=1"));
+    assert_eq!(engine_field("outcomes").as_deref(), Some("2"));
     // The same contrast set through the compiled contrast-set route: one abduction, both outcomes
     // read from the same two worlds, recovering the same known effects.
     let ctx = ExecutionContext::for_tests(31);

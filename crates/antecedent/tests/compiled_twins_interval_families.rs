@@ -623,7 +623,9 @@ mod choice {
         ]) {
             close(*actual, expected);
         }
-        antecedent_test_support::assert_all_bits_eq(&values[8..10], &[0.0, 0.0]);
+        assert!(
+            values[8..10].iter().all(|&value| antecedent_test_support::within(value, 0.0, 0.0))
+        );
     }
 
     #[test]
@@ -635,7 +637,7 @@ mod choice {
                 .expect("published pooled stopping decision");
             let values = published.result.values;
             assert_eq!(values.len(), 4);
-            antecedent_test_support::assert_bits_eq(values[0], 0.0);
+            assert!(antecedent_test_support::within(values[0], 0.0, 0.0), "{}", values[0]);
             close(values[1], 57.0 / 64.0);
             close(values[2], 9.0 / 448.0);
             antecedent_test_support::assert_bits_eq(values[3], stop);
@@ -685,7 +687,7 @@ mod choice {
         let values = published.result.values;
         assert_eq!(values.len(), 4);
         assert!(
-            antecedent_test_support::bits_eq(values[0], 0.0)
+            antecedent_test_support::within(values[0], 0.0, 0.0)
                 || antecedent_test_support::bits_eq(values[0], 1.0)
         );
         close(values[1], 0.5);

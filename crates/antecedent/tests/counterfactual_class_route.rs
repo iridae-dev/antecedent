@@ -271,7 +271,7 @@ fn a_pag_whose_mag_admits_a_bow_arc_candidate_is_refused_not_read_as_a_point() {
         study(data, pag, query(1, 0), InferenceMode::Frequentist, 0).run(&ctx()).unwrap_err();
     assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
     assert!(
-        error.reason_detail().is_some_and(|detail| detail.starts_with("counterfactual_id.")),
+        error.detail().is_some_and(|detail| detail.starts_with("counterfactual_id.")),
         "{error}"
     );
 }

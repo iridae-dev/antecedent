@@ -889,7 +889,13 @@ fn exactly_tied_actions_are_decided_as_a_tie_without_subdividing() {
         result.regions[0].status,
         RegionStatus::Undecided { candidates: vec!["A".into(), "B".into()] }
     );
-    antecedent_test_support::assert_all_bits_eq(result.regions[0].lower.as_slice(), &[0.0]);
+    assert!(
+        result.regions[0]
+            .lower
+            .iter()
+            .all(|&value| antecedent_test_support::within(value, 0.0, 0.0))
+    );
+    assert_eq!(result.regions[0].lower.len(), 1);
     antecedent_test_support::assert_all_bits_eq(result.regions[0].upper.as_slice(), &[1.0]);
     for action in &result.actions {
         let (lo, hi) = action.worst_case_regret_bounds.unwrap();

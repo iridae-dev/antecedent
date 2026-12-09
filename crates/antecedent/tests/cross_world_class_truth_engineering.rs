@@ -276,7 +276,7 @@ fn class_cross_world_effects_that_are_not_identified_are_refused_with_the_typed_
     .unwrap_err();
     assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
     assert!(
-        error.reason_detail().is_some_and(|detail| detail.starts_with("counterfactual_id.")),
+        error.detail().is_some_and(|detail| detail.starts_with("counterfactual_id.")),
         "{error}"
     );
     // A mediator-outcome latent confounder leaves the natural direct effect unidentified.

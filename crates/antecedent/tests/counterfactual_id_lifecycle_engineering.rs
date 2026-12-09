@@ -469,7 +469,10 @@ fn resealed_semantic_mutations_fail_replay_for_the_right_reason() {
     edge.directed.push((0, 2));
     edge.directed.sort_unstable();
     let error = consume_wire(&resealed(edge)).unwrap_err();
-    assert!(matches!(&error, CounterfactualIdArtifactError::DerivationMismatch(_)), "{error:?}");
+    assert!(
+        matches!(&error, CounterfactualIdArtifactError::DerivationMismatch(m) if m.contains(antecedent_core::reason_details::counterfactual_id::CONFLICTING_SUBSCRIPTS)),
+        "{error:?}"
+    );
     // The latent confounder removed: identified differently.
     let mut unconfounded = base.clone();
     unconfounded.bidirected.clear();
@@ -486,7 +489,10 @@ fn resealed_semantic_mutations_fail_replay_for_the_right_reason() {
     let mut tiny = base.clone();
     tiny.search.operations_limit = 3;
     let error = consume_wire(&resealed(tiny)).unwrap_err();
-    assert!(matches!(&error, CounterfactualIdArtifactError::DerivationMismatch(_)), "{error:?}");
+    assert!(
+        matches!(&error, CounterfactualIdArtifactError::DerivationMismatch(m) if m.contains(antecedent_core::reason_details::counterfactual_id::BUDGET)),
+        "{error:?}"
+    );
     // Another estimand or contract text.
     let mut estimand = base.clone();
     estimand.estimand = format!("{COUNTERFACTUAL_ID_ESTIMAND} ");

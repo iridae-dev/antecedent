@@ -331,7 +331,10 @@ fn the_previous_record_format_still_replays_and_carries_no_contract() {
     assert_eq!(pretty(&report), fixture.report);
     let refused = consume_cyclic_family_contract(&fixture.bytes, &fixture.identity, &cpu())
         .expect_err("a version-one record carries no contract");
-    assert!(matches!(refused, CyclicArtifactError::Invalid(_)));
+    assert!(
+        matches!(&refused, CyclicArtifactError::Invalid(m) if m.starts_with(antecedent_core::reason_details::cyclic_family::CONTRACT_ABSENT)),
+        "{refused:?}"
+    );
 }
 
 /// Decode the two sections of a version-two record.
@@ -432,5 +435,8 @@ fn identity_report_contract_and_version_tampering_are_refused() {
     newer["version"] = serde_json::json!(3);
     let refused = consume_cyclic_family(&reencode(&newer, &contract), &fixture.identity, &ctx)
         .expect_err("an unknown version");
-    assert!(matches!(refused, CyclicArtifactError::Invalid(_)));
+    assert!(
+        matches!(&refused, CyclicArtifactError::Invalid(m) if m.starts_with(antecedent_core::reason_details::cyclic_family::VERSION_UNSUPPORTED)),
+        "{refused:?}"
+    );
 }

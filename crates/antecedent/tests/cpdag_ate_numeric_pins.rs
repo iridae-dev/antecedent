@@ -103,6 +103,7 @@ fn assert_cpdag_envelope_diagnostic(result: &antecedent::StudyResult, pin: &serd
     let expected = [
         ("identified_mass", identification["identified_mass"].as_f64().unwrap().to_string()),
         ("unidentified_mass", identification["unidentified_mass"].as_f64().unwrap().to_string()),
+        ("cases", identification["completion_count"].as_u64().unwrap().to_string()),
     ];
     assert!(
         result.diagnostics.iter().any(|d| {

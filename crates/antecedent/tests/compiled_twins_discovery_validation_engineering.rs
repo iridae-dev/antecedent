@@ -291,6 +291,11 @@ fn a_check_refuses_a_search_it_does_not_validate() {
             )
             .unwrap_err();
         assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::discovery_validation::WRONG_SEARCH),
+            "{error}"
+        );
 
         let pcmci = series_study(
             &series,

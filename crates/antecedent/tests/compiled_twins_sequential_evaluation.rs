@@ -272,7 +272,7 @@ fn compiled_off_policy_matches_evaluate_off_policy() {
     assert_bound(&compiled.plan_view());
     let mut compiled_ledger = EvidenceLedger::new();
     let compiled = compiled.evaluate(&mut compiled_ledger, &compiled_ctx).unwrap();
-    antecedent_test_support::assert_bits_eq(direct.ordinary, 0.0);
+    assert!(antecedent_test_support::within(direct.ordinary, 0.0, 0.0), "{}", direct.ordinary);
     assert_eq!(direct, compiled);
 }
 
@@ -415,7 +415,11 @@ fn compiled_comparison_matches_compare_policies() {
             .unwrap();
     assert_bound(&compiled.plan_view());
     let compiled = compiled.evaluate(&compiled_ctx).unwrap();
-    antecedent_test_support::assert_bits_eq(direct.rows[0].value, 0.0);
+    assert!(
+        antecedent_test_support::within(direct.rows[0].value, 0.0, 0.0),
+        "{}",
+        direct.rows[0].value
+    );
     antecedent_test_support::assert_bits_eq(direct.rows[1].value, 1.0);
     assert_eq!(direct.best, 1);
     assert_eq!(direct, compiled);

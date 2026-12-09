@@ -288,6 +288,11 @@ fn supplied_regressions_refuse_where_the_route_would_ignore_them() {
             .run(&ctx)
             .expect_err("a Bayesian study does not read supplied regressions");
         assert_eq!(bayesian.reason_code(), Some("option_not_applicable"), "{bayesian}");
+        assert_eq!(
+            bayesian.detail(),
+            Some(antecedent_core::reason_details::transport_outcome_regressions::BAYESIAN_ROUTE),
+            "{bayesian}"
+        );
     });
 }
 

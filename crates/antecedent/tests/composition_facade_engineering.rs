@@ -411,8 +411,11 @@ fn facade_refusals_name_their_stage_and_a_retained_identity_is_required() {
         consume(&flipped, bundle.identity(), &SuppliedSources::default()).err().unwrap();
     assert!(
         matches!(
-            container_fault,
-            BundleError::Container(antecedent_io::IoError::ChecksumMismatch { .. })
+            &container_fault,
+            BundleError::Container(inner) if matches!(
+                &**inner,
+                antecedent_io::IoError::ChecksumMismatch { section } if section == "embedded.distribution"
+            )
         ),
         "{container_fault}"
     );
@@ -457,9 +460,17 @@ fn facade_evidence_relationships_are_checked_against_the_studies_they_name() {
         builder.add_detected_artifact(Some("b"), &second.to_bytes("b").unwrap()).unwrap();
         let id = builder.relate("b", "a", EvidenceRelationship::Independent).unwrap();
         assert_eq!(id, "relation:a:b");
-        assert_eq!(
-            stage_of(&builder.relate("a", "b", EvidenceRelationship::SharedData).err().unwrap()),
-            BundleStage::EdgeDigestMismatch
+        let repeated = builder.relate("a", "b", EvidenceRelationship::SharedData).err().unwrap();
+        assert!(
+            matches!(
+                &repeated,
+                BundleError::Refused {
+                    stage: BundleStage::EdgeDigestMismatch,
+                    offending: Some(node),
+                    ..
+                } if node == "relation:a:b"
+            ),
+            "{repeated}"
         );
         let bundle = builder.build().unwrap();
         let bytes = export_bundle(&bundle, "studies").unwrap();

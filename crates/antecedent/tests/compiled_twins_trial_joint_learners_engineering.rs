@@ -172,8 +172,9 @@ mod trial {
         )
         .unwrap_err();
         assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
-        assert!(
-            error.to_string().contains(antecedent_core::reason_details::trial_aipw_caller_learners::BOOTSTRAP_NOT_SUPPORTED),
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::trial_aipw_caller_learners::BOOTSTRAP_NOT_SUPPORTED),
             "{error}"
         );
         // The direct kernel refuses the same request under the same code.
@@ -406,8 +407,14 @@ mod joint_cells {
             &*propensity_factory,
         )
         .unwrap_err();
-        assert!(
-            matches!(direct, antecedent_estimate::EstimationError::Unsupported { .. }),
+        assert_eq!(
+            direct.coded_refusal().map(|(code, message)| (code, message.detail())),
+            Some((
+                "option_not_applicable",
+                Some(
+                    antecedent_core::reason_details::joint_cells_caller_learners::BUILT_IN_LEARNER_DECLARED
+                )
+            )),
             "{direct}"
         );
         // The compiled route refuses it at compile, before anything is bound or fitted.

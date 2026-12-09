@@ -323,6 +323,12 @@ fn evsi_refuses_before_allocation_when_the_pool_cannot_hold_the_store() {
         panic!("expected a compile refusal, got {refused}");
     };
     assert!(matches!(error, CausalError::Resource { .. }), "{error}");
+    assert_eq!(error.reason_code(), Some("execution_resource_limit"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::evsi::STORE_EXCEEDS_POOL),
+        "{error}"
+    );
     // Nothing was leased from the pool.
     assert_eq!(ctx.admission().available().bytes(), 64);
 }
@@ -350,7 +356,15 @@ fn evsi_evaluation_keeps_caller_context_and_exact_ranking_artifact() {
     let tiny = ExecutionContext::for_tests(3).with_memory_limit(Some(64));
     let before = tiny.admission().available();
     let error = evaluate_for_study(&study, wire.clone(), &tiny).unwrap_err();
-    assert!(matches!(error, DesignRankingError::Compile(CausalError::Resource { .. })));
+    let DesignRankingError::Compile(resource) = &error else {
+        panic!("expected a compile refusal, got {error}");
+    };
+    assert!(matches!(resource, CausalError::Resource { .. }), "{resource}");
+    assert_eq!(
+        resource.detail(),
+        Some(antecedent_core::reason_details::evsi::STORE_EXCEEDS_POOL),
+        "{resource}"
+    );
     assert_eq!(tiny.admission().available(), before);
 
     let cancelled = ExecutionContext::for_tests(3);

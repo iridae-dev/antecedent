@@ -155,7 +155,8 @@ mod dose_grid {
             .fit;
         let contrast = fit.row.contrast.as_ref().unwrap();
         assert!((contrast.estimate - 7.2).abs() < 1e-9, "{}", contrast.estimate);
-        antecedent_test_support::assert_all_bits_eq(&fit.smoothing_bias_bound, &[0.0]);
+        assert_eq!(fit.smoothing_bias_bound.len(), 1);
+        assert!(antecedent_test_support::within(fit.smoothing_bias_bound[0], 0.0, 0.0));
         assert!(fit.band.is_none());
     }
 }

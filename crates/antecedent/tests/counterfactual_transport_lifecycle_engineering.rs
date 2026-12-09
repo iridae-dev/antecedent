@@ -736,7 +736,7 @@ fn resealed_query_selection_table_and_derivation_mutations_are_refused_by_slot()
             law.population == "target"
                 && law.axes.len() == 1
                 && law.probabilities.len() == 2
-                && law.probabilities[0].to_bits() != law.probabilities[1].to_bits()
+                && !antecedent_test_support::within(law.probabilities[0], law.probabilities[1], 0.0)
         })
         .expect("the target marginal of the covariate");
     mutated.laws[index].probabilities.swap(0, 1);
