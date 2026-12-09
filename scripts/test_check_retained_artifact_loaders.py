@@ -123,7 +123,7 @@ class RetainedLoaderScanTest(unittest.TestCase):
         self.assertEqual(
             scan.bound_candidates("from_bytes_in"), ["from_bytes_expecting_in", "from_bytes_in_expecting"]
         )
-        self.assertEqual(scan.bound_candidates("consume_expecting_within"), ["consume_expecting_within_retained"])
+        self.assertEqual(scan.bound_candidates("consume_expecting"), ["consume_expecting_retained"])
 
     def test_the_repository_scan_runs(self):
         errors, listed = scan.problems()
