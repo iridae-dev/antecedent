@@ -170,9 +170,17 @@ fn value_of(result: &antecedent::StudyResult, key: u64) -> Option<f64> {
 
 /// sID run directly on each atom's selection diagram names the rule that decides the atom.
 /// The refusal text of a study run that must fail.
-fn refusal_text<T>(result: Result<T, antecedent::CausalError>) -> String {
+/// The value of a structured diagnostic field.
+fn field_of<'a>(
+    diagnostic: &'a antecedent_core::diagnostic::Diagnostic,
+    key: &str,
+) -> Option<&'a str> {
+    diagnostic.fields.iter().find(|(name, _)| name.as_ref() == key).map(|(_, value)| value.as_ref())
+}
+
+fn refusal_error<T>(result: Result<T, antecedent::CausalError>) -> antecedent::CausalError {
     match result {
-        Err(error) => error.to_string(),
+        Err(error) => error,
         Ok(_) => panic!("the run must be refused"),
     }
 }
@@ -256,13 +264,9 @@ fn frequentist_transport_mixes_certified_atoms_and_states_the_lost_mass() {
             .iter()
             .find(|diagnostic| diagnostic.code.as_ref() == "estimate.graph_posterior.transport_sid")
             .expect("the per-atom sID rules are disclosed");
-        assert!(rules.message.contains("transport.sid.direct=0.35"), "{}", rules.message);
-        assert!(rules.message.contains("transport.sid.standardize=0.25"), "{}", rules.message);
-        assert!(
-            rules.message.contains("transport.sid.singleton_c_components=0.2"),
-            "{}",
-            rules.message
-        );
+        assert_eq!(field_of(rules, "rule.transport.sid.direct"), Some("0.35"));
+        assert_eq!(field_of(rules, "rule.transport.sid.standardize"), Some("0.25"));
+        assert_eq!(field_of(rules, "rule.transport.sid.singleton_c_components"), Some("0.2"));
 
         // The prepared handle retains the per-atom proofs and returns the same answer.
         let prepared = study.prepare(&ctx).unwrap();
@@ -389,11 +393,11 @@ fn a_posterior_with_no_certified_atom_is_not_identified() {
         .with_atom_kind(GraphPosteriorAtomKind::Admg);
         let study =
             transport_study(only_uncertified, &[Z], InferenceMode::Frequentist, RefuteSuite::None);
-        let text = refusal_text(study.run(&ctx));
+        let error = refusal_error(study.run(&ctx));
         assert!(
-            text.contains("effect_not_identified")
-                && text.contains("sID certifies a transport formula for no posterior atom"),
-            "{text}"
+            error.reason_code() == Some("effect_not_identified")
+                && matches!(error.peeled(), antecedent::CausalError::NotIdentified { .. }),
+            "{error}"
         );
 
         // A single certified atom that only the recursive formula decides cannot be evaluated.
@@ -409,11 +413,8 @@ fn a_posterior_with_no_certified_atom_is_not_identified() {
         .with_atom_kind(GraphPosteriorAtomKind::Admg);
         let study =
             transport_study(only_recursive, &[Z], InferenceMode::Frequentist, RefuteSuite::None);
-        let text = refusal_text(study.run(&ctx));
-        assert!(
-            text.contains("construction_not_supported: every certified posterior atom is a RecursiveFactorization"),
-            "{text}"
-        );
+        let error = refusal_error(study.run(&ctx));
+        assert_eq!(error.reason_code(), Some("construction_not_supported"), "{error}");
     });
 }
 
@@ -706,11 +707,8 @@ fn a_posterior_that_does_not_cover_the_unit_schema_is_refused() {
             Some(three),
             InferenceMode::Frequentist,
         );
-        let text = refusal_text(study.run(&ExecutionContext::for_tests(7_104)));
-        assert!(
-            text.contains("the posterior's atoms must cover exactly the unit table's variables"),
-            "{text}"
-        );
+        let error = refusal_error(study.run(&ExecutionContext::for_tests(7_104)));
+        assert!(matches!(error.peeled(), antecedent::CausalError::Unsupported { .. }), "{error}");
     });
 }
 
@@ -778,8 +776,8 @@ fn a_cpdag_whose_members_certify_different_formulas_is_partially_identified() {
             .iter()
             .find(|diagnostic| diagnostic.code.as_ref() == "estimate.cpdag.transport_sid")
             .expect("the case rules are disclosed");
-        assert!(rules.message.contains("transport.sid.direct=2"), "{}", rules.message);
-        assert!(rules.message.contains("transport.sid.standardize=1"), "{}", rules.message);
+        assert_eq!(field_of(rules, "rule.transport.sid.direct"), Some("2"));
+        assert_eq!(field_of(rules, "rule.transport.sid.standardize"), Some("1"));
         assert_eq!(result.support_status(), Some(CellStatus::Supported));
     });
 }
@@ -975,7 +973,7 @@ fn a_posterior_of_cpdag_atoms_mixes_the_class_envelope_of_sid_outcomes() {
             .iter()
             .find(|item| item.code.as_ref() == "estimate.graph_posterior.transport_class_members")
             .expect("the class members are disclosed");
-        assert!(members.message.contains("2 identified atom(s)"), "{}", members.message);
+        assert_eq!(field_of(members, "class_atoms"), Some("2"));
         assert!(
             result
                 .diagnostics
@@ -1072,11 +1070,11 @@ fn a_posterior_of_pag_atoms_with_no_certified_atom_is_not_identified() {
             InferenceMode::Frequentist,
             RefuteSuite::None,
         );
-        let text = refusal_text(study.run(&ExecutionContext::for_tests(7_304)));
+        let error = refusal_error(study.run(&ExecutionContext::for_tests(7_304)));
         assert!(
-            text.contains("effect_not_identified")
-                && text.contains("sID certifies a transport formula for no posterior atom"),
-            "{text}"
+            error.reason_code() == Some("effect_not_identified")
+                && matches!(error.peeled(), antecedent::CausalError::NotIdentified { .. }),
+            "{error}"
         );
     });
 }

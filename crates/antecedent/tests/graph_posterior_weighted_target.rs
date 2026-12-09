@@ -18,7 +18,6 @@
 
 #![allow(clippy::cast_possible_truncation, reason = "small graph node counts")]
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::too_many_lines,
     reason = "integration test with a planted truth and a hand-composed reference"

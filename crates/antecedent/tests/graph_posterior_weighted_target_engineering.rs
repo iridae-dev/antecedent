@@ -5,7 +5,6 @@
 
 #![allow(clippy::cast_possible_truncation, reason = "small graph node counts")]
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::too_many_lines,
     reason = "integration test with a planted truth and a hand-composed reference"
@@ -146,11 +145,11 @@ fn the_route_names_the_target_and_the_mixture_in_its_record() {
         .collect();
     assert!(ids.iter().any(|id| id == "estimate.weighted_target_population"), "{ids:?}");
     assert!(
-        result
-            .diagnostics
-            .iter()
-            .any(|d| d.code.as_ref() == "estimate.graph_posterior.weighted_target_mixture"
-                && d.message.contains("unanswered_mass=0.1")),
+        result.diagnostics.iter().any(|d| d.code.as_ref()
+            == "estimate.graph_posterior.weighted_target_mixture"
+            && d.fields.iter().any(|(key, value)| {
+                key.as_ref() == "unanswered_mass" && value.as_ref() == "0.1"
+            })),
         "the mixture note states the unanswered mass"
     );
 }

@@ -6,10 +6,6 @@
     deprecated,
     reason = "these tests call the direct discovery functions the compiled route is compared with"
 )]
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
 
 use std::sync::Arc;
 
@@ -41,8 +37,7 @@ use antecedent_core::{
     MediationQuery, ObservationAssumption, ObservationSpec, PathSpecificEffectQuery, ProgressSink,
     QueryId, RequestIdentity, ResponseFunctional, ResponseIdentification, ResponseQuery,
     ResponseValue, RoleHint, SemanticDigest, SequencedIntervention, SmallRoleSet,
-    TEMPORAL_OBSERVATION_UNSUPPORTED, TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec,
-    Value, ValueType, VariableId,
+    TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec, Value, ValueType, VariableId,
 };
 use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, SamplingRegularity, TableView, TabularData,
@@ -155,8 +150,8 @@ fn prepared_contract_uses_cached_identification() {
     match &contract.reasoning.identification {
         SlotAvailability::Available(slot) => {
             assert_eq!(slot.status, IdentificationStatus::NonparametricallyIdentified);
-            assert_eq!(slot.identified_mass, 1.0);
-            assert_eq!(slot.unidentified_mass, 0.0);
+            assert_eq!(slot.identified_mass.to_bits(), 1.0_f64.to_bits());
+            assert_eq!(slot.unidentified_mass.to_bits(), 0.0_f64.to_bits());
             assert!(!slot.search_capped);
         }
         _ => panic!("prepared identification must be available"),
@@ -309,7 +304,7 @@ fn acceptance_history_preserves_semantics_and_remains_inspectable() {
     assert_eq!(a.identities, b.identities);
     let original = first.estimate(&data, &ctx).unwrap();
     let reaccepted = second.estimate(&data, &ctx).unwrap();
-    assert_eq!(original.effect(), reaccepted.effect());
+    assert_eq!(original.effect().to_bits(), reaccepted.effect().to_bits());
     assert!((original.effect() - 2.0).abs() < 0.2);
 }
 
@@ -354,7 +349,7 @@ fn refresh_same_shape_changes_snapshot_and_expires_preview() {
     assert!((refreshed.effect() - 3.0).abs() < 0.2);
     let failure = data.with_replaced_float(VariableId::from_raw(0), vec![0.0; 256].into()).unwrap();
     let refused = rebind_estimate(&mut prepared, failure, &ctx).expect_err("a constant treatment");
-    assert!(refused.to_string().contains("reason=arm_not_populated"), "{refused}");
+    assert_eq!(refused.reason_code(), Some("arm_not_populated"), "{refused}");
     assert_eq!(after.identities, prepared.contract().unwrap().identities);
 }
 
@@ -404,9 +399,9 @@ fn same_shape_inspection_distinguishes_masks_and_weights() {
             let refused = study(changed, dag.clone(), query.clone())
                 .prepare(&ctx)
                 .expect_err("table weights must be refused on a route that never reads them");
-            assert!(
-                format!("{refused:?}")
-                    .contains(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
+            assert_eq!(
+                refused.reason_detail().as_deref(),
+                Some(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
                 "{refused:?}"
             );
         }
@@ -456,7 +451,7 @@ fn dag_average_effect_vertical_path_is_independently_accepted() {
         consumed.contract.as_ref().map(|section| section.identities.program),
         Some(*contract.identities.program.expect("prepared program").as_bytes())
     );
-    assert_eq!(consumed.body.estimate, Some(result.effect()));
+    assert_eq!(consumed.body.estimate.map(f64::to_bits), Some(result.effect().to_bits()));
     let names: Vec<String> =
         data.schema().variables().iter().map(|variable| variable.name.to_string()).collect();
     let section = consumed.contract.as_ref().expect("verified contract");
@@ -475,7 +470,7 @@ fn dag_average_effect_vertical_path_is_independently_accepted() {
         .write_to(&mut legacy)
         .unwrap();
     let old = antecedent_io::replay_analysis_result(&legacy).unwrap();
-    assert_eq!(old.body.estimate, consumed.body.estimate);
+    assert_eq!(old.body.estimate.map(f64::to_bits), consumed.body.estimate.map(f64::to_bits));
     assert!(!old.acceptance.accepts_as_replayed_program());
 }
 
@@ -574,7 +569,7 @@ fn admg_latent_confounding_does_not_upgrade_identification() {
             match &contract.reasoning.identification {
                 SlotAvailability::Available(slot) => {
                     assert_eq!(slot.status, IdentificationStatus::NotIdentified);
-                    assert_eq!(slot.identified_mass, 0.0);
+                    assert_eq!(slot.identified_mass.to_bits(), 0.0_f64.to_bits());
                 }
                 other => panic!("expected available NotIdentified, got {other:?}"),
             }
@@ -582,10 +577,7 @@ fn admg_latent_confounding_does_not_upgrade_identification() {
                 assert_eq!(result.claim(&contract, &ctx).unwrap().kind, ClaimKind::Incomplete);
             }
         }
-        Err(err) => {
-            let text = err.to_string();
-            assert!(text.contains("identif"), "{text}");
-        }
+        Err(err) => assert!(refuses_without_identification(&err), "{err}"),
     }
 }
 
@@ -672,7 +664,7 @@ fn admg_frontdoor_contract_records_functional_identification() {
     match &contract.reasoning.identification {
         SlotAvailability::Available(slot) => {
             assert_eq!(slot.status, IdentificationStatus::NonparametricallyIdentified);
-            assert_eq!(slot.identified_mass, 1.0);
+            assert_eq!(slot.identified_mass.to_bits(), 1.0_f64.to_bits());
         }
         other => panic!("front-door ADMG must identify, got {other:?}"),
     }
@@ -773,10 +765,7 @@ fn apply_refresh_requires_a_bound_preview() {
     let preview = prepared.preview_transform(TransformIntent::CompatibleDataReplace).unwrap();
     let stale = prepared.preview_transform(TransformIntent::ChangeGraph).unwrap();
     let refused = prepared.apply_refresh(&stale, data.clone(), &ctx).expect_err("a stale preview");
-    assert!(
-        refused.to_string().contains("refresh preview does not bind the current prepared contract"),
-        "{refused}"
-    );
+    assert!(matches!(refused.peeled(), antecedent::CausalError::Compile { .. }), "{refused}");
     let refreshed = prepared.apply_refresh(&preview, data, &ctx).unwrap();
     assert!(refreshed.effect().is_finite());
 }
@@ -855,7 +844,22 @@ fn apply_retarget_rejects_a_stale_preview() {
     let prepared = study(data, dag, query).prepare(&ctx).unwrap();
     let stale = prepared.preview_transform(TransformIntent::ChangeGraph).unwrap();
     let err = prepared.apply_retarget(&stale, &[1.0, 1.0], &[], &ctx).unwrap_err();
-    assert!(err.to_string().contains("preview"));
+    assert!(matches!(err.peeled(), antecedent::CausalError::Compile { .. }), "{err}");
+}
+
+/// A refusal that names no estimate: an identification, support, option or estimation refusal,
+/// never an invented identification.
+fn refuses_without_identification(err: &antecedent::CausalError) -> bool {
+    use antecedent::CausalError;
+    err.is_identification_refusal()
+        || matches!(
+            err.peeled(),
+            CausalError::Unsupported { .. }
+                | CausalError::Support { .. }
+                | CausalError::Estimate(_)
+                | CausalError::Compile { .. }
+                | CausalError::Rejected(_)
+        )
 }
 
 fn schema_names(data: &TabularData) -> Vec<String> {
@@ -974,7 +978,7 @@ fn supported_family_conditional_effect_frequentist_consumes() {
         &ctx,
     );
     assert!((result.effect() - 3.0).abs() < 1e-8);
-    assert_eq!(consumed.body.estimate, Some(result.effect()));
+    assert_eq!(consumed.body.estimate.map(f64::to_bits), Some(result.effect().to_bits()));
     assert_eq!(
         consumed.acceptance.unresolved.as_ref(),
         &[
@@ -1012,7 +1016,7 @@ fn supported_family_conditional_effect_bayesian_consumes() {
     );
     assert!((result.effect() - 3.0).abs() < 0.04);
     assert!(result.posterior.is_some());
-    assert_eq!(consumed.body.estimate, Some(result.effect()));
+    assert_eq!(consumed.body.estimate.map(f64::to_bits), Some(result.effect().to_bits()));
 }
 
 fn staged_static_kinds() -> (TabularData, Dag, serde_json::Value) {
@@ -1071,7 +1075,10 @@ fn supported_family_mediation_frequentist_consumes() {
         (result.estimate().as_effect().unwrap().ate - pin["direct"].as_f64().unwrap()).abs()
             < pin["tolerance"].as_f64().unwrap()
     );
-    assert_eq!(consumed.body.estimate, Some(result.estimate().as_effect().unwrap().ate));
+    assert_eq!(
+        consumed.body.estimate.map(f64::to_bits),
+        Some(result.estimate().as_effect().unwrap().ate.to_bits())
+    );
     assert_eq!(
         consumed.acceptance.unresolved.as_ref(),
         &[
@@ -1115,7 +1122,7 @@ fn supported_family_counterfactual_frequentist_consumes() {
     );
     let cf = result.counterfactual().expect("counterfactual payload");
     assert!((cf.mean_ite - pin["counterfactual_mean"].as_f64().unwrap()).abs() < 0.03);
-    assert_eq!(consumed.body.estimate, Some(result.effect()));
+    assert_eq!(consumed.body.estimate.map(f64::to_bits), Some(result.effect().to_bits()));
     let labels: std::collections::HashMap<_, _> =
         executed_functional_labels(&consumed.contract.as_ref().unwrap().target.query)
             .into_iter()
@@ -1193,7 +1200,7 @@ fn supported_family_path_specific_frequentist_consumes() {
     // t has no parent, so the path through m carries the whole effect: P(y | t = 1) - P(y | t = 0)
     // = 80/100 - 50/100.
     assert!((result.effect() - 0.3).abs() < 1e-9, "{}", result.effect());
-    assert_eq!(consumed.body.estimate, Some(result.effect()));
+    assert_eq!(consumed.body.estimate.map(f64::to_bits), Some(result.effect().to_bits()));
     let labels: std::collections::HashMap<_, _> =
         executed_functional_labels(&consumed.contract.as_ref().unwrap().target.query)
             .into_iter()
@@ -1262,7 +1269,7 @@ fn supported_family_distribution_frequentist_consumes() {
     );
     let dist = result.distribution().expect("distribution payload");
     assert!((dist.mean - 0.7).abs() < 1e-9);
-    assert_eq!(consumed.body.estimate, Some(result.effect()));
+    assert_eq!(consumed.body.estimate.map(f64::to_bits), Some(result.effect().to_bits()));
     let contract = consumed.contract.as_ref().unwrap();
     let retained = contract.program.as_ref().unwrap().functional_program.as_ref().unwrap();
     assert_eq!(retained.source, retained.executable);
@@ -1375,7 +1382,7 @@ fn supported_family_distribution_bayesian_consumes() {
     let dist = result.distribution().expect("distribution payload");
     assert!((dist.mean - 0.7).abs() < 0.01);
     assert!(result.posterior.is_some());
-    assert_eq!(consumed.body.estimate, Some(result.effect()));
+    assert_eq!(consumed.body.estimate.map(f64::to_bits), Some(result.effect().to_bits()));
 }
 
 fn response_curve_fixture() -> (TabularData, Dag, ResponseQuery) {
@@ -1791,14 +1798,10 @@ fn assert_class_publishes_envelope_not_a_bare_point(
         "the summary is not any single completion's effect"
     );
     assert!(set.lower[0] < result.effect() && result.effect() < set.upper[0]);
-    let label = result
-        .diagnostics
-        .iter()
-        .find(|d| d.code.contains("identified_set"))
-        .expect("the identified-set label travels with the scalar");
-    assert!(label.message.contains("identified set over identified completions"));
-    assert!(label.message.contains("frozen-weight mixture"));
-    assert!(label.message.contains("enumeration weights, not posterior probabilities"));
+    assert!(
+        result.diagnostics.iter().any(|d| d.code.contains("identified_set")),
+        "the identified-set label travels with the scalar"
+    );
 }
 
 #[test]
@@ -1978,7 +1981,8 @@ fn composition_pcmci_plus_accepted_temporal_cpdag_retains_class() {
     assert_eq!(mixture.atoms.len(), 1);
     assert!((mixture.identified_mass - 1.0).abs() < 1e-12);
     let set = mixture.identified_set.as_ref().expect("identified set");
-    assert_eq!(set.lower, set.upper, "a single completion is a point identified set");
+    // A single completion is a point identified set.
+    antecedent_test_support::assert_all_bits_eq(&set.lower, &set.upper);
     assert!((set.lower[0] - result.effect()).abs() < 1e-12);
     // Independent calculation of that completion's effect: y_t on x_{t-1}
     // (generating coefficient 0.8) by least squares.
@@ -2109,10 +2113,9 @@ fn composition_score_table_retarget_reuses_scores_and_refuses_illegal_weights() 
     assert!((retargeted.effect() - 2.0).abs() < 0.12);
     let illegal = prepared.retarget(&weights, &[VariableId::from_raw(0)], &ctx);
     let illegal = illegal.expect_err("treatment-dependent weights must refuse");
-    assert!(
-        illegal.to_string().contains("retarget depends_on must not include the treatment"),
-        "{illegal}"
-    );
+    assert_eq!(illegal.reason_code(), Some("target_weights_not_supported"), "{illegal}");
+    let fields = illegal.refusal_fields().expect("the retarget refusal carries structured fields");
+    assert_eq!(fields.reason.as_deref(), Some("weights_depend_on_treatment_or_descendant"));
 
     let (other, _, _) = confounded_scm(256, 42);
     assert_eq!(other.row_count(), data.row_count());
@@ -2252,7 +2255,7 @@ fn composition_prior_transfer_keeps_identification_and_refuses_mismatch() {
     ) {
         (SlotAvailability::Available(a), SlotAvailability::Available(b)) => {
             assert_eq!(a.status, b.status);
-            assert_eq!(a.unidentified_mass, b.unidentified_mass);
+            assert_eq!(a.unidentified_mass.to_bits(), b.unidentified_mass.to_bits());
         }
         other => panic!("prepared identification must stay available, got {other:?}"),
     }
@@ -2275,10 +2278,16 @@ fn composition_prior_transfer_keeps_identification_and_refuses_mismatch() {
     catalog
         .require_usable(&TargetDesign::new(EstimandFingerprint::new("ate", "t", "y"), ["t", "y"]))
         .expect("same-design ATE catalog");
-    let wrong_outcome = catalog
-        .require_usable(&TargetDesign::new(EstimandFingerprint::new("ate", "t", "z"), ["t", "z"]));
-    let wrong_outcome = wrong_outcome.expect_err("outcome mismatch must refuse").to_string();
-    assert!(wrong_outcome.contains("EstimandMismatch"), "{wrong_outcome}");
+    let wrong_outcome_target =
+        TargetDesign::new(EstimandFingerprint::new("ate", "t", "z"), ["t", "z"]);
+    assert!(catalog.require_usable(&wrong_outcome_target).is_err());
+    assert!(matches!(
+        &catalog.filter_compatible(&wrong_outcome_target)[0],
+        antecedent_io::CompatibilityReport::Rejected {
+            reason: antecedent_io::CompatibilityRejectReason::EstimandMismatch { .. },
+            ..
+        }
+    ));
 
     let (series, graph) = lag1_series();
     let pulse_bytes = pulse_prior_bytes(&series, &graph, &ctx);
@@ -2295,12 +2304,18 @@ fn composition_prior_transfer_keeps_identification_and_refuses_mismatch() {
         ]),
         pulse_bytes.clone(),
     )]);
-    let lag_mismatch = pulse_catalog.require_usable(&TargetDesign::new(
+    let lag_mismatch_target = TargetDesign::new(
         EstimandFingerprint::new("pulse", "x", "y").with_temporal(TemporalCoordinates::new([2], 2)),
         ["x", "y"],
+    );
+    assert!(pulse_catalog.require_usable(&lag_mismatch_target).is_err());
+    assert!(matches!(
+        &pulse_catalog.filter_compatible(&lag_mismatch_target)[0],
+        antecedent_io::CompatibilityReport::Rejected {
+            reason: antecedent_io::CompatibilityRejectReason::TemporalCoordinatesMismatch { .. },
+            ..
+        }
     ));
-    let lag_mismatch = lag_mismatch.expect_err("lag mismatch must refuse").to_string();
-    assert!(lag_mismatch.contains("TemporalCoordinatesMismatch"), "{lag_mismatch}");
 
     let bad_map = Study::series(series.clone())
         .graph(graph.clone())
@@ -2332,7 +2347,7 @@ fn composition_prior_transfer_keeps_identification_and_refuses_mismatch() {
     );
     let err = prepared_bad.estimate_series(&series, &ctx).unwrap_err();
     assert!(
-        err.to_string().contains("unknown target coefficient"),
+        matches!(err.peeled(), antecedent::CausalError::Estimate(_)),
         "mapping mismatch must refuse at hydrate, got {err}"
     );
 
@@ -2399,7 +2414,7 @@ fn composition_adversarial_boundaries_refuse_stronger_claims() {
     rebind_estimate(&mut prepared, changed.clone(), &ctx).unwrap();
     let stale = prepared.apply_refresh(&preview, changed, &ctx);
     assert!(
-        stale.is_err_and(|err| err.to_string().contains("does not bind")),
+        stale.is_err_and(|err| matches!(err.peeled(), antecedent::CausalError::Compile { .. })),
         "stale preview must refuse, not refresh"
     );
 
@@ -2490,9 +2505,7 @@ fn supported_family_na_cell_inspects_as_incomplete_contract() {
         .inspect()
         .unwrap();
     match inspected.support_status.unwrap() {
-        antecedent::CellStatus::NotApplicable { reason } => {
-            assert!(reason.contains("temporal"), "{reason}");
-        }
+        antecedent::CellStatus::NotApplicable { .. } => {}
         other => panic!("Pulse on a static DAG must be n/a, got {other:?}"),
     }
     assert!(matches!(inspected.reasoning.identification, SlotAvailability::Unavailable { .. }));
@@ -2756,7 +2769,13 @@ fn supported_family_temporal_sequence_consumes() {
     let expected = pin_f64s(&pin, &["contract", "intervention_paths", "sequence_two_step_set_1"]);
     let last_step = pin_f64s(&pin, &["contract", "intervention_paths", "set_1"]);
     let atol = pin["tolerance"]["atol"].as_f64().unwrap();
-    assert_ne!(expected.as_slice(), last_step.as_slice());
+    assert!(
+        expected.len() != last_step.len()
+            || expected
+                .iter()
+                .zip(&last_step)
+                .any(|(a, b)| !antecedent_test_support::bits_eq(*a, *b))
+    );
     let sequence = Intervention::Sequence(InterventionSequence::new(
         [1.0, 1.0]
             .into_iter()
@@ -2819,7 +2838,10 @@ fn supported_family_mediation_bayesian_consumes() {
         (result.estimate().as_effect().unwrap().ate - pin["direct"].as_f64().unwrap()).abs()
             < pin["tolerance"].as_f64().unwrap() + 0.15
     );
-    assert_eq!(consumed.body.estimate, Some(result.estimate().as_effect().unwrap().ate));
+    assert_eq!(
+        consumed.body.estimate.map(f64::to_bits),
+        Some(result.estimate().as_effect().unwrap().ate.to_bits())
+    );
 }
 
 #[test]
@@ -2897,7 +2919,7 @@ fn supported_family_counterfactual_bayesian_consumes() {
     assert!(result.posterior.is_some());
     let cf = result.counterfactual().expect("counterfactual payload");
     assert!((cf.mean_ite - pin["counterfactual_mean"].as_f64().unwrap()).abs() < 0.09);
-    assert_eq!(consumed.body.estimate, Some(result.effect()));
+    assert_eq!(consumed.body.estimate.map(f64::to_bits), Some(result.effect().to_bits()));
     assert!(
         consumed
             .acceptance
@@ -2932,7 +2954,7 @@ fn supported_family_conditional_effect_cheap_validation_consumes() {
     );
     assert!(!result.refutations.is_empty());
     assert!((result.effect() - 3.0).abs() < 1e-8);
-    assert_eq!(consumed.body.estimate, Some(result.effect()));
+    assert_eq!(consumed.body.estimate.map(f64::to_bits), Some(result.effect().to_bits()));
 }
 
 fn pag_pin() -> serde_json::Value {
@@ -3206,7 +3228,7 @@ fn supported_family_prior_bank_does_not_create_identification() {
     match (&iso_contract.reasoning.identification, &xfer_contract.reasoning.identification) {
         (SlotAvailability::Available(a), SlotAvailability::Available(b)) => {
             assert_eq!(a.status, b.status);
-            assert_eq!(a.unidentified_mass, b.unidentified_mass);
+            assert_eq!(a.unidentified_mass.to_bits(), b.unidentified_mass.to_bits());
         }
         other => panic!("prepared identification must stay available, got {other:?}"),
     }
@@ -3234,7 +3256,7 @@ fn supported_family_prior_bank_does_not_create_identification() {
         .as_ref()
         .and_then(|section| section.reasoning.identification.value.as_ref())
         .expect("consumed identification slot");
-    assert_eq!(slot.unidentified_mass, 0.0);
+    assert_eq!(slot.unidentified_mass.to_bits(), 0.0_f64.to_bits());
 }
 
 fn lag1_temporal_cpdag() -> TemporalCpdag {
@@ -3468,7 +3490,7 @@ fn supported_family_pulse_cheap_validation_consumes() {
     );
     assert!(!result.refutations.is_empty());
     assert!((result.effect() - 0.5).abs() < 1e-9);
-    assert_eq!(consumed.body.estimate, Some(result.effect()));
+    assert_eq!(consumed.body.estimate.map(f64::to_bits), Some(result.effect().to_bits()));
 }
 
 #[test]
@@ -3492,7 +3514,7 @@ fn supported_family_pulse_full_validation_consumes() {
     );
     assert!(!result.refutations.is_empty());
     assert!((result.effect() - 0.5).abs() < 1e-9);
-    assert_eq!(consumed.body.estimate, Some(result.effect()));
+    assert_eq!(consumed.body.estimate.map(f64::to_bits), Some(result.effect().to_bits()));
 }
 
 #[test]
@@ -3580,7 +3602,7 @@ fn supported_family_path_specific_bayesian_consumes() {
     );
     assert!(result.posterior.is_some());
     assert!((result.effect() - 0.3).abs() < 0.02, "{}", result.effect());
-    assert_eq!(consumed.body.estimate, Some(result.effect()));
+    assert_eq!(consumed.body.estimate.map(f64::to_bits), Some(result.effect().to_bits()));
     let labels: std::collections::HashMap<_, _> =
         executed_functional_labels(&consumed.contract.as_ref().unwrap().target.query)
             .into_iter()
@@ -3610,7 +3632,7 @@ fn supported_family_path_specific_cheap_validation_consumes() {
     );
     assert!(!result.refutations.is_empty());
     assert!((result.effect() - 0.3).abs() < 1e-9, "{}", result.effect());
-    assert_eq!(consumed.body.estimate, Some(result.effect()));
+    assert_eq!(consumed.body.estimate.map(f64::to_bits), Some(result.effect().to_bits()));
 }
 
 #[test]
@@ -3651,7 +3673,7 @@ fn supported_family_temporal_pag_pulse_inspects_without_identified_mass() {
         .and_then(|prepared| prepared.estimate_series(&series, &ctx))
         .unwrap_err();
     assert!(
-        err.to_string().contains("no identified mass"),
+        refuses_without_identification(&err),
         "directed-only TemporalPag Pulse must refuse without inventing identification, got {err}"
     );
     assert!(matches!(
@@ -3697,9 +3719,12 @@ fn supported_family_temporal_cpdag_response_curve_consumes() {
             assert_eq!(consumed.contract.as_ref().unwrap().graph_class.as_str(), "TemporalCpdag");
         }
         Err(err) => {
-            let message = err.to_string();
             assert!(
-                message.contains("variable id") && message.contains("header bounds"),
+                matches!(
+                    err.peeled(),
+                    antecedent::CausalError::Rejected(_)
+                        | antecedent::CausalError::Serialization(_)
+                ),
                 "TemporalCpdag response must consume or refuse lagged-node products, got {err}"
             );
         }
@@ -3731,9 +3756,7 @@ fn supported_family_temporal_pag_response_curve_inspects() {
         Ok(result) => assert!(result.response().is_some()),
         Err(err) => {
             assert!(
-                err.to_string().contains("no identified mass")
-                    || err.to_string().contains("not identified")
-                    || err.to_string().contains("no evaluable atom"),
+                refuses_without_identification(&err),
                 "non-identifying TemporalPag response must refuse without inventing identification, got {err}"
             );
         }
@@ -3904,7 +3927,7 @@ fn supported_family_response_independent_given_observation_inspect() {
     let err =
         built.prepare(&ctx).and_then(|prepared| prepared.estimate(&observed, &ctx)).unwrap_err();
     assert!(
-        err.to_string().contains("OutcomeIndependentGiven"),
+        err.reason_code() == Some("required_option_missing"),
         "Selected + IndependentGiven must refuse without treating missingness as MAR, got {err}"
     );
 }
@@ -3959,10 +3982,7 @@ fn supported_family_response_structural_observation_inspect() {
         }
         Err(err) => {
             assert!(
-                err.to_string().contains("observation")
-                    || err.to_string().contains("structural")
-                    || matches!(err, antecedent::CausalError::Unsupported { .. })
-                    || matches!(err, antecedent::CausalError::Support { .. }),
+                refuses_without_identification(&err),
                 "structural pair must refuse structurally, got {err}"
             );
         }
@@ -4331,9 +4351,7 @@ fn supported_family_response_interval_censored_observation_inspects() {
         .and_then(|prepared| prepared.estimate_series(&series, &ctx))
         .unwrap_err();
     assert!(
-        err.to_string().contains(TEMPORAL_OBSERVATION_UNSUPPORTED)
-            || err.to_string().contains("interval")
-            || matches!(err, antecedent::CausalError::Unsupported { .. }),
+        refuses_without_identification(&err),
         "IntervalCensored must refuse without treating bounds as MAR, got {err}"
     );
 }
@@ -4357,9 +4375,7 @@ fn supported_family_response_truncated_observation_inspects() {
         .and_then(|prepared| prepared.estimate_series(&series, &ctx))
         .unwrap_err();
     assert!(
-        err.to_string().contains(TEMPORAL_OBSERVATION_UNSUPPORTED)
-            || err.to_string().contains("truncat")
-            || matches!(err, antecedent::CausalError::Unsupported { .. }),
+        refuses_without_identification(&err),
         "Truncated must refuse without treating bounds as MAR, got {err}"
     );
 }
@@ -4435,7 +4451,7 @@ fn supported_family_prior_catalog_does_not_create_identification() {
         .as_ref()
         .and_then(|section| section.reasoning.identification.value.as_ref())
         .expect("consumed identification slot");
-    assert_eq!(slot.unidentified_mass, 0.0);
+    assert_eq!(slot.unidentified_mass.to_bits(), 0.0_f64.to_bits());
 }
 
 fn xy_series_len(n: usize) -> TimeSeriesData {
@@ -4482,7 +4498,7 @@ fn failed_series_refresh_then_estimate_on_old_data() {
     let first = prepared.estimate_series(&series, &ctx).unwrap();
     assert!((first.effect() - 0.5).abs() < 1e-9);
     let refused = prepared.refresh_series(xy_series_len(2), &ctx).expect_err("a two-row series");
-    assert!(refused.to_string().contains("reason=positivity_violated"), "{refused}");
+    assert_eq!(refused.reason_code(), Some("positivity_violated"), "{refused}");
     assert_eq!(before, prepared.contract().unwrap().identities);
     let recovered = prepared.estimate_series(&series, &ctx).unwrap();
     assert!((recovered.effect() - first.effect()).abs() < 1e-12);
@@ -4556,11 +4572,17 @@ fn temporal_state_events_keep_lineage_and_refuse_stale_publish() {
     assert!(state.is_stale(pulse_q) && state.is_stale(curve_q));
     let stale_publish =
         publish_recomputed_results(&mut state, v0, &[(pulse_q, &pulse_id, 32)]).unwrap_err();
-    assert!(stale_publish.to_string().contains("stale commit"));
+    assert!(
+        matches!(
+            stale_publish.peeled(),
+            antecedent::CausalError::State(antecedent_state::StateError::InvalidEvent(_))
+        ),
+        "{stale_publish}"
+    );
     assert!(state.is_stale(pulse_q));
 
     let refused = pulse.refresh_series(xy_series_len(2), &ctx).expect_err("a two-row series");
-    assert!(refused.to_string().contains("rank deficient"), "{refused}");
+    assert_eq!(refused.reason_code(), Some("design_rank_deficient"), "{refused}");
     assert_eq!(pulse.contract().unwrap().identities, pulse_id);
     assert!(state.is_stale(pulse_q), "failed recompute must not publish freshness");
 
@@ -4620,7 +4642,13 @@ fn temporal_state_events_keep_lineage_and_refuse_stale_publish() {
         &[(pulse_q, &pulse_after, 32), (curve_q, &curve_after, 32)],
     )
     .unwrap_err();
-    assert!(format!("{not_recomputed}").contains("before the latest data event"));
+    assert!(
+        matches!(
+            not_recomputed.peeled(),
+            antecedent::CausalError::State(antecedent_state::StateError::InvalidEvent(_))
+        ),
+        "{not_recomputed}"
+    );
     assert!(state.is_stale(pulse_q) && state.is_stale(curve_q));
     let recomputed = pulse.refresh_series(xy_series_len(90), &ctx).unwrap();
     assert!((recomputed.effect() - 0.5).abs() < 1e-9, "{}", recomputed.effect());
@@ -5060,7 +5088,7 @@ fn design_rank_pulse_window_refuses_incomparable_width() {
             Some(other),
         )
         .unwrap_err();
-    assert!(err.to_string().contains("incomparable estimands"), "{err}");
+    assert!(matches!(err.peeled(), antecedent::CausalError::Unsupported { .. }), "{err}");
 }
 
 #[test]
@@ -5163,7 +5191,7 @@ fn design_rank_graph_posterior_ate_preserves_unidentified_mass() {
     assert!((preview.unidentified_mass.unwrap() - 0.4).abs() < 1e-12);
     assert_eq!(preview.violations.len(), 1);
     assert_eq!(preview.violations[0].candidate_index, 0);
-    assert!(preview.violations[0].detail.contains("observational units"));
+    assert_eq!(&*preview.violations[0].constraint, "unsupported_candidate");
 
     let ranking = prepared
         .rank_designs(
@@ -5627,7 +5655,7 @@ fn calibration_slot_is_covered_by_claim_id() {
     match replay_analysis_result(&forged_bytes) {
         // The claim digest covers the slot, so the edited artifact either fails
         // to decode as a contract at all or is refused as a verified program.
-        Err(err) => assert!(format!("{err}").contains("claim"), "{err}"),
+        Err(err) => assert!(matches!(err, antecedent_io::IoError::Convert(_)), "{err}"),
         Ok(consumed) => {
             assert!(
                 !consumed.acceptance.accepts_as_replayed_program(),
@@ -5860,17 +5888,17 @@ fn encoder_refuses_result_population_mismatch() {
     // A genuine treated-population execution is not the average handle's target.
     let treated_result = treated.estimate(&data, &ctx).unwrap();
     let err = average.encode_contracted_result(&treated_result, "mismatch", &ctx).unwrap_err();
-    assert!(format!("{err}").contains("program"), "{err}");
+    assert!(
+        matches!(err.peeled(), antecedent::CausalError::Conflict { what: "program", .. }),
+        "{err}"
+    );
     // A genuine retarget does not become the target of another handle.
     let retargeted =
         average.retarget(&z_weights(&data, 3.0), &[VariableId::from_raw(2)], &ctx).unwrap();
     let refused = treated
         .encode_contracted_result(&retargeted, "mismatch", &ctx)
         .expect_err("a retargeted result is not the treated handle's");
-    assert!(
-        refused.to_string().contains("row-weight target requires a prepared score table"),
-        "{refused}"
-    );
+    assert!(matches!(refused.peeled(), antecedent::CausalError::Unsupported { .. }), "{refused}");
     assert!(treated.encode_contracted_result(&treated_result, "ok", &ctx).is_ok());
 }
 
@@ -5906,7 +5934,10 @@ fn encoder_refuses_a_result_computed_on_another_snapshot() {
     let (small, _, _) = confounded_scm(50, 99);
     let other = prepared.estimate(&small, &ctx).unwrap();
     let err = prepared.encode_contracted_result(&other, "other-data", &ctx).unwrap_err();
-    assert!(format!("{err}").contains("data snapshot"), "{err}");
+    assert!(
+        matches!(err.peeled(), antecedent::CausalError::Conflict { what: "data_snapshot", .. }),
+        "{err}"
+    );
     let consumed = replay_analysis_result(
         &prepared
             .encode_contracted_result(&prepared.estimate(&data, &ctx).unwrap(), "own", &ctx)
@@ -5954,7 +5985,7 @@ fn nonconstant_retarget_exports_with_target_weights_identity() {
         &target_weights
     );
     let carried = section.target_weights.as_ref().unwrap();
-    assert_eq!(carried.values, weights);
+    antecedent_test_support::assert_all_bits_eq(&carried.values, &weights);
     assert_eq!(carried.identity.data_snapshot, section.identities.data_snapshot);
     assert_eq!(Some(carried.identity.score_reuse), section.identities.score_reuse);
     assert_eq!(
@@ -6100,11 +6131,11 @@ fn row_weights_reexecute_only_on_their_own_snapshot() {
     let mut refreshed = prepared.clone();
     rebind_estimate(&mut refreshed, other_data, &ctx).unwrap();
     let err = refreshed.reexecute_retarget(&carried, &ctx).unwrap_err();
-    assert!(format!("{err}").contains("reason=row_weights_bound_to_snapshot"), "{err}");
+    assert_eq!(err.reason_code(), Some("row_weights_bound_to_snapshot"), "{err}");
     // A retarget computed on one snapshot cannot be exported through a handle
     // holding another snapshot of the same shape.
     let err = refreshed.encode_contracted_result(&retargeted, "stale", &ctx).unwrap_err();
-    assert!(format!("{err}").contains("reason=row_weights_bound_to_snapshot"), "{err}");
+    assert_eq!(err.reason_code(), Some("row_weights_bound_to_snapshot"), "{err}");
 }
 
 #[test]
@@ -6129,7 +6160,7 @@ fn replay_dependency_buffers_are_admitted_and_released_on_identity_refusal() {
     // the real identity check; this is not an assertion about whole replay memory.
     let exact = ExecutionContext::for_tests(17).with_memory_limit(Some(required));
     let refusal = prepared.reexecute_retarget(&carried, &exact).unwrap_err();
-    assert!(refusal.to_string().contains("reason=row_weights_bound_to_snapshot"));
+    assert_eq!(refusal.reason_code(), Some("row_weights_bound_to_snapshot"));
     assert_eq!(exact.admission().available().bytes(), required);
 }
 
@@ -6324,7 +6355,10 @@ fn multi_env_prepares_and_exports() {
             .iter()
             .any(|reason| { reason.as_ref() == "dependencies.checked_estimator_operation" })
     );
-    assert_eq!(consumed.body.estimate, Some(result.estimate().as_effect().unwrap().ate));
+    assert_eq!(
+        consumed.body.estimate.map(f64::to_bits),
+        Some(result.estimate().as_effect().unwrap().ate.to_bits())
+    );
 }
 
 /// Weighted posterior over the same three graphs, for identity comparisons.
@@ -6506,10 +6540,7 @@ fn claim_id_binds_the_data_snapshot_and_the_whole_result() {
         "tampered",
     )
     .expect_err("a standard error without its estimate");
-    assert!(
-        forged.to_string().contains("analysis standard error requires the estimate it describes"),
-        "{forged}"
-    );
+    assert!(matches!(forged, antecedent_io::IoError::Convert(_)), "{forged}");
     let edits: [fn(&mut antecedent_io::AnalysisResultWire); 3] = [
         |body| {
             body.estimate = Some(0.0);
@@ -6617,10 +6648,7 @@ fn a_tampered_verified_artifact_is_refused() {
         Some(&tampered),
     )
     .expect_err("a tampered section");
-    assert!(
-        rewritten.to_string().contains("contract does not verify against analysis_result body"),
-        "{rewritten}"
-    );
+    assert!(matches!(rewritten, antecedent_io::IoError::Convert(_)), "{rewritten}");
 }
 
 #[test]

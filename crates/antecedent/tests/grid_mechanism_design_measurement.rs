@@ -43,12 +43,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
     clippy::too_many_lines,
-    reason = "test scaffolding compares exact constants, indexes rows with small integers and keeps one design table in one body"
+    reason = "test scaffolding indexes rows with small integers and keeps one design table in one body"
 )]
 
 mod common;
@@ -3059,7 +3058,7 @@ fn saturation_exposure_contrast_intervals() {
         let structural = 2.0 * (contrast.to.0 - contrast.from.0)
             + 3.0 * (contrast.to.1 - contrast.from.1)
             + (contrast.to.0 * contrast.to.1 - contrast.from.0 * contrast.from.1);
-        assert_eq!(structural, contrast.truth);
+        assert_eq!(structural.to_bits(), contrast.truth.to_bits());
         let mut tally = CoverageTally::for_record(
             RecordKey {
                 test: "saturation_exposure_contrast_intervals",

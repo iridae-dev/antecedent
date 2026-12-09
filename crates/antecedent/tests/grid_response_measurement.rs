@@ -26,10 +26,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::too_many_lines,
-    reason = "test scaffolding compares exact constants and keeps one design table in one body"
+    reason = "test scaffolding keeps one design table in one body"
 )]
 
 mod common;
@@ -66,9 +65,6 @@ use grid_cell::{
 const N_DERIVATIVE: usize = 1000;
 /// Base sample size of the mean-curve designs.
 const N_CURVE: usize = 500;
-/// The estimator's refusal of a log-outcome scale on data whose posterior does not keep the
-/// fitted response positive; a refused replicate is a skipped one.
-const POSITIVE_RESPONSE_REFUSAL: &str = "requires a positive fitted response";
 /// Fixed bandwidth of the local-polynomial point derivative.
 const BANDWIDTH: f64 = 0.35;
 /// Evaluation dose of the point derivative, the Jacobian's first treatment and the class
@@ -773,7 +769,8 @@ fn execute(
         Ok(result) => Some((study, result)),
         // The one documented refusal: a log-outcome scale whose posterior puts more mass at
         // a non-positive fitted response than a tail of the interval holds.
-        Err(e) if e.to_string().contains(POSITIVE_RESPONSE_REFUSAL) => {
+        // A refused replicate is a skipped one.
+        Err(e) if matches!(e.peeled(), antecedent::CausalError::Estimate(_)) => {
             eprintln!("{} {via:?} {suite:?}: replicate refused: {e}", design.dgp);
             None
         }

@@ -66,15 +66,13 @@ fn table() -> TabularData {
         .unwrap()
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "the test keeps its existing bounded fixture and exact scientific assertions together"
-)]
 fn count(t: Option<f64>, m: Option<f64>, y: Option<f64>) -> f64 {
     CELLS
         .iter()
         .filter(|(tv, mv, yv, _)| {
-            t.is_none_or(|v| v == *tv) && m.is_none_or(|v| v == *mv) && y.is_none_or(|v| v == *yv)
+            t.is_none_or(|v| v.to_bits() == tv.to_bits())
+                && m.is_none_or(|v| v.to_bits() == mv.to_bits())
+                && y.is_none_or(|v| v.to_bits() == yv.to_bits())
         })
         .map(|(_, _, _, n)| *n as f64)
         .sum()
@@ -312,7 +310,12 @@ fn each_mediation_component_is_mixed_over_the_atoms_that_identify_it() {
             .iter()
             .find(|d| d.code.as_ref() == "estimate.graph_posterior.cross_world")
             .expect("the per-component accounting is disclosed");
-        assert!(disclosure.message.contains("total: 2 atom(s)"), "{}", disclosure.message);
+        let accounted = disclosure
+            .fields
+            .iter()
+            .find(|(key, _)| key.as_ref() == "atoms")
+            .map(|(_, value)| value.as_ref());
+        assert_eq!(accounted, Some("2"), "{}", disclosure.message);
     });
 }
 
@@ -347,9 +350,8 @@ fn a_posterior_with_no_atom_that_identifies_the_requested_effect_is_not_identifi
             .build()
             .unwrap()
             .run(&ctx)
-            .unwrap_err()
-            .to_string();
-        assert!(refusal.contains("effect_not_identified"), "{refusal}");
+            .unwrap_err();
+        assert_eq!(refusal.reason_code(), Some("effect_not_identified"), "{refusal}");
     });
 }
 

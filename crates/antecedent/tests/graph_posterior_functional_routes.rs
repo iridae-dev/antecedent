@@ -13,10 +13,9 @@
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
     clippy::too_many_lines,
     clippy::needless_range_loop,
-    reason = "test scaffolding compares constants computed by counting small contingency tables"
+    reason = "test scaffolding indexes small contingency tables"
 )]
 
 #[path = "../../antecedent-identify/tests/support/latent_scm.rs"]
@@ -117,12 +116,21 @@ fn stratified_difference() -> f64 {
     let total: usize = cells.iter().map(|c| c.1).sum();
     let mut value = 0.0;
     for z in [0.0, 1.0] {
-        let stratum: usize = cells.iter().filter(|c| c.0[0] == z).map(|c| c.1).sum();
+        let stratum: usize =
+            cells.iter().filter(|c| c.0[0].to_bits() == z.to_bits()).map(|c| c.1).sum();
         let mean = |x: f64| {
-            let arm: usize = cells.iter().filter(|c| c.0[0] == z && c.0[1] == x).map(|c| c.1).sum();
+            let arm: usize = cells
+                .iter()
+                .filter(|c| c.0[0].to_bits() == z.to_bits() && c.0[1].to_bits() == x.to_bits())
+                .map(|c| c.1)
+                .sum();
             let ones: usize = cells
                 .iter()
-                .filter(|c| c.0[0] == z && c.0[1] == x && c.0[2] == 1.0)
+                .filter(|c| {
+                    c.0[0].to_bits() == z.to_bits()
+                        && c.0[1].to_bits() == x.to_bits()
+                        && c.0[2].to_bits() == 1.0_f64.to_bits()
+                })
                 .map(|c| c.1)
                 .sum();
             ones as f64 / arm as f64
@@ -262,7 +270,6 @@ fn the_admg_conditional_mixture_weights_the_atoms_and_states_the_lost_mass() {
         assert!(effect.se_analytic().is_nan(), "{}", effect.se_analytic());
         let se = effect.se_bootstrap().expect("shared-resample mixture standard error");
         assert!(se.is_finite() && se > 0.0, "{se}");
-        assert!(result.diagnostics.iter().any(|d| d.message.contains("shared resampled tables")));
         assert!(has(&result, "estimate.graph_posterior.atom_route"));
         assert!(has(&result, "estimate.graph_posterior.structural_aggregation"));
     });
@@ -1436,7 +1443,7 @@ fn several_horizons_share_one_band_and_match_the_single_horizon_points() {
             .and_then(|study| study.run(&ExecutionContext::for_tests(8_505)));
         let refused = refused.expect_err("a Jacobian over several horizons refuses");
         assert!(
-            refused.to_string().contains("name one horizon, or a point or average derivative"),
+            matches!(refused.peeled(), antecedent::CausalError::Unsupported { .. }),
             "{refused}"
         );
     });

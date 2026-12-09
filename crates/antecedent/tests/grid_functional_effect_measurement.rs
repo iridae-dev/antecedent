@@ -26,12 +26,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
     clippy::too_many_lines,
-    reason = "test scaffolding compares exact constants, indexes small tables and keeps one design table in one body"
+    reason = "test scaffolding indexes small tables and keeps one design table in one body"
 )]
 
 mod common;
@@ -612,7 +611,7 @@ fn ps_confounded_treatment() -> (Population, f64) {
     }
     let population = Population::from_cells(&["t", "a", "b", "y"], cells);
     let truth = contrast / population.size() as f64;
-    assert_eq!(truth, 0.125, "the enumerated path-specific effect");
+    assert_eq!(truth.to_bits(), 0.125_f64.to_bits(), "the enumerated path-specific effect");
     (population, truth)
 }
 
@@ -1411,7 +1410,11 @@ fn med_measure(
 ) {
     let case = &med_fixture()["covariate_latent"];
     let truth = case["truth"]["natural_direct_effect"].as_f64().unwrap();
-    assert_eq!(truth, MED_NATURAL_DIRECT, "the enumerated natural direct effect");
+    assert_eq!(
+        truth.to_bits(),
+        MED_NATURAL_DIRECT.to_bits(),
+        "the enumerated natural direct effect"
+    );
     let population = Population::from_contingency(case);
     assert_eq!(population.size(), 512, "the enumerated table");
     let structure = med_structure(&population, class, variants[0].0 == Posterior);
@@ -1721,7 +1724,7 @@ const MED_PAG_BASE_N: usize = 8_000;
 fn med_pag_identified_set(test: &'static str, family: u64, mode: Mode) {
     let case = &med_fixture()["markov_parents"];
     let truth = case["truth"]["natural_direct_effect"].as_f64().unwrap();
-    assert_eq!(truth, 0.156_25, "the enumerated natural direct effect");
+    assert_eq!(truth.to_bits(), 0.156_25_f64.to_bits(), "the enumerated natural direct effect");
     let population = Population::from_contingency(case);
     assert_eq!(population.size(), 256, "the enumerated table");
     let nodes = u32::try_from(population.names.len()).unwrap();
@@ -4342,7 +4345,11 @@ fn rs_frontdoor_truths(pin: &Value) -> [f64; 2] {
     .unwrap();
     let closed = &states["closed_form"];
     for (j, truth) in truths.iter().enumerate() {
-        assert_eq!(closed["grid"][j].as_f64(), Some(RS_FRONTDOOR_GRID[j]), "fixture grid");
+        assert_eq!(
+            closed["grid"][j].as_f64().map(f64::to_bits),
+            Some(RS_FRONTDOOR_GRID[j].to_bits()),
+            "fixture grid"
+        );
         let stated = closed["frontdoor_curve"][j].as_f64().unwrap();
         assert!((truth - stated).abs() < 1e-12, "front-door level {j}: {truth} vs {stated}");
     }

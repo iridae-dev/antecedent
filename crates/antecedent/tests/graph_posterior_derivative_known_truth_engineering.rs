@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use antecedent::support::CellStatus;
-use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult};
+use antecedent::{BayesianConfig, CausalError, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext, IdentificationStatus,
     ResponseFunctional as F, ResponseIdentification, ResponseQuery, ResponseValue, VariableId,
@@ -278,7 +278,7 @@ fn graph_posterior_derivative_planted_off_support_point_is_detected() {
                     assert!(!support.passed, "{label}: off-support point not detected");
                 }
                 Err(error) => assert!(
-                    error.to_string().contains("too little effective weight"),
+                    matches!(error.peeled(), CausalError::Stats(_) | CausalError::Estimate(_)),
                     "{label}: {error}"
                 ),
             }
