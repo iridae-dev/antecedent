@@ -82,6 +82,7 @@ antecedent-io = { workspace = true, features = ["measurement-internal", "test-ut
 antecedent-validate = { workspace = true, features = ["measurement-internal"] }
 arrow-array = { workspace = true }
 arrow-schema = { workspace = true }
+toml_edit = "0.25"
 
 [[test]]
 name = "grid_functional_effect_measurement"
