@@ -362,27 +362,14 @@ fn prepare_transport_grid(
         ctx.set_memory_limit(memory_bytes);
         crate::apply_cancel(&mut ctx, cancel);
         crate::execution_api::apply(&mut ctx);
-        let functional = match proof.bind_catalog_with_context(
+        let functional = crate::transport_exact_api::bind_catalog_compiled(
+            &proof,
+            &diagram,
             &catalog,
             antecedent::identify::SidLimits { steps: max_steps, depth: max_depth },
+            &names,
             &ctx,
-        ) {
-            Ok(f) => f,
-            Err(_) => match proof
-                .search_catalog(
-                    &diagram,
-                    &catalog,
-                    antecedent::identify::SidLimits { steps: max_steps, depth: max_depth },
-                    &ctx,
-                )
-                .map_err(error)?
-            {
-                antecedent::identify::CatalogTransportResult::Identified(f) => *f,
-                other => {
-                    return Err(crate::transport_common::catalog_search_refusal(&other, &names));
-                }
-            },
-        };
+        )?;
         let inner = antecedent::analysis::DeferredTransportGrid::compile(
             TransportGridQuery {
                 diagram,

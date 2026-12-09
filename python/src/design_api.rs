@@ -723,9 +723,23 @@ pub(crate) fn rank_designs(
             Some(study) => {
                 study.rank_designs_bound(&ranker, &inputs.objective, &inputs.candidates, &eval, &ctx, target)
             }
-            None => ranker
-                .rank(&inputs.objective, &inputs.candidates, &eval, &ctx)
-                .map_err(antecedent::CausalError::from),
+            None => antecedent::analysis::design_planning_programs::compile_design_ranking(
+                &ranker,
+                inputs.objective.clone(),
+                inputs.candidates.clone(),
+                &eval,
+                &ctx,
+            )
+            .and_then(|program| {
+                program.execute(&eval, &ctx).map_err(|failure| match failure {
+                    antecedent::analysis::design_planning_programs::TerminalError::Refused(
+                        refusal,
+                    ) => refusal,
+                    antecedent::analysis::design_planning_programs::TerminalError::Kernel(
+                        kernel,
+                    ) => antecedent::CausalError::from(kernel),
+                })
+            }),
         })
         .map_err(py_err)?;
         Ok(ranking_view(&ranking))

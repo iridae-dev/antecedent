@@ -11,22 +11,12 @@ use antecedent::analysis::discovery_validation::{
     DiscoveryCheck, DiscoveryCheckReport, EnvironmentHoldoutReport, FalsePositiveCheckReport,
     NullCalibrationReport, OrientationStabilityReport, RegimeStabilityReport,
 };
-use antecedent::data::{EnvHoldoutSplit, TableView};
-use antecedent::discovery::{
-    DiscoveryWorkspace, JpcmciPlus, MultiDatasetConstraints, Pcmci, PcmciPlus, RegimeAssignment,
-    Rpcmci,
-};
-use antecedent::discovery_defaults::{
-    DEFAULT_MAX_COND_SIZE, jpcmci_constraints, pcmci_constraints, resolve_ci,
-};
-use antecedent::graph::Lag;
+use antecedent::data::TableView;
+use antecedent::discovery::{DiscoveryWorkspace, MultiDatasetConstraints, Pcmci, RegimeAssignment};
+use antecedent::discovery_defaults::{DEFAULT_MAX_COND_SIZE, pcmci_constraints, resolve_ci};
 use antecedent::prelude::{MultiEnvironmentData, VariableId};
 use antecedent::schema::RegimeId;
-use antecedent::validate::{
-    AlphaThresholdSensitivity, BlockBootstrapStability, CiTestSensitivity, EnvironmentHoldout,
-    FalsePositiveCheck, LagWindowSensitivity, NullTransform, OrientationStability, RegimeStability,
-    SyntheticNullCalibration,
-};
+use antecedent::validate::{NullTransform, SyntheticNullCalibration};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
@@ -42,44 +32,66 @@ fn pcmci_from_params(max_lag: u32, alpha: f64, fdr: bool, ci: &str) -> PyResult<
         .with_ci(ci_impl))
 }
 
-fn pcmci_plus_from_params(max_lag: u32, alpha: f64, fdr: bool, ci: &str) -> PyResult<PcmciPlus> {
-    let ci_impl = resolve_ci(ci, None).map_err(py_err)?;
-    let mut constraints = pcmci_constraints(max_lag, alpha, DEFAULT_MAX_COND_SIZE);
-    constraints.temporal.min_lag = Lag::CONTEMPORANEOUS;
-    Ok(PcmciPlus::new().with_fdr(fdr).with_constraints(constraints).with_ci(ci_impl))
+/// A validation check of the search the parameters describe over one series, through the
+/// compiled `DiscoveryValidation` route (PCMCI+ for `orientation`, regime PCMCI over `regimes`
+/// for `regime_stability`, PCMCI otherwise).
+fn compiled_series_check(
+    series: antecedent::prelude::TimeSeriesData,
+    variables: Vec<VariableId>,
+    check: DiscoveryCheck,
+    regimes: Option<Vec<u32>>,
+    max_lag: u32,
+    alpha: f64,
+    fdr: bool,
+    ci: &str,
+    ctx: &antecedent::prelude::ExecutionContext,
+) -> PyResult<antecedent::analysis::discovery_validation::DiscoveryValidation> {
+    let params = check_params(max_lag, alpha, fdr, ci)?;
+    let spec = match &check {
+        DiscoveryCheck::Orientation { .. } => antecedent::DiscoverySpec::pcmci_plus(params, ci),
+        DiscoveryCheck::RegimeStability { .. } => {
+            let labels = regimes
+                .ok_or_else(|| crate::value_err("the regime_stability check needs regimes"))?;
+            if labels.len() != series.row_count() {
+                return Err(crate::value_err("regimes length must match series length"));
+            }
+            let assignment = RegimeAssignment::try_new(
+                labels.into_iter().map(RegimeId::from_raw).collect::<Vec<_>>(),
+            )
+            .map_err(|e| crate::value_err(e.to_string()))?;
+            antecedent::DiscoverySpec::rpcmci(params, assignment, None, ci)
+        }
+        _ => antecedent::DiscoverySpec::pcmci(params, ci),
+    };
+    let study =
+        antecedent::Study::series(series).discovery(spec, variables).build().map_err(py_err)?;
+    study.validate_discovery(check, ctx).map_err(py_err)
 }
 
-/// Shared series + PCMCI prepare path for stability validators.
-fn with_pcmci_series<F>(
+/// The report of `check` over the columns as the direct validator's dictionary.
+fn series_check_dict(
     py: Python<'_>,
     names: Vec<String>,
     columns: Vec<NumericColumn<'_>>,
+    check: DiscoveryCheck,
+    regimes: Option<Vec<u32>>,
     max_lag: u32,
     alpha: f64,
     fdr: bool,
     ci: &str,
     seed: u64,
     threads: Option<u32>,
-    f: F,
-) -> PyResult<Py<PyDict>>
-where
-    F: FnOnce(
-            &antecedent::prelude::TimeSeriesData,
-            &[VariableId],
-            Pcmci,
-            &antecedent::prelude::ExecutionContext,
-            &[String],
-        ) -> PyResult<Py<PyDict>>
-        + Send,
-{
+) -> PyResult<Py<PyDict>> {
     let batch = numeric_columns_to_batch(&names, &columns)?;
     let ci = ci.to_string();
     drop(columns);
     detach_catch(py, move || {
         let (series, variables) = series_from_batch(&batch)?;
-        let pcmci = pcmci_from_params(max_lag, alpha, fdr, &ci)?;
         let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
-        f(&series, &variables, pcmci, &ctx, &names)
+        let validation = compiled_series_check(
+            series, variables, check, regimes, max_lag, alpha, fdr, &ci, &ctx,
+        )?;
+        Python::attach(|py| report_dict(py, &names, validation.report()))
     })
 }
 
@@ -143,23 +155,8 @@ fn validate_pcmci_block_bootstrap(
     threads: Option<u32>,
 ) -> PyResult<Py<PyDict>> {
     crate::bridge::check_count("replicates", u64::from(replicates), crate::bridge::MAX_RESAMPLES)?;
-    with_pcmci_series(
-        py,
-        names,
-        columns,
-        max_lag,
-        alpha,
-        fdr,
-        ci,
-        seed,
-        threads,
-        |series, variables, pcmci, ctx, names| {
-            let checker = BlockBootstrapStability { pcmci, replicates, block_size };
-            let mut ws = DiscoveryWorkspace::default();
-            let report = checker.run(series, variables, &mut ws, ctx).map_err(py_err)?;
-            Python::attach(|py| discovery_stability_dict(py, names, &report))
-        },
-    )
+    let check = DiscoveryCheck::BlockBootstrap { replicates, block_size };
+    series_check_dict(py, names, columns, check, None, max_lag, alpha, fdr, ci, seed, threads)
 }
 
 /// Surrogate false-positive check (column permute or phase-randomize + PCMCI).
@@ -182,28 +179,8 @@ fn validate_pcmci_false_positive(
     threads: Option<u32>,
 ) -> PyResult<Py<PyDict>> {
     crate::bridge::check_count("replicates", u64::from(replicates), crate::bridge::MAX_RESAMPLES)?;
-    let batch = numeric_columns_to_batch(&names, &columns)?;
-    let ci = ci.to_string();
-    let transform = transform.to_ascii_lowercase();
-    drop(columns);
-    detach_catch(py, move || {
-        let null = match transform.as_str() {
-            "permute" | "column_permute" => NullTransform::ColumnPermute,
-            "phase" | "phase_randomize" => NullTransform::PhaseRandomize,
-            other => {
-                return Err(crate::value_err(format!(
-                    "unknown transform={other:?}; use permute|phase"
-                )));
-            }
-        };
-        let (series, variables) = series_from_batch(&batch)?;
-        let pcmci = pcmci_from_params(max_lag, alpha, fdr, &ci)?;
-        let checker = FalsePositiveCheck::new(pcmci, null, replicates);
-        let mut ws = DiscoveryWorkspace::default();
-        let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
-        let report = checker.run(&series, &variables, &mut ws, &ctx).map_err(py_err)?;
-        Python::attach(|py| false_positive_dict(py, &report))
-    })
+    let check = DiscoveryCheck::FalsePositive { transform: null_transform(transform)?, replicates };
+    series_check_dict(py, names, columns, check, None, max_lag, alpha, fdr, ci, seed, threads)
 }
 
 /// Alpha-threshold sensitivity grid for PCMCI.
@@ -223,23 +200,8 @@ fn validate_pcmci_alpha_sensitivity(
     threads: Option<u32>,
 ) -> PyResult<Py<PyDict>> {
     let base_alpha = alphas.first().copied().unwrap_or(0.05);
-    with_pcmci_series(
-        py,
-        names,
-        columns,
-        max_lag,
-        base_alpha,
-        fdr,
-        ci,
-        seed,
-        threads,
-        |series, variables, pcmci, ctx, names| {
-            let checker = AlphaThresholdSensitivity::new(pcmci, alphas);
-            let mut ws = DiscoveryWorkspace::default();
-            let report = checker.run(series, variables, &mut ws, ctx).map_err(py_err)?;
-            Python::attach(|py| discovery_stability_dict(py, names, &report))
-        },
-    )
+    let check = DiscoveryCheck::Alpha { alphas: Arc::from(alphas) };
+    series_check_dict(py, names, columns, check, None, max_lag, base_alpha, fdr, ci, seed, threads)
 }
 
 /// Max-lag window sensitivity grid for PCMCI.
@@ -259,23 +221,8 @@ fn validate_pcmci_lag_sensitivity(
     threads: Option<u32>,
 ) -> PyResult<Py<PyDict>> {
     let base_lag = max_lags.first().copied().unwrap_or(1);
-    with_pcmci_series(
-        py,
-        names,
-        columns,
-        base_lag,
-        alpha,
-        fdr,
-        ci,
-        seed,
-        threads,
-        |series, variables, pcmci, ctx, names| {
-            let checker = LagWindowSensitivity::new(pcmci, max_lags);
-            let mut ws = DiscoveryWorkspace::default();
-            let report = checker.run(series, variables, &mut ws, ctx).map_err(py_err)?;
-            Python::attach(|py| discovery_stability_dict(py, names, &report))
-        },
-    )
+    let check = DiscoveryCheck::LagWindow { max_lags: Arc::from(max_lags) };
+    series_check_dict(py, names, columns, check, None, base_lag, alpha, fdr, ci, seed, threads)
 }
 
 /// CI-test sensitivity grid for PCMCI.
@@ -294,20 +241,11 @@ fn validate_pcmci_ci_sensitivity(
     seed: u64,
     threads: Option<u32>,
 ) -> PyResult<Py<PyDict>> {
-    let batch = numeric_columns_to_batch(&names, &columns)?;
-    drop(columns);
-    detach_catch(py, move || {
-        let (series, variables) = series_from_batch(&batch)?;
-        let base_ci = ci_names.first().map_or("parcorr", String::as_str);
-        let pcmci = pcmci_from_params(max_lag, alpha, fdr, base_ci)?;
-        let names_arc: Arc<[Arc<str>]> =
-            Arc::from(ci_names.into_iter().map(Arc::<str>::from).collect::<Vec<_>>());
-        let checker = CiTestSensitivity::new(pcmci, names_arc);
-        let mut ws = DiscoveryWorkspace::default();
-        let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
-        let report = checker.run(&series, &variables, &mut ws, &ctx).map_err(py_err)?;
-        Python::attach(|py| discovery_stability_dict(py, &names, &report))
-    })
+    let base_ci = ci_names.first().map_or("parcorr", String::as_str).to_string();
+    let check = DiscoveryCheck::CiTest {
+        ci_names: Arc::from(ci_names.into_iter().map(Arc::<str>::from).collect::<Vec<_>>()),
+    };
+    series_check_dict(py, names, columns, check, None, max_lag, alpha, fdr, &base_ci, seed, threads)
 }
 
 /// PCMCI+ contemporaneous orientation stability under block bootstrap.
@@ -330,18 +268,8 @@ fn validate_pcmci_plus_orientation(
     threads: Option<u32>,
 ) -> PyResult<Py<PyDict>> {
     crate::bridge::check_count("replicates", u64::from(replicates), crate::bridge::MAX_RESAMPLES)?;
-    let batch = numeric_columns_to_batch(&names, &columns)?;
-    let ci = ci.to_string();
-    drop(columns);
-    detach_catch(py, move || {
-        let (series, variables) = series_from_batch(&batch)?;
-        let pcmci_plus = pcmci_plus_from_params(max_lag, alpha, fdr, &ci)?;
-        let checker = OrientationStability { pcmci_plus, replicates, block_size };
-        let mut ws = DiscoveryWorkspace::default();
-        let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
-        let report = checker.run(&series, &variables, &mut ws, &ctx).map_err(py_err)?;
-        Python::attach(|py| orientation_dict(py, &names, &report))
-    })
+    let check = DiscoveryCheck::Orientation { replicates, block_size };
+    series_check_dict(py, names, columns, check, None, max_lag, alpha, fdr, ci, seed, threads)
 }
 
 /// Synthetic-null FPR calibration for PCMCI (independent Gaussian noise).
@@ -386,6 +314,34 @@ fn multi_env_from_batches(
     MultiEnvironmentData::try_new(Arc::from(series_list)).map_err(py_err)
 }
 
+/// The environment-holdout check of a J-PCMCI+ search over the environments, through the
+/// compiled `DiscoveryValidation` route.
+fn compiled_environment_check(
+    names: &[String],
+    batches: &[crate::ColumnBatch],
+    max_lag: u32,
+    alpha: f64,
+    fdr: bool,
+    ci: &str,
+    n_discovery: usize,
+    ctx: &antecedent::prelude::ExecutionContext,
+) -> PyResult<antecedent::analysis::discovery_validation::DiscoveryValidation> {
+    let multi = multi_env_from_batches(names, batches)?;
+    let params = check_params(max_lag, alpha, fdr, ci)?;
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "the variable count is the number of series columns, far below 2^32"
+    )]
+    let variables: Vec<VariableId> = (0..names.len() as u32).map(VariableId::from_raw).collect();
+    let study = antecedent::Study::series_multi(multi)
+        .discovery(antecedent::DiscoverySpec::jpcmci_plus(params, ci), variables)
+        .build()
+        .map_err(py_err)?;
+    study
+        .validate_discovery(DiscoveryCheck::EnvironmentHoldout { n_discovery }, ctx)
+        .map_err(py_err)
+}
+
 /// Environment-holdout link agreement under J-PCMCI+.
 #[pyfunction]
 #[pyo3(signature = (
@@ -414,29 +370,18 @@ fn validate_environment_holdout(
     let ci = ci.to_string();
     drop(env_columns);
     detach_catch(py, move || {
-        let multi = multi_env_from_batches(&names, &batches)?;
-        let split = EnvHoldoutSplit::try_prefix(multi.env_count(), n_discovery).map_err(py_err)?;
-        let ci_impl = resolve_ci(&ci, None).map_err(py_err)?;
-        let jpcmci = JpcmciPlus::new()
-            .with_fdr(fdr)
-            .with_constraints(jpcmci_constraints(
-                max_lag,
-                alpha,
-                DEFAULT_MAX_COND_SIZE,
-                MultiDatasetConstraints::default(),
-            ))
-            .with_ci(ci_impl);
-        let checker = EnvironmentHoldout::new(jpcmci, split);
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "the variable count is the number of series columns, far below 2^32"
-        )]
-        let variables: Vec<VariableId> =
-            (0..names.len() as u32).map(VariableId::from_raw).collect();
-        let mut ws = DiscoveryWorkspace::default();
         let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
-        let report = checker.run(&multi, &variables, &mut ws, &ctx).map_err(py_err)?;
-        Python::attach(|py| environment_holdout_dict(py, &names, &report))
+        let validation = compiled_environment_check(
+            &names,
+            &batches,
+            max_lag,
+            alpha,
+            fdr,
+            &ci,
+            n_discovery,
+            &ctx,
+        )?;
+        Python::attach(|py| report_dict(py, &names, validation.report()))
     })
 }
 
@@ -461,28 +406,20 @@ fn validate_regime_stability(
     threads: Option<u32>,
 ) -> PyResult<Py<PyDict>> {
     crate::bridge::check_count("replicates", u64::from(replicates), crate::bridge::MAX_RESAMPLES)?;
-    let batch = numeric_columns_to_batch(&names, &columns)?;
-    let ci = ci.to_string();
-    drop(columns);
-    detach_catch(py, move || {
-        let (series, variables) = series_from_batch(&batch)?;
-        if regimes.len() != series.row_count() {
-            return Err(crate::value_err("regimes length must match series length"));
-        }
-        let assignment = RegimeAssignment::try_new(
-            regimes.into_iter().map(RegimeId::from_raw).collect::<Vec<_>>(),
-        )
-        .map_err(|e| crate::value_err(e.to_string()))?;
-        let pcmci_plus = pcmci_plus_from_params(max_lag, alpha, fdr, &ci)?;
-        let rpcmci = Rpcmci::new().with_pcmci_plus(pcmci_plus).with_alternating_iters(0);
-        let mut checker = RegimeStability::new(rpcmci, assignment);
-        checker.replicates = replicates;
-        checker.block_size = block_size;
-        let mut ws = DiscoveryWorkspace::default();
-        let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
-        let report = checker.run(&series, &variables, &mut ws, &ctx).map_err(py_err)?;
-        Python::attach(|py| regime_stability_dict(py, &names, &report))
-    })
+    let check = DiscoveryCheck::RegimeStability { replicates, block_size };
+    series_check_dict(
+        py,
+        names,
+        columns,
+        check,
+        Some(regimes),
+        max_lag,
+        alpha,
+        fdr,
+        ci,
+        seed,
+        threads,
+    )
 }
 
 fn false_positive_dict(py: Python<'_>, report: &FalsePositiveCheckReport) -> PyResult<Py<PyDict>> {
@@ -652,14 +589,13 @@ fn check_of(
     })
 }
 
-/// The report of a compiled check as the direct validator's dictionary, with the route and the
-/// identity of the program that produced it.
-fn check_dict(
+/// The report of a check as the direct validator's dictionary.
+fn report_dict(
     py: Python<'_>,
     names: &[String],
-    validation: &antecedent::analysis::discovery_validation::DiscoveryValidation,
+    report: &DiscoveryCheckReport,
 ) -> PyResult<Py<PyDict>> {
-    let report = match validation.report() {
+    Ok(match report {
         DiscoveryCheckReport::Stability(report) => discovery_stability_dict(py, names, report)?,
         DiscoveryCheckReport::FalsePositive(report) => false_positive_dict(py, report)?,
         DiscoveryCheckReport::Orientation(report) => orientation_dict(py, names, report)?,
@@ -671,7 +607,15 @@ fn check_dict(
         _ => {
             return Err(crate::value_err("the check returned a report this binding does not read"));
         }
-    };
+    })
+}
+
+fn check_dict(
+    py: Python<'_>,
+    names: &[String],
+    validation: &antecedent::analysis::discovery_validation::DiscoveryValidation,
+) -> PyResult<Py<PyDict>> {
+    let report = report_dict(py, names, validation.report())?;
     let d = report.bind(py);
     d.set_item("check", validation.check().id())?;
     d.set_item("route", validation.lowered().route())?;
@@ -729,29 +673,10 @@ fn discovery_validation_run(
     drop(columns);
     detach_catch(py, move || {
         let (series, variables) = series_from_batch(&batch)?;
-        let params = check_params(max_lag, alpha, fdr, &ci)?;
-        let spec = match &check {
-            DiscoveryCheck::Orientation { .. } => {
-                antecedent::DiscoverySpec::pcmci_plus(params, ci.as_str())
-            }
-            DiscoveryCheck::RegimeStability { .. } => {
-                let labels = regimes
-                    .ok_or_else(|| crate::value_err("the regime_stability check needs regimes"))?;
-                if labels.len() != series.row_count() {
-                    return Err(crate::value_err("regimes length must match series length"));
-                }
-                let assignment = RegimeAssignment::try_new(
-                    labels.into_iter().map(RegimeId::from_raw).collect::<Vec<_>>(),
-                )
-                .map_err(|e| crate::value_err(e.to_string()))?;
-                antecedent::DiscoverySpec::rpcmci(params, assignment, None, ci.as_str())
-            }
-            _ => antecedent::DiscoverySpec::pcmci(params, ci.as_str()),
-        };
-        let study =
-            antecedent::Study::series(series).discovery(spec, variables).build().map_err(py_err)?;
         let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
-        let validation = study.validate_discovery(check, &ctx).map_err(py_err)?;
+        let validation = compiled_series_check(
+            series, variables, check, regimes, max_lag, alpha, fdr, &ci, &ctx,
+        )?;
         Python::attach(|py| check_dict(py, &names, &validation))
     })
 }
@@ -785,22 +710,17 @@ fn discovery_validation_run_environments(
     let ci = ci.to_string();
     drop(env_columns);
     detach_catch(py, move || {
-        let multi = multi_env_from_batches(&names, &batches)?;
-        let params = check_params(max_lag, alpha, fdr, &ci)?;
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "the variable count is the number of series columns, far below 2^32"
-        )]
-        let variables: Vec<VariableId> =
-            (0..names.len() as u32).map(VariableId::from_raw).collect();
-        let study = antecedent::Study::series_multi(multi)
-            .discovery(antecedent::DiscoverySpec::jpcmci_plus(params, ci.as_str()), variables)
-            .build()
-            .map_err(py_err)?;
         let ctx = py_execution_context(seed, crate::resolve_user_threads(threads));
-        let validation = study
-            .validate_discovery(DiscoveryCheck::EnvironmentHoldout { n_discovery }, &ctx)
-            .map_err(py_err)?;
+        let validation = compiled_environment_check(
+            &names,
+            &batches,
+            max_lag,
+            alpha,
+            fdr,
+            &ci,
+            n_discovery,
+            &ctx,
+        )?;
         Python::attach(|py| check_dict(py, &names, &validation))
     })
 }

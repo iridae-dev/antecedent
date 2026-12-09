@@ -547,30 +547,14 @@ fn prepare_statistical_transport(
     let estimator = parse_provider(estimator)?;
     crate::detach_catch(py, move || {
         let ctx = execution_context(seed, memory_bytes, cancel);
-        let functional = match proof.bind_catalog_with_context(
+        let functional = crate::transport_exact_api::bind_catalog_compiled(
+            &proof,
+            &diagram,
             &catalog,
-            antecedent::identify::SidLimits { steps: max_steps, depth: max_depth },
+            SidLimits { steps: max_steps, depth: max_depth },
+            &graph.names,
             &ctx,
-        ) {
-            Ok(bound) => bound,
-            Err(_) => match proof
-                .search_catalog(
-                    &diagram,
-                    &catalog,
-                    SidLimits { steps: max_steps, depth: max_depth },
-                    &ctx,
-                )
-                .map_err(error)?
-            {
-                antecedent::identify::CatalogTransportResult::Identified(bound) => *bound,
-                other => {
-                    return Err(crate::transport_common::catalog_search_refusal(
-                        &other,
-                        &graph.names,
-                    ));
-                }
-            },
-        };
+        )?;
         let inner = antecedent::analysis::DeferredStatisticalTransport::compile(
             diagram,
             functional,
