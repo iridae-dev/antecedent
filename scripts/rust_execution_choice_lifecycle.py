@@ -22,6 +22,8 @@ _READER = "crates/antecedent-io/src/choice_inference_result_artifact.rs"
 _READER_CHECKS = {
     "check":
         pin("choice_lifecycle.check"),
+    "check_against":
+        pin("choice_lifecycle.check_against"),
     "ChoiceInferenceResultArtifact::from_bytes":
         pin("choice_lifecycle.ChoiceInferenceResultArtifact::from_bytes"),
     "decode_meta":

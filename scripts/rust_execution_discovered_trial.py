@@ -128,7 +128,7 @@ def _live_units_match(root):
     ))
     compact = _compact(text)
     return units == _UNITS and all(binding in compact for binding in (
-        "usecrate::analysis::supplied_terminal::{enter_family,rendered_question};",
+        "usecrate::analysis::supplied_terminal::enter_family;",
         "usecrate::planner::lowered::ProgramCell;",
         "usecrate::support::unit::UnitId;",
     ))

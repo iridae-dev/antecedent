@@ -91,9 +91,10 @@ def _assessment_export(root, body: str) -> bool:
             '||result.target_fit!=replay.target_fit{returnErr(invalid(""));}',
             "antecedent_io::to_cbor(&AssessmentArtifactWire{version:1,required_feature:FEATURE.into(),"
             "input:self.input.clone(),program_identity:*self.lowered.identity().as_bytes(),result_fingerprint})?",
-            'ifbytes.len()>MAX_ARTIFACT_BYTES{returnErr(invalid(""));}Ok(bytes)',
+            'ifbytes.len()>antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx){returnErr(invalid(""));}Ok(bytes)',
         ), """
             .as_bytes Err FEATURE.into Ok antecedent_io::to_cbor bytes.len fingerprint invalid
+            antecedent_io_core::artifact_admission::artifact_byte_ceiling
             self.evaluate_within_program self.input.clone self.lowered.identity
         """)
     )
@@ -105,7 +106,7 @@ def _assessment_consume(root, body: str) -> bool:
         _normalize(body) == "Ok(recompile_bridge_transport_premise_assessment(bytes,expected_program,ctx)?.1)"
         and _assessment_fingerprint(root)
         and _entry(recompile, (
-            'ifbytes.len()>MAX_ARTIFACT_BYTES{returnErr(invalid(""));}',
+            'ifbytes.len()>antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx){returnErr(invalid(""));}',
             "letwire:AssessmentArtifactWire=antecedent_io::from_cbor(bytes)?;",
             "ifwire.version!=1||wire.required_feature!=FEATURE"
             "||wire.program_identity!=*expected_program.as_bytes()",
@@ -117,6 +118,7 @@ def _assessment_consume(root, body: str) -> bool:
             'if!valid{returnErr(invalid(""));}Ok((plan,replay))',
         ), """
             .any .into_iter Err Ok antecedent_io::from_cbor bytes.len compile_bridge_transport_premise_assessment
+            antecedent_io_core::artifact_admission::artifact_byte_ceiling
             expected_program.as_bytes fingerprint invalid plan.evaluate_within_program plan.lowered.identity
             wire.input.to_domain
         """)
@@ -281,11 +283,11 @@ def _replay_numeric_stage(root, source: str) -> bool:
         "self.score_chain(self.chain.execute_within_program(ctx)?,ctx)"
         and _entry(_local(root, _CHAIN, "execute_within_program"), (
             "letscoped=ctx.enter_lowered_dispatch(self.identity());",
-            "letrecord=PropagationChainRecordWire::seal(self.program.draft().clone(),&scoped).map_err(",
+            "letrecord=PropagationChainRecordWire::seal_kernel(self.program.draft().clone(),&scoped).map_err(",
             "ifrecord.identity!=self.program.declaration_identity(){returnErr(",
             "Ok(PropagationChain{record,program_identity:self.identity()})",
         ), """
-            .clone .map_err ChainRefusal::new Err Ok PropagationChainRecordWire::seal
+            .clone .map_err ChainRefusal::new Err Ok PropagationChainRecordWire::seal_kernel
             ctx.enter_lowered_dispatch refusal self.identity self.is_deferred self.program.declaration_identity
             self.program.draft
         """, {"antecedent_core::reason_code"})
@@ -309,10 +311,10 @@ def _chain_replay(root, body: str, robust: bool) -> bool:
     if robust:
         wrapper = "replay_chain_robust_decision(bytes,expected_program,ctx,compile_chain_robust_decision)"
         parts = (
-            "ifbytes.len()>MAX_CHAIN_ROBUST_DECISION_BYTES{returnErr(",
+            "ifbytes.len()>antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx){returnErr(",
             "letwire:RobustArtifactWire=antecedent_io::from_cbor(bytes)?;",
             "ifwire.version!=1||wire.required_feature!=ARTIFACT_FEATURE{returnErr(",
-            "letrecorded=PropagationChainRecordWire::decode(&wire.chain_record)",
+            "letrecorded=PropagationChainRecordWire::decode_in(&wire.chain_record,ctx)",
             "recorded.consume(Some(&wire.chain_identity),ctx)",
             "letcontract=DecisionContractArtifact::from_bytes(&wire.contract,&wire.contract_identity)?;",
             "letplan=compile(recorded,contract.contract().clone(),ctx)?;",
@@ -330,11 +332,11 @@ def _chain_replay(root, body: str, robust: bool) -> bool:
             "else{compile_chain_decision(recorded,contract,ctx)}})"
         )
         parts = (
-            "ifbytes.len()>MAX_CHAIN_DECISION_ARTIFACT_BYTES{returnErr(",
+            "ifbytes.len()>antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx){returnErr(",
             "letwire:ChainDecisionArtifactWire=antecedent_io::from_cbor(bytes)?;",
             "ifwire.version!=1||!matches!(wire.required_feature.as_str(),"
             "CHAIN_DECISION_FEATURE|ACTION_WORLD_DECISION_FEATURE){returnErr(",
-            "letrecorded=PropagationChainRecordWire::decode(&wire.chain_record)",
+            "letrecorded=PropagationChainRecordWire::decode_in(&wire.chain_record,ctx)",
             "recorded.consume(Some(&wire.chain_identity),ctx)",
             "letcontract=DecisionContractArtifact::from_bytes(&wire.contract,&wire.contract_identity)?;",
             "letplan=compile(recorded,contract.contract().clone(),"
@@ -355,7 +357,8 @@ def _chain_replay(root, body: str, robust: bool) -> bool:
         and _prepare_chain(root, robust) and _replay_numeric_stage(root, source)
         and _entry(_local(root, source, name), parts, """
             .as_bytes .clone .identity .map_err ChainDecisionError::Chain ChainDecisionError::Coordinate
-            DecisionContractArtifact::from_bytes Err Ok PropagationChainRecordWire::decode Some
+            DecisionContractArtifact::from_bytes Err Ok PropagationChainRecordWire::decode_in Some
+            antecedent_io_core::artifact_admission::artifact_byte_ceiling
             antecedent_io::from_cbor bytes.len compile contract.contract decision_result_fingerprint error.to_refusal
             expected_program.is_some_and identity.as_bytes plan.execute_within_program plan.lowered recorded.consume
             result.chain.identity result.decision.set_method_provenance result_fingerprint wire.required_feature.as_str

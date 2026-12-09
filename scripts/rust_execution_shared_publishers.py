@@ -148,7 +148,8 @@ _FAMILY_NESTED = ('crates/antecedent/src/analysis/supplied_terminal.rs', None, '
     pin("shared_publishers.supplied_terminal.rs.nested_family"))
 _COMPILED_PUBLICATION = (_PROGRAM_GATE, _NAMED_PROGRAM_GATE, _PROGRAM_DECISION_GATE, _PROGRAM_FINISH)
 
-_FAMILY_IMPORT = "use crate::analysis::supplied_terminal::{enter_family, rendered_question};"
+_FAMILY_IMPORT = "use crate::analysis::supplied_terminal::enter_family;"
+_DERIVED_TREATMENT_IMPORT = "use crate::analysis::supplied_terminal::{enter_family, table_identity};"
 _NESTED_IMPORT = "use crate::analysis::supplied_terminal::nested_family;"
 _LEDGER_BINDINGS = ((_LEDGER, _FAMILY_IMPORT),)
 _REPORT_BINDINGS = ((_REPORT, _FAMILY_IMPORT),)
@@ -275,7 +276,7 @@ _ENTRIES = {
         (_FAMILY_ENTER, _FAMILY_FINISH) + (
             ('crates/antecedent/src/analysis/derived_treatment.rs', None, 'check_derived_treatment', pin("shared_publishers.derived_treatment.rs.check_derived_treatment")),
         ),
-        (('crates/antecedent/src/analysis/derived_treatment.rs', _FAMILY_IMPORT),),
+        (('crates/antecedent/src/analysis/derived_treatment.rs', _DERIVED_TREATMENT_IMPORT),),
         'computed',
         'Validates the declared adjustment and publishes the exact factorized joint-cell fit only after success.',
     ),

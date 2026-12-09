@@ -49,7 +49,7 @@ def classify_posterior_boundaries(root, fn, definition, body):
         _digest(_entry_contents(definition, root)) == fingerprint
         and _has_binding(
             root, _SOURCE,
-            "use crate::analysis::supplied_terminal::{enter_family, enter_family_unscoped, rendered_question};",
+            "use crate::analysis::supplied_terminal::enter_family;",
         )
         and all(_digest(_item_contents(root, source, owner, method)) == expected
                 for source, owner, method, expected in (_CONTRAST, *helpers))

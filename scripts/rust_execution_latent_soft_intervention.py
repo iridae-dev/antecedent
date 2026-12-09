@@ -75,7 +75,7 @@ _ENTRIES = {
         ),
         ((_PROPAGATION, (
             "use crate::analysis::supplied_terminal::{ Reading, TerminalError, TerminalSpec, admit_compile, "
-            "compiled_terminal, enter_family, enter_family_unscoped, lower, nested_family, rendered_question,"
+            "compiled_terminal, enter_family, lower, nested_family,"
         )),),
         "computed",
         "Extracts a forecast coordinate and dispatches its moments to the gated known-weight mixture",

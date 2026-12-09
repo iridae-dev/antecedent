@@ -108,7 +108,7 @@ class TransportExecutionTests(unittest.TestCase):
 
         def wrong_posterior(root, source, owner, name):
             contents = original(root, source, owner, name)
-            if name == "publish_statistical":
+            if name == "publish_statistical_in":
                 self.assertIn("ProgramCell::StatisticalStateSpacePosterior", contents)
                 return contents.replace(
                     "ProgramCell::StatisticalStateSpacePosterior",
