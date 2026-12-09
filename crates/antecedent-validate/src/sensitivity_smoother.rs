@@ -59,7 +59,7 @@ pub(super) fn nw_loo_predict_pair(
                 continue;
             }
             // The nearest observations always have weight 1, even for a tiny bandwidth.
-            let w = if d2.to_bits() == nearest.to_bits() {
+            let w = if d2.partial_cmp(&nearest) == Some(std::cmp::Ordering::Equal) {
                 1.0
             } else {
                 (-0.5 * (d2 - nearest) / h2).exp()

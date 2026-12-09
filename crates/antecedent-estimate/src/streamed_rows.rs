@@ -19,11 +19,7 @@ use antecedent_io_core::capacity_account::{DesignShape, WeightedCapacityError, W
 
 use crate::overlap::ClipSensitivity;
 
-/// Whether two declared treatment levels are the same category label (IEEE equality, so `-0.0`
-/// and `0.0` agree and `NaN` matches nothing).
-pub(crate) fn same_level(a: f64, b: f64) -> bool {
-    a.partial_cmp(&b) == Some(std::cmp::Ordering::Equal)
-}
+pub(crate) use crate::prepare::same_level;
 
 /// What each row contributes to the engine.
 #[derive(Clone, Copy, Debug)]

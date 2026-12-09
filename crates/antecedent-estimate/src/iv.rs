@@ -176,14 +176,14 @@ impl CheckedIvPreparation {
             || self.lowering.outcome != self.query.outcome
             || self.lowering.instruments != self.target.instruments
             || self.lowering.adjustment != self.target.adjustment_set
-            || self.lowering.active.to_bits() != active.to_bits()
-            || self.lowering.control.to_bits() != control.to_bits()
+            || !crate::prepare::same_level(self.lowering.active, active)
+            || !crate::prepare::same_level(self.lowering.control, control)
             || self.lowering.instrument_active.to_bits() != 1.0_f64.to_bits()
             || self.lowering.instrument_control != 0.0
             || self.problem.method.as_ref() != "iv"
             || self.problem.instruments != self.target.instruments
             || self.problem.adjustment_set != self.target.adjustment_set
-            || self.problem.treatment_delta.to_bits() != (active - control).to_bits()
+            || !crate::prepare::same_level(self.problem.treatment_delta, active - control)
         {
             return Err(EstimationError::data_msg(
                 "checked IV target, query, lowering, or semantic schema changed",

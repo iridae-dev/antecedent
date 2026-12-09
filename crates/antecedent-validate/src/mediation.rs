@@ -306,7 +306,8 @@ pub fn refute_temporal_mediation_with_gaps(
         for j in 0..mediators.len() {
             let mut ranges = [(f64::INFINITY, f64::NEG_INFINITY); 2];
             for (&t, &m) in t.iter().zip(sample.column(1 + j)) {
-                let group = usize::from(t.to_bits() == levels[1].to_bits());
+                let group =
+                    usize::from(t.partial_cmp(&levels[1]) == Some(std::cmp::Ordering::Equal));
                 ranges[group].0 = ranges[group].0.min(m);
                 ranges[group].1 = ranges[group].1.max(m);
             }
@@ -421,7 +422,7 @@ pub fn refute_static_mediation(
                 if !t.is_finite() || !m.is_finite() {
                     continue;
                 }
-                let g = usize::from(t.to_bits() == levels[1].to_bits());
+                let g = usize::from(t.partial_cmp(&levels[1]) == Some(std::cmp::Ordering::Equal));
                 ranges[g].0 = ranges[g].0.min(m);
                 ranges[g].1 = ranges[g].1.max(m);
             }

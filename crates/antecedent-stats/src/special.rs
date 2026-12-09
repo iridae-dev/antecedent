@@ -189,7 +189,7 @@ pub fn ln_gamma(z: f64) -> f64 {
         // through every caller. `scipy.special.gammaln` returns +Inf at these poles by
         // convention, so detect them directly rather than trusting the reflection formula's
         // floating-point residual.
-        if z <= 0.0 && z.to_bits() == z.trunc().to_bits() {
+        if z <= 0.0 && z.partial_cmp(&z.trunc()) == Some(std::cmp::Ordering::Equal) {
             return f64::INFINITY;
         }
         // Between the poles `sin(pi * z)` is genuinely negative on half the intervals
@@ -617,7 +617,9 @@ fn student_t_ppf_uncached(p: f64, df: f64) -> f64 {
         // `root_is_above(lo)` holds and `root_is_above(hi)` does not, so once the midpoint
         // rounds onto an end the bracket can no longer move: the remaining steps would leave
         // `lo` and `hi` exactly as they are.
-        if mid.to_bits() == lo.to_bits() || mid.to_bits() == hi.to_bits() {
+        if mid.partial_cmp(&lo) == Some(std::cmp::Ordering::Equal)
+            || mid.partial_cmp(&hi) == Some(std::cmp::Ordering::Equal)
+        {
             break;
         }
         if root_is_above(mid) {
@@ -813,7 +815,7 @@ fn deviance_bd0(a: f64, x: f64) -> f64 {
         for j in 1..1000_u32 {
             ej *= v2;
             let next = s + ej / f64::from(2 * j + 1);
-            if next.to_bits() == s.to_bits() {
+            if next.partial_cmp(&s) == Some(std::cmp::Ordering::Equal) {
                 return next;
             }
             s = next;

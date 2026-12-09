@@ -1036,7 +1036,9 @@ fn first_change(
             while (far - near).abs() > tolerance && iterations < MNAR_MAX_BISECTIONS {
                 iterations += 1;
                 let middle = near + (far - near) / 2.0;
-                if middle.to_bits() == near.to_bits() || middle.to_bits() == far.to_bits() {
+                if middle.partial_cmp(&near) == Some(std::cmp::Ordering::Equal)
+                    || middle.partial_cmp(&far) == Some(std::cmp::Ordering::Equal)
+                {
                     break;
                 }
                 if label(&context.point(middle, needs_se)) == at_mar {

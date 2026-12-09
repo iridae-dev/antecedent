@@ -361,8 +361,8 @@ pub(crate) fn is_discrete_with_other_levels(
     distinct.len() >= 3 && has(active) && has(control)
 }
 
-/// Whether two declared treatment levels are the same category label (numeric equality, so
-/// `-0.0` and `0.0` name one level).
+/// Whether two declared treatment levels are the same category label. This is IEEE equality
+/// (`==` on `f64`): `-0.0` and `0.0` name one level and `NaN` matches nothing.
 pub(crate) fn same_level(a: f64, b: f64) -> bool {
     a.partial_cmp(&b) == Some(std::cmp::Ordering::Equal)
 }

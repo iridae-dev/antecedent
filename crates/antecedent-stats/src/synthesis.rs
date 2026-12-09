@@ -606,7 +606,8 @@ pub fn random_effects_reml(
         for _ in 0..REML_BISECTIONS {
             let mid = 0.5 * (lo + hi);
             // Bisection stalls exactly when the midpoint rounds onto an endpoint.
-            let stalled = mid.to_bits() == lo.to_bits() || mid.to_bits() == hi.to_bits();
+            let stalled = mid.partial_cmp(&lo) == Some(std::cmp::Ordering::Equal)
+                || mid.partial_cmp(&hi) == Some(std::cmp::Ordering::Equal);
             if stalled {
                 break;
             }

@@ -78,7 +78,7 @@ fn normalized(weights: &[f64]) -> Result<Vec<MassBounds>, EquilibriumError> {
     let scaled: Vec<_> = weights
         .iter()
         .map(|&x| {
-            if x == 0.0 || x.to_bits() == maximum.to_bits() {
+            if x == 0.0 || x.partial_cmp(&maximum) == Some(std::cmp::Ordering::Equal) {
                 MassBounds::point(x / maximum)
             } else {
                 MassBounds { lower: down(x / maximum), upper: up(x / maximum) }

@@ -267,7 +267,7 @@ pub fn empirical_threshold_grid(y: &[f64], points: usize) -> Result<Vec<f64>, Es
         let idx = ((v.len() - 1) as f64 * p).round() as usize;
         out.push(v[idx.min(v.len() - 1)]);
     }
-    out.dedup_by(|a, b| (*a - *b).abs() == 0.0);
+    out.dedup_by(|a, b| (*a).partial_cmp(&*b) == Some(std::cmp::Ordering::Equal));
     if out.len() < 4 {
         return Err(EstimationError::data_msg(
             "quantile estimation grid collapsed; outcome has too little spread",

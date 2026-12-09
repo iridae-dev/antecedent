@@ -57,7 +57,8 @@ fn doubled_abs_ranks(values: &[f64]) -> Vec<u64> {
     while start < order.len() {
         let mut end = start + 1;
         while end < order.len()
-            && values[order[end]].abs().to_bits() == values[order[start]].abs().to_bits()
+            && values[order[end]].abs().partial_cmp(&values[order[start]].abs())
+                == Some(std::cmp::Ordering::Equal)
         {
             end += 1;
         }
