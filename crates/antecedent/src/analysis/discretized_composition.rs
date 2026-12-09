@@ -296,7 +296,7 @@ impl PreparedDiscretizedComposition {
         refit: &PreparedMechanismComposition,
         ctx: &ExecutionContext,
     ) -> Result<Self, DiscretizationRefusal> {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::DiscretizedLinearGaussianScm,
             "PreparedDiscretizedComposition::refresh",
@@ -308,7 +308,7 @@ impl PreparedDiscretizedComposition {
             ),
         )
         .map_err(|refusal| super::kernel_programs::discretized_bridge::bridge_support(&refusal))?;
-        publication.finish(refit.discretize(&self.plan, ctx))
+        publication.finish(refit.discretize(&self.plan, &scoped))
     }
 
     /// Serialize the premises, the plan and the claimed numbers.

@@ -71,18 +71,18 @@ mod question_tests {
 fn enter_export_family(
     ctx: Option<&ExecutionContext>,
     query: &ExportQuery,
-) -> Result<crate::analysis::supplied_terminal::FamilyPublication, antecedent_core::NotSupported> {
+) -> Result<
+    (ExecutionContext, crate::analysis::supplied_terminal::FamilyPublication),
+    antecedent_core::NotSupported,
+> {
     let cell = crate::planner::lowered::ProgramCell::CompactExportEvaluation;
     let evaluator = "antecedent.compact_export.evaluate_export";
     let question = export_question(query);
     match ctx {
         Some(ctx) => {
             crate::analysis::supplied_terminal::enter_family(ctx, cell, evaluator, question)
-                .map(|(_, publication)| publication)
         }
-        None => {
-            crate::analysis::supplied_terminal::enter_family_ambient(cell, evaluator, question)
-        }
+        None => crate::analysis::supplied_terminal::enter_family_ambient(cell, evaluator, question),
     }
 }
 
@@ -101,8 +101,10 @@ pub fn evaluate_export(
     query: &ExportQuery,
     ctx: Option<&ExecutionContext>,
 ) -> Result<PointWithSe, CausalError> {
-    let publication = enter_export_family(ctx, query)?;
-    publication.finish(export.evaluate(query).map_err(CausalError::from))
+    let (scoped, publication) = enter_export_family(ctx, query)?;
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        export.evaluate(query).map_err(CausalError::from)
+    }))
 }
 
 /// [`evaluate_export`], keeping the export's typed refusal: a release build's support refusal
@@ -116,12 +118,14 @@ pub fn evaluate_export_with_refusal(
     query: &ExportQuery,
     ctx: Option<&ExecutionContext>,
 ) -> Result<PointWithSe, ExportRefusal> {
-    let publication = enter_export_family(ctx, query).map_err(|error| ExportRefusal {
+    let (scoped, publication) = enter_export_family(ctx, query).map_err(|error| ExportRefusal {
         code: error.code(),
         detail: error.detail,
         subject: "design_based.compact_export_evaluation".to_owned(),
     })?;
-    publication.finish(export.evaluate(query))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        export.evaluate(query)
+    }))
 }
 
 impl From<ExportRefusal> for CausalError {

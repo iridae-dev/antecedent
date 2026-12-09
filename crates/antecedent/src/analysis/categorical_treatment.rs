@@ -57,7 +57,7 @@ impl CategoricalTreatment {
     pub fn evaluate(
         request: &CategoricalTreatmentRequest,
     ) -> Result<Self, CategoricalTreatmentArtifactError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::CategoricalTreatmentDeclared,
             "CategoricalTreatment::evaluate",
             declared_question(request, None),
@@ -69,8 +69,9 @@ impl CategoricalTreatment {
                 error.to_string(),
             )
         })?;
-        publication
-            .finish(CategoricalTreatmentArtifact::seal(request).map(|artifact| Self { artifact }))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            CategoricalTreatmentArtifact::seal(request).map(|artifact| Self { artifact })
+        }))
     }
 
     /// Fit under the computation budget of `ctx`: its hard memory limit bounds the planned
@@ -104,7 +105,7 @@ impl CategoricalTreatment {
         rows: &CategoricalRowsRequest,
         ctx: &ExecutionContext,
     ) -> Result<Self, CategoricalTreatmentArtifactError> {
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::CategoricalTreatmentDeclared,
             "CategoricalTreatment::evaluate_declared",
@@ -118,7 +119,7 @@ impl CategoricalTreatment {
             )
         })?;
         publication.finish(
-            CategoricalTreatmentArtifact::seal_declared(request, rows, ctx)
+            CategoricalTreatmentArtifact::seal_declared(request, rows, &scoped)
                 .map(|artifact| Self { artifact }),
         )
     }

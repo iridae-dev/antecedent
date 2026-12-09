@@ -196,18 +196,16 @@ fn family_joint_inference(
     let entered = match posterior.map(|(_, ctx)| ctx) {
         Some(ctx) => {
             crate::analysis::supplied_terminal::enter_family(ctx, cell, evaluator, question)
-                .map(|(_, publication)| publication)
         }
-        None => {
-            crate::analysis::supplied_terminal::enter_family_ambient(cell, evaluator, question)
-        }
+        None => crate::analysis::supplied_terminal::enter_family_ambient(cell, evaluator, question),
     };
-    let publication = match entered {
-        Ok(publication) => publication,
+    let (scoped, publication) = match entered {
+        Ok(entered) => entered,
         Err(refusal) => {
             return FamilyOutcome::Withheld(FamilyWithheld::Inference(refusal.to_string()));
         }
     };
+    let posterior = posterior.map(|(options, _)| (options, &scoped));
     let aligned = match align_levels(results, data, queries) {
         Ok(aligned) => aligned,
         Err(reason) => return FamilyOutcome::Withheld(FamilyWithheld::Unavailable(reason.into())),

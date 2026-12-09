@@ -172,13 +172,13 @@ pub fn evaluate_cross_world_effect(
     options: CrossWorldOptions,
     ctx: &ExecutionContext,
 ) -> Result<CrossWorldEffect, CausalError> {
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::CrossWorldEdgeContrast,
         "evaluate_cross_world_effect",
         effect_question(data, query, options),
     )?;
-    publication.finish(evaluate_effect_probed(graph, data, query, options, ctx, &|_| {}))
+    publication.finish(evaluate_effect_probed(graph, data, query, options, &scoped, &|_| {}))
 }
 
 /// The identity of one cross-world evaluation: the factual table, the canonical query and the

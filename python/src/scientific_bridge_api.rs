@@ -727,10 +727,11 @@ fn verified_joint_measurement(
     let binding = crate::measurement_model_api::parse_analysis_binding(
         &crate::measurement_model_api::parse(&wire.binding, "analysis binding")?,
     )?;
-    let transport = antecedent::analysis::transported_measurement::transport_measurement(
+    let transport = antecedent::analysis::transported_measurement::transport_measurement_in(
         &models,
         structure.as_ref(),
         &binding,
+        &crate::execution_api::context(0),
     )
     .map_err(|e| crate::value_err(e.to_string()))?;
     if transport.receipt().identity.to_hex() != wire.transport_identity {

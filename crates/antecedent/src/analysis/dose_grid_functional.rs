@@ -123,7 +123,7 @@ impl DoseGridFunctional {
         } else {
             crate::planner::lowered::ProgramCell::DoseGridFunctionalEstimate
         };
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             cell,
             "DoseGridFunctional::evaluate_with_context",
@@ -135,7 +135,8 @@ impl DoseGridFunctional {
             message: error.to_string(),
         })?;
         publication.finish(
-            DoseGridArtifactWire::seal_with_context(request, ctx).map(|artifact| Self { artifact }),
+            DoseGridArtifactWire::seal_with_context(request, &scoped)
+                .map(|artifact| Self { artifact }),
         )
     }
 

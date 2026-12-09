@@ -691,7 +691,7 @@ pub fn estimate_derived_joint_cells(
     config: &FactorizedJointConfig,
     ctx: &ExecutionContext,
 ) -> Result<(DerivedTreatmentPlan, FactorizedJointFit), CausalError> {
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::FactorizedJointCells,
         PUBLICATION_NOT_SUPPORTED,
@@ -715,7 +715,7 @@ pub fn estimate_derived_joint_cells(
             "declare the transformation joint_cell over binary components",
         ));
     }
-    let plan = check_derived_treatment(data, declaration, outcome, adjustment, ctx)?;
+    let plan = check_derived_treatment(data, declaration, outcome, adjustment, &scoped)?;
     let schema = data.schema();
     let ids = |names: &[String]| -> Result<Vec<VariableId>, CausalError> {
         names.iter().map(|n| resolve(data, &declaration.name, n)).collect()
@@ -730,7 +730,7 @@ pub fn estimate_derived_joint_cells(
         &adjustment_ids,
         orderings,
         config,
-        ctx,
+        &scoped,
     )?;
     publication.finish(Ok((plan, fit)))
 }

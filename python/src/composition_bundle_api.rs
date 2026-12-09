@@ -14,7 +14,7 @@ use antecedent::analysis::composition::{
     BundleBuilder, BundleEdge, BundleError, BundleLimits, BundleStage, ClaimLabel,
     CompositionBundle, ConsumedBundle, ConsumedNode, EvidenceRelationship, NodeKind, NodeSource,
     NodeStatus, ProviderOrData, SuppliedSources, consume_with_limits, describe_artifact,
-    detect_node_kind, export_bundle, mean_decision_bytes, producer_identity,
+    detect_node_kind, export_bundle, mean_decision_bytes_in, producer_identity,
     refit_compact_bundle_model, refit_compact_model, require_compact_model_refit_inputs,
 };
 use antecedent::contract::ExternalRefusal;
@@ -471,17 +471,22 @@ fn composition_mean_decision<'py>(
             Ok(contract) => contract,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };
-        Ok(match py.detach(|| mean_decision_bytes(&contract, claim_data, artifact_id)) {
-            Ok(bytes) => (Some(PyBytes::new(py, &bytes)), None),
-            Err(failure) => (
-                None,
-                Some(error_refusal(&BundleError::Refused {
-                    stage: failure.stage,
-                    reason: failure.reason,
-                    offending: None,
-                })),
-            ),
-        })
+        let decision_ctx = crate::transport_common::execution_context(0, None, None);
+        Ok(
+            match py.detach(|| {
+                mean_decision_bytes_in(&contract, claim_data, artifact_id, &decision_ctx)
+            }) {
+                Ok(bytes) => (Some(PyBytes::new(py, &bytes)), None),
+                Err(failure) => (
+                    None,
+                    Some(error_refusal(&BundleError::Refused {
+                        stage: failure.stage,
+                        reason: failure.reason,
+                        offending: None,
+                    })),
+                ),
+            },
+        )
     })
 }
 

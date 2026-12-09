@@ -1302,7 +1302,7 @@ impl BatchRetargetReport {
         ctx: &ExecutionContext,
     ) -> Result<SimultaneousBand, BatchRetargetError> {
         let family = self.complete_family()?;
-        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::BatchRetargetCovariance,
             "antecedent.PreparedBatch.simultaneous_interval",
@@ -1340,7 +1340,7 @@ impl BatchRetargetReport {
             seed,
             draws,
             reference_df,
-            ctx,
+            &scoped,
         )?;
         let members = family
             .names

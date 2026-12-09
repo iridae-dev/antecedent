@@ -61,7 +61,7 @@ impl SourceResolution {
             code: reason_code!("invalid_argument"),
             detail: antecedent_core::reason_details::source_evidence::INVALID_ARTIFACT,
         })?;
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::SourceEvidenceResolution,
             "antecedent.source_evidence.SourceEvidence.resolve_with",
@@ -119,7 +119,7 @@ impl SourceResolution {
             .map_err(|_| {
                 refuse(antecedent_core::reason_details::source_evidence::SOURCE_ENCODING_FAILED)
             })?;
-        evidence.require_same_source(&SourceEvidence::from_result_within(&bytes, ctx)?)?;
+        evidence.require_same_source(&SourceEvidence::from_result_within(&bytes, &scoped)?)?;
         publication.finish_without_product(Ok(Self {
             source_digest: evidence.summary()["source_artifact_digest"]
                 .as_str()

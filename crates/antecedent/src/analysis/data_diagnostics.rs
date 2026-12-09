@@ -109,14 +109,14 @@ pub fn diagnose_data(
     context: &DataDiagnosticContext,
     ctx: &ExecutionContext,
 ) -> Result<DataDiagnosticsReport, CausalError> {
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::RetainedDataDiagnostics,
         "antecedent.diagnose_data",
         diagnose_question(policy, context, data.storage().content_digest()),
     )?;
     publication.finish(
-        antecedent_validate::data_diagnostics::diagnose_data(data, policy, context, ctx)
+        antecedent_validate::data_diagnostics::diagnose_data(data, policy, context, &scoped)
             .map_err(causal),
     )
 }
@@ -378,13 +378,13 @@ impl PreparedStudy {
         policy: &DataDiagnostics,
         ctx: &ExecutionContext,
     ) -> Result<DataDiagnosticsReport, CausalError> {
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::PreparedDataDiagnostics,
             "antecedent.PreparedStudy.diagnose_data",
             policy_question("antecedent.data_diagnostics.prepared.v2", policy),
         )?;
-        let report = evaluate(self.study(), policy, ctx, false)?;
+        let report = evaluate(self.study(), policy, &scoped, false)?;
         if report.snapshot_identity.is_some() {
             publication.returned();
         }
@@ -408,7 +408,7 @@ impl super::batch::PreparedBatch {
         policy: &DataDiagnostics,
         ctx: &ExecutionContext,
     ) -> Result<Vec<DataDiagnosticsReport>, CausalError> {
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::BatchDataDiagnostics,
             "antecedent.PreparedBatch.diagnose_data",
@@ -418,7 +418,9 @@ impl super::batch::PreparedBatch {
         let reports = self
             .plans()
             .iter()
-            .map(|plan| evaluate(plan.study(), policy, ctx, false).map(|report| (*report).clone()))
+            .map(|plan| {
+                evaluate(plan.study(), policy, &scoped, false).map(|report| (*report).clone())
+            })
             .collect::<Result<Vec<_>, _>>()?;
         if !reports.is_empty() && reports.iter().all(|report| report.snapshot_identity.is_some()) {
             publication.returned();

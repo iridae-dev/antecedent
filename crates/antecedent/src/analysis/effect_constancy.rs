@@ -61,7 +61,7 @@ impl EffectConstancy {
     pub fn evaluate(
         request: &EffectConstancyRequestWire,
     ) -> Result<Self, EffectConstancyArtifactError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::EffectConstancyTest,
             "EffectConstancy::evaluate",
             evaluate_question(request),
@@ -69,7 +69,9 @@ impl EffectConstancy {
         .map_err(|error| {
             EffectConstancyArtifactError::refused(error.code(), error.detail, error.message())
         })?;
-        publication.finish(EffectConstancyArtifact::seal(request).map(|artifact| Self { artifact }))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            EffectConstancyArtifact::seal(request).map(|artifact| Self { artifact })
+        }))
     }
 
     /// Consume an exported artifact by recomputing the statistic, p-value and Holm values from

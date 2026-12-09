@@ -272,14 +272,14 @@ impl PreparedTemporalTransport {
     /// A numerical failure, a history outside support the evaluator surfaces, or
     /// cancellation.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<TemporalSequenceReport, IoError> {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::TwoStepTemporalEstimate,
             "PreparedTemporalTransport::estimate",
             two_step_question(&SequenceIdentity::of(&self.inner, &self.catalog)),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
-        publication.finish(self.inner.evaluate(ctx).map_err(estimate_err))
+        publication.finish(self.inner.evaluate(&scoped).map_err(estimate_err))
     }
 
     /// Re-estimate against new laws of the same measurement window; the proof is

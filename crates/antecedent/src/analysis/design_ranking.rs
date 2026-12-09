@@ -1134,7 +1134,7 @@ pub fn evaluate(
     wire: DesignRankingRequestWire,
     ctx: &ExecutionContext,
 ) -> Result<DesignRankingEvaluation, DesignRankingError> {
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::DesignRankingEvaluation,
         "design_ranking::evaluate",
@@ -1142,7 +1142,7 @@ pub fn evaluate(
     )?;
     let prepared = Prepared::try_from(wire)?;
     let valuations = prepared.enter_valuations()?;
-    let result = evaluate_prepared(&prepared, ctx, None);
+    let result = evaluate_prepared(&prepared, &scoped, None);
     publish_valuations(valuations, &result);
     publication.finish(result)
 }

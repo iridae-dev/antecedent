@@ -1266,7 +1266,7 @@ pub fn mapped_posterior_transfer_with(
             "the execution context is cancelled",
         ));
     }
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
         ctx,
         crate::planner::lowered::ProgramCell::MappedPosteriorTransfer,
         "mapped_posterior_transfer_with",
@@ -1296,7 +1296,9 @@ pub fn mapped_posterior_transfer_with(
     let sigma2 = check_source_meaning(&source, spec)?;
     let coefficients = build_coefficient_map(&source, spec)?;
     check_residual_variance(&source, spec, coefficients.len(), sigma2)?;
-    publication.finish(hydrate_mapped_prior(&source, spec, coefficients, sigma2))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        hydrate_mapped_prior(&source, spec, coefficients, sigma2)
+    }))
 }
 
 // --- Further items the language bindings use, re-exported from their defining crates ---

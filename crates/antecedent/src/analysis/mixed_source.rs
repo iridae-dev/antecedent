@@ -235,16 +235,17 @@ impl PreparedMixedSource {
     /// # Errors
     /// Cancellation, a support refusal, or an evaluation refusal.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<MixedSourceResult, IoError> {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::MixedSourcePoint,
             "PreparedMixedSource::estimate",
             point_question(&self.functional, &self.data, &self.requests, self.limits),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
-        let distributions = evaluate_plans("mixed-source estimate", &self.plans, ctx, |plan| {
-            plan.evaluate(ctx).map_err(|e| eval_err(&e))
-        })?;
+        let distributions =
+            evaluate_plans("mixed-source estimate", &self.plans, &scoped, |plan| {
+                plan.evaluate(&scoped).map_err(|e| eval_err(&e))
+            })?;
         publication.finish(Ok(MixedSourceResult { distributions }))
     }
 

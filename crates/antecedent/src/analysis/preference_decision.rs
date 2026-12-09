@@ -1446,7 +1446,19 @@ fn joint_law_question(laws: &[&DistributionArtifact]) -> [u8; 32] {
 pub fn joint_law_of(
     laws: &[&DistributionArtifact],
 ) -> Result<DistributionArtifact, DecisionFacadeRefusal> {
-    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+    joint_law_of_in(laws, &crate::analysis::supplied_terminal::ambient_context())
+}
+
+/// [`joint_law_of`] under `ctx`: the publication and the pairing are scoped to the program.
+///
+/// # Errors
+/// As [`joint_law_of`].
+pub fn joint_law_of_in(
+    laws: &[&DistributionArtifact],
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<DistributionArtifact, DecisionFacadeRefusal> {
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
         crate::planner::lowered::ProgramCell::JointLawRowPairing,
         "preference_decision::joint_law_of",
         joint_law_question(laws),
@@ -1458,7 +1470,9 @@ pub fn joint_law_of(
             refusal.detail,
         )
     })?;
-    publication.finish(joint_law_of_unpublished(laws))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        joint_law_of_unpublished(laws)
+    }))
 }
 
 fn joint_law_of_unpublished(

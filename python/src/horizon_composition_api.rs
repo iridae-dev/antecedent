@@ -12,7 +12,7 @@ use crate::NumericColumn;
 use std::cell::RefCell;
 
 use antecedent::analysis::horizon_composition::{
-    ComposedHorizons, HorizonDraws, compose_horizons, compose_horizons_with,
+    ComposedHorizons, HorizonDraws, compose_horizons_in, compose_horizons_with,
 };
 use antecedent::contract::PropagationOperation;
 use pyo3::prelude::*;
@@ -74,7 +74,8 @@ fn compose_horizon_draws(
         };
         let composed = match (coefficients, map) {
             (Some(coefficients), None) => {
-                compose_horizons(&draws, &coefficients, operation).map_err(refusal)?
+                let ctx = py_execution_context(seed, 1);
+                compose_horizons_in(&draws, &coefficients, operation, &ctx).map_err(refusal)?
             }
             (None, Some(map)) => {
                 if !map.is_callable() {

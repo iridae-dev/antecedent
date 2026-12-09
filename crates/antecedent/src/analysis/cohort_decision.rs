@@ -141,7 +141,7 @@ impl FittedEffectModel {
         } else {
             ProgramCell::CohortMeanContrast
         };
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             cell,
             entry,
@@ -158,7 +158,7 @@ impl FittedEffectModel {
             cohort,
             outcome_units,
             options,
-            ctx,
+            &scoped,
         ))
     }
 }
@@ -247,12 +247,32 @@ fn cohort_evaluate_question(
 /// # Errors
 /// An invalid contract, a refused action under `RequireAllActions`, and any refusal of the
 /// underlying evaluator.
+#[deprecated(since = "3.1.0", note = "use evaluate_cohort_decision_in; removed in 4.0")]
 pub fn evaluate_cohort_decision(
     contract: &DecisionContract,
     source: &CohortDecisionSource,
     policy: &SupportPolicy,
 ) -> Result<SupportedDecision, BoundaryError> {
-    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+    evaluate_cohort_decision_in(
+        contract,
+        source,
+        policy,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`evaluate_cohort_decision`] under `ctx`.
+///
+/// # Errors
+/// As [`evaluate_cohort_decision`].
+pub fn evaluate_cohort_decision_in(
+    contract: &DecisionContract,
+    source: &CohortDecisionSource,
+    policy: &SupportPolicy,
+    ctx: &ExecutionContext,
+) -> Result<SupportedDecision, BoundaryError> {
+    let (scoped, publication) = enter_family(
+        ctx,
         ProgramCell::SupportedInputDecision,
         "evaluate_cohort_decision",
         cohort_evaluate_question(contract, source, policy),
@@ -263,7 +283,9 @@ pub fn evaluate_cohort_decision(
             message: refusal.to_string(),
         })
     })?;
-    publication.finish(evaluate_cohort_decision_within(contract, source, *policy))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        evaluate_cohort_decision_within(contract, source, *policy)
+    }))
 }
 
 /// [`evaluate_cohort_decision`] inside a program that already entered its family.

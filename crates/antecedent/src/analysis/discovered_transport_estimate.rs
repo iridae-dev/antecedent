@@ -1384,7 +1384,7 @@ pub fn estimate_discovered_transport(
     evidence: &TransportEvidence<'_>,
     ctx: &ExecutionContext,
 ) -> Result<DiscoveredTransportEstimate, DiscoveredTransportError> {
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::DiscoveredStaticTransportEstimate,
         "estimate_discovered_transport",
@@ -1392,7 +1392,7 @@ pub fn estimate_discovered_transport(
     )
     .map_err(super::discovered_transport::discovered_support_refusal)?;
     let estimate =
-        estimate_selected_discovered_transport(report, query, evidence, None, None, ctx)?;
+        estimate_selected_discovered_transport(report, query, evidence, None, None, &scoped)?;
     if estimate.answer().interval.is_some() {
         let method = if evidence.block_length.is_some() {
             "circular_block_bootstrap"

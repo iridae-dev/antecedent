@@ -413,13 +413,15 @@ impl PreparedScientificBridge {
         standard_error: Option<f64>,
         nonlinear: Option<NonlinearMap>,
     ) -> Result<ScientificBridgeResult, ScientificBridgeRefusal> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::ScientificBridgeClaim,
             "antecedent.scientific_bridge.derive",
             derive_question(&self.contract_identity, source, standard_error, nonlinear),
         )
         .map_err(publication_refusal)?;
-        publication.finish(self.derive_within(source, standard_error, nonlinear))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            self.derive_within(source, standard_error, nonlinear)
+        }))
     }
 
     /// [`Self::derive_propagating`] inside a program that already entered its family.
@@ -675,7 +677,7 @@ impl ScientificBridgeResult {
         &self,
         level: f64,
     ) -> Result<BridgedClaimInterval, ScientificBridgeRefusal> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::ScientificBridgeInterval,
             "antecedent.scientific_bridge.bridged_interval",
             bridged_interval_question(self.source_standard_error, level),
@@ -687,11 +689,13 @@ impl ScientificBridgeResult {
             message: refusal.to_string(),
             remedy: None,
         })?;
-        let interval = antecedent_io::bridge_interval::bridged_claim_interval(
-            &self.bridged,
-            self.source_standard_error,
-            level,
-        )
+        let interval = antecedent_core::numerical_admission::with_context(&scoped, || {
+            antecedent_io::bridge_interval::bridged_claim_interval(
+                &self.bridged,
+                self.source_standard_error,
+                level,
+            )
+        })
         .map_err(|refusal| ScientificBridgeRefusal::from_contract(&refusal))?;
         publication.returned_interval(interval.construction);
         Ok(interval)
@@ -825,18 +829,20 @@ impl PreparedScientificBridgeDistribution {
         draws: usize,
         seed: u64,
     ) -> Result<DistributionArtifact, ScientificBridgeRefusal> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::SamplingDistributionBridge,
             "antecedent.scientific_bridge.shared_trial_bootstrap_source",
             bootstrap_source_question(&self.contract_identity, draws, seed),
         )
         .map_err(publication_refusal)?;
         publication.finish(
-            antecedent_io::bridge_distribution::shared_trial_bootstrap_source(
-                &self.contract,
-                draws,
-                seed,
-            )
+            antecedent_core::numerical_admission::with_context(&scoped, || {
+                antecedent_io::bridge_distribution::shared_trial_bootstrap_source(
+                    &self.contract,
+                    draws,
+                    seed,
+                )
+            })
             .map_err(|refusal| ScientificBridgeRefusal::from_contract(&refusal)),
         )
     }
@@ -864,7 +870,7 @@ impl PreparedScientificBridgeDistribution {
         claim_kind: Option<ClaimKind>,
         seed: u64,
     ) -> Result<ScientificBridgeDistributionResult, ScientificBridgeRefusal> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
             crate::planner::lowered::ProgramCell::SamplingDistributionBridge,
             "antecedent.scientific_bridge.derive_distribution",
             derive_distribution_question(&self.contract_identity, source, claim_kind, seed),
@@ -876,12 +882,14 @@ impl PreparedScientificBridgeDistribution {
             message: refusal.to_string(),
             remedy: None,
         })?;
-        publication.finish(self.derive_cancellable(
-            source,
-            claim_kind,
-            seed,
-            &antecedent_core::CancellationToken::new(),
-        ))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            self.derive_cancellable(
+                source,
+                claim_kind,
+                seed,
+                &antecedent_core::CancellationToken::new(),
+            )
+        }))
     }
 
     pub(crate) fn derive_cancellable(

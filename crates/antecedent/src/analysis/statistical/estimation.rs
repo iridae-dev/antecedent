@@ -113,12 +113,24 @@ impl PreparedStudy<StatisticalPreparedState> {
         evaluate: impl FnOnce() -> Result<T, IoError>,
         results: impl FnOnce(&T) -> StatisticalEvidence,
     ) -> Result<T, IoError> {
+        self.publish_statistical_in(ctx, entry, |_| evaluate(), results)
+    }
+
+    /// [`Self::publish_statistical`] for an evaluation that computes under the context the
+    /// entry runs under.
+    fn publish_statistical_in<T>(
+        &self,
+        ctx: &ExecutionContext,
+        entry: &'static str,
+        evaluate: impl FnOnce(&ExecutionContext) -> Result<T, IoError>,
+        results: impl FnOnce(&T) -> StatisticalEvidence,
+    ) -> Result<T, IoError> {
         let estimator = self.state.options.estimator;
         let point_cell = match estimator {
             EmpiricalTableEstimator::Learned(_) => ProgramCell::StatisticalLearnedCategorical,
             _ => ProgramCell::StatisticalPlugin,
         };
-        let (_, point) =
+        let (scoped, point) =
             enter_family(ctx, point_cell, entry, estimation_question(entry, estimator))
                 .map_err(antecedent_estimate::EstimationError::from)?;
         let posterior = match estimator {
@@ -132,7 +144,7 @@ impl PreparedStudy<StatisticalPreparedState> {
             _ => Ok(None),
         }
         .map_err(antecedent_estimate::EstimationError::from)?;
-        let result = evaluate()?;
+        let result = evaluate(&scoped)?;
         #[cfg(not(feature = "evidence-trace"))]
         let _ = (point, posterior, results);
         #[cfg(feature = "evidence-trace")]
@@ -159,10 +171,10 @@ impl PreparedStudy<StatisticalPreparedState> {
         ctx: &ExecutionContext,
         entry: &'static str,
     ) -> Result<StatisticalStudyResult, IoError> {
-        self.publish_statistical(
+        self.publish_statistical_in(
             ctx,
             entry,
-            || self.evaluate_retained(ctx),
+            |scoped| self.evaluate_retained(scoped),
             |result| StatisticalEvidence::from_results(std::iter::once(result)),
         )
     }

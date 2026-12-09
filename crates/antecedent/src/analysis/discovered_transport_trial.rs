@@ -493,7 +493,7 @@ pub fn estimate_trial_compatible_discovered_transport(
     options: TrialCompatibilityOptions,
     ctx: &ExecutionContext,
 ) -> Result<TrialCompatibleTransportEstimate, DiscoveredTransportError> {
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::DiscoveredTrialCompatibleEstimate,
         "estimate_trial_compatible_discovered_transport",
@@ -519,7 +519,7 @@ pub fn estimate_trial_compatible_discovered_transport(
         evidence,
         Some(&retained),
         Some(proof.identity()),
-        ctx,
+        &scoped,
     )?;
     if estimate.answer().interval.is_some() {
         publication.returned_interval(antecedent_estimate::PERCENTILE_BOOTSTRAP);
@@ -985,14 +985,15 @@ pub fn estimate_trial_compatible_transport_confidence_set(
     support: TransportOutcomeSupport,
     ctx: &ExecutionContext,
 ) -> Result<TrialCompatibleTransportConfidenceSet, DiscoveredTransportError> {
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::DiscoveredTrialConfidenceSet,
         "estimate_trial_compatible_transport_confidence_set",
         trial_confidence_set_question(report, query, evidence, options, support),
     )
     .map_err(trial_publication_refusal)?;
-    let mut set = evaluate_trial_confidence_set(report, query, evidence, options, support, ctx)?;
+    let mut set =
+        evaluate_trial_confidence_set(report, query, evidence, options, support, &scoped)?;
     set.publication_unit = Some(TRIAL_CONFIDENCE_SET_UNIT);
     if set.kind() == TrialConfidenceSetKind::IdentifiedSamplingInterval {
         publication.returned_interval(antecedent_estimate::PERCENTILE_BOOTSTRAP);

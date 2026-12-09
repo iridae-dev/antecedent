@@ -223,12 +223,13 @@ pub fn logistic_standardized_effect(
     fitter: &ProviderDeclaration,
     ctx: &ExecutionContext,
 ) -> Result<RecipeAte, CausalError> {
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::RecipeLogisticStandardization,
         "logistic_standardized_effect",
         logistic_question(table_identity(data), treatment, outcome, adjustment, fitter),
     )?;
+    let ctx = &scoped;
     let response = column(data, outcome)?;
     #[allow(
         clippy::float_cmp,

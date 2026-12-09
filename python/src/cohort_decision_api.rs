@@ -13,7 +13,7 @@
 use antecedent::analysis::cohort_decision::{
     CohortBinding, CohortDecisionSource, CohortExpectation, CohortOptions, CohortRefusal,
     CovariateShiftDeclaration, FittedEffectModel, LawRequest, cohort_forward_claim,
-    cohort_mean_source, evaluate_cohort_decision,
+    cohort_mean_source, evaluate_cohort_decision_in,
 };
 use antecedent::analysis::transported_cohort::{
     SelectionShiftDeclaration, TRANSPORTED_POINT_SCOPE, TransportRefusal, TransportedCohort,
@@ -365,6 +365,7 @@ fn cohort_decision_evaluate(
         Ok(contract) => contract,
         Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
     };
+    let evaluation_ctx = crate::transport_common::execution_context(0, None, None);
     detach_catch(py, move || {
         let source = match antecedent::analysis::cohort_decision::consume_cohort_decision_source(
             artifact,
@@ -373,7 +374,7 @@ fn cohort_decision_evaluate(
             Ok(source) => source,
             Err(error) => return Ok((None, Some(refusal_json(&error, "consume")))),
         };
-        Ok(match evaluate_cohort_decision(&contract, &source, &policy) {
+        Ok(match evaluate_cohort_decision_in(&contract, &source, &policy, &evaluation_ctx) {
             Ok(decision) => (Some(supported_json(&decision).to_string()), None),
             Err(error) => (None, Some(boundary_refusal(&error))),
         })

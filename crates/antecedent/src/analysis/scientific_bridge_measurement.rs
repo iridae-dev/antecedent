@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use super::measurement_model::{MeasurementAnalysisBinding, consume_measurement_model_artifact};
 use super::scientific_bridge::{PreparedScientificBridge, ScientificBridgeResult};
-use super::transported_measurement::transport_measurement;
+use super::transported_measurement::transport_measurement_in;
 
 /// Recompute a retained measurement correction and its transport before bridging it.
 /// The result is a point and an uncalibrated propagated spread, never a law.
@@ -50,8 +50,13 @@ pub fn derive_measurement_bridge_expecting(
             antecedent_contract::measurement::MeasurementOperation::LatentPrevalence,
         )
         .map_err(|e| e.to_string())?;
-    let transported =
-        transport_measurement(models, structure, binding).map_err(|e| e.to_string())?;
+    let transported = transport_measurement_in(
+        models,
+        structure,
+        binding,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+    .map_err(|e| e.to_string())?;
     if transported.receipt().identity.to_hex() != expected_transport
         || transported.model().identities().model.to_hex() != expected_model
         || measurement.model().identities().model.to_hex() != expected_model

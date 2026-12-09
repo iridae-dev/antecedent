@@ -57,7 +57,22 @@ pub fn mnar_sensitivity(
     data: &MnarData<'_>,
     spec: &MnarSensitivitySpec,
 ) -> Result<MnarSensitivityResult, MnarSensitivityError> {
-    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+    mnar_sensitivity_in(data, spec, &crate::analysis::supplied_terminal::ambient_context())
+}
+
+/// [`mnar_sensitivity`] under `ctx`: the publication and the run are scoped to the program, and
+/// a context already inside a dispatch is the enclosing one.
+///
+/// # Errors
+///
+/// As [`mnar_sensitivity`].
+pub fn mnar_sensitivity_in(
+    data: &MnarData<'_>,
+    spec: &MnarSensitivitySpec,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<MnarSensitivityResult, MnarSensitivityError> {
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
         crate::planner::lowered::ProgramCell::MissingOutcomeDepartureSensitivity,
         "mnar_sensitivity",
         {
@@ -74,7 +89,9 @@ pub fn mnar_sensitivity(
         detail: refusal.detail,
         message: refusal.message().to_owned(),
     })?;
-    publication.finish(antecedent_validate::mnar_sensitivity::mnar_sensitivity(data, spec))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        antecedent_validate::mnar_sensitivity::mnar_sensitivity(data, spec)
+    }))
 }
 
 /// Identity of the data a sensitivity analysis reads: the treatment, the outcome with its

@@ -236,7 +236,7 @@ impl PreparedPolicy {
                 message: "rebind the prepared policy before evaluating it on another fitted model",
             });
         }
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::PreparedPolicyValue,
             "PreparedPolicy::value",
@@ -249,7 +249,7 @@ impl PreparedPolicy {
             self.support.clone(),
             (outcome, node),
             n,
-            ctx,
+            &scoped,
         ))
     }
 }

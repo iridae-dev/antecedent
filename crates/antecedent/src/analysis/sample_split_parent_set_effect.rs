@@ -167,7 +167,7 @@ pub fn estimate_parent_set_effect_with_knowledge(
     split_seed: u64,
     ctx: &ExecutionContext,
 ) -> Result<ParentSetEffect, IoError> {
-    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::SampleSplitParentSetEffect,
         "estimate_parent_set_effect_with_knowledge",
@@ -196,7 +196,7 @@ pub fn estimate_parent_set_effect_with_knowledge(
     if let Some(knowledge) = knowledge {
         source = source.with_knowledge(knowledge);
     }
-    let run = split_parent_set_effect::run(&source, ctx)?;
+    let run = split_parent_set_effect::run(&source, &scoped)?;
     publication.finish(Ok(ParentSetEffect { run, source: source.to_bytes()? }))
 }
 

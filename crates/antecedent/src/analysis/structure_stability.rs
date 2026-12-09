@@ -398,7 +398,7 @@ pub fn published_stability_frequencies(
     requested: u32,
     ctx: &ExecutionContext,
 ) -> Result<StructureStability, CausalError> {
-    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::StructureStabilityFrequencies,
         "tabulate",
@@ -410,7 +410,9 @@ pub fn published_stability_frequencies(
     )
     .map_err(|error| CausalError::Compile { message: error.to_string() })?;
     publication.finish(
-        StructureStability::tabulate(reference, resamples, requested)
-            .map_err(|error| CausalError::Compile { message: error.to_string() }),
+        antecedent_core::numerical_admission::with_context(&scoped, || {
+            StructureStability::tabulate(reference, resamples, requested)
+        })
+        .map_err(|error| CausalError::Compile { message: error.to_string() }),
     )
 }

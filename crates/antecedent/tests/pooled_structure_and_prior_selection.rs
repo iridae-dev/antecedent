@@ -254,7 +254,7 @@ fn concordant() -> ExternalPriorSource {
 fn the_study_selection_equals_the_selection_run_by_hand_on_the_same_design() {
     antecedent::evidence_unit!("capability", "associational.outcome_prior_alpha_selection");
     let data = table(77);
-    let resolved = selection(vec![concordant()]).resolve(&data, v(2)).unwrap();
+    let resolved = selection(vec![concordant()]).resolve_in(&data, v(2), &ctx()).unwrap();
 
     let z = data.float64_values(v(0)).unwrap();
     let y = data.float64_values(v(2)).unwrap();
@@ -309,7 +309,7 @@ fn closed_form_selection_on_a_known_variance_intercept() {
         AlphaSelectionOptions::new(AlphaCriterion::EmpiricalBayes),
     )
     .unwrap()
-    .resolve(&data, v(0))
+    .resolve_in(&data, v(0), &ctx())
     .unwrap();
 
     let n = N as f64;
@@ -418,7 +418,7 @@ fn measure_outcome_alpha_selection(
         let mut normal = gaussian(grid_seed(0xA120_1700 + rep));
         let y = (0..rows).map(|_| truth + normal()).collect::<Vec<_>>();
         let table = TabularData::from_f64_columns([("y", y.as_slice())]).unwrap();
-        selection.resolve(&table, v(0))
+        selection.resolve_in(&table, v(0), &ctx())
     }) {
         let resolved = resolved.expect("the exact outcome selection completed");
         assert_eq!(resolved.report.level, REPORTED_LEVEL);

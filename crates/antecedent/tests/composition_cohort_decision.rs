@@ -1,7 +1,8 @@
 //! Cohort bundle replay against the inherited three-row compact-model fixture.
 
 use antecedent::analysis::cohort_decision::{
-    CohortBinding, CohortDecisionSource, CohortExpectation, CohortOptions, evaluate_cohort_decision,
+    CohortBinding, CohortDecisionSource, CohortExpectation, CohortOptions,
+    evaluate_cohort_decision_in,
 };
 use antecedent::analysis::composition::{
     BundleBuilder, BundleStage, CompositionBundle, NodeKind, SuppliedSources, consume,
@@ -203,9 +204,13 @@ fn inherited_cohort_bundle_replays_affine_decision_and_reweights() {
         (&updated, bytes.as_slice(), 1.675, -1.3, "wait"),
     ] {
         assert_eq!(source.support_status(), SupportStatus::Supported);
-        let direct =
-            evaluate_cohort_decision(&contract(source), source, &SupportPolicy::require_all())
-                .unwrap();
+        let direct = evaluate_cohort_decision_in(
+            &contract(source),
+            source,
+            &SupportPolicy::require_all(),
+            &ExecutionContext::for_tests(0),
+        )
+        .unwrap();
         assert_eq!(
             direct.verdict,
             SupportedVerdict::Compared(Verdict::UniquelyOptimal(selected.into()))

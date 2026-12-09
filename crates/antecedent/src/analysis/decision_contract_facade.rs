@@ -35,7 +35,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::ExternalRefusal;
-use antecedent_core::{CanonicalWriter, SupportStatus};
+use antecedent_core::{CanonicalWriter, ExecutionContext, SupportStatus};
 use antecedent_design::decision_contract::{StructuralPolicy, UncertaintyKind};
 use antecedent_io::error::IoError;
 
@@ -142,7 +142,10 @@ fn decision_family(
     cell: crate::planner::lowered::ProgramCell,
     evaluator: &'static str,
     inputs: &[(&str, &dyn Canonical)],
-) -> Result<crate::analysis::supplied_terminal::FamilyPublication, DecisionFacadeRefusal> {
+) -> Result<
+    (ExecutionContext, crate::analysis::supplied_terminal::FamilyPublication),
+    DecisionFacadeRefusal,
+> {
     crate::analysis::supplied_terminal::enter_family_ambient(
         cell,
         evaluator,
@@ -224,12 +227,14 @@ impl BoundDecisionContract {
         &self,
         adapted: &AdaptedClaims,
     ) -> Result<AdaptedDecision, DecisionFacadeRefusal> {
-        let publication = decision_family(
+        let (scoped, publication) = decision_family(
             crate::planner::lowered::ProgramCell::SuppliedClaimDecision,
             "BoundDecisionContract::evaluate_claims",
             &[("contract", &self.decision), ("claims", &AdaptedIdentity(adapted))],
         )?;
-        publication.finish(evaluate_adapted(&self.decision, adapted).map_err(|e| e.to_refusal()))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            evaluate_adapted(&self.decision, adapted).map_err(|e| e.to_refusal())
+        }))
     }
 
     /// Decide over per-action identified sets (partial identification).
@@ -244,13 +249,14 @@ impl BoundDecisionContract {
         &self,
         utilities: &[IdentifiedUtility],
     ) -> Result<IdentifiedSetDecision, DecisionFacadeRefusal> {
-        let publication = decision_family(
+        let (scoped, publication) = decision_family(
             crate::planner::lowered::ProgramCell::IdentifiedSetDecision,
             "BoundDecisionContract::evaluate_identified_sets",
             &[("contract", &self.decision), ("utilities", &utilities)],
         )?;
-        publication
-            .finish(evaluate_identified_sets(&self.decision, utilities).map_err(|e| e.to_refusal()))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            evaluate_identified_sets(&self.decision, utilities).map_err(|e| e.to_refusal())
+        }))
     }
 
     /// The durable contract artifact: base contract plus every rule.

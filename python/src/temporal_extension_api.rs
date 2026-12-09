@@ -270,13 +270,14 @@ fn temporal_initial_state_prepare(
     let result = panel_of(snapshot_id, units).and_then(|panel| {
         let spec = spec_of(law, point)?;
         let window = window.map(window_of);
-        TemporalInitialState::prepare(
+        TemporalInitialState::prepare_in(
             premises_of(premises),
             [sequence.0, sequence.1],
             spec,
             fixed_state,
             panel,
             window.as_ref(),
+            &crate::execution_api::context(0),
         )
     });
     produce(result.map(|inner| NativeTemporalInitialState { inner }))

@@ -148,7 +148,7 @@ impl PreparedMeasurementModel {
             message: error.to_string(),
             remedy: None,
         })?;
-        let (_, publication) =
+        let (scoped, publication) =
             enter_family(ctx, cell, "PreparedMeasurementModel::estimate_continuous", question)
                 .map_err(MeasurementModelRefusal::from_support)?;
         let binding = self.binding();
@@ -167,8 +167,9 @@ impl PreparedMeasurementModel {
             replicate_values: input.replicate_values.as_deref(),
             replicate_counts: input.replicate_counts.as_deref(),
         };
-        let effect = correct_continuous_error(self.model(), &data_binding, &data, &input.spec, ctx)
-            .map_err(|error| refusal_of(&error))?;
+        let effect =
+            correct_continuous_error(self.model(), &data_binding, &data, &input.spec, &scoped)
+                .map_err(|error| refusal_of(&error))?;
         publication.finish(Ok(ContinuousMeasurementEstimate {
             model: self.model().clone(),
             binding: binding.clone(),

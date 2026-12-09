@@ -92,7 +92,7 @@ pub fn published_msm_ate_bounds(
     lambda: f64,
     ctx: &ExecutionContext,
 ) -> Result<antecedent_validate::MsmPoint, antecedent_validate::MsmSensitivityError> {
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
         ctx,
         crate::planner::lowered::ProgramCell::MsmBoundsEstimate,
         "msm_ate_bounds_at",
@@ -109,7 +109,9 @@ pub fn published_msm_ate_bounds(
         detail: error.detail,
         message: error.to_string(),
     })?;
-    publication.finish(msm_ate_bounds_at(strata, lambda))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        msm_ate_bounds_at(strata, lambda)
+    }))
 }
 
 /// Sharp ATE bounds of the stratified marginal sensitivity model over a `Lambda` grid with an
@@ -132,7 +134,7 @@ pub fn msm_sensitivity(
             message: "the execution context is cancelled".to_owned(),
         });
     }
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
         ctx,
         crate::planner::lowered::ProgramCell::MsmBoundsEstimate,
         "msm_sensitivity",
@@ -151,7 +153,9 @@ pub fn msm_sensitivity(
         detail: error.detail,
         message: error.to_string(),
     })?;
-    publication.finish(antecedent_validate::msm_ate_sensitivity(strata, spec))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        antecedent_validate::msm_ate_sensitivity(strata, spec)
+    }))
 }
 
 /// The sensitivity artifact of a result.

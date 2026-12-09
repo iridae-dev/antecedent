@@ -191,12 +191,28 @@ fn cluster_question(
 ///
 /// [`EvidenceRefusal`] as [`antecedent_design::decision_evidence::derive`], and in a release
 /// build when the unit is not supported.
+#[deprecated(since = "3.1.0", note = "use derive_in; removed in 4.0")]
 pub fn derive(
     evidence: &JointExperimentEvidence,
     request: &Request,
     quantity: &DerivedQuantity,
 ) -> Result<DerivedResult, EvidenceRefusal> {
-    let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+    derive_in(evidence, request, quantity, &crate::analysis::supplied_terminal::ambient_context())
+}
+
+/// [`derive`] under the execution context `ctx`.
+///
+/// # Errors
+///
+/// As [`derive`].
+pub fn derive_in(
+    evidence: &JointExperimentEvidence,
+    request: &Request,
+    quantity: &DerivedQuantity,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<DerivedResult, EvidenceRefusal> {
+    let (scoped, publication) = enter_family(
+        ctx,
         ProgramCell::DecisionMarginIntervalCandidates,
         "antecedent.decision_evidence.derive",
         derive_question(
@@ -208,7 +224,9 @@ pub fn derive(
         ),
     )
     .map_err(|refusal| EvidenceRefusal::Invalid(refusal.to_string()))?;
-    publication.finish(antecedent_design::decision_evidence::derive(evidence, request, quantity))
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+        antecedent_design::decision_evidence::derive(evidence, request, quantity)
+    }))
 }
 
 /// Center fixed-coefficient pretreatment adjustment at the population pretreatment mean.

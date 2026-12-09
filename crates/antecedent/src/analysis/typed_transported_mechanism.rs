@@ -230,7 +230,7 @@ pub fn fit_typed_mechanism(
     design_from: Option<&FittedMechanism>,
     ctx: &ExecutionContext,
 ) -> Result<FittedMechanism, MechanismCompositionRefusal> {
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::TypedMechanismFit,
         "transport.typed_mechanism_fit",
@@ -246,7 +246,7 @@ pub fn fit_typed_mechanism(
     .map_err(publication_refusal)?;
     publication.finish(
         fit_mechanism_polled(spec, columns, context, provenance, design_from, &|| {
-            ctx.cancellation.is_cancelled()
+            scoped.cancellation.is_cancelled()
         })
         .map_err(|e| fit_error(&e)),
     )
@@ -269,7 +269,7 @@ pub fn refit_typed_mechanism_in_target(
     provenance: MechanismProvenance,
     ctx: &ExecutionContext,
 ) -> Result<FittedMechanism, MechanismCompositionRefusal> {
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::TypedMechanismRefit,
         "transport.typed_mechanism_refit",
@@ -284,7 +284,7 @@ pub fn refit_typed_mechanism_in_target(
     .map_err(publication_refusal)?;
     publication.finish(
         refit_in_target_polled(source, columns, context, provenance, &|| {
-            ctx.cancellation.is_cancelled()
+            scoped.cancellation.is_cancelled()
         })
         .map_err(|e| fit_error(&e)),
     )
@@ -355,7 +355,7 @@ pub fn transport_typed_mechanisms(
     request: &TypedTransportRequest,
     ctx: &ExecutionContext,
 ) -> Result<TypedTransportedComposition, MechanismCompositionRefusal> {
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::TypedMechanismTransport,
         "transport.typed_mechanism_composition",
@@ -365,7 +365,7 @@ pub fn transport_typed_mechanisms(
         ),
     )
     .map_err(publication_refusal)?;
-    publication.finish(rebuild_typed_transport(request, ctx, true))
+    publication.finish(rebuild_typed_transport(request, &scoped, true))
 }
 
 fn rebuild_typed_transport(
@@ -470,7 +470,7 @@ impl TypedTransportedComposition {
         draws: usize,
         ctx: &ExecutionContext,
     ) -> Result<ContrastEstimate, MechanismCompositionRefusal> {
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::TypedTransportContrast,
             "transport.typed_mechanism_point",
@@ -484,7 +484,7 @@ impl TypedTransportedComposition {
             ),
         )
         .map_err(publication_refusal)?;
-        publication.finish(self.inner.mean_contrast(contrast, draws, ctx).map_err(model_error))
+        publication.finish(self.inner.mean_contrast(contrast, draws, &scoped).map_err(model_error))
     }
 
     /// First-order parameter uncertainty of a contrast, scoped by [`UNCERTAINTY_SCOPE`].
@@ -505,7 +505,7 @@ impl TypedTransportedComposition {
         draws: usize,
         ctx: &ExecutionContext,
     ) -> Result<TypedFunctionalUncertainty, MechanismCompositionRefusal> {
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::TypedTransportUncertainty,
             "transport.typed_mechanism_uncertainty",
@@ -519,8 +519,9 @@ impl TypedTransportedComposition {
             ),
         )
         .map_err(publication_refusal)?;
-        publication
-            .finish(self.inner.mean_contrast_uncertainty(contrast, draws, ctx).map_err(model_error))
+        publication.finish(
+            self.inner.mean_contrast_uncertainty(contrast, draws, &scoped).map_err(model_error),
+        )
     }
 
     /// The first-order interval of a transported contrast at `level`, with its calibration
@@ -543,7 +544,7 @@ impl TypedTransportedComposition {
         ctx: &ExecutionContext,
         level: f64,
     ) -> Result<super::mechanism_composition::FirstOrderInterval, MechanismCompositionRefusal> {
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::TypedTransportInterval,
             "transport.typed_mechanism_interval",
@@ -558,7 +559,7 @@ impl TypedTransportedComposition {
         )
         .map_err(publication_refusal)?;
         let uncertainty =
-            self.inner.mean_contrast_uncertainty(contrast, draws, ctx).map_err(model_error)?;
+            self.inner.mean_contrast_uncertainty(contrast, draws, &scoped).map_err(model_error)?;
         let interval = super::mechanism_composition::FirstOrderInterval::wald(
             uncertainty.estimate.value,
             uncertainty.variance,

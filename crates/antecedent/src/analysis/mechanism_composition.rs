@@ -191,7 +191,7 @@ pub(super) fn publish_mechanism_in<T>(
                 .map(|(scoped, publication)| (Some(scoped), publication))
         }
         None => crate::analysis::supplied_terminal::enter_family_ambient(cell, entry, question)
-            .map(|publication| (None, publication)),
+            .map(|(scoped, publication)| (Some(scoped), publication)),
     }
     .map_err(|refusal| {
         MechanismCompositionRefusal::of(
@@ -202,7 +202,13 @@ pub(super) fn publish_mechanism_in<T>(
         )
     })?;
     let (scoped, publication) = entered;
-    publication.finish(compute(scoped.as_ref()))
+    match (ctx, scoped) {
+        // The caller passed no context: the computation keeps receiving none, and reads the
+        // program's scoped context through the calling thread's workflow context.
+        (None, Some(scoped)) => publication
+            .finish(antecedent_core::numerical_admission::with_context(&scoped, || compute(None))),
+        (_, scoped) => publication.finish(compute(scoped.as_ref())),
+    }
 }
 
 impl From<MechanismCompositionRefusal> for crate::CausalError {

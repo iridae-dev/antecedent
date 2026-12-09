@@ -50,9 +50,8 @@ fn arrival_publication(
     entry: &'static str,
     request: &ArrivalRequest,
     limits: ArrivalLimits,
-) -> Result<FamilyPublication, IoError> {
+) -> Result<(ExecutionContext, FamilyPublication), IoError> {
     enter_family(ctx, ProgramCell::ProposalArrival, entry, arrival_question(request, limits))
-        .map(|(_, publication)| publication)
         .map_err(|refusal| IoError::Refused {
             code: refusal.code(),
             message: refusal.message().into(),
@@ -591,13 +590,13 @@ pub fn execute_with_limits(
     ctx: &ExecutionContext,
     limits: ArrivalLimits,
 ) -> Result<ArrivalPoint, IoError> {
-    let publication = arrival_publication(
+    let (scoped, publication) = arrival_publication(
         ctx,
         "antecedent.analysis.proposal_arrival.execute_with_limits",
         r,
         limits,
     )?;
-    publication.finish(evaluate_arrival(r, ctx, limits))
+    publication.finish(evaluate_arrival(r, &scoped, limits))
 }
 
 #[allow(
@@ -728,13 +727,13 @@ impl ArrivalArtifact {
         ctx: &ExecutionContext,
         limits: ArrivalLimits,
     ) -> Result<Self, IoError> {
-        let publication = arrival_publication(
+        let (scoped, publication) = arrival_publication(
             ctx,
             "antecedent.analysis.proposal_arrival.ArrivalArtifact.produce_with_limits",
             &request,
             limits,
         )?;
-        let result = evaluate_arrival(&request, ctx, limits)?;
+        let result = evaluate_arrival(&request, &scoped, limits)?;
         let mut artifact = Self { version: 1, request, result, identity: String::new() };
         artifact.identity = artifact.digest()?;
         publication.finish(Ok(artifact))

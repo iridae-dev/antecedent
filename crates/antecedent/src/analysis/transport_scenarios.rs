@@ -176,14 +176,16 @@ impl StudyBuilder {
         ctx: &ExecutionContext,
     ) -> Result<antecedent_estimate::scenario_invariance_report::ScenarioSetInvarianceReport, IoError>
     {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::ScenarioInvarianceReport,
             "StudyBuilder::scenario_invariance",
             invariance_question(prepared, report),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
-        publication.finish(prepared.invariance_report(report).map_err(estimate_err))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            prepared.invariance_report(report).map_err(estimate_err)
+        }))
     }
 }
 
@@ -193,14 +195,14 @@ impl PreparedTransportScenarios {
     /// # Errors
     /// A numerical failure or cancellation.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<ScenarioSetReport, IoError> {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::ScenarioEnvelopeEstimate,
             "PreparedTransportScenarios::estimate",
             envelope_question(&self.inner, &self.catalog),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
-        publication.finish(self.evaluate_retained(ctx))
+        publication.finish(self.evaluate_retained(&scoped))
     }
 
     pub(super) fn evaluate_retained(

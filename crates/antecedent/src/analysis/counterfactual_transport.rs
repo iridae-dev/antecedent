@@ -452,14 +452,14 @@ impl PreparedCounterfactualTransport {
         evidence: &ExactTransportData,
         ctx: &ExecutionContext,
     ) -> Result<CounterfactualTransportResult, IoError> {
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::CounterfactualTransportEvaluation,
             "counterfactual.transport_general.evaluate",
             evidence_question("antecedent.counterfactual_transport.evaluate.v2", evidence),
         )
         .map_err(counterfactual_publication_refusal)?;
-        publication.finish(self.evaluate_retained(evidence, ctx))
+        publication.finish(self.evaluate_retained(evidence, &scoped))
     }
 
     fn evaluate_retained(
@@ -518,14 +518,14 @@ impl PreparedCounterfactualTransport {
         evidence: ExactTransportData,
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::CounterfactualTransportEvaluation,
             "counterfactual.transport_general.refresh",
             evidence_question("antecedent.counterfactual_transport.refresh.v2", &evidence),
         )
         .map_err(counterfactual_publication_refusal)?;
-        let result = self.evaluate_retained(&evidence, ctx)?;
+        let result = self.evaluate_retained(&evidence, &scoped)?;
         publication.finish(Ok(Self { bound: Some(result), ..self.clone() }))
     }
 }

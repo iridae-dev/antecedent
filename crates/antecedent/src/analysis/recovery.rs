@@ -261,14 +261,14 @@ impl PreparedObservationRecovery {
     /// # Errors
     /// Cancellation or an evaluation refusal.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<ObservationRecoveryResult, IoError> {
-        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::ObservationRecoveryEstimate,
             "PreparedObservationRecovery::estimate",
             estimate_question(&self.requests, self.limits),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
-        let recovered = evaluate_exact_recovery(&self.derivation, &self.observed, ctx)
+        let recovered = evaluate_exact_recovery(&self.derivation, &self.observed, &scoped)
             .map_err(|e| refused(&e))?;
         let effects = self
             .requests
@@ -279,7 +279,7 @@ impl PreparedObservationRecovery {
                     &recovered,
                     request.clone(),
                     self.limits,
-                    ctx,
+                    &scoped,
                 )
                 .map_err(|e| refused(&e))
             })

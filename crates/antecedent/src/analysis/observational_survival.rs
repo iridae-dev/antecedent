@@ -190,13 +190,13 @@ impl ObservationalSurvivalEffect {
         request: &ObservationalSurvivalRequest,
         ctx: &ExecutionContext,
     ) -> Result<ObservationalSurvivalReportWire, CausalError> {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::ObservationalSurvivalEffect,
             "ObservationalSurvivalEffect::evaluate",
             effect_question(request),
         )?;
-        publication.finish(Self::evaluate_retained(request, ctx))
+        publication.finish(Self::evaluate_retained(request, &scoped))
     }
 
     fn evaluate_retained(

@@ -398,13 +398,14 @@ pub fn execute_joint_bayesian_with_receipt(
     use antecedent_identify::execution_counts::count_checked_identifications;
     use antecedent_prob::fit_counts::count_bayesian_work;
     use std::sync::Arc;
-    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::JointBayesianRecalculation,
         "antecedent.execute_joint_bayesian_with_receipt",
         recalculation_question(&request.identities()),
     )
     .map_err(crate::CausalError::from)?;
+    let ctx = &scoped;
     request.validate(ctx)?;
     let ids = request.identities();
     let plan = RecalcPlan::plan(

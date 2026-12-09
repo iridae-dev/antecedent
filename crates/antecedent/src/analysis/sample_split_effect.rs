@@ -78,7 +78,7 @@ pub fn estimate_effect_on_split(
     split_seed: u64,
     ctx: &ExecutionContext,
 ) -> Result<SplitEffect, IoError> {
-    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::SplitEffectEstimate,
         "estimate_effect_on_split",
@@ -99,7 +99,7 @@ pub fn estimate_effect_on_split(
         split_seed,
         ctx.rng.master_seed(),
     );
-    let run = split_effect::run(&source, ctx)?;
+    let run = split_effect::run(&source, &scoped)?;
     publication.finish(Ok(SplitEffect { run, source: source.to_bytes()? }))
 }
 

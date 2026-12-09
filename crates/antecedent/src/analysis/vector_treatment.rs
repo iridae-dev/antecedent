@@ -95,7 +95,7 @@ impl VectorTreatment {
     pub fn evaluate(
         request: &VectorTreatmentRequest,
     ) -> Result<Self, VectorTreatmentArtifactError> {
-        let publication = crate::analysis::supplied_terminal::enter_family_ambient(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
             ProgramCell::VectorTreatmentFit,
             "VectorTreatment::evaluate",
             vector_treatment_question(request),
@@ -107,7 +107,9 @@ impl VectorTreatment {
                 error.to_string(),
             )
         })?;
-        publication.finish(VectorTreatmentArtifact::seal(request).map(|artifact| Self { artifact }))
+        publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
+            VectorTreatmentArtifact::seal(request).map(|artifact| Self { artifact })
+        }))
     }
 
     /// Fit under the computation budget of `ctx`: its hard memory limit bounds the planned
@@ -120,7 +122,7 @@ impl VectorTreatment {
         request: &VectorTreatmentRequest,
         ctx: &ExecutionContext,
     ) -> Result<Self, VectorTreatmentArtifactError> {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family(
             ctx,
             ProgramCell::VectorTreatmentFit,
             "VectorTreatment::evaluate_with",
@@ -134,7 +136,7 @@ impl VectorTreatment {
             )
         })?;
         publication.finish(
-            VectorTreatmentArtifact::seal_with(request, ctx).map(|artifact| Self { artifact }),
+            VectorTreatmentArtifact::seal_with(request, &scoped).map(|artifact| Self { artifact }),
         )
     }
 

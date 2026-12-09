@@ -23,7 +23,7 @@ pub use antecedent_estimate::trajectory_survival::{
 };
 
 use crate::analysis::supplied_identity::{Canonical, Declaration};
-use crate::analysis::supplied_terminal::{enter_family, enter_family_ambient};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
 use antecedent_estimate::EstimationError;
@@ -104,7 +104,27 @@ pub fn trajectory_survival_contrast(
     active: &[bool],
     control: &[bool],
 ) -> Result<TrajectorySurvivalContrast, CausalError> {
-    let publication = enter_family_ambient(
+    trajectory_survival_contrast_in(
+        rows,
+        active,
+        control,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`trajectory_survival_contrast`] under `ctx`: the publication and the contrast are scoped to
+/// the program.
+///
+/// # Errors
+/// As [`trajectory_survival_contrast`].
+pub fn trajectory_survival_contrast_in(
+    rows: &TrajectoryRows<'_>,
+    active: &[bool],
+    control: &[bool],
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<TrajectorySurvivalContrast, CausalError> {
+    let (scoped, publication) = enter_family(
+        ctx,
         ProgramCell::TrajectorySurvivalBootstrap,
         "posterior_boundaries::trajectory_survival_contrast",
         trajectory_question(
@@ -115,12 +135,12 @@ pub fn trajectory_survival_contrast(
             None,
         ),
     )?;
-    publication.finish(
+    publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || {
         antecedent_estimate::trajectory_survival::trajectory_survival_contrast(
             rows, active, control,
         )
-        .map_err(data_error),
-    )
+        .map_err(data_error)
+    }))
 }
 
 /// Percentile subject-bootstrap intervals of the weighted product-limit contrast,
@@ -138,7 +158,7 @@ pub fn trajectory_survival_bootstrap(
     seed: u64,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<TrajectoryBootstrapIntervals, CausalError> {
-    let (_, publication) = enter_family(
+    let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::TrajectorySurvivalBootstrap,
         "posterior_boundaries::trajectory_survival_bootstrap",
@@ -151,7 +171,7 @@ pub fn trajectory_survival_bootstrap(
         ),
     )?;
     let intervals = antecedent_estimate::trajectory_survival::trajectory_survival_bootstrap(
-        rows, active, control, replicates, seed, ctx,
+        rows, active, control, replicates, seed, &scoped,
     )
     .map_err(|message| match message {
         "trajectory bootstrap exceeds the execution pool" => {

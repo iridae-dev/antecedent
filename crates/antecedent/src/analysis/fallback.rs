@@ -685,8 +685,8 @@ impl Study {
             "AnalysisWithFallback::evidence_needs",
             evidence_needs_question(treatment, outcome, &names, &graph, request.evidence.as_ref()),
         );
-        let publication = match publication {
-            Ok((_, publication)) => publication,
+        let (scoped, publication) = match publication {
+            Ok(entered) => entered,
             Err(error) => {
                 return Ok(Err(FallbackUnavailable::new(
                     FallbackPart::Evidence,
@@ -733,7 +733,7 @@ impl Study {
         let ranking = match &request.evidence {
             None => RankedPlan::NotRequested,
             Some(plan_request) => {
-                match plan_over_routes(&routes, labels.clone(), plan_request, ctx) {
+                match plan_over_routes(&routes, labels.clone(), plan_request, &scoped) {
                     Ok(plan) => RankedPlan::Ranked(Box::new(plan)),
                     Err(error) => {
                         stopped(ctx)?;

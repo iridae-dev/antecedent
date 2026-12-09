@@ -257,7 +257,7 @@ fn joint_case() -> Exported {
 fn counterfactual_bundle_replays_exact_and_sampled_affine_decisions() {
     use antecedent::analysis::composition::{
         BundleBuilder, BundleStage, NodeKind, SuppliedSources, consume, describe_artifact,
-        export_bundle, mean_decision_bytes,
+        export_bundle, mean_decision_bytes_in,
     };
     use antecedent_contract::ScientificQuantity;
     use antecedent_design::decision_artifact::DecisionContractArtifact;
@@ -369,7 +369,13 @@ fn counterfactual_bundle_replays_exact_and_sampled_affine_decisions() {
             horizon: 0,
             structural_policy: StructuralPolicy::ReportOnly,
         };
-        let terminal = mean_decision_bytes(&contract, &bytes, "decision").unwrap();
+        let terminal = mean_decision_bytes_in(
+            &contract,
+            &bytes,
+            "decision",
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .unwrap();
         let declared =
             DecisionContractArtifact::new(contract.clone()).unwrap().to_bytes("contract").unwrap();
         let mut builder = BundleBuilder::new();
@@ -388,7 +394,14 @@ fn counterfactual_bundle_replays_exact_and_sampled_affine_decisions() {
         assert_compiled_transport_bundle(&bundle, &context);
         contract.criterion = DecisionCriterion::Quantile { p: 0.5 };
         assert_eq!(
-            mean_decision_bytes(&contract, &bytes, "requires-draws").unwrap_err().stage,
+            mean_decision_bytes_in(
+                &contract,
+                &bytes,
+                "requires-draws",
+                &antecedent_core::ExecutionContext::for_tests(0)
+            )
+            .unwrap_err()
+            .stage,
             BundleStage::UnsupportedLaw,
         );
     }

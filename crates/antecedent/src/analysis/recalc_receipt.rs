@@ -1252,7 +1252,8 @@ pub(crate) fn begin_recalc_publication(
     match ctx {
         Some(ctx) => crate::analysis::supplied_terminal::enter_family(ctx, cell, entry, question)
             .map(|(_scoped, publication)| publication),
-        None => crate::analysis::supplied_terminal::enter_family_ambient(cell, entry, question),
+        None => crate::analysis::supplied_terminal::enter_family_ambient(cell, entry, question)
+            .map(|(_scoped, publication)| publication),
     }
     .map_err(|refusal| RecalcRunError::Execution(refusal.into()))
 }
