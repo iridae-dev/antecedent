@@ -5,6 +5,12 @@ use antecedent::analysis::proposal_arrival::{ArrivalArtifact, ArrivalRequest, MA
 use antecedent::io::IoError;
 use antecedent::reason::reason_code;
 use pyo3::prelude::*;
+/// Admit the byte sizes of a call's declared inputs against the memory limit of its execution
+/// context before any of them is copied or parsed.
+fn admit_bytes(sizes: &[usize], seed: u64) -> PyResult<()> {
+    let total = sizes.iter().fold(0_u64, |sum, n| sum.saturating_add(*n as u64));
+    crate::recalc_bounds::check_values(Some(0), total, &crate::execution_api::context(seed))
+}
 fn failure(e: IoError) -> PyErr {
     match e {
         IoError::Refused { code, message } => value_err_code(code, message),
@@ -278,10 +284,8 @@ fn checked_proposal_arrival_decision(
 ) -> PyResult<(String, Vec<u8>, String)> {
     use antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt;
     use antecedent::io::RetainedArtifactIdentity;
-    if active.len() > MAX_ARRIVAL_BYTES
-        || control.len() > MAX_ARRIVAL_BYTES
-        || contract_json.len() > 8 * 1024 * 1024
-    {
+    admit_bytes(&[contract_json.len()], seed)?;
+    if active.len() > MAX_ARRIVAL_BYTES || control.len() > MAX_ARRIVAL_BYTES {
         return Err(crate::CausalResourceError::new_err("checked arrival input exceeds bounds"));
     }
     let a = RetainedArtifactIdentity::from_hex(active_id).map_err(|e| value_err(e.to_string()))?;
@@ -314,18 +318,14 @@ fn checked_proposal_arrival_decision(
 #[pyfunction]
 fn adaptive_arrival_plan_identity(plan_json: &str) -> PyResult<String> {
     use antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire;
-    if plan_json.len() > 64 * 1024 {
-        return Err(crate::CausalResourceError::new_err("arrival plan exceeds bounds"));
-    }
+    admit_bytes(&[plan_json.len()], 0)?;
     let plan: AdaptiveArrivalPlanWire = serde_json::from_str(plan_json).map_err(invalid)?;
     plan.identity().map_err(checked_failure)
 }
 
 #[pyfunction]
 fn longitudinal_arrival_plan_identity(plan_json: &str) -> PyResult<String> {
-    if plan_json.len() > 64 * 1024 {
-        return Err(crate::CausalResourceError::new_err("arrival plan exceeds bounds"));
-    }
+    admit_bytes(&[plan_json.len()], 0)?;
     let plan: antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan =
         serde_json::from_str(plan_json).map_err(invalid)?;
     plan.identity().map_err(value_err)
@@ -374,10 +374,8 @@ fn checked_longitudinal_proposal_arrival_decision(
         plan: antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan,
         retained_artifact_identity: String,
     }
-    if [repair.len(), ranking.len(), contract_json.len()].into_iter().any(|n| n > 8 * 1024 * 1024)
-        || artifact.len() > MAX_ARRIVAL_BYTES
-        || delivery_json.len() > 128 * 1024
-    {
+    admit_bytes(&[repair.len(), ranking.len(), contract_json.len(), delivery_json.len()], seed)?;
+    if artifact.len() > MAX_ARRIVAL_BYTES {
         return Err(crate::CausalResourceError::new_err("checked arrival input exceeds bounds"));
     }
     let (names, repair_artifact) = crate::transport_common::unframe_named_artifact(
@@ -466,10 +464,8 @@ fn checked_adaptive_proposal_arrival_decision(
         monitoring_identity: String,
         source_identity: String,
     }
-    if [repair.len(), ranking.len(), contract_json.len()].into_iter().any(|n| n > 8 * 1024 * 1024)
-        || artifact.len() > MAX_ARRIVAL_BYTES
-        || delivery_json.len() > 128 * 1024
-    {
+    admit_bytes(&[repair.len(), ranking.len(), contract_json.len(), delivery_json.len()], seed)?;
+    if artifact.len() > MAX_ARRIVAL_BYTES {
         return Err(crate::CausalResourceError::new_err("checked arrival input exceeds bounds"));
     }
     let (names, repair_artifact) = crate::transport_common::unframe_named_artifact(
@@ -598,9 +594,7 @@ fn consume_checked_proposal_arrival_decision(
 ) -> PyResult<(String, String, String)> {
     use antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt;
     use antecedent::io::RetainedArtifactIdentity;
-    if artifact.len() > 2 * MAX_ARRIVAL_BYTES + 8 * 1024 * 1024 {
-        return Err(crate::CausalResourceError::new_err("checked arrival receipt exceeds bounds"));
-    }
+    admit_bytes(&[artifact.len()], seed)?;
     let id =
         RetainedArtifactIdentity::from_hex(retained_id).map_err(|e| value_err(e.to_string()))?;
     let bytes = artifact.to_vec();
