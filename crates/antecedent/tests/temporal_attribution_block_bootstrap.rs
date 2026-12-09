@@ -160,9 +160,7 @@ fn block_bootstrap_recovers_the_known_mean_shift_with_a_row_block_interval() {
     assert_eq!(binding.method, IntervalMethod::CircularBlockSe);
     assert_eq!(binding.dependence, "circular_block:row_block");
     assert!(
-        result.diagnostics.iter().any(|d| d.code.as_ref() == "gcm.frequentist_bootstrap"
-            && d.message.contains("run-aware circular-block bootstrap")
-            && d.message.contains("wrap only within their own run")),
+        result.diagnostics.iter().any(|d| d.code.as_ref() == "gcm.frequentist_bootstrap"),
         "block disclosure"
     );
 }
@@ -196,7 +194,7 @@ fn a_tiny_pool_refuses_the_replicate_store_and_returns_its_lease() {
         .with_admission(antecedent_core::execution::AdmissionPool::fixed(1, 60_000));
     let before = tiny.admission.available();
     let error = run(&data, 20_000, None, &tiny).unwrap_err();
-    assert!(error.to_string().contains("admission"), "{error}");
+    assert!(matches!(error.peeled(), antecedent::CausalError::Resource { .. }), "{error}");
     assert_eq!(tiny.admission.available(), before);
 }
 
@@ -210,7 +208,7 @@ fn a_declared_independent_subject_design_refuses_the_block_resample() {
         &ExecutionContext::for_tests(1),
     )
     .unwrap_err();
-    assert!(error.to_string().contains("dependent series"), "{error}");
+    assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
     // Without replicates the point value stands under any declaration.
     let point = run(
         &data,

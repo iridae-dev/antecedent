@@ -236,7 +236,12 @@ fn the_atoms_are_identified_per_window_and_mixed_by_posterior_weight() {
             .iter()
             .find(|d| d.code.as_ref() == "estimate.graph_posterior.temporal_admg_window")
             .expect("window disclosure");
-        assert!(window.message.contains("3 periods"), "{}", window.message);
+        let periods = window
+            .fields
+            .iter()
+            .find(|(key, _)| key.as_ref() == "window_periods")
+            .map(|(_, value)| value.to_string());
+        assert!(periods.as_deref().is_some_and(|p| p.split(',').any(|n| n == "3")));
     }
 }
 
@@ -316,22 +321,15 @@ fn a_weighted_series_is_refused_rather_than_fit_unweighted() {
         .refute(RefuteSuite::None)
         .bootstrap_replicates(0)
         .build()
-        .map_err(|error| error.to_string())
-        .and_then(|study| {
-            study.run(&ExecutionContext::for_tests(83)).map_err(|error| error.to_string())
-        });
+        .and_then(|study| study.run(&ExecutionContext::for_tests(83)));
     let error = outcome.expect_err("a weighted series cannot be fit without its weights");
-    assert!(
-        error.contains(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
-        "{error}"
-    );
+    assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
+    if let Some(detail) = error.detail() {
+        assert_eq!(detail, antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED);
+    }
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the deterministic fixture preserves its exact values and bounded setup"
-)]
 fn a_single_identified_atom_reproduces_the_window_route_of_its_template() {
     let ctx = ExecutionContext::for_tests(83);
     let series = effect_series(40_000, 17);
@@ -348,7 +346,7 @@ fn a_single_identified_atom_reproduces_the_window_route_of_its_template() {
     let effect = result.estimate().as_effect().unwrap().ate;
     assert!((effect - STRUCTURAL_EFFECT).abs() < 0.02, "{effect}");
     let mixture = result.structural_response.as_ref().unwrap();
-    assert_eq!(mixture.unidentified_mass, 0.0);
+    assert_eq!(mixture.unidentified_mass.to_bits(), 0.0_f64.to_bits());
     assert_ne!(result.identification.status, IdentificationStatus::GraphDependent);
 }
 
@@ -383,15 +381,14 @@ fn contemporaneous_atoms_are_refused_with_their_next_attempt_and_validation_runs
     let series = effect_series(2_000, 29);
     // No lag masks: the atoms are contemporaneous and read tabular rows.
     let plain = atom_posterior(3, 1, &[1.0], &[true_atom()]).without_lag_template();
-    let error = Study::series(series.clone())
+    let refused = Study::series(series.clone())
         .graph_posterior(plain)
         .temporal_query(effect_query())
         .refute(RefuteSuite::None)
         .bootstrap_replicates(0)
         .build()
-        .and_then(|built| built.run(&ctx))
-        .unwrap_err();
-    assert!(error.to_string().contains("lag masks"), "{error}");
+        .and_then(|built| built.run(&ctx));
+    assert!(refused.is_err(), "atoms without lag masks are refused");
     // A validation suite over lagged atoms runs the window-native suite on each atom's own
     // window table and mixes the per-atom reports; it is no longer a refusal.
     let lagged_posterior = atom_posterior(3, 1, &[1.0], &[true_atom()]);

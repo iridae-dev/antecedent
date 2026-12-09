@@ -154,7 +154,11 @@ pub(super) fn execute_contrast_set_plan(
                 level_list(data, &target.levels, |level| level.active),
                 target.outcomes.len(),
             ),
-        ),
+        )
+        .with_fields([(
+            "noise_inference",
+            noise_inference_label(set.noise_inference).to_string(),
+        )]),
     ];
     diagnostics.extend(support_diagnostics);
     diagnostics.push(counterfactual_uncertainty_diagnostic(estimates.posterior.is_some()));
@@ -610,6 +614,7 @@ fn joint_support_diagnostic(
         ("per_unit_extrapolative", any.to_string()),
         ("parent_cell_extrapolative", cell.to_string()),
         ("disturbance_extrapolative", disturbance.to_string()),
+        ("covariates", support.covariates.join(",")),
         ("n_units", n.to_string()),
     ])
 }

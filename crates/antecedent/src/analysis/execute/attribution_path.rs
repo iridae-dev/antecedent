@@ -334,7 +334,8 @@ fn execute_checked_counterfactual_plan(
                 "noise_inference={}; control={control}; active={active}",
                 noise_inference_label(ite.noise_inference)
             ),
-        ),
+        )
+        .with_fields([("noise_inference", noise_inference_label(ite.noise_inference).to_string())]),
         support.support_diagnostic(min, max, pooled_extrapolative),
         counterfactual_uncertainty_diagnostic(posterior.is_some()),
     ];
@@ -1302,6 +1303,7 @@ impl UnitSupport {
             ("per_unit_extrapolative", any.to_string()),
             ("parent_cell_extrapolative", cell.to_string()),
             ("disturbance_extrapolative", disturbance.to_string()),
+            ("covariates", self.covariates.join(",")),
             ("n_units", n.to_string()),
         ])
     }

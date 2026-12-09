@@ -566,6 +566,10 @@ fn window_disclosure(
     .with_fields([
         ("atoms", atoms.to_string()),
         ("window_lengths", windows.len().to_string()),
+        (
+            "window_periods",
+            windows.keys().map(ToString::to_string).collect::<Vec<_>>().join(","),
+        ),
         ("unidentified_mass", unidentified_mass.to_string()),
     ])
 }
@@ -1472,5 +1476,12 @@ fn structural_aggregation_diagnostic(mixed: &MixedAtomEvals) -> Diagnostic {
             mixed.mixture.unidentified_mass
         ),
     )
-    .with_fields(mass_fields(Some(mixed.mixture.identified_mass), mixed.mixture.unidentified_mass))
+    .with_fields(
+        mass_fields(Some(mixed.mixture.identified_mass), mixed.mixture.unidentified_mass)
+            .into_iter()
+            .chain([(
+                std::sync::Arc::<str>::from("policy"),
+                std::sync::Arc::<str>::from(mixed.policy.as_str()),
+            )]),
+    )
 }

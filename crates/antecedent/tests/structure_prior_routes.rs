@@ -13,7 +13,6 @@
     reason = "these tests call the direct discovery functions the compiled route is compared with"
 )]
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::too_many_lines,
     reason = "integration test with deterministic fixtures and bitwise comparisons"
@@ -118,7 +117,9 @@ fn a_declared_prior_is_the_query_the_engine_and_the_hand_reweighting() {
         let declared_prior = query.method.structure_prior().expect("the query carries the prior");
         assert_eq!(declared_prior.edges.len(), 2);
         assert_eq!(declared_prior.soft_tier_log_penalty, Some(1.5));
-        assert!(declared_prior.statement().contains("v0->v1:0.2"));
+        let (from, to, probability) = declared_prior.edges[0];
+        assert_eq!((from, to), (0, 1));
+        assert_eq!(probability.to_bits(), 0.2_f64.to_bits());
         let plain_query = plain.query(three()).unwrap();
         assert_eq!(plain_query.method, DiscoveryMethod::ExactDagPosterior { prior: None });
         assert_ne!(query.bounds.configuration, plain_query.bounds.configuration);

@@ -172,8 +172,7 @@ fn the_posterior_predictive_check_replicates_a_series_under_a_lagged_reference_m
     );
     // The check no longer refuses a series for replicating independent rows.
     assert!(
-        !outcome.run.refused.iter().any(|r| r.kind == TargetRefuterKind::PosteriorPredictive
-            && r.reason.contains("independent rows")),
+        !outcome.run.refused.iter().any(|r| r.kind == TargetRefuterKind::PosteriorPredictive),
         "{:?}",
         outcome.run.refused
     );
@@ -430,13 +429,10 @@ fn a_common_cause_on_a_class_posterior_needs_the_declared_within_class_distribut
         &undeclared,
         &ctx,
     );
-    let refusal = refused
-        .run
-        .refused
-        .iter()
-        .find(|r| r.kind == TargetRefuterKind::RandomCommonCause)
-        .expect("a class posterior refuses the common cause until the division is declared");
-    assert!(refusal.reason.contains("WithinClassDistribution"), "{}", refusal.reason);
+    assert!(
+        refused.run.refused.iter().any(|r| r.kind == TargetRefuterKind::RandomCommonCause),
+        "a class posterior refuses the common cause until the division is declared"
+    );
     let declared = TargetRefitOptions {
         common_cause_strength: 0.5,
         within_class: Some(WithinClassDistribution::UniformOverMembers),

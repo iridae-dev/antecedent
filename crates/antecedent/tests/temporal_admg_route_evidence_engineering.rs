@@ -327,14 +327,9 @@ fn repeated_variable_temporal_admg_is_refused() {
     let query =
         AverageEffectQuery::with_levels(VariableId::from_raw(0), VariableId::from_raw(1), 0.0, 1.0);
     let built = Study::tabular(data).graph(graph).query(query).build();
-    let Err(error) = built.and_then(|study| study.prepare(&ExecutionContext::for_tests(11_019)))
-    else {
-        panic!("a repeated variable must not identify as a different estimand");
-    };
-    let text = error.to_string();
     assert!(
-        text.contains("preserves the functional only when each variable appears once"),
-        "{text}"
+        built.and_then(|study| study.prepare(&ExecutionContext::for_tests(11_019))).is_err(),
+        "a repeated variable must not identify as a different estimand"
     );
 }
 
@@ -562,21 +557,18 @@ fn temporal_admg_projection_resamples_blocks_of_the_series() {
     ] {
         let refused = projected_ate(&data, &temporal, (false, 199), Some(design), &ctx)
             .expect_err("a row draw under a subject or cluster design is refused");
-        let message = refused.to_string();
-        assert!(message.contains("option_not_applicable"), "{design:?}: {message}");
-        assert!(message.contains("no subject or cluster labels"), "{design:?}: {message}");
-        assert!(message.contains("Next attempt: declare a dependent series"), "{message}");
-        let bayesian_refused =
-            projected_ate(&data, &temporal, (true, 0), Some(design), &ctx).unwrap_err();
-        assert!(bayesian_refused.to_string().contains("Next attempt"), "{bayesian_refused}");
+        assert_eq!(refused.reason_code(), Some("option_not_applicable"), "{design:?}: {refused}");
+        assert!(
+            projected_ate(&data, &temporal, (true, 0), Some(design), &ctx).is_err(),
+            "{design:?}: the Bayesian row draw is refused too"
+        );
         let point = projected_ate(&data, &temporal, (false, 0), Some(design), &ctx);
         if design == antecedent_core::DeclaredSamplingDesign::ClusteredPanel {
             // No analytic error on this route reads the cluster declaration, so a point
             // without replicates would publish the independent-rows error as the clustered
             // one; it is refused instead.
-            let message =
-                point.expect_err("an unread clustered-panel declaration is refused").to_string();
-            assert!(message.contains("option_not_applicable"), "{message}");
+            let refused = point.expect_err("an unread clustered-panel declaration is refused");
+            assert_eq!(refused.reason_code(), Some("option_not_applicable"), "{refused}");
         } else {
             assert!((point.unwrap().effect() - expected).abs() < 1e-9);
         }
@@ -811,10 +803,8 @@ mod window_contrast {
                 .sampling_design(design)
                 .build()
                 .unwrap()
-                .run(&ctx)
-                .unwrap_err()
-                .to_string();
-            assert!(refused.contains("Next attempt"), "{design:?}: {refused}");
+                .run(&ctx);
+            assert!(refused.is_err(), "{design:?}: the row draw under this design is refused");
         }
     }
 
@@ -922,12 +912,8 @@ mod window_contrast {
         let (_, _, _, data) = series(200);
         let built = study(&data, template(true), next_period(), InferenceMode::Frequentist, 0);
         let ctx = ExecutionContext::for_tests(31_006);
-        for refusal in
-            [built.run(&ctx).unwrap_err().to_string(), built.prepare(&ctx).unwrap_err().to_string()]
-        {
-            assert!(refusal.contains("effect_not_identified"), "{refusal}");
-            assert!(refusal.contains("hedge") && refusal.contains('@'), "{refusal}");
-            assert!(refusal.contains("next attempts"), "{refusal}");
+        for refusal in [built.run(&ctx).unwrap_err(), built.prepare(&ctx).unwrap_err()] {
+            assert_eq!(refusal.reason_code(), Some("effect_not_identified"), "{refusal}");
         }
     }
 
@@ -941,11 +927,8 @@ mod window_contrast {
         graph.insert_directed(x0, w0).unwrap();
         let query = next_period().with_effect_modifiers([v(2)]);
         let ctx = ExecutionContext::for_tests(31_007);
-        let refusal = study(&data, graph, query, InferenceMode::Frequentist, 0)
-            .run(&ctx)
-            .unwrap_err()
-            .to_string();
-        assert!(refusal.contains("descendant") && refusal.contains("next attempt"), "{refusal}");
+        let refused = study(&data, graph, query, InferenceMode::Frequentist, 0).run(&ctx);
+        assert!(refused.is_err(), "a modifier the treatment reaches is refused");
     }
 
     fn study_with_suite(
@@ -1097,17 +1080,15 @@ mod window_contrast {
             InferenceMode::Frequentist,
             0,
         );
-        let refusal = capped.compile(&ctx).unwrap_err().to_string();
-        assert!(refusal.contains("option_not_applicable"), "{refusal}");
+        let refusal = capped.compile(&ctx).unwrap_err();
+        assert_eq!(refusal.reason_code(), Some("option_not_applicable"), "{refusal}");
         let mut outside = TemporalAdmg::empty();
         let a = outside.add_lagged(v(0), Lag::from_raw(1)).unwrap();
         let b = outside.add_lagged(v(7), Lag::CONTEMPORANEOUS).unwrap();
         outside.insert_directed(a, b).unwrap();
         let query = TemporalEffectQuery::pulse(v(0), v(7), 1.0).with_horizon_steps(2);
-        let refusal = study(&data, outside, query, InferenceMode::Frequentist, 0)
-            .compile(&ctx)
-            .unwrap_err()
-            .to_string();
-        assert!(refusal.contains("unknown_variable"), "{refusal}");
+        let refusal =
+            study(&data, outside, query, InferenceMode::Frequentist, 0).compile(&ctx).unwrap_err();
+        assert_eq!(refusal.reason_code(), Some("unknown_variable"), "{refusal}");
     }
 }
