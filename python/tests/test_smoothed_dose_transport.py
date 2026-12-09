@@ -422,6 +422,13 @@ def test_the_interval_route_reports_the_bootstrap_interval_with_its_calibration(
     else:
         assert all(lo <= hi for lo, hi in interval["intervals"])
     assert len(interval["doses"]) == len(interval["intervals"])
+    # Failed replicates are reported as (replicate, reason) tuples, none when all succeeded.
+    failures = interval["failure_reasons"]
+    assert isinstance(failures, list)
+    assert all(
+        isinstance(item, tuple) and isinstance(item[0], int) and item[1] for item in failures
+    )
+    assert not failures or interval["reason"] is not None
     assert interval["calibration"]["status"] in {
         "calibrated",
         "outside_measured_scope",

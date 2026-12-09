@@ -210,6 +210,7 @@ impl PreparedSmoothedDoseNative {
                 "doses": doses,
                 "intervals": bands,
                 "reason": run.uncertainty_reason(),
+                "failure_reasons": run.failure_reasons(),
                 "calibration": calibration,
                 "measurement": crate::measurement_api::measurement_value(&run.measurement()),
             })

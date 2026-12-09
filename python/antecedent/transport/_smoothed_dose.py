@@ -572,7 +572,9 @@ class PreparedSmoothedDose(ScientificResult):
 
         The mapping holds ``doses``, ``intervals`` (a ``[lower, upper]`` pair per dose, or
         ``None`` for every dose when a replicate failed), ``reason`` (why none was produced,
-        else ``None``), ``measurement`` (a :class:`~antecedent.measurement.Measurement` of the
+        else ``None``), ``failure_reasons`` (a ``(replicate, reason)`` tuple per failed
+        bootstrap replicate in replicate order; empty when every replicate succeeded),
+        ``measurement`` (a :class:`~antecedent.measurement.Measurement` of the
         unit the interval ran under) and ``calibration`` (deprecated: the slot; read
         ``measurement``).
         """
@@ -581,6 +583,9 @@ class PreparedSmoothedDose(ScientificResult):
             raw = self._execution._call(self._native.interval)
             body = dict(json.loads(raw))
             body["measurement"] = measurement_of(body.get("measurement"))
+            body["failure_reasons"] = [
+                (int(replicate), str(reason)) for replicate, reason in body["failure_reasons"]
+            ]
             return body
 
         return capture_outcome(read)
