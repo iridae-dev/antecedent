@@ -43,7 +43,7 @@ use crate::decision_claims::{SupportWire, invalid_json, supplied_claims, support
 use crate::distribution_api::PyJointDistributionArtifact;
 
 fn check_size(json: &str) -> PyResult<()> {
-    check_declared_size(json, MAX_DECISION_ARTIFACT_BYTES, "decision")
+    check_declared_size(json, "decision")
 }
 
 pub(crate) fn io_refusal(error: &IoError, stage: &'static str) -> String {

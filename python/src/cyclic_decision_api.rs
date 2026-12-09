@@ -97,16 +97,12 @@ fn context(
 }
 
 fn parse<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
-    crate::bridge::check_declared_size(text, crate::bridge::MAX_DATA_DECLARATION_BYTES, what)?;
+    crate::bridge::check_declared_size(text, what)?;
     serde_json::from_str(text).map_err(|error| crate::value_err(format!("invalid {what}: {error}")))
 }
 
 fn contract_of(text: &str) -> PyResult<Contract> {
-    crate::bridge::check_declared_size(
-        text,
-        crate::bridge::MAX_DECLARED_ARTIFACT_BYTES,
-        "decision contract",
-    )?;
+    crate::bridge::check_declared_size(text, "decision contract")?;
     antecedent::design::decision_artifact::contract_from_json_refusal(text).map_err(|refusal| {
         let message = refusal.offending.as_ref().map_or_else(
             || refusal.detail.clone(),

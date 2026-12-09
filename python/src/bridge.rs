@@ -2,47 +2,40 @@
 //! check on a declaration, the mapping of a serialization failure and the
 //! structured-refusal JSON the Python layer raises as its own exception.
 //!
-//! Each binding keeps its own public `MAX_*_BYTES` limit and passes it in, so
-//! the limits stay per-artifact while the error spelling lives here once.
+//! Declared sizes are admitted against the execution context's memory limit, so no
+//! binding carries a byte ceiling of its own and the error spelling lives here once.
 
 use pyo3::prelude::*;
 
-const MIB: usize = 1024 * 1024;
+/// Bytes held per declared byte while a declaration is parsed: the text itself, its decoded
+/// tree and the owned copy the binding keeps.
+const DECLARED_COPY_FACTOR: u64 = 8;
 
-/// A declaration of options and scalar settings: 1 MiB.
-pub(crate) const MAX_CONFIG_DECLARATION_BYTES: usize = MIB;
-
-/// A declaration of a structure or a grid (an edge list, a scenario set): 8 MiB.
-pub(crate) const MAX_SPEC_DECLARATION_BYTES: usize = 8 * MIB;
-
-/// The byte limit of a declaration or sealed artifact that has no tighter bound
-/// of its own: 16 MiB.
-pub(crate) const MAX_DECLARED_ARTIFACT_BYTES: usize = 16 * MIB;
-
-/// A declaration that carries data columns or per-row values: 64 MiB.
-pub(crate) const MAX_DATA_DECLARATION_BYTES: usize = 64 * MIB;
-
-/// A sealed artifact that embeds the data and law it was computed from: 128 MiB.
-pub(crate) const MAX_SEALED_ARTIFACT_BYTES: usize = 128 * MIB;
-
-/// Refuse `len` bytes beyond `limit`, as an invalid argument.
+/// Admit `len` declared bytes against the memory limit of the caller's execution context.
 ///
-/// The message is `"{what} is too large"`; `what` names the declaration, the
-/// artifact or the identity as its binding always spelled it.
-pub(crate) fn check_declared_len(len: usize, limit: usize, what: &str) -> PyResult<()> {
-    if len > limit {
+/// No fixed byte ceiling applies: a declaration is refused only when the memory limit of the
+/// active execution policy cannot hold its parsed form, and with no memory limit it is
+/// admitted. `what` names the declaration, the artifact or the identity as its binding always
+/// spelled it.
+pub(crate) fn check_declared_len(len: usize, what: &str) -> PyResult<()> {
+    let ctx = crate::execution_api::context(0);
+    let bytes = (len as u64).saturating_mul(DECLARED_COPY_FACTOR);
+    if let Some(limit) = ctx.memory_limit_bytes().filter(|limit| bytes > *limit) {
         return Err(crate::with_reason_code(
-            crate::value_err(format!("{what} is too large")),
-            antecedent::reason::reason_code!("invalid_argument"),
+            crate::value_err(format!(
+                "{what} is too large: {bytes} bytes of working copies exceed the execution \
+                 memory limit of {limit} bytes"
+            )),
+            antecedent::reason::reason_code!("execution_resource_limit"),
         ));
     }
     Ok(())
 }
 
-/// Refuse a declared JSON text longer than `limit` bytes
-/// (`"{what} declaration is too large"`).
-pub(crate) fn check_declared_size(text: &str, limit: usize, what: &str) -> PyResult<()> {
-    check_declared_len(text.len(), limit, &format!("{what} declaration"))
+/// Admit a declared JSON text against the memory limit of the caller's execution context
+/// (`"{what} declaration is too large: ..."`).
+pub(crate) fn check_declared_size(text: &str, what: &str) -> PyResult<()> {
+    check_declared_len(text.len(), &format!("{what} declaration"))
 }
 
 /// Chains one MCMC search may run.

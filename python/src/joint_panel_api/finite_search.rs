@@ -55,11 +55,7 @@ impl PyJointPanelResult {
         max_bytes: Option<u64>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
-        crate::bridge::check_declared_size(
-            declaration_json,
-            crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-            "panel program enumeration",
-        )?;
+        crate::bridge::check_declared_size(declaration_json, "panel program enumeration")?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let d: Declaration =
             serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;

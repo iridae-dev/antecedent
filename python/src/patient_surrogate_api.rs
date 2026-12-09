@@ -191,7 +191,7 @@ fn patient_surrogate_compile(
     cancel: Option<PyCancellationToken>,
     memory_bytes: Option<u64>,
 ) -> PyResult<Checked<PyPatientSurrogatePlan>> {
-    crate::bridge::check_declared_size(request, 16 * 1024 * 1024, "patient surrogate declaration")?;
+    crate::bridge::check_declared_size(request, "patient surrogate declaration")?;
     let ctx = context(seed, threads, cancel, memory_bytes);
     crate::detach_catch(py, move || {
         let request: PatientSurrogateRequest = match serde_json::from_str(request) {

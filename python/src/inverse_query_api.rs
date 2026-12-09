@@ -31,7 +31,7 @@ use serde_json::json;
 use crate::distribution_api::PyJointDistributionArtifact;
 
 fn check_size(text: &str) -> PyResult<()> {
-    check_declared_size(text, MAX_INVERSE_QUERY_ARTIFACT_BYTES, "inverse query")
+    check_declared_size(text, "inverse query")
 }
 
 fn plain_refusal(code: &'static str, detail: &str, offending: Option<String>) -> String {

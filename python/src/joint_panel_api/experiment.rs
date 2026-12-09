@@ -28,11 +28,7 @@ fn origin(s: &str) -> PyResult<SourceId> {
     SourceId::from_hex(s).ok_or_else(|| crate::value_err("invalid evidence origin digest"))
 }
 fn parse_update(declaration_json: &str) -> PyResult<facade::PanelExperimentUpdate> {
-    crate::bridge::check_declared_size(
-        declaration_json,
-        crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-        "panel experiment",
-    )?;
+    crate::bridge::check_declared_size(declaration_json, "panel experiment")?;
     let d: Declaration =
         serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;
     let dependency = antecedent::contract::evidence_ledger::parse_digest_hex(&d.mapping_dependency)
@@ -60,11 +56,7 @@ fn parse_update(declaration_json: &str) -> PyResult<facade::PanelExperimentUpdat
 #[pymethods]
 impl PyJointPanelResult {
     fn experiment_quantity(&self, functional_json: &str) -> PyResult<String> {
-        crate::bridge::check_declared_size(
-            functional_json,
-            crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-            "experimental response functional",
-        )?;
+        crate::bridge::check_declared_size(functional_json, "experimental response functional")?;
         let functional: ContrastFunctional =
             serde_json::from_str(functional_json).map_err(|e| crate::value_err(e.to_string()))?;
         let quantity = self.inner.experiment_quantity(&functional.native()).map_err(panel_error)?;
@@ -106,11 +98,7 @@ impl PyJointPanelResult {
         max_bytes: Option<u64>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyPanelExperiment> {
-        crate::bridge::check_declared_size(
-            excursion_json,
-            crate::decision_evidence_api::MAX_DECISION_SOURCE_JSON,
-            "compiled excursion evidence",
-        )?;
+        crate::bridge::check_declared_size(excursion_json, "compiled excursion evidence")?;
         let update = parse_update(declaration_json)?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let source =
@@ -190,11 +178,7 @@ type FutureProblem = (
     Vec<facade::PanelFutureSample>,
 );
 fn future_problem(declaration_json: &str) -> PyResult<FutureProblem> {
-    crate::bridge::check_declared_size(
-        declaration_json,
-        crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-        "future-study ranking",
-    )?;
+    crate::bridge::check_declared_size(declaration_json, "future-study ranking")?;
     let d: FutureDeclaration =
         serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;
     if d.actions.is_empty()
@@ -390,11 +374,7 @@ impl PyPanelExperiment {
         max_bytes: Option<u64>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
-        crate::bridge::check_declared_size(
-            declaration_json,
-            crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-            "future-study ranking",
-        )?;
+        crate::bridge::check_declared_size(declaration_json, "future-study ranking")?;
         let d: FutureStudiesDeclaration =
             serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;
         if d.actions.is_empty()
@@ -442,11 +422,7 @@ impl PyPanelExperiment {
 #[pymethods]
 impl super::designs::PyJointDesignResult {
     fn experiment_quantity(&self, functional_json: &str) -> PyResult<String> {
-        crate::bridge::check_declared_size(
-            functional_json,
-            crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-            "experimental response functional",
-        )?;
+        crate::bridge::check_declared_size(functional_json, "experimental response functional")?;
         let functional: ContrastFunctional =
             serde_json::from_str(functional_json).map_err(|e| crate::value_err(e.to_string()))?;
         if !matches!(functional, ContrastFunctional::TerminalMean) {
@@ -525,11 +501,7 @@ impl PyDesignExperiment {
         max_bytes: Option<u64>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
-        crate::bridge::check_declared_size(
-            declaration_json,
-            crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-            "future-study ranking",
-        )?;
+        crate::bridge::check_declared_size(declaration_json, "future-study ranking")?;
         let d: FutureDeclaration =
             serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;
         if d.actions.is_empty()
@@ -636,11 +608,7 @@ impl PyDesignExperiment {
 #[pymethods]
 impl super::designs::PyNativeJointDesignResult {
     fn experiment_quantity(&self, binding_json: &str) -> PyResult<String> {
-        crate::bridge::check_declared_size(
-            binding_json,
-            crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-            "native target projection",
-        )?;
+        crate::bridge::check_declared_size(binding_json, "native target projection")?;
         let binding: facade::NativeExperimentBinding =
             serde_json::from_str(binding_json).map_err(|e| crate::value_err(e.to_string()))?;
         let quantity = self.inner.experiment_quantity(&binding).map_err(panel_error)?;
@@ -661,11 +629,7 @@ impl super::designs::PyNativeJointDesignResult {
         max_bytes: Option<u64>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyNativeExperiment> {
-        crate::bridge::check_declared_size(
-            binding_json,
-            crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-            "native target projection",
-        )?;
+        crate::bridge::check_declared_size(binding_json, "native target projection")?;
         let binding: facade::NativeExperimentBinding =
             serde_json::from_str(binding_json).map_err(|e| crate::value_err(e.to_string()))?;
         let update = parse_update(declaration_json)?;
@@ -723,11 +687,7 @@ impl PyNativeExperiment {
         max_bytes: Option<u64>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
-        crate::bridge::check_declared_size(
-            declaration_json,
-            crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-            "future-study ranking",
-        )?;
+        crate::bridge::check_declared_size(declaration_json, "future-study ranking")?;
         let d: FutureDeclaration =
             serde_json::from_str(declaration_json).map_err(|e| crate::value_err(e.to_string()))?;
         if d.actions.is_empty()

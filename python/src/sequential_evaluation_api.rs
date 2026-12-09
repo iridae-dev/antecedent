@@ -31,9 +31,6 @@ fn interval_json(
     json!({"level": level, "lower": lower, "upper": upper, "calibration": calibration})
 }
 
-/// Largest declaration this bridge parses, in bytes of JSON text.
-const MAX_DECLARATION_BYTES: usize = 128 * 1024 * 1024;
-
 type Pair = (Option<String>, Option<String>);
 
 #[pyfunction]
@@ -203,7 +200,7 @@ struct ComparisonIn {
 }
 
 pub(crate) fn declaration<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
-    check_declared_size(text, MAX_DECLARATION_BYTES, what)?;
+    check_declared_size(text, what)?;
     serde_json::from_str(text)
         .map_err(|error| crate::value_err(format!("invalid {what} declaration: {error}")))
 }

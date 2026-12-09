@@ -40,16 +40,8 @@ impl PyExternalClaimArtifact {
     #[staticmethod]
     fn load(data: &[u8], expected_identity_json: &str) -> PyResult<Self> {
         crate::catch_ffi(|| {
-            check_declared_len(
-                data.len(),
-                MAX_EXTERNAL_CLAIM_ARTIFACT_BYTES,
-                "external claim artifact",
-            )?;
-            check_declared_size(
-                expected_identity_json,
-                MAX_BINDING_WIRE_BYTES,
-                "external claim identity",
-            )?;
+            check_declared_len(data.len(), "external claim artifact")?;
+            check_declared_size(expected_identity_json, "external claim identity")?;
             let expected: ExternalClaimIdentity =
                 serde_json::from_str(expected_identity_json).map_err(artifact_error)?;
             let artifact =
@@ -90,16 +82,8 @@ impl PyExternalColumnClaimArtifact {
     #[staticmethod]
     fn load(data: &[u8], expected_identity_json: &str) -> PyResult<Self> {
         crate::catch_ffi(|| {
-            check_declared_len(
-                data.len(),
-                MAX_EXTERNAL_COLUMN_CLAIM_ARTIFACT_BYTES,
-                "external column claim artifact",
-            )?;
-            check_declared_size(
-                expected_identity_json,
-                MAX_BINDING_WIRE_BYTES,
-                "external column claim identity",
-            )?;
+            check_declared_len(data.len(), "external column claim artifact")?;
+            check_declared_size(expected_identity_json, "external column claim identity")?;
             let expected: ExternalColumnIdentity =
                 serde_json::from_str(expected_identity_json).map_err(artifact_error)?;
             let artifact =
@@ -142,13 +126,9 @@ fn bind_external_column(
     causal_contract_id: &str,
 ) -> PyResult<(Option<PyExternalColumnClaimArtifact>, Option<String>)> {
     crate::catch_ffi(|| {
-        check_declared_size(contract_json, MAX_BINDING_WIRE_BYTES, "external binding contract")?;
-        check_declared_size(column_json, MAX_BINDING_WIRE_BYTES, "external binding column")?;
-        check_declared_len(
-            values.len()?,
-            usize::try_from(MAX_EXTERNAL_COLUMN_ROWS).unwrap_or(usize::MAX),
-            "external column rows",
-        )?;
+        check_declared_size(contract_json, "external binding contract")?;
+        check_declared_size(column_json, "external binding column")?;
+        check_declared_len(values.len()?, "external column rows")?;
         let contract: ContractWire = serde_json::from_str(contract_json).map_err(artifact_error)?;
         let column: ColumnResponseWire =
             serde_json::from_str(column_json).map_err(artifact_error)?;
@@ -170,8 +150,8 @@ fn bind_external_response(
     causal_contract_id: &str,
 ) -> PyResult<(Option<PyExternalClaimArtifact>, Option<String>)> {
     crate::catch_ffi(|| {
-        check_declared_size(contract_json, MAX_BINDING_WIRE_BYTES, "external binding contract")?;
-        check_declared_size(response_json, MAX_BINDING_WIRE_BYTES, "external binding response")?;
+        check_declared_size(contract_json, "external binding contract")?;
+        check_declared_size(response_json, "external binding response")?;
         let contract: ContractWire = serde_json::from_str(contract_json).map_err(artifact_error)?;
         let response: ResponseWire = serde_json::from_str(response_json).map_err(artifact_error)?;
         match bind_response(&contract, &response, causal_contract_id) {

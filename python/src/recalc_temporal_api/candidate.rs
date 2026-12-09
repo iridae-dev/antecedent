@@ -13,9 +13,6 @@ use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use serde::{Deserialize, Serialize};
 
-const MAX_SOURCE_BYTES: usize = crate::bridge::MAX_DECLARED_ARTIFACT_BYTES;
-/// A candidate artifact carries its source and a spec-sized envelope around it.
-const MAX_ARTIFACT_BYTES: usize = MAX_SOURCE_BYTES + crate::bridge::MAX_SPEC_DECLARATION_BYTES;
 const FEATURE: &str = "checked_temporal_interval_candidate_v1";
 type Outcome = PyResult<(Option<NativeCheckedTemporalIntervalCandidate>, Option<String>)>;
 
@@ -59,14 +56,7 @@ impl CandidateWire {
         .map_err(crate::py_msg)
     }
     fn export_bytes(&self) -> PyResult<Vec<u8>> {
-        let bytes = antecedent::io::to_cbor(self).map_err(crate::py_msg)?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
-            return Err(invalid(
-                antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-                "checked temporal interval artifact exceeds 24 MiB",
-            ));
-        }
-        Ok(bytes)
+        antecedent::io::to_cbor(self).map_err(crate::py_msg)
     }
 }
 
@@ -168,8 +158,7 @@ fn bounds(
             "history count overflow",
         )
     })?;
-    if source_bytes > MAX_SOURCE_BYTES
-        || source.request.units.len() > max_units
+    if source.request.units.len() > max_units
         || rows > max_histories
         || config.replicates > max_replicates
     {
@@ -231,12 +220,6 @@ pub(super) fn produce(
             Ok(bytes) => bytes,
             Err(cause) => return Ok((None, Some(error(&cause)))),
         };
-        if bytes.len() > MAX_SOURCE_BYTES {
-            return Err(invalid(
-                antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-                "checked temporal source exceeds 16 MiB",
-            ));
-        }
         before_copy(bytes.len(), memory, cancel.as_ref())?;
         let source = TemporalRecalcArtifactWire::decode(&bytes).map_err(crate::py_msg)?;
         let ctx = context(source.seed, memory, cancel);
@@ -284,12 +267,6 @@ fn consume_checked_temporal_interval_candidate(
         max_histories.unwrap_or(usize::MAX),
         max_replicates.unwrap_or(usize::MAX),
     );
-    if artifact.len() > MAX_ARTIFACT_BYTES {
-        return Err(invalid(
-            antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-            "checked temporal interval artifact exceeds 24 MiB",
-        ));
-    }
     before_copy(artifact.len(), memory_limit_bytes, cancel.as_ref())?;
     let bytes = artifact.to_vec();
     let expected_identity: ExpectedIdentity =
@@ -307,12 +284,6 @@ fn consume_checked_temporal_interval_candidate(
             return Err(invalid(
                 antecedent::reason::reason_details::recalc::TEMPORAL_ARTIFACT_INVALID,
                 "checked temporal interval identity or envelope differs",
-            ));
-        }
-        if wire.source.len() > MAX_SOURCE_BYTES {
-            return Err(invalid(
-                antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-                "checked temporal source exceeds 16 MiB",
             ));
         }
         let source = TemporalRecalcArtifactWire::decode(&wire.source).map_err(crate::py_msg)?;

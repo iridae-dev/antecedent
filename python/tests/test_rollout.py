@@ -235,8 +235,6 @@ def test_rollout_truncated_and_oversized_artifacts_refuse_before_replay() -> Non
     _, _, rollout = fixture()
     with pytest.raises(CausalSerializationError, match="failed to fill whole buffer"):
         dr.consume_rollout(bytes(rollout.export())[:100], expected_identity=rollout.expectation())
-    with pytest.raises(CausalValueError, match="exceeds its byte bound"):
-        dr.consume_rollout(bytes(32 * 1024 * 1024 + 1), expected_identity=rollout.expectation())
 
 
 def test_rollout_bundle_refuses_new_valid_ranking_with_changed_terminal_utilities() -> None:
@@ -255,11 +253,12 @@ def test_rollout_bundle_refuses_new_valid_ranking_with_changed_terminal_utilitie
 
 
 def test_rollout_native_byte_budget_refuses_before_owned_copy_and_parse() -> None:
-    from antecedent import _native
+    from antecedent import Execution, ResourceLimits, _native
 
     _, _, rollout = fixture()
     expected = json.dumps(rollout.expectation())
+    starved = Execution(limits=ResourceLimits(memory_bytes=1024))
     with pytest.raises(ValueError, match="is too large"):
-        _native.consume_rollout(bytes(32 * 1024 * 1024 + 1), expected)
+        starved._call(_native.consume_rollout, bytes(4096), expected)
     with pytest.raises(ValueError, match="is too large"):
-        _native.export_rollout(bytes(16 * 1024 * 1024 + 1), b"", "{}", "rollout")
+        starved._call(_native.export_rollout, bytes(4096), b"", "{}", "rollout")

@@ -22,10 +22,8 @@ mod enabled {
     use serde::Deserialize;
 
     use crate::bridge::check_declared_len;
-    use crate::bridge::{MAX_DECLARED_ARTIFACT_BYTES as MAX_BYTES, check_declared_size};
+    use crate::bridge::check_declared_size;
 
-    /// Largest sealed joint-transport artifact a consumer reads.
-    const MAX_ARTIFACT_BYTES: usize = crate::bridge::MAX_SEALED_ARTIFACT_BYTES;
     #[derive(Deserialize)]
     #[serde(deny_unknown_fields)]
     struct SourceWire {
@@ -124,7 +122,7 @@ mod enabled {
         request_json: &str,
         learned: bool,
     ) -> PyResult<Prepared> {
-        check_declared_size(request_json, MAX_BYTES, "joint transport request")?;
+        check_declared_size(request_json, "joint transport request")?;
         let request: Request = serde_json::from_str(request_json)
             .map_err(|e| invalid(&format!("joint_transport.invalid_request: {e}")))?;
         for source in &request.sources {
@@ -320,7 +318,7 @@ mod enabled {
         memory_limit_bytes: Option<u64>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<crate::measured_inference_api::NativeMeasuredInference> {
-        check_declared_size(request_json, MAX_BYTES, "joint transport request")?;
+        check_declared_size(request_json, "joint transport request")?;
         crate::measured_inference_api::before_work(
             request_json.len(),
             0,
@@ -376,8 +374,8 @@ mod enabled {
         expectation_json: &str,
         learned: bool,
     ) -> PyResult<String> {
-        check_declared_len(data.len(), MAX_ARTIFACT_BYTES, "joint transport artifact")?;
-        check_declared_size(expectation_json, MAX_BYTES, "joint transport expectation")?;
+        check_declared_len(data.len(), "joint transport artifact")?;
+        check_declared_size(expectation_json, "joint transport expectation")?;
         let expected: Expectation =
             serde_json::from_str(expectation_json).map_err(|e| invalid(&e.to_string()))?;
         let ctx = crate::execution_api::context(0);

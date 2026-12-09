@@ -18,18 +18,11 @@ fn field<'py>(dict: &Bound<'py, PyDict>, name: &str) -> PyResult<Bound<'py, PyAn
         )
     })
 }
-/// One declared text field of a composite recalculation request.
-const MAX_TEXT_BYTES: usize = crate::bridge::MAX_CONFIG_DECLARATION_BYTES;
 
 fn bounded_text(dict: &Bound<'_, PyDict>, name: &str) -> PyResult<String> {
     let value = field(dict, name)?;
     let value = value.cast::<PyString>()?;
-    if value.len()? > MAX_TEXT_BYTES || value.to_str()?.len() > MAX_TEXT_BYTES {
-        return Err(invalid(
-            antecedent::reason::reason_details::composite_recalc::INVALID_REQUEST,
-            "text exceeds byte bound",
-        ));
-    }
+    crate::bridge::check_declared_len(value.len()?, "composite recalculation text")?;
     Ok(value.to_str()?.to_owned())
 }
 fn bounded_names(value: &Bound<'_, PyAny>, limit: usize) -> PyResult<Vec<String>> {

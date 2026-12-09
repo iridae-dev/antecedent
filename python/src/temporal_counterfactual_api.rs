@@ -24,9 +24,6 @@ use crate::{
     CausalCancelledError, detach_catch, py_execution_context, value_err, with_reason_code,
 };
 
-/// Largest request / identity JSON accepted.
-const MAX_JSON_BYTES: usize = crate::bridge::MAX_SEALED_ARTIFACT_BYTES;
-
 type EvaluatePayload = (Option<String>, Option<Vec<u8>>, Option<String>);
 type ConsumePayload = (Option<String>, Option<String>);
 
@@ -55,7 +52,7 @@ fn failure(error: &TemporalCounterfactualArtifactError) -> PyErr {
 }
 
 fn check_size(text: &str) -> PyResult<()> {
-    check_declared_size(text, MAX_JSON_BYTES, "temporal counterfactual")
+    check_declared_size(text, "temporal counterfactual")
 }
 
 /// Evaluate both action histories against one abduced history per unit:

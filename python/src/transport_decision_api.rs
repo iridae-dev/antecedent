@@ -83,10 +83,7 @@ use pyo3::types::PyBytes;
 use serde::Deserialize;
 use serde_json::{Value as Json, json};
 
-use crate::bridge::{
-    MAX_CONFIG_DECLARATION_BYTES, MAX_DATA_DECLARATION_BYTES, check_declared_size,
-    invalid_joint_data_identity,
-};
+use crate::bridge::{check_declared_size, invalid_joint_data_identity};
 use crate::composition_bundle_api::{PyBundleBuilder, PyCompositionBundle};
 use crate::graphs::Admg;
 use crate::propagation_chain_api::{ChainParts, Refused, chain_parts};
@@ -370,7 +367,7 @@ fn structure(
     structure_json: &str,
     catalog: Option<&Bound<'_, PyAny>>,
 ) -> PyResult<(SelectionDiagram, TransportQuery)> {
-    check_declared_size(structure_json, MAX_CONFIG_DECLARATION_BYTES, "transport structure")?;
+    check_declared_size(structure_json, "transport structure")?;
     let declared: StructureIn =
         serde_json::from_str(structure_json).map_err(json_err("transport structure"))?;
     let names = &graph.names;
@@ -407,7 +404,7 @@ fn structure(
 }
 
 fn contract_of(contract_json: &str) -> PyResult<DecisionContract> {
-    check_declared_size(contract_json, MAX_CONFIG_DECLARATION_BYTES, "decision contract")?;
+    check_declared_size(contract_json, "decision contract")?;
     contract_from_json_refusal(contract_json).map_err(|refusal| {
         let at = match &refusal.offending {
             Some(offending) => format!(" at {offending}"),
@@ -789,7 +786,7 @@ fn trial_ipw_decision_compile(
 ) -> PyResult<CompiledTransportDecisionNative> {
     crate::catch_ffi(|| {
         let (diagram, query) = structure(&graph, structure_json, catalog)?;
-        check_declared_size(rows_json, MAX_DATA_DECLARATION_BYTES, "trial rows")?;
+        check_declared_size(rows_json, "trial rows")?;
         let decision = contract_of(contract_json)?;
         let inner = match target_of(effect_json, worlds_json)? {
             Target::Effect(quantity) => {
@@ -901,7 +898,7 @@ fn joint_inputs(
     query: &TransportQuery,
     request_json: &str,
 ) -> PyResult<(JointTransportModel, Vec<SourceData>, TargetData, JointTransportOptions)> {
-    check_declared_size(request_json, MAX_DATA_DECLARATION_BYTES, "joint transport request")?;
+    check_declared_size(request_json, "joint transport request")?;
     let request: JointRequestIn =
         serde_json::from_str(request_json).map_err(json_err("joint transport request"))?;
     // The model class is a fixed DAG; a graph with a latent district is another route.
@@ -1275,7 +1272,7 @@ impl CompiledTransportNodeBundleNative {
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyBytes>> {
         crate::catch_ffi(|| {
-            check_declared_size(receipt_json, MAX_CONFIG_DECLARATION_BYTES, "bundle receipt")?;
+            check_declared_size(receipt_json, "bundle receipt")?;
             let ctx = context(seed, threads, memory_bytes, cancel);
             let bind = Some(&ctx);
             let bytes = match &self.inner {
@@ -1664,7 +1661,7 @@ struct PathIn {
 
 /// The raw-id path specification; time labels are ordered by variable id.
 fn path_spec(names: &[String], path_json: &str) -> PyResult<TemporalPathSpec> {
-    check_declared_size(path_json, MAX_CONFIG_DECLARATION_BYTES, "temporal path")?;
+    check_declared_size(path_json, "temporal path")?;
     let path: PathIn = serde_json::from_str(path_json).map_err(json_err("temporal path"))?;
     let raw = |name: &str| resolve(names, name).map(VariableId::raw);
     let bits = |level: f64| (level + 0.0).to_bits();
@@ -1844,7 +1841,7 @@ fn continuous_chain_compile(
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<CompiledTemporalPathNative> {
     crate::catch_ffi(|| {
-        check_declared_size(request_json, MAX_DATA_DECLARATION_BYTES, "continuous chain")?;
+        check_declared_size(request_json, "continuous chain")?;
         let request: ContinuousChainTransportRequest =
             serde_json::from_str(request_json).map_err(json_err("continuous chain"))?;
         let ctx = context(seed, threads, memory_bytes, cancel);

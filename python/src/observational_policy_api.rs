@@ -15,9 +15,6 @@ use pyo3::prelude::*;
 
 use crate::{detach_catch, py_err, value_err, with_reason_code};
 
-/// Largest declaration JSON accepted; it carries the policy's per-row actions.
-const MAX_JSON_BYTES: usize = crate::bridge::MAX_DECLARED_ARTIFACT_BYTES;
-
 /// Estimate the declared policy's value and return the report as JSON.
 ///
 /// `adjustment_columns[j]` is the column named `adjustment_names[j]`.
@@ -53,7 +50,7 @@ pub(crate) fn policy_request(
     adjustment_columns: Vec<Vec<f64>>,
     declaration_json: &str,
 ) -> PyResult<ObservationalPolicyRequest> {
-    check_declared_size(declaration_json, MAX_JSON_BYTES, "observational policy value")?;
+    check_declared_size(declaration_json, "observational policy value")?;
     let spec: ObservationalPolicySpecWire =
         serde_json::from_str(declaration_json).map_err(|e| {
             with_reason_code(

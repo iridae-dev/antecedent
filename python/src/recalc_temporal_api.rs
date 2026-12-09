@@ -433,12 +433,7 @@ impl PyTemporalSession {
         seed: u64,
         threads: Option<u32>,
     ) -> PyResult<ReplayPayload> {
-        if artifact.len() > crate::bridge::MAX_DECLARED_ARTIFACT_BYTES {
-            return Err(invalid(
-                antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-                "temporal artifact exceeds byte bound",
-            ));
-        }
+        crate::bridge::check_declared_len(artifact.len(), "temporal artifact")?;
         let bytes = artifact.to_vec();
         let ctx = context(seed, threads);
         crate::detach_catch(py, move || match consume_temporal_recalc_artifact(&bytes, &ctx) {

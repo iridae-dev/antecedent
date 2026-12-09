@@ -94,7 +94,7 @@ pub(crate) fn boundary_refusal(error: &BoundaryError) -> String {
 }
 
 pub(crate) fn check_size(json: &str) -> PyResult<()> {
-    check_declared_size(json, MAX_DECISION_ARTIFACT_BYTES, "composition")
+    check_declared_size(json, "composition")
 }
 
 /// Refusal JSON for a malformed argument that never reached Rust validation.

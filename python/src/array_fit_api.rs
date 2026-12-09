@@ -1,6 +1,6 @@
 //! Immutable native nuisance-score owners and independent replay consumption.
 
-use crate::bridge::{MAX_DECLARED_ARTIFACT_BYTES, check_declared_len};
+use crate::bridge::check_declared_len;
 use crate::{detach_catch, py_err};
 // Serves the deprecated `calibration` metadata key until 4.0; `measurement` replaces it.
 #[allow(deprecated)]
@@ -177,7 +177,7 @@ fn consume_array_fit_artifact(
     threads: Option<u32>,
 ) -> PyResult<PyArrayFit> {
     let bytes = artifact.bind(py).as_bytes();
-    check_declared_len(bytes.len(), MAX_DECLARED_ARTIFACT_BYTES, "array fit artifact")?;
+    check_declared_len(bytes.len(), "array fit artifact")?;
     if expected_identity.as_ref().is_some_and(|digest| {
         digest.len() != 64
             || !digest.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))

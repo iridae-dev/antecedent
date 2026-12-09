@@ -24,9 +24,6 @@ use crate::{detach_catch, value_err};
 
 mod compiled;
 
-/// Largest request JSON accepted (the table travels separately).
-const MAX_JSON_BYTES: usize = crate::bridge::MAX_SPEC_DECLARATION_BYTES;
-
 type EvaluatePayload = (Option<String>, Option<Py<PyBytes>>, Option<String>);
 type ConsumePayload = (Option<String>, Option<String>);
 type ObservedEvaluatePayload = (
@@ -130,7 +127,7 @@ fn evaluate_dose_grid_functional(
     max_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<EvaluatePayload> {
-    check_declared_size(request_json, MAX_JSON_BYTES, "dose grid")?;
+    check_declared_size(request_json, "dose grid")?;
     let mut request: DoseGridRequestWire = serde_json::from_str(request_json)
         .map_err(|e| value_err(format!("dose_grid.invalid_request: {e}")))?;
     request.dose = dose;
@@ -272,7 +269,7 @@ fn evaluate_dose_grid_posterior(
     max_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ObservedEvaluatePayload> {
-    check_declared_size(request_json, MAX_JSON_BYTES, "dose grid posterior")?;
+    check_declared_size(request_json, "dose grid posterior")?;
     let mut request: PosteriorRowRequestWire = serde_json::from_str(request_json)
         .map_err(|e| value_err(format!("dose_grid.invalid_request: {e}")))?;
     let PosteriorRowRequestWire::DoseGrid(wire) = &mut request;

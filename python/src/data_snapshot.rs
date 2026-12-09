@@ -262,9 +262,7 @@ impl TableSnapshot {
         outcome: &str,
         covariates: Vec<String>,
     ) -> PyResult<Self> {
-        if request.len() > 64 * 1024 * 1024 {
-            return Err(crate::value_err("panel input bounds exceeded"));
-        }
+        crate::bridge::check_declared_size(request, "panel request")?;
         let raw: serde_json::Value =
             serde_json::from_str(request).map_err(|e| crate::value_err(e.to_string()))?;
         let lineage = antecedent::analysis::temporal_panel::bind_numeric_projection(
@@ -284,9 +282,7 @@ impl TableSnapshot {
 
     /// Bind checked event preparation to exactly the projection `spec` names.
     fn with_temporal_projection(&self, request: &str, spec: &str) -> PyResult<Self> {
-        if request.len() > 64 * 1024 * 1024 {
-            return Err(crate::value_err("panel input bounds exceeded"));
-        }
+        crate::bridge::check_declared_size(request, "panel request")?;
         let raw: serde_json::Value =
             serde_json::from_str(request).map_err(|e| crate::value_err(e.to_string()))?;
         let spec: serde_json::Value =

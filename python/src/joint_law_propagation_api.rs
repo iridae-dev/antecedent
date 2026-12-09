@@ -728,14 +728,11 @@ fn joint_law_mixture_exceedance(
     finish(py, py.detach(|| propagate_mixture_exceedance(&components, threshold, &ctx)))
 }
 
-/// Largest JSON text this module parses, in bytes (a `Value` tree is 10-30x its text).
-const MAX_JSON_BYTES: usize = 16 * 1024 * 1024;
-
-/// Parse JSON text after bounding its size; the error is its description.
+/// Parse JSON text after admitting its size against the execution memory limit (a `Value`
+/// tree is 10-30x its text); the error is its description.
 fn parse_bounded<T: serde::de::DeserializeOwned>(text: &str) -> Result<T, String> {
-    if text.len() > MAX_JSON_BYTES {
-        return Err(format!("the text is larger than the {MAX_JSON_BYTES}-byte limit"));
-    }
+    crate::bridge::check_declared_size(text, "joint law text")
+        .map_err(|error| error.to_string())?;
     serde_json::from_str(text).map_err(|error| error.to_string())
 }
 

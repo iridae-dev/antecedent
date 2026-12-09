@@ -33,11 +33,8 @@ use crate::measurement_model_api::{
     list, member, object, opt_text, parse, present, real, reals, text,
 };
 
-/// JSON can contain an encoded native artifact; bound its expansion before parsing.
-pub(crate) const MAX_DECISION_SOURCE_JSON: usize = 4 * 16 * 1024 * 1024 + 8 * 1024 * 1024;
-
 fn parse_decision(input: &str, label: &str) -> PyResult<Json> {
-    crate::bridge::check_declared_size(input, MAX_DECISION_SOURCE_JSON, label)?;
+    crate::bridge::check_declared_size(input, label)?;
     parse(input, label)
 }
 

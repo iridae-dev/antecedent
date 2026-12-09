@@ -38,7 +38,7 @@ use crate::transport_z_api::PreparedZTransportStage;
 const STAGE: &str = "sensitivity_decision";
 
 fn check_size(text: &str) -> PyResult<()> {
-    check_declared_size(text, MAX_SENSITIVITY_ARTIFACT_BYTES, "sensitivity")
+    check_declared_size(text, "sensitivity")
 }
 
 fn refusal_json(code: &str, detail: &str, message: &str) -> String {

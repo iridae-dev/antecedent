@@ -8,7 +8,7 @@ use antecedent::estimate::joint_design::compiled::JointDesignInference;
 use pyo3::{prelude::*, types::PyBytes};
 
 fn bounded_json(text: &str, description: &str) -> PyResult<()> {
-    crate::bridge::check_declared_size(text, crate::bridge::MAX_SPEC_DECLARATION_BYTES, description)
+    crate::bridge::check_declared_size(text, description)
 }
 /// Native prepared design retains exact original data and complete program definitions.
 #[pyclass(name = "_PreparedJointDesign", frozen)]

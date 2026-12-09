@@ -784,8 +784,6 @@ def consume_rollout(
     data = container_bytes(data)
     from .._native import consume_rollout as _consume_rollout
 
-    if len(data) > 32 * 1024 * 1024:
-        raise CausalValueError("rollout artifact exceeds its byte bound")
     report = _consume_rollout(
         data,
         json.dumps(dict(expected_identity), allow_nan=False),

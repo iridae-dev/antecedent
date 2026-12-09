@@ -109,11 +109,7 @@ impl PyJointPanelResult {
         max_bytes: Option<u64>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
-        crate::bridge::check_declared_size(
-            declaration_json,
-            crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-            "panel coarser explanation",
-        )?;
+        crate::bridge::check_declared_size(declaration_json, "panel coarser explanation")?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let fallback: Fallback = serde_json::from_str(declaration_json)
             .map_err(|error| crate::value_err(error.to_string()))?;
@@ -134,11 +130,7 @@ impl PyJointPanelResult {
         max_bytes: Option<u64>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
-        crate::bridge::check_declared_size(
-            declaration_json,
-            crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-            "panel identified reference attempt",
-        )?;
+        crate::bridge::check_declared_size(declaration_json, "panel identified reference attempt")?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let attempt: Attempt = serde_json::from_str(declaration_json)
             .map_err(|error| crate::value_err(error.to_string()))?;
@@ -182,7 +174,6 @@ impl PyJointPanelResult {
     ) -> PyResult<String> {
         crate::bridge::check_declared_size(
             declaration_json,
-            crate::bridge::MAX_SPEC_DECLARATION_BYTES,
             "panel design-adaptive reference attempt",
         )?;
         let ctx = context(seed, threads, max_bytes, cancel)?;

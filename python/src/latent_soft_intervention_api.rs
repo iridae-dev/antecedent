@@ -91,11 +91,7 @@ fn latent_soft_intervention_prepare(
     memory_bytes: Option<u64>,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<NativePreparedLatentSoftIntervention> {
-    if request.len() > 48 * 1024 * 1024 {
-        return Err(crate::errors::value_err(
-            "latent soft-intervention request exceeds byte limit",
-        ));
-    }
+    crate::bridge::check_declared_len(request.len(), "latent soft-intervention request")?;
     let ctx = execution_context(0, memory_bytes, cancel);
     let inner = detach_catch(py, || {
         let request: LatentSoftInterventionRequest = serde_json::from_str(request)

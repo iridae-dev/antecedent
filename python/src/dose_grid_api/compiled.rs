@@ -14,9 +14,7 @@ use antecedent::analysis::dose_grid_functional::DoseGridRequestWire;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 
-use super::{
-    EvaluatePayload, MAX_JSON_BYTES, dose_context, execution_error, refusal_json, report_json,
-};
+use super::{EvaluatePayload, dose_context, execution_error, refusal_json, report_json};
 use crate::bridge::check_declared_size;
 use crate::{detach_catch, value_err};
 
@@ -44,7 +42,7 @@ pub(super) fn evaluate_dose_grid_bias_aware_compiled(
     max_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<EvaluatePayload> {
-    check_declared_size(request_json, MAX_JSON_BYTES, "dose grid")?;
+    check_declared_size(request_json, "dose grid")?;
     let mut request: DoseGridRequestWire = serde_json::from_str(request_json)
         .map_err(|e| value_err(format!("dose_grid.invalid_request: {e}")))?;
     if request.bias_aware.is_none() {

@@ -160,14 +160,17 @@ def test_source_rejects_duplicate_and_unmatched_rows():
 
 
 def test_direct_native_source_intake_refuses_oversized_json_before_parse():
+    from antecedent import Execution, ResourceLimits
     from antecedent.errors import CausalValueError
 
     procedure = ai.ParticipantProcedure.declare(declaration())
+    starved = Execution(limits=ResourceLimits(memory_bytes=1024))
     with pytest.raises(CausalValueError, match="participant source declaration is too large"):
-        procedure._handle.prepare_session(
+        starved._call(
+            procedure._handle.prepare_session,
             "trial",
             ["control", "low", "high"],
             "invalid history",
             None,
-            " " * (64 * 1024 * 1024 + 1),
+            " " * 4096,
         )

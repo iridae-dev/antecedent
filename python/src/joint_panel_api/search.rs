@@ -49,11 +49,7 @@ impl PyJointPanelResult {
         max_bytes: Option<u64>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
-        crate::bridge::check_declared_size(
-            declaration_json,
-            crate::bridge::MAX_SPEC_DECLARATION_BYTES,
-            "panel program search",
-        )?;
+        crate::bridge::check_declared_size(declaration_json, "panel program search")?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let _input =
             antecedent::execution::retain(&ctx, (declaration_json.len() as u64).saturating_mul(8))

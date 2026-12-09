@@ -33,11 +33,10 @@ use crate::transport_common::execution_context;
 
 type Refused<T> = (Option<T>, Option<String>);
 
-const MAX_JSON_BYTES: usize = crate::bridge::MAX_DECLARED_ARTIFACT_BYTES;
 const STAGE: &str = "discretized_composition";
 
 fn check_size(text: &str, what: &str) -> PyResult<()> {
-    check_declared_size(text, MAX_JSON_BYTES, what)
+    check_declared_size(text, what)
 }
 
 fn refusal_json(error: &DiscretizationRefusal) -> String {

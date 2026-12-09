@@ -134,7 +134,7 @@ fn longitudinal_joint_sensitivity_compile(
     declaration: &str,
     rows: Vec<RawSubject>,
 ) -> PyResult<Refused<PyLongitudinalJointSensitivityPlan>> {
-    crate::bridge::check_declared_size(declaration, 8192, "joint sensitivity declaration")?;
+    crate::bridge::check_declared_size(declaration, "joint sensitivity declaration")?;
     let spec: LongitudinalSensitivitySpec =
         serde_json::from_str(declaration).map_err(crate::value_err_display)?;
     let subjects = rows

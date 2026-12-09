@@ -109,7 +109,7 @@ impl PyProviderVerificationReceipt {
     #[staticmethod]
     fn verify(requests_json: &str) -> PyResult<(Option<Self>, Option<String>)> {
         crate::catch_ffi(|| {
-            check_declared_size(requests_json, 4 * 1024 * 1024, "provider verification requests")?;
+            check_declared_size(requests_json, "provider verification requests")?;
             let wire: ExecutionVerificationWire =
                 serde_json::from_str(requests_json).map_err(value_error)?;
             match verify_execution_requests(&wire) {
@@ -127,11 +127,7 @@ impl PyProviderVerificationReceipt {
     fn load(data: &[u8], expected_digest: &str, retained_identity: Option<&str>) -> PyResult<Self> {
         let retained = crate::retained_artifact_api::retained(retained_identity)?;
         crate::catch_ffi(|| {
-            check_declared_len(
-                data.len(),
-                MAX_PROVIDER_VERIFICATION_ARTIFACT_BYTES,
-                "provider verification receipt",
-            )?;
+            check_declared_len(data.len(), "provider verification receipt")?;
             // The receipt is already bound to `expected_digest`, a digest the consumer
             // retained; the retained artifact identity binds the bytes as well.
             let inner = match &retained {

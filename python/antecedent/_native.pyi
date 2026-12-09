@@ -9941,7 +9941,7 @@ def consume_measured_inference(
     artifact: bytes,
     expected_identity_json: str,
     *,
-    max_bytes: int = 67108864,
+    max_bytes: int | None = None,
     memory_limit_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> NativeMeasuredInference: ...

@@ -17,9 +17,6 @@ use pyo3::prelude::*;
 
 use crate::{detach_catch, value_err, with_reason_code};
 
-/// Largest configuration / identity JSON accepted.
-const MAX_JSON_BYTES: usize = crate::bridge::MAX_CONFIG_DECLARATION_BYTES;
-
 type EvaluatePayload = (Option<String>, Option<Vec<u8>>, Option<String>);
 type ConsumePayload = (Option<String>, Option<String>);
 
@@ -43,7 +40,7 @@ fn failure(error: &LatentClassArtifactError) -> PyErr {
 }
 
 fn parse<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
-    check_declared_size(text, MAX_JSON_BYTES, "latent class")?;
+    check_declared_size(text, "latent class")?;
     serde_json::from_str(text).map_err(|e| {
         with_reason_code(
             value_err(format!("latent_class.invalid_request: {what}: {e}")),

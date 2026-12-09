@@ -19,9 +19,6 @@ use pyo3::prelude::*;
 
 use crate::{detach_catch, value_err, with_reason_code};
 
-/// Largest declaration / identity JSON accepted.
-const MAX_JSON_BYTES: usize = crate::bridge::MAX_DECLARED_ARTIFACT_BYTES;
-
 type EvaluatePayload = (Option<String>, Option<Vec<u8>>, Option<String>);
 type ConsumePayload = (Option<String>, Option<String>);
 
@@ -56,7 +53,7 @@ fn failure(error: &CategoricalTreatmentArtifactError) -> PyErr {
 }
 
 fn check_size(text: &str) -> PyResult<()> {
-    check_declared_size(text, MAX_JSON_BYTES, "categorical treatment")
+    check_declared_size(text, "categorical treatment")
 }
 
 /// Fit the categorical regime: `(report json, artifact bytes, refusal json)`; an export over its

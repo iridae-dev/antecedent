@@ -40,10 +40,8 @@ use crate::transported_response_api::TransportedResponseHandle;
 
 type Refused<T> = (Option<T>, Option<String>);
 
-const MAX_JSON_BYTES: usize = crate::bridge::MAX_DECLARED_ARTIFACT_BYTES;
-
 fn check_size(text: &str, what: &str) -> PyResult<()> {
-    check_declared_size(text, MAX_JSON_BYTES, what)
+    check_declared_size(text, what)
 }
 
 fn policy_of(accepts_transported: bool) -> TransportedInputPolicy {
@@ -186,11 +184,7 @@ fn forward_source_cohort(
     expected_identity: &str,
     accepts_transported: bool,
 ) -> PyResult<Refused<ForwardSourceHandle>> {
-    crate::bridge::check_declared_len(
-        artifact.len(),
-        crate::bridge::MAX_SEALED_ARTIFACT_BYTES,
-        "cohort source artifact",
-    )?;
+    crate::bridge::check_declared_len(artifact.len(), "cohort source artifact")?;
     let expectation = CohortExpectation {
         identity: expected_identity.to_owned(),
         parent_claim: None,

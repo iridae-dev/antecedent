@@ -32,8 +32,6 @@ use pyo3::prelude::*;
 
 use crate::{detach_catch, py_err, py_msg, value_err, with_reason_code};
 
-/// Largest declaration JSON accepted.
-const MAX_JSON_BYTES: usize = crate::bridge::MAX_CONFIG_DECLARATION_BYTES;
 pub(crate) type RunPayload = (Option<String>, Option<Vec<u8>>, Option<String>);
 type ConsumePayload = (Option<String>, Option<String>);
 
@@ -49,7 +47,7 @@ pub(crate) fn artifact_invalid(error: &RecalcReceiptArtifactError) -> PyErr {
 }
 
 pub(crate) fn parse_json<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
-    check_declared_size(text, MAX_JSON_BYTES, &format!("recalc {what}"))?;
+    check_declared_size(text, &format!("recalc {what}"))?;
     serde_json::from_str(text).map_err(|e| {
         invalid(
             antecedent::reason::reason_details::recalc::INVALID_DECLARATION,

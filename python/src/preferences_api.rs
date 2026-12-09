@@ -67,14 +67,11 @@ use crate::decision_claims::supplied_claims;
 use crate::distribution_api::PyJointDistributionArtifact;
 use crate::program_claims_api::PyNativeResponseClaim;
 
-/// Largest JSON declaration accepted (records may carry joint draws of every option).
-const MAX_PREFERENCE_JSON_BYTES: usize = 64 * 1024 * 1024;
-
 /// `(result JSON, refusal JSON)`: exactly one is set.
 type Reply = (Option<String>, Option<String>);
 
 fn parse<T: DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
-    check_declared_size(text, MAX_PREFERENCE_JSON_BYTES, what)?;
+    check_declared_size(text, what)?;
     serde_json::from_str(text).map_err(|e| crate::value_err(format!("invalid {what}: {e}")))
 }
 
@@ -1255,7 +1252,7 @@ fn decide_preferences_structures(
         let contract = contract_from(contract_json)?;
         let measure = measure_opt(measure_json)?;
         let options = options_from(options_json)?;
-        check_declared_size(claims_json, MAX_PREFERENCE_JSON_BYTES, "structures")?;
+        check_declared_size(claims_json, "structures")?;
         let ctx = crate::transport_common::execution_context(0, None, cancel);
         let claims = match supplied_claims(kind, claims_json, &sources, "structures") {
             Ok(claims) => claims,
