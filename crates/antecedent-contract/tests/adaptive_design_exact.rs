@@ -2,14 +2,11 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(dead_code, unused_imports)]
-
 use antecedent_contract::adaptive_design::{
     AdaptiveDesignContract, AdaptiveDesignDeclaration, AssignmentFamily, BoundarySidedness,
-    CellStatus, DelayMechanism, InferenceParadigm, InterimAnalysis, MonitoringStrategy,
-    OutcomeAvailability, OutcomeStructure, PolicyEpoch, ProcedureCell, SpendingKind,
-    StoppingRuleDeclaration, StoppingRuleKind, StoppingSpec, procedure_cells, procedure_status,
-    supported_routes,
+    DelayMechanism, InterimAnalysis, MonitoringStrategy, OutcomeAvailability, OutcomeStructure,
+    PolicyEpoch, ProcedureCell, SpendingKind, StoppingRuleDeclaration, StoppingRuleKind,
+    StoppingSpec,
 };
 use antecedent_core::SemanticDigest;
 
