@@ -12,7 +12,14 @@
 //! with a typed refusal or admitted; a pooling or stack that is admitted is queried, sealed and
 //! consumed again. A stack may also be scored on rows observed under declared interventions,
 //! with regimes of any count and any fixed variable.
+//!
+//! Results with a cheap contractual invariant are asserted through `invariants`; the other
+//! discarded results carry none, so for them this target checks the absence of panics and undefined
+//! behaviour only.
 #![no_main]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use antecedent::analysis::mechanism_revision::{
     DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView,
@@ -461,7 +468,7 @@ fn stacking(r: &mut Reader) {
     };
     let _ = stacked.weights();
     let _ = stacked.mixture_mean_contrast(&at_one());
-    let _ = stacked.contrast_interval(&at_one(), f64::from(r.byte()) / 255.0);
+    invariants::checked(stacked.contrast_interval(&at_one(), f64::from(r.byte()) / 255.0));
     let _ = stacked.sample(&[("X", r.float())], usize::from(r.byte() % 5), &ctx);
     let query = StackedQueryWire::ContrastInterval {
         outcome: "Y".into(),

@@ -1,8 +1,15 @@
 //! Fuzz the entry points whose inputs are plain numeric slices, flags and counts. The first byte
 //! picks one entry; the remainder is decoded into bounded vectors and scalars for it. Byte-form
 //! entries receive the remainder directly.
+//!
+//! Results with a cheap contractual invariant are asserted through `invariants`; the other
+//! discarded results carry none, so for them this target checks the absence of panics and undefined
+//! behaviour only.
 #![no_main]
 #![allow(deprecated)]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use antecedent::Study;
 use antecedent::analysis::kernel_programs::z_transport::CompiledZTransport;
@@ -149,25 +156,38 @@ fuzz_target!(|data: &[u8]| {
                 r.f64s(n)
             };
             let bins = r.len(24);
-            let _ = predictive_assessment::distribution_drift_diagnostic(
+            let drift = predictive_assessment::distribution_drift_diagnostic(
                 &reference,
                 &comparison,
                 bins,
                 &ctx,
             );
+            if let Ok(drift) = &drift {
+                assert_eq!(drift.reference_cases, reference.len());
+                assert_eq!(drift.comparison_cases, comparison.len());
+            }
+            invariants::checked(drift);
         }
         8 => {
             let probability = r.f64();
             let outcome = r.bool();
-            let _ = predictive_assessment::proper_score_brier(probability, outcome, &ctx);
+            invariants::checked_unit_score(&predictive_assessment::proper_score_brier(
+                probability,
+                outcome,
+                &ctx,
+            ));
         }
         9 => {
             let (mean, sd, y) = (r.f64(), r.f64(), r.f64());
-            let _ = predictive_assessment::proper_score_crps_gaussian(mean, sd, y, &ctx);
+            invariants::checked_score_is_number(
+                &predictive_assessment::proper_score_crps_gaussian(mean, sd, y, &ctx),
+            );
         }
         10 => {
             let (mean, sd, y) = (r.f64(), r.f64(), r.f64());
-            let _ = predictive_assessment::proper_score_log_gaussian(mean, sd, y, &ctx);
+            invariants::checked_score_is_number(&predictive_assessment::proper_score_log_gaussian(
+                mean, sd, y, &ctx,
+            ));
         }
         11 => {
             let dimension = r.len(4);

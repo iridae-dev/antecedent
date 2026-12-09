@@ -2,8 +2,15 @@
 //! first byte picks one entry; the remainder is decoded (small tables, graphs, parameters and
 //! wire bytes) into that entry's inputs, and the entry is called. Every call accepts the input or
 //! returns a typed refusal.
+//!
+//! Results with a cheap contractual invariant are asserted through `invariants`; the other
+//! discarded results carry none, so for them this target checks the absence of panics and undefined
+//! behaviour only.
 #![no_main]
 #![allow(deprecated)]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use std::sync::Arc;
 
@@ -919,7 +926,7 @@ fn binary_iv_bounds(r: &mut Reader) {
         }
     }
     let law = BinaryIvLaw { cells };
-    let _ = antecedent::identify::binary_iv_ate_bounds(law);
+    invariants::checked(antecedent::identify::binary_iv_ate_bounds(law));
 }
 
 /// The registered four-variable z-transport graph `W -> Z -> X -> Y`, `W -> Y`, with bidirected

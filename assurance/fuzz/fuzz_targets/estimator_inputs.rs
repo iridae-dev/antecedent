@@ -3,7 +3,14 @@
 //! tables, marginal-sensitivity strata, matched sets, nested-Markov counts, refutation targets,
 //! equilibrium regime rows, discretization plans and discovery workspaces, all decoded from raw
 //! bytes.
+//!
+//! Results with a cheap contractual invariant are asserted through `invariants`; the other
+//! discarded results carry none, so for them this target checks the absence of panics and undefined
+//! behaviour only.
 #![no_main]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use antecedent_discovery::DiscoveryWorkspace;
 use antecedent_estimate::bayesian::BayesianGComputationAte;
@@ -165,7 +172,7 @@ fuzz_target!(|data: &[u8]| {
             },
         })
         .collect();
-    let _ = msm_ate_bounds_at(&strata, at(8));
+    invariants::checked(msm_ate_bounds_at(&strata, at(8)));
 
     // Matched sets.
     let sets: Vec<MatchedSet> = numbers

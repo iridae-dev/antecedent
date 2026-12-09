@@ -1,8 +1,15 @@
 //! Fuzz entry points that take compiled handles, fitted mechanisms, transport inputs and bridge
 //! experiments. The first byte picks one fixture; the rest of the bytes size and perturb it, and
 //! the fixture is built through its public constructors and passed to the entries that read it.
+//!
+//! Results with a cheap contractual invariant are asserted through `invariants`; the other
+//! discarded results carry none, so for them this target checks the absence of panics and undefined
+//! behaviour only.
 #![no_main]
 #![allow(deprecated, reason = "the direct entries are the surfaces under test")]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -299,7 +306,13 @@ fn batch_retarget(r: &mut Reader) {
     };
     if let Ok(report) = CompletedBatch::retarget(&completed, &request, &ctx) {
         let level = 0.8 + 0.19 * r.unit();
-        let _ = BatchRetargetReport::simultaneous_interval(&report, level, r.seed(), 200, &ctx);
+        invariants::checked(BatchRetargetReport::simultaneous_interval(
+            &report,
+            level,
+            r.seed(),
+            200,
+            &ctx,
+        ));
     }
 }
 
@@ -1521,7 +1534,13 @@ fn typed_mechanisms(r: &mut Reader) {
         draws,
         &ctx,
     );
-    let _ = TypedTransportedComposition::interval(&composition, &contrast, draws, &ctx, 0.95);
+    invariants::checked(TypedTransportedComposition::interval(
+        &composition,
+        &contrast,
+        draws,
+        &ctx,
+        0.95,
+    ));
 }
 
 // ---------------------------------------------------------------------------------------------

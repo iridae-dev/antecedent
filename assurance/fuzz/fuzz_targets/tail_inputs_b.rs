@@ -1,7 +1,14 @@
 //! Fuzz the construction of request, declaration and compiled-handle types from decoded bytes.
 //! The first byte picks one type; the remainder is decoded (or read as bounded numbers) into its
 //! constructor, and a built handle or request is passed to its compile, prepare or check entry.
+//!
+//! Results with a cheap contractual invariant are asserted through `invariants`; the other
+//! discarded results carry none, so for them this target checks the absence of panics and undefined
+//! behaviour only.
 #![no_main]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use std::sync::Arc;
 
@@ -441,7 +448,7 @@ fn binary_iv_law(r: &mut Reader) {
         }
     }
     let law = BinaryIvLaw { cells };
-    let _ = binary_iv_ate_bounds(law);
+    invariants::checked(binary_iv_ate_bounds(law));
 }
 
 fn marked_history(r: &mut Reader) {

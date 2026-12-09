@@ -1,8 +1,15 @@
 //! Fuzz the operation boundaries of the facade's kernel programs, artifact consumers and
 //! planner lowerings (second half). The first byte selects one boundary; the remainder is
 //! decoded as the artifact, JSON request or bounded fields that boundary consumes.
+//!
+//! Results with a cheap contractual invariant are asserted through `invariants`; the other
+//! discarded results carry none, so for them this target checks the absence of panics and undefined
+//! behaviour only.
 #![no_main]
 #![allow(deprecated, reason = "the direct entries are the surfaces under test")]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use antecedent::Study;
 use antecedent::analysis::consume_learned_continuous_artifact;
@@ -243,7 +250,7 @@ fuzz_target!(|data: &[u8]| {
                 let rows = u64::from(r.byte());
                 let _ = multi_level_interval_basis(target, levels, folds, rows);
             }
-            let _ = multi_level_normal_interval(r.real(), r.real());
+            invariants::checked(multi_level_normal_interval(r.real(), r.real()));
             let _ = multi_level_treatment_calibration();
         }
         12 => {

@@ -1,7 +1,14 @@
 //! Fuzz the construction of input and compiled-handle types from decoded bytes. The first byte
 //! picks one type; the remainder is decoded (or read as bounded numbers) into its constructor,
 //! and a built handle is passed to its compile, prepare or evaluate entry.
+//!
+//! Results with a cheap contractual invariant are asserted through `invariants`; the other
+//! discarded results carry none, so for them this target checks the absence of panics and undefined
+//! behaviour only.
 #![no_main]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use std::sync::Arc;
 
@@ -632,15 +639,15 @@ fn power_prior_sources(r: &mut Reader) {
         successes: u64::from(r.byte()) * u64::from(r.flag()) * 1_000_000_007,
         trials: u64::from(r.byte()) * 1_000_000_007,
     };
-    let _ = beta.power_prior(alpha);
-    let _ = beta.power_prior(r.unit());
+    invariants::checked(beta.power_prior(alpha));
+    invariants::checked(beta.power_prior(r.unit()));
     let gamma = GammaSource {
         base: GammaHyperparameters { shape: r.wild(), rate: r.wild() },
         total_count: u64::from(r.byte()) * 1_000_000_007,
         exposure: r.wild(),
     };
-    let _ = gamma.power_prior(alpha);
-    let _ = gamma.power_prior(r.unit());
+    invariants::checked(gamma.power_prior(alpha));
+    invariants::checked(gamma.power_prior(r.unit()));
 }
 
 fn weighted_target_and_sampling_weights(r: &mut Reader) {

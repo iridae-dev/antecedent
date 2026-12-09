@@ -3,8 +3,15 @@
 //! refresh artifacts, the categorical and missing-outcome candidates and the inverse-query
 //! sources. The first byte picks one entry; the remainder is decoded into its inputs by a
 //! cursor whose reads never fail.
+//!
+//! Results with a cheap contractual invariant are asserted through `invariants`; the other
+//! discarded results carry none, so for them this target checks the absence of panics and undefined
+//! behaviour only.
 #![no_main]
 #![allow(deprecated, reason = "the deprecated direct entries are the surfaces under test")]
+
+#[path = "../common/invariants.rs"]
+mod invariants;
 
 use antecedent::analysis::categorical_posterior_candidate::{
     self, CategoricalPosteriorCandidateRequest, CategoricalSamplingPremise,
@@ -395,8 +402,14 @@ fn choice_ranking_entries(r: &mut Reader) {
         })
         .collect();
     let seed = u64::from(r.byte());
-    let _ = choice_ranking::rank_studies(&alpha, &values, &candidates, seed);
-    let _ = choice_ranking::rank_studies_with_context(&alpha, &values, &candidates, seed, &ctx);
+    invariants::checked(choice_ranking::rank_studies(&alpha, &values, &candidates, seed));
+    invariants::checked(choice_ranking::rank_studies_with_context(
+        &alpha,
+        &values,
+        &candidates,
+        seed,
+        &ctx,
+    ));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -492,7 +505,7 @@ fn event_forecast(r: &mut Reader) {
         return;
     };
     let _ = PreparedEventForecast::count_coverage_candidate(&prepared, 0, &ctx);
-    let _ = PreparedEventForecast::count_interval(&prepared, r.count(1), &ctx);
+    invariants::checked(PreparedEventForecast::count_interval(&prepared, r.count(1), &ctx));
     let identity = PreparedEventForecast::program_identity(&prepared);
     let _ = PreparedEventForecast::replay(&prepared, identity, &ctx);
     let _ = PreparedEventForecast::execute(&prepared, &ctx);
