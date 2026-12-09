@@ -32,7 +32,7 @@ pub(super) fn describe(
             reason: error.to_string(),
         }
     })?;
-    let stored = StoredPatientSurrogate::decode(bytes).map_err(|error| failed(&error))?;
+    let stored = StoredPatientSurrogate::decode_in(bytes, ctx).map_err(|error| failed(&error))?;
     let program = stored.program;
     let result = consume_stored(&stored, ctx).map_err(|error| {
         let mut failure = failed(&error);

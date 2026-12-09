@@ -640,9 +640,13 @@ impl CallbackSessionHandle {
                 .ok_or_else(|| crate::value_err("history index out of range"))?;
             Ok(match export_callback_result(record, artifact_id) {
                 Ok(bytes) => {
-                    let identity = CallbackResultArtifact::from_bytes(&bytes, None)
-                        .map(|a| a.identity().to_owned())
-                        .unwrap_or_default();
+                    let identity = CallbackResultArtifact::from_bytes_in(
+                        &bytes,
+                        None,
+                        &crate::execution_api::context(0),
+                    )
+                    .map(|a| a.identity().to_owned())
+                    .unwrap_or_default();
                     (Some((PyBytes::new(py, &bytes).unbind(), identity)), None)
                 }
                 Err(error) => (None, Some(artifact_error_json(&error))),
@@ -706,7 +710,11 @@ fn callback_values_digest(values: Vec<f64>) -> String {
 #[pyfunction]
 #[pyo3(signature = (artifact, expected_identity=None))]
 fn callback_result_consume(artifact: &[u8], expected_identity: Option<&str>) -> Checked {
-    match CallbackResultArtifact::from_bytes(artifact, expected_identity) {
+    match CallbackResultArtifact::from_bytes_in(
+        artifact,
+        expected_identity,
+        &crate::execution_api::context(0),
+    ) {
         Ok(done) => {
             let mut value = record_json(done.record());
             value["identity"] = json!(done.identity());

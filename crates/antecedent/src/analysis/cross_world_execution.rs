@@ -146,7 +146,7 @@ impl CrossWorldExecution {
         expected: Option<&CrossWorldExecutionIdentity>,
         ctx: &ExecutionContext,
     ) -> Result<Self, CrossWorldExecutionArtifactError> {
-        CrossWorldExecutionArtifact::from_bytes(bytes, expected, ctx)
+        CrossWorldExecutionArtifact::from_bytes_in(bytes, expected, ctx)
             .map(|artifact| Self { artifact })
     }
 

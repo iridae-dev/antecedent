@@ -288,7 +288,7 @@ pub fn published_loaded_joint_moments(
         rendered_question("antecedent.loaded_joint_moments.v1", &[&bytes, expected]),
     )
     .map_err(distribution_publication_refusal)?;
-    let artifact = DistributionArtifact::from_bytes(bytes, expected)?;
+    let artifact = DistributionArtifact::from_bytes_in(bytes, expected, ctx)?;
     publication.finish(Ok([
         artifact.mean(0)?,
         artifact.mean(1)?,
@@ -1756,7 +1756,7 @@ pub fn claim_from_artifact(
     expected_identity: Option<&str>,
     ctx: &ExecutionContext,
 ) -> Result<PropagationClaim, Refusal> {
-    let wire = JointLawPropagationArtifactWire::decode(bytes)?;
+    let wire = JointLawPropagationArtifactWire::decode_in(bytes, ctx)?;
     wire.consume(expected_identity, ctx)?;
     let malformed =
         |what: &str| Refusal::invalid(what, "supply an intact joint_law_propagation_v1 artifact");
@@ -1816,6 +1816,6 @@ pub fn consume_joint_law_propagation_artifact(
     expected_identity: Option<&str>,
     ctx: &ExecutionContext,
 ) -> Result<ConsumedJointLawPropagation, Refusal> {
-    let wire = JointLawPropagationArtifactWire::decode(bytes)?;
+    let wire = JointLawPropagationArtifactWire::decode_in(bytes, ctx)?;
     wire.consume(expected_identity, ctx).map_err(Refusal::from)
 }

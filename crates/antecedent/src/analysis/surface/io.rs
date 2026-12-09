@@ -393,7 +393,7 @@ pub mod calibration {
 }
 /// Items of `antecedent-io::canonical_json`.
 pub mod canonical_json {
-    pub use antecedent_io::canonical_json::canonical_json_digest;
+    pub use antecedent_io::canonical_json::{canonical_json_digest, canonical_json_digest_in};
 }
 /// Choice inference result artifact (`choice_inference_result_v1`).
 pub mod choice_inference_result_artifact {

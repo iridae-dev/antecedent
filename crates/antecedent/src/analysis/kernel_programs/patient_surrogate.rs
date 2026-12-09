@@ -139,7 +139,7 @@ pub fn consume_patient_surrogate(
             PatientSurrogateError::Resource
         }
     })?;
-    consume_stored(&StoredPatientSurrogate::open(bytes, program, result)?, ctx)
+    consume_stored(&StoredPatientSurrogate::open_in(bytes, program, result, ctx)?, ctx)
 }
 
 pub(crate) fn consume_stored(

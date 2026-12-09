@@ -1034,8 +1034,8 @@ impl CallbackSession {
         policy: &CallbackExecutionPolicy,
         ctx: &ExecutionContext,
     ) -> Result<CallbackResume, CallbackExecutionError> {
-        let artifact =
-            CallbackResultArtifact::from_bytes(bytes, expected_identity).map_err(|error| {
+        let artifact = CallbackResultArtifact::from_bytes_in(bytes, expected_identity, ctx)
+            .map_err(|error| {
                 let (code, detail, message) = error.refusal().unwrap_or_else(|| {
                     (
                         antecedent_core::reason_code!("invalid_argument"),

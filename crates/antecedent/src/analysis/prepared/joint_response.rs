@@ -1415,14 +1415,12 @@ mod tests {
 
     #[test]
     fn joint_gaussian_artifact_replays_its_legacy_inline_draw_layout() {
-        use antecedent_io::joint_response_artifact::{
-            MAX_JOINT_RESPONSE_ARTIFACT_BYTES, consume_joint_response,
-        };
+        use antecedent_io::joint_response_artifact::consume_joint_response;
         let ctx = ExecutionContext::for_tests(47);
         let (_, result, bytes) = bayesian_joint_artifact(&ctx);
         let sections = antecedent_io::decode_container(
             "joint_response",
-            MAX_JOINT_RESPONSE_ARTIFACT_BYTES,
+            usize::MAX,
             &["joint_response_v2", "posterior.draws"],
             &bytes,
         )
@@ -1450,7 +1448,7 @@ mod tests {
             &antecedent_io::ArtifactContainer {
                 kind: "joint_response",
                 note: "legacy_replay_test",
-                max_bytes: MAX_JOINT_RESPONSE_ARTIFACT_BYTES,
+                max_bytes: usize::MAX,
                 artifact_id: "joint_response",
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -1559,9 +1557,7 @@ mod tests {
 
     #[test]
     fn joint_gaussian_artifact_refuses_unknown_version_and_changed_result_or_request() {
-        use antecedent_io::joint_response_artifact::{
-            MAX_JOINT_RESPONSE_ARTIFACT_BYTES, consume_joint_response,
-        };
+        use antecedent_io::joint_response_artifact::consume_joint_response;
         let ctx = ExecutionContext::for_tests(59);
         let program = prepared(InferenceMode::Frequentist, data(0.0), &ctx)
             .compile_joint_response(&target(false), &ctx)
@@ -1569,7 +1565,7 @@ mod tests {
         let bytes = program.execute(&ctx).unwrap().export(&ctx).unwrap();
         let sections = antecedent_io::decode_container(
             "joint_response",
-            MAX_JOINT_RESPONSE_ARTIFACT_BYTES,
+            usize::MAX,
             &["joint_response_v2", "posterior.draws"],
             &bytes,
         )
@@ -1587,7 +1583,7 @@ mod tests {
                 &antecedent_io::ArtifactContainer {
                     kind: "joint_response",
                     note: "tamper_test",
-                    max_bytes: MAX_JOINT_RESPONSE_ARTIFACT_BYTES,
+                    max_bytes: usize::MAX,
                     artifact_id: "joint_response",
                     library_version: env!("CARGO_PKG_VERSION"),
                 },

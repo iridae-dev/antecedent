@@ -44,8 +44,12 @@ impl PyExternalClaimArtifact {
             check_declared_size(expected_identity_json, "external claim identity")?;
             let expected: ExternalClaimIdentity =
                 serde_json::from_str(expected_identity_json).map_err(artifact_error)?;
-            let artifact =
-                ExternalClaimArtifact::from_bytes(data, &expected).map_err(artifact_error)?;
+            let artifact = ExternalClaimArtifact::from_bytes_in(
+                data,
+                &expected,
+                &crate::execution_api::context(0),
+            )
+            .map_err(artifact_error)?;
             Ok(Self { artifact })
         })
     }
@@ -86,8 +90,12 @@ impl PyExternalColumnClaimArtifact {
             check_declared_size(expected_identity_json, "external column claim identity")?;
             let expected: ExternalColumnIdentity =
                 serde_json::from_str(expected_identity_json).map_err(artifact_error)?;
-            let artifact =
-                ExternalColumnClaimArtifact::from_bytes(data, &expected).map_err(artifact_error)?;
+            let artifact = ExternalColumnClaimArtifact::from_bytes_in(
+                data,
+                &expected,
+                &crate::execution_api::context(0),
+            )
+            .map_err(artifact_error)?;
             Ok(Self { artifact })
         })
     }

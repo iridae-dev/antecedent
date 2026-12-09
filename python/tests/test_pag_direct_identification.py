@@ -160,13 +160,24 @@ def test_retained_search_stop_round_trips_through_the_consumer() -> None:
 
 
 def test_direct_pag_reader_checks_bytes_before_decoding() -> None:
-    for size, message in [
-        (16 << 20, "unknown PAG artifact version"),
-        ((16 << 20) + 1, "payload too large"),
-    ]:
-        with pytest.raises(pid.PagIdentificationRefusal, match=message):
-            require_success(
-                pid.consume_pag_identification(
-                    bytes(size), expected_result="0" * 64, expected_program="0" * 64
-                )
+    with pytest.raises(pid.PagIdentificationRefusal, match="unknown PAG artifact version"):
+        require_success(
+            pid.consume_pag_identification(
+                bytes(16 << 20), expected_result="0" * 64, expected_program="0" * 64
             )
+        )
+
+
+def test_direct_pag_reader_refuses_bytes_over_the_memory_limit() -> None:
+    from antecedent.execution import Execution, ResourceLimits
+
+    tiny = Execution(limits=ResourceLimits(memory_bytes=1024))
+    with pytest.raises(pid.PagIdentificationRefusal, match="payload too large"):
+        require_success(
+            pid.consume_pag_identification(
+                bytes(4096),
+                expected_result="0" * 64,
+                expected_program="0" * 64,
+                execution=tiny,
+            )
+        )
