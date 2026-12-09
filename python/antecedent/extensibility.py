@@ -31,6 +31,7 @@ from ._artifact_protocol import (
 )
 from ._columns import coerce_fields
 from ._digest import canonical_digest
+from ._operational_callback import mark_operational_callback
 from .errors import CausalValueError, StructuredRefusal
 from .execution import Execution, resolve_execution
 
@@ -1168,7 +1169,7 @@ class ProviderRegistry:
         except Exception as error:
             # Provider callbacks are operational boundaries, even when user code
             # raises a scientific refusal class. Keep its identity and traceback.
-            setattr(error, "_antecedent_operational_callback", True)  # noqa: B010 -- exception marker
+            mark_operational_callback(error)
             raise
         if not isinstance(raw, ProviderExecution):
             raise TypeError("provider execute() must return ProviderExecution")

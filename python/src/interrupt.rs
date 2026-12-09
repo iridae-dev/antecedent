@@ -276,6 +276,11 @@ static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 /// was converted to.
 const FAILURE_ID_ATTRIBUTE: &str = "_antecedent_callback_failure";
 
+/// The attribute that marks a Python exception as raised by a user callback (an observer, a
+/// provider, a validator) rather than by a scientific refusal of the same class. The Python
+/// layer reads the name from here, so the marker has one definition.
+pub(crate) const OPERATIONAL_CALLBACK_ATTRIBUTE: &str = "_antecedent_operational_callback";
+
 /// Record the Python exception behind a callback failure and return it as structured data.
 /// An ordinary exception is retained in the executing run's stash under the returned
 /// failure's id, for [`attribute`] to find through [`with_callback_failure`], so concurrent
@@ -351,9 +356,14 @@ pub(crate) fn with_callback_failure(err: PyErr, failure: &CallbackFailure) -> Py
 pub(crate) fn observer_failure(err: PyErr) -> Result<(), PyErr> {
     // Keep the exact exception object and traceback, while distinguishing a user
     // observer's exception from an identically typed native scientific refusal.
-    Python::attach(|py| {
-        let _ = err.value(py).setattr("_antecedent_operational_callback", true);
-    });
+    // An exception that cannot carry the marker would be read as a scientific refusal, so
+    // that failure is returned, with the observer's exception as its cause.
+    if let Err(unmarked) =
+        Python::attach(|py| err.value(py).setattr(OPERATIONAL_CALLBACK_ATTRIBUTE, true))
+    {
+        Python::attach(|py| unmarked.set_cause(py, Some(err)));
+        return Err(unmarked);
+    }
     let scope = ACTIVE.with(|active| active.borrow().clone());
     let Some(scope) = scope else { return Err(err) };
     let discarded = {
@@ -902,7 +912,7 @@ mod tests {
                                 assert!(
                                     error
                                         .value(py)
-                                        .getattr("_antecedent_operational_callback")
+                                        .getattr(super::OPERATIONAL_CALLBACK_ATTRIBUTE)
                                         .unwrap()
                                         .extract::<bool>()
                                         .unwrap()

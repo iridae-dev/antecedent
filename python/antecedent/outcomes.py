@@ -48,6 +48,7 @@ if TYPE_CHECKING:
     from .results._report import InspectionReport, SlotModel
 
 from ._freeze import freeze
+from ._operational_callback import is_operational_callback
 from .errors import (
     CausalCancelledError,
     CausalEstimateError,
@@ -296,7 +297,7 @@ def is_scientific_refusal(error: BaseException) -> bool:
     ``effect_not_identified``, ``not_supported``, ``route_not_supported``,
     ``population_not_estimable`` or ``stratum_too_sparse``.
     """
-    if getattr(error, "_antecedent_operational_callback", False):
+    if is_operational_callback(error):
         return False
     if isinstance(
         error,

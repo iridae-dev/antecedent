@@ -29,6 +29,7 @@ from typing import Any, Literal, ParamSpec, TypeVar
 from . import _native
 from ._checkpoint import Checkpoint as Checkpoint
 from ._checkpoint import CheckpointRefusal as CheckpointRefusal
+from ._operational_callback import mark_operational_callback
 from .errors import CausalTypeError, CausalValueError
 
 __all__ = [
@@ -379,7 +380,7 @@ class Execution:
             except BaseException as error:
                 # A callback can raise the same class as a scientific refusal.
                 # Preserve its operational origin through composed outcome calls.
-                object.__setattr__(error, "_antecedent_operational_callback", True)
+                mark_operational_callback(error)
                 raise
 
     def _report_stage(self, name: str, payload: dict[str, Any]) -> None:
@@ -387,7 +388,7 @@ class Execution:
             try:
                 self.on_stage(name, payload)
             except BaseException as error:
-                object.__setattr__(error, "_antecedent_operational_callback", True)
+                mark_operational_callback(error)
                 raise
 
 

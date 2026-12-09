@@ -22,6 +22,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._operational_callback import is_operational_callback
 from .errors import (
     CausalCancelledError,
     CausalError,
@@ -768,7 +769,7 @@ def _estimate(
             execution.seed,
         )
     except CausalError as error:
-        if not getattr(error, "_antecedent_operational_callback", False):
+        if not is_operational_callback(error):
             _check_cancelled(execution)
         raise
     _check_cancelled(execution)

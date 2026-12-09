@@ -17,6 +17,7 @@ import base64
 import inspect
 import json
 import pickle
+import warnings
 from collections.abc import Mapping
 from typing import Any, Literal
 
@@ -262,7 +263,13 @@ def _apply_seed(model: Any, seed: int | None) -> None:
     if callable(setter) and callable(getter):
         try:
             params = getter()
-        except Exception:
+        except Exception as error:  # noqa: BLE001 - a user model's get_params may raise anything
+            warnings.warn(
+                f"{type(model).__name__}.get_params raised {type(error).__name__}: {error}; "
+                "the seed is applied through random_state when the model has one",
+                UserWarning,
+                stacklevel=2,
+            )
             params = None
         if isinstance(params, Mapping) and "random_state" in params:
             setter(random_state=seed)

@@ -163,6 +163,9 @@ def temporal_response_spec() -> dict[str, Any]:
 def runtime_refusal_codes() -> list[str]:
     """Registered runtime-refusal reason codes (``contract/reason_codes.toml``)."""
 
+def operational_callback_attribute() -> str:
+    """The attribute name that marks an exception as raised by a user callback."""
+
 def identification_refusal_codes() -> list[str]:
     """Reason codes of the identification-class refusals the descriptive fallback converts."""
 
