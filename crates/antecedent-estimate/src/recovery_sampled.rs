@@ -50,11 +50,22 @@ use crate::arm::TreatmentArm;
 use crate::recovery::{RecoveredLaw, evaluate_exact_recovery, evaluate_recovered_effect};
 use crate::splitmix::{mix64, seed_mix, splitmix64};
 
-/// Most observation rows one request may carry.
+/// Retired row cap, no longer read: the rows are charged against the execution's memory limit
+/// and the resampling work against its fit work limit.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: rows are bounded by the execution's memory and fit work limits; removed in 4.0"
+)]
 pub const SAMPLED_RECOVERY_MAX_ROWS: usize = 1_000_000;
-/// Binary substantive variables (`X ∪ O`) every request may carry. Larger requests are admitted
-/// while the dense observed-law cell count stays within the exact recovery's cell bound.
+/// Retired binary-variable cap, no longer read: the dense observed-law cell count is charged
+/// against the execution's fit work and memory limits.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the observed-law cells are bounded by the execution's budgets; removed in 4.0"
+)]
 pub const SAMPLED_RECOVERY_MAX_BINARY_VARIABLES: usize = 6;
+/// Bytes held per observation row: its cell index and its id, over the run.
+const ROW_BYTES: u128 = 16;
 /// Nominal level of the whole-row `BCa` interval.
 pub(crate) const SAMPLED_RECOVERY_INTERVAL_LEVEL: f64 = 0.95;
 /// The calibration state of the sampled-recovery unit, distinct from measured-envelope authorization.
@@ -831,15 +842,27 @@ fn check_input(
     derivation: &RecoveryDerivation,
     input: &SampledObservationInput,
     layout: &Layout,
+    config: &SampledRecoveryConfig,
+    ctx: &ExecutionContext,
 ) -> Result<(), SampledRecoveryError> {
     let invalid = |message: String| Err(refusal(SampledRecoveryDetail::InvalidInput, message));
     if input.rows.is_empty() {
         return invalid("no observation rows".to_string());
     }
-    if input.rows.len() > SAMPLED_RECOVERY_MAX_ROWS {
+    // Rows are held in memory (their cell index and a sorted id copy) and each replicate
+    // resamples every row once, so the row count is charged to the context.
+    let rows = input.rows.len() as u128;
+    let bytes = rows.saturating_mul(ROW_BYTES);
+    let work = rows.saturating_mul(config.replicates as u128 + 1);
+    let over_memory = ctx.memory_limit_bytes().is_some_and(|hard| bytes > u128::from(hard));
+    if work > u128::from(ctx.fit_work_limit()) || over_memory {
         return Err(refusal(
             SampledRecoveryDetail::BoundsExceeded,
-            format!("{} rows; at most {SAMPLED_RECOVERY_MAX_ROWS}", input.rows.len()),
+            format!(
+                "{rows} rows over {} replicates need {work} work units and {bytes} bytes, over \
+                 the context fit work limit or memory limit",
+                config.replicates
+            ),
         ));
     }
     if input.snapshot_id.is_empty() {
@@ -1216,7 +1239,7 @@ pub fn estimate_sampled_recovery(
     validate_config(config)?;
     let (treatment, outcome) = effect_variables(derivation)?;
     let layout = Layout::new(derivation.query(), ctx)?;
-    check_input(derivation, input, &layout)?;
+    check_input(derivation, input, &layout, config, ctx)?;
     let cells_of_row = input.rows.iter().map(|row| layout.cell(row.pattern)).collect();
     let run = Run { derivation, input, layout, cells_of_row, treatment, outcome, config, ctx };
     let counts = run.tabulate();

@@ -15,10 +15,7 @@
 
 use antecedent_estimate::joint_bayesian_transport as joint;
 use antecedent_estimate::nested_markov_binary as nested;
-use antecedent_estimate::{
-    EstimationError, SAMPLED_RECOVERY_MAX_BINARY_VARIABLES, SAMPLED_RECOVERY_MAX_ROWS,
-    SampledRecoveryDetail,
-};
+use antecedent_estimate::{EstimationError, SampledRecoveryDetail};
 use std::collections::BTreeSet;
 
 /// A scope refusal as plain data: registered reason code and namespaced detail.
@@ -262,12 +259,8 @@ fn sampled_row_refusal(request: &SampledRecoveryRequest<'_>) -> Option<ScopeRefu
     if request.rows.is_empty() {
         return invalid("no observation rows");
     }
-    if request.rows.len() > SAMPLED_RECOVERY_MAX_ROWS {
-        return Some(sampled(
-            SampledRecoveryDetail::BoundsExceeded,
-            format!("{} rows; at most {SAMPLED_RECOVERY_MAX_ROWS}", request.rows.len()),
-        ));
-    }
+    // Row counts are charged to the execution's memory and fit work limits by the estimator
+    // itself; this scope check carries no context and holds no row cap.
     let (response_mask, full_mask) = (low_bits(k), low_bits(m));
     if request.rows.iter().any(|&(_, responses, proxies, fully)| {
         responses & !response_mask != 0 || proxies & !responses != 0 || fully & !full_mask != 0
@@ -320,12 +313,15 @@ fn sampled_scope_refusal(request: &SampledRecoveryRequest<'_>) -> Option<ScopeRe
              to resample",
         ));
     }
-    if request.partially_observed + request.fully_observed > SAMPLED_RECOVERY_MAX_BINARY_VARIABLES {
+    // Representation bound only: pattern bits are `u8` masks, so each role holds at most seven
+    // variables. The dense observed-law size is charged to the execution's budgets by the
+    // estimator, not capped here.
+    if request.partially_observed > 7 || request.fully_observed > 7 {
         return Some(sampled(
             SampledRecoveryDetail::BoundsExceeded,
             format!(
-                "{} binary variables; at most {SAMPLED_RECOVERY_MAX_BINARY_VARIABLES}",
-                request.partially_observed + request.fully_observed
+                "{} partially and {} fully observed variables; at most 7 of each",
+                request.partially_observed, request.fully_observed
             ),
         ));
     }
