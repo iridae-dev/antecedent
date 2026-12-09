@@ -150,6 +150,7 @@ Changes since 3.0.0. The [release notes](docs/release-notes/v3.1.0.md) say what 
 
 ### Deprecated
 
+- `BundleBuilder::add_sequential_decision_draws`, which reads the bundle byte bound from the process context: use `add_sequential_decision_draws_in`, which takes the caller's `ExecutionContext`; removed in 4.0.
 - `ConditionalStudyRanking::{execute, consume, inspect_retained, to_bytes}`, which size their byte budget from a fixed default: use `execute_in`, `consume_in`, `inspect_retained_in` and `to_bytes_in` (the budget `ConditionalRankingLimits::in_context` derives from the context), with the retained-identity forms `consume_expecting_in` and `inspect_retained_expecting_in`; removed in 4.0. The Python bindings call the context forms.
 - **Fixed member cap.** `analysis::structure_members::MAX_MEMBERS` is deprecated: the number of members one declared structure enumerates is 1024 under the default composition work limit and scales with the context's composition work limit and memory limit; removed in 4.0.
 - `preference_decision::structure_claims`, `mnar_sensitivity_for_table`, `mnar_sensitivity_for_study` and `scientific_bridge_measurement::derive_measurement_bridge_expecting` draw under the ambient context, which falls back to seed 0 outside a workflow. Use `structure_claims_in`, `mnar_sensitivity_for_table_in`, `mnar_sensitivity_for_study_in` and `derive_measurement_bridge_expecting_in`; removed in 4.0.

@@ -216,11 +216,27 @@ impl BundleBuilder {
             &SequentialFitVerifier { ctx: ctx.clone() },
         )
     }
-    /// Embed a fully disclosed aligned decision-draw carrier.
+    /// Embed a fully disclosed aligned decision-draw carrier under the process context.
     ///
     /// # Errors
     /// A duplicate id, draws that fail to encode, or draws their verifier refuses.
+    #[deprecated(since = "3.1.0", note = "use add_sequential_decision_draws_in; removed in 4.0")]
     pub fn add_sequential_decision_draws(
+        &mut self,
+        id: &str,
+        draws: &DecisionDraws,
+    ) -> Result<(), SequentialReliabilityBundleError> {
+        self.add_sequential_decision_draws_in(
+            id,
+            draws,
+            &crate::analysis::supplied_terminal::ambient_context(),
+        )
+    }
+    /// Embed a fully disclosed aligned decision-draw carrier, its byte bound read from `ctx`.
+    ///
+    /// # Errors
+    /// A duplicate id, draws that fail to encode, or draws their verifier refuses.
+    pub fn add_sequential_decision_draws_in(
         &mut self,
         id: &str,
         draws: &DecisionDraws,
@@ -711,7 +727,7 @@ mod tests {
                 &ctx,
             )
             .unwrap();
-        builder.add_sequential_decision_draws("draws", &result.draws, &ctx).unwrap();
+        builder.add_sequential_decision_draws_in("draws", &result.draws, &ctx).unwrap();
         builder
             .add_sequential_reliability_diagnostic(
                 "diagnostic",
@@ -781,7 +797,7 @@ mod tests {
                 &ctx,
             )
             .unwrap();
-        mixed.add_sequential_decision_draws("draws", &changed, &ctx).unwrap();
+        mixed.add_sequential_decision_draws_in("draws", &changed, &ctx).unwrap();
         let changed_report =
             assess(&changed, None, &ReliabilityRequest::expected_utility(), &ctx).unwrap();
         mixed
