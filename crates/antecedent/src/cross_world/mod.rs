@@ -31,7 +31,10 @@ use antecedent_counterfactual::{
 };
 use antecedent_data::{ColumnView, TableView, TabularData};
 use antecedent_graph::Dag;
-use antecedent_identify::cross_world::{CrossWorldRefusal, CrossWorldWitness, check_cross_world};
+use antecedent_identify::cross_world::{
+    CrossWorldRefusal, CrossWorldWitness, NamedCrossWorldRefusal, check_cross_world,
+    check_cross_world_named,
+};
 pub use antecedent_io::cross_world_artifact::CROSS_WORLD_MAX_ROWS;
 use antecedent_io::cross_world_artifact::cross_world_data_digest;
 use antecedent_model::CompiledCausalModel;
@@ -109,11 +112,11 @@ fn refusal_error(refusal: CrossWorldRefusal) -> CausalError {
 }
 
 /// [`refusal_error`] with the variable the refusal names spelled by its column name in `data`.
-fn named_refusal_error(refusal: CrossWorldRefusal, data: &TabularData) -> CausalError {
-    let message = refusal.message_naming(|id| {
+fn named_refusal_error(named: NamedCrossWorldRefusal, data: &TabularData) -> CausalError {
+    let message = named.message_naming(|id| {
         data.schema().variables().get(usize::try_from(id).ok()?).map(|v| v.name.to_string())
     });
-    refusal_error_with(&refusal, message)
+    refusal_error_with(&named.refusal, message)
 }
 
 fn refusal_error_with(refusal: &CrossWorldRefusal, message: String) -> CausalError {
@@ -263,7 +266,7 @@ fn evaluate_effect_on(
             dag.node_count()
         ));
     }
-    let witness = check_cross_world(dag, query).map_err(|r| named_refusal_error(r, data))?;
+    let witness = check_cross_world_named(dag, query).map_err(|r| named_refusal_error(r, data))?;
     let (names, columns) = float_columns(data)?;
     let data_digest = cross_world_data_digest(&names, &columns)?;
     poll(ctx)?;

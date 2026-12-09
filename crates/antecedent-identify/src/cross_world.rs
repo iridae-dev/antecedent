@@ -76,31 +76,9 @@ pub struct CrossWorldRefusal {
     pub detail: &'static str,
     /// Explanation naming what failed.
     pub message: String,
-    /// The variable (its raw id) the explanation leads with; `None` when it names none.
-    pub variable: Option<u32>,
 }
 
 impl CrossWorldRefusal {
-    /// The leading words of a message about `variable`, as the explanation spells them.
-    fn variable_lead(variable: u32) -> String {
-        format!("variable {variable} ")
-    }
-
-    /// The explanation with its leading variable spelled by `name` (a caller's name for the
-    /// raw id); the message itself when the refusal names no variable or `name` has none.
-    #[must_use]
-    pub fn message_naming(&self, name: impl Fn(u32) -> Option<String>) -> String {
-        let Some(variable) = self.variable else {
-            return self.message.clone();
-        };
-        let (Some(rest), Some(name)) =
-            (self.message.strip_prefix(&Self::variable_lead(variable)), name(variable))
-        else {
-            return self.message.clone();
-        };
-        format!("variable {name} {rest}")
-    }
-
     /// A well-formed query whose shape this cell does not implement. Not a
     /// nonidentification finding: nothing is claimed about whether the shape is
     /// identified, only that no route here evaluates it.
@@ -109,15 +87,16 @@ impl CrossWorldRefusal {
             code: antecedent_core::reason_code!("route_not_supported"),
             detail: antecedent_core::reason_details::cross_world::QUERY_OUTSIDE_CONTRACT,
             message: message.into(),
-            variable: None,
         }
     }
 
-    fn recanting(variable: u32, message: impl Into<String>) -> Self {
-        Self {
-            code: antecedent_core::reason_code!("cross_world_not_identified"),
-            detail: antecedent_core::reason_details::cross_world::RECANTING_WITNESS,
-            message: format!("{}{}", Self::variable_lead(variable), message.into()),
+    fn recanting(variable: u32, message: impl Into<String>) -> NamedCrossWorldRefusal {
+        NamedCrossWorldRefusal {
+            refusal: Self {
+                code: antecedent_core::reason_code!("cross_world_not_identified"),
+                detail: antecedent_core::reason_details::cross_world::RECANTING_WITNESS,
+                message: format!("{}{}", variable_lead(variable), message.into()),
+            },
             variable: Some(variable),
         }
     }
@@ -127,7 +106,6 @@ impl CrossWorldRefusal {
             code: antecedent_core::reason_code!("route_not_supported"),
             detail: antecedent_core::reason_details::cross_world::GRAPH_OUTSIDE_CONTRACT,
             message: message.into(),
-            variable: None,
         }
     }
 
@@ -136,8 +114,45 @@ impl CrossWorldRefusal {
             code: antecedent_core::reason_code!("invalid_argument"),
             detail: antecedent_core::reason_details::cross_world::INVALID_QUERY,
             message: message.into(),
-            variable: None,
         }
+    }
+}
+
+/// The leading words of a message about `variable`, as the explanation spells them.
+fn variable_lead(variable: u32) -> String {
+    format!("variable {variable} ")
+}
+
+/// A [`CrossWorldRefusal`] with the variable its explanation leads with, so a caller that
+/// holds the variables' names can spell it by name.
+#[doc(hidden)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct NamedCrossWorldRefusal {
+    /// The refusal as the public check reports it.
+    pub refusal: CrossWorldRefusal,
+    /// The variable (its raw id) the explanation leads with; `None` when it names none.
+    pub variable: Option<u32>,
+}
+
+impl From<CrossWorldRefusal> for NamedCrossWorldRefusal {
+    fn from(refusal: CrossWorldRefusal) -> Self {
+        Self { refusal, variable: None }
+    }
+}
+
+impl NamedCrossWorldRefusal {
+    /// The explanation with its leading variable spelled by `name`; the message itself when
+    /// the refusal names no variable or `name` has none.
+    #[must_use]
+    pub fn message_naming(&self, name: impl Fn(u32) -> Option<String>) -> String {
+        let message = &self.refusal.message;
+        let Some(variable) = self.variable else { return message.clone() };
+        let (Some(rest), Some(name)) =
+            (message.strip_prefix(&variable_lead(variable)), name(variable))
+        else {
+            return message.clone();
+        };
+        format!("variable {name} {rest}")
     }
 }
 
@@ -218,23 +233,48 @@ pub fn check_cross_world(
     check_cross_world_edges(graph.node_count(), &graph.directed_edge_pairs_sorted(), query)
 }
 
+/// [`check_cross_world`], the refusal carrying the variable it names.
+///
+/// # Errors
+/// A [`NamedCrossWorldRefusal`] naming the failed condition.
+#[doc(hidden)]
+pub fn check_cross_world_named(
+    graph: &Dag,
+    query: &CrossWorldQuery,
+) -> Result<CrossWorldWitness, NamedCrossWorldRefusal> {
+    check_cross_world_edges_named(graph.node_count(), &graph.directed_edge_pairs_sorted(), query)
+}
+
 /// [`check_cross_world`] on an explicit node count and sorted edge list.
 ///
 /// # Errors
 /// A [`CrossWorldRefusal`] naming the failed condition.
-#[allow(clippy::too_many_lines, reason = "one linear list of contract conditions")]
 #[doc(hidden)]
 pub fn check_cross_world_edges(
     node_count: usize,
     edges: &[(u32, u32)],
     query: &CrossWorldQuery,
 ) -> Result<CrossWorldWitness, CrossWorldRefusal> {
+    check_cross_world_edges_named(node_count, edges, query).map_err(|named| named.refusal)
+}
+
+/// [`check_cross_world_edges`], the refusal carrying the variable it names.
+///
+/// # Errors
+/// A [`NamedCrossWorldRefusal`] naming the failed condition.
+#[allow(clippy::too_many_lines, reason = "one linear list of contract conditions")]
+#[doc(hidden)]
+pub fn check_cross_world_edges_named(
+    node_count: usize,
+    edges: &[(u32, u32)],
+    query: &CrossWorldQuery,
+) -> Result<CrossWorldWitness, NamedCrossWorldRefusal> {
     if node_count == 0 {
-        return Err(CrossWorldRefusal::graph("the graph has no variables"));
+        return Err(CrossWorldRefusal::graph("the graph has no variables").into());
     }
     let n = u32::try_from(node_count).unwrap_or(u32::MAX);
     if edges.iter().any(|&(a, b)| a >= n || b >= n) {
-        return Err(CrossWorldRefusal::graph("an edge names a variable outside the graph"));
+        return Err(CrossWorldRefusal::graph("an edge names a variable outside the graph").into());
     }
     if let Err(refusal) = antecedent_graph::error::refuse_directed_cycle(
         antecedent_graph::error::DagOperation::Identification,
@@ -246,7 +286,7 @@ pub fn check_cross_world_edges(
         node_count,
         edges,
     ) {
-        return Err(CrossWorldRefusal::graph(refusal.to_string()));
+        return Err(CrossWorldRefusal::graph(refusal.to_string()).into());
     }
     let order = topological_order(node_count, edges).expect("a directed cycle was already refused");
     let mut sorted = edges.to_vec();
@@ -259,14 +299,16 @@ pub fn check_cross_world_edges(
     if worlds.len() != 2 || !matches!(query.coupling(), ExogenousCoupling::SharedAbducedExogenous) {
         return Err(CrossWorldRefusal::outside_contract(
             "the contract covers exactly two worlds sharing every exogenous term",
-        ));
+        )
+        .into());
     }
     let base: Vec<_> = worlds[0].interventions().collect();
     let live: Vec<_> = worlds[1].interventions().collect();
     let (&[(treatment, _)], &[(live_treatment, _)]) = (base.as_slice(), live.as_slice()) else {
         return Err(CrossWorldRefusal::outside_contract(
             "each world sets exactly the treatment variable",
-        ));
+        )
+        .into());
     };
     if treatment != live_treatment
         || !worlds[0].routes().is_empty()
@@ -274,7 +316,8 @@ pub fn check_cross_world_edges(
     {
         return Err(CrossWorldRefusal::outside_contract(
             "the baseline world reads only itself and the intervened world reads only the baseline",
-        ));
+        )
+        .into());
     }
     let outcome = query.plus().variable;
     let expected_plus = WorldObservation { world: WorldId::new(1), variable: outcome };
@@ -282,17 +325,19 @@ pub fn check_cross_world_edges(
     if query.plus() != expected_plus || query.minus() != expected_minus {
         return Err(CrossWorldRefusal::outside_contract(
             "the contrast must read the one outcome in the intervened world minus the baseline",
-        ));
+        )
+        .into());
     }
     if treatment == outcome {
-        return Err(CrossWorldRefusal::invalid("treatment and outcome must be distinct"));
+        return Err(CrossWorldRefusal::invalid("treatment and outcome must be distinct").into());
     }
     for variable in [treatment, outcome] {
         if variable.raw() >= n {
             return Err(CrossWorldRefusal::invalid(format!(
                 "variable {} is not in the graph",
                 variable.raw()
-            )));
+            ))
+            .into());
         }
     }
     let rerouted: Vec<(u32, u32, u8)> =
@@ -300,7 +345,8 @@ pub fn check_cross_world_edges(
     if let Some(&(p, c, _)) = rerouted.iter().find(|&&(p, c, _)| !edges.contains(&(p, c))) {
         return Err(CrossWorldRefusal::invalid(format!(
             "routed edge {p} -> {c} is not an edge of the graph"
-        )));
+        ))
+        .into());
     }
     let intervened: Vec<(u32, u32)> = edges
         .iter()
@@ -348,7 +394,8 @@ pub fn check_cross_world_edges(
                 w,
                 "is needed at both worlds by one term while taking a different value in each; \
                  its cross-world joint law is not identified from observational data",
-            ));
+            )
+            .into());
         }
     }
     let nodes: BTreeSet<(u32, u8)> = plus_terms.union(&minus_terms).copied().collect();
@@ -418,10 +465,11 @@ mod tests {
         let named = recanting.message_naming(|id| (id == 3).then(|| "w".to_string()));
         assert_eq!(named, "variable w is a recanting witness");
         // A name the caller lacks leaves the explanation as written.
-        assert_eq!(recanting.message_naming(|_| None), recanting.message);
-        let graph = CrossWorldRefusal::graph("variable 3 is not read");
+        assert_eq!(recanting.message_naming(|_| None), recanting.refusal.message);
+        let graph =
+            NamedCrossWorldRefusal::from(CrossWorldRefusal::graph("variable 3 is not read"));
         assert_eq!(graph.variable, None);
-        assert_eq!(graph.message_naming(|_| Some("w".to_string())), graph.message);
+        assert_eq!(graph.message_naming(|_| Some("w".to_string())), graph.refusal.message);
     }
 
     #[test]
