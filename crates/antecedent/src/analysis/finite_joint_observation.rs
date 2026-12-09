@@ -788,7 +788,8 @@ impl DecisionReceipt {
                 error.to_string(),
             )
         })?;
-        let quote = (bytes.len() as u64).saturating_mul(4).saturating_add(64 * 1024);
+        let quote = antecedent_io_core::artifact_admission::admission_bytes(bytes)
+            .saturating_add(64 * 1024);
         if ctx.memory_limit_bytes().is_some_and(|limit| quote > limit) {
             return Err(refuse(
                 antecedent_core::reason_details::finite_joint_observation::BOUNDS_EXCEEDED,

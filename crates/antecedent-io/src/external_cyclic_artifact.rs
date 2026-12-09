@@ -392,11 +392,13 @@ pub fn inspect_external_cyclic_artifact_within(
     ctx: &ExecutionContext,
 ) -> Result<ExternalCyclicInspection, ExternalCyclicArtifactError> {
     let (ceiling, _lease) =
-        crate::artifact_budget::admit_artifact_read(ctx, bytes.len()).map_err(invalid)?;
+        crate::artifact_budget::admit_artifact_read(ctx, bytes).map_err(invalid)?;
     inspect_record(&decode_record(bytes, ceiling)?)
 }
 
-fn inspect_record(record: &Record) -> Result<ExternalCyclicInspection, ExternalCyclicArtifactError> {
+fn inspect_record(
+    record: &Record,
+) -> Result<ExternalCyclicInspection, ExternalCyclicArtifactError> {
     Ok(ExternalCyclicInspection {
         identity: record.request.identity()?,
         mechanisms: record
@@ -431,7 +433,7 @@ pub fn consume_external_cyclic_artifact(
         return Err(invalid("expected identity"));
     }
     let (ceiling, _lease) =
-        crate::artifact_budget::admit_artifact_read(ctx, bytes.len()).map_err(invalid)?;
+        crate::artifact_budget::admit_artifact_read(ctx, bytes).map_err(invalid)?;
     let record = decode_record(bytes, ceiling)?;
     if record.request.identity()? != expected_identity
         || record.report.identity != expected_identity

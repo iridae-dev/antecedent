@@ -816,7 +816,7 @@ impl EffectConstancyArtifact {
         expected: Option<&EffectConstancyIdentity>,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, EffectConstancyArtifactError> {
-        let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes.len())?;
+        let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes)?;
         Self::consume(bytes, expected, ceiling)
     }
 

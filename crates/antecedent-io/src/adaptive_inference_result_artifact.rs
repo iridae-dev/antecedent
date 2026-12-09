@@ -1047,7 +1047,7 @@ impl AdaptiveInferenceResultArtifact {
         expected_identity: Option<&str>,
         ctx: &ExecutionContext,
     ) -> Result<Self, Error> {
-        let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes.len())?;
+        let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes)?;
         check(&decode_meta(bytes, ceiling)?, expected_identity, ctx)
     }
 
