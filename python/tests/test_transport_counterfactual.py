@@ -47,7 +47,12 @@ import numpy as np
 import pytest
 from antecedent import Admg
 from antecedent import _reason_details as reason_details
-from antecedent.errors import CausalError, CausalUnsupportedError, CausalValueError
+from antecedent.errors import (
+    CausalError,
+    CausalResourceError,
+    CausalUnsupportedError,
+    CausalValueError,
+)
 from antecedent.execution import Execution
 from antecedent.outcomes import require_success
 from antecedent.state import CancellationToken
@@ -1130,13 +1135,25 @@ def test_expected_identity_and_consumer_limits_are_enforced_before_a_number():
     )
     # Consumer limits are checked before any work; nothing the artifact stores
     # raises them.
-    with pytest.raises(CausalUnsupportedError) as raised:
+    with pytest.raises(CausalResourceError) as raised:
         transport.consume_counterfactual_transport_artifact(artifact, max_search_operations=1)
-    assert raised.value.reason_code == "route_not_supported"
+    assert raised.value.reason_code == "execution_resource_limit"
     assert reason_details.counterfactual_transport.BOUNDS_EXCEEDED in str(raised.value)
-    with pytest.raises(CausalUnsupportedError) as raised:
+    with pytest.raises(CausalResourceError) as raised:
         transport.consume_counterfactual_transport_artifact(artifact, max_laws=1)
-    assert raised.value.reason_code == "route_not_supported"
+    assert raised.value.reason_code == "execution_resource_limit"
+    # Unset bounds derive from the execution and an explicit one is honoured: the derived
+    # search bound is never below the contract maximum, so a lowered identification work limit
+    # still consumes a valid artifact.
+    transport.consume_counterfactual_transport_artifact(
+        artifact,
+        max_support_rows=None,
+        max_laws=None,
+        max_law_cells=None,
+        execution=Execution(id_work_limit=1),
+    )
+    with pytest.raises(CausalResourceError):
+        transport.consume_counterfactual_transport_artifact(artifact, max_support_rows=0)
     token = CancellationToken()
     token.cancel()
     with pytest.raises(CausalError) as raised:
@@ -1686,9 +1703,9 @@ def test_sampled_artifact_round_trips_and_a_fresh_consumer_recomputes_from_the_c
             artifact, expected_premises_digest="not-the-identity"
         )
     assert raised.value.reason_code == "invalid_argument"
-    with pytest.raises(CausalUnsupportedError) as raised:
+    with pytest.raises(CausalResourceError) as raised:
         transport.consume_sampled_counterfactual_transport_artifact(artifact, max_tables=1)
-    assert raised.value.reason_code == "route_not_supported"
+    assert raised.value.reason_code == "execution_resource_limit"
 
     # Sampled single-bit edits refuse or leave the recomputed answer unchanged.
     stride = max(1, len(artifact) // 60)

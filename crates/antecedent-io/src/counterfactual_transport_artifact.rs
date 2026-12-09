@@ -34,12 +34,13 @@ use antecedent_estimate::{
 };
 use antecedent_expr::{ExactEvaluationLimits, ExactTransportData};
 use antecedent_identify::{
-    COUNTERFACTUAL_TRANSPORT_MAX_LIMITS, COUNTERFACTUAL_TRANSPORT_MEMORY_BYTES,
     CounterfactualTransportDecision, CounterfactualTransportDerivation,
     CounterfactualTransportObstruction, CounterfactualTransportProblem,
     CounterfactualTransportQuery, CounterfactualTransportWitness,
-    CounterfactualTransportWitnessCheck, IdentificationError, counterfactual_transport_refusal,
-    replay_counterfactual_transport, verify_counterfactual_transport_witness,
+    CounterfactualTransportWitnessCheck, IdentificationError,
+    counterfactual_transport_consumer_memory, counterfactual_transport_consumer_search,
+    counterfactual_transport_refusal, replay_counterfactual_transport,
+    verify_counterfactual_transport_witness,
 };
 
 use crate::exact_law_wire::ExactLawWire;
@@ -59,30 +60,34 @@ type Error = CounterfactualTransportArtifactError;
 /// Bounds a consumer imposes on a replay. Nothing the artifact stores raises them.
 #[derive(Clone, Copy, Debug)]
 pub struct CounterfactualTransportConsumeLimits {
-    /// Largest search limits a stored decision may have run under (the
-    /// contract's maxima by default).
-    pub search: SearchLimits,
-    /// Largest search memory cap (bytes) a stored decision may have run under.
-    pub search_memory_bytes: u64,
+    /// Most search operations a stored decision may have run under; `None` derives it from the
+    /// context's ID work limit.
+    pub search_operations: Option<usize>,
+    /// Deepest search a stored decision may have run under; `None` is the operation bound.
+    pub search_depth: Option<usize>,
+    /// Largest search memory cap (bytes) a stored decision may have run under; `None` is the
+    /// context's memory limit, or the default search memory cap when it sets none.
+    pub search_memory_bytes: Option<u64>,
     /// Exact-evaluation operation and depth limits of the point replay.
     pub evaluation: ExactEvaluationLimits,
-    /// Largest support the replayed laws may materialize.
-    pub max_support_rows: usize,
-    /// Most laws an artifact may carry.
-    pub max_laws: usize,
-    /// Most cells one stored law may carry.
-    pub max_law_cells: usize,
+    /// Largest support the replayed laws may materialize; `None` derives it from the context.
+    pub max_support_rows: Option<usize>,
+    /// Most laws an artifact may carry; `None` derives it from the context.
+    pub max_laws: Option<usize>,
+    /// Most cells one stored law may carry; `None` derives it from the context.
+    pub max_law_cells: Option<usize>,
 }
 
 impl Default for CounterfactualTransportConsumeLimits {
     fn default() -> Self {
         Self {
-            search: COUNTERFACTUAL_TRANSPORT_MAX_LIMITS,
-            search_memory_bytes: COUNTERFACTUAL_TRANSPORT_MEMORY_BYTES,
+            search_operations: None,
+            search_depth: None,
+            search_memory_bytes: None,
             evaluation: ExactEvaluationLimits::default(),
-            max_support_rows: 1_000_000,
-            max_laws: 256,
-            max_law_cells: 1_000_000,
+            max_support_rows: None,
+            max_laws: None,
+            max_law_cells: None,
         }
     }
 }
@@ -313,22 +318,24 @@ fn check_limits(
     ctx: &ExecutionContext,
 ) -> Result<(), Error> {
     let exceeded = Error::LimitsExceeded;
-    if let Some(what) =
-        crate::search_bounds(wire.search.operations, wire.search.depth, limits.search)
-    {
+    let search = counterfactual_transport_consumer_search(
+        ctx,
+        limits.search_operations,
+        limits.search_depth,
+    );
+    if let Some(what) = crate::search_bounds(wire.search.operations, wire.search.depth, search) {
         return Err(exceeded(what));
     }
     // The replay runs under the producer's stored memory cap, so the consumer's
     // own limit (its consume limits and the context's hard limit) must cover it.
-    let memory_cap = ctx
-        .memory_limit_bytes()
-        .map_or(limits.search_memory_bytes, |hard| hard.min(limits.search_memory_bytes));
+    let memory_cap = counterfactual_transport_consumer_memory(ctx, limits.search_memory_bytes);
     if wire.search.memory_limit_bytes > memory_cap {
         return Err(exceeded("search memory limit"));
     }
     let replay = limits.replay();
     if wire.status == COUNTERFACTUAL_TRANSPORT_IDENTIFIED {
         if let Some(what) = replay.budget(
+            ctx,
             wire.operation_limit,
             wire.depth_limit,
             wire.max_support_rows,
@@ -336,7 +343,7 @@ fn check_limits(
         ) {
             return Err(exceeded(what));
         }
-        if let Some(what) = replay.law_cells(&wire.laws, false) {
+        if let Some(what) = replay.law_cells(ctx, &wire.laws, false) {
             return Err(exceeded(what));
         }
     }

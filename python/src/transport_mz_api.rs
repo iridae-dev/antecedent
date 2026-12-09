@@ -638,9 +638,9 @@ fn consume_multi_source_z_transport_artifact(
     let limits = MzTransportConsumeLimits {
         search: SearchLimits { operations: max_search_operations, depth: max_search_depth },
         evaluation: ExactEvaluationLimits { operations: max_operations, depth: max_depth },
-        max_support_rows: max_support_rows.unwrap_or_else(crate::bridge::cell_ceiling),
-        max_laws: max_laws.unwrap_or(defaults.max_laws),
-        max_law_cells: max_law_cells.unwrap_or(defaults.max_law_cells),
+        max_support_rows,
+        max_laws,
+        max_law_cells,
         ..defaults
     };
     crate::detach_catch(py, move || {

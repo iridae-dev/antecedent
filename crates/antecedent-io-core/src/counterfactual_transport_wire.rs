@@ -187,7 +187,7 @@ impl CounterfactualTransportArtifactError {
     }
 
     /// The registered reason code and the message (`<detail>: <slot>: <what>`)
-    /// this failure surfaces as: a bound is `route_not_supported`, a derivation
+    /// this failure surfaces as: a bound is `execution_resource_limit`, a derivation
     /// or witness that does not replay is `transport_not_certified`, a law that
     /// is not a valid exact law is `invalid_argument`, a replayed refusal keeps
     /// its own code, and every other artifact defect is `invalid_argument`.
@@ -197,7 +197,7 @@ impl CounterfactualTransportArtifactError {
         let slot = self.slot();
         match self {
             Self::LimitsExceeded(_) => (
-                reason_code!("route_not_supported"),
+                reason_code!("execution_resource_limit"),
                 format!("{DETAIL_BOUNDS_EXCEEDED}: {slot}: {self}"),
             ),
             Self::DerivationMismatch(_) => (
@@ -1013,7 +1013,7 @@ mod tests {
     fn refusal_pairs_follow_the_slot_taxonomy() {
         use CounterfactualTransportArtifactError as E;
         let (code, message) = E::LimitsExceeded("search operation limit").refusal();
-        assert_eq!(code, "route_not_supported");
+        assert_eq!(code, "execution_resource_limit");
         assert!(message.starts_with("counterfactual_transport.bounds_exceeded: limits:"));
         let (code, message) = E::DerivationMismatch("x".into()).refusal();
         assert_eq!(code, "transport_not_certified");

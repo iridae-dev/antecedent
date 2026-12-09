@@ -140,11 +140,11 @@ fn consume_question(bytes: &[u8], limits: &RepairConsumeLimits) -> [u8; 32] {
     let mut artifact =
         antecedent_core::CanonicalWriter::new("antecedent.repair.consume.artifact.v1");
     artifact.bytes(bytes);
-    let mut declaration = Declaration::new("antecedent.repair.consume.v2");
+    let mut declaration = Declaration::new("antecedent.repair.consume.v3");
     declaration
         .field("artifact", &Digest(artifact.finish()))
-        .field("operations", &(limits.search.operations as u64))
-        .field("depth", &(limits.search.depth as u64))
+        .field("operations", &limits.operations.map(|n| n as u64))
+        .field("depth", &limits.depth.map(|n| n as u64))
         .field("memory", &limits.memory_limit_bytes);
     declaration.finish()
 }
@@ -220,10 +220,13 @@ mod question_tests {
         assert_eq!(base, consume_question(b"receipt", &limits));
         assert_ne!(base, consume_question(b"receipt!", &limits));
         let mut larger = limits;
-        larger.search.operations += 1;
+        larger.operations = Some(1);
         assert_ne!(base, consume_question(b"receipt", &larger));
         let mut deeper = limits;
-        deeper.search.depth += 1;
+        deeper.depth = Some(1);
         assert_ne!(base, consume_question(b"receipt", &deeper));
+        let mut bounded = limits;
+        bounded.memory_limit_bytes = Some(1);
+        assert_ne!(base, consume_question(b"receipt", &bounded));
     }
 }

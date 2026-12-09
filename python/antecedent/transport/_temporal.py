@@ -30,7 +30,12 @@ from ..execution import Execution
 from ..graph import Admg, Cpdag, Pag
 from ._consumption import TransportConsumption
 from ._controls import call_native
-from ._impl import EvidenceCatalog, VariableCoordinate, _non_negative
+from ._impl import (
+    EvidenceCatalog,
+    VariableCoordinate,
+    _non_negative,
+    _optional_non_negative,
+)
 
 HORIZON = 2
 
@@ -281,8 +286,8 @@ def consume_temporal_transport_artifact(
     max_depth: int = 256,
     max_operations: int = 10_000_000,
     max_evaluation_depth: int = 256,
-    max_support_rows: int = 1_000_000,
-    max_laws: int = 256,
+    max_support_rows: int | None = None,
+    max_laws: int | None = None,
     execution: Execution | None = None,
     retained_identity: str | None = None,
 ) -> TransportConsumption:
@@ -292,6 +297,9 @@ def consume_temporal_transport_artifact(
     they exceed the consumer's), recompiled and re-evaluated, and the report must
     match exactly. The horizon, the ordered sequence and the variable names the
     report is read with are bound into the artifact's identity.
+
+    ``max_support_rows`` and ``max_laws`` are the consumer's maxima; left as ``None`` they are
+    derived from the ``execution`` (its composition work limit and memory limit).
     """
     _retained.admit(
         artifact,
@@ -312,8 +320,8 @@ def consume_temporal_transport_artifact(
             max_depth=_non_negative("max_depth", max_depth),
             max_operations=_non_negative("max_operations", max_operations),
             max_evaluation_depth=_non_negative("max_evaluation_depth", max_evaluation_depth),
-            max_support_rows=_non_negative("max_support_rows", max_support_rows),
-            max_laws=_non_negative("max_laws", max_laws),
+            max_support_rows=_optional_non_negative("max_support_rows", max_support_rows),
+            max_laws=_optional_non_negative("max_laws", max_laws),
             cancel="cancel",
             memory="memory_bytes",
         ),

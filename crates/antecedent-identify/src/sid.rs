@@ -107,7 +107,8 @@ pub use counterfactual_transport::{
     CounterfactualTransportQuery, CounterfactualTransportSearchRecord,
     CounterfactualTransportSource, CounterfactualTransportUnsupported,
     CounterfactualTransportWitness, CounterfactualTransportWitnessCheck,
-    CounterfactualVariableIndex, counterfactual_transport_refusal,
+    CounterfactualVariableIndex, counterfactual_transport_consumer_memory,
+    counterfactual_transport_consumer_search, counterfactual_transport_refusal,
     identify_counterfactual_transport, replay_counterfactual_transport,
     verify_counterfactual_transport_witness,
 };

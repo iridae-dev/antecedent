@@ -66,10 +66,8 @@ use crate::identification_repair::{
     SensitivityRepairFamily,
 };
 use crate::plan_common::variable_ids as ids;
-#[allow(deprecated)]
 use crate::repair::{
-    BackdoorRepairFamily, FailedContract, FamilyVerdict, REPAIR_DEFAULT_DEPTH,
-    REPAIR_MAX_MEMORY_BYTES, REPAIR_MAX_OPERATIONS, REPAIR_RECEIPT_REGIONS, RepairCancelled,
+    BackdoorRepairFamily, FailedContract, FamilyVerdict, REPAIR_RECEIPT_REGIONS, RepairCancelled,
     RepairClassification, RepairError, RepairFamily, RepairLimits, RepairObjective, RepairOutcome,
     RepairReport, TransportRepairFamily, repair,
 };
@@ -85,11 +83,6 @@ pub(crate) const REPAIR_ARTIFACT_VERSION: u32 = 1;
 pub(crate) const REPAIR_ARTIFACT_KIND: &str = "repair_search_receipt_v1";
 /// Largest container, in bytes, a consumer reads.
 pub(crate) const MAX_REPAIR_ARTIFACT_BYTES: usize = 8 * 1024 * 1024;
-/// Most outcomes a stored report may carry beyond one per declared candidate: a search charges
-/// one operation per subset it evaluates, so no more subsets than [`REPAIR_MAX_OPERATIONS`] are
-/// ever recorded.
-#[allow(deprecated)]
-pub(crate) const MAX_REPAIR_OUTCOMES: usize = REPAIR_MAX_OPERATIONS;
 /// Most obligations a stored report may carry.
 pub(crate) const MAX_REPAIR_OBLIGATIONS: usize = 1024;
 
@@ -98,8 +91,11 @@ pub(crate) const MAX_REPAIR_OBLIGATIONS: usize = 1024;
 pub struct RepairReadLimits {
     /// Largest container, in bytes.
     pub max_bytes: usize,
-    /// Most outcomes beyond one per declared candidate.
-    pub max_outcomes: usize,
+    /// Most outcomes beyond one per declared candidate. `None` admits as many as the report's
+    /// own stored operation limit allows: a search charges one operation per subset it
+    /// evaluates, so no more subsets than that are ever recorded, and a consumer bounds the
+    /// stored operation limit by its context's fit work limit.
+    pub max_outcomes: Option<usize>,
     /// Most obligations.
     pub max_obligations: usize,
 }
@@ -108,7 +104,7 @@ impl Default for RepairReadLimits {
     fn default() -> Self {
         Self {
             max_bytes: MAX_REPAIR_ARTIFACT_BYTES,
-            max_outcomes: MAX_REPAIR_OUTCOMES,
+            max_outcomes: None,
             max_obligations: MAX_REPAIR_OBLIGATIONS,
         }
     }
@@ -122,7 +118,7 @@ impl RepairReadLimits {
         let budget = crate::error::read_budget(ctx);
         Self {
             max_bytes: budget,
-            max_outcomes: crate::error::budget_items(budget, 256),
+            max_outcomes: Some(crate::error::budget_items(budget, 256)),
             max_obligations: crate::error::budget_items(budget, 4096),
         }
     }
@@ -219,35 +215,48 @@ pub struct RepairReportArtifact {
 /// Maxima a consumer accepts; stored limits above them refuse before any work.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RepairConsumeLimits {
-    /// Operation and depth maxima.
-    pub search: SearchLimits,
-    /// Memory maximum (further lowered by the context's hard limit).
-    pub memory_limit_bytes: u64,
+    /// Most search operations a stored report may have run under; `None` is the context's fit
+    /// work limit.
+    pub operations: Option<usize>,
+    /// Deepest search a stored report may have run under; `None` sets no separate cap: a repair
+    /// search charges one operation per subset it evaluates, so depth is bounded by the
+    /// operation count.
+    pub depth: Option<usize>,
+    /// Memory maximum (further lowered by the context's hard limit); `None` is the context's
+    /// memory limit, and no cap when the context sets none.
+    pub memory_limit_bytes: Option<u64>,
 }
 
 impl RepairConsumeLimits {
     /// The maxima `ctx` admits: operations up to its fit work limit, memory up to its memory
-    /// limit (none when it sets none), and any search depth. A repair search charges one
-    /// operation per subset it evaluates, so depth is bounded by the operation count and
-    /// needs no separate cap.
+    /// limit (none when it sets none), and any search depth.
     #[must_use]
     pub fn within(ctx: &ExecutionContext) -> Self {
         Self {
-            search: SearchLimits {
-                operations: usize::try_from(ctx.fit_work_limit()).unwrap_or(usize::MAX),
-                depth: usize::MAX,
-            },
-            memory_limit_bytes: ctx.memory_limit_bytes().unwrap_or(u64::MAX),
+            operations: Some(Self::operations_within(ctx)),
+            depth: None,
+            memory_limit_bytes: ctx.memory_limit_bytes(),
         }
     }
-}
 
-impl Default for RepairConsumeLimits {
-    #[allow(deprecated)]
-    fn default() -> Self {
-        Self {
-            search: SearchLimits { operations: REPAIR_MAX_OPERATIONS, depth: REPAIR_DEFAULT_DEPTH },
-            memory_limit_bytes: REPAIR_MAX_MEMORY_BYTES,
+    /// The operation maximum `ctx` admits: its fit work limit.
+    fn operations_within(ctx: &ExecutionContext) -> usize {
+        usize::try_from(ctx.fit_work_limit()).unwrap_or(usize::MAX)
+    }
+
+    /// The operation maximum these limits impose under `ctx`.
+    #[must_use]
+    pub fn max_operations(&self, ctx: &ExecutionContext) -> usize {
+        self.operations.unwrap_or_else(|| Self::operations_within(ctx))
+    }
+
+    /// The memory maximum these limits impose under `ctx`: the smaller of the declared one and
+    /// the context's, or `None` when neither is set.
+    #[must_use]
+    pub fn max_memory_bytes(&self, ctx: &ExecutionContext) -> Option<u64> {
+        match (self.memory_limit_bytes, ctx.memory_limit_bytes()) {
+            (Some(declared), Some(hard)) => Some(declared.min(hard)),
+            (declared, hard) => declared.or(hard),
         }
     }
 }
@@ -1115,7 +1124,10 @@ impl RepairReportArtifact {
         }
         let receipt = &self.report.receipt;
         if self.report.outcomes.len()
-            > limits.max_outcomes.saturating_add(self.premises.candidates.len())
+            > limits
+                .max_outcomes
+                .unwrap_or(self.premises.limits.operations)
+                .saturating_add(self.premises.candidates.len())
             || self.report.obligations.len() > limits.max_obligations
             || receipt.explored.len() > REPAIR_RECEIPT_REGIONS
             || receipt.unevaluated.len() > REPAIR_RECEIPT_REGIONS
@@ -1472,14 +1484,11 @@ impl RepairReportArtifact {
     ) -> Result<RepairReport, RepairArtifactError> {
         self.check_shape(read)?;
         let stored = self.premises.limits;
-        let memory_cap = ctx
-            .memory_limit_bytes()
-            .map_or(limits.memory_limit_bytes, |h| h.min(limits.memory_limit_bytes));
+        let memory_cap = limits.max_memory_bytes(ctx);
         let effective = self.report.receipt.memory_limit_bytes;
-        if stored.operations > limits.search.operations
-            || stored.depth > limits.search.depth
-            || stored.memory_limit_bytes > memory_cap
-            || effective > memory_cap
+        if stored.operations > limits.max_operations(ctx)
+            || limits.depth.is_some_and(|depth| stored.depth > depth)
+            || memory_cap.is_some_and(|cap| stored.memory_limit_bytes > cap || effective > cap)
         {
             return Err(RepairArtifactError::bounds(
                 "the artifact's stored repair limits exceed this consumer's maxima",

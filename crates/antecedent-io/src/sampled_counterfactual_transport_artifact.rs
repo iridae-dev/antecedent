@@ -35,7 +35,7 @@
 use std::sync::Arc;
 
 use antecedent_contract::evidence_ledger::{EvidenceLedger, Overlap, SourceId};
-use antecedent_core::{ExecutionContext, IdentityDomain, RegimeId, SearchLimits, VariableId};
+use antecedent_core::{ExecutionContext, IdentityDomain, RegimeId, VariableId};
 use antecedent_estimate::counterfactual_transport_sampled::{
     DatasetOverlap, OverlapDeclaration, SAMPLED_TRANSPORT_INTERVAL_LEVEL,
     SAMPLED_TRANSPORT_MAX_TABLE_CELLS, SAMPLED_TRANSPORT_MAX_TABLES, SampledAxis,
@@ -46,8 +46,8 @@ use antecedent_estimate::counterfactual_transport_sampled::{
 };
 use antecedent_expr::ExactEvaluationLimits;
 use antecedent_identify::{
-    COUNTERFACTUAL_TRANSPORT_MAX_LIMITS, COUNTERFACTUAL_TRANSPORT_MEMORY_BYTES,
     CounterfactualTransportDecision, CounterfactualTransportDerivation, IdentificationError,
+    counterfactual_transport_consumer_memory, counterfactual_transport_consumer_search,
     counterfactual_transport_refusal, replay_counterfactual_transport,
 };
 use antecedent_io_core::counterfactual_transport_wire::{
@@ -175,7 +175,7 @@ impl SampledCounterfactualTransportArtifactError {
         };
         match self {
             Self::LimitsExceeded(what) => (
-                antecedent_core::reason_code!("route_not_supported"),
+                antecedent_core::reason_code!("execution_resource_limit"),
                 format!("{DETAIL_BOUNDS}: limits: {what}"),
             ),
             Self::DerivationMismatch(message) => (
@@ -1010,26 +1010,54 @@ pub fn sampled_counterfactual_transport_artifact(
 /// Bounds a consumer imposes on a replay. Nothing the artifact stores raises them.
 #[derive(Clone, Copy, Debug)]
 pub struct SampledCounterfactualTransportConsumeLimits {
-    /// Largest search limits a stored decision may have run under.
-    pub search: SearchLimits,
-    /// Largest search memory cap (bytes) a stored decision may have run under.
-    pub search_memory_bytes: u64,
+    /// Most search operations a stored decision may have run under; `None` derives it from the
+    /// context's ID work limit.
+    pub search_operations: Option<usize>,
+    /// Deepest search a stored decision may have run under; `None` is the operation bound.
+    pub search_depth: Option<usize>,
+    /// Largest search memory cap (bytes) a stored decision may have run under; `None` is the
+    /// context's memory limit, or the default search memory cap when it sets none.
+    pub search_memory_bytes: Option<u64>,
     /// Largest exact-evaluation limits the replayed estimator may run under.
     pub evaluation: ExactEvaluationLimits,
-    /// Most count tables an artifact may carry.
-    pub max_tables: usize,
-    /// Most cells one stored table may carry.
-    pub max_table_cells: usize,
+    /// Most count tables an artifact may carry; `None` derives it from the context.
+    pub max_tables: Option<usize>,
+    /// Most cells one stored table may carry; `None` derives it from the context.
+    pub max_table_cells: Option<usize>,
 }
+
+impl SampledCounterfactualTransportConsumeLimits {
+    /// The count-table bound a consumer under `ctx` admits.
+    #[must_use]
+    pub fn tables(&self, ctx: &ExecutionContext) -> usize {
+        self.max_tables.unwrap_or_else(|| {
+            crate::context_replay_bound(ctx, SAMPLED_TRANSPORT_MAX_TABLES, TABLE_BYTES)
+        })
+    }
+
+    /// The per-table cell bound a consumer under `ctx` admits.
+    #[must_use]
+    pub fn cells_per_table(&self, ctx: &ExecutionContext) -> usize {
+        self.max_table_cells.unwrap_or_else(|| {
+            crate::context_replay_bound(ctx, SAMPLED_TRANSPORT_MAX_TABLE_CELLS, TABLE_CELL_BYTES)
+        })
+    }
+}
+
+/// Bytes one stored count table holds beyond its cells: axes, regime key and identity.
+const TABLE_BYTES: u64 = 4096;
+/// Bytes one stored count-table cell holds (a `u64` count and its parsed form).
+const TABLE_CELL_BYTES: u64 = 16;
 
 impl Default for SampledCounterfactualTransportConsumeLimits {
     fn default() -> Self {
         Self {
-            search: COUNTERFACTUAL_TRANSPORT_MAX_LIMITS,
-            search_memory_bytes: COUNTERFACTUAL_TRANSPORT_MEMORY_BYTES,
+            search_operations: None,
+            search_depth: None,
+            search_memory_bytes: None,
             evaluation: ExactEvaluationLimits::default(),
-            max_tables: SAMPLED_TRANSPORT_MAX_TABLES,
-            max_table_cells: SAMPLED_TRANSPORT_MAX_TABLE_CELLS,
+            max_tables: None,
+            max_table_cells: None,
         }
     }
 }
@@ -1059,12 +1087,15 @@ fn check_limits(
     limits: &SampledCounterfactualTransportConsumeLimits,
     ctx: &ExecutionContext,
 ) -> Result<(), Error> {
-    if let Some(what) = search_bounds(wire.search.operations, wire.search.depth, limits.search) {
+    let search = counterfactual_transport_consumer_search(
+        ctx,
+        limits.search_operations,
+        limits.search_depth,
+    );
+    if let Some(what) = search_bounds(wire.search.operations, wire.search.depth, search) {
         return Err(Error::LimitsExceeded(what));
     }
-    let memory_cap = ctx
-        .memory_limit_bytes()
-        .map_or(limits.search_memory_bytes, |hard| hard.min(limits.search_memory_bytes));
+    let memory_cap = counterfactual_transport_consumer_memory(ctx, limits.search_memory_bytes);
     if wire.search.memory_limit_bytes > memory_cap {
         return Err(Error::LimitsExceeded("search memory limit"));
     }
@@ -1073,10 +1104,11 @@ fn check_limits(
     {
         return Err(Error::LimitsExceeded("evaluation limits"));
     }
-    if wire.tables.len() > limits.max_tables {
+    if wire.tables.len() > limits.tables(ctx) {
         return Err(Error::LimitsExceeded("count tables"));
     }
-    if wire.tables.iter().any(|t| t.counts.len() > limits.max_table_cells) {
+    let max_table_cells = limits.cells_per_table(ctx);
+    if wire.tables.iter().any(|t| t.counts.len() > max_table_cells) {
         return Err(Error::LimitsExceeded("table cells"));
     }
     Ok(())

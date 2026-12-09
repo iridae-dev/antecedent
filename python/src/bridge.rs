@@ -18,11 +18,13 @@ pub(crate) fn artifact_ceiling() -> usize {
 }
 
 /// The most cells (`f64` values) of one table or rollout the caller's execution context admits:
-/// its memory limit divided by the cell size, or no count ceiling when it sets none.
-pub(crate) fn cell_ceiling() -> usize {
-    crate::execution_api::context(0).memory_limit_bytes().map_or(usize::MAX, |bytes| {
-        usize::try_from(bytes).unwrap_or(usize::MAX) / std::mem::size_of::<f64>()
-    })
+/// its memory limit divided by the cell size, or `None` when it sets no memory limit (no count
+/// ceiling). It bounds a count of cells only; a row-count bound of an artifact consumer is
+/// derived by the Rust consumer from the same context.
+pub(crate) fn cell_ceiling() -> Option<usize> {
+    crate::execution_api::context(0)
+        .memory_limit_bytes()
+        .map(|bytes| usize::try_from(bytes).unwrap_or(usize::MAX) / std::mem::size_of::<f64>())
 }
 
 /// Admit `len` declared bytes against the memory limit of the caller's execution context.

@@ -157,6 +157,10 @@ def consume_admg_conditional_transport_artifact(
     edit is refused with a typed ``reason_code``. The replay re-runs the same
     search and evaluator as the producer, so it is independent of the artifact,
     not of the implementation: a bug they share replays identically.
+
+    ``max_support_rows``, ``max_laws`` and ``max_law_cells`` are the consumer's maxima; left as
+    ``None`` each is derived from the ``execution`` (its composition work limit and memory
+    limit), and stored sizes above it raise :class:`CausalResourceError`.
     """
     _retained.admit(
         artifact,

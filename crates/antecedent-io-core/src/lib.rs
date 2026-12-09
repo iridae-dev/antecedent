@@ -168,8 +168,8 @@ pub use analysis_wire::{
 };
 pub use artifact_codec::{
     ArtifactCheckError, ArtifactContainer, CONTENT_BYTES, CONTENT_CBOR, CodecError, ConsumeLimits,
-    OutSection, container_kind, decode_container, decode_with_version, digest_hex,
-    encode_container, peek_version, require_digest, search_bounds, stored_law_bounds,
+    OutSection, container_kind, context_replay_bound, decode_container, decode_with_version,
+    digest_hex, encode_container, peek_version, require_digest, search_bounds, stored_law_bounds,
 };
 pub use causal_artifact::{
     CausalPayloadHeader, CausalPayloadKind, CausalPayloadWire, StaticResultWire,

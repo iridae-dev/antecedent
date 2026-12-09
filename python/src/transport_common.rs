@@ -47,6 +47,9 @@ fn coded_refusal(code: &'static str, message: String) -> PyErr {
         }
         return crate::with_reason_code(crate::CausalResourceError::new_err(message), code);
     }
+    if code == reason_code!("execution_resource_limit") {
+        return crate::with_reason_code(crate::CausalResourceError::new_err(message), code);
+    }
     if code == reason_code!("transport_missing_provider") && lower.contains("budget exceeded") {
         return crate::CausalResourceError::new_err(message);
     }

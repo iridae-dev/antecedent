@@ -718,6 +718,13 @@ def consume_counterfactual_transport_artifact(
     ``independently_verified``) for an obstruction. Every failure is a typed
     refusal that names what failed. Nothing the artifact stores raises the
     consumer's limits.
+
+    ``max_support_rows``, ``max_laws`` and ``max_law_cells`` are the consumer's maxima; left as
+    ``None`` each is derived from the ``execution`` (its composition work limit and memory
+    limit), and stored sizes above it raise :class:`CausalResourceError`. Likewise
+    ``max_search_operations`` defaults to the ``execution``'s identification work limit (never
+    below the contract maximum), ``max_search_depth`` to the operations bound and the stored
+    search memory to the execution's memory limit.
     """
     _retained.admit(
         artifact,
@@ -1038,6 +1045,10 @@ def consume_sampled_counterfactual_transport_artifact(
     mismatch, a derivation the stored query no longer decides to, and any
     stored number, label or report that differs from the recomputation (bit for
     bit). A stored interval cannot exist: the format has no interval slot.
+
+    ``max_search_operations``, ``max_search_depth``, ``max_tables`` and ``max_table_cells``
+    are the consumer's maxima; left as ``None`` each is derived from the ``execution`` (its
+    identification work limit, composition work limit and memory limit).
     """
     _retained.admit(
         artifact,

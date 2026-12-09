@@ -332,7 +332,7 @@ fn resealed_semantic_mutations_are_refused() {
     let error = consume_sampled_counterfactual_transport_with_limits(
         &wire.export().unwrap(),
         &Expected::default(),
-        ConsumeLimits { max_tables: 1, ..ConsumeLimits::default() },
+        ConsumeLimits { max_tables: Some(1), ..ConsumeLimits::default() },
         &ctx,
     )
     .unwrap_err();
