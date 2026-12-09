@@ -1164,12 +1164,16 @@ fn retained_empirical_msm_at_lambda_one_is_the_stratified_contrast() {
         for stratum in [0.0, 1.0, 2.0] {
             let mean = |arm: f64| {
                 let values: Vec<f64> = (0..fixture.z.len())
-                    .filter(|&r| fixture.z[r] == stratum && fixture.t[r] == arm)
+                    .filter(|&r| {
+                        fixture.z[r].to_bits() == stratum.to_bits()
+                            && fixture.t[r].to_bits() == arm.to_bits()
+                    })
                     .map(|r| fixture.y[r])
                     .collect();
                 values.iter().sum::<f64>() / values.len() as f64
             };
-            let mass = fixture.z.iter().filter(|&&z| z == stratum).count() as f64 / n;
+            let mass =
+                fixture.z.iter().filter(|&&z| z.to_bits() == stratum.to_bits()).count() as f64 / n;
             contrast += mass * (mean(1.0) - mean(0.0));
         }
         check(bounds.identified, contrast, 1e-12, "identified contrast");

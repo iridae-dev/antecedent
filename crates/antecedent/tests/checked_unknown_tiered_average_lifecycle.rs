@@ -157,8 +157,17 @@ fn unknown_tiered_average_lifecycle_body() {
         assert!((refreshed_values[i] - truths[i]).abs() < 4.0 * refreshed_covariance.se(i));
     }
 
+    assert_artifact_refuses_replay(&prepared, &refreshed, &ctx);
+}
+
+/// The encoded result of an unknown-tier average is not accepted as a replayed program.
+fn assert_artifact_refuses_replay(
+    prepared: &antecedent::PreparedStudy,
+    result: &antecedent::StudyResult,
+    ctx: &ExecutionContext,
+) {
     let artifact =
-        prepared.encode_contracted_result(&refreshed, "unknown-tiered-average", &ctx).unwrap();
+        prepared.encode_contracted_result(result, "unknown-tiered-average", ctx).unwrap();
     let consumed = antecedent_io::replay_analysis_result(&artifact).unwrap();
     assert!(consumed.acceptance.unresolved.iter().any(|reason| {
         reason.as_ref() == "dependencies.checked_unknown_tiered_average_operation"

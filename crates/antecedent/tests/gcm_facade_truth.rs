@@ -310,6 +310,27 @@ fn falsified(
     compiled.into_report()
 }
 
+/// Every per-test evidence row of `report` against the 60-digit reference design `d`.
+fn assert_evidence_matches(report: &GraphFalsificationReport, d: &Json, name: &str) {
+    let wanted = d["evidence"].as_array().unwrap();
+    assert_eq!(report.evidence.len(), wanted.len(), "{name}");
+    for (ev, want) in report.evidence.iter().zip(wanted) {
+        assert_eq!(u64::from(ev.node.raw()), want["node"].as_u64().unwrap(), "{name}");
+        assert_eq!(u64::from(ev.other.raw()), want["other"].as_u64().unwrap(), "{name}");
+        let z: Vec<u64> = ev.conditioning.iter().map(|c| u64::from(c.raw())).collect();
+        let wz: Vec<u64> =
+            want["conditioning"].as_array().unwrap().iter().map(|c| c.as_u64().unwrap()).collect();
+        assert_eq!(z, wz, "{name}");
+        // 60-digit reference against a double-precision Student-t tail: relative 1e-6 with
+        // an absolute floor for underflow, the kernel check's tolerance.
+        let wp = want["p_value"].as_f64().unwrap();
+        assert!((ev.p_value - wp).abs() <= 1e-6 * wp + 1e-300, "{name}: p {} vs {wp}", ev.p_value);
+        let ws = want["statistic"].as_f64().unwrap();
+        assert!((ev.statistic - ws).abs() <= 1e-8, "{name}: r {} vs {ws}", ev.statistic);
+        assert_eq!(ev.violated, wp < 0.05, "{name}");
+    }
+}
+
 #[test]
 fn published_graph_falsification_matches_the_exact_reference() {
     let designs: Json = serde_json::from_str(include_str!(
@@ -391,31 +412,7 @@ fn published_graph_falsification_matches_the_exact_reference() {
             d["p_value"].as_f64().unwrap().to_bits(),
             "{name}"
         );
-        let wanted = d["evidence"].as_array().unwrap();
-        assert_eq!(report.evidence.len(), wanted.len(), "{name}");
-        for (ev, want) in report.evidence.iter().zip(wanted) {
-            assert_eq!(u64::from(ev.node.raw()), want["node"].as_u64().unwrap(), "{name}");
-            assert_eq!(u64::from(ev.other.raw()), want["other"].as_u64().unwrap(), "{name}");
-            let z: Vec<u64> = ev.conditioning.iter().map(|c| u64::from(c.raw())).collect();
-            let wz: Vec<u64> = want["conditioning"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|c| c.as_u64().unwrap())
-                .collect();
-            assert_eq!(z, wz, "{name}");
-            // 60-digit reference against a double-precision Student-t tail: relative 1e-6 with
-            // an absolute floor for underflow, the kernel check's tolerance.
-            let wp = want["p_value"].as_f64().unwrap();
-            assert!(
-                (ev.p_value - wp).abs() <= 1e-6 * wp + 1e-300,
-                "{name}: p {} vs {wp}",
-                ev.p_value
-            );
-            let ws = want["statistic"].as_f64().unwrap();
-            assert!((ev.statistic - ws).abs() <= 1e-8, "{name}: r {} vs {ws}", ev.statistic);
-            assert_eq!(ev.violated, wp < 0.05, "{name}");
-        }
+        assert_evidence_matches(&report, d, name);
     }
     assert_eq!(verdicts.len(), 3, "{verdicts:?}");
 }

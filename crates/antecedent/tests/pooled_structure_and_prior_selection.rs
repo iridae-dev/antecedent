@@ -420,7 +420,7 @@ fn measure_outcome_alpha_selection(
         selection.resolve_in(&table, v(0), &ctx())
     }) {
         let resolved = resolved.expect("the exact outcome selection completed");
-        assert_eq!(resolved.report.level, REPORTED_LEVEL);
+        assert_eq!(resolved.report.level.to_bits(), REPORTED_LEVEL.to_bits());
         let (lower, upper) = resolved.report.interval;
         construction.unit = resolved
             .publication_unit()

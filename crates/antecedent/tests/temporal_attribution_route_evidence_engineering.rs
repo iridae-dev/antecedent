@@ -20,6 +20,44 @@ fn anomaly_series(outlier: f64) -> TimeSeriesData {
     series(&x, &y)
 }
 
+/// A non-temporal anomaly attribution over a table records no temporal row law in its program.
+fn assert_static_anomaly_has_no_temporal_rows(ctx: &ExecutionContext) {
+    let x: Vec<f64> = (0..20).map(f64::from).collect();
+    let y: Vec<f64> = (0..20).map(|i| if i == 19 { 200.0 } else { 2.0 * f64::from(i) }).collect();
+    let table =
+        antecedent_data::TabularData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())])
+            .unwrap();
+    let mut static_graph = antecedent_graph::Dag::with_variables(2);
+    static_graph
+        .insert_directed(
+            antecedent_graph::DenseNodeId::from_raw(0),
+            antecedent_graph::DenseNodeId::from_raw(1),
+        )
+        .unwrap();
+    let static_study = Study::tabular(table.clone())
+        .graph(static_graph)
+        .query(CausalQuery::AnomalyAttribution(AnomalyAttributionQuery::new(
+            [VariableId::from_raw(1)],
+            100,
+        )))
+        .inference(InferenceMode::Frequentist)
+        .refute(RefuteSuite::None)
+        .build()
+        .unwrap();
+    let static_prepared = static_study.prepare(ctx).unwrap();
+    let static_result = static_prepared.estimate(&table, ctx).unwrap();
+    let bytes =
+        static_prepared.encode_contracted_result(&static_result, "static-anomaly", ctx).unwrap();
+    let (artifact, _, _) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
+    let contract = antecedent_io::decode_analysis_result_contract(&artifact).unwrap().unwrap();
+    let program = contract.program.as_ref().unwrap();
+    assert_eq!(program.temporal_attribution_rows, None);
+    assert_eq!(
+        *antecedent_io::program_digest(program).unwrap().as_bytes(),
+        contract.identities.program
+    );
+}
+
 #[test]
 fn temporal_anomaly_rows_use_original_ticks_after_a_two_tick_prefix() {
     antecedent::support::caller_thread()
@@ -82,45 +120,7 @@ fn temporal_anomaly_rows_use_original_ticks_after_a_two_tick_prefix() {
             assert!(score.scores.iter().all(|value| value.is_finite()));
 
             // A non-temporal attribution never advertises the temporal row law.
-            let x: Vec<f64> = (0..20).map(f64::from).collect();
-            let y: Vec<f64> =
-                (0..20).map(|i| if i == 19 { 200.0 } else { 2.0 * f64::from(i) }).collect();
-            let table = antecedent_data::TabularData::from_f64_columns([
-                ("x", x.as_slice()),
-                ("y", y.as_slice()),
-            ])
-            .unwrap();
-            let mut static_graph = antecedent_graph::Dag::with_variables(2);
-            static_graph
-                .insert_directed(
-                    antecedent_graph::DenseNodeId::from_raw(0),
-                    antecedent_graph::DenseNodeId::from_raw(1),
-                )
-                .unwrap();
-            let static_study = Study::tabular(table.clone())
-                .graph(static_graph)
-                .query(CausalQuery::AnomalyAttribution(AnomalyAttributionQuery::new(
-                    [VariableId::from_raw(1)],
-                    100,
-                )))
-                .inference(InferenceMode::Frequentist)
-                .refute(RefuteSuite::None)
-                .build()
-                .unwrap();
-            let static_prepared = static_study.prepare(&ctx).unwrap();
-            let static_result = static_prepared.estimate(&table, &ctx).unwrap();
-            let bytes = static_prepared
-                .encode_contracted_result(&static_result, "static-anomaly", &ctx)
-                .unwrap();
-            let (artifact, _, _) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
-            let contract =
-                antecedent_io::decode_analysis_result_contract(&artifact).unwrap().unwrap();
-            let program = contract.program.as_ref().unwrap();
-            assert_eq!(program.temporal_attribution_rows, None);
-            assert_eq!(
-                *antecedent_io::program_digest(program).unwrap().as_bytes(),
-                contract.identities.program
-            );
+            assert_static_anomaly_has_no_temporal_rows(&ctx);
 
             // Tick 1 exists in the source, but has no complete two-step history.
             let weighted = data.with_weights(vec![1.0; 20].into()).unwrap();

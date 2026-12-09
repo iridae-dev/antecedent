@@ -388,10 +388,16 @@ fn transport_result(data: &TabularData, graph: impl antecedent::IntoGraphInput) 
 /// their squares, and the error is `sqrt(n * variance) / target_n`.
 fn independent_ewc_se(a: &[f64], y: &[f64], trial: &[f64], ipw: f64, terms: usize) -> f64 {
     let n = y.len();
-    let target_n = trial.iter().filter(|&&t| t == 0.0).count() as f64;
+    let target_n = trial.iter().filter(|&&t| t.abs().to_bits() == 0.0_f64.to_bits()).count() as f64;
     let psi: Vec<f64> = (0..n)
         .map(|t| {
-            if trial[t] == 1.0 { if a[t] == 1.0 { 2.0 * y[t] } else { -2.0 * y[t] } } else { -ipw }
+            if trial[t].to_bits() != 1.0_f64.to_bits() {
+                -ipw
+            } else if a[t].to_bits() == 1.0_f64.to_bits() {
+                2.0 * y[t]
+            } else {
+                -2.0 * y[t]
+            }
         })
         .collect();
     let nf = n as f64;

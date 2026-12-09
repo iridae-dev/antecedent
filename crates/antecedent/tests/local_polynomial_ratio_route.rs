@@ -140,39 +140,26 @@ fn retained_fuzzy_rd_recovers_truth_and_round_trips_calibrated_interval() {
     );
     let mut fabricated = body.clone();
     fabricated.local_polynomial_ratio.as_mut().unwrap().ci_lower = Some(2.0);
-    let refused = antecedent_io::encode_analysis_result_artifact(
-        &fabricated,
-        header.variable_names.clone(),
-        "fabricated",
-    )
-    .unwrap_err();
-    assert!(matches!(refused, antecedent_io::IoError::Convert(_)), "{refused}");
-    assert_eq!(
-        refused.reason_detail(),
-        Some(antecedent_core::reason_details::analysis_result::LOCAL_RATIO_SUPPORT_INVALID),
-        "{refused}"
-    );
+    assert_encoding_refused(&fabricated, &header.variable_names, "fabricated");
     let mut mismatched = body.clone();
     mismatched.local_polynomial_ratio.as_mut().unwrap().bandwidth = 0.5;
-    let refused = antecedent_io::encode_analysis_result_artifact(
-        &mismatched,
-        header.variable_names.clone(),
-        "mismatched",
-    )
-    .unwrap_err();
-    assert!(matches!(refused, antecedent_io::IoError::Convert(_)), "{refused}");
-    assert_eq!(
-        refused.reason_detail(),
-        Some(antecedent_core::reason_details::analysis_result::LOCAL_RATIO_SUPPORT_INVALID),
-        "{refused}"
-    );
+    assert_encoding_refused(&mismatched, &header.variable_names, "mismatched");
     let mut forged_support = body.clone();
     forged_support.local_polynomial_ratio.as_mut().unwrap().graphless_support_status =
         Some("not_supported".into());
+    assert_encoding_refused(&forged_support, &header.variable_names, "forged-support");
+}
+
+/// Encoding a tampered result refuses with the local-ratio support reason.
+fn assert_encoding_refused(
+    tampered: &antecedent_io::AnalysisResultWire,
+    variable_names: &[String],
+    artifact_id: &str,
+) {
     let refused = antecedent_io::encode_analysis_result_artifact(
-        &forged_support,
-        header.variable_names,
-        "forged-support",
+        tampered,
+        variable_names.to_vec(),
+        artifact_id,
     )
     .unwrap_err();
     assert!(matches!(refused, antecedent_io::IoError::Convert(_)), "{refused}");

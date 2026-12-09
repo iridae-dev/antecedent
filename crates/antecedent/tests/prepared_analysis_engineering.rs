@@ -124,14 +124,19 @@ fn frontdoor_do_mean(t: &[f64], m: &[f64], y: &[f64], level: f64) -> f64 {
     let mut total = 0.0;
     for mv in [0.0, 1.0] {
         let (in_level, with_m) = (
-            t.iter().filter(|&&x| x == level).count() as f64,
-            t.iter().zip(m).filter(|&(&x, &mi)| x == level && mi == mv).count() as f64,
+            t.iter().filter(|&&x| x.to_bits() == level.to_bits()).count() as f64,
+            t.iter()
+                .zip(m)
+                .filter(|&(&x, &mi)| x.to_bits() == level.to_bits() && mi.to_bits() == mv.to_bits())
+                .count() as f64,
         );
         let mut inner = 0.0;
         for tv in [0.0, 1.0] {
-            let p_t = t.iter().filter(|&&x| x == tv).count() as f64 / n;
-            let cell: Vec<f64> =
-                (0..t.len()).filter(|&i| t[i] == tv && m[i] == mv).map(|i| y[i]).collect();
+            let p_t = t.iter().filter(|&&x| x.to_bits() == tv.to_bits()).count() as f64 / n;
+            let cell: Vec<f64> = (0..t.len())
+                .filter(|&i| t[i].to_bits() == tv.to_bits() && m[i].to_bits() == mv.to_bits())
+                .map(|i| y[i])
+                .collect();
             inner += p_t * cell.iter().sum::<f64>() / cell.len() as f64;
         }
         total += with_m / in_level * inner;

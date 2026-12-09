@@ -758,7 +758,7 @@ fn mediation_paths_and_components_are_the_hand_regressions() {
             ] {
                 assert!(close(summary.estimate, want.0, 1e-9), "{path:?} estimate");
                 assert!(close(summary.standard_error, want.1, 1e-7), "{path:?} se");
-                assert_eq!(summary.dof, want.2);
+                assert_eq!(summary.dof.to_bits(), want.2.to_bits());
             }
         }
         // The components: total effect c = c' + a gamma, and at rho = 0 the indirect effect is
@@ -822,7 +822,7 @@ fn vector_mediation_component_ranges_read_the_hand_coefficients() {
         };
         assert!(close(summaries[0].estimate, gamma.0, 1e-9), "mediator-outcome coefficient");
         assert!(close(summaries[0].standard_error, gamma.1, 1e-7), "its standard error");
-        assert_eq!(summaries[0].dof, gamma.2);
+        assert_eq!(summaries[0].dof.to_bits(), gamma.2.to_bits());
         // The E-value of the natural indirect effect a gamma, standardized by the residual sd
         // the route reports, is the closed form RR + sqrt(RR (RR - 1)) at RR = exp(0.91 d).
         let outcome = sensitivity_vector_range(

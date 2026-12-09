@@ -67,7 +67,7 @@ fn equal_trial_and_joint_arm_summaries_allow_opposite_individual_surrogate_answe
     assert_eq!(plan.lowered().route(), "PatientSurrogateIdentification");
     let result = plan.execute(&ctx).unwrap();
     assert_eq!(result.reading(), PatientSurrogateReading::PopulationIdentification);
-    assert_eq!(result.bounds().endpoints(), [0.0, 1.0]);
+    assert_eq!(result.bounds().endpoints().map(f64::to_bits), [0.0_f64, 1.0].map(f64::to_bits));
     assert_eq!(result.bounds().improver_probability().to_bits(), 0.5_f64.to_bits());
     assert!(matches!(result.point(), Err(E::PointNotIdentified)));
     assert_eq!(result.decide(1, 2).unwrap().reading, SurrogateThresholdReading::Ambiguous);

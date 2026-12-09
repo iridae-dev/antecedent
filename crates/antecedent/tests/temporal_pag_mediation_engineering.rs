@@ -305,10 +305,10 @@ fn a_window_reproduces_the_structural_decomposition_of_its_series() {
             assert!((components.mediated.unwrap() - structural_indirect()).abs() < case.tolerance);
             let window =
                 diagnostic(&result, "estimate.temporal_pag.window").expect("window disclosure");
-            assert_eq!(field(window, "periods"), case.periods, "{label}");
-            assert_eq!(field(window, "history"), case.history, "{label}");
+            assert_eq!(field(window, "periods").to_bits(), case.periods.to_bits(), "{label}");
+            assert_eq!(field(window, "history").to_bits(), case.history.to_bits(), "{label}");
             if let Some(windows) = case.windows {
-                assert_eq!(field(window, "windows"), windows, "{label}");
+                assert_eq!(field(window, "windows").to_bits(), windows.to_bits(), "{label}");
                 assert!(diagnostic(&result, "identify.pag.envelope").is_some(), "{label}");
                 let certificate =
                     result.certificate.as_ref().expect("the identification certificate");

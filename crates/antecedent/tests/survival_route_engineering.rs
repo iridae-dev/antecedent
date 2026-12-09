@@ -2057,7 +2057,9 @@ fn fitted_conditional_survival_refuses_a_missing_learner_and_inadequate_overlap(
     missing.stratified_censoring = None;
     assert!(missing.validate().is_err());
     let mut bad = rows;
-    for row in bad.iter_mut().filter(|row| row[2] == 1.0 && row[4] == 1.0) {
+    for row in bad.iter_mut().filter(|row| {
+        row[2].to_bits() == 1.0_f64.to_bits() && row[4].to_bits() == 1.0_f64.to_bits()
+    }) {
         row[5] = 0.0;
     }
     let bad = fixture::table(&bad);

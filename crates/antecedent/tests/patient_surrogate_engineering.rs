@@ -145,7 +145,7 @@ fn empirical_joint_counts_cannot_license_a_population_point_or_decision() {
         ],
     };
     let sample = Study::compile_patient_surrogate(sample, &ctx).unwrap().execute(&ctx).unwrap();
-    assert_eq!(sample.bounds().endpoints(), [0.0, 0.0]);
+    assert_eq!(sample.bounds().endpoints().map(f64::to_bits), [0.0_f64, 0.0].map(f64::to_bits));
     assert_eq!(sample.reading(), PatientSurrogateReading::EmpiricalPlugin);
     assert!(matches!(sample.point(), Err(E::DecisionReading)));
     assert!(matches!(sample.decide(0, 1), Err(E::DecisionReading)));

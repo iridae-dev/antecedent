@@ -243,13 +243,13 @@ fn a_constant_outcome_has_exactly_zero_effect_and_no_variance_in_every_design() 
     for case in cases() {
         let constant = vec![4.25; outcomes_of(&case).len()];
         let (effect, variance) = effect_of(&case.query, &constant).unwrap();
-        assert_eq!(effect, 0.0, "{}", case.name);
+        assert_eq!(effect.abs().to_bits(), 0.0_f64.to_bits(), "{}", case.name);
         if case.name == "multi_arm" {
             // The Horvitz-Thompson bound prices the chance of an arm count away from its
             // expectation, so a constant outcome still carries a positive bound.
             assert!(variance > 0.0, "{}: {variance}", case.name);
         } else {
-            assert_eq!(variance, 0.0, "{}", case.name);
+            assert_eq!(variance.abs().to_bits(), 0.0_f64.to_bits(), "{}", case.name);
         }
     }
 }

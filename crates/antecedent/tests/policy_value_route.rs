@@ -154,7 +154,10 @@ fn policy_answer_is_not_an_ate_and_survives_retained_reexecution() {
     let (_, _, body) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
     let policy_wire = body.policy_value.as_ref().unwrap();
     assert_eq!(policy_wire.policy_value.to_bits(), answer.policy_value.to_bits());
-    assert_eq!(policy_wire.incremental_standard_error, answer.incremental_standard_error);
+    assert_eq!(
+        policy_wire.incremental_standard_error.to_bits(),
+        answer.incremental_standard_error.to_bits()
+    );
     assert_eq!(policy_wire.uncertainty, "row_score_standard_error_independent_subjects");
     assert_eq!(body.estimate, None, "policy values must never be serialized as ATEs");
     assert!(matches!(first.estimate(), PrimaryEstimate::NotAnEffect));

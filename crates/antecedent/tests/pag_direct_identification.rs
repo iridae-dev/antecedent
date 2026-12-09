@@ -321,7 +321,7 @@ fn observationally_equal_two_vertex_models_have_different_do_laws() {
     let left: [f64; 4] = std::array::from_fn(|i| reversing_binary_world(i / 2, i % 2, None, true));
     let right: [f64; 4] =
         std::array::from_fn(|i| reversing_binary_world(i / 2, i % 2, None, false));
-    assert_eq!(left, right);
+    assert_eq!(left.map(f64::to_bits), right.map(f64::to_bits));
     assert!((left.iter().sum::<f64>() - 1.0).abs() < 1e-12);
     let effect = |world| (0..2).map(|x| reversing_binary_world(x, 1, Some(1), world)).sum::<f64>();
     assert_eq!(effect(true).to_bits(), 0.9_f64.to_bits());

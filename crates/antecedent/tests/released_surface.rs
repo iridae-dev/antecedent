@@ -141,7 +141,7 @@ fn matching_index_keeps_its_context_free_entry_points() {
     assert_eq!(rows, [11, 12]);
     let mut kth = [0.0; 3];
     index.kth_self_distances_of_donors(1, &mut kth).expect("k-th self distances");
-    assert_eq!(kth, [1.0, 1.0, 4.0]);
+    assert_eq!(kth.map(f64::to_bits), [1.0_f64, 1.0, 4.0].map(f64::to_bits));
     let mut out = [0.0; 3];
     let mut scratch = Vec::new();
     MatchingIndex::kth_self_distances(
@@ -154,7 +154,7 @@ fn matching_index_keeps_its_context_free_entry_points() {
         &mut scratch,
     )
     .expect("k-th self distances");
-    assert_eq!(out, kth);
+    assert_eq!(out.map(f64::to_bits), kth.map(f64::to_bits));
 }
 
 #[test]
