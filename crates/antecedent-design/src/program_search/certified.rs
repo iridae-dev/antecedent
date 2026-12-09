@@ -564,7 +564,7 @@ mod tests {
             )
             .unwrap();
         assert_eq!(result.stop, CertificateStop::Certified);
-        assert_eq!(result.gap, 0.0);
+        assert_eq!(result.gap.abs().to_bits(), 0.0_f64.to_bits());
     }
     #[test]
     fn interval_contains_dense_numerical_truth_and_refuses_singular_division() {

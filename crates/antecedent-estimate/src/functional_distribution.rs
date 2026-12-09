@@ -2058,8 +2058,10 @@ mod tests {
                     &zero,
                     &EvalContext::default()
                 )
-                .unwrap(),
-                0.0
+                .unwrap()
+                .abs()
+                .to_bits(),
+                0.0_f64.to_bits()
             );
         }
         // One success among four rows: Beta(1,3), var = 3/(16*5).

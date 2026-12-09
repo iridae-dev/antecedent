@@ -479,7 +479,7 @@ mod tests {
         assert_eq!(u.affine_in_state(&[2]), None);
         let mut out = [0.0; 4];
         u.evaluate_batch(&[0, 1], &[0.0, 2.0], &mut out).unwrap();
-        assert_eq!(out, [1.0, 2.0, -2.0, 4.0]);
+        assert_eq!(out.map(f64::to_bits), [1.0_f64, 2.0, -2.0, 4.0].map(f64::to_bits));
         assert!(AffineUtility::new(vec![1.0], vec![]).is_err());
     }
 }

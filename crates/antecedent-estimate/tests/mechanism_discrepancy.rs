@@ -168,15 +168,19 @@ fn discrepancy_identical_fits_give_statistic_zero_exactly() {
         &opts(true),
     )
     .unwrap();
-    assert_eq!(same.test.statistic, 0.0);
+    assert_eq!(same.test.statistic.abs().to_bits(), 0.0_f64.to_bits());
     assert_eq!(same.test.p_value.to_bits(), 1.0_f64.to_bits());
-    assert!(same.coefficients.iter().all(|c| c.difference == 0.0 && !c.rejected));
+    assert!(
+        same.coefficients
+            .iter()
+            .all(|c| c.difference.abs().to_bits() == 0.0_f64.to_bits() && !c.rejected)
+    );
     assert_eq!(same.conclusion, DiscrepancyConclusion::NotRejected);
 
     // Same OLS fit from the rows in reverse order: identical sufficient statistics.
     let reversed = sample("target", &[4.0, 2.0, 3.0, 1.0], &[("x", "cm", &[3.0, 2.0, 1.0, 0.0])]);
     let r = test_mechanism_discrepancy(&one_parent("source", &YS), &reversed, &opts(true)).unwrap();
-    assert_eq!(r.test.statistic, 0.0);
+    assert_eq!(r.test.statistic.abs().to_bits(), 0.0_f64.to_bits());
     assert_eq!(r.test.p_value.to_bits(), 1.0_f64.to_bits());
 }
 

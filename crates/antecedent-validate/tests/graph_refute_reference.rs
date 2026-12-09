@@ -179,6 +179,6 @@ fn empty_adjustment_set_has_nothing_to_drop() {
         GraphRefuter::new().refute(&problem, &mut ws, &ExecutionContext::for_tests(7)).unwrap();
     assert!(got.passed);
     assert_eq!(got.replicates, 0);
-    assert_eq!(got.comparison, 0.0);
+    assert_eq!(got.comparison.abs().to_bits(), 0.0_f64.to_bits());
     assert_eq!(got.refuted_ate.to_bits(), original.ate.to_bits());
 }

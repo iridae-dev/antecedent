@@ -1077,7 +1077,7 @@ mod predictive_null_calibration {
         let odd = [0.0, 1.0, 2.0, 3.0, 4.0];
         assert_eq!(quantile_type7_sorted(&odd, 0.5).to_bits(), 2.0_f64.to_bits());
         assert!((quantile_type7_sorted(&odd, 0.9) - 3.6).abs() < 1e-12);
-        assert_eq!(quantile_type7_sorted(&odd, 0.0), 0.0);
+        assert_eq!(quantile_type7_sorted(&odd, 0.0).abs().to_bits(), 0.0_f64.to_bits());
         assert_eq!(quantile_type7_sorted(&odd, 1.0).to_bits(), 4.0_f64.to_bits());
         // The median of an even count is the midpoint, not an order statistic.
         assert_eq!(quantile_type7_sorted(&[1.0, 2.0, 3.0, 4.0], 0.5).to_bits(), 2.5_f64.to_bits());

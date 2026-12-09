@@ -1834,9 +1834,12 @@ mod tests {
         let white_se = mean_standard_error(&white);
         assert!(white_se >= iid - 1e-15, "never narrower than the iid reading");
         assert!(white_se < 1.25 * iid, "white se {white_se} vs iid {iid}");
-        assert_eq!(mean_standard_error(&[1.0, 2.0]), 0.0);
-        assert_eq!(mean_standard_error(&[3.0; 40]), 0.0);
-        assert_eq!(mean_standard_error(&[1.0, f64::NAN, 2.0, 4.0]), 0.0);
+        assert_eq!(mean_standard_error(&[1.0, 2.0]).abs().to_bits(), 0.0_f64.to_bits());
+        assert_eq!(mean_standard_error(&[3.0; 40]).abs().to_bits(), 0.0_f64.to_bits());
+        assert_eq!(
+            mean_standard_error(&[1.0, f64::NAN, 2.0, 4.0]).abs().to_bits(),
+            0.0_f64.to_bits()
+        );
     }
 
     #[test]

@@ -259,7 +259,7 @@ mod tests {
         assert_eq!(split.specifications.len(), 3);
         assert_eq!(split.change_point_mass, vec![(8, 0.25), (12, 0.5)]);
         assert!((split.smooth_mass - 0.25).abs() < 1e-12);
-        assert_eq!(split.no_change_mass, 0.0);
+        assert_eq!(split.no_change_mass.abs().to_bits(), 0.0_f64.to_bits());
         // Within plus between reproduces the plug-in variance of the whole decomposed law.
         let complete = result.draws.iter().flatten().collect::<Vec<_>>();
         for j in 0..4 {

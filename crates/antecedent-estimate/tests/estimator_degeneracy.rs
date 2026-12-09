@@ -213,8 +213,10 @@ fn a_balanced_design_has_the_exact_arm_mean_contrast_as_its_effect() {
     // The control for the two tests above: on the same rows with the informative covariate
     // every estimator that fits publishes an effect near the exact arm-mean contrast 2.
     let (t, y, z) = rows(96);
-    let treated: Vec<f64> = (0..t.len()).filter(|&i| t[i] == 1.0).map(|i| y[i]).collect();
-    let control: Vec<f64> = (0..t.len()).filter(|&i| t[i] == 0.0).map(|i| y[i]).collect();
+    let treated: Vec<f64> =
+        (0..t.len()).filter(|&i| t[i].to_bits() == 1.0_f64.to_bits()).map(|i| y[i]).collect();
+    let control: Vec<f64> =
+        (0..t.len()).filter(|&i| t[i].abs().to_bits() == 0.0_f64.to_bits()).map(|i| y[i]).collect();
     let difference = treated.iter().sum::<f64>() / treated.len() as f64
         - control.iter().sum::<f64>() / control.len() as f64;
     assert!((difference - 2.0).abs() < 1e-12);

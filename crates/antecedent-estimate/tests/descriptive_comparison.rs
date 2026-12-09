@@ -53,7 +53,10 @@ fn log_risk_ratio_and_its_delta_method_variance_match_the_hand_computation() {
     let pair = MeanPair::new(0.4, 0.2, Some([0.01, 0.002, 0.004]));
     let transform = transform_mean_pair(&pair, &[ReportingScale::LogRiskRatio]).unwrap();
     close(transform.contrasts[0].value, 2.0_f64.ln(), "log risk ratio");
-    assert_eq!(transform.contrasts[0].gradient, [1.0 / 0.4, -1.0 / 0.2]);
+    assert_eq!(
+        transform.contrasts[0].gradient.map(f64::to_bits),
+        [1.0_f64 / 0.4, -1.0 / 0.2].map(f64::to_bits)
+    );
     let Availability::Available(covariance) = &transform.covariance else {
         panic!("the pair carries its joint covariance");
     };

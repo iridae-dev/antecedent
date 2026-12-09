@@ -139,8 +139,8 @@ fn group_sequential_replays_each_performed_look_and_rejects_duplicate_arms() {
     assert_eq!(result.method, "lan_demets_alpha_spending_group_sequential");
     assert_eq!(result.values.len(), 7);
     assert_eq!(result.values[0].to_bits(), (-1.0_f64).to_bits());
-    assert_eq!(result.values[2], 0.0);
-    assert_eq!(result.values[5], 0.0);
+    assert_eq!(result.values[2].abs().to_bits(), 0.0_f64.to_bits());
+    assert_eq!(result.values[5].abs().to_bits(), 0.0_f64.to_bits());
     let duplicate =
         AdaptiveResultSpec::GroupSequential { look: 1, control_arm: 0, treatment_arm: 0 };
     assert!(compute_adaptive_result(&contract, &duplicate, &ctx()).is_err());

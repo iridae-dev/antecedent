@@ -329,7 +329,10 @@ mod invalid_public_policy_tests {
             ConflictPolicy { p_min: 0.05, kl_scale: -1.0 },
         ] {
             assert!(policy.validate().is_err());
-            assert_eq!(policy.shrink_alpha(0.8, Some(0.5), Some(0.0)), 0.0);
+            assert_eq!(
+                policy.shrink_alpha(0.8, Some(0.5), Some(0.0)).abs().to_bits(),
+                0.0_f64.to_bits()
+            );
             assert!(
                 apply_conflict_and_compose_kernel(&[], &PriorSet::new(), &policy, &[]).is_err()
             );
@@ -343,10 +346,16 @@ mod invalid_public_policy_tests {
     #[test]
     fn valid_policy_boundary_values_follow_the_documented_rule() {
         let zero = ConflictPolicy::try_new(0.0, 0.0).unwrap();
-        assert_eq!(zero.shrink_alpha(0.8, Some(0.0), Some(100.0)), 0.0);
+        assert_eq!(
+            zero.shrink_alpha(0.8, Some(0.0), Some(100.0)).abs().to_bits(),
+            0.0_f64.to_bits()
+        );
         assert_eq!(zero.shrink_alpha(0.8, Some(0.5), Some(100.0)).to_bits(), 0.8_f64.to_bits());
         let one = ConflictPolicy::try_new(1.0, 0.0).unwrap();
-        assert_eq!(one.shrink_alpha(0.8, Some(1.0), Some(100.0)), 0.0);
+        assert_eq!(
+            one.shrink_alpha(0.8, Some(1.0), Some(100.0)).abs().to_bits(),
+            0.0_f64.to_bits()
+        );
         assert_eq!(one.shrink_alpha(0.8, None, Some(100.0)).to_bits(), 0.8_f64.to_bits());
     }
 

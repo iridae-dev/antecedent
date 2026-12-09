@@ -571,7 +571,7 @@ mod tests {
             slope = fit.first_stage_slope
         );
         assert!(fit.first_stage_f.is_infinite());
-        assert_eq!(fit.homoskedastic_se, 0.0);
+        assert_eq!(fit.homoskedastic_se.abs().to_bits(), 0.0_f64.to_bits());
         let last = instrument.len() - 1;
         instrument[last] = 99.0;
         let untouched_tail = fit_lagged_instrument(

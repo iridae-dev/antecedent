@@ -294,8 +294,8 @@ fn a_stopping_decision_is_the_contracts_rule_on_the_posterior() {
         compute_choice_result(&c, &ChoiceResultSpec::Stopping { look: 0 }, &ctx()).unwrap();
     let at_six =
         compute_choice_result(&c, &ChoiceResultSpec::Stopping { look: 1 }, &ctx()).unwrap();
-    assert_eq!(at_three.values[0], 0.0);
-    assert_eq!(at_six.values[0], 0.0);
+    assert_eq!(at_three.values[0].abs().to_bits(), 0.0_f64.to_bits());
+    assert_eq!(at_six.values[0].abs().to_bits(), 0.0_f64.to_bits());
     // the decision is the declared threshold applied to the posterior expected loss
     for r in [&at_three, &at_six] {
         assert_eq!(r.values[3].to_bits() == 1.0_f64.to_bits(), r.values[2] <= 0.2 + 1e-12);

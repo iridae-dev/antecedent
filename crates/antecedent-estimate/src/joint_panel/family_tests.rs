@@ -1168,8 +1168,14 @@ fn static_hill_and_group_classes_recover_curves_and_beat_shared_saturation() {
     assert!(fit.diagnostics.optimizer_converged, "score {}", fit.diagnostics.score_norm);
     assert!(fit.diagnostics.log_likelihood >= truth_ll - 1e-6);
     let q = &fit.point.parameters;
-    assert_eq!(q.rho, 0.0);
-    assert_eq!(q.channels[1].lag, [1.0, 0.0, 0.0]);
+    assert_eq!(q.rho.abs().to_bits(), 0.0_f64.to_bits());
+    assert!(
+        q.channels[1]
+            .lag
+            .iter()
+            .zip([1.0_f64, 0.0, 0.0].iter())
+            .all(|(a, b)| a.partial_cmp(b) == Some(std::cmp::Ordering::Equal))
+    );
     for class in 0..2 {
         for channel in 0..2 {
             for x in [0.5, 1.5, 3.0, 5.0] {
@@ -1208,7 +1214,7 @@ fn static_hill_and_group_classes_recover_curves_and_beat_shared_saturation() {
     assert!(posterior.draws.iter().flatten().count() >= 54);
     for draw in posterior.draws.iter().flatten() {
         likelihood::validate_parameters(&compiled, &draw.parameters).unwrap();
-        assert_eq!(draw.parameters.rho, 0.0);
+        assert_eq!(draw.parameters.rho.abs().to_bits(), 0.0_f64.to_bits());
         assert_eq!(draw.parameters.family.hill_shape.len(), 2);
         assert_eq!(draw.parameters.family.class_half_saturation.len(), 1);
         assert_eq!(draw.group_intercepts.len(), 24);

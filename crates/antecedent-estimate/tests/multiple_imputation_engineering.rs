@@ -146,7 +146,7 @@ fn rubin_pooling_matches_a_hand_computation() {
 
     // No between-imputation variance: infinite Rubin df, Barnard-Rubin falls back to df_obs.
     let flat = rubin_pool(&[1.0, 1.0], &[0.2, 0.2], Some(10.0)).unwrap();
-    assert_eq!(flat.between, 0.0);
+    assert_eq!(flat.between.abs().to_bits(), 0.0_f64.to_bits());
     assert!(flat.df_rubin.is_infinite());
     assert!(close(flat.df, 11.0 / 13.0 * 10.0, 1e-12));
 
@@ -677,5 +677,5 @@ fn lagged_binary_boundary_uses_fit_rows_not_excluded_endpoints() {
     .unwrap();
     assert_eq!(model.binary_boundary_variables().as_slice(), &[(Arc::<str>::from("x"), 0)]);
     let table = model.impute(0, &ExecutionContext::for_tests(1)).unwrap();
-    assert_eq!(table.column("x").unwrap()[6], 0.0);
+    assert_eq!(table.column("x").unwrap()[6].abs().to_bits(), 0.0_f64.to_bits());
 }

@@ -731,7 +731,7 @@ fn replicate_p_value_zero_sd_matches_hypothesis_is_one() {
 #[test]
 fn replicate_p_value_zero_sd_away_from_hypothesis_is_zero() {
     let p = replicate_p_value(&[1.5, 1.5, 1.5, 1.5], 0.0).unwrap();
-    assert_eq!(p, 0.0);
+    assert_eq!(p.abs().to_bits(), 0.0_f64.to_bits());
 }
 
 #[cfg(test)]
@@ -763,7 +763,10 @@ mod tests {
             assert!((actual - expected).abs() < 1e-12, "scale {scale}: {actual} vs {expected}");
         }
         assert_eq!(replicate_p_value(&[0.0, 0.0], 0.0).unwrap().to_bits(), 1.0_f64.to_bits());
-        assert_eq!(replicate_p_value(&[0.0, 0.0], 1e-14).unwrap(), 0.0);
+        assert_eq!(
+            replicate_p_value(&[0.0, 0.0], 1e-14).unwrap().abs().to_bits(),
+            0.0_f64.to_bits()
+        );
     }
 
     #[test]
@@ -785,7 +788,10 @@ mod tests {
             );
             assert!(replicate_p_value(&[-units, units], 10.0 * units).unwrap() < 0.05);
         }
-        assert_eq!(replicate_p_value(&[0.0, 0.0], 1e-200).unwrap(), 0.0);
+        assert_eq!(
+            replicate_p_value(&[0.0, 0.0], 1e-200).unwrap().abs().to_bits(),
+            0.0_f64.to_bits()
+        );
     }
 
     #[test]
@@ -801,7 +807,10 @@ mod tests {
             replicate_p_value(&[-f64::MAX, f64::MAX], 0.0).unwrap().to_bits(),
             1.0_f64.to_bits()
         );
-        assert_eq!(replicate_p_value(&[0.0, f64::from_bits(1)], f64::MAX).unwrap(), 0.0);
+        assert_eq!(
+            replicate_p_value(&[0.0, f64::from_bits(1)], f64::MAX).unwrap().abs().to_bits(),
+            0.0_f64.to_bits()
+        );
     }
 
     #[test]
@@ -858,11 +867,20 @@ mod tests {
             replicate_p_value(&[-f64::MAX, f64::MAX], 0.0).unwrap().to_bits(),
             1.0_f64.to_bits()
         );
-        assert_eq!(replicate_p_value(&[0.0, f64::from_bits(1)], f64::MAX).unwrap(), 0.0);
+        assert_eq!(
+            replicate_p_value(&[0.0, f64::from_bits(1)], f64::MAX).unwrap().abs().to_bits(),
+            0.0_f64.to_bits()
+        );
         // A set with no spread: equal to the hypothesis is p = 1, any real difference is p = 0.
         assert_eq!(replicate_p_value(&[0.0, 0.0], 0.0).unwrap().to_bits(), 1.0_f64.to_bits());
-        assert_eq!(replicate_p_value(&[0.0, 0.0], 1e-14).unwrap(), 0.0);
-        assert_eq!(replicate_p_value(&[0.0, 0.0], 1e-200).unwrap(), 0.0);
+        assert_eq!(
+            replicate_p_value(&[0.0, 0.0], 1e-14).unwrap().abs().to_bits(),
+            0.0_f64.to_bits()
+        );
+        assert_eq!(
+            replicate_p_value(&[0.0, 0.0], 1e-200).unwrap().abs().to_bits(),
+            0.0_f64.to_bits()
+        );
         // Round-off degeneracy is relative and does not hide real tiny effects.
         let base = 2.0_f64.to_bits();
         let samples = [

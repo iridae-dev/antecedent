@@ -380,7 +380,7 @@ mod tests {
         assert!((high.at_mode - 0.503_447).abs() < 1e-4, "mode {}", high.at_mode);
         assert!((low.sd / 0.020_665 - 1.0).abs() < 0.06, "sd {}", low.sd);
         assert!(low.sd > 0.0);
-        assert_eq!(low.outside_band, 0.0);
+        assert_eq!(low.outside_band.abs().to_bits(), 0.0_f64.to_bits());
     }
 
     #[test]

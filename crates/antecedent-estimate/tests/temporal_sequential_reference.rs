@@ -520,7 +520,11 @@ fn temporal_sequential_block_bootstrap_interval_is_the_scaled_replicate_deviatio
         }
         close(tag, block.kernel_bias, entry["kernel_bias"].as_f64().unwrap(), 1e-9);
         if data_key == "short" {
-            assert_eq!(block.kernel_bias, 1.0, "fewer than eight rows carry no kernel bias");
+            assert_eq!(
+                block.kernel_bias.to_bits(),
+                1.0_f64.to_bits(),
+                "fewer than eight rows carry no kernel bias"
+            );
         }
     }
 }

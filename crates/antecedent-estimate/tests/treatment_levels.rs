@@ -301,11 +301,18 @@ fn a_declared_exclusion_is_counted_and_names_its_population() {
     let problem = estimator.prepare(&data, &estimand, &query).unwrap();
     assert_eq!(problem.nrows as u64, count(0.0) + count(2.0));
     // The retained rows are exactly the rows at the two declared levels, recoded to 0/1.
-    let expected: Vec<u64> =
-        (0..t.len()).filter(|&i| t[i] != 1.0).map(|i| u64::try_from(i).unwrap()).collect();
+    let expected: Vec<u64> = (0..t.len())
+        .filter(|&i| t[i].to_bits() != 1.0_f64.to_bits())
+        .map(|i| u64::try_from(i).unwrap())
+        .collect();
     let got: Vec<u64> = problem.row_index.iter().map(|id| id.get()).collect();
     assert_eq!(got, expected);
-    assert!(problem.treatment.iter().all(|&v| v == 0.0 || v.to_bits() == 1.0_f64.to_bits()));
+    assert!(
+        problem
+            .treatment
+            .iter()
+            .all(|&v| v.abs().to_bits() == 0.0_f64.to_bits() || v.to_bits() == 1.0_f64.to_bits())
+    );
 
     let effect = estimator
         .fit_kernel(&problem, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new())

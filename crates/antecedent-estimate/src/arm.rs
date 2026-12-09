@@ -78,7 +78,7 @@ mod tests {
         assert_eq!(TreatmentArm::of(0.0), TreatmentArm::Control);
         assert_eq!(TreatmentArm::of(1.0), TreatmentArm::Treated);
         assert_eq!(TreatmentArm::Treated.indicator().to_bits(), 1.0_f64.to_bits());
-        assert_eq!(TreatmentArm::Control.indicator(), 0.0);
+        assert_eq!(TreatmentArm::Control.indicator().abs().to_bits(), 0.0_f64.to_bits());
 
         // Exact parsing admits only 0 and 1.
         let exact_cases = [

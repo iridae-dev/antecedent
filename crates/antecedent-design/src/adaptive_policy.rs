@@ -529,7 +529,7 @@ mod tests {
         let p = family(PolicyRule::Piecewise { feature: 0, cuts: 2 });
         // Cuts given out of order are sorted: [-1, 1]; levels 0, 1, 2.
         let theta = [1.0, -1.0, 0.0, 1.0, 2.0];
-        assert_eq!(p.action(&theta, 0, &[-3.0, 0.0]).unwrap(), 0.0);
+        assert_eq!(p.action(&theta, 0, &[-3.0, 0.0]).unwrap().abs().to_bits(), 0.0_f64.to_bits());
         assert_eq!(p.action(&theta, 0, &[0.0, 0.0]).unwrap().to_bits(), 1.0_f64.to_bits());
         assert_eq!(p.action(&theta, 0, &[4.0, 0.0]).unwrap().to_bits(), 2.0_f64.to_bits());
         let l = family(PolicyRule::LinearFeedback { features: vec![0, 1] });
@@ -545,7 +545,10 @@ mod tests {
         let tree = family(PolicyRule::Tree { splits: vec![0, 1, 1] });
         // Root on feature 0 at 0; left node on feature 1 at -1; right node on feature 1 at 1.
         let theta = [0.0, -1.0, 1.0, 0.0, 0.5, 1.5, 2.5];
-        assert_eq!(tree.action(&theta, 0, &[-1.0, -2.0]).unwrap(), 0.0);
+        assert_eq!(
+            tree.action(&theta, 0, &[-1.0, -2.0]).unwrap().abs().to_bits(),
+            0.0_f64.to_bits()
+        );
         assert_eq!(tree.action(&theta, 0, &[-1.0, 0.0]).unwrap().to_bits(), 0.5_f64.to_bits());
         assert_eq!(tree.action(&theta, 0, &[1.0, 0.0]).unwrap().to_bits(), 1.5_f64.to_bits());
         assert_eq!(tree.action(&theta, 0, &[1.0, 2.0]).unwrap().to_bits(), 2.5_f64.to_bits());

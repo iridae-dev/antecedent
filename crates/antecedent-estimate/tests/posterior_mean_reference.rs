@@ -111,8 +111,8 @@ fn dirichlet_means_equal_the_exact_pseudo_count_update_and_keep_structural_zeros
         )
         .unwrap();
         for ((g, w), p) in got.iter().zip(floats(&case["want"])).zip(&probs) {
-            if *p == 0.0 {
-                assert_eq!(*g, 0.0);
+            if p.abs().to_bits() == 0.0_f64.to_bits() {
+                assert_eq!(g.abs().to_bits(), 0.0_f64.to_bits());
             } else {
                 close(*g, w, 1e-14, "dirichlet_supported");
             }

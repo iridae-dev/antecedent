@@ -209,7 +209,7 @@ fn the_declared_restriction_recovers_the_contrast_of_the_two_levels_and_counts_w
 fn a_two_valued_column_and_a_continuous_dose_are_not_restricted() {
     // Two-valued: no further level, nothing to refuse or report.
     let (t, y, z) = three_levels();
-    let keep: Vec<usize> = (0..t.len()).filter(|&i| t[i] != 2.0).collect();
+    let keep: Vec<usize> = (0..t.len()).filter(|&i| t[i].to_bits() != 2.0_f64.to_bits()).collect();
     let pick = |v: &[f64]| keep.iter().map(|&i| v[i]).collect::<Vec<f64>>();
     let (data, estimand) = dataset(&pick(&t), &pick(&y), &pick(&z));
     let query = AverageEffectQuery::with_levels(T, Y, 0.0, 1.0);

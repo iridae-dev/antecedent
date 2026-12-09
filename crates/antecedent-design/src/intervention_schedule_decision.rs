@@ -314,7 +314,10 @@ fn calibration_basis(
     if !binary_observed_endpoints
         || declaration.schedules != [0, 1, 2, 3]
         || declaration.preference_costs.len() != 2
-        || declaration.preference_costs[0] != [0.0, 0.0625, 0.125, 0.1875]
+        || !declaration.preference_costs[0]
+            .iter()
+            .zip([0.0_f64, 0.0625, 0.125, 0.1875])
+            .all(|(a, b)| a.partial_cmp(&b) == Some(std::cmp::Ordering::Equal))
         || target_rows != source_rows / 3
     {
         return None;

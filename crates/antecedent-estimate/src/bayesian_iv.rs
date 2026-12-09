@@ -716,7 +716,7 @@ mod tests {
         for (a, b) in all[0].iter().zip(all[1]) {
             assert!((a - b).abs() < 1e-8);
         }
-        assert_eq!(first_stage_f(1.0, 0.0).unwrap(), f64::INFINITY);
+        assert_eq!(first_stage_f(1.0, 0.0).unwrap().to_bits(), f64::INFINITY.to_bits());
         assert!(first_stage_f(0.0, 0.0).is_err());
         assert!(first_stage_f(f64::NAN, 1.0).is_err());
     }

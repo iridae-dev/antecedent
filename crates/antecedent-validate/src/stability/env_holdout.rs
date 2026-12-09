@@ -280,7 +280,7 @@ mod tests {
         let one: BTreeSet<_> = [link(0, 1)].into_iter().collect();
         let (shared, jaccard) = agreement(&empty, &one);
         assert!(shared.is_nan());
-        assert_eq!(jaccard, 0.0);
+        assert_eq!(jaccard.abs().to_bits(), 0.0_f64.to_bits());
         // {a, b} against {b, c}: 1 shared of 2 discovered, Jaccard 1/3.
         let ab: BTreeSet<_> = [link(0, 1), link(1, 0)].into_iter().collect();
         let bc: BTreeSet<_> = [link(1, 0), link(0, 0)].into_iter().collect();

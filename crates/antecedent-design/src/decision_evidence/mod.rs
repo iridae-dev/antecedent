@@ -1363,7 +1363,11 @@ mod tests {
         let m = a.merge_independent(&b, true).unwrap();
         assert_eq!(m.components.len(), 4);
         let Dependence::Joint { treated, .. } = &m.dependence else { panic!() };
-        assert_eq!(treated[3 * 4], 0.0, "cross-experiment covariance is the declared zero");
+        assert_eq!(
+            treated[3 * 4].abs().to_bits(),
+            0.0_f64.to_bits(),
+            "cross-experiment covariance is the declared zero"
+        );
         let mut c = b.clone();
         c.horizon = 9;
         assert!(matches!(

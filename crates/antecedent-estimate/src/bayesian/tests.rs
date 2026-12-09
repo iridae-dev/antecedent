@@ -584,7 +584,7 @@ fn temporal_prepared_design_conjugate_recovers_pulse() {
     // y_t = 0.8 x_{t-1} exactly, so the effect posterior sits at 0.8 (observed gap 8e-6)
     // and puts no mass below zero.
     assert!((mean - 0.8).abs() < 1e-4, "bayesian temporal pulse mean={mean}");
-    assert_eq!(post.probability_below(0.0).unwrap(), 0.0);
+    assert_eq!(post.probability_below(0.0).unwrap().abs().to_bits(), 0.0_f64.to_bits());
 }
 
 #[test]

@@ -637,7 +637,7 @@ fn a_tied_argmax_parent_level_keeps_the_range_and_frontier_exact() {
     for (threshold, upward) in [(at_middle.maximum, true), (at_middle.minimum, false)] {
         let result = run(&model, &spec(Some(0.5), Some(0.5)).with_threshold(threshold)).unwrap();
         let line = result.frontier[0];
-        assert_eq!(line.parent_fraction, 0.0);
+        assert_eq!(line.parent_fraction.abs().to_bits(), 0.0_f64.to_bits());
         assert_eq!(line.status, TippingStatus::Bracketed);
         let b = line.bracket.unwrap();
         assert_eq!(

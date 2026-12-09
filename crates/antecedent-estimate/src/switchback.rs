@@ -175,7 +175,10 @@ mod history_tests {
         assert!(fit.covariance[4 + 2] < 0.0);
         for j in 0..4 {
             for k in 0..4 {
-                assert_eq!((fit.covariance[j * 4 + k] - fit.covariance[k * 4 + j]).abs(), 0.0);
+                assert_eq!(
+                    (fit.covariance[j * 4 + k] - fit.covariance[k * 4 + j]).abs().to_bits(),
+                    0.0_f64.to_bits()
+                );
             }
         }
     }

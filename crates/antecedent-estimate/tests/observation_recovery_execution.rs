@@ -675,8 +675,8 @@ fn binary_posterior_consumer_replays_the_pattern_mean() {
     let total = positive.iter().sum::<f64>() + positive.len() as f64 * 0.01;
     let mut cursor = 0;
     for (got, weight) in produced.iter().zip(observed.probabilities()) {
-        if *weight == 0.0 {
-            assert_eq!(*got, 0.0);
+        if weight.abs().to_bits() == 0.0_f64.to_bits() {
+            assert_eq!(got.abs().to_bits(), 0.0_f64.to_bits());
         } else {
             assert!((got - (weight + 0.01) / total).abs() < 1e-12);
             cursor += 1;

@@ -474,8 +474,8 @@ mod tests {
         assert_eq!(huge.partial_r2_treatment().to_bits(), 1.0_f64.to_bits());
         assert_eq!(huge.break_even_r2dz(0.5, 1.0).to_bits(), 1.0_f64.to_bits());
         assert_eq!(partial_r2_from_t(f64::INFINITY, 10.0).to_bits(), 1.0_f64.to_bits());
-        assert_eq!(partial_r2_from_t(0.0, 10.0), 0.0);
-        assert_eq!(rv_from_f(0.0), 0.0);
+        assert_eq!(partial_r2_from_t(0.0, 10.0).abs().to_bits(), 0.0_f64.to_bits());
+        assert_eq!(rv_from_f(0.0).abs().to_bits(), 0.0_f64.to_bits());
         assert_eq!(rv_from_f(1e-320).to_bits(), 1e-320_f64.to_bits());
         assert_eq!(rv_from_f(f64::INFINITY).to_bits(), 1.0_f64.to_bits());
     }
@@ -555,7 +555,7 @@ mod tests {
     #[test]
     fn benchmarks_scale_with_the_multipliers() {
         let b = benchmark_bound(0.0, 0.1, 1.0, 1.0).unwrap();
-        assert_eq!(b.r2dz, 0.0);
+        assert_eq!(b.r2dz.abs().to_bits(), 0.0_f64.to_bits());
         assert!((b.r2yz - 0.1 / 0.9).abs() < 1e-15);
         let b1 = benchmark_bound(0.01, 0.1, 1.0, 1.0).unwrap();
         let b3 = benchmark_bound(0.01, 0.1, 3.0, 3.0).unwrap();

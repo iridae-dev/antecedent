@@ -1633,8 +1633,8 @@ mod kernel_regressions {
         orthogonalize_confounder(&mut u, &mask, &[t.clone(), y.clone()]);
         let rows: Vec<usize> = (0..8).filter(|&i| mask[i]).collect();
         let um: Vec<f64> = rows.iter().map(|&i| u[i]).collect();
-        assert_eq!(u[2], 0.0);
-        assert_eq!(u[5], 0.0);
+        assert_eq!(u[2].abs().to_bits(), 0.0_f64.to_bits());
+        assert_eq!(u[5].abs().to_bits(), 0.0_f64.to_bits());
         let dot = |a: &[f64], b: &[f64]| a.iter().zip(b).map(|(x, y)| x * y).sum::<f64>();
         assert!(um.iter().sum::<f64>().abs() < 1e-12, "not centred");
         assert!(dot(&um, &t).abs() < 1e-12, "correlated with t");

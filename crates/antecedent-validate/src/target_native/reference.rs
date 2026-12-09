@@ -270,7 +270,10 @@ mod tests {
         // Three effective units cannot estimate a three-coordinate covariance.
         assert_eq!(replicate_reference_tail(1.0, 3, 40, Some(3)), None);
         // The separation of a single coordinate, and the tail of a non-finite or large one.
-        assert_eq!(subset_separation(&[0.0], &[0.0, 1.0, 2.0], 1), 0.0);
+        assert_eq!(
+            subset_separation(&[0.0], &[0.0, 1.0, 2.0], 1).abs().to_bits(),
+            0.0_f64.to_bits()
+        );
         assert_eq!(separation_tail(f64::NAN, 0.05).to_bits(), 1.0_f64.to_bits());
         assert!(separation_tail(16.0, 0.05) < 0.05);
         assert!(separation_tail(32.0, 0.05) < separation_tail(16.0, 0.05));
@@ -365,7 +368,10 @@ mod tests {
 
     #[test]
     fn separation_degenerate_inputs_are_handled() {
-        assert_eq!(subset_separation(&[0.0], &[0.0, 1.0, 2.0], 1), 0.0);
+        assert_eq!(
+            subset_separation(&[0.0], &[0.0, 1.0, 2.0], 1).abs().to_bits(),
+            0.0_f64.to_bits()
+        );
         assert_eq!(separation_tail(f64::NAN, 0.05).to_bits(), 1.0_f64.to_bits());
         assert!(separation_tail(16.0, 0.05) < 0.05);
         assert!(separation_tail(32.0, 0.05) < separation_tail(16.0, 0.05));

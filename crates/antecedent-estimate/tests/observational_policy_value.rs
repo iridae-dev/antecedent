@@ -152,7 +152,7 @@ fn the_reference_comparison_is_the_paired_difference() {
     request.reference = Some(0.0);
     let result = estimate(&data, &request, 4).unwrap();
     let reference = result.reference.unwrap();
-    assert_eq!(reference.level, 0.0);
+    assert_eq!(reference.level.abs().to_bits(), 0.0_f64.to_bits());
     assert!(within(reference.incremental_value, reference.incremental_se, 1.5 * PHI_0, 4.0));
     let gain = result.value - result.action_values[0].value;
     assert!((reference.incremental_value - gain).abs() < 1e-12);
@@ -177,7 +177,9 @@ fn a_policy_learned_on_held_out_rows_is_scored_on_independent_rows() {
     let held_treated = result
         .row_index
         .iter()
-        .filter(|i| data.treatment[usize::try_from(i.get()).expect("row")] == 1.0)
+        .filter(|i| {
+            data.treatment[usize::try_from(i.get()).expect("row")].to_bits() == 1.0_f64.to_bits()
+        })
         .count() as f64;
     let all_treated = data.treatment.iter().sum::<f64>();
     assert!((held_treated / all_treated - 0.4).abs() < 0.01);
@@ -229,7 +231,8 @@ fn in_sample_plug_in(data: &Binary) -> f64 {
         .map(|i| std::iter::once(data.z[i]).chain(data.noise.iter().map(|c| c[i])).collect())
         .collect();
     let fit = |arm: f64| {
-        let idx: Vec<usize> = (0..rows.len()).filter(|&i| data.treatment[i] == arm).collect();
+        let idx: Vec<usize> =
+            (0..rows.len()).filter(|&i| data.treatment[i].to_bits() == arm.to_bits()).collect();
         ols(
             &idx.iter().map(|&i| rows[i].clone()).collect::<Vec<_>>(),
             &idx.iter().map(|&i| data.outcome[i]).collect::<Vec<_>>(),

@@ -1244,7 +1244,7 @@ mod fractional_tail_tests {
     fn lower_tail_mean_weights_only_the_fractional_boundary() {
         let values = [30.0, 0.0, 20.0, 10.0];
         assert!((fractional_lower_tail_mean(&values, 0.375) - 10.0 / 3.0).abs() < 1e-14);
-        assert_eq!(fractional_lower_tail_mean(&values, 0.125), 0.0);
+        assert_eq!(fractional_lower_tail_mean(&values, 0.125).abs().to_bits(), 0.0_f64.to_bits());
         assert_eq!(
             fractional_lower_tail_mean(&[0.5, 1.0], f64::from_bits(1)).to_bits(),
             0.5_f64.to_bits()

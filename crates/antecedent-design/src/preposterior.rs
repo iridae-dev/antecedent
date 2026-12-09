@@ -1425,7 +1425,10 @@ mod tests {
             let expected = d * norm_pdf(c / d) + c * norm_cdf(c / d);
             assert!((got - expected).abs() < 1e-14, "{c} {d}: {got} vs {expected}");
         }
-        assert_eq!(expected_max_affine(&[(0.0, 0.0), (-1.0, 2.0)], 0.0), 0.0);
+        assert_eq!(
+            expected_max_affine(&[(0.0, 0.0), (-1.0, 2.0)], 0.0).abs().to_bits(),
+            0.0_f64.to_bits()
+        );
     }
 
     #[test]

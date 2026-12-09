@@ -760,7 +760,7 @@ mod tests {
     #[test]
     fn an_unknown_outcome_is_not_a_known_non_event() {
         let events = exceedance_indicator(&[0.5, f64::NAN, 2.0], 1.0);
-        assert_eq!(events[0], 0.0);
+        assert_eq!(events[0].abs().to_bits(), 0.0_f64.to_bits());
         assert!(events[1].is_nan());
         assert_eq!(events[2].to_bits(), 1.0_f64.to_bits());
     }

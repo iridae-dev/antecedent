@@ -81,7 +81,7 @@ fn vector_pooling_matches_a_hand_computation_and_the_scalar_pooling_per_coordina
     let t = 4.0_f64;
     let nu2 = t * (1.0 + 1.0 / 2.0) * (1.0 + 1.0 / r_bar).powi(2) / 2.0;
     assert!(close(wald.df_denominator, nu2, 1e-12));
-    assert_eq!(pooled.wald(&pooled.point).unwrap().statistic, 0.0);
+    assert_eq!(pooled.wald(&pooled.point).unwrap().statistic.abs().to_bits(), 0.0_f64.to_bits());
     assert!(pooled.wald(&[0.0]).is_err());
 }
 
@@ -246,7 +246,7 @@ fn a_vector_run_pools_the_coordinates_jointly_and_agrees_with_the_scalar_run() {
     let wald = joint.wald(&[1.0, 2.9]).unwrap();
     assert!(wald.statistic.is_finite() && wald.statistic >= 0.0);
     assert!(wald.df_denominator > 0.0);
-    assert_eq!(joint.wald(&joint.point).unwrap().statistic, 0.0);
+    assert_eq!(joint.wald(&joint.point).unwrap().statistic.abs().to_bits(), 0.0_f64.to_bits());
     assert_eq!(vector.pooled.total_covariance(), joint.total.as_slice());
     assert_eq!(vector.assumptions, scalar.assumptions, "both runs rest on the same assumptions");
 }
@@ -296,7 +296,11 @@ fn a_bayesian_vector_run_stacks_joint_draws() {
         "stacked intercept-slope covariance {} vs the law of total covariance {expected}",
         stacked.covariance[1]
     );
-    assert_eq!(stacked.covariance[1], stacked.covariance[2], "the covariance is symmetric");
+    assert_eq!(
+        stacked.covariance[1].to_bits(),
+        stacked.covariance[2].to_bits(),
+        "the covariance is symmetric"
+    );
     assert!(stacked.quantities[1].variance > stacked.quantities[1].within);
     assert_eq!(run.pooled.point().len(), 2);
 }

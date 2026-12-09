@@ -1474,7 +1474,10 @@ mod tests {
             cost: DesignCost::zero(),
             tag: 0,
         });
-        assert_eq!(effect_width_reduction(&measure, &ew_bare).unwrap(), 0.0);
+        assert_eq!(
+            effect_width_reduction(&measure, &ew_bare).unwrap().abs().to_bits(),
+            0.0_f64.to_bits()
+        );
 
         let spec = MeasureColumnSpec {
             variable: VariableId::from_raw(2),
@@ -1619,7 +1622,10 @@ mod tests {
                 cost: DesignCost::zero(),
                 tag: 0,
             });
-            assert_eq!(effect_width_reduction(&measure, &ew_bare).unwrap(), 0.0);
+            assert_eq!(
+                effect_width_reduction(&measure, &ew_bare).unwrap().abs().to_bits(),
+                0.0_f64.to_bits()
+            );
 
             let spec = MeasureColumnSpec {
                 variable: VariableId::from_raw(2),
@@ -2194,7 +2200,10 @@ mod tests {
         });
         let mut rng = ExecutionContext::for_tests(1).rng.stream_for(StreamDomain::Design, 0);
         let pairs = model_pair_rows(&ll, &[m0]);
-        assert_eq!(model_distinguish_score(&candidate, &ll, 1, &pairs, &mut rng), 0.0);
+        assert_eq!(
+            model_distinguish_score(&candidate, &ll, 1, &pairs, &mut rng).abs().to_bits(),
+            0.0_f64.to_bits()
+        );
     }
 
     // -- ReduceDecisionRegret -------------------------------------------------------
@@ -2307,7 +2316,7 @@ mod tests {
         let score = |i: usize| {
             ranking.ranked.iter().find(|r| r.candidate_index == i).expect("ranked").score
         };
-        assert_eq!(score(3), 0.0);
+        assert_eq!(score(3).abs().to_bits(), 0.0_f64.to_bits());
         assert!(0.0 < score(0) && score(0) < score(1) && score(1) < score(2), "{ranking:?}");
         let problem = registry.problems[0].as_ref().unwrap();
         let analysis =
@@ -2319,7 +2328,7 @@ mod tests {
         assert!(score(2) < analysis.expected_value_of_perfect_information());
         for ranked in ranking.ranked.iter() {
             assert_eq!(ranked.evaluation, ScoreEvaluation::Exact);
-            assert_eq!(ranked.monte_carlo.stderr, 0.0);
+            assert_eq!(ranked.monte_carlo.stderr.abs().to_bits(), 0.0_f64.to_bits());
             assert_eq!(
                 ranked.implemented_functional.as_ref(),
                 "preposterior_expected_value_of_sample_information"
@@ -2419,7 +2428,7 @@ mod tests {
         assert!(ranking.early_stopped);
         for ranked in ranking.ranked.iter() {
             assert_eq!(ranked.monte_carlo.samples, 1);
-            assert_eq!(ranked.monte_carlo.stderr, 0.0);
+            assert_eq!(ranked.monte_carlo.stderr.abs().to_bits(), 0.0_f64.to_bits());
         }
         // A Monte Carlo candidate in the mix keeps the full batch schedule.
         let mixed =

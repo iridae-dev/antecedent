@@ -68,7 +68,11 @@ fn invalid_signals_drop_the_source_instead_of_passing_it() {
         (None, Some(f64::INFINITY)),
         (Some(0.9), Some(-1.0)),
     ] {
-        assert_eq!(policy.shrink_alpha(0.7, p, kl), 0.0, "p {p:?} kl {kl:?}");
+        assert_eq!(
+            policy.shrink_alpha(0.7, p, kl).abs().to_bits(),
+            0.0_f64.to_bits(),
+            "p {p:?} kl {kl:?}"
+        );
     }
     // Absent signals stay a no-op.
     assert!((policy.shrink_alpha(0.7, None, None) - 0.7).abs() < 1e-15);

@@ -1411,7 +1411,7 @@ mod tests {
             checked.lowering.treatment_program.mapping().executable
         );
         assert_eq!(checked.lowering.instrument_active.to_bits(), 1.0_f64.to_bits());
-        assert_eq!(checked.lowering.instrument_control, 0.0);
+        assert_eq!(checked.lowering.instrument_control.abs().to_bits(), 0.0_f64.to_bits());
         assert!(checked.factor_requirements.iter().all(|factor| {
             factor.domain == antecedent_expr::DomainRef::Observational
                 && factor.intervention.is_empty()

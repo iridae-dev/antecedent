@@ -1176,7 +1176,10 @@ mod tests {
         let resolution =
             report.findings.iter().find(|f| f.code == "data.unexpected_discretization").unwrap();
         assert_eq!(resolution.severity, "review");
-        assert_eq!(resolution.observation["observed"], 1000.);
+        assert_eq!(
+            resolution.observation["observed"].as_f64().map(f64::to_bits),
+            Some(1000.0_f64.to_bits())
+        );
         let small = profile(&values[..99], DataDiagnostics::default());
         assert!(!small.findings.iter().any(|f| f.code == "data.near_constant"));
     }

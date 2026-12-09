@@ -198,7 +198,12 @@ mod tests {
             second[1] - first[1] * first[1],
             second[2] - first[2] * first[2],
         ];
-        assert_eq!(truth, [1.0, 1.0, 4.0]);
+        assert!(
+            truth
+                .iter()
+                .zip([1.0_f64, 1.0, 4.0].iter())
+                .all(|(a, b)| a.partial_cmp(b) == Some(std::cmp::Ordering::Equal))
+        );
         // The realized allocation has one unit in each cell, so the API admits it.
         let estimate = estimate_factorial_2x2(
             &[1.0; 4],
@@ -213,7 +218,12 @@ mod tests {
             estimate.factor_b_variance_bound,
             estimate.interaction_variance_bound,
         ];
-        assert_eq!(bounds, [3.0, 3.0, 12.0]);
+        assert!(
+            bounds
+                .iter()
+                .zip([3.0_f64, 3.0, 12.0].iter())
+                .all(|(a, b)| a.partial_cmp(b) == Some(std::cmp::Ordering::Equal))
+        );
         for (bound, variance) in bounds.iter().zip(truth) {
             assert!(
                 *bound >= variance,

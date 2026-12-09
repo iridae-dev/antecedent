@@ -981,11 +981,22 @@ mod tests {
                 + if mask & 3 == 3 { 8.0 } else { 0.0 }
         });
         let result = decompose_values(hybrids, ORDER).unwrap();
-        assert_eq!(result.sequential, [2.0, 11.0, 0.0, 0.0]);
+        assert!(
+            result
+                .sequential
+                .iter()
+                .zip([2.0_f64, 11.0, 0.0, 0.0].iter())
+                .all(|(a, b)| a.partial_cmp(b) == Some(std::cmp::Ordering::Equal))
+        );
         for (actual, expected) in result.shapley.iter().zip([6.0, 7.0, 0.0, 0.0]) {
             assert!((actual - expected).abs() < 1e-12);
         }
-        assert_eq!(result.order_range[0], [2.0, 10.0]);
+        assert!(
+            result.order_range[0]
+                .iter()
+                .zip([2.0_f64, 10.0].iter())
+                .all(|(a, b)| a.partial_cmp(b) == Some(std::cmp::Ordering::Equal))
+        );
         assert_eq!(result.by_order.len(), 24);
         for order in result.by_order {
             assert_eq!(order.iter().sum::<f64>().to_bits(), result.total.to_bits());
@@ -1327,7 +1338,13 @@ mod tests {
         assert_eq!(result.weights, Some(vec![1.0, 3.0]));
         let moments = result.joint_uncertainty().unwrap();
         assert!(moments.weighted_finite_law);
-        assert_eq!(moments.shapley_mean, [8.0, 0.0, 0.0, -2.0]);
+        assert!(
+            moments
+                .shapley_mean
+                .iter()
+                .zip([8.0_f64, 0.0, 0.0, -2.0].iter())
+                .all(|(a, b)| a.partial_cmp(b) == Some(std::cmp::Ordering::Equal))
+        );
         assert!((moments.shapley_covariance[0][0] - 12.0).abs() < 1e-12);
         assert!((moments.shapley_covariance[0][3] + 6.0).abs() < 1e-12);
         assert!((moments.total_variance - 3.0).abs() < 1e-12);

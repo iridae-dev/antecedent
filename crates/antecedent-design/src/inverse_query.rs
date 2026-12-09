@@ -1312,7 +1312,10 @@ mod posterior_mass_roundoff_tests {
                 status("b", FeasibilityStatus::Infeasible),
                 status("c", FeasibilityStatus::Feasible),
             ];
-            assert_eq!(posterior(&atoms, &members).unwrap().unresolved_mass, 0.0);
+            assert_eq!(
+                posterior(&atoms, &members).unwrap().unresolved_mass.abs().to_bits(),
+                0.0_f64.to_bits()
+            );
         }
         let atoms = [atom("a", 1.0 - 1e-16), atom("b", 1e-16)];
         let members = [

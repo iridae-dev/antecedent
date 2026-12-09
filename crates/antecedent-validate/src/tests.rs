@@ -398,7 +398,7 @@ fn separated_propensity_fit_is_reported_as_a_positivity_failure() {
         assert!(message.contains("positivity violation"), "{}: {message}", report.refuter);
     }
     // Riesz reports no robustness at all: the representer is unbounded under separation.
-    assert_eq!(riesz.comparison, 0.0);
+    assert_eq!(riesz.comparison.abs().to_bits(), 0.0_f64.to_bits());
 }
 
 #[test]
