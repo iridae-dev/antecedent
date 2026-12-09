@@ -36,14 +36,8 @@ fn recurrent_table(
     source_snapshot: &str,
 ) -> PyResult<(TableSnapshot, String, usize, usize, f64, f64)> {
     crate::catch_ffi(|| {
-        if source_snapshot.trim().is_empty()
-            || source_snapshot.len() > 1024
-            || outcome_name.trim().is_empty()
-            || outcome_name.len() > 1024
-        {
-            return Err(crate::value_err(
-                "source snapshot and outcome name must be nonempty and bounded",
-            ));
+        if source_snapshot.trim().is_empty() || outcome_name.trim().is_empty() {
+            return Err(crate::value_err("source snapshot and outcome name must be nonempty"));
         }
         let mut ctx = antecedent::prelude::ExecutionContext::production_default(1);
         crate::execution_api::apply(&mut ctx);
@@ -53,17 +47,21 @@ fn recurrent_table(
             }));
         }
         let n_columns = names.len()?;
-        if n_columns != columns.len()? || n_columns > 1024 {
-            return Err(crate::value_err("base column names and values must agree and be bounded"));
+        if n_columns != columns.len()? {
+            return Err(crate::value_err("base column names and values must agree"));
         }
+        let mut name_bytes = 0_usize;
         for index in 0..n_columns {
             let name = names.get_item(index)?;
             let name = name.cast::<PyString>()?.to_str()?;
-            if name.trim().is_empty() || name.len() > 1024 || name == outcome_name {
+            if name.trim().is_empty() || name == outcome_name {
                 return Err(crate::value_err(
-                    "base names must be nonempty, bounded and exclude the outcome",
+                    "base names must be nonempty and exclude the outcome",
                 ));
             }
+            name_bytes = name_bytes
+                .checked_add(name.len())
+                .ok_or_else(|| crate::value_err("base name size overflow"))?;
         }
         if within_unit_dependence != "arbitrary" {
             return Err(crate::value_err("within_unit_dependence must be arbitrary"));
@@ -74,15 +72,8 @@ fn recurrent_table(
         let table_cells = n
             .checked_mul(n_columns.saturating_add(1))
             .ok_or_else(|| crate::value_err("baseline table size overflow"))?;
-        if n == 0
-            || n > 1_000_000
-            || p == 0
-            || p > 4096
-            || cells > 10_000_000
-            || n_columns > 1024
-            || table_cells > 10_000_000
-        {
-            return Err(crate::value_err("recurrent input exceeds its bounded size"));
+        if n == 0 || p == 0 {
+            return Err(crate::value_err("recurrent input needs at least one unit and one period"));
         }
         for index in 0..n_columns {
             if columns.get_item(index)?.len()? != n {
@@ -106,9 +97,6 @@ fn recurrent_table(
             unit_bytes = unit_bytes
                 .checked_add(text.len())
                 .ok_or_else(|| crate::value_err("unit identity size overflow"))?;
-            if text.len() > 1024 || unit_bytes > 16_000_000 {
-                return Err(crate::value_err("unit identities exceed their bounded size"));
-            }
         }
         let copied_bytes = u64::try_from(table_cells)
             .ok()
@@ -123,7 +111,11 @@ fn recurrent_table(
             .and_then(|x| n.checked_mul(192).and_then(|v| x.checked_add(v)))
             .and_then(|x| unit_bytes.checked_mul(2).and_then(|v| x.checked_add(v)))
             .and_then(|x| p.checked_mul(16).and_then(|v| x.checked_add(v)))
-            .and_then(|x| n_columns.checked_mul(2048).and_then(|v| x.checked_add(v)))
+            .and_then(|x| n_columns.checked_mul(64).and_then(|v| x.checked_add(v)))
+            .and_then(|x| name_bytes.checked_mul(2).and_then(|v| x.checked_add(v)))
+            .and_then(|x| {
+                source_snapshot.len().checked_add(outcome_name.len()).and_then(|v| x.checked_add(v))
+            })
             .and_then(|x| u64::try_from(x).ok())
             .ok_or_else(|| crate::value_err("recurrent preparation byte size overflow"))?;
         let admit = |bytes| {
@@ -147,7 +139,7 @@ fn recurrent_table(
         for col in 0..n_columns {
             let name_object = names.get_item(col)?;
             let name = name_object.cast::<PyString>()?.to_str()?;
-            if name.trim().is_empty() || name.len() > 1024 || name == outcome_name {
+            if name.trim().is_empty() || name == outcome_name {
                 return Err(crate::value_err("base name changed during preparation"));
             }
             name_values.push(name.to_owned());
@@ -169,7 +161,7 @@ fn recurrent_table(
             copied_unit_bytes = copied_unit_bytes
                 .checked_add(unit.len())
                 .ok_or_else(|| crate::value_err("unit identity size overflow"))?;
-            if unit.len() > 1024 || copied_unit_bytes > unit_bytes {
+            if copied_unit_bytes > unit_bytes {
                 return Err(crate::value_err("unit identities changed during preparation"));
             }
             unit_values.push(unit.to_owned());
