@@ -47,8 +47,6 @@ from ._controls import call_native
 from ._impl import EvidenceCatalog, VariableCoordinate, _non_negative
 from ._temporal import _wire
 
-MAX_SCENARIOS = 64
-
 
 def _coordinates(coordinates: Sequence[VariableCoordinate]) -> tuple[VariableCoordinate, ...]:
     coordinates = tuple(coordinates)
@@ -100,7 +98,10 @@ class TransportScenario:
 
 @dataclass(frozen=True, slots=True)
 class TransportScenarioSet:
-    """One to 64 scenarios for one question over one shared coordinate schema.
+    """One or more scenarios for one question over one shared coordinate schema.
+
+    Every scenario's decision is charged to the search budget, which stops with a receipt of
+    the scenarios left unevaluated; the count itself has no separate bound.
 
     ``coordinates`` declares every variable of the scenario graphs once: its name,
     domain (with cardinality for a categorical domain) and unit. Weights are
@@ -117,11 +118,6 @@ class TransportScenarioSet:
             raise CausalValueError(
                 "scenarios.empty: a scenario set needs at least one scenario",
                 reason_code="invalid_argument",
-            )
-        if len(scenarios) > MAX_SCENARIOS:
-            raise CausalUnsupportedError(
-                f"scenarios.count: {len(scenarios)} scenarios exceed the bound of {MAX_SCENARIOS}",
-                reason_code="route_not_supported",
             )
         if any(not isinstance(s, TransportScenario) for s in scenarios):
             raise CausalTypeError("scenarios must be TransportScenario values")
