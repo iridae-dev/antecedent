@@ -39,6 +39,7 @@ impl TemporalMediationEstimator {
     /// # Errors
     ///
     /// Validation or point-fit failures.
+    #[doc(hidden)]
     pub fn prepare_shared(
         &self,
         data: &TimeSeriesData,

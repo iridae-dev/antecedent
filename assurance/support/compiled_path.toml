@@ -3041,12 +3041,12 @@ disposition = "not_scientific"
 reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
 [[row]]
 path = "antecedent_estimate::LinearAdjustmentAte::prepare_checked_with_backend"
-disposition = "not_scientific"
-reason = "Prepares the checked adjustment input for a later estimate; reports no estimate."
+disposition = "forwarder"
+unit = "StaticAteDag"
 [[row]]
 path = "antecedent_estimate::LinearAdjustmentAte::rebind_checked_with_backend"
-disposition = "not_scientific"
-reason = "Rebinds a checked adjustment input to other data for a later estimate; reports no estimate."
+disposition = "forwarder"
+unit = "StaticAteDag"
 [[row]]
 path = "antecedent_estimate::ObservationMechanismEstimator::adjust_temporal_anchors"
 disposition = "forwarder"
@@ -3081,8 +3081,8 @@ disposition = "forwarder"
 unit = "StaticAteDag"
 [[row]]
 path = "antecedent_estimate::PropensityStratification::prepare"
-disposition = "not_scientific"
-reason = "Prepares the stratified input (strata, propensity model) for a later estimate; reports no estimate."
+disposition = "forwarder"
+unit = "StaticAteDag"
 [[row]]
 path = "antecedent_estimate::PropensityWeighting::attach_bootstrap"
 disposition = "forwarder"
@@ -3141,8 +3141,8 @@ disposition = "forwarder"
 unit = "TemporalMediationCpdag"
 [[row]]
 path = "antecedent_estimate::TemporalMediationEstimator::prepare_shared"
-disposition = "not_scientific"
-reason = "Prepares the shared temporal-mediation input for later estimates; reports no estimate."
+disposition = "forwarder"
+unit = "TemporalMediationDag"
 [[row]]
 path = "antecedent_estimate::TemporalMediationEstimator::window_selection"
 disposition = "forwarder"
@@ -4809,8 +4809,7 @@ disposition = "forwarder"
 unit = "AssociationStatic"
 [[row]]
 path = "antecedent_prob::BetaSource::power_prior"
-disposition = "not_scientific"
-reason = "Builds the discounted Beta prior a source contributes at a given weight; the weight is selected by the power-prior selection route."
+disposition = "consumer"
 [[row]]
 path = "antecedent_prob::GammaPoissonPosterior::posterior"
 disposition = "forwarder"
@@ -4821,16 +4820,13 @@ disposition = "forwarder"
 unit = "AssociationStatic"
 [[row]]
 path = "antecedent_prob::GammaSource::power_prior"
-disposition = "not_scientific"
-reason = "Builds the discounted Gamma prior a source contributes at a given weight; the weight is selected by the power-prior selection route."
+disposition = "consumer"
 [[row]]
 path = "antecedent_prob::WeightedTarget::check_overlap"
-disposition = "not_scientific"
-reason = "Reads whether a declared target weighting overlaps the source; an input to prior composition."
+disposition = "consumer"
 [[row]]
 path = "antecedent_prob::WeightedTarget::overlap"
-disposition = "not_scientific"
-reason = "Reads the overlap of a declared target weighting with the source; an input to prior composition."
+disposition = "consumer"
 [[row]]
 path = "antecedent_prob::compose_external_priors_with_alphas"
 disposition = "forwarder"

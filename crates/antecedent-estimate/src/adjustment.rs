@@ -510,6 +510,7 @@ impl LinearAdjustmentAte {
         clippy::too_many_lines,
         reason = "validate the complete checked claim before binding its physical design"
     )]
+    #[doc(hidden)]
     pub fn prepare_checked_with_backend(
         &self,
         data: &TabularData,
@@ -643,6 +644,7 @@ impl LinearAdjustmentAte {
     /// # Errors
     /// Refuses unsupported backends or a changed semantic schema or claim.
     #[allow(clippy::float_cmp, reason = "retained treatment arms must match exactly")]
+    #[doc(hidden)]
     pub fn rebind_checked_with_backend(
         &self,
         checked: &CheckedLinearAdjustmentAte,

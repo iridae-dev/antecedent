@@ -181,6 +181,7 @@ impl PropensityStratification {
     /// # Errors
     ///
     /// See [`PropensityWeighting::prepare`](crate::propensity::PropensityWeighting::prepare).
+    #[doc(hidden)]
     pub fn prepare(
         &self,
         data: &TabularData,
