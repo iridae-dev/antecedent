@@ -1331,9 +1331,9 @@ impl PreferenceDecisionArtifact {
         retained: &antecedent_io_core::RetainedArtifactIdentity,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, PreferenceArtifactError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
-            Self::from_bytes_within(bytes, expected_contract_identity, expected_source_digest, ctx)
-        })
+        antecedent_io_core::bind_retained_artifact(bytes, retained)
+            .map_err(PreferenceArtifactError::Retained)?;
+        Self::from_bytes_within(bytes, expected_contract_identity, expected_source_digest, ctx)
     }
 
     fn from_bytes_bounded(

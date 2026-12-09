@@ -199,9 +199,9 @@ impl CohortDecisionSource {
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
         ctx: &ExecutionContext,
     ) -> Result<Self, CohortRefusal> {
-        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
-            Self::consume_in(bytes, expectation, ctx)
-        })
+        crate::retained_artifact::bind_retained_artifact(bytes, retained)
+            .map_err(|error| super::io_refusal(&error))?;
+        Self::consume_in(bytes, expectation, ctx)
     }
 
     /// As [`Self::consume`], admitting only the artifact the consumer retained.

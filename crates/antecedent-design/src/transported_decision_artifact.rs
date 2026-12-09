@@ -421,7 +421,7 @@ mod retained_tests {
         let bytes = b"not an artifact".to_vec();
         let _retained = RetainedArtifactIdentity::of_bytes(&bytes);
         let ctx = antecedent_core::ExecutionContext::production_default(0);
-        refused_as_not_retained(&consume_transported_decision_expecting_within(
+        refused_as_not_retained(&super::consume_transported_decision_expecting_within(
             &bytes,
             None,
             &other_artifact(),

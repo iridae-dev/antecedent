@@ -93,9 +93,8 @@ impl SourceEvidence {
         retained: &antecedent_io_core::RetainedArtifactIdentity,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, SourceEvidenceError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
-            Self::from_result_within(bytes, ctx)
-        })
+        antecedent_io_core::bind_retained_artifact(bytes, retained).map_err(|_| not_retained())?;
+        Self::from_result_within(bytes, ctx)
     }
     fn from_result_bounded(bytes: &[u8], max: usize) -> Result<Self, SourceEvidenceError> {
         if bytes.len() > max {
@@ -744,9 +743,8 @@ impl SourceEvidence {
         retained: &antecedent_io_core::RetainedArtifactIdentity,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, SourceEvidenceError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
-            Self::consume_within(bytes, ctx)
-        })
+        antecedent_io_core::bind_retained_artifact(bytes, retained).map_err(|_| not_retained())?;
+        Self::consume_within(bytes, ctx)
     }
     pub(crate) fn consume_bounded(bytes: &[u8], max: usize) -> Result<Self, SourceEvidenceError> {
         if bytes.len() > max {
@@ -847,7 +845,7 @@ mod retained_tests {
                 .map(|error| format!("{error:?}")),
         ] {
             let refused = refused.expect("other bytes are refused");
-            assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+            assert!(refused.contains(antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL), "{refused}");
         }
     }
 }

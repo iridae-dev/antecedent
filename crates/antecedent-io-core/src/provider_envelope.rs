@@ -300,9 +300,9 @@ pub fn open_provider_envelope_expecting_in(
     retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<ProviderEnvelope, String> {
-    crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
-        open_provider_envelope_in(bytes, ctx)
-    })
+    crate::retained_artifact::bind_retained_artifact(bytes, retained)
+        .map_err(|error| error.to_string())?;
+    open_provider_envelope_in(bytes, ctx)
 }
 
 /// [`inspect_provider_envelope`] under the execution context: the bounds are the context's
@@ -445,15 +445,15 @@ pub fn open_verified_provider_envelope_expecting_in(
     retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<ProviderEnvelope, String> {
-    crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
-        open_verified_provider_envelope_in(
-            bytes,
-            expected_spec_digest,
-            expected_request_digest,
-            expected_evidence_digest,
-            ctx,
-        )
-    })
+    crate::retained_artifact::bind_retained_artifact(bytes, retained)
+        .map_err(|error| error.to_string())?;
+    open_verified_provider_envelope_in(
+        bytes,
+        expected_spec_digest,
+        expected_request_digest,
+        expected_evidence_digest,
+        ctx,
+    )
 }
 
 /// Decode and structurally validate an envelope without crediting its trust.

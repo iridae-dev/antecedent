@@ -429,9 +429,9 @@ impl EvidencePlanArtifact {
         retained: &antecedent_io_core::RetainedArtifactIdentity,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, EvidencePlanArtifactError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
-            Self::from_bytes_within(bytes, ctx)
-        })
+        antecedent_io_core::bind_retained_artifact(bytes, retained)
+            .map_err(EvidencePlanArtifactError::not_retained)?;
+        Self::from_bytes_within(bytes, ctx)
     }
 
     /// [`Self::from_bytes`], admitting only the artifact the consumer retained: the bytes bind
