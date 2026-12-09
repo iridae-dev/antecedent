@@ -20,7 +20,7 @@ use antecedent::analysis::transported_cohort::{
     TransportedRequest, transport_cohort_effect_from_result, verify_cohort_transport,
 };
 use antecedent::design::composition_boundary::SupportPolicy;
-use antecedent::design::decision_artifact::contract_from_json_refusal;
+use antecedent::design::decision_artifact::contract_from_json_refusal_within;
 use antecedent::io::quantity_wire::ScientificQuantityWire;
 use pyo3::prelude::*;
 
@@ -360,7 +360,10 @@ fn cohort_decision_evaluate(
         unsupported: parse_unsupported(unsupported)?,
         weakest_support: parse_support(weakest_support)?,
     };
-    let contract = match contract_from_json_refusal(contract_json) {
+    let contract = match contract_from_json_refusal_within(
+        contract_json,
+        &crate::transport_common::execution_context(0, None, None),
+    ) {
         Ok(contract) => contract,
         Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
     };

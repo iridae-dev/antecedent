@@ -15,7 +15,7 @@ use antecedent::analysis::events::{
     parameter_bridge,
 };
 use antecedent::analysis::structure_members::{DeclaredStructure, StructureMembers};
-use antecedent::design::decision_artifact::{contract_from_json, result_to_json};
+use antecedent::design::decision_artifact::{contract_from_json_within, result_to_json};
 use antecedent::design::evsi::{CostToUtilityMap, StudyCostSpec};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyModule};
@@ -452,7 +452,11 @@ fn events_prepare(
             ));
         }
         let contract = |json: &str| {
-            contract_from_json(json).map_err(|e| crate::errors::value_err(e.to_string()))
+            contract_from_json_within(
+                json,
+                &crate::transport_common::execution_context(0, None, None),
+            )
+            .map_err(|e| crate::errors::value_err(e.to_string()))
         };
         Ok(match request {
             Request::Forecast { request } => Prepared::Forecast(

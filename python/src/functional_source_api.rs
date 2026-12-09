@@ -1,7 +1,7 @@
 //! Original finite-law functional proof binding; historical replay issues no authority.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
-use antecedent::design::decision_artifact::contract_from_json_refusal;
+use antecedent::design::decision_artifact::contract_from_json_refusal_within;
 use pyo3::prelude::*;
 
 /// Retain the original law and full functional request for independent original-engine replay.
@@ -22,8 +22,11 @@ fn export_law_functional_source(
             ));
         }
         let functional = crate::composition_api::parsed_functional(functional_json)?;
-        let contract = contract_from_json_refusal(contract_json)
-            .map_err(|cause| crate::value_err_code(cause.code, cause.detail))?;
+        let contract = contract_from_json_refusal_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        )
+        .map_err(|cause| crate::value_err_code(cause.code, cause.detail))?;
         let antecedent::design::composition_boundary::InputSource::JointLaw(source) =
             input.inner().source()
         else {

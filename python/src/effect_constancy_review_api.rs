@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use antecedent::analysis::effect_constancy::EffectConstancyIdentity;
 use antecedent::analysis::effect_constancy_consumers::{ConstancyConsumers, PriorPartitionBinding};
 use antecedent::analysis::preference_decision::DecisionOutcome;
-use antecedent::design::decision_artifact::{contract_from_json, mean_result_to_json};
+use antecedent::design::decision_artifact::{contract_from_json_within, mean_result_to_json};
 use antecedent::io::quantity_wire::ScientificQuantityWire;
 use antecedent::io::{
     EstimandFingerprint, PriorCatalog, PriorSourceMeta, PriorSourceRef, TargetDesign,
@@ -121,7 +121,11 @@ fn review_effect_constancy(
             ReviewWire::Policy { contract, effect } => {
                 let effect =
                     ScientificQuantity::try_from(effect).map_err(|e| invalid(format!("{e:?}")))?;
-                let contract = contract_from_json(&contract.to_string()).map_err(invalid)?;
+                let contract = contract_from_json_within(
+                    &contract.to_string(),
+                    &crate::transport_common::execution_context(0, None, None),
+                )
+                .map_err(invalid)?;
                 let out = consumer
                     .policy_review(&contract, &effect)
                     .map_err(|e| with_reason_code(value_err(e.to_string()), e.code))?;

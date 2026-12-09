@@ -8,10 +8,10 @@ use super::{
     PyRef, PyResult, Python, RobustVerdict, ScenarioClaimBinding, ScenarioDecision,
     ScenarioSetReport, ScientificQuantity, ScientificQuantityWire, StructuralDecisionResult,
     StructuralPolicy, StructuralVerdict, SupportStatus, Value, VariableId,
-    admissible_contract_from_json_refusal, check_size, detach_catch, envelope_identified_utilities,
-    evaluate_cpdag_decision, evaluate_scenario_decision, external_refusal_json,
-    interval_identified_utilities, invalid_json, json, pyfunction, report_identified_utilities,
-    weighted_identified_utilities, wrap_pyfunction,
+    admissible_contract_from_json_refusal_within, check_size, detach_catch,
+    envelope_identified_utilities, evaluate_cpdag_decision, evaluate_scenario_decision,
+    external_refusal_json, interval_identified_utilities, invalid_json, json, pyfunction,
+    report_identified_utilities, weighted_identified_utilities, wrap_pyfunction,
 };
 
 // ---------------------------------------------------------------------------
@@ -313,8 +313,11 @@ fn decide_scenario_claims(
         check_size(text)?;
     }
     let run = || -> Result<String, DecisionStop> {
-        let contract = admissible_contract_from_json_refusal(declaration_json)
-            .map_err(|refusal| external_refusal_json(&refusal))?;
+        let contract = admissible_contract_from_json_refusal_within(
+            declaration_json,
+            &crate::transport_common::execution_context(0, None, None),
+        )
+        .map_err(|refusal| external_refusal_json(&refusal))?;
         let policy = policy_from(policy)?;
         let weights: Option<BTreeMap<String, f64>> = weights_json
             .map(serde_json::from_str)
@@ -467,8 +470,11 @@ fn scenario_identified_utilities(
     check_size(binding_json)?;
     check_size(support_json)?;
     let run = || -> Result<String, String> {
-        let contract = admissible_contract_from_json_refusal(declaration_json)
-            .map_err(|refusal| external_refusal_json(&refusal))?;
+        let contract = admissible_contract_from_json_refusal_within(
+            declaration_json,
+            &crate::transport_common::execution_context(0, None, None),
+        )
+        .map_err(|refusal| external_refusal_json(&refusal))?;
         let wrong =
             |slot: &str| invalid_json("scenario_decision.wrong_result_type", Some(slot.to_owned()));
         let (report, names): (Option<ScenarioSetReport>, Vec<String>) = match kind {
@@ -543,8 +549,11 @@ fn interval_identified_action_utilities(
     check_size(intervals_json)?;
     check_size(support_json)?;
     let run = || -> Result<String, String> {
-        let contract = admissible_contract_from_json_refusal(declaration_json)
-            .map_err(|refusal| external_refusal_json(&refusal))?;
+        let contract = admissible_contract_from_json_refusal_within(
+            declaration_json,
+            &crate::transport_common::execution_context(0, None, None),
+        )
+        .map_err(|refusal| external_refusal_json(&refusal))?;
         let reading = match reading {
             "estimated_bounds" => IntervalReading::EstimatedBounds,
             "coverage_interval" => IntervalReading::CoverageInterval,

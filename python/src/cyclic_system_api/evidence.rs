@@ -123,8 +123,11 @@ impl PyCyclicEvidence {
         if contract_json.len() > MAX_CYCLIC_ARTIFACT_BYTES {
             return Err(crate::value_err("decision contract byte limit"));
         }
-        let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
-            .map_err(|e| operation_error(e, &ctx))?;
+        let contract = antecedent::design::decision_artifact::contract_from_json_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        )
+        .map_err(|e| operation_error(e, &ctx))?;
         antecedent::execution::run_admitted(&ctx, || self.inner.decide_enclosures(&contract))
             .map(|v| v.to_string())
             .map_err(|e| operation_error(e, &ctx))
@@ -155,8 +158,11 @@ impl PyCyclicEvidence {
         if contract_json.len() > MAX_CYCLIC_ARTIFACT_BYTES {
             return Err(crate::value_err("decision contract byte limit"));
         }
-        let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
-            .map_err(|e| operation_error(e, &ctx))?;
+        let contract = antecedent::design::decision_artifact::contract_from_json_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        )
+        .map_err(|e| operation_error(e, &ctx))?;
         antecedent::execution::run_admitted(&ctx, || self.inner.decide_means(&contract))
             .map(|v| v.to_string())
             .map_err(|e| operation_error(e, &ctx))

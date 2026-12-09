@@ -53,7 +53,7 @@ use antecedent::analysis::trial_ipw_transport_decision::{
     compile_trial_ipw_transport_decision, consume_trial_ipw_transport_decision,
 };
 use antecedent::analysis::{trial_ipw_predictive_decision, trial_ipw_transport_decision};
-use antecedent::design::decision_artifact::contract_from_json_refusal;
+use antecedent::design::decision_artifact::contract_from_json_refusal_within;
 use antecedent::design::decision_eval::{DecisionResult, Verdict};
 use antecedent::estimate::ExactEvaluationLimits;
 use antecedent::estimate::counterfactual_transport_sampled::{
@@ -408,7 +408,11 @@ fn structure(
 
 fn contract_of(contract_json: &str) -> PyResult<DecisionContract> {
     check_declared_size(contract_json, MAX_CONFIG_DECLARATION_BYTES, "decision contract")?;
-    contract_from_json_refusal(contract_json).map_err(|refusal| {
+    contract_from_json_refusal_within(
+        contract_json,
+        &crate::transport_common::execution_context(0, None, None),
+    )
+    .map_err(|refusal| {
         let at = match &refusal.offending {
             Some(offending) => format!(" at {offending}"),
             None => String::new(),

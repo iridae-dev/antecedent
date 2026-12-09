@@ -1220,6 +1220,28 @@ impl CheckedArrivalDecisionReceipt {
         Ok((contract, ids))
     }
 
+    /// [`Self::replayed_inputs`] admitting the stored contract under the sizes `ctx`'s memory
+    /// limit allows instead of the untrusted-input default.
+    ///
+    /// # Errors
+    /// As [`Self::replayed_inputs`].
+    pub fn replayed_inputs_within(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<(DecisionContract, [String; 2]), CheckedArrivalError> {
+        let ids = self.evidence_ids.clone().ok_or_else(|| bad("receipt has not been replayed"))?;
+        let contract =
+            antecedent_design::decision_artifact::DecisionContractArtifact::from_bytes_within(
+                &self.contract,
+                &self.contract_identity,
+                ctx,
+            )
+            .map_err(artifact_error)?
+            .contract()
+            .clone();
+        Ok((contract, ids))
+    }
+
     /// Ledger observation identities of the replayed response rows of an adaptive choice
     /// experiment, in log order; `None` for every other producer or an unreplayed receipt.
     #[doc(hidden)]
@@ -1282,11 +1304,14 @@ impl CheckedArrivalDecisionReceipt {
         {
             return Err(bad("checked arrival receipt identity or proposal differs"));
         }
-        let contract =
-            DecisionContractArtifact::from_bytes(&receipt.contract, &receipt.contract_identity)
-                .map_err(artifact_error)?
-                .contract()
-                .clone();
+        let contract = DecisionContractArtifact::from_bytes_within(
+            &receipt.contract,
+            &receipt.contract_identity,
+            ctx,
+        )
+        .map_err(artifact_error)?
+        .contract()
+        .clone();
         // The decoded receipt stays live while the producer replays, so both
         // its decode reservation and the nested producer reservation are held.
         if [

@@ -18,7 +18,7 @@ use antecedent::analysis::composition::{
     refit_compact_bundle_model, refit_compact_model, require_compact_model_refit_inputs,
 };
 use antecedent::contract::ExternalRefusal;
-use antecedent::design::decision_artifact::contract_from_json_refusal;
+use antecedent::design::decision_artifact::contract_from_json_refusal_within;
 use antecedent::io::IoError;
 use antecedent::reason::reason_code;
 use pyo3::prelude::*;
@@ -467,7 +467,10 @@ fn composition_mean_decision<'py>(
 ) -> PyResult<(Option<Bound<'py, PyBytes>>, Refusal)> {
     crate::catch_ffi(|| {
         check_size(contract_json)?;
-        let contract = match contract_from_json_refusal(contract_json) {
+        let contract = match contract_from_json_refusal_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
             Ok(contract) => contract,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };

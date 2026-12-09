@@ -49,10 +49,10 @@ use antecedent::design::composition_boundary::{
 };
 use antecedent::design::decision_adapters::IdentifiedUtility;
 use antecedent::design::decision_artifact::{
-    MAX_DECISION_ARTIFACT_BYTES, contract_from_json_refusal,
+    contract_from_json_refusal_within, decision_read_limit,
 };
 use antecedent::design::decision_eval::{ActionOutcome, MeanEstimate, Verdict};
-use antecedent::design::decision_robust_artifact::admissible_contract_from_json_refusal;
+use antecedent::design::decision_robust_artifact::admissible_contract_from_json_refusal_within;
 use antecedent::design::decision_robustness::{AtomSupport, InputSupport, RobustVerdict};
 use antecedent::design::decision_structural::{
     AtomStatus, StructuralDecisionResult, StructuralVerdict,
@@ -94,7 +94,8 @@ pub(crate) fn boundary_refusal(error: &BoundaryError) -> String {
 }
 
 pub(crate) fn check_size(json: &str) -> PyResult<()> {
-    check_declared_size(json, MAX_DECISION_ARTIFACT_BYTES, "composition")
+    let ctx = crate::transport_common::execution_context(0, None, None);
+    check_declared_size(json, decision_read_limit(&ctx), "composition")
 }
 
 /// Refusal JSON for a malformed argument that never reached Rust validation.
@@ -390,13 +391,18 @@ fn composition_input_from_native_claim(
 ) -> PyResult<(Option<PyDecisionInput>, Option<String>)> {
     use antecedent::analysis::native_claims::NativeDecisionSource;
     use antecedent::io::external_binding_wire::RefusalWire;
-    if contract_json.len() > MAX_DECISION_ARTIFACT_BYTES {
+    if contract_json.len()
+        > decision_read_limit(&crate::transport_common::execution_context(0, None, None))
+    {
         return Err(crate::value_err("native composition contract exceeds bounds"));
     }
     let refused = |refusal| -> PyResult<(Option<PyDecisionInput>, Option<String>)> {
         Ok((None, Some(serde_json::to_string(&RefusalWire::from(refusal)).map_err(serialization)?)))
     };
-    let contract = match contract_from_json_refusal(contract_json) {
+    let contract = match contract_from_json_refusal_within(
+        contract_json,
+        &crate::transport_common::execution_context(0, None, None),
+    ) {
         Ok(contract) => contract,
         Err(error) => return refused(error),
     };
@@ -817,7 +823,10 @@ fn composition_evaluate(
         unsupported: parse_unsupported(unsupported)?,
         weakest_support: parse_support(weakest_support)?,
     };
-    let contract = match contract_from_json_refusal(contract_json) {
+    let contract = match contract_from_json_refusal_within(
+        contract_json,
+        &crate::transport_common::execution_context(0, None, None),
+    ) {
         Ok(contract) => contract,
         Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
     };
@@ -895,7 +904,10 @@ fn composition_functional(
         .map_err(|e| crate::value_err(format!("invalid functional: {e}")))?;
     let functional = functional_from(&wire)
         .ok_or_else(|| crate::value_err("an unknown or incomplete functional"))?;
-    let contract = match contract_from_json_refusal(contract_json) {
+    let contract = match contract_from_json_refusal_within(
+        contract_json,
+        &crate::transport_common::execution_context(0, None, None),
+    ) {
         Ok(contract) => contract,
         Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
     };

@@ -17,7 +17,7 @@ use antecedent::analysis::inverse_query::{
     InverseQueryWire, MeanSource, StructuralAtom,
 };
 use antecedent::contract::ExternalRefusal;
-use antecedent::design::decision_artifact::{contract_from_json_refusal, contract_to_json};
+use antecedent::design::decision_artifact::{contract_from_json_refusal_within, contract_to_json};
 use antecedent::design::decision_eval::MeanEstimate;
 use antecedent::io::IoError;
 use antecedent::io::quantity_wire::ScientificQuantityWire;
@@ -265,7 +265,10 @@ impl PyInverseQueryArtifact {
         crate::catch_ffi(|| {
             check_size(contract_json)?;
             check_size(query_json)?;
-            let contract = match contract_from_json_refusal(contract_json) {
+            let contract = match contract_from_json_refusal_within(
+                contract_json,
+                &crate::transport_common::execution_context(0, None, None),
+            ) {
                 Ok(contract) => contract,
                 Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
             };

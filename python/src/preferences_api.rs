@@ -42,7 +42,7 @@ use antecedent::analysis::tradeoff_decision_programs::{
 };
 use antecedent::contract::ExternalRefusal;
 use antecedent::design::decision_artifact::{
-    contract_from_json_refusal, contract_to_json, mean_result_to_json, result_to_json,
+    contract_from_json_refusal_within, contract_to_json, mean_result_to_json, result_to_json,
     source_digest,
 };
 use antecedent::design::decision_contract::SourceRepresentation;
@@ -1519,9 +1519,12 @@ pub(crate) fn compile_contract_from(json: &str) -> PyResult<Result<CompileContra
     let Some(ordinary) = ordinary else {
         return contract_from(json).map(|contract| Ok(CompileContract::Tradeoff(contract)));
     };
-    Ok(contract_from_json_refusal(&ordinary.to_string())
-        .map(CompileContract::Ordinary)
-        .map_err(|refused| refusal(&refused)))
+    Ok(contract_from_json_refusal_within(
+        &ordinary.to_string(),
+        &crate::transport_common::execution_context(0, None, None),
+    )
+    .map(CompileContract::Ordinary)
+    .map_err(|refused| refusal(&refused)))
 }
 
 /// A compile outcome as the handle or the refusal JSON (see [`route_error`]).
@@ -2300,7 +2303,7 @@ mod supplied_execution_tests {
                     "horizon": 0,
                     "structural_policy": "report_only",
                 });
-                let contract = contract_from_json_refusal(&declaration.to_string()).unwrap();
+                let contract = contract_from_json_refusal_within(&declaration.to_string(), &crate::transport_common::execution_context(0, None, None)).unwrap();
                 let prepared = [first.prepare(&ctx).unwrap(), second.prepare(&ctx).unwrap()];
                 let compiled = compile_contract_decision_across_prepared_studies(
                     &[&prepared[0], &prepared[1]],

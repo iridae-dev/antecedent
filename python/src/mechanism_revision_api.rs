@@ -28,7 +28,7 @@ use antecedent::analysis::mechanism_revision::{
     StackingConfig, StateUncertainty, TauTreatment, consume_mechanism_revision_artifact,
 };
 use antecedent::contract::ExternalRefusal;
-use antecedent::design::decision_artifact::contract_from_json_refusal;
+use antecedent::design::decision_artifact::contract_from_json_refusal_within;
 use antecedent::gcm::compose::{Domain, MechanismUncertainty, UncertaintyMeaning};
 use antecedent::identify::CompiledIdentificationProduct;
 use antecedent::io::compiled_identification_wire::CompiledIdentificationWire;
@@ -1579,7 +1579,10 @@ impl StackedHandle {
         evidence: Vec<(String, Option<PyRef<'_, PyJointDistributionArtifact>>, Option<String>)>,
         class_prior: Option<&Bound<'_, PyDict>>,
     ) -> PyResult<Refused<String>> {
-        let contract: DecisionContract = match contract_from_json_refusal(contract_json) {
+        let contract: DecisionContract = match contract_from_json_refusal_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
             Ok(contract) => contract,
             Err(refusal) => return Ok(refused_external(&refusal)),
         };
@@ -1609,7 +1612,10 @@ impl StackedHandle {
         class_prior: Option<&Bound<'_, PyDict>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Refused<String>> {
-        let contract: DecisionContract = match contract_from_json_refusal(contract_json) {
+        let contract: DecisionContract = match contract_from_json_refusal_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
             Ok(contract) => contract,
             Err(refusal) => return Ok(refused_external(&refusal)),
         };
