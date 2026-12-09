@@ -140,8 +140,9 @@ fn trajectory_bootstrap_native(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<(f64, f64, f64, f64, u32, u32)> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let data = Trajectories {
         subjects,
         periods,

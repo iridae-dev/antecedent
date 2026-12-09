@@ -1503,9 +1503,10 @@ fn preference_experiment_source(
     evidence_json: &str,
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Reply> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let evidence = match experiment(evidence_json, seed, threads, max_bytes, cancel)? {
             Ok(evidence) => evidence,
@@ -1538,9 +1539,10 @@ fn preference_experiment_quantity(
     treated: bool,
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Reply> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::catch_ffi(|| {
         let evidence = match experiment(evidence_json, seed, threads, max_bytes, cancel)? {
             Ok(evidence) => evidence,
@@ -2031,9 +2033,10 @@ impl PyCompiledPreferenceDecision {
         measure_json: Option<&str>,
         options_json: &str,
         seed: u64,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<ExecutedReply> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let measure = measure_opt(measure_json)?;
         let options = options_from(options_json)?;
         let ctx = crate::transport_common::execution_context(seed, memory_bytes, cancel);
@@ -2066,9 +2069,10 @@ impl PyCompiledPreferenceDecision {
         measure_json: Option<&str>,
         options_json: &str,
         seed: Option<u64>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<ExecutedReply> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let measure = measure_opt(measure_json)?;
         let options = options_from(options_json)?;
         let mut held = Vec::with_capacity(results.len());
@@ -2214,9 +2218,10 @@ fn preference_compile_for_study(
     study: PyRef<'_, crate::prepared_api::PyPreparedAnalysis>,
     contract_json: &str,
     seed: u64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<CompiledReply> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let contract = match compile_contract_from(contract_json)? {
         Ok(contract) => contract,
         Err(refused) => return Ok((None, Some(refused))),
@@ -2248,9 +2253,10 @@ fn preference_compile_across_studies(
     contract_json: &str,
     dependence_json: &str,
     seed: u64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<CompiledReply> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let contract = match compile_contract_from(contract_json)? {
         Ok(contract) => contract,
         Err(refused) => return Ok((None, Some(refused))),

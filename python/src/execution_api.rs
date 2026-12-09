@@ -116,7 +116,7 @@ impl PythonExecution {
     fn new(
         seed: u64,
         threads: Option<u32>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cache: &str,
         cache_bytes: Option<u64>,
         kernel: &str,
@@ -124,15 +124,25 @@ impl PythonExecution {
         on_progress: Option<Bound<'_, PyAny>>,
         callback_failure_capacity: usize,
         pulse_extrapolation_ranges: Option<f64>,
-        exposure_probability_work_limit: Option<u64>,
-        hmc_work_limit: Option<u64>,
-        composition_work_limit: Option<u64>,
-        fit_work_limit: Option<u64>,
-        exact_fit_work_limit: Option<u64>,
+        exposure_probability_work_limit: Option<crate::bridge::Limit<u64>>,
+        hmc_work_limit: Option<crate::bridge::Limit<u64>>,
+        composition_work_limit: Option<crate::bridge::Limit<u64>>,
+        fit_work_limit: Option<crate::bridge::Limit<u64>>,
+        exact_fit_work_limit: Option<crate::bridge::Limit<u64>>,
         temporal_materialization_limits: Option<(u64, u64, u64, u64, u64)>,
-        randomization_test_max_row_visits: Option<u64>,
-        id_work_limit: Option<u64>,
+        randomization_test_max_row_visits: Option<crate::bridge::Limit<u64>>,
+        id_work_limit: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<Self> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
+        let exposure_probability_work_limit =
+            exposure_probability_work_limit.map(crate::bridge::Limit::get);
+        let hmc_work_limit = hmc_work_limit.map(crate::bridge::Limit::get);
+        let composition_work_limit = composition_work_limit.map(crate::bridge::Limit::get);
+        let fit_work_limit = fit_work_limit.map(crate::bridge::Limit::get);
+        let exact_fit_work_limit = exact_fit_work_limit.map(crate::bridge::Limit::get);
+        let randomization_test_max_row_visits =
+            randomization_test_max_row_visits.map(crate::bridge::Limit::get);
+        let id_work_limit = id_work_limit.map(crate::bridge::Limit::get);
         crate::catch_ffi(|| {
             if let Some(ranges) = pulse_extrapolation_ranges
                 && !(ranges.is_finite() && ranges >= 0.0)

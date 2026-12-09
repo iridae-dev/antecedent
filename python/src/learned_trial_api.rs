@@ -136,9 +136,10 @@ impl PreparedLearnedTrial {
         outcome: String,
         options: String,
         seed: u64,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Self> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         if graph.names.as_slice() != self.names.as_ref() {
             return Err(err(
                 "trial reconfiguration requires the retained variable coordinate schema",
@@ -283,9 +284,10 @@ fn prepare_learned_trial(
     data: &Bound<'_, PyAny>,
     options: String,
     seed: u64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PreparedLearnedTrial> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let (diagram, query) = trial_request(graph, selections, source, target, treatment, outcome)?;
     let input = parse_input(data, &graph.names)?;
     let options: TrialAipwOptions = serde_json::from_str(&options).map_err(err)?;

@@ -199,11 +199,12 @@ fn prepare_counterfactual_id_native(
     outcome_level: f64,
     operations: usize,
     depth: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     interval_requested: bool,
     seed: u64,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<NativePreparedCounterfactualId> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let id = |name: &str| -> PyResult<u32> {
         names
             .iter()
@@ -259,9 +260,10 @@ fn consume_counterfactual_id_artifact_native(
     py: Python<'_>,
     artifact: &[u8],
     seed: u64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     expected_data_digest: Option<String>,
 ) -> PyResult<(String, Vec<u8>)> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     detach_catch(py, move || {
         let mut ctx = py_execution_context(seed, 1);
         if memory_bytes.is_some() {

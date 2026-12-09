@@ -466,10 +466,11 @@ impl PreparedAdmgConditionalTransportStage {
     fn estimate(
         &mut self,
         py: Python<'_>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
         seed: Option<u64>,
     ) -> PyResult<String> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let next_seed = seed.unwrap_or(self.seed);
         let ctx = execution_context(next_seed, memory_bytes.or(self.memory_bytes), cancel);
         let inner = self.inner.clone();
@@ -489,9 +490,10 @@ impl PreparedAdmgConditionalTransportStage {
         &self,
         py: Python<'_>,
         laws: &Bound<'_, PyAny>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Self> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let data = parse_laws(
             laws,
             &self.catalog,
@@ -565,9 +567,10 @@ fn identify_admg_conditional_transport_stage(
     max_operations: usize,
     max_depth: usize,
     max_support_rows: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<AdmgConditionalTransportStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     // A name the graph does not carry is this route's invalid query, with its
     // recorded (reason code, detail) pair, like every other invalid coordinate.
     let coordinates = |variables: &[String]| -> PyResult<Arc<[VariableId]>> {
@@ -641,9 +644,10 @@ fn consume_admg_conditional_transport_artifact(
     max_support_rows: Option<crate::bridge::Limit<usize>>,
     max_laws: Option<crate::bridge::Limit<usize>>,
     max_law_cells: Option<crate::bridge::Limit<usize>>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
     let max_laws = max_laws.map(crate::bridge::Limit::get);
     let max_law_cells = max_law_cells.map(crate::bridge::Limit::get);

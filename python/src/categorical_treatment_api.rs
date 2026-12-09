@@ -75,9 +75,10 @@ fn evaluate_categorical_treatment(
     sampling_weights: Option<Vec<f64>>,
     cluster: Option<Vec<u32>>,
     serial_lag: Option<u64>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<EvaluatePayload> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     check_size(declaration_json)?;
     let declared: Declaration = serde_json::from_str(declaration_json)
         .map_err(|e| value_err(format!("categorical_treatment.invalid_request: {e}")))?;
@@ -147,8 +148,9 @@ fn consume_categorical_treatment_artifact(
     py: Python<'_>,
     artifact: &[u8],
     expected_identity_json: Option<String>,
-    memory_limit_bytes: Option<u64>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<ConsumePayload> {
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let expected: Option<CategoricalTreatmentIdentity> = match expected_identity_json {
         Some(text) => {
             check_size(&text)?;

@@ -103,9 +103,10 @@ impl PyPreparedJointPanelImputation {
         py: Python<'_>,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let result = crate::detach_catch(py, || self.inner.estimate(&ctx).map_err(panel_error))?;
         Ok(result_json(&result).to_string())
@@ -193,9 +194,10 @@ fn prepare_joint_panel_imputed(
     buffers: Option<SourceBuffers<'_>>,
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyPreparedJointPanelImputation> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = context(seed, threads, max_bytes, cancel)?;
     let _input = admit_declaration(&ctx, request_json)?;
     let mut request: Request =

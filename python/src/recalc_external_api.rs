@@ -292,9 +292,10 @@ impl PyCallbackSession {
         columns: Vec<NumericColumn<'_>>,
         text: &str,
         supplied_provider: bool,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(Option<String>, Option<String>)> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let ctx = bounded_context(0, None, memory_limit_bytes, cancel);
         let req = request(names, &columns, text, &ctx)?;
         let plan = self.inner.plan_with_provider(&req, supplied_provider);
@@ -323,9 +324,10 @@ impl PyCallbackSession {
         text: &str,
         provider: Option<PyRef<'_, PyCallbackProvider>>,
         threads: Option<u32>,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Payload> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let mut ctx = bounded_context(0, threads, memory_limit_bytes, cancel);
         let req = request(names, &columns, text, &ctx)?;
         ctx.rng = antecedent::execution::RngFactory::from_seed(req.seed);
@@ -385,9 +387,10 @@ impl PyCallbackSession {
         names: Vec<String>,
         columns: Vec<NumericColumn<'_>>,
         text: &str,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(Option<Self>, Option<String>)> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_len(data.len(), "callback artifact")?;
         let ctx = bounded_context(0, None, memory_limit_bytes, cancel);
         let req = request(names, &columns, text, &ctx)?;

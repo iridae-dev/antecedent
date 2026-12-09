@@ -152,9 +152,10 @@ impl PyPreparedJointResponse {
         py: Python<'_>,
         seed: u64,
         threads: Option<u32>,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyJointResponseResult> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let inner = crate::detach_catch(py, || self.inner.execute(&ctx).map_err(crate::py_err))?;
         Ok(PyJointResponseResult { inner })
@@ -166,9 +167,10 @@ impl PyPreparedJointResponse {
         declaration_json: &str,
         seed: u64,
         threads: Option<u32>,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Self> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let wanted = target(&self.schema, declaration_json)?;
         let inner =
@@ -182,9 +184,10 @@ impl PyPreparedJointResponse {
         artifact: &[u8],
         seed: u64,
         threads: Option<u32>,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyJointResponseResult> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let inner = crate::detach_catch(py, || {
             self.inner
@@ -230,9 +233,10 @@ impl PyJointResponseResult {
         py: Python<'_>,
         seed: u64,
         threads: Option<u32>,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyBytes>> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let bytes = crate::detach_catch(py, || {
             self.inner.export(&ctx).map_err(|error| crate::serialization_err(error.to_string()))
@@ -250,9 +254,10 @@ fn compile_joint_response(
     declaration_json: &str,
     seed: u64,
     threads: Option<u32>,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyPreparedJointResponse> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = context(seed, threads, max_bytes, cancel)?;
     let schema = prepared.inner.schema().clone();
     let wanted = target(&schema, declaration_json)?;

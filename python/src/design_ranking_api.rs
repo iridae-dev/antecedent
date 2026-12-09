@@ -118,9 +118,10 @@ fn evaluate_design_ranking(
     request_json: &str,
     artifact_id: &str,
     checked_prior: Option<PyRef<'_, crate::prior_signal_api::CheckedPriorSignal>>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<EvaluatePayload> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     check_size(request_json)?;
     let mut request: DesignRankingRequestWire =
         serde_json::from_str(request_json).map_err(|e| invalid_declaration(&e))?;
@@ -372,9 +373,10 @@ fn compile_design_ranking_for_study(
     n_draws: usize,
     prior_scale: f64,
     checked_prior: Option<PyRef<'_, crate::prior_signal_api::CheckedPriorSignal>>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ConsumePayload> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let mut request = parse_request(request_json)?;
     if let Some(prior) = checked_prior
         && let Err(refusal) = prior.bind(&mut request)
@@ -458,9 +460,10 @@ fn evaluate_design_ranking_for_study(
     n_draws: usize,
     prior_scale: f64,
     checked_prior: Option<PyRef<'_, crate::prior_signal_api::CheckedPriorSignal>>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<StudyEvaluatePayload> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let mut request = parse_request(request_json)?;
     if let Some(prior) = checked_prior
         && let Err(refusal) = prior.bind(&mut request)

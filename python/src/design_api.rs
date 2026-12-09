@@ -671,7 +671,7 @@ pub(crate) fn rank_designs(
     model_loglik: Option<Bound<'_, PyAny>>,
     decision: Option<Bound<'_, PyAny>>,
     max_cost: Option<f64>,
-    max_sample_budget: Option<u64>,
+    max_sample_budget: Option<crate::bridge::Limit<u64>>,
     min_batches: u32,
     max_batches: u32,
     batch_size: u32,
@@ -681,6 +681,7 @@ pub(crate) fn rank_designs(
     prepared: Option<PyRef<'_, PyPreparedAnalysis>>,
     decision_target: Option<String>,
 ) -> PyResult<DesignRanking> {
+    let max_sample_budget = max_sample_budget.map(crate::bridge::Limit::get);
     // Python objects stay on this thread. The Monte Carlo ranking below releases the GIL.
     let (inputs, ranker, target, study) = catch_ffi(|| {
         let inputs = RankInputs::parse(

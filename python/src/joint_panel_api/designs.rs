@@ -37,9 +37,10 @@ impl PyPreparedJointDesign {
         inference_json: &str,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyJointDesignResult> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         bounded_json(inference_json, "joint-design statistical procedure")?;
         let inference: JointDesignInference =
             serde_json::from_str(inference_json).map_err(|e| crate::value_err(e.to_string()))?;
@@ -58,9 +59,10 @@ impl PyPreparedJointDesign {
         artifact: &[u8],
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyJointDesignResult> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let inner = crate::detach_catch(py, || {
             self.inner.consume_current(artifact, &ctx).map_err(panel_error)
@@ -86,9 +88,10 @@ impl PyJointDesignResult {
         declaration_json: &str,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Bound<'py, PyBytes>> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let bytes = crate::detach_catch(py, || {
             population::export_components(&self.inner, declaration_json, &ctx)
@@ -103,9 +106,10 @@ impl PyJointDesignResult {
         declaration_json: &str,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         crate::detach_catch(py, || {
             population::consume_components(&self.inner, artifact, declaration_json, &ctx)
@@ -118,9 +122,10 @@ impl PyJointDesignResult {
         declaration_json: &str,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         crate::detach_catch(py, || population::execute(&self.inner, declaration_json, &ctx))
     }
@@ -131,9 +136,10 @@ impl PyJointDesignResult {
         declaration_json: &str,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Bound<'py, PyBytes>> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let bytes =
             crate::detach_catch(py, || population::export(&self.inner, declaration_json, &ctx))?;
@@ -147,9 +153,10 @@ impl PyJointDesignResult {
         declaration_json: &str,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         crate::detach_catch(py, || {
             population::consume(&self.inner, artifact, declaration_json, &ctx)
@@ -162,9 +169,10 @@ impl PyJointDesignResult {
         declaration_json: &str,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         #[derive(serde::Deserialize)]
         #[serde(deny_unknown_fields)]
         struct Bindings {
@@ -239,9 +247,10 @@ fn prepare_joint_design(
     proof_json: &str,
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyPreparedJointDesign> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     bounded_json(target_json, "joint-design scientific target")?;
     bounded_json(proof_json, "joint-design proof")?;
     let target: antecedent::io::scientific_target_wire::ScientificTargetWire =
@@ -263,9 +272,10 @@ fn prepare_joint_design_for_panel(
     proof_json: &str,
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyPreparedJointDesign> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     bounded_json(proof_json, "joint-design proof")?;
     let proof: JointDesignProof =
         serde_json::from_str(proof_json).map_err(|e| crate::value_err(e.to_string()))?;
@@ -283,9 +293,10 @@ fn replay_joint_design(
     artifact: &[u8],
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = context(seed, threads, max_bytes, cancel)?;
     let law = crate::detach_catch(py, || {
         replay_joint_design_artifact(artifact, &ctx).map_err(panel_error)
@@ -336,9 +347,10 @@ impl PyPreparedNativeJointDesign {
         inference_json: &str,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyNativeJointDesignResult> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         bounded_json(inference_json, "native joint-design inference")?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let _input =
@@ -367,9 +379,10 @@ impl PyPreparedNativeJointDesign {
         bootstrap_json: Option<&str>,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<crate::preferences_api::CompiledReply> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         bounded_json(contract_json, "preference contract")?;
         let contract = match crate::preferences_api::compile_contract_from(contract_json)? {
             Ok(contract) => contract,
@@ -409,9 +422,10 @@ impl PyPreparedNativeJointDesign {
         artifact: &[u8],
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyNativeJointDesignResult> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let inner = crate::detach_catch(py, || {
             self.inner.consume_current(artifact, &ctx).map_err(panel_error)
@@ -460,9 +474,10 @@ fn prepare_native_joint_design(
     recipe_json: &str,
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyPreparedNativeJointDesign> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     bounded_json(recipe_json, "native joint-design source recipe")?;
     let ctx = context(seed, threads, max_bytes, cancel)?;
     let _input =
@@ -483,9 +498,10 @@ fn replay_native_joint_design(
     artifact: &[u8],
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = context(seed, threads, max_bytes, cancel)?;
     let law = crate::detach_catch(py, || {
         antecedent::analysis::joint_panel::designs::replay_native_joint_design(artifact, &ctx)

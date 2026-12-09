@@ -145,8 +145,9 @@ impl ImageProgram {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<crate::PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> Outcome<ImageProgram> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let quantity = parse_quantity(&parse(quantity, "threshold coordinate")?)?;
         let ctx = crate::chain_decision_api::context(seed, threads, cancel, memory_bytes);
         crate::detach_catch(py, || {
@@ -174,8 +175,9 @@ impl ImageProgram {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<crate::PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> Outcome<ImageResult> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = crate::chain_decision_api::context(seed, threads, cancel, memory_bytes);
         crate::detach_catch(py, || {
             let value = self.inner.execute(&ctx);
@@ -196,8 +198,9 @@ impl ImageProgram {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<crate::PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> Outcome<(Bound<'py, PyBytes>, String)> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = crate::chain_decision_api::context(seed, threads, cancel, memory_bytes);
         let (bytes, refusal) = crate::detach_catch(py, || {
             let value = self.inner.export_with_identity(artifact_id, &ctx);
@@ -222,8 +225,9 @@ fn compile_identified_set_image(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> Outcome<ImageProgram> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let request = BridgeImageRequest::IdentifiedSet {
         bridge: Box::new(parse_contract(&parse(contract_json, "bridge contract")?)?),
         domain: domain(mapping_domain),
@@ -251,8 +255,9 @@ fn compile_joint_outcome_image(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> Outcome<ImageProgram> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let outputs = outputs
         .into_iter()
         .map(|terms| {
@@ -293,8 +298,9 @@ fn compile_trial_bridge_confidence_interval(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> Outcome<ImageProgram> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     use antecedent::analysis::kernel_programs::bridge_images::{
         TrialBridgeExperiment, TrialBridgeReleaseDesign, TrialMeanStudy,
     };
@@ -343,8 +349,9 @@ fn compile_posterior_bridge_interval(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> Outcome<ImageProgram> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let map = antecedent::analysis::kernel_programs::bridge_images::PosteriorAffineBridge {
         contract: parse_contract(&parse(contract_json, "bridge contract")?)?,
         intercept_shift: parse_quantity(&parse(intercept_shift, "intercept shift")?)?,
@@ -375,8 +382,9 @@ fn consume_scientific_bridge_image(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> Outcome<ImageResult> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let ctx = crate::chain_decision_api::context(seed, threads, cancel, memory_bytes);
     let program = digest(program, "expected_program")?;
     let result = digest(result, "expected_result")?;

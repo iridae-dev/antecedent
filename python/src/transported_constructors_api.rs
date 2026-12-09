@@ -537,10 +537,11 @@ fn transported_policy_construct(
     diagram_json: Option<&str>,
     coordinate_json: &str,
     provider_id: &str,
-    max_nodes: Option<u64>,
+    max_nodes: Option<crate::bridge::Limit<u64>>,
     target_utility_json: Option<&str>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Built> {
+    let max_nodes = max_nodes.map(crate::bridge::Limit::get);
     let model = crate::sequential_evaluation_api::model_of(model_json)?;
     let policy = match policy_of(policy_json)? {
         Ok(policy) => policy,
@@ -619,9 +620,10 @@ fn temporal_policy_construct(
     invariance_json: Option<&str>,
     coordinate_json: &str,
     provider_id: &str,
-    max_nodes: Option<u64>,
+    max_nodes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Built> {
+    let max_nodes = max_nodes.map(crate::bridge::Limit::get);
     let model = crate::sequential_evaluation_api::model_of(model_json)?;
     let policy = match policy_of(policy_json)? {
         Ok(policy) => policy,
@@ -1052,10 +1054,11 @@ fn transported_policy_verify(
     target_initial: Option<Vec<f64>>,
     diagram_json: Option<&str>,
     stored_json: &str,
-    max_nodes: Option<u64>,
+    max_nodes: Option<crate::bridge::Limit<u64>>,
     target_utility_json: Option<&str>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Option<String>> {
+    let max_nodes = max_nodes.map(crate::bridge::Limit::get);
     let model = crate::sequential_evaluation_api::model_of(model_json)?;
     let policy = match policy_of(policy_json)? {
         Ok(policy) => policy,
@@ -1118,9 +1121,10 @@ fn temporal_policy_verify(
     target_initial: Option<Vec<f64>>,
     invariance_json: Option<&str>,
     stored_json: &str,
-    max_nodes: Option<u64>,
+    max_nodes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Option<String>> {
+    let max_nodes = max_nodes.map(crate::bridge::Limit::get);
     let model = crate::sequential_evaluation_api::model_of(model_json)?;
     let policy = match policy_of(policy_json)? {
         Ok(policy) => policy,

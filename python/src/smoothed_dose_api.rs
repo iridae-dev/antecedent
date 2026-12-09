@@ -269,9 +269,10 @@ fn prepare_smoothed_dose(
     options: &str,
     target_name: &str,
     seed: u64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PreparedSmoothedDoseNative> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     target_name.parse::<antecedent::declared::SmoothedDoseTarget>().map_err(error)?;
     let (diagram, query) = build(graph, &selections, query)?;
     let input = parse_input(data, &graph.names)?;
@@ -323,9 +324,10 @@ fn consume_smoothed_dose(
     artifact: &[u8],
     max_rows: Option<crate::bridge::Limit<usize>>,
     max_features: Option<crate::bridge::Limit<usize>>,
-    max_memory_bytes: Option<u64>,
+    max_memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_memory_bytes = max_memory_bytes.map(crate::bridge::Limit::get);
     let max_rows = max_rows.map(crate::bridge::Limit::get);
     let max_features = max_features.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(PREFIX, artifact, "smoothed dose")?;
@@ -355,9 +357,10 @@ fn consume_smoothed_dose_posterior(
     artifact: &[u8],
     max_rows: Option<crate::bridge::Limit<usize>>,
     max_points: Option<crate::bridge::Limit<usize>>,
-    max_memory_bytes: Option<u64>,
+    max_memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_memory_bytes = max_memory_bytes.map(crate::bridge::Limit::get);
     let max_rows = max_rows.map(crate::bridge::Limit::get);
     let max_points = max_points.map(crate::bridge::Limit::get);
     let (names, bytes) =

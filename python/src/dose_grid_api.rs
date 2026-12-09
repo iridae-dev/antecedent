@@ -123,9 +123,10 @@ fn evaluate_dose_grid_functional(
     cluster: Option<Vec<u32>>,
     serial_lag: Option<u64>,
     threads: Option<u32>,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<EvaluatePayload> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     check_declared_size(request_json, "dose grid")?;
     let mut request: DoseGridRequestWire = serde_json::from_str(request_json)
         .map_err(|e| value_err(format!("dose_grid.invalid_request: {e}")))?;
@@ -159,9 +160,10 @@ fn consume_dose_grid_artifact(
     max_rows: Option<crate::bridge::Limit<usize>>,
     max_grid: Option<crate::bridge::Limit<usize>>,
     threads: Option<u32>,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ConsumePayload> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let max_rows = max_rows.map(crate::bridge::Limit::get);
     let max_grid = max_grid.map(crate::bridge::Limit::get);
     let limits = DoseGridConsumeLimits { max_rows, max_grid };
@@ -264,9 +266,10 @@ fn evaluate_dose_grid_posterior(
     dose: Vec<f64>,
     outcome: Vec<f64>,
     threads: Option<u32>,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ObservedEvaluatePayload> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     check_declared_size(request_json, "dose grid posterior")?;
     let mut request: PosteriorRowRequestWire = serde_json::from_str(request_json)
         .map_err(|e| value_err(format!("dose_grid.invalid_request: {e}")))?;
@@ -305,9 +308,10 @@ fn consume_dose_grid_posterior_artifact(
     max_rows: Option<crate::bridge::Limit<usize>>,
     max_grid: Option<crate::bridge::Limit<usize>>,
     threads: Option<u32>,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ObservedConsumePayload> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let max_rows = max_rows.map(crate::bridge::Limit::get);
     let max_grid = max_grid.map(crate::bridge::Limit::get);
     let limits = PosteriorRowConsumeLimits { max_rows, max_points: max_grid };

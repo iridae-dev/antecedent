@@ -258,9 +258,10 @@ fn consume_measured_inference(
     artifact: &[u8],
     expected_identity_json: &str,
     max_bytes: Option<crate::bridge::Limit<usize>>,
-    memory_limit_bytes: Option<u64>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<NativeMeasuredInference> {
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     crate::bridge::check_declared_size(expected_identity_json, "measured inference identity")?;
     // An optional caller bound on the artifact; without one the memory limit admits it.

@@ -261,9 +261,10 @@ fn consume_checked_temporal_interval_candidate(
     max_units: Option<crate::bridge::Limit<usize>>,
     max_histories: Option<crate::bridge::Limit<usize>>,
     max_replicates: Option<crate::bridge::Limit<usize>>,
-    memory_limit_bytes: Option<u64>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> Outcome {
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let max_units = max_units.map(crate::bridge::Limit::get);
     let max_histories = max_histories.map(crate::bridge::Limit::get);
     let max_replicates = max_replicates.map(crate::bridge::Limit::get);

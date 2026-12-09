@@ -383,10 +383,11 @@ fn mixed_decision_execute(
     dependence_json: &str,
     seed: u64,
     threads: Option<u32>,
-    memory_limit_bytes: Option<u64>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
     policy_json: Option<&str>,
 ) -> PyResult<Payload<MixedDecisionWorkflowHandle>> {
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let dependence = dependence_of(dependence_json)?;
     let policy = policy_of(policy_json)?;
     let ctx = crate::recalc_api::bounded_context(seed, threads, memory_limit_bytes, cancel.clone());

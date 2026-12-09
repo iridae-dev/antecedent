@@ -327,9 +327,10 @@ fn plan_studies_stage(
     candidates: Vec<CandidateTuple>,
     max_operations: usize,
     max_depth: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<StudyPlanStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let names = graph.names.clone();
     let coordinates = |variables: &[String]| -> PyResult<Arc<[VariableId]>> {
         variables
@@ -430,9 +431,10 @@ fn replay_study_plan(
     artifact: &[u8],
     max_operations: usize,
     max_depth: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(STUDY_PLAN_PREFIX, artifact, "study-plan")?;
     let wire: StudyPlanArtifactWire =
         antecedent::io::from_cbor(&bytes).map_err(serialization_error)?;

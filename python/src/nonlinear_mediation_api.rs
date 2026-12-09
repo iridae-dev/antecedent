@@ -148,9 +148,10 @@ fn consume_nonlinear_mediation_artifact(
     py: Python<'_>,
     artifact: &[u8],
     expected_identity_json: Option<String>,
-    memory_limit_bytes: Option<u64>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
     data: Option<MediationColumns<'_>>,
 ) -> PyResult<ConsumePayload> {
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let expected: Option<NonlinearMediationIdentity> = match expected_identity_json {
         Some(text) => Some(parse(&text, "identity")?),
         None => None,

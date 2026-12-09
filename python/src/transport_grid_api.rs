@@ -298,9 +298,10 @@ fn prepare_transport_grid(
     max_support_rows: usize,
     max_steps: usize,
     posterior_draws: u32,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PreparedTransportGridStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let proof = stage.identified()?;
     let catalog = parse_catalog(catalog, stage.graph())?;
     if !statistical {
@@ -393,9 +394,10 @@ fn consume_transport_grid(
     max_operations: usize,
     max_depth: usize,
     max_support_rows: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PreparedTransportGridStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let bytes = artifact
         .strip_prefix(b"ANTECEDENT-TRANSPORT-GRID\x01")
         .ok_or_else(|| error("invalid grid framing"))?;

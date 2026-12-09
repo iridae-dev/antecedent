@@ -142,9 +142,10 @@ impl PreparedTemporalTransportStage {
     fn estimate(
         &mut self,
         py: Python<'_>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(0, memory_bytes.or(self.memory_bytes), cancel);
         let inner = self.inner.clone();
         let report = crate::detach_catch(py, move || inner.estimate(&ctx).map_err(error))?;
@@ -160,9 +161,10 @@ impl PreparedTemporalTransportStage {
         &mut self,
         py: Python<'_>,
         laws: &Bound<'_, PyAny>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<()> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let data = parse_laws(
             &law_sequence(laws)?,
             &self.catalog,
@@ -255,9 +257,10 @@ fn prepare_temporal_transport_stage(
     max_operations: usize,
     max_evaluation_depth: usize,
     max_support_rows: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PreparedTemporalTransportStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let names = graph.names.clone();
     let named = Admg { admg: graph.admg.clone(), names: names.clone() };
     let ids =
@@ -332,9 +335,10 @@ fn consume_temporal_transport_artifact(
     max_evaluation_depth: usize,
     max_support_rows: usize,
     max_laws: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(TEMPORAL_PREFIX, artifact, "temporal transport")?;
     let limits = TemporalTransportConsumeLimits {
         budget: SearchLimits { operations: max_steps, depth: max_depth },

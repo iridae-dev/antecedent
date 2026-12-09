@@ -520,9 +520,10 @@ fn temporal_dependent_interval_measured(
     method: &str,
     min_units: usize,
     max_failed_fraction: f64,
-    memory_limit_bytes: Option<u64>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> Outcome<crate::measured_inference_api::NativeMeasuredInference> {
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     crate::bridge::check_work("replicates", replicates as u64, 8)?;
     let numerical_bytes = units
         .as_ref()

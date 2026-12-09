@@ -182,9 +182,10 @@ impl SampledCounterfactualTransportResultNative {
     fn measure_interval(
         &self,
         py: Python<'_>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<crate::measured_inference_api::NativeMeasuredInference> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let bytes = self.wire.export().map_err(|e| {
             let (code, message) = e.refusal();
             io_refusal(code, message)
@@ -377,9 +378,10 @@ fn estimate_sampled_counterfactual_transport_native(
     max_envelope_evaluations: Option<u32>,
     max_operations: Option<crate::bridge::Limit<usize>>,
     max_depth: Option<crate::bridge::Limit<usize>>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<SampledCounterfactualTransportResultNative> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_operations = max_operations.map(crate::bridge::Limit::get);
     let max_depth = max_depth.map(crate::bridge::Limit::get);
     let mut parsed = Vec::new();
@@ -445,10 +447,11 @@ fn consume_sampled_counterfactual_transport_artifact_native(
     max_depth: Option<crate::bridge::Limit<usize>>,
     max_tables: Option<crate::bridge::Limit<usize>>,
     max_table_cells: Option<crate::bridge::Limit<usize>>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
     retained_identity: Option<&str>,
 ) -> PyResult<SampledCounterfactualTransportResultNative> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_search_operations = max_search_operations.map(crate::bridge::Limit::get);
     let max_search_depth = max_search_depth.map(crate::bridge::Limit::get);
     let max_operations = max_operations.map(crate::bridge::Limit::get);

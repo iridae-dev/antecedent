@@ -423,9 +423,10 @@ impl RepairContractStage {
         objective: &str,
         max_operations: usize,
         max_depth: usize,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<RepairStage> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let objective = match objective {
             "minimize_cost" => RepairObjective::MinimizeCost,
             "minimize_sample_budget" => RepairObjective::MinimizeSampleBudget,
@@ -505,9 +506,10 @@ fn repair_transport_contract(
     catalog: &Bound<'_, PyAny>,
     max_steps: usize,
     max_depth: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<RepairContractStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let names = graph.names.clone();
     let query = ClassicalTransportQuery {
         outcomes: coordinates(&names, &outcomes)?,
@@ -545,9 +547,10 @@ fn repair_z_transport_contract(
     failure_snapshot: &[u8],
     max_steps: usize,
     max_depth: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<RepairContractStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let wire: antecedent::design::ZTransportFailureSnapshotWire =
         serde_json::from_slice(failure_snapshot).map_err(serialization_error)?;
     check_names(&names, wire.graph.node_count)?;
@@ -751,9 +754,10 @@ fn consume_repair_artifact(
     artifact: &[u8],
     max_operations: Option<crate::bridge::Limit<usize>>,
     max_depth: Option<crate::bridge::Limit<usize>>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<RepairStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_operations = max_operations.map(crate::bridge::Limit::get);
     let max_depth = max_depth.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(REPAIR_PREFIX, artifact, "repair")?;

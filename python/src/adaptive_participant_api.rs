@@ -354,9 +354,10 @@ impl ParticipantProcedureHandle {
         py: Python<'_>,
         truth: Vec<f64>,
         request_json: &str,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Refused<String>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         crate::catch_ffi(|| {
             let value = parse(request_json, "participant simulation request")?;
             let map = object(&value, "participant simulation request")?;

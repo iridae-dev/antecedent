@@ -331,10 +331,11 @@ impl FailureStage {
         objective: &str,
         max_operations: usize,
         max_depth: usize,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         value_json: Option<&str>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<EvidencePlanStage> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let objective = match objective {
             "minimize_cost" => RepairObjective::MinimizeCost,
             "minimize_sample_budget" => RepairObjective::MinimizeSampleBudget,
@@ -576,9 +577,10 @@ fn consume_evidence_plan(
     artifact: &[u8],
     max_operations: Option<crate::bridge::Limit<usize>>,
     max_depth: Option<crate::bridge::Limit<usize>>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<EvidencePlanStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_operations = max_operations.map(crate::bridge::Limit::get);
     let max_depth = max_depth.map(crate::bridge::Limit::get);
     let (names, bytes) = unframe_named_artifact(EVIDENCE_PLAN_PREFIX, artifact, "evidence plan")?;

@@ -305,9 +305,10 @@ mod enabled {
         request_json: &str,
         learned: bool,
         level: f64,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<crate::measured_inference_api::NativeMeasuredInference> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         check_declared_size(request_json, "joint transport request")?;
         crate::measured_inference_api::before_work(
             request_json.len(),

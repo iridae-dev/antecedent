@@ -52,9 +52,10 @@ impl NativeCompiledTransportScenarios {
     fn execute(
         &mut self,
         py: Python<'_>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(0, memory_bytes.or(self.memory_bytes), cancel);
         let inner = self.inner.clone();
         let run = crate::detach_catch(py, move || inner.execute(&ctx).map_err(error))?;
@@ -70,9 +71,10 @@ impl NativeCompiledTransportScenarios {
         &self,
         py: Python<'_>,
         laws: &Bound<'_, PyAny>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Self> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let provider = parse_provider(laws, &self.catalog, &self.graph, self.max_support_rows)?;
         let ctx = execution_context(0, memory_bytes.or(self.memory_bytes), cancel);
         let prepared = self.inner.prepared().clone();

@@ -21,9 +21,10 @@ fn export_z_transport_joint_interval(
     max_operations: usize,
     max_depth: usize,
     max_memory_bytes: u64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Py<pyo3::types::PyBytes>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let spec = build_spec(
         factors,
         decision_threshold,
@@ -59,9 +60,10 @@ fn consume_z_transport_joint_interval(
     max_search_operations: usize,
     max_search_depth: usize,
     max_memory_bytes: u64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Py<PyAny>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let bytes = artifact.to_vec();
     let consumed = crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_bytes, cancel);

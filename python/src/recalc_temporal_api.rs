@@ -367,9 +367,10 @@ impl PyTemporalSession {
         histories: HistoryColumns<'_>,
         seed: u64,
         threads: Option<u32>,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let ctx = bounded_context(seed, threads, memory_limit_bytes, cancel);
         let request = request(specification, &histories, &ctx)?;
         serde_json::to_string(&plan_to_wire(&self.inner.plan(&request, &ctx)))
@@ -383,9 +384,10 @@ impl PyTemporalSession {
         histories: HistoryColumns<'_>,
         seed: u64,
         threads: Option<u32>,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<RunPayload> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let ctx = bounded_context(seed, threads, memory_limit_bytes, cancel);
         let request = request(specification, &histories, &ctx)?;
         let previous = self.inner.identities().clone();
@@ -451,9 +453,10 @@ impl PyTemporalSession {
         &self,
         py: Python<'_>,
         config_json: &str,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(Option<candidate::NativeCheckedTemporalIntervalCandidate>, Option<String>)> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         candidate::produce(self, py, config_json, memory_limit_bytes, cancel)
     }
     #[pyo3(signature=(config_json,*,memory_limit_bytes=None,cancel=None))]
@@ -461,10 +464,11 @@ impl PyTemporalSession {
         &self,
         py: Python<'_>,
         config_json: &str,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(Option<crate::measured_inference_api::NativeMeasuredInference>, Option<String>)>
     {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let config: antecedent::io::temporal_interval_artifact::IntervalConfigWire =
             parse_json(config_json, "checked temporal interval config")?;
         let config = config.to_config().map_err(crate::py_msg)?;

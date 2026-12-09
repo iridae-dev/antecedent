@@ -127,9 +127,10 @@ impl NativePreparedEventProgram {
     fn execute(
         &self,
         py: Python<'_>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<PyCancellationToken>,
     ) -> PyResult<NativeEventResult> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = execution_context(0, memory_bytes, cancel);
         let (law, report, artifact, accepted) = detach_catch(py, || -> PyResult<_> {
             match &self.inner {
@@ -229,9 +230,10 @@ impl NativePreparedEventProgram {
         &self,
         py: Python<'_>,
         kind: usize,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<PyCancellationToken>,
     ) -> PyResult<String> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let Prepared::Forecast(forecast) = &self.inner else {
             return Err(crate::errors::value_err("count interval requires a compiled forecast"));
         };
@@ -413,9 +415,10 @@ fn events_prepare(
     graph: Option<&Bound<'_, PyAny>>,
     provenance: Option<HashMap<String, String>>,
     weights: Option<Vec<f64>>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<PyCancellationToken>,
 ) -> PyResult<NativePreparedEventProgram> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let law = source.as_ref().and_then(|item| item.law.clone());
     let accepted = source.as_ref().and_then(|item| item.accepted.clone());
     if source.is_some() && law.is_none() && accepted.is_none() {

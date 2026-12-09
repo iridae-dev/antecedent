@@ -64,8 +64,9 @@ impl PyNativeCohortFitPlan {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<Checked<FitResult>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, cancel, memory_bytes);
         crate::detach_catch(py, || match self.plan.execute(&ctx) {
             Ok(run) => {
@@ -85,8 +86,9 @@ fn compile_native_cohort_fit(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Checked<PyNativeCohortFitPlan>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     check_size(fit_json, "native fit")?;
     let ctx = context(seed, threads, cancel, memory_bytes);
     crate::detach_catch(py, || {

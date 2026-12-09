@@ -87,9 +87,10 @@ fn compile_decision_for_study(
     posterior: bool,
     n_draws: usize,
     prior_scale: f64,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Compiled> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let carrier = carrier_of(carrier)?;
     let utility = AffineUtility::new(intercepts, slopes)
         .map_err(|e| value_err(format!("the utility is not affine in the state: {e}")))?;

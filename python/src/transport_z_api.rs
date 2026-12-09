@@ -333,9 +333,10 @@ impl ZTransportStage {
         catalog: &Bound<'_, PyAny>,
         max_steps: Option<crate::bridge::Limit<usize>>,
         max_depth: Option<crate::bridge::Limit<usize>>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyAny>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let max_steps = max_steps.map(crate::bridge::Limit::get);
         let max_depth = max_depth.map(crate::bridge::Limit::get);
         let catalog = parse_catalog(catalog, &self.graph)?;
@@ -454,10 +455,11 @@ impl ZTransportStage {
         max_operations: usize,
         max_depth: usize,
         max_support_rows: Option<crate::bridge::Limit<usize>>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedZTransportStage> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
         self.prepare(
             py,
@@ -486,10 +488,11 @@ impl ZTransportStage {
         max_operations: usize,
         max_depth: usize,
         max_support_rows: Option<crate::bridge::Limit<usize>>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedZTransportStage> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
         self.prepare(
             py,
@@ -733,10 +736,11 @@ impl ZTransportProposalStage {
         max_operations: usize,
         max_depth: usize,
         max_support_rows: Option<crate::bridge::Limit<usize>>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedZTransportStage> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
         let parsed_catalog = parse_catalog(catalog, &self.graph)?;
         let proposal_wire = self.inner.to_wire().map_err(error)?;
@@ -889,9 +893,10 @@ impl PreparedZTransportStage {
         py: Python<'_>,
         max_fraction: f64,
         decision_threshold: Option<f64>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyAny>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let baseline_bytes = self.raw_export("estimate before sensitivity analysis")?;
         let ctx = self.ctx(memory_bytes, cancel);
         let diagram = self.diagram.clone();
@@ -943,10 +948,11 @@ impl PreparedZTransportStage {
         py: Python<'_>,
         estimator: Option<String>,
         posterior_draws: Option<u32>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
         seed: Option<u64>,
     ) -> PyResult<String> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let provider = match estimator.as_deref() {
             None => None,
             Some("empirical_support_bayesian_bootstrap") => {
@@ -1001,9 +1007,10 @@ impl PreparedZTransportStage {
         &self,
         py: Python<'_>,
         laws: &Bound<'_, PyAny>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Self> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let data = parse_laws(
             laws,
             &self.catalog,
@@ -1029,9 +1036,10 @@ impl PreparedZTransportStage {
         py: Python<'_>,
         max_fraction: f64,
         decision_threshold: Option<f64>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<pyo3::types::PyBytes>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let baseline = self.raw_export("estimate before exporting sensitivity artifact")?;
         let ctx = self.ctx(memory_bytes, cancel);
         let bytes = crate::detach_catch(py, move || {
@@ -1088,9 +1096,10 @@ fn consume_z_transport_artifact(
     max_support_rows: Option<crate::bridge::Limit<usize>>,
     max_laws: Option<crate::bridge::Limit<usize>>,
     max_law_cells: Option<crate::bridge::Limit<usize>>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
     let max_laws = max_laws.map(crate::bridge::Limit::get);
     let max_law_cells = max_law_cells.map(crate::bridge::Limit::get);
@@ -1170,9 +1179,10 @@ fn consume_z_transport_sensitivity_artifact(
     max_support_rows: Option<crate::bridge::Limit<usize>>,
     max_laws: Option<crate::bridge::Limit<usize>>,
     max_law_cells: Option<crate::bridge::Limit<usize>>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Py<PyAny>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
     let max_laws = max_laws.map(crate::bridge::Limit::get);
     let max_law_cells = max_law_cells.map(crate::bridge::Limit::get);
@@ -1233,9 +1243,10 @@ fn replay_z_transport_proposal(
     artifact: &[u8],
     max_steps: usize,
     max_depth: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<()> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let wire: antecedent::design::ZTransportProposalWire =
         serde_json::from_slice(artifact).map_err(serialization_error)?;
     crate::detach_catch(py, move || {
@@ -1255,9 +1266,10 @@ fn consume_z_transport_failure_snapshot(
     artifact: &[u8],
     max_steps: usize,
     max_depth: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Py<PyAny>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let wire: ZTransportFailureSnapshotWire =
         serde_json::from_slice(artifact).map_err(serialization_error)?;
     let checked = wire.clone();
@@ -1300,9 +1312,10 @@ fn identify_z_transport_stage(
     max_steps: usize,
     max_depth: usize,
     max_support_rows: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ZTransportStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let coordinates = |variables: Vec<String>| -> PyResult<Arc<[VariableId]>> {
         variables
             .iter()
@@ -1376,9 +1389,10 @@ fn decide_two_source_z_transport_stage(
     catalogs: Vec<Bound<'_, PyAny>>,
     max_steps: usize,
     max_depth: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Py<PyAny>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     if sources.len() != 2 || catalogs.len() != 2 {
         return Err(crate::value_err(
             "two-source z-transport takes exactly two sources and two catalogs",

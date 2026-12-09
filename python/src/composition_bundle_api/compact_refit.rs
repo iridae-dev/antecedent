@@ -105,8 +105,9 @@ impl PyCompactModelRefitPlan {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<Checked<RefitResult>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, cancel, memory_bytes);
         let result = crate::detach_catch(py, || {
             Ok(self.plan.execute(&ctx).and_then(|run| {
@@ -134,8 +135,9 @@ fn composition_compile_compact_refit(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Checked<PyCompactModelRefitPlan>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let ctx = context(seed, threads, cancel, memory_bytes);
     let result = crate::detach_catch(py, || {
         Ok(training(training_json, model_node, &ctx).and_then(|rows| {

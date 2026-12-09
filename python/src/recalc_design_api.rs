@@ -309,9 +309,10 @@ impl PyDesignSession {
         specification: &str,
         seed: u64,
         threads: Option<u32>,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let ctx = bounded_context(seed, threads, memory_limit_bytes, cancel);
         let request = request(names, &columns, specification, &ctx)?;
         serde_json::to_string(&plan_to_wire(&self.inner.plan(&request, &ctx))).map_err(py_msg)
@@ -326,9 +327,10 @@ impl PyDesignSession {
         specification: &str,
         seed: u64,
         threads: Option<u32>,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<RunPayload> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         let ctx = bounded_context(seed, threads, memory_limit_bytes, cancel);
         let request = request(names, &columns, specification, &ctx)?;
         drop(columns);
@@ -355,9 +357,10 @@ impl PyDesignSession {
         specification: Option<&str>,
         seed: u64,
         threads: Option<u32>,
-        memory_limit_bytes: Option<u64>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<ReplayPayload> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_len(artifact.len(), "design artifact")?;
         let ctx = bounded_context(seed, threads, memory_limit_bytes, cancel);
         let request = match (names, columns.as_ref(), specification) {

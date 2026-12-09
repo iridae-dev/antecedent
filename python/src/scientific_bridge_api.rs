@@ -1566,8 +1566,9 @@ impl CompiledSamplingBridgeHandle {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<crate::PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<DerivedDistribution> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = crate::chain_decision_api::context(seed, threads, cancel, memory_bytes);
         crate::detach_catch(py, || {
             let result = self.inner.execute(&ctx);
@@ -1689,8 +1690,9 @@ impl PreparedDistributionBridgeHandle {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<crate::PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<(Option<CompiledSamplingBridgeHandle>, Option<String>)> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ctx = crate::chain_decision_api::context(seed, threads, cancel, memory_bytes);
         let source = distribution.inner().clone();
         let kind = claim_kind_of(claim_kind)?;

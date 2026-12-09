@@ -229,9 +229,10 @@ fn external_execute(
     py: Python<'_>,
     request_json: &str,
     resolver: Option<Py<PyAny>>,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = execution_context(max_bytes, cancel);
     let _input = input_admission(request_json, &ctx)?;
     let request: ExternalCyclicRequest =
@@ -255,9 +256,10 @@ fn external_export(
     request_json: &str,
     artifact_id: &str,
     resolver: Option<Py<PyAny>>,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(String, Py<PyBytes>)> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = execution_context(max_bytes, cancel);
     let _input = input_admission(request_json, &ctx)?;
     let request: ExternalCyclicRequest =
@@ -289,10 +291,11 @@ fn external_consume(
     artifact: &[u8],
     expected_identity: &str,
     resolver: Option<Py<PyAny>>,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
     retained_identity: Option<&str>,
 ) -> PyResult<String> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let retained = crate::retained_artifact_api::retained(retained_identity)?;
     let ctx = execution_context(max_bytes, cancel);
     crate::bridge::check_declared_len(artifact.len(), "external artifact")?;
@@ -358,9 +361,10 @@ fn external_fit(
     py: Python<'_>,
     request_json: &str,
     resolver: Option<Py<PyAny>>,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = execution_context(max_bytes, cancel);
     let _input = input_admission(request_json, &ctx)?;
     let request: FitRequest =
@@ -397,9 +401,10 @@ fn external_ode(
     py: Python<'_>,
     request_json: &str,
     resolver: Option<Py<PyAny>>,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = execution_context(max_bytes, cancel);
     let _input = input_admission(request_json, &ctx)?;
     let request: OdeRequest =

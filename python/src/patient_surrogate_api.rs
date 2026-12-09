@@ -93,8 +93,9 @@ impl PyPatientSurrogatePlan {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<Checked<PyPatientSurrogateResult>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let plan = &self.plan;
         let ctx = context(seed, threads, cancel, memory_bytes);
         let result = crate::detach_catch(py, move || Ok(plan.execute(&ctx)))?;
@@ -109,8 +110,9 @@ impl PyPatientSurrogatePlan {
         seed: u64,
         threads: Option<u32>,
         cancel: Option<PyCancellationToken>,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<Checked<(Bound<'py, PyBytes>, String)>> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let plan = &self.plan;
         let ctx = context(seed, threads, cancel, memory_bytes);
         let result =
@@ -189,8 +191,9 @@ fn patient_surrogate_compile(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Checked<PyPatientSurrogatePlan>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     crate::bridge::check_declared_size(request, "patient surrogate declaration")?;
     let ctx = context(seed, threads, cancel, memory_bytes);
     crate::detach_catch(py, move || {
@@ -226,8 +229,9 @@ fn patient_surrogate_consume(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Checked<PyPatientSurrogateResult>> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let expected_program = crate::digest::digest(expected_program, "expected_program")?;
     let expected_result = crate::digest::digest(expected_result, "expected_result")?;
     let ctx = context(seed, threads, cancel, memory_bytes);

@@ -270,9 +270,10 @@ impl ClassicalTransportStage {
         catalog: &Bound<'_, PyAny>,
         max_steps: usize,
         max_depth: usize,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ClassicalTransportResult::Identified(proof) = &self.result else {
             return Err(error("catalog search requires an identified theorem query"));
         };
@@ -331,8 +332,9 @@ impl ClassicalTransportStage {
         max_depth: usize,
         max_support_rows: usize,
         max_steps: usize,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<ExactStagePayload> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let mut prepared = self.prepare_exact(
             py,
             catalog,
@@ -358,9 +360,10 @@ impl ClassicalTransportStage {
         max_depth: usize,
         max_support_rows: usize,
         max_steps: usize,
-        memory_bytes: Option<u64>,
+        memory_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedExactStage> {
+        let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let ClassicalTransportResult::Identified(proof) = &self.result else {
             return Err(error("exact evaluation requires a native checked derivation"));
         };
@@ -423,9 +426,10 @@ fn identify_classical_transport_stage(
     treatments: Vec<String>,
     max_steps: usize,
     max_depth: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ClassicalTransportStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let coordinates = |variables: Vec<String>| {
         variables.iter().map(|v| resolve(&graph.names, v)).collect::<PyResult<Arc<[VariableId]>>>()
     };
@@ -478,9 +482,10 @@ fn identify_meta_transport_stage(
     treatments: Vec<String>,
     max_steps: usize,
     max_depth: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ClassicalTransportStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let catalog = parse_catalog(catalog, &graph)?;
     let coordinates = |names: Vec<String>| {
         names
@@ -549,9 +554,10 @@ fn consume_transport_certificate(
     artifact: &[u8],
     max_steps: usize,
     max_depth: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ClassicalTransportStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let bytes = artifact
         .strip_prefix(b"ANTECEDENT-TRANSPORT-CERTIFICATE\x01")
         .ok_or_else(|| error("invalid certificate framing"))?;
@@ -998,9 +1004,10 @@ fn consume_exact_transport(
     max_operations: usize,
     max_depth: usize,
     max_support_rows: usize,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PreparedExactStage> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     crate::detach_catch(py, move || {
         if memory_bytes.is_some_and(|n| bytes.len() as u64 > n) {
             return Err(error("artifact memory budget"));

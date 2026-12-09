@@ -90,9 +90,10 @@ fn execute_local_cyclic(
     py: Python<'_>,
     request_json: &str,
     callbacks: Vec<Py<PyAny>>,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = execution_context(max_bytes, cancel);
     let _input = input_admission(request_json, &ctx)?;
     if request_json.len() > crate::bridge::artifact_ceiling() {

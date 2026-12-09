@@ -489,8 +489,9 @@ fn transport_cohort_effect(
     artifact_id: &str,
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<TransportBuildPayload> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let cohort = match parse_cohort(cohort_json)? {
         Ok(cohort) => cohort,
         Err(error) => return Ok((None, None, None, Some(refusal_json(&error, "bind")))),
@@ -787,8 +788,9 @@ fn fit_native_cohort_effect(
     fit_json: &str,
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<BuildPayload> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     check_size(fit_json, "native fit")?;
     let parsed: NativeFitJson = serde_json::from_str(fit_json)
         .map_err(|e| invalid_argument(format!("cohort_decision.invalid_request: {e}")))?;

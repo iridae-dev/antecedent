@@ -458,9 +458,10 @@ impl PyPreparedJointPanel {
         py: Python<'_>,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyJointPanelResult> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let attempt = crate::detach_catch(py, || {
             Ok(antecedent::execution::observe(&ctx, || {
@@ -478,9 +479,10 @@ impl PyPreparedJointPanel {
         worlds_json: &str,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Self> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_size(worlds_json, "panel worlds")?;
         let declarations = serde_json::from_str(worlds_json)
             .map_err(|error| crate::value_err(error.to_string()))?;
@@ -511,9 +513,10 @@ impl PyPreparedJointPanel {
         declaration_json: &str,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Self> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_size(declaration_json, "unrolled panel graph")?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let (graph, outcome_periods, _lease) = unrolled::graph_from_json(declaration_json, &ctx)?;
@@ -564,9 +567,10 @@ impl PyJointPanelResult {
         declaration_json: &str,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PyPanelProgramCertificate> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         use antecedent::design::decision_contract::{
             ProgramObjective, ProgramSearchContract, ProgramSearchSpace, UtilityExpr,
         };
@@ -662,9 +666,10 @@ impl PyJointPanelResult {
         declaration_json: &str,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         crate::bridge::check_declared_size(declaration_json, "panel reference decomposition")?;
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let declaration: DecompositionDeclaration = serde_json::from_str(declaration_json)
@@ -753,9 +758,10 @@ impl PyJointPanelResult {
         py: Python<'_>,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyBytes>> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let bytes = crate::detach_catch(py, || self.inner.export(&ctx).map_err(artifact_error))?;
         Ok(PyBytes::new(py, &bytes).unbind())
@@ -789,9 +795,10 @@ impl PyPanelProgramCertificate {
         py: Python<'_>,
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Py<PyBytes>> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         let bytes =
             crate::detach_catch(py, || self.plan.export(self.options, &ctx).map_err(panel_error))?;
@@ -804,9 +811,10 @@ impl PyPanelProgramCertificate {
         bytes: &[u8],
         seed: u64,
         threads: u32,
-        max_bytes: Option<u64>,
+        max_bytes: Option<crate::bridge::Limit<u64>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<()> {
+        let max_bytes = max_bytes.map(crate::bridge::Limit::get);
         let ctx = context(seed, threads, max_bytes, cancel)?;
         crate::detach_catch(py, || {
             self.plan.consume_current(bytes, &ctx).map(|_| ()).map_err(panel_error)
@@ -898,9 +906,10 @@ fn prepare_joint_panel(
     buffers: Option<SourceBuffers<'_>>,
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<PyPreparedJointPanel> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = context(seed, threads, max_bytes, cancel)?;
     let _input = admit_declaration(&ctx, declaration_json)?;
     let mut declaration: Declaration = serde_json::from_str(declaration_json)
@@ -932,9 +941,10 @@ fn dummy_code_joint_panel(
     buffers: Option<SourceBuffers<'_>>,
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = context(seed, threads, max_bytes, cancel)?;
     let _input = admit_declaration(&ctx, declaration_json)?;
     let mut declaration: CodingDeclaration = serde_json::from_str(declaration_json)
@@ -1021,10 +1031,11 @@ fn consume_joint_panel(
     bytes: &[u8],
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
     retained_identity: Option<&str>,
 ) -> PyResult<String> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let retained = crate::retained_artifact_api::retained(retained_identity)?;
     let ctx = context(seed, threads, max_bytes, cancel)?;
     crate::detach_catch(py, || {
@@ -1051,9 +1062,10 @@ fn consume_panel_program_certificate(
     bytes: &[u8],
     seed: u64,
     threads: u32,
-    max_bytes: Option<u64>,
+    max_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_bytes = max_bytes.map(crate::bridge::Limit::get);
     let ctx = context(seed, threads, max_bytes, cancel)?;
     crate::detach_catch(py, || {
         let (panel, certificate) =

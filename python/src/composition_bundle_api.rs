@@ -528,8 +528,9 @@ fn composition_refit_compact<'py>(
     seed: u64,
     threads: Option<u32>,
     cancel: Option<crate::PyCancellationToken>,
-    memory_bytes: Option<u64>,
+    memory_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<(Option<(String, Bound<'py, PyBytes>)>, Refusal)> {
+    let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let ctx = crate::chain_decision_api::context(seed, threads, cancel, memory_bytes);
     let result = crate::detach_catch(py, || {
         let training = match compact_refit::training(training_json, model_node, &ctx) {

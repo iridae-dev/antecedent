@@ -494,9 +494,10 @@ fn sequential_evaluate(
     py: Python<'_>,
     model_json: &str,
     policy_json: &str,
-    max_nodes: Option<u64>,
+    max_nodes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Pair> {
+    let max_nodes = max_nodes.map(crate::bridge::Limit::get);
     let model = model_of(model_json)?;
     let wire: PolicyIn = declaration(policy_json, "sequential policy")?;
     let policy = match policy_from(wire) {
@@ -528,9 +529,10 @@ fn sequential_off_policy(
     policy_json: &str,
     behaviour_json: &str,
     log_json: &str,
-    max_nodes: Option<u64>,
+    max_nodes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Pair> {
+    let max_nodes = max_nodes.map(crate::bridge::Limit::get);
     let model = model_of(model_json)?;
     let target: PolicyIn = declaration(policy_json, "sequential policy")?;
     let behaviour: PolicyIn = declaration(behaviour_json, "logging policy")?;
@@ -682,9 +684,10 @@ fn sequential_value_of_evidence(
     py: Python<'_>,
     model_json: &str,
     voi_request_json: &str,
-    max_nodes: Option<u64>,
+    max_nodes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Pair> {
+    let max_nodes = max_nodes.map(crate::bridge::Limit::get);
     let model = model_of(model_json)?;
     let voi: VoiIn = declaration(voi_request_json, "value-of-information request")?;
     let request =
@@ -714,9 +717,10 @@ fn sequential_compare(
     comparisons_json: &str,
     voi_request_json: Option<&str>,
     request_json: Option<&str>,
-    max_nodes: Option<u64>,
+    max_nodes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Pair> {
+    let max_nodes = max_nodes.map(crate::bridge::Limit::get);
     let model = model_of(model_json)?;
     let wire: Vec<ComparisonIn> = declaration(comparisons_json, "comparisons")?;
     let voi = match voi_request_json {
