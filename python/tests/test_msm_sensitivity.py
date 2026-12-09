@@ -86,6 +86,17 @@ def test_msm_lambda_one_is_the_stratified_identified_value():
     assert result.tipping is None
 
 
+def test_msm_runs_under_the_callers_memory_limit_and_cancellation_token():
+    from antecedent import _native
+
+    plain = msm.msm_ate_sensitivity(_two_strata(), 3.0)
+    scoped = msm.msm_ate_sensitivity(
+        _two_strata(), 3.0, memory_bytes=1 << 30, cancel=_native.CancellationToken()
+    )
+    assert scoped.grid == plain.grid
+    assert scoped.identified == plain.identified
+
+
 def test_msm_sharp_bounds_at_lambda_two_match_the_hand_derivation():
     result = msm.msm_ate_sensitivity(_two_strata(), 2.0, grid_points=2)
     assert result.lambdas == (1.0, 2.0)

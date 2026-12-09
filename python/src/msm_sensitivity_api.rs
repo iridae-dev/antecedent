@@ -132,7 +132,8 @@ fn result_json(result: &MsmSensitivityResult) -> Value {
 /// a structured refusal.
 #[pyfunction]
 #[pyo3(signature = (
-    strata, lambda_max, grid_points, decision_threshold, tolerance, sampling_composition=None
+    strata, lambda_max, grid_points, decision_threshold, tolerance, sampling_composition=None,
+    memory_bytes=None, cancel=None
 ))]
 #[doc(hidden)]
 fn msm_sensitivity_run(
@@ -143,11 +144,14 @@ fn msm_sensitivity_run(
     decision_threshold: Option<f64>,
     tolerance: f64,
     sampling_composition: Option<String>,
+    memory_bytes: Option<u64>,
+    cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<String>, Option<String>)> {
     let spec =
         spec_of(lambda_max, grid_points, decision_threshold, tolerance, sampling_composition);
+    let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
     detach_catch(py, move || {
-        Ok(match msm_sensitivity(&strata_of(strata), &spec) {
+        Ok(match msm_sensitivity(&strata_of(strata), &spec, &ctx) {
             Ok(result) => (Some(result_json(&result).to_string()), None),
             Err(error) => (None, Some(msm_refusal(&error))),
         })
@@ -170,7 +174,8 @@ fn quantity_of(wire: ScientificQuantityWire) -> Result<ScientificQuantity, Strin
 #[pyfunction]
 #[pyo3(signature = (
     strata, lambda_max, grid_points, decision_threshold, tolerance, effect_json,
-    point_quantities_json, actions_json, causal_contract_id, artifact_id
+    point_quantities_json, actions_json, causal_contract_id, artifact_id,
+    memory_bytes=None, cancel=None
 ))]
 #[doc(hidden)]
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
@@ -186,6 +191,8 @@ fn msm_sensitivity_artifact_run<'py>(
     actions_json: &str,
     causal_contract_id: &str,
     artifact_id: &str,
+    memory_bytes: Option<u64>,
+    cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<Bound<'py, PyBytes>>, Option<String>)> {
     let effect = match serde_json::from_str::<ScientificQuantityWire>(effect_json)
         .map_err(|e| e.to_string())
@@ -211,8 +218,9 @@ fn msm_sensitivity_artifact_run<'py>(
     };
     let spec = spec_of(lambda_max, grid_points, decision_threshold, tolerance, None);
     let (causal_contract_id, artifact_id) = (causal_contract_id.to_owned(), artifact_id.to_owned());
+    let ctx = crate::transport_common::execution_context(0, memory_bytes, cancel);
     let (bytes, refusal) = detach_catch(py, move || {
-        let result = match msm_sensitivity(&strata_of(strata), &spec) {
+        let result = match msm_sensitivity(&strata_of(strata), &spec, &ctx) {
             Ok(result) => result,
             Err(error) => return Ok((None, Some(msm_refusal(&error)))),
         };

@@ -5387,6 +5387,8 @@ def mapped_posterior_transfer(
     target_contract_id: str,
     baseline_variance: float,
     known_residual_variance: float,
+    memory_bytes: int | None = None,
+    cancel: CancellationToken | None = None,
 ) -> dict[str, Any]: ...
 def compose_external_priors(
     sources: list[dict[str, Any]],
@@ -7161,6 +7163,8 @@ def msm_sensitivity_run(
     decision_threshold: float | None,
     tolerance: float,
     sampling_composition: str | None = None,
+    memory_bytes: int | None = None,
+    cancel: CancellationToken | None = None,
 ) -> tuple[str | None, str | None]: ...
 def graph_selection_imputation_interval() -> str: ...
 def graph_selection_imputation_run(
@@ -7222,6 +7226,8 @@ def msm_sensitivity_artifact_run(
     actions_json: str,
     causal_contract_id: str,
     artifact_id: str,
+    memory_bytes: int | None = None,
+    cancel: CancellationToken | None = None,
 ) -> tuple[bytes | None, str | None]: ...
 def mechanism_discrepancy_summarize(
     label: str,

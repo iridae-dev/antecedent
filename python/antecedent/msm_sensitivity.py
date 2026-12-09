@@ -556,6 +556,8 @@ def msm_ate_sensitivity(
     decision_threshold: float | None = None,
     tolerance: float = _DEFAULT_TOLERANCE,
     sampling_composition: str | None = None,
+    memory_bytes: int | None = None,
+    cancel: Any | None = None,
 ) -> MsmResult:
     """Sharp marginal-sensitivity-model bounds of the stratified ATE over a ``Lambda`` grid.
 
@@ -607,6 +609,8 @@ def msm_ate_sensitivity(
         threshold,
         tol,
         sampling_composition,
+        memory_bytes,
+        cancel,
     )
     raise_refusal(refusal, MsmSensitivityRefusal)
     if text is None:  # pragma: no cover - the native contract
@@ -623,6 +627,8 @@ def from_analysis(
     grid_points: int = _DEFAULT_GRID_POINTS,
     decision_threshold: float | None = None,
     tolerance: float = _DEFAULT_TOLERANCE,
+    memory_bytes: int | None = None,
+    cancel: Any | None = None,
 ) -> MsmResult:
     """Empirical plug-in sensitivity for a binary-treatment AverageEffect result.
 
@@ -735,6 +741,8 @@ def from_analysis(
         grid_points=grid_points,
         decision_threshold=decision_threshold,
         tolerance=tolerance,
+        memory_bytes=memory_bytes,
+        cancel=cancel,
     )
     from dataclasses import replace
 

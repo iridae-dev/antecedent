@@ -174,6 +174,7 @@ fn request(parents: &[usize], scm: &Scm) -> AnalysisEffectRequest {
         adjustment: parents.iter().map(|&p| v(p)).collect(),
         levels: (0.0, 1.0),
         clusters: None,
+        level: 0.95,
     }
 }
 
@@ -253,14 +254,17 @@ fn weighted_discovery_and_downstream_estimation_equal_the_weighted_population_or
     // sample size less the regression's coefficients, and its coverage is labelled not_measured.
     let coefficients = parents.len() + 2;
     assert_eq!(effect.coefficients, coefficients as u64);
-    let interval = effect.interval(0.95).unwrap();
+    let interval = effect.interval();
     assert!((interval.degrees_of_freedom - (size - coefficients as f64)).abs() < 1e-9 * size);
     let centre = f64::midpoint(interval.lower, interval.upper);
     assert!((centre - effect.effect).abs() < 1e-12);
     let half = (interval.upper - interval.lower) / 2.0;
     assert!(half > 1.96 * effect.standard_error && half < 2.1 * effect.standard_error);
     assert_eq!(interval.calibration, "not_measured");
-    assert!(effect.interval(1.0).is_err() && effect.interval(0.0).is_err());
+    for bad in [0.0, 1.0] {
+        let request = AnalysisEffectRequest { level: bad, ..request(&parents, &study.scm) };
+        assert!(split.estimate_analysis_effect(&request, &ctx()).is_err());
+    }
 
     // Normalization: the estimate, its standard error and the effective size do not move when
     // every weight is rescaled.

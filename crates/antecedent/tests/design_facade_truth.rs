@@ -1011,7 +1011,11 @@ fn declared_joint_candidate_offers_the_joint_law_its_obligation_needs() {
     let wrong =
         ("design_signal_invalid", antecedent_core::reason_details::study_candidate::WRONG_CONTRACT);
     let candidate = joint_candidate();
-    let (id, offers) = antecedent::design::declare_study_candidate(&candidate).unwrap();
+    let (id, offers) = antecedent::design::declare_study_candidate(
+        &candidate,
+        &antecedent::prelude::ExecutionContext::production_default(0),
+    )
+    .unwrap();
     assert!(id.starts_with("sc1:"));
     assert_eq!(offers.len(), 1);
     assert!(offers[0].joint);
@@ -1022,23 +1026,39 @@ fn declared_joint_candidate_offers_the_joint_law_its_obligation_needs() {
     let mut shuffled = candidate.clone();
     shuffled.label = Arc::from("renamed");
     shuffled.measured = vars(&[2, 1]);
-    let (shuffled_id, _) = antecedent::design::declare_study_candidate(&shuffled).unwrap();
+    let (shuffled_id, _) = antecedent::design::declare_study_candidate(
+        &shuffled,
+        &antecedent::prelude::ExecutionContext::production_default(0),
+    )
+    .unwrap();
     assert_eq!(id, shuffled_id);
     // It tracks the sample size.
     let mut larger = candidate.clone();
     larger.sample_size = 101;
-    let (larger_id, _) = antecedent::design::declare_study_candidate(&larger).unwrap();
+    let (larger_id, _) = antecedent::design::declare_study_candidate(
+        &larger,
+        &antecedent::prelude::ExecutionContext::production_default(0),
+    )
+    .unwrap();
     assert_ne!(id, larger_id);
 
     // Claiming a joint law while observing separate regimes is refused.
     let mut separate = candidate.clone();
     separate.joint_measurement = false;
-    let error = antecedent::design::declare_study_candidate(&separate).unwrap_err();
+    let error = antecedent::design::declare_study_candidate(
+        &separate,
+        &antecedent::prelude::ExecutionContext::production_default(0),
+    )
+    .unwrap_err();
     assert_eq!((error.code, error.detail), wrong);
     // A free study has no cost semantics and is refused.
     let mut free = candidate;
     free.cost.units = 0;
-    let error = antecedent::design::declare_study_candidate(&free).unwrap_err();
+    let error = antecedent::design::declare_study_candidate(
+        &free,
+        &antecedent::prelude::ExecutionContext::production_default(0),
+    )
+    .unwrap_err();
     assert_eq!((error.code, error.detail), wrong);
 }
 

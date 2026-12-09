@@ -1139,6 +1139,7 @@ fn mapped_transfer_values() -> Vec<f64> {
             target_contract_id: "fixed-gaussian-contract",
             baseline: &baseline,
         },
+        &antecedent::prelude::ExecutionContext::production_default(0),
     )
     .unwrap();
     let coefficients = prior.gaussian_coefficients().unwrap();

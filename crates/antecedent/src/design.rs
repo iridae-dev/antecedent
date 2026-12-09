@@ -86,20 +86,26 @@ use antecedent_design::{ObjectiveChannel, ObjectiveScorer};
 ///
 /// # Errors
 /// The support refusal of the unit in a release build; `study_candidate.wrong_contract`
-/// naming the first failed declaration rule.
+/// naming the first failed declaration rule. The declaration runs as the program of its
+/// family under `ctx`.
 pub fn declare_study_candidate(
     candidate: &DurableStudyCandidate,
+    ctx: &ExecutionContext,
 ) -> Result<
     (std::sync::Arc<str>, Vec<antecedent_contract::EvidenceOffer>),
     antecedent_design::StudyCandidateError,
 > {
-    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
+        ctx,
         crate::planner::lowered::ProgramCell::DesignStudyCandidate,
         "antecedent.design.study_candidate",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.design.study_candidate.v1",
-            &[candidate],
-        ),
+        {
+            let mut declaration = crate::analysis::supplied_identity::Declaration::new(
+                "antecedent.design.study_candidate.v2",
+            );
+            declaration.field("candidate", &*candidate.semantic_id());
+            declaration.finish()
+        },
     )
     .map_err(|error| antecedent_design::StudyCandidateError {
         code: error.code(),

@@ -92,14 +92,17 @@ pub fn published_msm_ate_bounds(
     lambda: f64,
     ctx: &ExecutionContext,
 ) -> Result<antecedent_validate::MsmPoint, antecedent_validate::MsmSensitivityError> {
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
         ctx,
         crate::planner::lowered::ProgramCell::MsmBoundsEstimate,
         "msm_ate_bounds_at",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.msm_sensitivity.bounds.v1",
-            &[&strata, &lambda],
-        ),
+        {
+            let mut declaration = crate::analysis::supplied_identity::Declaration::new(
+                "antecedent.msm_sensitivity.bounds.v2",
+            );
+            declaration.field("strata", strata).field("lambda", &lambda);
+            declaration.finish()
+        },
     )
     .map_err(|error| antecedent_validate::MsmSensitivityError {
         code: error.code(),
@@ -120,14 +123,21 @@ pub fn published_msm_ate_bounds(
 pub fn msm_sensitivity(
     strata: &[MsmStratum],
     spec: &MsmSensitivitySpec,
+    ctx: &ExecutionContext,
 ) -> Result<MsmSensitivityResult, MsmSensitivityError> {
-    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
+        ctx,
         crate::planner::lowered::ProgramCell::MsmBoundsEstimate,
         "msm_sensitivity",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.msm_sensitivity.grid.v1",
-            &[&strata, spec],
-        ),
+        {
+            let mut declaration = crate::analysis::supplied_identity::Declaration::new(
+                "antecedent.msm_sensitivity.grid.v2",
+            );
+            declaration
+                .field("strata", strata)
+                .field("spec", &crate::analysis::supplied_identity::Digest(spec_identity(spec)));
+            declaration.finish()
+        },
     )
     .map_err(|error| MsmSensitivityError {
         code: error.code(),
@@ -177,4 +187,69 @@ pub fn msm_sensitivity_artifact_bytes(
 ) -> Result<Vec<u8>, IoError> {
     msm_sensitivity_artifact(result, effect, point_quantities, actions, causal_contract_id)?
         .to_bytes(artifact_id)
+}
+
+impl crate::analysis::supplied_identity::Canonical for MsmStratum {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.real(self.mass).real(self.propensity);
+        for law in [&self.treated, &self.control] {
+            out.reals(&law.values).reals(&law.probabilities);
+        }
+    }
+}
+
+/// Identity of the settings of an MSM analysis, each field by its exact value.
+fn spec_identity(spec: &MsmSensitivitySpec) -> [u8; 32] {
+    let mut writer = antecedent_core::CanonicalWriter::new("antecedent.msm_sensitivity.spec.v1");
+    writer.real(spec.lambda_max).word(spec.grid_points as u64);
+    match spec.decision_threshold {
+        Some(threshold) => {
+            writer.word(1).real(threshold);
+        }
+        None => {
+            writer.word(0);
+        }
+    }
+    writer.real(spec.tolerance);
+    match &spec.sampling_composition {
+        Some(composition) => {
+            writer.word(1).text(composition);
+        }
+        None => {
+            writer.word(0);
+        }
+    }
+    writer.finish()
+}
+
+#[cfg(test)]
+mod identity_tests {
+    use super::*;
+    use antecedent_validate::MsmOutcomeLaw;
+
+    fn stratum(propensity: f64) -> MsmStratum {
+        let law = MsmOutcomeLaw { values: vec![0.0, 1.0], probabilities: vec![0.5, 0.5] };
+        MsmStratum { mass: 1.0, propensity, treated: law.clone(), control: law }
+    }
+
+    fn identity(strata: &[MsmStratum], lambda_max: f64) -> [u8; 32] {
+        let mut declaration =
+            crate::analysis::supplied_identity::Declaration::new("antecedent.msm_test.v1");
+        declaration.field("strata", strata);
+        declaration.field(
+            "spec",
+            &crate::analysis::supplied_identity::Digest(spec_identity(&MsmSensitivitySpec::new(
+                lambda_max,
+            ))),
+        );
+        declaration.finish()
+    }
+
+    #[test]
+    fn the_identity_is_deterministic_and_follows_every_number() {
+        let base = identity(&[stratum(0.4)], 2.0);
+        assert_eq!(base, identity(&[stratum(0.4)], 2.0));
+        assert_ne!(base, identity(&[stratum(0.45)], 2.0));
+        assert_ne!(base, identity(&[stratum(0.4)], 3.0));
+    }
 }

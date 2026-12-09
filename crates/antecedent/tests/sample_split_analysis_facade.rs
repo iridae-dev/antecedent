@@ -160,6 +160,7 @@ fn the_analysis_part_is_estimated_under_its_own_weights_with_its_effective_size(
         adjustment: vec![],
         levels: (0.0, 1.0),
         clusters: None,
+        level: 0.95,
     };
     let effect: SplitAnalysisEffect = split.estimate_analysis_effect(&request, &ctx()).unwrap();
 
@@ -216,6 +217,7 @@ fn clustered_split_uses_grouped_scores_under_either_public_request() {
         adjustment: vec![],
         levels: (0.0, 1.0),
         clusters: Some(groups.clone()),
+        level: 0.95,
     };
     let n = x.len() as f64;
     let x_mean = x.iter().sum::<f64>() / n;

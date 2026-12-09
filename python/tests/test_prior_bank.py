@@ -1046,6 +1046,22 @@ def _transfer(data, expected, **overrides):
     return antecedent.priors.mapped_posterior_transfer(data, **arguments)
 
 
+def test_mapped_posterior_transfer_runs_under_the_callers_memory_limit_and_token():
+    x = np.array([1.0, 2.0])
+    sigma = np.linalg.inv(np.eye(2) + np.outer(x, x))
+    expected = _source_identity()
+    source = antecedent.artifacts.JointDistributionArtifact(
+        expected, _exact_gaussian_draws(sigma @ x, sigma, 1.0)
+    )
+    data = bytes(source.export("batch-a-posterior"))
+    plain = _transfer(data, expected)
+    scoped = _transfer(
+        data, expected, memory_bytes=1 << 30, cancel=antecedent.CancellationToken()
+    )
+    assert scoped.mean == plain.mean
+    assert scoped.scale_variance == plain.scale_variance
+
+
 def test_mapped_posterior_transfer_permutes_the_exact_conjugate_posterior_into_the_target_order():
     # Batch A: one row x = (1, 2), y = 1, prior N(0, I), sigma^2 = 1. The exact conjugate
     # posterior is Sigma = (I + x'x)^-1 = [[5, -2], [-2, 2]] / 6 and mean Sigma x' y = (1/6, 1/3).

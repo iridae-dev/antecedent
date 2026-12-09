@@ -300,7 +300,7 @@ is refused (`split_part_weight_invalid`).
   them moves neither the estimate nor its sampling-weighted HC1 standard error. Rows of weight
   zero are excluded from the estimate and counted (`SamplingWeightRecord::zero_weight_rows`),
   and the effective sample size of the rows used is reported beside the row count.
-  `SplitAnalysisEffect::interval` is the Student interval at the effective sample size less
+  `SplitAnalysisEffect::interval` is the Student interval, published by the estimation at the request level, at the effective sample size less
   the regression's coefficients, and it carries its whole-method calibration status; the
   measuring harness is `crates/antecedent/tests/sample_split_weighted_effect_measurement.rs`
   (10 variables, 3,000 participants, weights of coefficient of variation 0.8).

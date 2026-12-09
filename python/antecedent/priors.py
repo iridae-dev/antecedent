@@ -731,6 +731,8 @@ def mapped_posterior_transfer(
     target_contract_id: str,
     known_residual_variance: float,
     baseline_variance: float = 1.0,
+    memory_bytes: int | None = None,
+    cancel: Any | None = None,
 ) -> MappedPosteriorPrior:
     """Transfer an aligned parameter posterior into a known-variance Gaussian prior.
 
@@ -742,6 +744,7 @@ def mapped_posterior_transfer(
     conditioning, transform and role. The source must carry complete, unweighted, joint
     parameter-posterior draws whose single residual-variance coordinate is constant and equal to
     ``known_residual_variance``. The source's full covariance is kept under the permutation.
+    ``memory_bytes`` bounds and ``cancel`` cancels the run.
 
     Raises:
         CausalValueError: an invalid argument.
@@ -757,6 +760,8 @@ def mapped_posterior_transfer(
         target_contract_id,
         float(baseline_variance),
         float(known_residual_variance),
+        memory_bytes,
+        cancel,
     )
     correlation = out["correlation"]
     return MappedPosteriorPrior(
