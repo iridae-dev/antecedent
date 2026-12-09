@@ -1161,7 +1161,7 @@ fn retained_empirical_msm_at_lambda_one_is_the_stratified_contrast() {
         };
         let n = fixture.z.len() as f64;
         let mut contrast = 0.0;
-        for stratum in [0.0, 1.0, 2.0] {
+        for stratum in [0.0_f64, 1.0, 2.0] {
             let mean = |arm: f64| {
                 let values: Vec<f64> = (0..fixture.z.len())
                     .filter(|&r| {
