@@ -275,6 +275,13 @@ fn lag_distinct_dbn_fit_failure_demotes_the_correct_weight_in_either_order() {
                 .find(|d| d.code.as_ref() == "estimate.dbn_posterior.atom_demotion")
                 .expect("DBN atom demotion must be a summary diagnostic");
             assert_eq!(demotion.severity, antecedent_core::DiagnosticSeverity::Warning);
+            let demotion_field = |key: &str| {
+                demotion.fields.iter().find(|(k, _)| k.as_ref() == key).map(|(_, v)| v.to_string())
+            };
+            assert_eq!(demotion_field("identify_unidentified").as_deref(), Some("0"));
+            assert_eq!(demotion_field("estimate_demoted").as_deref(), Some("1"));
+            assert_eq!(demotion_field("estimate_demoted_prepare").as_deref(), Some("1"));
+            assert_eq!(demotion_field("estimate_demoted_fit").as_deref(), Some("0"));
         }
         // The one-shot facade prepares the checked plan and estimates from its
         // retained atom proofs, so the fresh run reports the cached identification.

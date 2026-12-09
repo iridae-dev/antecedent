@@ -531,7 +531,8 @@ fn bernoulli_predictive_worlds_have_the_true_success_probabilities() {
     // The target mix is 80% x = 1: success under control is 0.2 * 0.2 + 0.8 * 0.4 = 0.36 and under
     // treatment 0.2 * 0.4 + 0.8 * 0.8 = 0.72.
     assert!(result.producer.worlds.iter().flatten().all(|&value| {
-        antecedent_test_support::bits_eq(value, 0.0) || antecedent_test_support::bits_eq(value, 1.0)
+        antecedent_test_support::within(value, 0.0, 0.0)
+            || antecedent_test_support::within(value, 1.0, 0.0)
     }));
     let draws = result.producer.probabilities.len() as f64;
     let control = result.producer.probabilities.iter().map(|pair| pair[0]).sum::<f64>() / draws;

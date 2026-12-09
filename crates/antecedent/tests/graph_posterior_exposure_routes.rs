@@ -708,7 +708,11 @@ fn a_posterior_that_does_not_cover_the_unit_schema_is_refused() {
             InferenceMode::Frequentist,
         );
         let error = refusal_error(study.run(&ExecutionContext::for_tests(7_104)));
-        assert!(matches!(error.peeled(), antecedent::CausalError::Unsupported { .. }), "{error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::interference_posterior::UNIT_SCHEMA_MISMATCH),
+            "{error}"
+        );
     });
 }
 

@@ -909,6 +909,10 @@ fn rd_sharp_refuses_a_graph_that_contradicts_the_design() {
         .run(&ExecutionContext::for_tests(28))
         .unwrap_err();
     assert_eq!(err.reason_code(), Some("effect_not_identified"), "{err}");
+    assert!(
+        matches!(err.peeled(), antecedent::CausalError::NotIdentified { search_capped: false, .. }),
+        "{err}"
+    );
 }
 
 /// Imperfect compliance: `P(T=1 | R>=0) = 0.75`, `P(T=1 | R<0) = 0.25`, effect of T = 3.

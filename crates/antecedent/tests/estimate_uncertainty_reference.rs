@@ -60,6 +60,11 @@ fn the_critical_value_and_interval_match_the_exact_quantiles() {
     assert!((antecedent::result::reported_se_interval_z() - z).abs() < 1e-12);
 }
 
+/// Identical values, with a signed zero equal to the other zero.
+fn same(a: f64, b: f64) -> bool {
+    a.to_bits() == b.to_bits() || (a.abs().to_bits() == 0 && b.abs().to_bits() == 0)
+}
+
 fn num(v: &Value) -> f64 {
     match v {
         Value::String(s) if s == "nan" => f64::NAN,
@@ -105,7 +110,7 @@ fn the_selector_matches_the_enumerated_rule_for_every_combination() {
         assert_eq!(method_tag(got.method), want["method"].as_str().unwrap(), "{name} method");
         match want["se"].as_f64() {
             Some(se) => {
-                assert_eq!(got.standard_error.map(f64::to_bits), Some(se.to_bits()), "{name} se");
+                assert!(got.standard_error.is_some_and(|got| same(got, se)), "{name} se");
             }
             None => assert!(got.standard_error.is_none(), "{name} se"),
         }
@@ -117,14 +122,14 @@ fn the_selector_matches_the_enumerated_rule_for_every_combination() {
         match (&want["lower"], got.lower) {
             (Value::Null, lower) => assert!(lower.is_none(), "{name} lower"),
             (w, Some(lower)) => {
-                assert_eq!(lower.to_bits(), num(w).to_bits(), "{name} lower");
+                assert!(same(lower, num(w)), "{name} lower");
             }
             (_, None) => panic!("{name}: missing lower"),
         }
         match (&want["upper"], got.upper) {
             (Value::Null, upper) => assert!(upper.is_none(), "{name} upper"),
             (w, Some(upper)) => {
-                assert_eq!(upper.to_bits(), num(w).to_bits(), "{name} upper");
+                assert!(same(upper, num(w)), "{name} upper");
             }
             (_, None) => panic!("{name}: missing upper"),
         }
@@ -177,7 +182,7 @@ fn a_declared_interval_is_published_verbatim_ahead_of_every_other_rule() {
         assert_eq!(method_tag(got.method), want["method"].as_str().unwrap(), "{name} method");
         match want["se"].as_f64() {
             Some(se) => {
-                assert_eq!(got.standard_error.map(f64::to_bits), Some(se.to_bits()), "{name} se");
+                assert!(got.standard_error.is_some_and(|got| same(got, se)), "{name} se");
             }
             None => assert!(got.standard_error.is_none(), "{name} se"),
         }
@@ -190,24 +195,20 @@ fn a_declared_interval_is_published_verbatim_ahead_of_every_other_rule() {
         match (&want["lower"], got.lower) {
             (Value::Null, lower) => assert!(lower.is_none(), "{name} lower"),
             (w, Some(lower)) => {
-                assert_eq!(lower.to_bits(), num(w).to_bits(), "{name} lower");
+                assert!(same(lower, num(w)), "{name} lower");
             }
             (_, None) => panic!("{name}: missing lower"),
         }
         match (&want["upper"], got.upper) {
             (Value::Null, upper) => assert!(upper.is_none(), "{name} upper"),
             (w, Some(upper)) => {
-                assert_eq!(upper.to_bits(), num(w).to_bits(), "{name} upper");
+                assert!(same(upper, num(w)), "{name} upper");
             }
             (_, None) => panic!("{name}: missing upper"),
         }
         if want["declared"].as_bool().unwrap() {
             let (lower, upper) = got.interval(&est).expect("a declared interval");
-            assert_eq!(
-                (lower.to_bits(), upper.to_bits()),
-                (num(&want["lower"]).to_bits(), num(&want["upper"]).to_bits()),
-                "{name}"
-            );
+            assert!(same(lower, num(&want["lower"])) && same(upper, num(&want["upper"])), "{name}");
         }
     }
 }

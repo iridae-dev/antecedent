@@ -770,7 +770,11 @@ fn execute(
         // The one documented refusal: a log-outcome scale whose posterior puts more mass at
         // a non-positive fitted response than a tail of the interval holds.
         // A refused replicate is a skipped one.
-        Err(e) if matches!(e.peeled(), antecedent::CausalError::Estimate(_)) => {
+        Err(e)
+            if e.peeled().refusal_fields().is_some_and(|fields| {
+                fields.reason.as_deref() == Some("log_outcome_requires_positive_response")
+            }) =>
+        {
             eprintln!("{} {via:?} {suite:?}: replicate refused: {e}", design.dgp);
             None
         }

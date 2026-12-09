@@ -290,7 +290,12 @@ fn prepared_panel_pulse_reuses_identification() {
     .unwrap();
     let prior_ate = first.estimate().as_effect().unwrap().ate;
     let err = prepared.refresh_panel(mismatch, &ctx).unwrap_err();
-    assert!(matches!(err, antecedent::CausalError::Compile { .. }), "{err}");
+    assert_eq!(err.reason_code(), Some("invalid_argument"), "{err}");
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::prepared_refresh::REGULARITY_MISMATCH),
+        "{err}"
+    );
     let still = prepared.estimate_panel(&panel, &ctx).unwrap();
     assert!((still.estimate().as_effect().unwrap().ate - prior_ate).abs() < 1e-12);
 }
@@ -330,7 +335,12 @@ fn prepared_panel_handle_refuses_series_and_tabular_data() {
             .estimate(&antecedent_data::TabularData::new(series.storage().clone()), &ctx)
             .unwrap_err(),
     ] {
-        assert!(matches!(err, antecedent::CausalError::Compile { .. }), "{err}");
+        assert_eq!(err.reason_code(), Some("invalid_argument"), "{err}");
+        assert_eq!(
+            err.detail(),
+            Some(antecedent_core::reason_details::prepared_refresh::MODALITY_MISMATCH),
+            "{err}"
+        );
     }
     let after = prepared.estimate_panel(&panel, &ctx).unwrap();
     assert!(
@@ -363,7 +373,12 @@ fn prepared_series_handle_refuses_panel_data() {
         prepared.estimate_panel(&panel, &ctx).unwrap_err(),
         prepared.refresh_panel(panel.clone(), &ctx).unwrap_err(),
     ] {
-        assert!(matches!(err, antecedent::CausalError::Compile { .. }), "{err}");
+        assert_eq!(err.reason_code(), Some("invalid_argument"), "{err}");
+        assert_eq!(
+            err.detail(),
+            Some(antecedent_core::reason_details::prepared_refresh::MODALITY_MISMATCH),
+            "{err}"
+        );
     }
     let after = prepared.estimate_series(&series, &ctx).unwrap();
     assert!(
@@ -397,7 +412,12 @@ fn panel_refuses_units_with_mixed_regularity() {
                 .bootstrap_replicates(0)
                 .build()
                 .unwrap_err();
-            assert!(matches!(err, antecedent::CausalError::Compile { .. }), "{err}");
+            assert_eq!(err.reason_code(), Some("invalid_argument"), "{err}");
+            assert_eq!(
+                err.detail(),
+                Some(antecedent_core::reason_details::panel_route::REGULARITY_MIXED),
+                "{err}"
+            );
         }
     }
 }
@@ -900,7 +920,12 @@ fn panel_class_multi_step_sustained_refuses_discovery_split() {
         .build()
         .and_then(|study| study.run(&ExecutionContext::for_tests(6)))
         .unwrap_err();
-    assert!(matches!(err, antecedent::CausalError::Unsupported { .. }), "{err}");
+    assert_eq!(err.reason_code(), Some("route_not_supported"), "{err}");
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::panel_route::CLASS_SEQUENTIAL_SPLIT),
+        "{err}"
+    );
 }
 
 #[test]
@@ -931,7 +956,12 @@ fn a_prepared_series_split_refuses_changed_lengths_on_estimate_rebind_and_refres
             prepared.rebind_series(changed.clone(), &ctx).unwrap_err(),
             refreshed.refresh_series(changed, &ctx).unwrap_err(),
         ] {
-            assert!(matches!(error, antecedent::CausalError::Compile { .. }), "{error}");
+            assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
+            assert_eq!(
+                error.detail(),
+                Some(antecedent_core::reason_details::prepared_refresh::SPLIT_LENGTH_MISMATCH),
+                "{error}"
+            );
         }
         // Refusing the incompatible replacement leaves the retained original usable.
         assert!(refreshed.estimate_series(&xy_series(80, 0.1), &ctx).unwrap().effect().is_finite());
@@ -953,7 +983,12 @@ fn panel_class_multi_step_sustained_refuses_a_caller_prior() {
         .build()
         .and_then(|study| study.run(&ExecutionContext::for_tests(6)))
         .unwrap_err();
-    assert!(matches!(err, antecedent::CausalError::Unsupported { .. }), "{err}");
+    assert_eq!(err.reason_code(), Some("route_not_supported"), "{err}");
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::panel_route::CLASS_SEQUENTIAL_PRIOR),
+        "{err}"
+    );
 }
 
 #[test]
@@ -1594,7 +1629,12 @@ fn panel_routes_name_their_estimand_and_refuse_short_units() {
         .unwrap()
         .run(&ExecutionContext::for_tests(1))
         .unwrap_err();
-    assert!(matches!(err, antecedent::CausalError::Compile { .. }), "{err}");
+    assert_eq!(err.reason_code(), Some("invalid_argument"), "{err}");
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::panel_route::UNIT_TOO_SHORT),
+        "{err}"
+    );
 }
 
 #[test]

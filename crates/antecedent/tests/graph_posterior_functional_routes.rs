@@ -1442,8 +1442,9 @@ fn several_horizons_share_one_band_and_match_the_single_horizon_points() {
             .build()
             .and_then(|study| study.run(&ExecutionContext::for_tests(8_505)));
         let refused = refused.expect_err("a Jacobian over several horizons refuses");
-        assert!(
-            matches!(refused.peeled(), antecedent::CausalError::Unsupported { .. }),
+        assert_eq!(
+            refused.detail(),
+            Some(antecedent_core::reason_details::graph_posterior_derivative::ONE_HORIZON_REQUIRED),
             "{refused}"
         );
     });

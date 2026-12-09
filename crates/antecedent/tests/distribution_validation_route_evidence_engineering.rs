@@ -140,12 +140,14 @@ fn a_high_leverage_table_is_flagged_or_the_refuter_says_it_did_not_run() {
             // Every refuter of the suite refits on resamples that empty a cell the functional
             // reads: the run says so in a typed refusal naming the refuter, never a verdict.
             Err(error) => {
-                assert!(
-                    !matches!(
-                        error.peeled(),
-                        antecedent::CausalError::Cancelled { .. }
-                            | antecedent::CausalError::Resource { .. }
-                    ),
+                assert_eq!(
+                    error.reason_code(),
+                    Some("refutation_not_applicable"),
+                    "bayesian={bayesian}: {error}"
+                );
+                assert_eq!(
+                    error.detail(),
+                    Some(antecedent_core::reason_details::refutation::NO_REFUTER_RAN),
                     "bayesian={bayesian}: {error}"
                 );
             }

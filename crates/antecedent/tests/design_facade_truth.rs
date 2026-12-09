@@ -631,13 +631,16 @@ fn design_ranking_values_a_weighted_draws_belief_by_the_enumerated_evsi() {
     assert!(
         matches!(
             &refusal,
-            antecedent::analysis::design_ranking::DesignRankingError::InvalidRequest(_)
+            antecedent::analysis::design_ranking::DesignRankingError::SignalBeliefMismatch(_)
         ),
         "{refusal:?}"
     );
     let typed = refusal.refusal().expect("a typed refusal");
     assert_eq!(typed.code, "invalid_argument");
-    assert_eq!(typed.detail, antecedent_core::reason_details::design_ranking::INVALID_REQUEST);
+    assert_eq!(
+        typed.detail,
+        antecedent_core::reason_details::design_ranking::SIGNAL_PRIOR_MISMATCH
+    );
 }
 
 // ------------------------------------------------------------------ evidence plan

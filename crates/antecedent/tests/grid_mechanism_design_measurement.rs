@@ -3058,7 +3058,11 @@ fn saturation_exposure_contrast_intervals() {
         let structural = 2.0 * (contrast.to.0 - contrast.from.0)
             + 3.0 * (contrast.to.1 - contrast.from.1)
             + (contrast.to.0 * contrast.to.1 - contrast.from.0 * contrast.from.1);
-        assert_eq!(structural.to_bits(), contrast.truth.to_bits());
+        assert!(
+            antecedent_test_support::within(structural, contrast.truth, 0.0),
+            "{structural} vs {}",
+            contrast.truth
+        );
         let mut tally = CoverageTally::for_record(
             RecordKey {
                 test: "saturation_exposure_contrast_intervals",

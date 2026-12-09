@@ -70,9 +70,9 @@ fn count(t: Option<f64>, m: Option<f64>, y: Option<f64>) -> f64 {
     CELLS
         .iter()
         .filter(|(tv, mv, yv, _)| {
-            t.is_none_or(|v| v.to_bits() == tv.to_bits())
-                && m.is_none_or(|v| v.to_bits() == mv.to_bits())
-                && y.is_none_or(|v| v.to_bits() == yv.to_bits())
+            t.is_none_or(|v| antecedent_test_support::within(v, *tv, 0.0))
+                && m.is_none_or(|v| antecedent_test_support::within(v, *mv, 0.0))
+                && y.is_none_or(|v| antecedent_test_support::within(v, *yv, 0.0))
         })
         .map(|(_, _, _, n)| *n as f64)
         .sum()

@@ -393,6 +393,12 @@ fn auto_multi_estimand_requires_unique_match() {
     // never produces an estimand for, so selection must refuse rather than guess.
     let err = select_estimand(&id, EstimatorId::RdSharp).unwrap_err();
     assert!(matches!(err, antecedent::CausalError::Compile { .. }), "{err}");
+    assert_eq!(err.reason_code(), Some("invalid_argument"), "{err}");
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::estimand_selection::AMBIGUOUS),
+        "{err}"
+    );
     let _ = data;
 }
 

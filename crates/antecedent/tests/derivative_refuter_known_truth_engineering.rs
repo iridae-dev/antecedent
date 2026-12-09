@@ -241,7 +241,8 @@ fn a_derivative_without_a_directed_path_is_the_exact_structural_zero() {
                 } else {
                     study.run(&context).unwrap()
                 };
-                antecedent_test_support::assert_all_bits_eq(&values(&result, &label), &[0.0]);
+                let zero = values(&result, &label);
+                assert!(zero.len() == 1 && zero[0].abs().to_bits() == 0, "{label}: {zero:?}");
                 let response = result.response().unwrap();
                 assert!(
                     matches!(
@@ -251,9 +252,9 @@ fn a_derivative_without_a_directed_path_is_the_exact_structural_zero() {
                             lower,
                             upper,
                             ..
-                        } if standard_error.to_bits() == 0.0_f64.to_bits()
-                            && lower.to_bits() == 0.0_f64.to_bits()
-                            && upper.to_bits() == 0.0_f64.to_bits()
+                        } if standard_error.abs().to_bits() == 0
+                            && lower.abs().to_bits() == 0
+                            && upper.abs().to_bits() == 0
                     ),
                     "{label}: {:?}",
                     response.uncertainty
@@ -287,7 +288,7 @@ fn a_derivative_without_a_directed_path_is_the_exact_structural_zero() {
         .run(&ExecutionContext::for_tests(831))
         .unwrap();
     let cells = values(&result, "jacobian");
-    antecedent_test_support::assert_bits_eq(cells[0], 0.0);
+    assert_eq!(cells[0].abs().to_bits(), 0, "dy/da has no path");
     assert!(cells[1].is_finite() && cells[1].abs() > 0.0, "dv/da keeps its estimate: {}", cells[1]);
 }
 
@@ -347,4 +348,9 @@ fn derivative_stability_replicates_are_point_fits_under_either_inference() {
         .build()
         .expect_err("a 95% range needs at least 2 replicates");
     assert_eq!(refused.reason_code(), Some("invalid_argument"), "{refused}");
+    assert_eq!(
+        refused.detail(),
+        Some(antecedent_core::reason_details::study_settings::STABILITY_REPLICATES_TOO_FEW),
+        "{refused}"
+    );
 }
