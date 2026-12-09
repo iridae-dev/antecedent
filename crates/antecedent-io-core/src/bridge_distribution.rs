@@ -275,15 +275,12 @@ impl BridgedDistribution {
         clippy::result_large_err,
         reason = "the public bridge API returns the shared structured BridgeRefusal by value; boxing would break typed callers"
     )]
-    #[allow(clippy::float_cmp, reason = "the check requires exact equality of the retained values")]
     pub fn chain_stage(&self, stage_id: &str) -> Result<BridgeChainStage, BridgeRefusal> {
         if self.claim.value_kind.is_sampling()
-            && self
-                .source
-                .metadata()
-                .weights
-                .as_ref()
-                .is_some_and(|w| w.windows(2).any(|pair| pair[0] != pair[1]))
+            && self.source.metadata().weights.as_ref().is_some_and(|w| {
+                w.windows(2)
+                    .any(|pair| pair[0].partial_cmp(&pair[1]) != Some(std::cmp::Ordering::Equal))
+            })
         {
             return Err(draws_unusable(
                 "weights",

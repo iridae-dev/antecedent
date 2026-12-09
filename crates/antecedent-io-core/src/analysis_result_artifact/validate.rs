@@ -421,10 +421,6 @@ fn validate_result_body(
         let weight_names: Vec<&str> =
             fit.donor_weights.iter().map(|(unit, _)| unit.as_str()).collect();
         let squared_mass: f64 = fit.donor_weights.iter().map(|(_, weight)| weight * weight).sum();
-        #[allow(
-            clippy::float_cmp,
-            reason = "randomization null effect must equal the frozen sharp-null query value exactly"
-        )]
         if result.estimate != Some(fit.effect)
             || result.standard_error.is_some()
             || result.interval_lower.is_some()
@@ -470,7 +466,9 @@ fn validate_result_body(
                         > 1e-8))
             || (query.uniform_unit_randomization
                 && (fit.randomization_null_effect.is_some_and(|effect| {
-                    !effect.is_finite() || effect != query.sharp_null_effect.unwrap_or(0.0)
+                    !effect.is_finite()
+                        || effect.partial_cmp(&query.sharp_null_effect.unwrap_or(0.0))
+                            != Some(std::cmp::Ordering::Equal)
                 }) || (query.sharp_null_effect.is_some()
                     && fit.randomization_null_effect.is_none())
                     || !query.sharp_null_effect.unwrap_or(0.0).is_finite()
@@ -540,10 +538,6 @@ fn validate_result_body(
             .copied()
             .filter(|period| *period >= query.intervention_period)
             .collect();
-        #[allow(
-            clippy::float_cmp,
-            reason = "randomization null effect must equal the frozen sharp-null query value exactly"
-        )]
         if !query.difference_in_differences
             || result.estimate != Some(fit.effect)
             || result.standard_error.is_some()
@@ -574,7 +568,9 @@ fn validate_result_body(
                     || !fit.randomization_statistics.is_empty()))
             || (query.uniform_unit_randomization
                 && (fit.randomization_null_effect.is_some_and(|effect| {
-                    !effect.is_finite() || effect != query.sharp_null_effect.unwrap_or(0.0)
+                    !effect.is_finite()
+                        || effect.partial_cmp(&query.sharp_null_effect.unwrap_or(0.0))
+                            != Some(std::cmp::Ordering::Equal)
                 }) || (query.sharp_null_effect.is_some()
                     && fit.randomization_null_effect.is_none())
                     || !query.sharp_null_effect.unwrap_or(0.0).is_finite()

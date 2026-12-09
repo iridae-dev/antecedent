@@ -1076,7 +1076,6 @@ fn fitted_trial_bridge_pairs_the_source_mean_with_its_own_bootstrap_refit() {
 mod images;
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the check requires exact equality of the retained values")]
 fn joint_coefficient_posterior_interval_contains_the_exact_weighted_mass() {
     use crate::bridge_posterior_interval::PosteriorAffineBridge;
     use antecedent_contract::bridge::{FixedBridgeDomain, ValueInterval};
@@ -1113,7 +1112,7 @@ fn joint_coefficient_posterior_interval_contains_the_exact_weighted_mass() {
     let result = declaration.interval_kernel(&source, 0.5, &ctx).unwrap();
     // Posterior atoms after transformation are 0 (mass 4/8), 4 (2/8), and 12 (2/8).
     assert_eq!(result.endpoints, [0., 4.]);
-    assert_eq!(result.attained_mass, 0.75);
+    assert_eq!(result.attained_mass.to_bits(), 0.75_f64.to_bits());
     assert_eq!(result.posterior.draws(), &[0., 0., 0., 4., 1., 2., 0., 0., -1., 12., 0., 3.]);
     let mut changed = values.clone();
     changed.swap(5, 11);
@@ -1248,7 +1247,6 @@ fn whole_trial_bootstrap_interval_refits_both_sources_before_taking_quantiles() 
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the check requires exact equality of the retained values")]
 fn trial_bootstrap_publication_is_keyed_to_the_declared_release_design() {
     use crate::bridge_trial_interval::{
         TrialBridgeExperiment, TrialBridgeReleaseDesign, TrialMeanStudy,

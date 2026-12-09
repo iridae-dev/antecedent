@@ -2334,8 +2334,7 @@ fn graphless_calibration_validation_is_bound_to_checked_route_and_no_suite() {
 #[allow(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
-    clippy::float_cmp,
-    reason = "the tables are small synthetic columns built from small indices; copies are compared exactly"
+    reason = "the tables are small synthetic columns built from small indices"
 )]
 mod dr_replay {
     use std::collections::BTreeSet;

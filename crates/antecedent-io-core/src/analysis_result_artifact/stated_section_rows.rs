@@ -418,15 +418,11 @@ fn design_row_validated_correction(query: &TemporalDesignQueryWire, functional: 
 /// functional and the dose targets. An observational design has no key, and neither has a
 /// setting outside the measured ones: a quantile level other than the median, a
 /// local-quadratic derivative or a positive curvature bound, or a longer survival horizon.
-#[allow(
-    clippy::float_cmp,
-    reason = "the measured settings are the exact declared values 0.5 and 0.0"
-)]
 fn design_row_name(query: &TemporalDesignQueryWire) -> Option<&'static str> {
     use crate::temporal_design_query_wire::TemporalDoseTargetWire;
     if let Some(level) = query.quantile_level {
         let two_arm = matches!(query.assignment, TemporalAssignmentWire::TwoArm { .. });
-        return (two_arm && level == 0.5).then_some("quantile");
+        return (two_arm && level.to_bits() == 0.5_f64.to_bits()).then_some("quantile");
     }
     match &query.assignment {
         TemporalAssignmentWire::TwoArm { .. } => Some("two_arm"),

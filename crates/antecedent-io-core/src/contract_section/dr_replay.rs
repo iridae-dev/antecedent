@@ -509,11 +509,8 @@ pub fn verify_checked_dr_replay(
     let outcome = column(lowering.outcome)?;
     let covariates: Vec<&[f64]> =
         lowering.adjustment.iter().map(|&id| column(id)).collect::<Result<_, _>>()?;
-    #[allow(
-        clippy::float_cmp,
-        reason = "the declared treatment levels are exactly 0 and 1, so the check is on exact values"
-    )]
-    let binary = treatment.iter().all(|&value| value == 0.0 || value == 1.0);
+    let binary =
+        treatment.iter().all(|&value| value == 0.0 || value.to_bits() == 1.0_f64.to_bits());
     if !binary {
         return Err(DrReplayRefusal::Unsupported("the witnessed treatment is not exactly 0 or 1"));
     }

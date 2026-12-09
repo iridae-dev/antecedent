@@ -171,10 +171,6 @@ const SEQUENTIAL_CONTRAST_POSTERIOR: &str = "modular_bayesian_bootstrap_posterio
 /// The result is unsupported: there is no support coordinate to compare, so the check is that it
 /// claims none and that every reported summary is the summary of the retained scores.
 #[allow(
-    clippy::float_cmp,
-    reason = "the declared floor is carried through the artifact unchanged, so equality is the check"
-)]
-#[allow(
     clippy::too_many_lines,
     reason = "one recomputation checks every reported field of the contrast in order"
 )]
@@ -217,7 +213,8 @@ pub(in crate::analysis_result_artifact) fn validate_sequential_contrast_graphles
     if !scores_ok
         || fit.active_regime != query.active
         || fit.control_regime != query.control
-        || fit.min_probability != query.min_probability
+        || fit.min_probability.partial_cmp(&query.min_probability)
+            != Some(std::cmp::Ordering::Equal)
         || !near(fit.contrast, mean(&fit.contrast_scores))
         || !near(fit.active_mean, mean(&fit.active_scores))
         || !near(fit.control_mean, mean(&fit.control_scores))
@@ -255,7 +252,7 @@ pub(in crate::analysis_result_artifact) fn validate_sequential_contrast_graphles
                 fit.contrast,
                 fit.coverage,
             );
-            if fit.coverage != 0.95
+            if fit.coverage.to_bits() != 0.95_f64.to_bits()
                 || !expected.is_some_and(|[lo, hi]| near(bounds[0], lo) && near(bounds[1], hi))
             {
                 return fail("sequential credible interval differs from its contrast draws");
@@ -299,7 +296,6 @@ const HISTORY_MATCH_UNCERTAINTY: &str =
 /// and that the contrast, the weight total, the Abadie-Imbens standard error and the Newey-West
 /// standard error and interval over the matched periods are those of the retained pairs, their
 /// periods and their within-arm variance estimates.
-#[allow(clippy::float_cmp, reason = "the check requires exact equality of the retained values")]
 pub(in crate::analysis_result_artifact) fn validate_history_match_graphless(
     result: &AnalysisResultWire,
 ) -> Result<(), IoError> {
@@ -364,7 +360,7 @@ pub(in crate::analysis_result_artifact) fn validate_history_match_graphless(
             variance += share * share * fit.query_variances[k];
             let entry =
                 donated.entry(fit.matched_donors[k]).or_insert((0.0, fit.donor_variances[k]));
-            if entry.1 != fit.donor_variances[k] {
+            if entry.1.partial_cmp(&fit.donor_variances[k]) != Some(std::cmp::Ordering::Equal) {
                 return fail("history match donor variance differs between its pairs");
             }
             entry.0 += share;

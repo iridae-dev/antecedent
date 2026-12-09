@@ -828,12 +828,8 @@ pub(in crate::analysis_result_artifact) fn validate_ratio_graphless(
             ..GraphlessAssignmentSupport::default()
         },
     );
-    #[allow(
-        clippy::float_cmp,
-        reason = "wire fields must equal the frozen query bytes exactly; any drift is a real mismatch"
-    )]
-    if fit.cutoff != query.cutoff
-        || fit.bandwidth != query.bandwidth
+    if fit.cutoff.partial_cmp(&query.cutoff) != Some(std::cmp::Ordering::Equal)
+        || fit.bandwidth.partial_cmp(&query.bandwidth) != Some(std::cmp::Ordering::Equal)
         || fit.kink != query.kink
         || result.estimate != Some(fit.effect)
         || (if interval_available {

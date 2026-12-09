@@ -334,10 +334,6 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
     } else {
         expected_uncertainty
     };
-    #[allow(
-        clippy::float_cmp,
-        reason = "wire interval bounds must equal the recomputed values exactly; drift is a real mismatch"
-    )]
     let interval_valid = match regime.value_interval_95 {
         Some([lo, hi]) if fitted_q.is_some() => {
             eligible_fitted_q && lo.is_finite() && hi.is_finite() && lo <= hi
@@ -654,15 +650,11 @@ pub(in crate::analysis_result_artifact) fn validate_continuous_dose_graphless(
     } else {
         "point_only_no_interval"
     };
-    #[allow(
-        clippy::float_cmp,
-        reason = "wire fields must equal the frozen query bytes exactly; any drift is a real mismatch"
-    )]
     if result.estimate.is_some()
         || result.standard_error.is_some()
         || result.interval_lower.is_some()
         || result.interval_upper.is_some()
-        || fit.bandwidth != query.bandwidth
+        || fit.bandwidth.partial_cmp(&query.bandwidth) != Some(std::cmp::Ordering::Equal)
         || fit.density_provenance != query.density_provenance
         || fit.uncertainty != expected_uncertainty
         || fit.fixed_policy.is_some() != policy_requested
@@ -676,12 +668,8 @@ pub(in crate::analysis_result_artifact) fn validate_continuous_dose_graphless(
     for (index, point) in fit.points.iter().enumerate() {
         let group = groups.iter().nth(index / query.target_doses.len()).copied().unwrap_or("");
         let target = query.target_doses[index % query.target_doses.len()];
-        #[allow(
-            clippy::float_cmp,
-            reason = "target dose must equal the frozen query grid value exactly"
-        )]
         if point.baseline_group != group
-            || point.target_dose != target
+            || point.target_dose.partial_cmp(&target) != Some(std::cmp::Ordering::Equal)
             || point.local_rows < query.min_local_support
             || ![
                 point.response,

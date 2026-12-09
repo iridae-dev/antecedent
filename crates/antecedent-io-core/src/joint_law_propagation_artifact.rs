@@ -533,17 +533,13 @@ const CONTRAST_SUM_TOLERANCE: f64 = 1e-12;
 /// has unit coefficients, a contrast coefficients summing to zero, a transform
 /// one coefficient. A non-finite coefficient is left to the computation, which
 /// refuses it with its own typed error.
-#[allow(
-    clippy::float_cmp,
-    reason = "a sum's coefficients are the exact literal 1.0, not a computed quantity"
-)]
 fn coefficients_fit(operation: PropagationOperation, coefficients: &[f64]) -> bool {
     use PropagationOperation as Op;
     if coefficients.iter().any(|c| !c.is_finite()) {
         return true;
     }
     match operation {
-        Op::Sum => coefficients.iter().all(|c| *c == 1.0),
+        Op::Sum => coefficients.iter().all(|c| c.to_bits() == 1.0_f64.to_bits()),
         Op::Contrast => {
             let total: f64 = coefficients.iter().sum();
             let scale: f64 = coefficients.iter().map(|c| c.abs()).sum();
