@@ -15,11 +15,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    clippy::cast_precision_loss,
-    reason = "bit-identical equality is the property under test; columns come from small indices"
-)]
+#![allow(clippy::cast_precision_loss, reason = "columns come from small indices")]
 #![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 
 use std::sync::Arc;
@@ -108,7 +104,10 @@ fn standalone_counterfactual_contrasts_match_two_hand_evaluated_worlds() {
     .unwrap();
     assert_eq!(result.exogenous.n_units, 3);
     assert_eq!(result.exogenous.n_nodes, 4);
-    assert_eq!(result.exogenous.noise.as_ref(), [x1, x2, u1, u2].concat());
+    antecedent_test_support::assert_all_bits_eq(
+        &result.exogenous.noise,
+        &[x1, x2, u1, u2].concat(),
+    );
     assert_eq!(result.exogenous.assumed_columns.as_ref(), [false; 4]);
     assert_eq!(result.contrasts.len(), 2);
     // Substituting both intervention worlds into the independent structural assignments gives
@@ -118,7 +117,7 @@ fn standalone_counterfactual_contrasts_match_two_hand_evaluated_worlds() {
     {
         let want = noise.map(|u| (active + u) - (control + u));
         assert_eq!(contrast.outcome, outcome);
-        assert_eq!(contrast.unit_effects.as_ref(), want);
-        assert_eq!(contrast.mean_ite, want.iter().sum::<f64>() / 3.0);
+        antecedent_test_support::assert_all_bits_eq(&contrast.unit_effects, &want);
+        assert_eq!(contrast.mean_ite.to_bits(), (want.iter().sum::<f64>() / 3.0).to_bits());
     }
 }

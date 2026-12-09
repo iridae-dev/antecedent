@@ -32,9 +32,8 @@
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
     reason = "the deprecated direct intervals are the twins under test; fixture counts and indices \
-              are small and bits are compared exactly"
+              are small"
 )]
 
 use antecedent::Study;
@@ -624,7 +623,7 @@ mod choice {
         ]) {
             close(*actual, expected);
         }
-        assert_eq!(&values[8..10], &[0.0, 0.0]);
+        antecedent_test_support::assert_all_bits_eq(&values[8..10], &[0.0, 0.0]);
     }
 
     #[test]
@@ -636,10 +635,10 @@ mod choice {
                 .expect("published pooled stopping decision");
             let values = published.result.values;
             assert_eq!(values.len(), 4);
-            assert_eq!(values[0], 0.0);
+            antecedent_test_support::assert_bits_eq(values[0], 0.0);
             close(values[1], 57.0 / 64.0);
             close(values[2], 9.0 / 448.0);
-            assert_eq!(values[3], stop);
+            antecedent_test_support::assert_bits_eq(values[3], stop);
         }
     }
 
@@ -685,12 +684,15 @@ mod choice {
             .expect("published hierarchical stopping decision");
         let values = published.result.values;
         assert_eq!(values.len(), 4);
-        assert!(values[0] == 0.0 || values[0] == 1.0);
+        assert!(
+            antecedent_test_support::bits_eq(values[0], 0.0)
+                || antecedent_test_support::bits_eq(values[0], 1.0)
+        );
         close(values[1], 0.5);
         // E[(1 - 2x)+] is at most E[1 - x] = 1/2. Either tied option
         // has loss below 3/4, so the declared rule must stop.
         assert!((0.0..0.5).contains(&values[2]));
-        assert_eq!(values[3], 1.0);
+        antecedent_test_support::assert_bits_eq(values[3], 1.0);
     }
 
     #[cfg(not(feature = "development"))]

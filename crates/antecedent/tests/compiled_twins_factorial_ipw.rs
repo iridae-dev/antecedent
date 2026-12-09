@@ -20,7 +20,6 @@
     clippy::unusual_byte_groupings,
     reason = "the direct facade kernels are the paths under comparison and become deprecated wrappers; the execution seeds spell the test family's number"
 )]
-#![allow(clippy::float_cmp, reason = "bit-identical equality is the property under test")]
 #[path = "common/retained_graphless.rs"]
 mod retained_graphless;
 
@@ -332,8 +331,12 @@ fn declared_factorial_artifact_round_trips_and_refuses_forgery() {
     let stored = artifact.randomized_effect.as_ref().unwrap();
     assert_eq!(stored.assignment_design, "factorial_2x2_bernoulli");
     assert_eq!(stored.effect.to_bits(), fit.effect.to_bits());
-    assert_eq!(stored.interval_95, fit.interval_95);
-    assert_eq!(stored.factorial_interaction_interval_95, fit.factorial_interaction_interval_95);
+    same_interval(stored.interval_95, fit.interval_95, "interval");
+    same_interval(
+        stored.factorial_interaction_interval_95,
+        fit.factorial_interaction_interval_95,
+        "interaction interval",
+    );
     assert!(!refused(&artifact, &names, "factorial-bernoulli-reencode"));
 
     let mut forged_effect = artifact.clone();

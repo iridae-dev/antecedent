@@ -4,10 +4,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(deprecated, reason = "the twins call the direct entries the compiled programs replace")]
 #![allow(
-    clippy::float_cmp,
     clippy::too_many_lines,
     clippy::unwrap_used,
-    reason = "integration test with deterministic fixtures and bitwise comparisons"
+    reason = "integration test with deterministic fixtures"
 )]
 
 use std::sync::Arc;
@@ -736,9 +735,9 @@ mod per_population {
             panic!("expected the driver's refusal, got {compiled}");
         };
         assert_eq!(compiled.code(), direct.code());
-        assert_eq!(compiled.to_string(), direct.to_string());
+        assert_eq!(compiled, direct);
         assert_eq!(
-            compiled.to_string().split(':').next(),
+            compiled.detail(),
             Some(antecedent_core::reason_details::selective_discovery::POOLED_POPULATION_DATA)
         );
     }

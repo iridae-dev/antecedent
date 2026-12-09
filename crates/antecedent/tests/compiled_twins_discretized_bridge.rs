@@ -9,7 +9,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(deprecated, reason = "the direct facade path is the twin of the compiled program")]
-#![allow(clippy::float_cmp, reason = "the bits are compared exactly")]
 
 use std::sync::Arc;
 

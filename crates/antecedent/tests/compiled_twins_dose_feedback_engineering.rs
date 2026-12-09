@@ -3,7 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits of both paths are compared exactly")]
 #![allow(
     deprecated,
     reason = "the twins call the direct facade entries the compiled routes replace"
@@ -188,7 +187,7 @@ mod dose_grid {
                 .execute(&ctx)
                 .unwrap_err();
         assert_eq!(compiled.to_string(), direct.to_string());
-        assert!(compiled.to_string().contains("curvature bound"), "{compiled}");
+        assert_eq!(direct.reason_code(), Some("invalid_argument"), "{direct}");
         let observational = DoseGridRequest { design: DoseDesign::Observational, ..row };
         assert!(
             Study::compile_dose_grid_bias_aware(DoseGridBiasAwareRequest::new(
@@ -692,8 +691,15 @@ mod external_feedback {
             .unwrap()
             .execute(None, &ExecutionContext::for_tests(7))
             .unwrap_err();
-        assert!(matches!(error, ExternalFeedbackFitError::Model(_)), "{error:?}");
-        assert!(error.to_string().contains("mechanism_resolver_missing"), "{error}");
+        assert!(
+            matches!(
+                error,
+                ExternalFeedbackFitError::Model(
+                    antecedent_model::nonlinear_equilibrium::EquilibriumError::Invalid(_)
+                )
+            ),
+            "{error:?}"
+        );
     }
 
     #[test]
