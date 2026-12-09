@@ -5744,17 +5744,16 @@ fn lag1_panel() -> (antecedent_data::PanelData, TemporalDag) {
 #[test]
 fn every_calibration_reason_code_is_in_the_vocabulary() {
     // `RECORD_NOT_ATTESTING` is runtime-only (see `antecedent_io::calibration`'s
-    // module doc): it is deliberately absent from `contract/reason_codes.toml`,
+    // module doc): it is deliberately absent from the reason-code registry,
     // because whether a record attests is generated with the registry
     // (`ATTESTING_RECORD_IDS`) and is not part of the checked-in vocabulary.
-    let vocabulary = include_str!("../../../contract/reason_codes.toml");
     for code in antecedent_io::calibration::REASON_CODES {
         if code == antecedent_io::calibration::RECORD_NOT_ATTESTING {
             continue;
         }
         assert!(
-            vocabulary.contains(&format!("id = \"{code}\"")),
-            "{code} is not in contract/reason_codes.toml"
+            antecedent_core::reason_code::is_registered(code),
+            "{code} is not in the reason-code registry"
         );
     }
 }
