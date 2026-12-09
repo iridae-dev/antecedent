@@ -244,8 +244,7 @@ fn fit_conjugate_gaussian_resolved(
     {
         let (mean, cov, condition) =
             posterior_known_sigma2(ncols, &coef_prior, &prec, xtx, xty, sigma2)?;
-        let draws =
-            draw_mvn_known_sigma(&mean, &cov, sigma2, options.n_draws, options.seed, workspace)?;
+        let draws = draw_mvn_known_sigma(&mean, &cov, options.n_draws, options.seed, workspace)?;
         (mean, draws, false, condition, Some(cov), true)
     } else {
         let post = posterior_nig(
@@ -625,7 +624,6 @@ fn residual_ss_from_moments(
 fn draw_mvn_known_sigma(
     mean: &[f64],
     cov: &[f64],
-    sigma2: f64,
     n_draws: usize,
     seed: u64,
     workspace: &mut LaplaceWorkspace,
@@ -663,7 +661,6 @@ fn draw_mvn_known_sigma(
         crate::fit_counts::note_posterior_draw();
         draw_attempt.complete();
     }
-    let _ = sigma2; // cov already includes σ²
     Ok(Arc::from(values))
 }
 
