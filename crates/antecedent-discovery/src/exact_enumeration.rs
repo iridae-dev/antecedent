@@ -386,6 +386,10 @@ pub(crate) fn enumerate_unique_dags(n: usize) -> Vec<AdjacencyMask> {
     masks
 }
 
+/// Representation width of the DAG listing, not a resource limit: descendant sets are `u8`
+/// bitmasks and the edge bits of eight nodes (56) fill one `u64` word. The listing grows as
+/// the labeled-DAG count (over 7.8e11 at eight nodes), so the byte quote charged against the
+/// context refuses first; a wider declaration is refused with that quote's receipt.
 const MAX_ENUM_NODES: usize = 8;
 
 /// `descendants[v]` holds the strict descendants of `v` among the first `k` nodes.

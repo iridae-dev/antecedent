@@ -25,11 +25,28 @@ use antecedent_model::nonlinear_equilibrium::EquilibriumError;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-const MAX_PARAMETERS: usize = 64;
-const MAX_TRAJECTORIES: usize = 4096;
-const MAX_SEGMENTS: usize = 4096;
-const MAX_TIMES: usize = 1 << 20;
-const MAX_OBSERVED: usize = 64;
+/// Charge `count` propagation steps of an `n`-state model, each costing about `(n + width)^3`
+/// logical operations and repeated `repeats` times, against the context's composition work
+/// limit. The context, not a fixed constant, decides how large a design may be.
+fn charge_work(
+    ctx: &ExecutionContext,
+    count: usize,
+    n: usize,
+    width: usize,
+    repeats: usize,
+) -> Result<(), OuTrajectoryError> {
+    let side = (n as u64).saturating_add(width as u64).saturating_add(1);
+    let work = (count as u64)
+        .saturating_mul(side.saturating_pow(3))
+        .saturating_mul((repeats as u64).saturating_add(1));
+    if work > ctx.fit_work_limit() {
+        return Err(OuTrajectoryError::Resource(format!(
+            "the OU design needs about {work} logical operations per evaluation, above the \
+             execution context's work limit"
+        )));
+    }
+    Ok(())
+}
 #[cfg(test)]
 const GRADIENT_STEP: f64 = 1e-5;
 #[cfg(test)]
@@ -140,7 +157,6 @@ impl OuObservationModel {
     pub fn validate(&self, n: usize) -> Result<usize, OuTrajectoryError> {
         let m = self.noise_standard_deviation.len();
         if m == 0
-            || m > MAX_OBSERVED
             || self.matrix.len() != m * n
             || !(self.offset.is_empty() || self.offset.len() == m)
             || self.matrix.iter().chain(&self.offset).any(|v| !v.is_finite())
@@ -429,7 +445,7 @@ impl Propagator {
         schedule: &[OuScheduleSegment],
         check: bool,
     ) -> Result<Self, OuTrajectoryError> {
-        if schedule.is_empty() || schedule.len() > MAX_SEGMENTS {
+        if schedule.is_empty() {
             return Err(bad("OU intervention schedule length"));
         }
         let mut starts = Vec::with_capacity(schedule.len());
@@ -1153,14 +1169,15 @@ fn validate_design(
     observation: &OuObservationModel,
     coordinates: &[OuMechanismParameter],
     trajectories: &[OuTrajectory],
+    ctx: &ExecutionContext,
 ) -> Result<DesignFacts, OuTrajectoryError> {
     let n = template.validate()?;
     let m = observation.validate(n)?;
-    if coordinates.is_empty() || coordinates.len() > MAX_PARAMETERS {
+    if coordinates.is_empty() {
         return Err(bad("OU trajectory parameter count"));
     }
     parameters(template, coordinates)?;
-    if trajectories.is_empty() || trajectories.len() > MAX_TRAJECTORIES {
+    if trajectories.is_empty() {
         return Err(bad("OU trajectory count"));
     }
     let mut ids = std::collections::BTreeSet::new();
@@ -1175,9 +1192,7 @@ fn validate_design(
         Propagator::new(template, &trajectory.schedule, false)?;
         validate_initial(&trajectory.initial, n)?;
         let first = trajectory.schedule[0].start;
-        if trajectory.observations.is_empty()
-            || observations + trajectory.observations.len() > MAX_TIMES
-        {
+        if trajectory.observations.is_empty() {
             return Err(bad("OU trajectory observation count"));
         }
         let mut previous: Option<f64> = None;
@@ -1198,6 +1213,8 @@ fn validate_design(
         }
         observations += trajectory.observations.len();
     }
+    let segments: usize = trajectories.iter().map(|trajectory| trajectory.schedule.len()).sum();
+    charge_work(ctx, observations.saturating_add(segments), n, m, coordinates.len())?;
     Ok(DesignFacts { n, m, minimum_interval: minimum, transitions, observations })
 }
 
@@ -1278,7 +1295,7 @@ pub fn fit_ou_trajectories(
     policy: CyclicGradientPolicy,
     ctx: &ExecutionContext,
 ) -> Result<OuTrajectoryFit, OuTrajectoryError> {
-    let facts = validate_design(template, observation, coordinates, trajectories)?;
+    let facts = validate_design(template, observation, coordinates, trajectories, ctx)?;
     validate_policy(&policy)?;
     let (n, m, p) = (facts.n, facts.m, coordinates.len());
     let _lease = crate::util::admit_array::<f64>(
@@ -1576,10 +1593,12 @@ fn validate_prediction_design(
     model: &OuMechanisms,
     design: &OuPredictionDesign,
     n: usize,
+    ctx: &ExecutionContext,
 ) -> Result<(), OuTrajectoryError> {
-    if design.id.trim().is_empty() || design.times.is_empty() || design.times.len() > MAX_TIMES {
+    if design.id.trim().is_empty() || design.times.is_empty() {
         return Err(bad("OU prediction design identity/times"));
     }
+    charge_work(ctx, design.times.len().saturating_add(design.schedule.len()), n, 0, 0)?;
     Propagator::new(model, &design.schedule, false)?;
     validate_initial(&design.initial, n)?;
     let first = design.schedule[0].start;
@@ -1614,7 +1633,7 @@ pub fn predict_ou_trajectories(
         if !ids.insert(&design.id) {
             return Err(bad("duplicate OU prediction design identity"));
         }
-        validate_prediction_design(&fit.model, design, n)?;
+        validate_prediction_design(&fit.model, design, n, ctx)?;
         let steps = design.times.len();
         let center = design_output(&fit.model, design, ctx)?;
         let columns = match &fit.parameter_covariance {

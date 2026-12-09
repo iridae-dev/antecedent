@@ -343,7 +343,7 @@ pub enum CyclicFamilyRequest {
         /// Optimizer and observation-interval admission policy of the fit.
         #[serde(default)]
         fit_policy: Option<antecedent_estimate::nonlinear_sde_fit::SdeFitPolicy>,
-        /// Asymptotic-normal parameter draws propagated through the simulation (0 or 2..=512).
+        /// Asymptotic-normal parameter draws propagated through the simulation (0 or at least 2).
         #[serde(default)]
         parameter_draws: usize,
         /// Seed of those draws.

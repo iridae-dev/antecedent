@@ -457,3 +457,21 @@ fn validation_sample_estimates_the_error_variance() {
     assert!(close(err.variance, 0.25 * 10.0 / 9.0, 1e-12));
     assert!(err.influence.is_none());
 }
+
+#[test]
+fn wide_confusion_matrices_are_bounded_by_the_work_limit_not_a_category_constant() {
+    let levels = 20;
+    let mut matrix = vec![0.0; levels * levels];
+    for k in 0..levels {
+        matrix[k * levels + k] = 1.0;
+    }
+    assert!(ConfusionMatrix::new(levels, matrix.clone(), None).is_ok());
+
+    let context = antecedent_core::ExecutionContext::for_tests(1).with_fit_work_limit(100);
+    let refused = antecedent_core::numerical_admission::with_context(&context, || {
+        ConfusionMatrix::new(levels, matrix, None)
+    });
+    assert!(
+        matches!(refused, Err(MeasurementErrorError::Shape(reason)) if reason.contains("work limit"))
+    );
+}

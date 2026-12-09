@@ -22,7 +22,9 @@ use crate::error::EstimationError;
 
 /// Fewest posterior draws accepted.
 pub const MIN_BASIS_DRAWS: usize = 200;
-/// Most posterior draws one request may ask for.
+/// Former ceiling on the posterior draws of one request. No longer enforced: the draw buffers
+/// are admitted against the execution context's memory limit.
+#[deprecated(note = "draw buffers are bounded by the execution context's memory limit")]
 pub const MAX_BASIS_DRAWS: usize = 100_000;
 
 /// Prior of the residual variance `sigma^2`.
@@ -63,7 +65,7 @@ pub struct BasisPosterior {
 /// # Errors
 ///
 /// A shape mismatch, a non-finite design or outcome, a non-positive prior scale or residual
-/// prior, a draw count outside `200..=100000`, or a singular posterior precision.
+/// prior, a draw count below 200, or a singular posterior precision.
 pub fn fit_basis_regression(
     design_colmajor: &[f64],
     rows: usize,
@@ -125,8 +127,8 @@ pub(crate) fn checked_basis_prior(
             "coefficient prior scales must be finite and positive",
         ));
     }
-    if !(MIN_BASIS_DRAWS..=MAX_BASIS_DRAWS).contains(&draws) {
-        return Err(EstimationError::data_msg("posterior draws must be between 200 and 100000"));
+    if draws < MIN_BASIS_DRAWS {
+        return Err(EstimationError::data_msg("posterior draws must be at least 200"));
     }
     let residual_spec = match residual {
         ResidualPrior::KnownVariance(variance) => {

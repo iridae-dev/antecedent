@@ -12936,7 +12936,7 @@ compatibility = "Additive. A typed measurement model is kept separate from the s
 search = false
 prerequisite_records = ["structural.pooled_differential_transport"]
 prerequisite_reason = "A correction is supported only for a request the measurement model contract accepts (construct, population, regime, arm, representation version and error structure all matching); the numbers are a point correction and no interval claim is inherited."
-bounds = { cancellation = true, max_rows = 67108864, max_covariates = 64 }
+bounds = { cancellation = true }
 refusals = [
   { detail = "measurement_model.error_variance_not_identified", remedy = "Supply replicates or a validation sample." },
   { detail = "measurement_model.outcome_model_not_fitted", remedy = "Use a linear outcome model, more rows, or fewer covariates." },
@@ -13045,7 +13045,7 @@ compatibility = "Additive. A typed measurement model is kept separate from the s
 search = false
 prerequisite_records = ["structural.pooled_differential_transport"]
 prerequisite_reason = "A correction is supported only for a request the measurement model contract accepts (construct, population, regime, arm, representation version and error structure all matching); the numbers are a point correction and no interval claim is inherited."
-bounds = { cancellation = true, max_rows = 67108864, max_covariates = 64 }
+bounds = { cancellation = true }
 refusals = [
   { detail = "measurement_model.invalid_model", remedy = "Declare a well formed model: named identities and parameters of the declared route within range." },
   { detail = "measurement_model.proxy_as_construct", remedy = "Name the latent scientific construct and relate the proxy to it by a measurement model." },
@@ -13243,7 +13243,7 @@ compatibility = "Additive. A typed measurement model is kept separate from the s
 search = false
 prerequisite_records = ["structural.pooled_differential_transport"]
 prerequisite_reason = "A correction is supported only for a request the measurement model contract accepts (construct, population, regime, arm, representation version and error structure all matching); the numbers are a point correction and no interval claim is inherited."
-bounds = { cancellation = true, max_categories = 16 }
+bounds = { cancellation = true }
 refusals = [
   { detail = "measurement_model.invalid_model", remedy = "Declare a well formed model: named identities and parameters of the declared route within range." },
   { detail = "measurement_model.proxy_as_construct", remedy = "Name the latent scientific construct and relate the proxy to it by a measurement model." },
@@ -13322,7 +13322,7 @@ compatibility = "Additive. A typed measurement model is kept separate from the s
 search = false
 prerequisite_records = ["structural.pooled_differential_transport", "propagation_chain.interventional_probability_above", "propagation_chain.posterior_interval_meaning", "external.scientific_providers", "external.trust_receipt"]
 prerequisite_reason = "Consumes a provider posterior only as an exactly matching, verified parameter-posterior object declaring the construct in the model's population and regime (distribution meaning and provider contract), combined by Rubin's rules over outcome-conditioned draws; the provider's own coverage or calibration is never inherited."
-bounds = { cancellation = true, max_rows = 67108864, max_covariates = 64, max_imputations = 10000 }
+bounds = { cancellation = true, max_imputations = 10000 }
 refusals = [
   { detail = "measurement_model.invalid_model", remedy = "Declare a well formed model: named identities and parameters of the declared route within range." },
   { detail = "measurement_model.proxy_as_construct", remedy = "Name the latent scientific construct and relate the proxy to it by a measurement model." },

@@ -2,7 +2,7 @@
 
 use crate::gram::invert_square;
 
-use super::{MAX_MEASUREMENT_CATEGORIES, MeasurementErrorError, matvec};
+use super::{MeasurementErrorError, admit_work, matvec};
 
 /// Sensitivity and specificity with the sampling variances of their estimates.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -294,9 +294,10 @@ impl ConfusionMatrix {
         matrix: Vec<f64>,
         column_counts: Option<Vec<u64>>,
     ) -> Result<Self, MeasurementErrorError> {
-        if !(2..=MAX_MEASUREMENT_CATEGORIES).contains(&levels) {
-            return Err(MeasurementErrorError::Shape("category count outside the declared bound"));
+        if levels < 2 {
+            return Err(MeasurementErrorError::Shape("a confusion matrix needs two categories"));
         }
+        admit_work(levels.checked_mul(levels).and_then(|cells| cells.checked_mul(levels)))?;
         if matrix.len() != levels * levels {
             return Err(MeasurementErrorError::Shape("confusion matrix is not square"));
         }
@@ -331,9 +332,10 @@ impl ConfusionMatrix {
         levels: usize,
         counts: &[u64],
     ) -> Result<Self, MeasurementErrorError> {
-        if !(2..=MAX_MEASUREMENT_CATEGORIES).contains(&levels) || counts.len() != levels * levels {
+        if levels < 2 || levels.checked_mul(levels) != Some(counts.len()) {
             return Err(MeasurementErrorError::Shape("validation counts are not square"));
         }
+        admit_work(levels.checked_mul(levels).and_then(|cells| cells.checked_mul(levels)))?;
         let mut column_totals = vec![0_u64; levels];
         for j in 0..levels {
             for k in 0..levels {

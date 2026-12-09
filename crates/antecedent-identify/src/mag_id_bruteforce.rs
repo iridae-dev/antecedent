@@ -50,6 +50,9 @@ use crate::identifier::IdentificationWorkspace;
 use crate::response_id::identify_pag_response_general;
 use crate::result::IdentificationResult;
 
+/// Representation width of this brute-force oracle, not a resource limit: node sets are `u8`
+/// bitmasks. The oracle enumerates every DAG over a few variables, which is infeasible well
+/// before this width, and it is test evidence only, not a route a request reaches.
 const MAX_NODES: usize = 8;
 
 /// DAG whose nodes are numbered in a topological order; `parents[j]` is a mask

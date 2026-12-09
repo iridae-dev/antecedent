@@ -33,7 +33,9 @@ use crate::survival::SurvivalRows;
 
 /// Fewest posterior draws accepted for the credible intervals.
 pub const MIN_HAZARD_POSTERIOR_DRAWS: usize = 200;
-/// Most posterior draws one request may ask for.
+/// Former ceiling on the posterior draws of one request. No longer enforced: the draw buffers
+/// are admitted against the execution context's memory limit.
+#[deprecated(note = "draw buffers are bounded by the execution context's memory limit")]
 pub const MAX_HAZARD_POSTERIOR_DRAWS: usize = 200_000;
 
 /// Independent gamma prior on every interval hazard, in events per unit time.
@@ -123,7 +125,7 @@ pub fn randomized_piecewise_survival_posterior(
     let treated_rmst_mean = rmst_mean(&treated);
 
     let mut rng = CausalRng::from_seed(seed);
-    let _admitted = crate::util::admit_bound_array::<f64>(draws, 2)?;
+    let _admitted = crate::util::admit_bound_array::<f64>(draws, 4)?;
     let mut survival_difference = Vec::with_capacity(draws);
     let mut rmst_difference = Vec::with_capacity(draws);
     for _ in 0..draws {
@@ -217,10 +219,8 @@ fn validate(
             "hazard prior shape and rate must be finite and positive",
         ));
     }
-    if !(MIN_HAZARD_POSTERIOR_DRAWS..=MAX_HAZARD_POSTERIOR_DRAWS).contains(&draws) {
-        return Err(EstimationError::data_msg(
-            "hazard posterior draws must be between 200 and 200000",
-        ));
+    if draws < MIN_HAZARD_POSTERIOR_DRAWS {
+        return Err(EstimationError::data_msg("hazard posterior draws must be at least 200"));
     }
     Ok(())
 }

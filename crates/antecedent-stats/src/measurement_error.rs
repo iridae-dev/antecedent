@@ -76,12 +76,32 @@ pub use imputation::{
     CombinedImputations, combine_imputations_linear, posterior_means, rubin_combine,
 };
 
-/// Most rows one measurement-error correction accepts.
+/// Former row ceiling of a measurement-error correction. No longer enforced: the work of a
+/// correction is charged against the execution context's work limit instead.
+#[deprecated(note = "rows are bounded by the execution context's work limit, not a constant")]
 pub const MAX_MEASUREMENT_ROWS: usize = 1 << 26;
-/// Most error-free covariates the linear correction accepts.
+/// Former covariate ceiling of the linear correction. No longer enforced: the work of a
+/// correction is charged against the execution context's work limit instead.
+#[deprecated(note = "covariates are bounded by the execution context's work limit, not a constant")]
 pub const MAX_MEASUREMENT_COVARIATES: usize = 64;
-/// Most categories a confusion matrix may have.
+/// Former category ceiling of a confusion matrix. No longer enforced: the work of a correction
+/// is charged against the execution context's work limit instead.
+#[deprecated(note = "categories are bounded by the execution context's work limit, not a constant")]
 pub const MAX_MEASUREMENT_CATEGORIES: usize = 16;
+
+/// Charge `work` logical operations against the active execution context's work limit.
+///
+/// The correction's design solve costs `rows * (covariates + 2)^2` and a confusion-matrix
+/// inversion `categories^3`; the context, not a fixed constant, decides what is too large.
+pub(crate) fn admit_work(work: Option<usize>) -> Result<(), MeasurementErrorError> {
+    let limit = antecedent_core::numerical_admission::fit_work_limit();
+    match work.and_then(|work| u64::try_from(work).ok()) {
+        Some(work) if work <= limit => Ok(()),
+        _ => Err(MeasurementErrorError::Shape(
+            "the correction's logical work exceeds the execution context's work limit",
+        )),
+    }
+}
 
 /// Why a measurement-error correction was refused.
 #[derive(Clone, Debug, PartialEq, Error)]
@@ -288,9 +308,7 @@ pub fn replicate_variance_components(
     if m < 2 {
         return Err(MeasurementErrorError::InsufficientReplicates("fewer than two units"));
     }
-    if m > MAX_MEASUREMENT_ROWS {
-        return Err(MeasurementErrorError::Shape("too many units"));
-    }
+    admit_work(Some(m))?;
     let df_within = total - m;
     if df_within == 0 {
         return Err(MeasurementErrorError::InsufficientReplicates(
@@ -554,11 +572,7 @@ impl LinearMoments {
     ) -> Result<Self, MeasurementErrorError> {
         let n = data.y.len();
         let p = data.covariate_count;
-        if p > MAX_MEASUREMENT_COVARIATES || n > MAX_MEASUREMENT_ROWS {
-            return Err(MeasurementErrorError::Shape(
-                "exceeds the declared row or covariate bound",
-            ));
-        }
+        admit_work((p + 2).checked_mul(p + 2).and_then(|cells| cells.checked_mul(n.max(1))))?;
         if data.w.len() != n || p.checked_mul(n) != Some(data.covariates.len()) {
             return Err(MeasurementErrorError::Shape("columns differ in length"));
         }

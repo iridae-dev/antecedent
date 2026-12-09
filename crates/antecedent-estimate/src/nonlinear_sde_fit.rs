@@ -30,11 +30,6 @@ use antecedent_model::nonlinear_sde::{
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-const MAX_FIT_PARAMETERS: usize = 16;
-const MAX_TRAJECTORIES: usize = 4096;
-const MAX_OBSERVATIONS: usize = 1 << 20;
-const MAX_OBSERVED: usize = 16;
-const MAX_PARAMETER_DRAWS: usize = 512;
 const GRADIENT_STEP: f64 = 1e-5;
 const HESSIAN_STEP: f64 = 1e-3;
 const INFORMATION_FLOOR: f64 = 1e-6;
@@ -129,7 +124,6 @@ impl SdeObservationModel {
     fn validate(&self, d: usize) -> Result<usize, SdeFitError> {
         let m = self.noise_standard_deviation.len();
         if m == 0
-            || m > MAX_OBSERVED
             || self.matrix.len() != m * d
             || !(self.offset.is_empty() || self.offset.len() == m)
             || self.matrix.iter().chain(&self.offset).any(|v| !v.is_finite())
@@ -900,10 +894,11 @@ fn validate_design(
     observation: Option<&SdeObservationModel>,
     prior: Option<&SdeFilterPrior>,
     trajectories: &[SdeTrajectory],
+    ctx: &ExecutionContext,
 ) -> Result<(usize, usize), SdeFitError> {
     let d = compiled.dimension();
     let p = compiled.system().parameters.len();
-    if coordinates.is_empty() || coordinates.len() > MAX_FIT_PARAMETERS {
+    if coordinates.is_empty() {
         return Err(bad("SDE fit parameter count"));
     }
     let mut seen = std::collections::BTreeSet::new();
@@ -929,7 +924,7 @@ fn validate_design(
         }
         d
     };
-    if trajectories.is_empty() || trajectories.len() > MAX_TRAJECTORIES {
+    if trajectories.is_empty() {
         return Err(bad("SDE trajectory count"));
     }
     let mut ids = std::collections::BTreeSet::new();
@@ -939,9 +934,6 @@ fn validate_design(
             return Err(bad("SDE trajectory identity/observations"));
         }
         total += t.observations.len();
-        if total > MAX_OBSERVATIONS {
-            return Err(bad("SDE observation count"));
-        }
         let mut previous: Option<f64> = None;
         for o in &t.observations {
             if !o.time.is_finite()
@@ -962,6 +954,19 @@ fn validate_design(
                 }
             }
         }
+    }
+    // Each likelihood evaluation filters every observation (about `(d + m)^3` operations) and
+    // the gradient and information repeat it per coordinate: the context's work limit, not a
+    // fixed count, decides how large a design may be.
+    let side = (d as u64).saturating_add(m as u64).saturating_add(1);
+    let work = (total as u64)
+        .saturating_mul(side.saturating_pow(3))
+        .saturating_mul((coordinates.len() as u64).saturating_add(1));
+    if work > ctx.fit_work_limit() {
+        return Err(SdeFitError::Resource(format!(
+            "the SDE design needs about {work} logical operations per evaluation, above the \
+             execution context's work limit"
+        )));
     }
     Ok((d, m))
 }
@@ -1047,7 +1052,7 @@ pub fn fit_sde_quasi_likelihood(
     ctx: &ExecutionContext,
 ) -> Result<SdeFit, SdeFitError> {
     policy.validate()?;
-    let (d, m) = validate_design(compiled, coordinates, observation, prior, trajectories)?;
+    let (d, m) = validate_design(compiled, coordinates, observation, prior, trajectories, ctx)?;
     let p = coordinates.len();
     let observation_total: usize = trajectories.iter().map(|t| t.observations.len()).sum();
     let _lease = ctx
@@ -1289,7 +1294,7 @@ pub fn sde_quasi_log_likelihood(
     if all.is_empty() {
         return Err(bad("SDE has no parameters"));
     }
-    let (d, m) = validate_design(compiled, &[0], observation, prior, trajectories)?;
+    let (d, m) = validate_design(compiled, &[0], observation, prior, trajectories, ctx)?;
     if theta.len() != all.len() || theta.iter().any(|v| !v.is_finite()) {
         return Err(bad("SDE parameter vector"));
     }
@@ -1409,8 +1414,8 @@ pub fn sde_report(
     parameter_seed: u64,
     ctx: &ExecutionContext,
 ) -> Result<SdeReport, SdeFitError> {
-    if parameter_draws > MAX_PARAMETER_DRAWS || parameter_draws == 1 {
-        return Err(bad("SDE parameter draws must be 0 or 2..=512"));
+    if parameter_draws == 1 {
+        return Err(bad("SDE parameter draws must be 0 or at least 2"));
     }
     let theta: Option<&[f64]> = fit.as_ref().map(|f| f.theta.as_slice());
     let simulation = simulate_sde(compiled, theta, initial, policy, worlds, contrasts, ctx)?;

@@ -138,6 +138,31 @@ pub fn id_work_limit() -> u64 {
     })
 }
 
+/// Composition-route work ceiling from the active workflow, or the finite default.
+#[doc(hidden)]
+#[must_use]
+pub fn composition_work_limit() -> u64 {
+    ACTIVE.with(|active| {
+        active.borrow().context.as_ref().map_or(
+            ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT,
+            ExecutionContext::composition_work_limit,
+        )
+    })
+}
+
+/// Fit and design-solve work ceiling from the active workflow, or the finite default.
+#[doc(hidden)]
+#[must_use]
+pub fn fit_work_limit() -> u64 {
+    ACTIVE.with(|active| {
+        active
+            .borrow()
+            .context
+            .as_ref()
+            .map_or(ExecutionContext::DEFAULT_FIT_WORK_LIMIT, ExecutionContext::fit_work_limit)
+    })
+}
+
 /// Check the active workflow's cancellation at an original numerical loop boundary.
 #[doc(hidden)]
 #[must_use]

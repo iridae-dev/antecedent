@@ -29,7 +29,9 @@ use crate::quantile::invert_cdf_quantile;
 
 /// Fewest posterior draws accepted.
 pub const MIN_QUANTILE_POSTERIOR_DRAWS: usize = 200;
-/// Most posterior draws one request may ask for.
+/// Former ceiling on the posterior draws of one request. No longer enforced: the draw buffers
+/// are admitted against the execution context's memory limit.
+#[deprecated(note = "draw buffers are bounded by the execution context's memory limit")]
 pub const MAX_QUANTILE_POSTERIOR_DRAWS: usize = 200_000;
 /// Largest share of unresolved draws a posterior may carry before it is refused.
 pub const MAX_UNRESOLVED_QUANTILE_SHARE: f64 = 0.01;
@@ -175,8 +177,8 @@ fn validate(
     if !(tau > 0.0 && tau < 1.0) {
         return Err(EstimationError::unsupported("quantile level must lie in (0, 1)"));
     }
-    if !(MIN_QUANTILE_POSTERIOR_DRAWS..=MAX_QUANTILE_POSTERIOR_DRAWS).contains(&draws) {
-        return Err(EstimationError::data_msg("quantile posterior draws must be 200 to 200000"));
+    if draws < MIN_QUANTILE_POSTERIOR_DRAWS {
+        return Err(EstimationError::data_msg("quantile posterior draws must be at least 200"));
     }
     Ok(())
 }
