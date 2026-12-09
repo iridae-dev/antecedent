@@ -102,13 +102,17 @@ type BatchColumnsPy<'py> = (Vec<String>, Vec<Bound<'py, PyArray1<f64>>>);
 
 const DEFAULT_CACHE_BYTES: u64 = 1_048_576;
 
-/// Largest dimension of a sufficient-statistics slot; the slot holds a dense square matrix.
-const MAX_STATE_DIMENSION: usize = 4096;
+/// Bytes per cell of a sufficient-statistics slot: the dense square matrix (`f64`), its
+/// factor and two working copies.
+const STATE_CELL_BYTES: u64 = 32;
 
 fn require_state_dimension(dimension: usize, name: &str) -> PyResult<()> {
-    if dimension > MAX_STATE_DIMENSION {
+    // The largest dimension whose dense square matrix fits the default execution memory
+    // (4096).
+    let max_dimension = crate::context::max_square_side(STATE_CELL_BYTES);
+    if dimension > max_dimension {
         return Err(crate::value_err(format!(
-            "{name} {dimension} exceeds the bound of {MAX_STATE_DIMENSION}"
+            "{name} {dimension} exceeds the bound of {max_dimension}"
         )));
     }
     Ok(())

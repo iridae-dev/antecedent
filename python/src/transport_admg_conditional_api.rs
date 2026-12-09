@@ -333,18 +333,20 @@ impl AdmgConditionalTransportStage {
 
     /// Prepare exact-law evaluation for one request mapping (binding the
     /// treatments and conditioned variables), or a sequence of them.
-    #[pyo3(signature=(laws, assignments, *, max_operations=10_000_000, max_depth=256, seed=0, cancel=None))]
+    #[pyo3(signature=(laws, assignments, *, max_operations=None, max_depth=None, seed=0, cancel=None))]
     #[allow(clippy::too_many_arguments)]
     fn prepare_exact(
         &self,
         py: Python<'_>,
         laws: &Bound<'_, PyAny>,
         assignments: &Bound<'_, PyAny>,
-        max_operations: usize,
-        max_depth: usize,
+        max_operations: Option<crate::bridge::Limit<usize>>,
+        max_depth: Option<crate::bridge::Limit<usize>>,
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedAdmgConditionalTransportStage> {
+        let max_operations = crate::bridge::default_operations(max_operations);
+        let max_depth = crate::bridge::default_depth(max_depth);
         let ConditionalTransportDecision::Identified(bound) = &self.decision else {
             let code = self
                 .decision
@@ -416,18 +418,20 @@ impl AdmgConditionalTransportStage {
 
     /// Prepare with counted laws. The route publishes exact-law points only (no sampling
     /// theory exists for it), so preparation passes through the support gate.
-    #[pyo3(signature=(laws, assignments, *, max_operations=10_000_000, max_depth=256, seed=0, cancel=None))]
+    #[pyo3(signature=(laws, assignments, *, max_operations=None, max_depth=None, seed=0, cancel=None))]
     #[allow(clippy::too_many_arguments)]
     fn prepare_empirical(
         &self,
         py: Python<'_>,
         laws: &Bound<'_, PyAny>,
         assignments: &Bound<'_, PyAny>,
-        max_operations: usize,
-        max_depth: usize,
+        max_operations: Option<crate::bridge::Limit<usize>>,
+        max_depth: Option<crate::bridge::Limit<usize>>,
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedAdmgConditionalTransportStage> {
+        let max_operations = crate::bridge::default_operations(max_operations);
+        let max_depth = crate::bridge::default_depth(max_depth);
         antecedent::execution::support_gate::require_supported_unscoped(
             antecedent::reason::reason_details::admg_transport::COUNTED_LAWS_UNSUPPORTED,
             &["admg_conditional.counted_law_plugin_check"],
@@ -548,7 +552,7 @@ impl PreparedAdmgConditionalTransportStage {
 /// conditioned_on)` against a catalog, once; every preparation reuses it.
 #[pyfunction]
 #[doc(hidden)]
-#[pyo3(signature=(graph, source, target, selections, outcomes, treatments, conditioned_on, catalog, *, max_operations=4096, max_depth=24, max_support_rows=1_000_000, memory_bytes=None, cancel=None))]
+#[pyo3(signature=(graph, source, target, selections, outcomes, treatments, conditioned_on, catalog, *, max_operations=4096, max_depth=24, max_support_rows=None, memory_bytes=None, cancel=None))]
 #[allow(clippy::too_many_arguments)]
 #[allow(
     deprecated,
@@ -566,10 +570,11 @@ fn identify_admg_conditional_transport_stage(
     catalog: &Bound<'_, PyAny>,
     max_operations: usize,
     max_depth: usize,
-    max_support_rows: usize,
+    max_support_rows: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<AdmgConditionalTransportStage> {
+    let max_support_rows = crate::bridge::default_support_rows(max_support_rows);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     // A name the graph does not carry is this route's invalid query, with its
     // recorded (reason code, detail) pair, like every other invalid coordinate.
@@ -632,21 +637,23 @@ fn identify_admg_conditional_transport_stage(
 /// Re-check a framed conditional artifact under the consumer's limits and
 /// recompute every point (same search and evaluator as the producer).
 #[pyfunction]
-#[pyo3(signature=(artifact, *, max_search_operations=4096, max_search_depth=24, max_operations=10_000_000, max_depth=256, max_support_rows=None, max_laws=None, max_law_cells=None, memory_bytes=None, cancel=None))]
+#[pyo3(signature=(artifact, *, max_search_operations=4096, max_search_depth=24, max_operations=None, max_depth=None, max_support_rows=None, max_laws=None, max_law_cells=None, memory_bytes=None, cancel=None))]
 #[allow(clippy::too_many_arguments)]
 fn consume_admg_conditional_transport_artifact(
     py: Python<'_>,
     artifact: &[u8],
     max_search_operations: usize,
     max_search_depth: usize,
-    max_operations: usize,
-    max_depth: usize,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
     max_support_rows: Option<crate::bridge::Limit<usize>>,
     max_laws: Option<crate::bridge::Limit<usize>>,
     max_law_cells: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_operations = crate::bridge::default_operations(max_operations);
+    let max_depth = crate::bridge::default_depth(max_depth);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
     let max_laws = max_laws.map(crate::bridge::Limit::get);

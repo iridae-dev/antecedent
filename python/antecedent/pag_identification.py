@@ -116,14 +116,15 @@ class DirectPagResult(ScientificResult):
         probabilities: Sequence[float],
         at: Mapping[str, int],
         *,
-        operations: int = 10_000_000,
+        operations: int | None = None,
         execution: Execution | None = None,
     ) -> PagExactDistribution:
         """Evaluate the functional on an exact positive joint law compatible with the PAG.
 
         Supply integer level labels in retained PAG node order and probabilities
         in row-major order, with the last axis varying fastest. The assignment
-        names every originally intervened and conditioned variable.
+        names every originally intervened and conditioned variable. ``operations`` caps the
+        metered exact evaluation work; ``None`` is the library default.
         """
         policy = resolve_execution(execution)
         data = _checked(
@@ -132,7 +133,9 @@ class DirectPagResult(ScientificResult):
                 [list(axis) for axis in levels],
                 list(probabilities),
                 list(at.items()),
-                operations=count(operations, "operations", minimum=1),
+                operations=(
+                    None if operations is None else count(operations, "operations", minimum=1)
+                ),
                 **_controls(policy),
             )
         )

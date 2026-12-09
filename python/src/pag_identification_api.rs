@@ -126,7 +126,7 @@ impl PyDirectPagResult {
             .map_err(crate::value_err_display)
     }
 
-    #[pyo3(signature = (levels, probabilities, bindings, *, operations=10_000_000, seed=1, threads=None, cancel=None, memory_bytes=None))]
+    #[pyo3(signature = (levels, probabilities, bindings, *, operations=None, seed=1, threads=None, cancel=None, memory_bytes=None))]
     #[allow(
         clippy::too_many_arguments,
         reason = "the declared law, concrete query and execution controls"
@@ -137,12 +137,13 @@ impl PyDirectPagResult {
         levels: Vec<Vec<i64>>,
         probabilities: Vec<f64>,
         bindings: Vec<(String, i64)>,
-        operations: usize,
+        operations: Option<crate::bridge::Limit<usize>>,
         seed: u64,
         threads: Option<u32>,
         cancel: Option<PyCancellationToken>,
         memory_bytes: Option<crate::bridge::Limit<u64>>,
     ) -> PyResult<Refused<String>> {
+        let operations = crate::bridge::default_operations(operations);
         let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
         let problem = self.artifact.problem();
         if levels.len() != problem.names.len() {

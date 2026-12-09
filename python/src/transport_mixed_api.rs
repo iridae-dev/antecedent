@@ -324,7 +324,7 @@ impl MixedSourceStage {
 
     /// Prepare exact-law evaluation of the identified formula for one request
     /// mapping, or a sequence of them.
-    #[pyo3(signature=(laws, assignments, *, max_operations=10_000_000, max_depth=256, seed=0, cancel=None))]
+    #[pyo3(signature=(laws, assignments, *, max_operations=None, max_depth=None, seed=0, cancel=None))]
     #[allow(clippy::too_many_arguments)]
     #[allow(
         deprecated,
@@ -335,11 +335,13 @@ impl MixedSourceStage {
         py: Python<'_>,
         laws: &Bound<'_, PyAny>,
         assignments: &Bound<'_, PyAny>,
-        max_operations: usize,
-        max_depth: usize,
+        max_operations: Option<crate::bridge::Limit<usize>>,
+        max_depth: Option<crate::bridge::Limit<usize>>,
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedMixedSourceStage> {
+        let max_operations = crate::bridge::default_operations(max_operations);
+        let max_depth = crate::bridge::default_depth(max_depth);
         let MixedSourceDecision::Identified { derivation, .. } = &self.decision else {
             return Err(not_identified(&self.decision));
         };
@@ -381,18 +383,20 @@ impl MixedSourceStage {
 
     /// Prepare with counted laws. No sampling theory backs an empirical plug-in of a searched
     /// formula, so preparation passes through the support gate.
-    #[pyo3(signature=(laws, assignments, *, max_operations=10_000_000, max_depth=256, seed=0, cancel=None))]
+    #[pyo3(signature=(laws, assignments, *, max_operations=None, max_depth=None, seed=0, cancel=None))]
     #[allow(clippy::too_many_arguments)]
     fn prepare_empirical(
         &self,
         py: Python<'_>,
         laws: &Bound<'_, PyAny>,
         assignments: &Bound<'_, PyAny>,
-        max_operations: usize,
-        max_depth: usize,
+        max_operations: Option<crate::bridge::Limit<usize>>,
+        max_depth: Option<crate::bridge::Limit<usize>>,
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedMixedSourceStage> {
+        let max_operations = crate::bridge::default_operations(max_operations);
+        let max_depth = crate::bridge::default_depth(max_depth);
         antecedent::execution::support_gate::require_supported_unscoped(
             "mixed_source.counted_laws_unsupported",
             &["mixed_source.counted_law_plugin_check"],
@@ -542,7 +546,7 @@ impl PreparedMixedSourceStage {
 /// searches again.
 #[pyfunction]
 #[doc(hidden)]
-#[pyo3(signature=(graph, target, outcomes, treatments, sources, catalog, *, max_operations=20_000, max_depth=16, max_support_rows=1_000_000, memory_bytes=None, cancel=None))]
+#[pyo3(signature=(graph, target, outcomes, treatments, sources, catalog, *, max_operations=20_000, max_depth=16, max_support_rows=None, memory_bytes=None, cancel=None))]
 #[allow(clippy::too_many_arguments)]
 #[allow(
     deprecated,
@@ -558,10 +562,11 @@ fn identify_mixed_source_transport_stage(
     catalog: &Bound<'_, PyAny>,
     max_operations: usize,
     max_depth: usize,
-    max_support_rows: usize,
+    max_support_rows: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<MixedSourceStage> {
+    let max_support_rows = crate::bridge::default_support_rows(max_support_rows);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let coordinates = |variables: &[String]| -> PyResult<Arc<[VariableId]>> {
         variables
@@ -610,21 +615,23 @@ fn identify_mixed_source_transport_stage(
 /// limits: re-decide, re-check every proof step, re-bind every source-named leaf
 /// and recompute the point.
 #[pyfunction]
-#[pyo3(signature=(artifact, *, max_search_operations=20_000, max_search_depth=16, max_operations=10_000_000, max_depth=256, max_support_rows=None, max_laws=None, max_law_cells=None, memory_bytes=None, cancel=None))]
+#[pyo3(signature=(artifact, *, max_search_operations=20_000, max_search_depth=16, max_operations=None, max_depth=None, max_support_rows=None, max_laws=None, max_law_cells=None, memory_bytes=None, cancel=None))]
 #[allow(clippy::too_many_arguments)]
 fn consume_mixed_source_artifact(
     py: Python<'_>,
     artifact: &[u8],
     max_search_operations: usize,
     max_search_depth: usize,
-    max_operations: usize,
-    max_depth: usize,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
     max_support_rows: Option<crate::bridge::Limit<usize>>,
     max_laws: Option<crate::bridge::Limit<usize>>,
     max_law_cells: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_operations = crate::bridge::default_operations(max_operations);
+    let max_depth = crate::bridge::default_depth(max_depth);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
     let max_laws = max_laws.map(crate::bridge::Limit::get);

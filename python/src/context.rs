@@ -17,6 +17,16 @@ pub(crate) fn resolve_user_threads(threads: Option<u32>) -> u32 {
     }
 }
 
+/// Largest side of a dense square table that costs `cell_bytes` per cell, working copies
+/// included, and fits the default execution memory
+/// ([`antecedent::execution::DEFAULT_SEARCH_MEMORY_BYTES`]). The bound is derived from that
+/// memory, not chosen: a call that supplies its own square input has no context to read a
+/// limit from before it sizes the table.
+pub(crate) fn max_square_side(cell_bytes: u64) -> usize {
+    let cells = antecedent::execution::DEFAULT_SEARCH_MEMORY_BYTES / cell_bytes.max(1);
+    usize::try_from(cells.isqrt()).unwrap_or(usize::MAX)
+}
+
 pub(crate) fn py_execution_context(seed: u64, threads: u32) -> ExecutionContext {
     py_execution_context_ext(seed, threads, None, None, Some(PY_DEFAULT_CACHE_MAX_BYTES))
 }

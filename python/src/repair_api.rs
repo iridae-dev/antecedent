@@ -492,7 +492,7 @@ impl RepairStage {
 
 /// Freeze a failed catalog-aware classical-transport contract.
 #[pyfunction]
-#[pyo3(signature = (graph, selections, source, target, outcomes, treatments, catalog, *, max_steps=100_000, max_depth=256, memory_bytes=None, cancel=None))]
+#[pyo3(signature = (graph, selections, source, target, outcomes, treatments, catalog, *, max_steps=None, max_depth=None, memory_bytes=None, cancel=None))]
 #[allow(clippy::too_many_arguments)] // Mirrors the Python signature.
 fn repair_transport_contract(
     py: Python<'_>,
@@ -503,11 +503,13 @@ fn repair_transport_contract(
     outcomes: Vec<String>,
     treatments: Vec<String>,
     catalog: &Bound<'_, PyAny>,
-    max_steps: usize,
-    max_depth: usize,
+    max_steps: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<RepairContractStage> {
+    let max_depth = crate::bridge::default_depth(max_depth);
+    let max_steps = crate::bridge::default_steps(max_steps);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let names = graph.names.clone();
     let query = ClassicalTransportQuery {
@@ -539,16 +541,18 @@ fn repair_transport_contract(
 
 /// Restore the existing z-transport failure snapshot as a repair contract.
 #[pyfunction]
-#[pyo3(signature = (names, failure_snapshot, *, max_steps=100_000, max_depth=256, memory_bytes=None, cancel=None))]
+#[pyo3(signature = (names, failure_snapshot, *, max_steps=None, max_depth=None, memory_bytes=None, cancel=None))]
 fn repair_z_transport_contract(
     py: Python<'_>,
     names: Vec<String>,
     failure_snapshot: &[u8],
-    max_steps: usize,
-    max_depth: usize,
+    max_steps: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<RepairContractStage> {
+    let max_depth = crate::bridge::default_depth(max_depth);
+    let max_steps = crate::bridge::default_steps(max_steps);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let wire: antecedent::design::ZTransportFailureSnapshotWire =
         serde_json::from_slice(failure_snapshot).map_err(serialization_error)?;

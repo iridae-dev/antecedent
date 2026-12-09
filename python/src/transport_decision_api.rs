@@ -1743,7 +1743,7 @@ fn finite_problem(
 /// Compile a target-population path contrast on a time-ordered finite graph,
 /// on exact regime laws (`laws`) or on sampled count tables (`tables`).
 #[pyfunction]
-#[pyo3(signature = (graph, levels, target, sources, catalog, path_json, *, laws=None, tables=None, overlap=None, unseen_rule=None, min_table_total=None, max_unseen_fraction=None, max_envelope_evaluations=None, max_operations=None, max_depth=None, max_search_operations=None, max_search_depth=None, max_support_rows=1_000_000, seed=1, threads=None, memory_bytes=None, cancel=None))]
+#[pyo3(signature = (graph, levels, target, sources, catalog, path_json, *, laws=None, tables=None, overlap=None, unseen_rule=None, min_table_total=None, max_unseen_fraction=None, max_envelope_evaluations=None, max_operations=None, max_depth=None, max_search_operations=None, max_search_depth=None, max_support_rows=None, seed=1, threads=None, memory_bytes=None, cancel=None))]
 #[allow(clippy::too_many_arguments, reason = "mirrors the Python declaration")]
 #[allow(clippy::too_many_lines, reason = "one decode of each declared argument, then one compile")]
 fn temporal_path_compile(
@@ -1764,12 +1764,13 @@ fn temporal_path_compile(
     max_depth: Option<crate::bridge::Limit<usize>>,
     max_search_operations: Option<crate::bridge::Limit<usize>>,
     max_search_depth: Option<crate::bridge::Limit<usize>>,
-    max_support_rows: usize,
+    max_support_rows: Option<crate::bridge::Limit<usize>>,
     seed: u64,
     threads: Option<u32>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<CompiledTemporalPathNative> {
+    let max_support_rows = crate::bridge::default_support_rows(max_support_rows);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_operations = max_operations.map(crate::bridge::Limit::get);
     let max_depth = max_depth.map(crate::bridge::Limit::get);

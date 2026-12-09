@@ -704,6 +704,13 @@ pub fn independent_product_table(
 
 // ------------------------------------------------------------ family adapters
 
+/// Joint draws a family table carries when the caller does not choose a count. The draws are
+/// normal samples of the declared estimates, so each margin's Monte Carlo standard error is
+/// its spread over the square root of the count: 1597 rows hold that error near 2.5% of the
+/// spread. A caller needing a finer joint law asks for more rows; the table is charged to the
+/// context's work limit either way.
+pub const DEFAULT_FAMILY_TABLE_ROWS: usize = 1597;
+
 /// Most cells of the `k` by `k` joint covariance one family table may hold (a memory budget on
 /// the joint table, not a count of estimates: 1024 estimates fit).
 pub const MAX_FAMILY_TABLE_CELLS: usize = 1 << 20;

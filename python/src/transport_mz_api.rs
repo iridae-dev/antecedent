@@ -368,34 +368,38 @@ impl MultiSourceZTransportStage {
 
     /// Prepare exact-law evaluation of the identified formula for one request
     /// mapping, or a sequence of them (request 0 is the contrast baseline).
-    #[pyo3(signature=(laws, assignments, *, max_operations=10_000_000, max_depth=256, seed=0, cancel=None))]
+    #[pyo3(signature=(laws, assignments, *, max_operations=None, max_depth=None, seed=0, cancel=None))]
     #[allow(clippy::too_many_arguments)]
     fn prepare_exact(
         &self,
         py: Python<'_>,
         laws: &Bound<'_, PyAny>,
         assignments: &Bound<'_, PyAny>,
-        max_operations: usize,
-        max_depth: usize,
+        max_operations: Option<crate::bridge::Limit<usize>>,
+        max_depth: Option<crate::bridge::Limit<usize>>,
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedMultiSourceZTransportStage> {
+        let max_operations = crate::bridge::default_operations(max_operations);
+        let max_depth = crate::bridge::default_depth(max_depth);
         self.prepare(py, laws, assignments, false, max_operations, max_depth, seed, cancel)
     }
 
     /// Prepare an empirical plug-in evaluation; every law must carry counts.
-    #[pyo3(signature=(laws, assignments, *, max_operations=10_000_000, max_depth=256, seed=0, cancel=None))]
+    #[pyo3(signature=(laws, assignments, *, max_operations=None, max_depth=None, seed=0, cancel=None))]
     #[allow(clippy::too_many_arguments)]
     fn prepare_empirical(
         &self,
         py: Python<'_>,
         laws: &Bound<'_, PyAny>,
         assignments: &Bound<'_, PyAny>,
-        max_operations: usize,
-        max_depth: usize,
+        max_operations: Option<crate::bridge::Limit<usize>>,
+        max_depth: Option<crate::bridge::Limit<usize>>,
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<PreparedMultiSourceZTransportStage> {
+        let max_operations = crate::bridge::default_operations(max_operations);
+        let max_depth = crate::bridge::default_depth(max_depth);
         self.prepare(py, laws, assignments, true, max_operations, max_depth, seed, cancel)
     }
 }
@@ -553,7 +557,7 @@ impl PreparedMultiSourceZTransportStage {
 /// The decision is taken once here; every preparation made from the stage
 /// reuses it and never searches again.
 #[pyfunction]
-#[pyo3(signature=(graph, target, outcomes, treatments, sources, catalog, *, max_operations=4096, max_depth=24, max_support_rows=1_000_000, memory_bytes=None, cancel=None))]
+#[pyo3(signature=(graph, target, outcomes, treatments, sources, catalog, *, max_operations=4096, max_depth=24, max_support_rows=None, memory_bytes=None, cancel=None))]
 #[allow(clippy::too_many_arguments)]
 #[doc(hidden)]
 #[allow(
@@ -570,10 +574,11 @@ fn identify_multi_source_z_transport_stage(
     catalog: &Bound<'_, PyAny>,
     max_operations: usize,
     max_depth: usize,
-    max_support_rows: usize,
+    max_support_rows: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<MultiSourceZTransportStage> {
+    let max_support_rows = crate::bridge::default_support_rows(max_support_rows);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let coordinates = |variables: &[String]| -> PyResult<Arc<[VariableId]>> {
         variables
@@ -621,21 +626,23 @@ fn identify_multi_source_z_transport_stage(
 /// Independently recheck a framed mz artifact under the consumer's limits:
 /// re-decide, re-bind, recompute the point and recheck interval bookkeeping.
 #[pyfunction]
-#[pyo3(signature=(artifact, *, max_search_operations=4096, max_search_depth=24, max_operations=10_000_000, max_depth=256, max_support_rows=None, max_laws=None, max_law_cells=None, memory_bytes=None, cancel=None))]
+#[pyo3(signature=(artifact, *, max_search_operations=4096, max_search_depth=24, max_operations=None, max_depth=None, max_support_rows=None, max_laws=None, max_law_cells=None, memory_bytes=None, cancel=None))]
 #[allow(clippy::too_many_arguments)]
 fn consume_multi_source_z_transport_artifact(
     py: Python<'_>,
     artifact: &[u8],
     max_search_operations: usize,
     max_search_depth: usize,
-    max_operations: usize,
-    max_depth: usize,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
     max_support_rows: Option<crate::bridge::Limit<usize>>,
     max_laws: Option<crate::bridge::Limit<usize>>,
     max_law_cells: Option<crate::bridge::Limit<usize>>,
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
+    let max_operations = crate::bridge::default_operations(max_operations);
+    let max_depth = crate::bridge::default_depth(max_depth);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
     let max_laws = max_laws.map(crate::bridge::Limit::get);

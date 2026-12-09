@@ -223,14 +223,14 @@ fn export_z_transport_joint_sensitivity(
 /// Independently verify a version 3 artifact under the consumer's limits and
 /// return its replayed body with both digests.
 #[pyfunction]
-#[pyo3(signature=(artifact, *, max_operations=10_000_000, max_depth=256, max_support_rows=None, max_laws=None, max_law_cells=None, max_search_operations=100_000, max_search_depth=64, max_memory_bytes=67_108_864, memory_bytes=None, cancel=None))]
+#[pyo3(signature=(artifact, *, max_operations=None, max_depth=None, max_support_rows=None, max_laws=None, max_law_cells=None, max_search_operations=100_000, max_search_depth=64, max_memory_bytes=67_108_864, memory_bytes=None, cancel=None))]
 #[allow(clippy::too_many_arguments)]
 #[doc(hidden)]
 fn consume_z_transport_joint_sensitivity_artifact(
     py: Python<'_>,
     artifact: &[u8],
-    max_operations: usize,
-    max_depth: usize,
+    max_operations: Option<crate::bridge::Limit<usize>>,
+    max_depth: Option<crate::bridge::Limit<usize>>,
     max_support_rows: Option<crate::bridge::Limit<usize>>,
     max_laws: Option<crate::bridge::Limit<usize>>,
     max_law_cells: Option<crate::bridge::Limit<usize>>,
@@ -240,6 +240,8 @@ fn consume_z_transport_joint_sensitivity_artifact(
     memory_bytes: Option<crate::bridge::Limit<u64>>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<Py<PyAny>> {
+    let max_operations = crate::bridge::default_operations(max_operations);
+    let max_depth = crate::bridge::default_depth(max_depth);
     let memory_bytes = memory_bytes.map(crate::bridge::Limit::get);
     let max_support_rows = max_support_rows.map(crate::bridge::Limit::get);
     let max_laws = max_laws.map(crate::bridge::Limit::get);
