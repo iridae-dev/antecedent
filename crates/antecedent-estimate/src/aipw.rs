@@ -1084,10 +1084,14 @@ impl AipwAte {
         point: EffectEstimate,
     ) -> Result<EffectEstimate, EstimationError> {
         self.require_no_interval_request()?;
+        // A refit that reads only the point estimate forms no interval of either kind.
+        if ctx.point_only() {
+            return Ok(point);
+        }
         if !matches!(self.interval_construction, IntervalConstruction::Default) {
             return self.declare_interval(problem, workspace, point);
         }
-        if self.inference.bootstrap_replicates == 0 || ctx.point_only() {
+        if self.inference.bootstrap_replicates == 0 {
             return Ok(point);
         }
         let boot = if matches!(problem.target_population, TargetPopulation::CustomDistribution(_)) {

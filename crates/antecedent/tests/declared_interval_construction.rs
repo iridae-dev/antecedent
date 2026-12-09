@@ -403,3 +403,29 @@ fn an_unusable_declared_level_refuses_whether_or_not_a_construction_is_declared(
     }
     assert!(AipwAte::new().with_interval_level(0.9).prepare(&data, &estimand(), &query).is_ok());
 }
+
+#[test]
+fn a_point_only_run_returns_the_same_point_with_and_without_a_declared_construction() {
+    let data = data(300);
+    let query = AverageEffectQuery::binary_ate(T, Y);
+    let ctx = ExecutionContext::for_tests(1).with_point_only();
+    let point = |estimator: AipwAte| {
+        let study = Study::tabular(data.clone())
+            .graph(dag())
+            .query(query.clone())
+            .estimator(estimator)
+            .refute(RefuteSuite::None)
+            .build()
+            .unwrap();
+        let result = study.prepare(&ctx).unwrap().estimate(&data, &ctx).unwrap();
+        result.estimate().as_effect().unwrap().clone()
+    };
+    let plain = point(AipwAte::new().with_bootstrap_replicates(0));
+    let declared = point(
+        AipwAte::new()
+            .with_bootstrap_replicates(0)
+            .with_interval_construction(IntervalConstruction::PopulationLinear),
+    );
+    assert_eq!(plain.ate.to_bits(), declared.ate.to_bits());
+    assert!(declared.uncertainty.declared_interval.is_none());
+}

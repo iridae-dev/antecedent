@@ -27,17 +27,18 @@ test_sources = [
   "crates/antecedent/tests/sampling_weight_routes.rs (public weighted trial result, independent Hajek variance and artifact round trip)",
   "crates/antecedent/tests/weighted_interval_measurement.rs (exact informative-sampling construction records)",
   "crates/antecedent/tests/missing_outcome_measurement.rs (exact randomized responder construction records)",
+ "crates/antecedent/tests/estimate_uncertainty_reference.rs (every combination of a declared interval with an analytic SE, a bootstrap SE and a first-stage state: a finite pair is published verbatim at its level, a nonfinite endpoint falls back to the rule)",
 ]
 
 [non_algorithm_review]
 status = "justified_non_algorithm"
 kind = "derivation"
-rationale = "Endpoint selector of the facade: from an effect estimate it publishes at most one scalar standard error (a positive finite bootstrap SE in preference to a positive finite analytic SE, never a bootstrap SE when first-stage diagnostics are present), publishes a valid Anderson-Rubin set as endpoints with no standard error, withholds an instrumental-variable uncertainty it cannot support, and forms estimate +- critical_value * SE. Structural result declarations moved to result/structural.rs; all named bound definitions and the other bound artifacts were compared unchanged apart from formatting. Interval binding and scalar uncertainty selection moved to result/uncertainty.rs; all named bound definitions and the other bound artifacts were compared unchanged apart from visibility and formatting. The bound `fn as_str` of the structural weight basis also names the bases `posterior_with_declared_class_prior` and `sampled_class_measure`; they are labels, read by no interval or standard-error selection."
+rationale = "Endpoint selector of the facade: from an effect estimate it publishes at most one scalar standard error (a positive finite bootstrap SE in preference to a positive finite analytic SE, never a bootstrap SE when first-stage diagnostics are present), publishes a valid Anderson-Rubin set as endpoints with no standard error, withholds an instrumental-variable uncertainty it cannot support, and forms estimate +- critical_value * SE. Structural result declarations moved to result/structural.rs; all named bound definitions and the other bound artifacts were compared unchanged apart from formatting. Interval binding and scalar uncertainty selection moved to result/uncertainty.rs; all named bound definitions and the other bound artifacts were compared unchanged apart from visibility and formatting. The bound `fn as_str` of the structural weight basis also names the bases `posterior_with_declared_class_prior` and `sampled_class_measure`; they are labels, read by no interval or standard-error selection. The selector also passes through, ahead of the first-stage, bootstrap and analytic rules, the endpoints, level and construction an estimate published under a declared interval construction when both endpoints are finite: it reports the analytic standard error only when positive finite, and interval returns the declared endpoints verbatim; this is a pass-through, not a computation, and a nonfinite endpoint leaves the other rules to decide. The bound fn as_str of the structural weight basis now also names the basis predictive_stacking, a label read by no interval or standard-error selection, beside posterior_with_declared_class_prior and sampled_class_measure."
 no_independent_algorithm = "Selection among supplied numbers and one multiplication; the two quantile functions it reads (the normal quantile at 0.975 and the Student-t quantile at the declared reference degrees of freedom) are the special-function kernels, not code of this record. It estimates no standard error and forms no variance."
 covered_by = ["stats.special_functions"]
-derivation = "For a supplied estimate theta, a positive finite standard error s and nominal level 0.95 the interval is theta -+ q s, with q the 0.975 quantile of the standard normal, or of Student's t with the declared reference degrees of freedom nu > 0 when the SE is the analytic one; crates/antecedent/tests/estimate_uncertainty_reference.rs checks q (1.959963984540054; 12.7062, 4.3027, 3.1824, 2.5706, 2.2622, 2.0423 at nu = 1, 2, 3, 5, 9, 30) and the endpoints against 50-digit root-finding on the exact distribution functions, and the selector against a table of all 140 combinations of analytic SE, bootstrap SE and first-stage state decided from the stated rule."
+derivation = "For a supplied estimate theta, a positive finite standard error s and nominal level 0.95 the interval is theta -+ q s, with q the 0.975 quantile of the standard normal, or of Student's t with the declared reference degrees of freedom nu > 0 when the SE is the analytic one; crates/antecedent/tests/estimate_uncertainty_reference.rs checks q (1.959963984540054; 12.7062, 4.3027, 3.1824, 2.5706, 2.2622, 2.0423 at nu = 1, 2, 3, 5, 9, 30) and the endpoints against 50-digit root-finding on the exact distribution functions, and the selector against a table of all 140 combinations of analytic SE, bootstrap SE and first-stage state decided from the stated rule. A declared interval carries its own endpoints and level, so this branch applies no quantile; crates/antecedent/tests/estimate_uncertainty_reference.rs checks it on all 300 combinations of a declared interval (none, a finite pair at level 0.9 or 0.99, a nonfinite lower or upper endpoint) with an analytic SE, a bootstrap SE and a first-stage state: a finite pair is published verbatim at its level ahead of a bootstrap SE and a valid Anderson-Rubin set, and a nonfinite endpoint falls back to the rule above."
 inline_tests = true
-record_sha256 = "b086eea827fc4dd0e90f8f08c9ead1f93526ec69ae080133e234cb831f0e7b8f"
+record_sha256 = "9892ea1ed03a639362ad23b06b4bbe62222411c05dde3c4c37ce6b5b516f350a"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
@@ -49,16 +50,16 @@ sha256 = "7294dbd5a3e804ab09118c5b03858ba07deecead7361ad0dbacd334c323f6cb5"
 role = "implementation"
 path = "crates/antecedent/src/result/structural.rs"
 items = ["fn as_str"]
-sha256 = "654c0c42c7a5546541f8384055682dbb495d6846a2447fa827c352b40d429a38"
+sha256 = "967ba23a902deeff9b5ea81386570af6c2b6f5ad51413d4688c06e11443bbf79"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/result/uncertainty.rs"
-items = ["const REPORTED_SE_INTERVAL_LEVEL", "fn critical_value", "fn interval", "fn new", "fn positive_finite", "fn reported_se_interval_z", "fn select", "fn withhold_iv", "struct IntervalBinding", "struct PublishedScalarUncertainty"]
-sha256 = "770ef67f2c1ca1bdb3f4764176ca7488b14d3053aba118379017d303e8807977"
+items = ["const REPORTED_SE_INTERVAL_LEVEL", "fn critical_value", "fn interval", "fn new", "fn positive_finite", "fn reported_se_interval_z", "fn select", "fn statement", "fn withhold_iv", "struct IntervalBinding", "struct PublishedScalarUncertainty"]
+sha256 = "73ba89f2b057765611fd150bd9b79c658bdf3fa91f32031866f8a3cdcfaedd2f"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/estimate_uncertainty_reference.rs"
-items = ["fn a_bootstrap_interval_ignores_declared_reference_degrees_of_freedom", "fn estimate", "fn fixture", "fn method_tag", "fn num", "fn the_critical_value_and_interval_match_the_exact_quantiles", "fn the_selector_matches_the_enumerated_rule_for_every_combination"]
-sha256 = "888547985a3591ac5fe4231d71faa3db4b42723d6dcd5426d8e81fa23f7b5a2c"
+items = ["fn a_bootstrap_interval_ignores_declared_reference_degrees_of_freedom", "fn a_declared_interval_is_published_verbatim_ahead_of_every_other_rule", "fn estimate", "fn fixture", "fn method_tag", "fn num", "fn the_critical_value_and_interval_match_the_exact_quantiles", "fn the_selector_matches_the_enumerated_rule_for_every_combination"]
+sha256 = "667ffbabc7f50d27075606f01cd95648b6cdc1277b8159943dd85644819ac429"

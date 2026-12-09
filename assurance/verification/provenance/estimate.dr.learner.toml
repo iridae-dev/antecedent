@@ -17,7 +17,7 @@ implementation_deviations = [
 ]
 
 upstream_implementations_observed = [
- { project = "econml", exposure = "black-box comparison only", notes = "native DRLearner; no EconML wrapper" },
+ { project = "econml", exposure = "black-box comparison only", notes = "native DRLearner; no EconML wrapper; outputs of LinearDRLearner recorded once from the released package, no source or tests consulted or copied" },
 ]
 
 test_sources = [
@@ -25,42 +25,65 @@ test_sources = [
  "python/tests/test_recalc_dr.py",
  "independently generated interaction SCM with monotone CATE in Z",
  "crates/antecedent-estimate/tests/dr_learner_reference.rs (fixed-fold 60-digit marginal effect, retained-row least-squares final stage, CATE at every row, HC0 standard errors, exact-support profiles, trim, clip, offsets, near-collinear covariates, and integer sampling weights against row replication)",
+ "crates/antecedent/tests/external_cross_fit_verification.rs (the CATE, HC0 standard error and pointwise intervals at levels 0.9, 0.95 and 0.99 against outputs recorded once from EconML 0.17.1 LinearDRLearner on the recorded folds)",
 ]
 
 [method_review]
 status = "reviewed_with_limits"
-scope = "DrLearner::fit and DrLearner::fit_pointwise_profiles in crates/antecedent-estimate/src/dr.rs for a linear outcome learner, an unpenalised logistic treatment learner, a linear final stage and a recorded fold assignment: the marginal effect and its influence standard error (relying on the cross-fitted AIPW score reviewed in estimate.dml: cached_aipw_nuisances and aipw_marginal_from_nuisance), and this route's own arithmetic, namely the ordinary-least-squares regression of the pseudo-outcome on the adjustment design over the trim-retained rows, the fitted CATE at every row, its HC0 sandwich standard error (linear_cate_pointwise_se), and the exact-support profile estimate and standard error (pointwise_profile_results). Not a penalised or nonlinear final stage, the cluster-DML publication, the population interval, or the weighted HC0 sandwich beyond the replication identity."
+scope = "DrLearner::fit_kernel (formerly fit; fit is now a forwarder to it) and DrLearner::fit_pointwise_profiles in crates/antecedent-estimate/src/dr.rs for a linear outcome learner, an unpenalised logistic treatment learner, a linear final stage and a recorded fold assignment: the marginal effect and its influence standard error (relying on the cross-fitted AIPW score reviewed in estimate.dml: cached_aipw_nuisances and aipw_marginal_from_nuisance), and this route's own arithmetic, namely the ordinary-least-squares regression of the pseudo-outcome on the adjustment design over the trim-retained rows, the fitted CATE at every row, its HC0 sandwich standard error (linear_cate_pointwise_se), and the exact-support profile estimate and standard error (pointwise_profile_results). Not a penalised or nonlinear final stage, the cluster-DML publication, the population interval, or the weighted HC0 sandwich beyond the replication identity. Profiles are now declared with with_pointwise_profiles (or passed to fit_pointwise_profiles) and the published profile interval is estimate -/+ z * standard error at the declared level (with_interval_level), z the two-sided normal quantile (lower, upper and level; lower_95 and upper_95 keep the 0.95 constant); fit_kernel is fit_point (the reviewed route, unchanged) when no profile and no construction is declared, and otherwise fit_with_profiles, publish_units and declare_interval, whose population interval (population_linear_from) is read here as dispatch only and is not reviewed. The executing assertion runs the study entry at the recorded execution seed and first checks that the folds the entry reports equal the folds recorded in the fixture (the product's seeded, arm-stratified fold rule, reproduced by the generator), which are the folds the reference library is given."
 assumptions = ["Unconfoundedness given the adjustment set and positivity are identification assumptions taken as given.", "The estimand of the fitted CATE is the best linear projection of the pseudo-outcome on the adjustment variables; it is the CATE only when the effect is linear in them, and the HC0 standard error is conditional on the pseudo-outcome (first-stage error is treated as second order by Neyman orthogonality, not examined).", "Independent rows; trimming membership is held fixed."]
 historical_exposure = "Historical author exposure to upstream implementations cannot be independently established from retained artifacts. This review read the product source named in its scope, including the numerical helpers it calls, and compared results with definitions evaluated by executing references written for this review; no upstream implementation or test source was consulted or copied. The cited publications were not retrieved in this review: the correspondence is between the product code and the standard definitions those works state, verified numerically, not a page-level reading of the papers."
-redistribution = "Primary work is cited, not redistributed. The reference script and its frozen output are repository-authored (MIT OR Apache-2.0); the script uses mpmath (BSD-3-Clause), imported at run time and not redistributed here. The script declares its inline script metadata but is not run in a locked, isolated environment and is not wired into any gate; its output is frozen in the JSON file and compared by the test."
-limitations = "Ten finite tables of 24 to 90 rows with one to two covariates and 2, 3 or 5 folds with a shuffled assignment: a trim, a clip that binds, both together, an outcome offset of 1e7, a covariate offset of 1e3 at scale 250, two covariates correlated at 0.99999 and a three-valued covariate with exact support in both arms. The marginal effect is asserted to 1e-6 and standard errors to 1e-5 (1e-4 for the per-row HC0 values) relative, because the logistic IRLS stops near a score norm of 1e-8; the CATE to 1e-5 of its largest magnitude. Only the linear final stage has a reference: a ridge, forest or boosted final stage returns no standard error by design and its fit is not examined. A sampling-weighted fit is checked by the identity that an integer weight equals row replication for the effect and the CATE; the weighted HC0 sandwich, which differs from the replicated one by design, has no independent reference here. Cross-fit plans other than the recorded assignment are not examined, and the nuisance learners other than least squares and unpenalised logistic regression are outside this review. The reference script is not run in a locked, isolated environment and is not wired into any gate; its output is frozen in the JSON file and compared by the test."
-sources = ["https://doi.org/10.48550/arXiv.2004.14497", "https://mpmath.org/"]
+redistribution = "Primary work is cited, not redistributed. The reference script and its frozen output are repository-authored (MIT OR Apache-2.0); the script uses mpmath (BSD-3-Clause), imported at run time and not redistributed here. The script declares its inline script metadata but is not run in a locked, isolated environment and is not wired into any gate; its output is frozen in the JSON file and compared by the test. The EconML fixture is a recording of numerical outputs of EconML 0.17.1 (MIT), scikit-learn 1.9.1 and statsmodels 0.15.0 (BSD-3-Clause), none a dependency nor shipped; they run once in an isolated locked environment outside the repository and ordinary CI, and the generator and lock are retained beside the fixture."
+limitations = "Ten finite tables of 24 to 90 rows with one to two covariates and 2, 3 or 5 folds with a shuffled assignment: a trim, a clip that binds, both together, an outcome offset of 1e7, a covariate offset of 1e3 at scale 250, two covariates correlated at 0.99999 and a three-valued covariate with exact support in both arms. The marginal effect is asserted to 1e-6 and standard errors to 1e-5 (1e-4 for the per-row HC0 values) relative, because the logistic IRLS stops near a score norm of 1e-8; the CATE to 1e-5 of its largest magnitude. Only the linear final stage has a reference: a ridge, forest or boosted final stage returns no standard error by design and its fit is not examined. A sampling-weighted fit is checked by the identity that an integer weight equals row replication for the effect and the CATE; the weighted HC0 sandwich, which differs from the replicated one by design, has no independent reference here. Cross-fit plans other than the recorded assignment are not examined, and the nuisance learners other than least squares and unpenalised logistic regression are outside this review. The reference script is not run in a locked, isolated environment and is not wired into any gate; its output is frozen in the JSON file and compared by the test. The pointwise intervals at levels 0.9, 0.95 and 0.99 are compared with the 60-digit normal quantile (dr_learner_reference.json, key intervals) on the exact-support table, and the fitted CATE, its HC0 standard error and the same three intervals on every row of four tables (two covariates, a binding clip, clip with trim, one discrete covariate) are compared with outputs recorded once from EconML 0.17.1 LinearDRLearner with HC0 inference (fixture assurance/verification/conformance/estimate/econml_dr_pointwise, generator and lock retained beside it; folds passed as the cross-fitting splits, an unpenalised logistic propensity and a per-arm least-squares regression nuisance): the recorded values agree with the 60-digit references to about 2e-15, and the product is compared to 1e-5 of the CATE scale (estimate), 1e-4 (standard error) and 1e-4 of the CATE scale (interval). EconML publishes a normal interval, so the level arithmetic has the same quantile; the product publishes pointwise intervals only for exact-support profiles, so on the continuous tables the interval is formed from the product's CATE and standard error. EconML's marginal effect is the mean of its fitted CATE over every row, which equals the pseudo-outcome mean only without trimming, so the marginal effect is compared on the untrimmed tables. The population interval is a repository construction with no third-party reference."
+sources = ["https://econml.azurewebsites.net/_autosummary/econml.dr.LinearDRLearner.html", "https://doi.org/10.48550/arXiv.2004.14497", "https://mpmath.org/"]
 findings_resolved = ["The marginal effect and standard error, the final-stage CATE at every row (on the retained rows after a trim) and its HC0 standard error, and the exact-support profile estimate and standard error equal the 60-digit fixed-fold reference on every case, including a trim, a binding clip, a covariate offset of 1e3 and nearly collinear covariates.", "An integer sampling weight reproduces row replication for the marginal effect and every CATE, and the case is built so the weights change the answer, so the declaration is neither ignored nor mis-scaled."]
-record_sha256 = "3b8e7445e1229db07d3db61bc36f9211bb96b958d9aea3a89258840a398a6f7d"
+record_sha256 = "9892ae578a9e7e49e91c7988df93ab7f498e26208b7f27124362445e9e494242"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-estimate/src/dr.rs"
-items = ["const FINAL_EFFECT_FITS", "fn default", "fn fit", "fn fit_from_nuisance", "fn fit_pointwise_profiles", "fn fit_with_profiles", "fn linear_cate_pointwise_se", "fn new", "fn pointwise_profile_results", "fn prepare", "fn publish_units", "fn with_sampling_weights", "struct CateProfile", "struct DrLearner", "struct PointwiseCateEstimate", "type CateFitResult"]
-sha256 = "dd1248de1d7c2c6400ddfbc7e7d35e1c4a7bb536f788d2606ce9fff4b2c52460"
+items = ["const FINAL_EFFECT_FITS", "fn declare_interval", "fn default", "fn fit", "fn fit_from_nuisance", "fn fit_kernel", "fn fit_point", "fn fit_pointwise_profiles", "fn fit_with_factories_kernel", "fn fit_with_profiles", "fn linear_cate_pointwise_se", "fn new", "fn pointwise_profile_results", "fn population_linear_from", "fn prepare", "fn publish_units", "fn score_table_kernel", "fn with_interval_construction", "fn with_interval_level", "fn with_pointwise_profiles", "fn with_sampling_weights", "struct CateProfile", "struct DrLearner", "struct PointwiseCateEstimate", "type CateFitResult"]
+sha256 = "e3b455cbe8483aec4e725e5a04c0e9234172dc1ff358808026855512ca9b58a1"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-estimate/tests/dr_learner_reference.rs"
 items = ["fn an_integer_sampling_weight_equals_row_replication_for_the_point_estimates", "fn close", "fn columns", "fn effect_cate_and_hc0_standard_errors_match_the_fixed_fold_references", "fn exact_support_profiles_report_the_hc0_estimate_of_the_matching_row", "fn floats", "fn floats_u32", "fn learner", "fn setup"]
-sha256 = "58c3804c3ce97ab3e1bdd662d8a8d52c04f8f3eb065b3d00bdd8dd578446e329"
+sha256 = "2fbe30facccc3692f124b32fe92f308a457ce129eb55de859ca8fe240c4f3c54"
 
 [[method_review.artifacts]]
 role = "reference"
 path = "crates/antecedent-estimate/tests/oracle_data/dr_learner_reference.py"
-sha256 = "68abda90dc384a672d958f8f0728ccf5ad2d2a0a5ab03a613b919ef669bee39d"
+sha256 = "4739d2f34c5f697fea0dc04a53639a24852e93264a68d262fcb1c4be4b6b83be"
 
 [[method_review.artifacts]]
 role = "fixture"
 path = "crates/antecedent-estimate/tests/oracle_data/dr_learner_reference.json"
-sha256 = "6828582f91c5c5a3ba4ae5a2fed9bbe3325f72689b8edbbfb808cd9004d3c644"
+sha256 = "e4ab9a2037763b11d5a8d2a65f3745fd6b93cdbf9dd262e1fcb5d9563f1adf43"
 
 [[method_review.artifacts]]
 role = "fixture"
 path = "crates/antecedent-estimate/tests/oracle_data/table_support.rs"
 sha256 = "7cf317d09c3d445a967d230aa5f07970663297a461534e0909c6fa59edb001e7"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-estimate/src/interval_construction.rs"
+items = ["fn require_interval_level"]
+sha256 = "e9133468c75fb0a4dae5ae8989cc55ea0b37fad3048b7168082e344ed20c8559"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/external_cross_fit_verification.rs"
+items = ["const DOUBLEML", "const ECONML", "fn close", "fn entry_folds", "fn floats", "fn folds", "fn overlap", "fn the_dr_learner_matches_econml_cate_standard_errors_and_pointwise_intervals", "fn through_the_entry"]
+sha256 = "b6d3d6ff3bcad58bfa744b8b1a92110a925cb837791f1201a26b360779dd461e"
+
+[[method_review.artifacts]]
+role = "reference"
+path = "assurance/verification/conformance/estimate/econml_dr_pointwise/reference.py"
+sha256 = "969978d11bd858dafc1d32820cdbeae8f9a86165e51dd38a4a311253e9536b1b"
+
+[[method_review.artifacts]]
+role = "fixture"
+path = "assurance/verification/conformance/estimate/econml_dr_pointwise/expected.json"
+sha256 = "f948aef4aa26bd91c6de088363d38fb65d6e9ba41333827247155aef82b56789"

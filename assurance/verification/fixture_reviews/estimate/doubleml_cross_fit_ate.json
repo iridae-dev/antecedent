@@ -1,0 +1,51 @@
+{
+  "scope": "Retained generator, locked environment, declared case inputs and the executing assertion of the cross-fitted AIPW and DML routes against DoubleML 0.11.5 DoubleMLIRM (score ATE) and DoubleMLPLR (score partialling out): the estimate, its standard error and the confidence interval at levels 0.95 and 0.9, on four finite tables of 24 to 80 rows with the fold of every row passed through DoubleML's external sample splitting. Not a verification of every learner, the clipped or trimmed population route, cluster folds or the declared population interval. The folds are the ones the study entry assigns at execution seed 11 under its documented seeded, arm-stratified fold rule: the generator reproduces that rule from the table and the seed, the library is given exactly those folds, and the executing assertion first checks that the folds the entry reports equal the recorded ones before comparing any output.",
+  "independence_basis": "The retained generator builds every reference value through the public DoubleMLData, DoubleMLIRM, DoubleMLPLR, set_sample_splitting, fit, coef, se and confint calls with scikit-learn LinearRegression and an unpenalised LogisticRegression as the nuisances, on inputs read from the repository's frozen hand-reference tables. It imports no Antecedent code and runs no product route. The product values are produced by the executing assertion, which reads the recorded outputs and never runs the library. The recorded estimates and standard errors were also compared with the independent 60-digit hand references of the same tables and agree to about 1e-15 once DoubleML's n divisor is replaced by the product's n - 1.",
+  "historical_exposure": "The reference outputs were produced by running the released package once, at authoring, on inputs fixed beforehand; the author had no access to the package source beyond its public documentation and did not copy it. Historical exposure of the package authors to this repository is not applicable. The case inputs are the repository's own deterministic hand-reference tables; the product was not run to produce any recorded value.",
+  "redistribution": "The generator and the deterministic inputs are repository-authored (MIT OR Apache-2.0). The recorded outputs are numerical results of public API calls and contain no upstream source or tests. DoubleML (BSD-3-Clause) and scikit-learn (BSD-3-Clause) are installed once into an isolated locked environment outside the repository, product and ordinary CI; their license files are linked.",
+  "limitations": "Four tables only (60, 60, 80 and 24 rows; two, two, two and one covariates; five, two, five and three folds), linear and logistic nuisances where the cross-fitted score is determined, so the comparison reviews the orthogonal score, the fold handling and the influence-function standard error, not a flexible learner. DoubleML divides the variance by n and the product by n - 1, so the reference standard error and interval half-width carry the factor sqrt(n / (n - 1)) in the assertion. The product publishes the interval of these routes at one level, 0.95; the 0.9 interval is compared as the published estimate and standard error with the product's normal quantile routine. Estimates are compared to 1e-6 and standard errors to 1e-5 relative because the product's logistic iteration stops at a score norm of about 1e-8. The AIPW estimator cross-fits over five folds, so only the two five-fold tables compare against it. The partially linear score does not clip the propensity, so a clip declared on a table does not apply to it. The trimmed population route has no DoubleML counterpart here. No repeated-sampling calibration.",
+  "sources": [
+    "https://docs.doubleml.org/stable/api/generated/doubleml.DoubleMLIRM.html",
+    "https://docs.doubleml.org/stable/api/generated/doubleml.DoubleMLPLR.html",
+    "https://doi.org/10.1111/ectj.12097",
+    "https://github.com/DoubleML/doubleml-for-py/blob/v0.11.5/LICENSE",
+    "https://github.com/scikit-learn/scikit-learn/blob/1.9.1/COPYING"
+  ],
+  "artifacts": [
+    {
+      "role": "generator",
+      "path": "assurance/verification/conformance/estimate/doubleml_cross_fit_ate/reference.py",
+      "sha256": "0e4298363758c100d1c5ff519231f3b2bde92714abdbf7d79eb5a95b348b0b85"
+    },
+    {
+      "role": "environment_lock",
+      "path": "assurance/verification/conformance/estimate/doubleml_cross_fit_ate/reference.py.lock",
+      "sha256": "7e0aaeaab2cdf518bab1495eaedda712efae80af0ea07257837204e0b9082065"
+    },
+    {
+      "role": "input_fixture",
+      "path": "crates/antecedent-estimate/tests/oracle_data/dml_reference.json",
+      "sha256": "4a14949fbcdfff23168d41dcf945a02f5ceba19d7cbda03f26e66aa042b3c230"
+    },
+    {
+      "role": "assertion_source",
+      "path": "crates/antecedent/tests/external_cross_fit_verification.rs",
+      "items": [
+        "const DOUBLEML",
+        "const ECONML",
+        "fn assert_against_doubleml",
+        "fn assert_interval",
+        "fn close",
+        "fn entry_folds",
+        "fn floats",
+        "fn folds",
+        "fn overlap",
+        "fn the_cross_fitted_aipw_route_matches_doubleml_irm",
+        "fn the_dml_routes_match_doubleml_irm_and_plr",
+        "fn through_the_entry"
+      ],
+      "sha256": "395e845be4637ec11cae2aa39e46a2c44bc3de53dab603f37bbe4573006eb161"
+    }
+  ],
+  "fixture_payload_sha256": "98bbdd5ab4541251ffcb35736f85f14b846fe00c5aa40608150a6123812d4e36"
+}

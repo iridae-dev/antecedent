@@ -15,13 +15,16 @@ retained rows with the influence standard error n/(n-1) sum d_i^2.  The final st
 least squares of the pseudo-outcome on [1, x] over the retained rows; the CATE is the fitted
 value at every row, and its standard error is the HC0 sandwich sqrt(z' (X'X)^-1
 (sum_i e_i^2 x_i x_i') (X'X)^-1 z) with z = [1, x] of the row and e the retained-row residuals.
+For each declared level L in LEVELS the pointwise interval of the fitted CATE is
+cate_i -/+ z_L se_i with z_L = sqrt(2) erfinv(L) the two-sided normal quantile at 60 digits.
 Values are written as nearest binary64.  Repository-authored (MIT OR Apache-2.0).
 """
 import json
-from mpmath import mp, mpf, exp, matrix, lu_solve, sqrt
+from mpmath import mp, mpf, exp, matrix, lu_solve, sqrt, erfinv
 
 mp.dps = 60
 _state = 0x6A09E667F3BCC908
+LEVELS = (0.9, 0.95, 0.99)
 
 
 
@@ -114,13 +117,23 @@ def case(name, t, y, x, k, clip, trim):
                 meat[a, c] += r * r * X[i][a] * X[i][c]
     Ainv = A ** -1
     cov = Ainv * meat * Ainv
-    cate_se = []
+    cate_se_mp = []
     for i in range(n):
         v = sum(X[i][a] * cov[a, c] * X[i][c] for a in range(p) for c in range(p))
-        cate_se.append(float(sqrt(v)))
+        cate_se_mp.append(sqrt(v))
+    cate_se = [float(v) for v in cate_se_mp]
+    intervals = {}
+    for level in LEVELS:
+        z = sqrt(2) * erfinv(mpf(level))
+        intervals[str(level)] = {
+            "z": float(z),
+            "lower": [float(cate[i] - z * cate_se_mp[i]) for i in range(n)],
+            "upper": [float(cate[i] + z * cate_se_mp[i]) for i in range(n)],
+        }
     return {"name": name, "t": t, "y": y, "x": x, "folds": folds, "k": k, "clip": clip,
             "trim": trim, "kept": len(keep), "ate": float(ate), "se": float(se),
-            "cate": [float(v) for v in cate], "cate_se": cate_se}
+            "cate": [float(v) for v in cate], "cate_se": cate_se,
+            "intervals": intervals}
 
 
 def draw(n, p, slope=0.8):
