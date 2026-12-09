@@ -241,9 +241,16 @@ impl FeaturePayoff<'_> {
                 let MechanismSlot::LinearGaussian { sigma, .. } =
                     model.mechanisms.get(gather.child)
                 else {
-                    unreachable!("only fitted Gaussian mechanisms are eligible");
+                    return Err(AttributionError::Unsupported {
+                        message: "feature relevance reads only fitted Gaussian mechanisms",
+                    });
                 };
-                for (value, normal) in noise.iter_mut().zip(normal_columns.next().unwrap()) {
+                let column = normal_columns.next().ok_or_else(|| {
+                    AttributionError::invalid_input(
+                        "the normal draws cover fewer nodes than the model has",
+                    )
+                })?;
+                for (value, normal) in noise.iter_mut().zip(column) {
                     *value = *sigma * *normal;
                 }
             }

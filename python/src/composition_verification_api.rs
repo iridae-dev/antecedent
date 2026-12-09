@@ -240,17 +240,19 @@ pub(crate) fn calibration_wire(calibration: &CalibrationDeclaration) -> Json {
 
 /// A node in the declaration form [`parse_graph`] reads back.
 pub(crate) fn node_wire(node: &CompositionNode) -> Json {
-    let mut wire = json!({
-        "key": node.key,
-        "kind": node.kind.as_str(),
-        "identity": node.identity.to_hex(),
-        "trust": node.trust.as_str(),
-        "calibration": calibration_wire(&node.calibration),
-        "assumptions": node.assumptions,
-        "evidence": node.evidence.iter().map(SourceId::to_hex).collect::<Vec<_>>(),
-        "coordinate": node.coordinate.to_hex(),
-    });
-    let map = wire.as_object_mut().expect("a node is an object");
+    let mut map: Map<String, Json> = [
+        ("key", json!(node.key)),
+        ("kind", json!(node.kind.as_str())),
+        ("identity", json!(node.identity.to_hex())),
+        ("trust", json!(node.trust.as_str())),
+        ("calibration", calibration_wire(&node.calibration)),
+        ("assumptions", json!(node.assumptions)),
+        ("evidence", json!(node.evidence.iter().map(SourceId::to_hex).collect::<Vec<_>>())),
+        ("coordinate", json!(node.coordinate.to_hex())),
+    ]
+    .into_iter()
+    .map(|(key, value)| (key.to_owned(), value))
+    .collect();
     if let Some(structure) = &node.structure {
         map.insert("structure".to_owned(), json!(structure.to_hex()));
     }
@@ -263,7 +265,7 @@ pub(crate) fn node_wire(node: &CompositionNode) -> Json {
     if let Some(transformation) = &node.transformation {
         map.insert("transformation".to_owned(), json!(transformation));
     }
-    wire
+    Json::Object(map)
 }
 
 /// The observed effects in the declaration form [`parse_effects`] reads back.

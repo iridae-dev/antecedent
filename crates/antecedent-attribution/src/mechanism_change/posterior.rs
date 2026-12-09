@@ -79,11 +79,17 @@ fn sample_mean(xs: &[f64]) -> f64 {
 
 /// Bartlett long-run variance inflation `1 + 2 Σ_{k<block} (1 − k/block) ρ_k` of the residuals
 /// of two populations, each centred on its own mean, floored at 1.
-pub(super) fn serial_inflation(rb: &[f64], rc: &[f64], block: usize) -> f64 {
-    match serial_inflation_with_runs(rb, rc, block, None, None) {
-        Ok(value) => value,
-        Err(_) => unreachable!("no cancellation context on the static path"),
-    }
+///
+/// # Errors
+///
+/// None arises without a cancellation context; the result type is that of
+/// [`serial_inflation_with_runs`], which this calls with none.
+pub(super) fn serial_inflation(
+    rb: &[f64],
+    rc: &[f64],
+    block: usize,
+) -> Result<f64, AttributionError> {
+    serial_inflation_with_runs(rb, rc, block, None, None)
 }
 
 pub(super) fn serial_inflation_with_runs(
@@ -250,7 +256,7 @@ fn mechanism_change_posterior_impl(
             let inflation = if runs.is_some() {
                 serial_inflation_with_runs(&rb, &rc, block, runs, Some(ctx))?
             } else {
-                serial_inflation(&rb, &rc, block)
+                serial_inflation(&rb, &rc, block)?
             };
             // Tempering by the reciprocal inflation: the sufficient statistics count as
             // n / inflation effective observations.

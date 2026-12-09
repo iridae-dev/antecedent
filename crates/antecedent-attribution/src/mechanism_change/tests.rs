@@ -161,7 +161,7 @@ fn run_validation_work_and_inner_lag_cancellation_are_refused() {
 fn serial_inflation_does_not_pair_across_a_compaction_join() {
     let a = [1.0, 1.0, -1.0, -1.0];
     let b = a;
-    let joined = serial_inflation(&a, &b, 2);
+    let joined = serial_inflation(&a, &b, 2).unwrap();
     let split = serial_inflation_with_runs(
         &a,
         &b,

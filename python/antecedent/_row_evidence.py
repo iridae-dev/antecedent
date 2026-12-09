@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import math
 import struct
+import warnings
 from dataclasses import dataclass
 from typing import Any
 
@@ -24,7 +25,11 @@ import numpy as np
 
 from ._data import read_columns, table_column_names
 from ._table_file import TableFile
-from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError
+from .errors import CausalError, CausalTypeError, CausalUnsupportedError, CausalValueError
+
+# What reading one column raises when the engine cannot ingest it: a refusal of the library or
+# a type or value error from the array conversion. Any other failure is a defect and propagates.
+_INGEST_REFUSALS = (CausalError, TypeError, ValueError)
 
 _INT64_MIN, _INT64_MAX = -(2**63), 2**63 - 1
 
@@ -102,11 +107,11 @@ def table_identity(data: Any, names: tuple[str, ...]) -> str:
     It is the identity the engine gives a study of that table (the rows digest of every column
     as ingested), computed by the engine, so a study of a column projection and a study of the
     whole table name the same table. A column the engine cannot ingest (one that is not one
-    value per row, or of a type no table column takes) is left out: no analysis can read it, and
-    the identity is the engine's identity of the columns it can read, never a digest of another
-    scheme. Leaving a column out can only make two tables name the same rows, so their overlap
-    is judged as shared, never as distinct. A table with no column the engine can read is
-    refused.
+    value per row, or of a type no table column takes) is left out and named in a
+    ``UserWarning``: no analysis can read it, and the identity is the engine's identity of the
+    columns it can read, never a digest of another scheme. Leaving a column out can only make
+    two tables name the same rows, so their overlap is judged as shared, never as distinct. A
+    table with no column the engine can read is refused.
     """
     from ._data import ingest_columns
     from ._native import table_content_identity
@@ -121,20 +126,29 @@ def table_identity(data: Any, names: tuple[str, ...]) -> str:
     try:
         ingested, arrays = ingest_columns(data)
         return table_content_identity(list(ingested), list(arrays))
-    except Exception:  # noqa: BLE001 - fall back to the columns the engine can read
-        pass
+    except _INGEST_REFUSALS:
+        pass  # the whole table has a column the engine cannot read: identify the readable ones
     readable = []
     columns: list[Any] = []
+    left_out: list[str] = []
     for name in names:
         try:
             raw = read_columns(data, [name], what="source table")
             ingested, arrays = ingest_columns({name: raw[name]})
-        except Exception:  # noqa: BLE001 - a column the engine cannot read is not identified
+        except _INGEST_REFUSALS:
+            left_out.append(name)
             continue
         readable.extend(ingested)
         columns.extend(arrays)
     if not readable:
         raise _no_readable_columns()
+    if left_out:
+        warnings.warn(
+            f"the engine cannot read column(s) {', '.join(map(repr, left_out))}; the table "
+            "identity covers the other columns",
+            UserWarning,
+            stacklevel=2,
+        )
     return table_content_identity(readable, columns)
 
 

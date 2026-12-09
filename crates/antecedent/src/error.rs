@@ -1048,6 +1048,37 @@ impl CausalError {
         error
     }
 
+    /// Whether a probability table the functional reads has an empty cell: an evaluation
+    /// that found no table entry, or a snapshot that found a factor with a missing cell.
+    ///
+    /// A refuter reads this to tell a resampled table it cannot refit (the refuter is
+    /// refused with its reason) from a refit that failed.
+    #[must_use]
+    pub(crate) fn is_empty_table_cell(&self) -> bool {
+        use antecedent_expr::EvalError;
+        use antecedent_expr::provider::ProviderSnapshotError;
+        let estimation = |error: &EstimationError| {
+            matches!(
+                error,
+                EstimationError::Evaluation(EvalError::MissingTableEntry)
+                    | EstimationError::Provider(ProviderSnapshotError::MissingCell { .. })
+            )
+        };
+        match self.peeled() {
+            Self::Estimate(error) | Self::Validate(ValidationError::Estimation(error)) => {
+                estimation(error)
+            }
+            Self::Rejected(failure) => match failure.cause() {
+                CompileCause::Estimation(error) => estimation(error),
+                CompileCause::ExactEvaluation(error) => {
+                    matches!(error, EvalError::MissingTableEntry)
+                }
+                _ => false,
+            },
+            _ => false,
+        }
+    }
+
     /// Owned [`Self::peeled`].
     #[must_use]
     pub fn into_peeled(self) -> Self {
@@ -1329,6 +1360,27 @@ const _: () = assert!(
 #[cfg(test)]
 mod tests {
     use super::{AttributionError, CausalError, DiscoveryError, ValidationError};
+
+    #[test]
+    fn an_empty_table_cell_is_read_from_the_typed_cause() {
+        use antecedent_estimate::EstimationError;
+        use antecedent_expr::EvalError;
+        use antecedent_expr::provider::ProviderSnapshotError;
+
+        let evaluation =
+            CausalError::from(EstimationError::Evaluation(EvalError::MissingTableEntry));
+        assert!(evaluation.is_empty_table_cell());
+        let snapshot =
+            CausalError::from(EstimationError::Provider(ProviderSnapshotError::MissingCell {
+                factor: 0,
+            }));
+        assert!(snapshot.is_empty_table_cell());
+        assert!(CausalError::from(EvalError::MissingTableEntry).is_empty_table_cell());
+        assert!(!CausalError::from(EvalError::DivisionByZero).is_empty_table_cell());
+        // Prose that merely reads like the refusal is not the typed cause.
+        let prose = CausalError::Compile { message: "missing probability table entry".into() };
+        assert!(!prose.is_empty_table_cell());
+    }
 
     #[test]
     fn facade_error_stays_below_large_error_threshold() {

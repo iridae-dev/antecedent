@@ -644,8 +644,8 @@ mod block_null_tests {
         let white_b = ar1(400, 0.0, 0.0, &mut state);
         let slow_a = ar1(400, 0.9, 0.0, &mut state);
         let slow_b = ar1(400, 0.9, 0.0, &mut state);
-        let white = serial_inflation(&white_a, &white_b, 12);
-        let slow = serial_inflation(&slow_a, &slow_b, 12);
+        let white = serial_inflation(&white_a, &white_b, 12).unwrap();
+        let slow = serial_inflation(&slow_a, &slow_b, 12).unwrap();
         assert!((1.0..1.6).contains(&white), "white noise inflation {white}");
         assert!(slow > 2.0 * white, "persistent residuals inflate more: {slow} against {white}");
     }

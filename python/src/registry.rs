@@ -384,6 +384,12 @@ fn runtime_refusal_codes() -> Vec<&'static str> {
     antecedent::reason::reason_code::RUNTIME_REFUSAL_CODES.to_vec()
 }
 
+/// The attribute name that marks an exception as raised by a user callback.
+#[pyfunction]
+fn operational_callback_attribute() -> &'static str {
+    crate::interrupt::OPERATIONAL_CALLBACK_ATTRIBUTE
+}
+
 /// The committed host-integration JSON Schema, exactly as generated.
 #[pyfunction]
 fn host_schema_text() -> &'static str {
@@ -430,6 +436,7 @@ fn register_native_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(default_user_threads, m)?)?;
     m.add_function(wrap_pyfunction!(identification_status_names, m)?)?;
     m.add_function(wrap_pyfunction!(runtime_refusal_codes, m)?)?;
+    m.add_function(wrap_pyfunction!(operational_callback_attribute, m)?)?;
     ate_api::register(m)?;
     discovery_api::register(m)?;
     temporal_api::register(m)?;

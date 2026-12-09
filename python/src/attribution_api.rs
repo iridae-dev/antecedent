@@ -9,6 +9,7 @@
 use crate::NumericColumn;
 use crate::compiled_route_api::{ModelSource, RouteRecord, outcome_mismatch};
 use crate::*;
+use antecedent::analysis::structure_route::RolloutQuantity;
 use antecedent::gcm::NoiseInferenceKind;
 use antecedent::query::{
     AnomalyAttributionQuery, AttributeTarget, CausalQuery, ChangeEstimator, ChangeMeasure,
@@ -1054,18 +1055,15 @@ fn temporal_model_output(
                         .fields
                         .iter()
                         .filter_map(|(k, v)| {
-                            let rest = k.strip_prefix("bootstrap_se.step[")?;
-                            let (step, node, is_path) =
-                                if let Some((step, node)) = rest.split_once("].node[") {
-                                    (step, node, false)
-                                } else {
-                                    let (step, node) = rest.split_once("].path[")?;
-                                    (step, node, true)
-                                };
-                            let node: usize = node.trim_end_matches(']').parse().ok()?;
-                            let name = label(step.parse().ok()?, node);
+                            let quantity = RolloutQuantity::from_se_field(k)?;
+                            let name = match quantity {
+                                RolloutQuantity::Mean { step, node } => label(step, node),
+                                RolloutQuantity::Path { step, node } => {
+                                    format!("path.{}", label(step, node))
+                                }
+                            };
                             Some((
-                                if is_path { format!("path.{name}") } else { name },
+                                name,
                                 v.parse::<f64>()
                                     .map_or(serde_json::Value::Null, serde_json::Value::from),
                             ))
