@@ -16,6 +16,7 @@
 pub mod adaptive_monitoring_contract_artifact;
 pub mod analysis_result_artifact;
 pub mod analysis_wire;
+pub mod artifact_admission;
 pub mod artifact_codec;
 mod artifact_kinds;
 pub mod bayesian_prior_recalc_artifact;
