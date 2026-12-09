@@ -4,7 +4,7 @@
 //! derivative correctness are caller obligations; numerical roots carry no
 //! existence, uniqueness, stability or portability certificate.
 use crate::nonlinear_equilibrium::invalid_equilibrium_input as invalid;
-use crate::nonlinear_equilibrium::{Clamp, EquilibriumError, EquilibriumResult, MAX_ORDER};
+use crate::nonlinear_equilibrium::{Clamp, EquilibriumError, EquilibriumResult};
 use antecedent_core::ExecutionContext;
 use antecedent_graph::{CyclicDigraph, DenseNodeId};
 use antecedent_kernels::gauss_jordan_solve;
@@ -59,9 +59,10 @@ impl LocalCyclicModel {
     /// Validate identities, read ordering and dimensions, without executing callbacks.
     pub fn validate(&self) -> Result<(), EquilibriumError> {
         let n = self.mechanisms.len();
-        if n == 0 || n > MAX_ORDER {
+        if n == 0 {
             return Err(invalid("local cyclic model order"));
         }
+        crate::nonlinear_equilibrium::admit_dense_order(n)?;
         let mut ids = std::collections::BTreeSet::new();
         for mechanism in &self.mechanisms {
             if mechanism.id().trim().is_empty()

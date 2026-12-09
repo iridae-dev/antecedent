@@ -167,7 +167,9 @@ pub fn fit_work_limit() -> u64 {
 #[doc(hidden)]
 #[must_use]
 pub fn memory_limit_bytes() -> Option<u64> {
-    ACTIVE.with(|active| active.borrow().context.as_ref().and_then(ExecutionContext::memory_limit_bytes))
+    ACTIVE.with(|active| {
+        active.borrow().context.as_ref().and_then(ExecutionContext::memory_limit_bytes)
+    })
 }
 
 /// Check the active workflow's cancellation at an original numerical loop boundary.

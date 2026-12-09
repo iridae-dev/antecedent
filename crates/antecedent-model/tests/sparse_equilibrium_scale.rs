@@ -8,8 +8,8 @@ use antecedent_core::execution::AdmissionPool;
 use antecedent_model::cyclic_actions::EquilibriumAction;
 use antecedent_model::mechanism_expr::MechanismExpression as E;
 use antecedent_model::nonlinear_equilibrium::{
-    Activation, Clamp, Equation, EquilibriumError, EquilibriumModel, EquilibriumOutcome, MAX_ORDER,
-    RegimeRow, SolvePolicy,
+    Activation, Clamp, Equation, EquilibriumError, EquilibriumModel, EquilibriumOutcome, RegimeRow,
+    SolvePolicy,
 };
 use antecedent_model::sparse_equilibrium::SolverBudgetCode;
 
@@ -405,8 +405,13 @@ fn compositional_expressions_work_beyond_the_old_variable_cap() {
     assert!(max_diff(&solved.values, &x) < 1e-8);
     assert_eq!(solved.evidence.largest_block, n);
     assert!(solved.evidence.row_sum_bound >= 0.5 - 1e-9 && solved.evidence.row_sum_bound < 1.0);
-    // Beyond the model order the expression is refused with the order code, not a silent cap.
-    let refusal = expression(0).compile(MAX_ORDER + 1, 3).unwrap_err();
+    // An order whose dense covariance exceeds the context's memory limit is refused with the
+    // order code, not a silent cap.
+    let ctx =
+        antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(8 << 20));
+    let refusal = antecedent_core::numerical_admission::with_context(&ctx, || {
+        expression(0).compile(2_000, 3).unwrap_err()
+    });
     assert_eq!(refusal.budget_code(), Some(SolverBudgetCode::ModelOrder));
 }
 

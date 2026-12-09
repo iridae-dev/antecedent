@@ -20,17 +20,57 @@ use std::collections::HashMap;
 use std::time::Instant;
 use thiserror::Error;
 
-/// Bytes admitted for each dense `n x n` matrix the implementation materialises (noise
-/// covariance, Cholesky factor, Jacobian).
+/// The former fixed bytes admitted for each dense `n x n` matrix. The dense disturbance
+/// covariance is now admitted against the memory limit of the execution context.
+#[deprecated(
+    since = "3.1.0",
+    note = "dense covariance is admitted against the context's memory limit; removed in 4.0"
+)]
 pub const MAX_DENSE_MATRIX_BYTES: usize = 128 << 20;
 
-/// Maximum order admitted by the dense disturbance covariance: the largest `n` whose `n x n`
-/// `f64` matrix fits in [`MAX_DENSE_MATRIX_BYTES`] (4096). The Jacobian, its factorization and
-/// the contraction bounds are sparse; this admission is for the covariance alone, and exceeding
-/// it is the `solver_model_order_budget` refusal.
+/// The former fixed model-order ceiling (4096), the largest `n` whose dense `f64` covariance
+/// fit the former fixed matrix bytes. The order is now admitted against the memory limit by
+/// [`admit_dense_order`].
+#[deprecated(
+    since = "3.1.0",
+    note = "the order is admitted against the context's memory limit; removed in 4.0"
+)]
 pub const MAX_ORDER: usize = 4096;
 
-const _: () = assert!(MAX_ORDER * MAX_ORDER * std::mem::size_of::<f64>() <= MAX_DENSE_MATRIX_BYTES);
+/// Block size a sparse solve starts from when the caller declares none: a tuning default for
+/// the dense work inside one block, not a bound on the model.
+const DEFAULT_BLOCK_SIZE: usize = 4096;
+
+/// Admit the dense `n x n` `f64` disturbance covariance of a model of order `n` against
+/// `memory_limit` (no limit admits every order whose byte count is representable).
+///
+/// # Errors
+/// The `solver_model_order_budget` refusal when the matrix exceeds the limit.
+pub fn admit_dense_order_within(
+    n: usize,
+    memory_limit: Option<u64>,
+) -> Result<(), EquilibriumError> {
+    let bytes = (n as u128).saturating_mul(n as u128).saturating_mul(8);
+    match memory_limit {
+        Some(limit) if bytes > u128::from(limit) => {
+            // The largest order whose matrix fits: floor(sqrt(limit / 8)).
+            let fits = (((limit / 8) as f64).sqrt()) as u64;
+            Err(SolverBudgetCode::ModelOrder.refusal(n as u64, fits))
+        }
+        None if bytes > u128::from(u64::MAX) => {
+            Err(SolverBudgetCode::ModelOrder.refusal(n as u64, u64::from(u32::MAX)))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// [`admit_dense_order_within`] against the active workflow's memory limit.
+///
+/// # Errors
+/// As [`admit_dense_order_within`].
+pub fn admit_dense_order(n: usize) -> Result<(), EquilibriumError> {
+    admit_dense_order_within(n, antecedent_core::numerical_admission::memory_limit_bytes())
+}
 
 /// Serializable scalar mechanisms with global Lipschitz constant one.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -279,7 +319,7 @@ fn default_max_nnz() -> usize {
     8_000_000
 }
 fn default_max_block_size() -> usize {
-    MAX_ORDER
+    DEFAULT_BLOCK_SIZE
 }
 fn default_max_bytes() -> u64 {
     // Unbounded by default: physical memory is owned by the execution admission pool.
@@ -489,9 +529,7 @@ impl EquilibriumModel {
     /// Validate structural shape, unique mechanism ids and positive-definite joint noise.
     pub fn validate(&self) -> Result<(), EquilibriumError> {
         let n = self.equations.len();
-        if n > MAX_ORDER {
-            return Err(SolverBudgetCode::ModelOrder.refusal(n as u64, MAX_ORDER as u64));
-        }
+        admit_dense_order(n)?;
         if n == 0 || self.noise_covariance.len() != n * n {
             return Err(invalid("model order/covariance shape"));
         }

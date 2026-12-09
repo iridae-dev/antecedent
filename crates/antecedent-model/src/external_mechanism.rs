@@ -16,8 +16,8 @@
 use crate::local_cyclic::{LocalCyclicMechanism, LocalCyclicModel};
 use crate::nonlinear_equilibrium::invalid_equilibrium_input as invalid;
 use crate::nonlinear_equilibrium::{
-    Clamp, Equation, EquilibriumError, EquilibriumResult, MAX_ORDER, SolvePolicy, check_cancel,
-    cholesky, local_positions,
+    Clamp, Equation, EquilibriumError, EquilibriumResult, SolvePolicy, check_cancel, cholesky,
+    local_positions,
 };
 use crate::sparse_equilibrium::{
     CsrMatrix, FactorError, SolveEvidence, SolverBudgetCode, SparseLu, infinity_condition_estimate,
@@ -107,10 +107,7 @@ fn validate_equations(equations: &[SystemEquation]) -> Result<(), EquilibriumErr
     if n == 0 {
         return Err(invalid("external system needs at least one equation"));
     }
-    if n > MAX_ORDER {
-        return Err(crate::sparse_equilibrium::SolverBudgetCode::ModelOrder
-            .refusal(n as u64, MAX_ORDER as u64));
-    }
+    crate::nonlinear_equilibrium::admit_dense_order(n)?;
     let mut ids = std::collections::BTreeSet::new();
     for equation in equations {
         if !ids.insert(equation.id()) {

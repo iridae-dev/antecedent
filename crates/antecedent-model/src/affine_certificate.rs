@@ -4,13 +4,13 @@
 //! ||I - R A||_infinity < 1 for the exact represented A = I-W; the Neumann
 //! argument then proves invertibility independently of any numerical root.
 use crate::equation_system::Interval;
-use crate::nonlinear_equilibrium::{EquilibriumError, MAX_DENSE_MATRIX_BYTES};
+use crate::nonlinear_equilibrium::EquilibriumError;
 use crate::sparse_equilibrium::{CsrMatrix, FactorError, SolverBudgetCode, SparseLu};
 use antecedent_core::ExecutionContext;
 /// Bytes of admission the context-free certificates run under: the production default bound.
 /// The dense worst case of [`certifies_sparse_affine_bijection_in`] is about 240 bytes per
 /// matrix cell, so this admits orders up to about 2100; larger orders (up to the
-/// [`MAX_DENSE_MATRIX_BYTES`] limit) need a caller-supplied pool through the `_in` forms.
+/// context memory limit) need a caller-supplied pool through the `_in` forms.
 pub const DEFAULT_CERTIFICATE_BYTES: u64 = 1 << 30;
 
 /// The bounded production context behind the context-free certificate forms.
@@ -33,7 +33,7 @@ pub fn certifies_affine_bijection(weights: &[f64], order: usize) -> bool {
 /// `||I - R A||_inf` using only the nonzeros of `A`. A bound below one proves `R A`, hence `A`,
 /// invertible by a Neumann series, independently of how `R` was found. The explicit `R` is a
 /// dense `order x order` array, so the certificate is not attempted (returns false) when that
-/// array would exceed [`MAX_DENSE_MATRIX_BYTES`] or the [`DEFAULT_CERTIFICATE_BYTES`] this
+/// array would exceed the context memory limit or the [`DEFAULT_CERTIFICATE_BYTES`] this
 /// form is admitted under; contraction certificates still apply there. See
 /// [`certifies_sparse_affine_bijection_in`] for the form with a caller's pool.
 #[must_use]
@@ -127,13 +127,11 @@ pub(crate) fn certifies_sparse_affine_checked(
     if rows.len() != order || rows.iter().flatten().any(|&(c, w)| c >= order || !w.is_finite()) {
         return Ok(false);
     }
-    if order
-        .checked_mul(order)
-        .and_then(|c| c.checked_mul(8))
-        .is_none_or(|b| b > MAX_DENSE_MATRIX_BYTES)
-    {
+    if order.checked_mul(order).and_then(|c| c.checked_mul(8)).is_none() {
         return Err(EquilibriumError::Resource("affine certificate dense matrix limit".into()));
     }
+    // The dense matrix is admitted by the certificate's memory pool and the active limit.
+    crate::nonlinear_equilibrium::admit_dense_order(order)?;
     let one = Interval { lower: 1.0, upper: 1.0 };
     let mut a_rows: Vec<Vec<(usize, Interval)>> = Vec::with_capacity(order);
     let mut numeric: Vec<Vec<(usize, f64)>> = Vec::with_capacity(order);

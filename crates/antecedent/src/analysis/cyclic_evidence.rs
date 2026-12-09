@@ -990,7 +990,11 @@ impl CyclicEvidence {
         if schema.id.trim().is_empty()
             || schema.population.trim().is_empty()
             || schema.variables.is_empty()
-            || schema.variables.len() > antecedent_model::nonlinear_equilibrium::MAX_ORDER
+            || antecedent_model::nonlinear_equilibrium::admit_dense_order_within(
+                schema.variables.len(),
+                ctx.memory_limit_bytes(),
+            )
+            .is_err()
             || schema.variables.len() != source_order(request)
             || schema.variables.iter().enumerate().any(|(i, (id, units))| {
                 id.trim().is_empty()
