@@ -53,8 +53,7 @@ use crate::rank_rows::{AdjacentRank, evsi_bound_violation, rank_rows};
 use crate::ranker::DesignRankConfig;
 use crate::signal::{
     ExternalDecisionValues, ExternalPosteriorRows, PreparedLaw, RefusalBuilder, SignalError,
-    SignalProvider, SignalReceipt, SignalTrustLabel, SignalUpdateMode, remember_prepared,
-    state_key,
+    SignalProvider, SignalReceipt, SignalTrustLabel, SignalUpdateMode, state_key,
 };
 
 /// Positive linear map from the caller's cost unit to the decision's utility unit:
@@ -1008,12 +1007,10 @@ fn evaluate_candidate<A: Clone>(
     {
         return Err(EvsiError::BoundViolation(which));
     }
-    // Seal reuses this law when the receipt is still the one on the row. The
-    // artifact is built from the law, so a miss falls back to preparing again.
+    // The law travels with the evaluation (`EvaluatedEvsi`), so sealing needs no memo.
     if ctx.cancellation.is_cancelled() {
         return Err(EvsiError::Cancelled);
     }
-    remember_prepared(&prepared, ctx);
     Ok(Evaluated {
         receipt: prepared.receipt.clone(),
         prepared,

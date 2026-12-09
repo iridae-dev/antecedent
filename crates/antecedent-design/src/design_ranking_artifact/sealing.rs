@@ -10,9 +10,7 @@ use crate::error::DesignError;
 use crate::evsi::{EvsiCandidate, EvsiCandidateRow, EvsiReport, EvsiRequest};
 use crate::preposterior::{DecisionPrior, DecisionSignal};
 use crate::ranking::RankingRecord;
-use crate::signal::{
-    PreparedLaw, PreparedSignal, SignalReceipt, SignalRequest, SignalUpdateMode, recall_prepared,
-};
+use crate::signal::{PreparedLaw, PreparedSignal, SignalReceipt, SignalRequest, SignalUpdateMode};
 
 use super::{
     CostMapWire, DESIGN_RANKING_ARTIFACT_KIND, DESIGN_RANKING_ARTIFACT_VERSION, DecisionWire,
@@ -199,8 +197,8 @@ fn law_wire(
     }
 }
 
-/// The law from evaluation when its receipt is still on the row; otherwise a
-/// fresh prepare that must answer with that same receipt identity.
+/// The law the evaluation carried when there is one; otherwise a fresh prepare that must
+/// answer with the receipt identity on the row.
 fn prepared_for_seal(
     declared: &EvsiCandidate,
     row: &EvsiCandidateRow,
@@ -220,23 +218,6 @@ fn prepared_for_seal(
             },
         );
     }
-    if let Some(retained) = recall_prepared(&row.signal_receipt.identity())
-        .filter(|retained| retained.receipt == row.signal_receipt)
-    {
-        // Debug and test builds compare the retained law with a fresh prepare.
-        // The wires match, so the artifact bytes do not depend on which one is
-        // used. Release keeps the retained law and does not prepare again.
-        #[cfg(debug_assertions)]
-        {
-            let again = declared.provider.prepare(&declared.signal_request)?;
-            assert_eq!(
-                law_wire(&row.signal_receipt, &retained, row.sample_size)?,
-                law_wire(&row.signal_receipt, &again, row.sample_size)?,
-                "retained signal law changed the ranking artifact"
-            );
-        }
-        return Ok(retained);
-    }
     let prepared = declared.provider.prepare(&declared.signal_request)?;
     if prepared.receipt.identity() != row.signal_receipt.identity() {
         return Err(DesignRankingArtifactError::SignalInconsistent {
@@ -249,10 +230,10 @@ fn prepared_for_seal(
 
 /// Seal an evaluated ranking as a durable artifact body.
 ///
-/// The law prepared while evaluating the row is reused when its receipt is still
-/// the one on the row. Providers are deterministic functions of the exact request,
-/// so a miss prepares again and still requires that receipt identity. Either way
-/// the law wire is the one [`law_wire`] builds from that receipt.
+/// Each declared provider is prepared again and must answer with the receipt identity on
+/// its row; nothing is remembered between evaluation and sealing. [`seal_with_context`]
+/// seals the laws a contextual evaluation carried and never prepares again. Either way the
+/// law wire is the one [`law_wire`] builds from that receipt.
 ///
 /// # Errors
 ///
@@ -268,7 +249,7 @@ pub fn seal<A: Clone>(inputs: &SealInputs<'_, A>) -> Result<DesignRankingArtifac
 }
 
 /// Seal the exact laws of a contextual evaluation under caller cancellation.
-/// This path never consults the process memo or re-prepares a provider.
+/// This path never re-prepares a provider.
 ///
 /// # Errors
 /// As [`seal`], or [`DesignError::Cancelled`] when the caller cancels publication.
