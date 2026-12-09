@@ -137,11 +137,11 @@
     },
     {
       "path": "crates/antecedent-estimate/src/dml.rs",
-      "sha256": "c03cd31b72c328aff8ac28b49ba5eb69b320f2860793dcf51fc4411b8941ccbf",
+      "sha256": "350ef1d43bf3805b2e59882e5dd863fe7ef26434fa68231c6d4d526114938ce0",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 2030,
+          "line": 2034,
           "call": "CoverageTally::new(",
           "argument": "format!(\"learner_ate_known_truth_coverage {name}\"),\n                level,"
         }
@@ -1405,7 +1405,7 @@
     },
     {
       "path": "crates/antecedent/tests/common/measurement.rs",
-      "sha256": "38b9441a8b9b223ebd18317b18f72d2fc9e88cad685904f8a023129d7dd539cd",
+      "sha256": "4920a9358aeff823a09463306c9e0f8eab0de7ff43445b401c0aedf0300e28e3",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "Shared tally definition plus bounded unit fixtures; actual named hypothesis labels/levels come from audited caller sources."
