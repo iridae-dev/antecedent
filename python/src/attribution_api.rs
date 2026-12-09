@@ -1,23 +1,33 @@
-//! Capability module extracted from `lib.rs` (SOLID/SRP cleanup).
-#![allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::wildcard_imports,
-    clippy::empty_line_after_doc_comments
-)]
+//! Attribution, counterfactual and posterior-artifact entry points.
+
+use std::sync::Arc;
 
 use crate::NumericColumn;
 use crate::compiled_route_api::{ModelSource, RouteRecord, outcome_mismatch};
-use crate::*;
-use antecedent::analysis::structure_route::RolloutQuantity;
-use antecedent::gcm::NoiseInferenceKind;
-use antecedent::query::{
-    AnomalyAttributionQuery, AttributeTarget, CausalQuery, ChangeEstimator, ChangeMeasure,
-    MechanismChangeTest, SimulationTarget,
+use crate::{
+    GcmIteResult, GcmSampleResult, PosteriorArtifact, catch_ffi, dag_from_named_edges,
+    detach_catch, py_err, py_execution_context, series_from_tabular, tabular_from_numpy_receipt,
+    temporal_dag_from_schema_edges,
 };
-use antecedent::{AttributionOutcome, MechanismProgram, SimulationOutcome};
+use antecedent::analysis::structure_route::RolloutQuantity;
+use antecedent::data::TableView;
+use antecedent::design::DecisionProblem;
+use antecedent::gcm::{NoiseInferenceKind, fit_gcm_in};
+use antecedent::io::{
+    CausalPosteriorWire, PosteriorQuantityWire, encode_posterior_artifact as encode_posterior_wire,
+};
+use antecedent::prelude::{ExecutionContext, Intervention, Value, VariableId};
+use antecedent::query::{
+    AllocationMethod, AnomalyAttributionQuery, AttributeTarget, AttributionComponents, CausalQuery,
+    ChangeAttributionQuery, ChangeEstimator, ChangeMeasure, MechanismChangeQuery,
+    MechanismChangeTest, PopulationSelector, ShapleyConfig, SimulationTarget, TemporalPolicy,
+    UnitChangeQuery,
+};
+use antecedent::schema::VERSION;
+use antecedent::{AttributionOutcome, MechanismProgram, RefuteSuite, SimulationOutcome, Study};
+use numpy::{PyArray1, PyArrayMethods};
 use pyo3::prelude::*;
-use pyo3::types::PyAny;
+use pyo3::types::{PyAny, PyDict};
 
 /// The standard mechanism program fitted on `edges` over `data`, as a compiled route runs it.
 fn model_source(
@@ -1247,8 +1257,7 @@ fn encode_posterior_artifact(artifact: &PosteriorArtifact) -> PyResult<Vec<u8>> 
     })
 }
 
-/// Parse DOT digraph text; return `(node_count, edges)`.
-
+/// Per-unit anomaly attribution over the compiled route.
 #[pyfunction]
 #[pyo3(signature = (names, columns, edges, outcomes, *, max_units=0))]
 fn anomaly_attribution(
@@ -1472,8 +1481,7 @@ fn mechanism_change_detection(
     })
 }
 
-/// Parse NetworkX adjacency JSON; return `(node_count, edges)`.
-
+/// Register the attribution entry points on the extension module.
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(counterfactual_ite, m)?)?;
     m.add_function(wrap_pyfunction!(sample_do_py, m)?)?;
