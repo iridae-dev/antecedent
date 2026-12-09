@@ -26,15 +26,17 @@ use antecedent_identify::{
     BoundZTransportFunctional, SidLimits, ZTransportQuery, ZTransportResult,
     bind_z_transport_catalog, identify_z_transport,
 };
-use antecedent_validate::joint_mechanism_sensitivity::{
-    JOINT_SENSITIVITY_MAX_FRONTIER_POINTS, JOINT_SENSITIVITY_MAX_OUTCOME_CATEGORIES,
-    JOINT_SENSITIVITY_MAX_PARENT_LEVELS,
-};
+use antecedent_validate::joint_mechanism_sensitivity::JOINT_SENSITIVITY_MAX_FRONTIER_POINTS;
 use antecedent_validate::{
     JointDeviationSpec, JointFactor, JointFactorBound, JointMechanismSensitivityResult,
     JointSensitivityError, JointSensitivityLimits, TippingStatus, ZTransportSensitivityError,
     z_transport_joint_mechanism_sensitivity, z_transport_mechanism_sensitivity,
 };
+
+/// Shared-parent levels and outcome categories the retired fixed caps used to admit; sizes past
+/// them are charged to the budgets like any other.
+const FORMER_PARENT_LEVEL_CAP: usize = 4096;
+const FORMER_OUTCOME_CATEGORY_CAP: usize = 1024;
 
 const W: VariableId = VariableId::from_raw(0);
 const Z: VariableId = VariableId::from_raw(1);
@@ -829,8 +831,7 @@ fn declared_bounds_admit_the_cap_and_refuse_one_more() {
     bounded(&|s| s.limits.memory_bytes = u64::MAX).unwrap();
     // Parent levels and outcome categories are a byte quote against the memory
     // cap, not a fixed ceiling. One past the old constants still fits the default budget.
-    let (levels, categories) =
-        (JOINT_SENSITIVITY_MAX_PARENT_LEVELS, JOINT_SENSITIVITY_MAX_OUTCOME_CATEGORIES);
+    let (levels, categories) = (FORMER_PARENT_LEVEL_CAP, FORMER_OUTCOME_CATEGORY_CAP);
     let mut rng = Rng::new(3);
     run(&rng.model(levels, 2), &spec(Some(0.1), Some(0.1))).unwrap();
     run(&rng.model(levels + 1, 2), &spec(Some(0.1), Some(0.1))).unwrap();
@@ -855,10 +856,9 @@ fn law_bounds_refuse_before_the_charged_read_of_the_law() {
     }
     // A law past the old level or category constants is still a quote. Under a
     // one-operation budget the quote fits and the second level stops the read.
-    for model in [
-        rng.model(JOINT_SENSITIVITY_MAX_PARENT_LEVELS + 1, 2),
-        rng.model(2, JOINT_SENSITIVITY_MAX_OUTCOME_CATEGORIES + 1),
-    ] {
+    for model in
+        [rng.model(FORMER_PARENT_LEVEL_CAP + 1, 2), rng.model(2, FORMER_OUTCOME_CATEGORY_CAP + 1)]
+    {
         match run(&model, &one) {
             Err(JointSensitivityError::Budget(receipt)) => {
                 assert_eq!(receipt.stop, SearchStop::Operations);
@@ -885,12 +885,8 @@ fn law_bounds_refuse_before_the_charged_read_of_the_law() {
     let ctx = ExecutionContext::for_tests(1);
     ctx.cancellation.cancel();
     assert_eq!(
-        refusal(run_ctx(
-            &rng.model(JOINT_SENSITIVITY_MAX_PARENT_LEVELS + 1, 2),
-            &spec(Some(0.1), None),
-            &ctx
-        ))
-        .1,
+        refusal(run_ctx(&rng.model(FORMER_PARENT_LEVEL_CAP + 1, 2), &spec(Some(0.1), None), &ctx))
+            .1,
         antecedent_core::reason_details::joint_sensitivity::BUDGET
     );
 }

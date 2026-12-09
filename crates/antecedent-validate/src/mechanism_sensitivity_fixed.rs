@@ -38,8 +38,23 @@ pub enum FixedGraphSensitivityError {
     Kernel(DiscreteKernelSensitivityError),
 }
 
-/// Maximum parent-stratum product support for the explicit discrete route.
-pub(crate) const FIXED_GRAPH_SENSITIVITY_MAX_STRATA: usize = 1_000_000;
+/// Parent-stratum product support the explicit discrete route enumerates when the active
+/// execution context sets no memory limit. With a memory limit, the strata are those the limit
+/// holds (see [`stratum_limit`]).
+const DEFAULT_SENSITIVITY_STRATA: usize = 1_000_000;
+
+/// Most strata a product over `width` parents may enumerate: the active memory limit over the
+/// bytes of one stratum (its level vector and header, held twice while the product extends),
+/// else [`DEFAULT_SENSITIVITY_STRATA`].
+fn stratum_limit(width: usize) -> usize {
+    let per_stratum = 2
+        * (std::mem::size_of::<Vec<usize>>() as u64
+            + (width as u64) * std::mem::size_of::<usize>() as u64);
+    antecedent_core::numerical_admission::memory_limit_bytes()
+        .map_or(DEFAULT_SENSITIVITY_STRATA, |bytes| {
+            usize::try_from(bytes / per_stratum.max(1)).unwrap_or(usize::MAX)
+        })
+}
 
 /// Evaluate outcome-kernel contamination around a checked transport result.
 ///
@@ -936,6 +951,7 @@ fn cartesian_levels(
     cardinalities: &[usize],
 ) -> Result<Vec<Vec<usize>>, FixedGraphSensitivityError> {
     let mut rows = vec![Vec::new()];
+    let limit = stratum_limit(cardinalities.len());
     for cardinality in cardinalities {
         if *cardinality == 0 {
             return Err(FixedGraphSensitivityError::InvalidParentLaw);
@@ -943,7 +959,7 @@ fn cartesian_levels(
         let next_len = rows
             .len()
             .checked_mul(*cardinality)
-            .filter(|length| *length <= FIXED_GRAPH_SENSITIVITY_MAX_STRATA)
+            .filter(|length| *length <= limit)
             .ok_or(FixedGraphSensitivityError::InvalidParentLaw)?;
         let mut next = Vec::with_capacity(next_len);
         for row in &rows {

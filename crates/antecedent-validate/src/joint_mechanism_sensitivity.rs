@@ -46,13 +46,24 @@ use crate::mechanism_sensitivity::{
     z_surrogate_kernels_metered,
 };
 
-/// Sanity bound on shared-parent levels; the scan is charged to the shared operation and
-/// memory budgets, which are the working limits.
+/// Historical bound on shared-parent levels. Not enforced: the scan is charged to the shared
+/// operation and memory budgets.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the scan is charged to the shared operation and memory budgets; removed in 4.0"
+)]
 pub const JOINT_SENSITIVITY_MAX_PARENT_LEVELS: usize = 4096;
-/// Sanity bound on outcome categories; the scan is charged to the shared operation and
-/// memory budgets, which are the working limits.
+/// Historical bound on outcome categories. Not enforced: the scan is charged to the shared
+/// operation and memory budgets.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the scan is charged to the shared operation and memory budgets; removed in 4.0"
+)]
 pub const JOINT_SENSITIVITY_MAX_OUTCOME_CATEGORIES: usize = 1024;
-/// Hard cap on frontier grid points (a resolution choice, each point one bisection).
+/// Most points of the reported tipping-frontier grid. The grid is part of the result (one row
+/// per point) and is allocated before any step is charged, so its size is bounded by the format
+/// rather than by a work budget; 257 points are `2^8 + 1`, a grid spacing of 1/256 of the
+/// contamination box.
 pub const JOINT_SENSITIVITY_MAX_FRONTIER_POINTS: usize = 257;
 /// Default operation limit of the shared budget when the caller sets nothing.
 /// A larger declaration is the caller's limit.
@@ -73,6 +84,10 @@ pub(crate) const JOINT_SENSITIVITY_DEFAULT_MEMORY_BYTES: u64 = 64 * 1024 * 1024;
 /// Historical memory ceiling. Not a refusal: a declared cap is limited by the
 /// execution pool. The default for a caller who sets nothing is
 /// [`JOINT_SENSITIVITY_DEFAULT_MEMORY_BYTES`].
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: a declared memory cap is limited by the execution pool; removed in 4.0"
+)]
 pub const JOINT_SENSITIVITY_MAX_MEMORY_BYTES: u64 = antecedent_core::DEFAULT_SEARCH_MEMORY_BYTES;
 /// Hard cap on replicates of the (not supported) endpoint bootstrap. This is the upper end of the
 /// replicate range the recorded coverage measurements of the route cover (record
