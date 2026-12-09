@@ -7,14 +7,14 @@
 //! refused as not float64; a constant treatment or an adjustment column that is an exact affine
 //! copy of another leaves the design rank deficient and is refused under both refuter suites; a
 //! constant outcome has effect zero to rounding, and the e-value refuter then does not pass.
-#![allow(clippy::float_cmp, reason = "fixture values and categorical codes are compared exactly")]
 
-use antecedent::{RefuteSuite, Study};
+use antecedent::{CausalError, RefuteSuite, Study};
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, ExecutionContext, Lag, TemporalEffectQuery, VariableId,
 };
 use antecedent_data::{TabularData, TimeSeriesData};
 use antecedent_graph::{Admg, Cpdag, Dag, DenseNodeId, Pag, TemporalDag, ensure_lagged};
+use antecedent_test_support::assert_bits_eq;
 use std::sync::Arc;
 
 const N: usize = 160;
@@ -81,10 +81,11 @@ fn cells_01_a_pulse_on_every_static_graph_class_is_not_applicable() {
             .bootstrap_replicates(0)
             .build()
             .map(|_| ())
-            .expect_err(&format!("{class}: a pulse needs a time index"))
-            .to_string();
-        assert!(error.contains("not_applicable"), "{class}: {error}");
-        assert!(error.contains("a static graph class has no time index"), "{class}: {error}");
+            .expect_err(&format!("{class}: a pulse needs a time index"));
+        assert!(
+            error.reason_code().is_some_and(|code| code.contains("not_applicable")),
+            "{class}: {error}"
+        );
     }
     // The same series and query on a temporal graph run, so the refusal is the graph class's.
     let ctx = ExecutionContext::for_tests(5);
@@ -166,10 +167,18 @@ fn cells_01_a_categorical_treatment_is_refused_by_the_pulse_as_not_a_real_dose()
         .refute(RefuteSuite::None)
         .bootstrap_replicates(0)
         .build()
-        .map_err(|e| e.to_string())
-        .and_then(|study| study.run(&ExecutionContext::for_tests(5)).map_err(|e| e.to_string()))
+        .and_then(|study| study.run(&ExecutionContext::for_tests(5)))
         .expect_err("a categorical treatment must not be read as a numeric dose");
-    assert!(error.contains("not of type float64"), "{error}");
+    assert!(
+        matches!(
+            error.peeled(),
+            CausalError::Data(antecedent_data::DataError::TypeMismatch { .. })
+                | CausalError::Estimate(antecedent_estimate::EstimationError::Data(
+                    antecedent_data::DataError::TypeMismatch { .. }
+                ))
+        ),
+        "{error}"
+    );
 }
 
 fn tabular_refuter_run(
@@ -178,7 +187,7 @@ fn tabular_refuter_run(
     z: &[f64],
     z2: Option<&[f64]>,
     suite: RefuteSuite,
-) -> Result<antecedent::StudyResult, String> {
+) -> Result<antecedent::StudyResult, CausalError> {
     let node = DenseNodeId::from_raw;
     let mut columns = vec![("t", t), ("y", y), ("z", z)];
     let mut graph = Dag::with_variables(if z2.is_some() { 4 } else { 3 });
@@ -197,8 +206,7 @@ fn tabular_refuter_run(
         .refute(suite)
         .bootstrap_replicates(0)
         .build()
-        .map_err(|e| e.to_string())
-        .and_then(|study| study.run(&ExecutionContext::for_tests(5)).map_err(|e| e.to_string()))
+        .and_then(|study| study.run(&ExecutionContext::for_tests(5)))
 }
 
 #[test]
@@ -215,16 +223,16 @@ fn cells_01_refuters_refuse_rank_deficient_designs_and_a_constant_outcome_has_ze
             .map(|_| ())
             .expect_err("a constant treatment leaves the contrasted arm empty");
         // The contrast 1 versus 0 names the empty arm instead of a rank deficiency.
-        assert!(error.contains("reason=arm_not_populated:"), "{suite:?}: {error}");
-        assert!(
-            error.contains("treatment level 0 has no complete-case rows")
-                && error.contains("the treatment takes the levels 1"),
-            "{suite:?}: {error}"
-        );
+        assert_eq!(error.reason_code(), Some("arm_not_populated"), "{suite:?}: {error}");
         let error = tabular_refuter_run(&t, &y, &z, Some(&affine_copy), suite)
             .map(|_| ())
             .expect_err("an exactly collinear adjustment column leaves the design rank deficient");
-        assert!(error.contains("rank deficient: rank=3 ncols=4"), "{suite:?}: {error}");
+        let fields = error.refusal_fields().expect("a rank refusal records its structured fields");
+        assert_eq!(
+            (fields.numerical_rank, fields.design_columns),
+            (Some(3), Some(4)),
+            "{suite:?}: {error}"
+        );
         let constant_outcome = vec![3.0; N];
         let flat = tabular_refuter_run(&t, &constant_outcome, &z, None, suite).unwrap();
         assert!(flat.estimate().as_effect().unwrap().ate.abs() < 1e-12);
@@ -237,11 +245,14 @@ fn cells_01_refuters_refuse_rank_deficient_designs_and_a_constant_outcome_has_ze
     }
 }
 
-fn pulse_at(magnitude: f64) -> Result<antecedent::StudyResult, String> {
+fn pulse_at(magnitude: f64) -> Result<antecedent::StudyResult, CausalError> {
     pulse_with(magnitude, &ExecutionContext::for_tests(5))
 }
 
-fn pulse_with(magnitude: f64, ctx: &ExecutionContext) -> Result<antecedent::StudyResult, String> {
+fn pulse_with(
+    magnitude: f64,
+    ctx: &ExecutionContext,
+) -> Result<antecedent::StudyResult, CausalError> {
     let (t, y) = series_columns();
     Study::series(series(&t, &y))
         .graph(temporal_graph())
@@ -251,8 +262,7 @@ fn pulse_with(magnitude: f64, ctx: &ExecutionContext) -> Result<antecedent::Stud
         .refute(RefuteSuite::None)
         .bootstrap_replicates(0)
         .build()
-        .map_err(|e| e.to_string())
-        .and_then(|study| study.run(ctx).map_err(|e| e.to_string()))
+        .and_then(|study| study.run(ctx))
 }
 
 #[test]
@@ -273,11 +283,10 @@ fn cells_01_a_pulse_far_outside_the_observed_range_is_flagged_then_refused_beyon
     let (lo, hi) = (field("observed_min"), field("observed_max"));
     assert!((field("active_extrapolation_ranges") - (7.0 - hi) / (hi - lo)).abs() < 1e-12);
     assert!(field("active_distance_sd") > 5.0);
-    assert_eq!(field("extrapolation_bound_ranges"), 10.0);
+    assert_bits_eq(field("extrapolation_bound_ranges"), 10.0);
     // Magnitude 1000 is 500 ranges out: refused with the typed code and a next attempt.
     let error = pulse_at(1000.0).expect_err("a pulse 500 ranges outside the data is refused");
-    assert!(error.starts_with("reason=positivity_violated"), "{error}");
-    assert!(error.contains("Next attempt"), "{error}");
+    assert_eq!(error.reason_code(), Some("positivity_violated"), "{error}");
     // The bound is configurable: widened it computes, tightened it refuses.
     let wide = ExecutionContext::for_tests(5).with_pulse_extrapolation_ranges(1000.0).unwrap();
     assert!(pulse_with(1000.0, &wide).is_ok());
@@ -310,7 +319,15 @@ fn cells_01_a_pulse_with_its_control_level_outside_the_observed_range_is_not_ref
     let flags: Vec<_> =
         result.support_diagnostics().filter(|d| is_pulse_extrapolation(d)).collect();
     assert_eq!(flags.len(), 1, "the control outside the range is reported, not refused");
-    assert!(flags[0].message.contains("control"), "{}", flags[0].message);
+    let control_ranges: f64 = flags[0]
+        .fields
+        .iter()
+        .find(|(k, _)| &**k == "control_extrapolation_ranges")
+        .expect("the flag records the control level's distance")
+        .1
+        .parse()
+        .unwrap();
+    assert!(control_ranges > 0.0, "{control_ranges}");
 }
 
 fn is_pulse_extrapolation(d: &antecedent_core::Diagnostic) -> bool {

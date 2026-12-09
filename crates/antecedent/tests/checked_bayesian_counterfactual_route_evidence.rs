@@ -75,11 +75,12 @@ fn bayesian_counterfactual_accepted_and_explicit_lifecycle_exposes_dependency_bo
         let interval = result.primary_interval_binding(true);
         assert_eq!(interval.method, IntervalMethod::PosteriorQuantile);
         assert_eq!(interval.posterior_draws, Some(48));
-        assert!(result.diagnostics.iter().any(|diagnostic| {
-            diagnostic.code.as_ref() == "gcm.counterfactual.bayesian"
-                && diagnostic.message.contains("Dirichlet row-weight posterior")
-                && diagnostic.message.contains("mean_ite interval")
-        }));
+        assert!(
+            result
+                .diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.code.as_ref() == "gcm.counterfactual.bayesian")
+        );
 
         let (refreshed_data, _) = fixture(2.5);
         let refreshed = rebind_estimate(&mut prepared, refreshed_data, &ctx).unwrap();

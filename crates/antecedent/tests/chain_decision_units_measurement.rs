@@ -18,8 +18,6 @@
     clippy::doc_markdown,
     reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
 )]
-#![allow(clippy::float_cmp, reason = "hand values are compared exactly")]
-
 mod common;
 
 use antecedent::analysis::claim_decision_programs::{
@@ -84,8 +82,6 @@ mod scenario {
         unused_imports,
         reason = "the fixture keeps the imports of the suite it was lifted from"
     )]
-    #![allow(clippy::float_cmp, reason = "hand values are compared exactly")]
-
     use antecedent::{
         BoundDecisionContract, JointScenarioCarrier, PreparedStudy, RefuteSuite, Study,
     };
@@ -261,8 +257,6 @@ mod claims {
         unused_imports,
         reason = "the fixture keeps the imports of the suite it was lifted from"
     )]
-    #![allow(clippy::float_cmp, reason = "hand values are compared exactly")]
-
     use antecedent::analysis::claim_decision_programs::{
         ContractSource, IdentifiedAction, IdentifiedSetCarrier, SuppliedClaimSet,
         compile_contract_decision, compile_decision_functional, compile_identified_set_decision,
@@ -404,8 +398,6 @@ mod tradeoff {
         unused_imports,
         reason = "the fixture keeps the imports of the suite it was lifted from"
     )]
-    #![allow(clippy::float_cmp, reason = "hand values are compared exactly")]
-
     use antecedent::analysis::claim_decision_programs::{ContractSource, SuppliedClaimSet};
     use antecedent::analysis::preference_learning_programs::{
         TerminalError as LearningError, compile_choice_model, compile_choice_model_relearn,
@@ -621,6 +613,16 @@ mod tradeoff {
     }
 }
 
+/// The bits of a value range, so a hand value is compared exactly.
+fn range_bits(range: Option<(f64, f64)>) -> Option<(u64, u64)> {
+    range.map(|(low, high)| (low.to_bits(), high.to_bits()))
+}
+
+/// The bits of the per-atom values of an action, so a hand value is compared exactly.
+fn atom_bits(values: &[Option<f64>]) -> Vec<Option<u64>> {
+    values.iter().map(|value| value.map(f64::to_bits)).collect()
+}
+
 fn flag(hit: bool) -> f64 {
     f64::from(u8::from(hit))
 }
@@ -647,9 +649,9 @@ fn joint_scenario_decision_matches_the_enumerated_pair_values() {
         let r = scenario::compile(&p, s, StructuralPolicy::Maximin, &ctx).execute(&ctx).unwrap();
         assert_eq!(r.decision().robust.verdict.selected_action(), Some(expected));
         let pair = r.decision().structural.actions.iter().find(|a| a.id == "pair").unwrap();
-        assert_eq!(pair.range, Some((pair_value, pair_value)));
+        assert_eq!(range_bits(pair.range), range_bits(Some((pair_value, pair_value))));
         let safe = r.decision().structural.actions.iter().find(|a| a.id == "safe").unwrap();
-        assert_eq!(safe.range, Some((0.3, 0.3)));
+        assert_eq!(range_bits(safe.range), range_bits(Some((0.3, 0.3))));
         values.extend([pair_value, flag(expected == "pair")]);
     }
     // Both states: the pair ranges over (0, 1/2), the worst cases are 0 and 0.3, so maximin
@@ -668,7 +670,7 @@ fn joint_scenario_decision_matches_the_enumerated_pair_values() {
         scenario::compile(&p, s.clone(), StructuralPolicy::Maximin, &ctx).execute(&ctx).unwrap();
     assert_eq!(both.decision().robust.verdict.selected_action(), Some("safe"));
     let pair = both.decision().structural.actions.iter().find(|a| a.id == "pair").unwrap();
-    assert_eq!(pair.range, Some((0.0, 0.5)));
+    assert_eq!(range_bits(pair.range), range_bits(Some((0.0, 0.5))));
     let invariant = scenario::compile(&p, s, StructuralPolicy::RequireInvariantBestAction, &ctx)
         .execute(&ctx)
         .unwrap();
@@ -706,8 +708,14 @@ fn supplied_claim_decision_matches_the_hand_payoffs() {
             .unwrap();
     assert_eq!(compiled.decision.structural.verdict, StructuralVerdict::InvariantBest("A".into()));
     assert_eq!(compiled.decision.robust.verdict, RobustVerdict::StructurallyRobust("A".into()));
-    assert_eq!(compiled.decision.structural.actions[0].range, Some((5.0, 6.0)));
-    assert_eq!(compiled.decision.structural.actions[1].range, Some((2.0, 3.0)));
+    assert_eq!(
+        range_bits(compiled.decision.structural.actions[0].range),
+        range_bits(Some((5.0, 6.0)))
+    );
+    assert_eq!(
+        range_bits(compiled.decision.structural.actions[1].range),
+        range_bits(Some((2.0, 3.0)))
+    );
     values.extend([5.0, 6.0, 2.0, 3.0]);
 
     // A pays 2 and -1, B pays 0 and 1: the worst cases are -1 and 0, so maximin picks B.
@@ -724,10 +732,10 @@ fn supplied_claim_decision_matches_the_hand_payoffs() {
             .unwrap();
     let structural = &compiled.decision.structural;
     assert_eq!(structural.verdict, StructuralVerdict::WorstCaseChoice("B".into()));
-    assert_eq!(structural.actions[0].per_atom, vec![Some(2.0), Some(-1.0)]);
-    assert_eq!(structural.actions[1].per_atom, vec![Some(0.0), Some(1.0)]);
-    assert_eq!(structural.actions[0].range, Some((-1.0, 2.0)));
-    assert_eq!(structural.actions[1].range, Some((0.0, 1.0)));
+    assert_eq!(atom_bits(&structural.actions[0].per_atom), atom_bits(&[Some(2.0), Some(-1.0)]));
+    assert_eq!(atom_bits(&structural.actions[1].per_atom), atom_bits(&[Some(0.0), Some(1.0)]));
+    assert_eq!(range_bits(structural.actions[0].range), range_bits(Some((-1.0, 2.0))));
+    assert_eq!(range_bits(structural.actions[1].range), range_bits(Some((0.0, 1.0))));
     values.extend([-1.0, 2.0, 0.0, 1.0]);
     score(
         "propagation_chain.supplied_claim_decision",

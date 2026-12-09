@@ -21,7 +21,6 @@
     clippy::doc_markdown,
     reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
 )]
-#![allow(clippy::float_cmp, reason = "the hand values are compared to a tight band")]
 
 mod common;
 

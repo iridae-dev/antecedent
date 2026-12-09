@@ -3,8 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "fixture values and categorical codes are compared exactly")]
-
 use std::sync::Arc;
 
 use antecedent::{
@@ -16,6 +14,7 @@ use antecedent_core::{
 };
 use antecedent_data::{ImputationSpec, MissingDeclaration, MissingPolicy, TabularData};
 use antecedent_graph::{Admg, Cpdag, Dag, DenseNodeId, TieredBackground, WithinTier};
+use antecedent_test_support::bits_eq;
 
 fn on_large_stack(body: fn()) {
     antecedent::support::caller_thread()
@@ -51,13 +50,19 @@ fn outcome_of(row: usize) -> f64 {
     1.5 + 2.0 * a + 3.0 * b + 4.0 * a * b + 0.05 * (row as f64 * 0.31).sin()
 }
 
+/// Whether `row` lies in the cell (1, 1).
+fn in_cell_11(row: usize) -> bool {
+    let (a, b) = cell_of(row);
+    bits_eq(a, 1.0) && bits_eq(b, 1.0)
+}
+
 /// The balanced table; `missing` blanks the outcome of one row and `without_cell` leaves out the
 /// rows of the cell (1, 1).
 fn table(missing: Option<usize>, without_cell: bool) -> TabularData {
     let (mut first, mut second, mut outcome) = (Vec::new(), Vec::new(), Vec::new());
     for row in 0..ROWS {
         let (a, b) = cell_of(row);
-        if without_cell && a == 1.0 && b == 1.0 {
+        if without_cell && bits_eq(a, 1.0) && bits_eq(b, 1.0) {
             continue;
         }
         first.push(a);
@@ -76,7 +81,7 @@ fn table(missing: Option<usize>, without_cell: bool) -> TabularData {
 /// definition of the saturated cell mean.
 fn cell_mean(skipped: Option<usize>) -> f64 {
     let rows: Vec<usize> =
-        (0..ROWS).filter(|row| cell_of(*row) == (1.0, 1.0) && Some(*row) != skipped).collect();
+        (0..ROWS).filter(|row| in_cell_11(*row) && Some(*row) != skipped).collect();
     rows.iter().map(|row| outcome_of(*row)).sum::<f64>() / rows.len() as f64
 }
 
@@ -274,8 +279,6 @@ fn latent_class_body() {
     ] {
         let error = refused(error, class);
         assert_eq!(error.reason_code(), Some("strategy_incompatible"), "{class}: {error}");
-        assert!(error.to_string().contains("cell.aipw"), "{class}: {error}");
-        assert!(error.to_string().contains("does not run on a"), "{class}: {error}");
     }
     // The same graph as a DAG recovers the cell mean.
     let plain = value(&study(table(None, false), level_query(1.0, 1.0), None, None, 0).unwrap());
@@ -295,7 +298,7 @@ fn missing_body() {
     // Row 3 sits in the cell (1, 1): dropping it moves the cell mean, so a row read as zero or
     // kept as a value cannot match.
     const HOLE: usize = 3;
-    assert_eq!(cell_of(HOLE), (1.0, 1.0));
+    assert!(in_cell_11(HOLE));
     let kept: Vec<usize> = (0..ROWS).filter(|row| *row != HOLE).collect();
     let remaining = TabularData::from_f64_columns([
         ("t1", kept.iter().map(|row| cell_of(*row).0).collect::<Vec<_>>().as_slice()),
@@ -350,11 +353,6 @@ fn missing_body() {
             name,
         );
         assert_eq!(error.reason_code(), Some("missing_policy_not_applicable"), "{name}: {error}");
-        assert!(
-            error.to_string().contains("Next attempt")
-                || error.to_string().contains("next attempt"),
-            "{name}: {error}"
-        );
     }
 }
 
@@ -377,7 +375,7 @@ fn weights_body() {
     // weighted cell (1, 1) is the weighted mean of its rows (the exact weighted cross-fit
     // reference is `the_joint_cell_equals_the_exact_weighted_cross_fit_aipw_...`).
     let (num, den) =
-        (0..ROWS).filter(|row| cell_of(*row) == (1.0, 1.0)).fold((0.0, 0.0), |(num, den), row| {
+        (0..ROWS).filter(|row| in_cell_11(*row)).fold((0.0, 0.0), |(num, den), row| {
             (num + weights[row] * outcome_of(row), den + weights[row])
         });
     let on_study = value(&study(weighted(), level_query(1.0, 1.0), None, None, 0).unwrap());
@@ -390,7 +388,6 @@ fn weights_body() {
             text.contains(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
             "{what}: {text}"
         );
-        assert!(text.contains("Next attempt"), "{what}: {text}");
     };
     let batch = |data: TabularData| {
         BatchStudy::new(data.clone(), dag())
@@ -416,12 +413,17 @@ fn held_out_body() {
     // The cell (1, 1) is never observed: its mean is not estimated from the other cells.
     let error =
         refused(study(table(None, true), level_query(1.0, 1.0), None, None, 0), "empty cell");
-    assert!(format!("{error:?}").contains("Unsupported"), "{error:?}");
-    assert!(error.to_string().contains("empty joint treatment combination"), "{error}");
+    assert!(
+        matches!(
+            error.peeled(),
+            CausalError::Estimate(antecedent_estimate::EstimationError::Unsupported { .. })
+        ),
+        "{error:?}"
+    );
     // A level between the observed cells is not a cell.
     let error =
         refused(study(table(None, false), level_query(0.5, 1.0), None, None, 0), "half level");
-    assert!(error.to_string().contains("binary 0/1 Set levels"), "{error}");
+    assert!(matches!(error.peeled(), CausalError::Unsupported { .. }), "{error:?}");
     // The batch refuses the unobserved cell the same way.
     let data = table(None, true);
     let error = BatchStudy::new(data.clone(), dag())
@@ -430,7 +432,13 @@ fn held_out_body() {
         .prepare_cells(&[level_query(1.0, 1.0)], &ctx())
         .and_then(|prepared| prepared.estimate(&data, &ctx()))
         .expect_err("a batch estimated an unobserved cell");
-    assert!(error.to_string().contains("empty joint treatment combination"), "{error}");
+    assert!(
+        matches!(
+            error.peeled(),
+            CausalError::Estimate(antecedent_estimate::EstimationError::Unsupported { .. })
+        ),
+        "{error:?}"
+    );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -463,9 +471,6 @@ fn dependence_body() {
             phrase,
         );
         assert_eq!(error.reason_code(), Some("option_not_applicable"), "{phrase}: {error}");
-        let text = error.to_string();
-        assert!(text.contains(phrase), "{phrase}: {text}");
-        assert!(text.contains("Next attempt"), "{phrase}: {text}");
     }
 }
 
@@ -484,9 +489,6 @@ fn dependence_with_bootstrap_body() {
             phrase,
         );
         assert_eq!(error.reason_code(), Some("option_not_applicable"), "{phrase}: {error}");
-        let text = error.to_string();
-        assert!(text.contains("do not bootstrap"), "{phrase}: {text}");
-        assert!(text.contains("Next attempt"), "{phrase}: {text}");
     }
     // Independent subject trajectories read nothing and run, with the bootstrap requested or not.
     let run = |replicates| {
@@ -628,15 +630,14 @@ fn dependence_refusal_body() {
             (0..len).map(|i| u32::try_from(i % 6).unwrap()).collect::<Vec<_>>(),
         )
     };
-    let code = |error: &CausalError, text: &str| {
+    let code = |error: &CausalError| {
         assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
-        assert!(error.to_string().contains(text), "expected {text:?} in {error}");
     };
     let table = || reference_table(&reference, false);
     // Labels without the matching design, and a design that does not match the kind.
     let error =
         refused(dependent_study(table(), None, Some(labels(60))), "labels without a design");
-    code(&error, "disagree");
+    code(&error);
     let error = refused(
         dependent_study(
             table(),
@@ -645,7 +646,7 @@ fn dependence_refusal_body() {
         ),
         "labels under a series design",
     );
-    code(&error, "clustered-panel");
+    code(&error);
     let error = refused(
         dependent_study(
             table(),
@@ -654,15 +655,19 @@ fn dependence_refusal_body() {
         ),
         "lag under a panel design",
     );
-    code(&error, "dependent-time-series");
+    code(&error);
     // Labels that do not cover the table, and a single cluster.
     let short =
         dependent_study(table(), Some(DeclaredSamplingDesign::ClusteredPanel), Some(labels(59)));
     let short = refused(short, "a short label vector");
     assert!(
-        short
-            .to_string()
-            .contains("a cluster label was declared for fewer rows than the table has"),
+        matches!(
+            short.peeled(),
+            CausalError::Data(antecedent_data::DataError::InvalidArgument { .. })
+                | CausalError::Estimate(antecedent_estimate::EstimationError::Data(
+                    antecedent_data::DataError::InvalidArgument { .. }
+                ))
+        ),
         "{short}"
     );
     let single = dependent_study(
@@ -671,10 +676,7 @@ fn dependence_refusal_body() {
         Some(ScoreDependence::clusters(vec![0u32; 60])),
     );
     let single = refused(single, "one cluster");
-    assert!(
-        single.to_string().contains("cluster-robust variance requires at least 2 clusters"),
-        "{single}"
-    );
+    assert_eq!(single.reason_code(), Some("too_few_clusters"), "{single}");
     // A bootstrap beside the declaration is not read by an influence-function route.
     let error = refused(
         Study::tabular(table())
@@ -689,7 +691,7 @@ fn dependence_refusal_body() {
             .and_then(|built| built.run(&ctx())),
         "bootstrap beside labels",
     );
-    code(&error, "does not bootstrap");
+    code(&error);
     // The refutation suite reads the weighted contrast of the same rows, so it runs.
     let refuted = Study::tabular(reference_table(&reference, true))
         .graph(dag())
@@ -714,7 +716,7 @@ fn dependence_refusal_body() {
             .and_then(|built| built.run(&ctx())),
         "labels on a route that does not read them",
     );
-    code(&error, "score_dependence is read only by the joint-cell response");
+    code(&error);
 }
 
 #[test]

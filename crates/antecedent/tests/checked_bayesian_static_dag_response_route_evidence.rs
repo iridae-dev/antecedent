@@ -176,7 +176,7 @@ fn bayesian_static_dag_responses_body() {
             let renamed = TabularData::from_f64_columns([("dose", treatment.as_slice())]).unwrap();
             let error = rebind_estimate(&mut prepared, renamed, &context).unwrap_err();
             assert!(
-                error.to_string().contains("same schema"),
+                matches!(&error, antecedent::CausalError::Compile { .. }),
                 "{label}: schema-changed refresh must be refused: {error}"
             );
 

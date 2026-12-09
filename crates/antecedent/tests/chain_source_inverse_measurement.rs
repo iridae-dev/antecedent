@@ -53,6 +53,7 @@ use antecedent_io::distribution_artifact::{
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
 use antecedent_learn::{LearnerSpec, LinearSpec};
+use antecedent_test_support::bits_eq;
 
 use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts};
 
@@ -496,10 +497,6 @@ fn observed_law() -> DistributionArtifact {
     .unwrap()
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
-)]
 #[doc = "antecedent-measurement-group 2544 once"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.observational_scenario_inverse chain_measurement.observational_scenario_inverse.1 cov.observational_scenario_inverse.not_applicable.frequentist.none.l95.observational_scenario_inverse_matches_the_enumerated_masses.v2_validation_not_applicable.hand_value"]
 #[test]
@@ -527,8 +524,8 @@ fn observational_scenario_inverse_matches_the_enumerated_masses() {
     let count =
         |keep: &dyn Fn(usize) -> bool| units.clone().filter(|row| keep(*row)).count() as f64;
     let event = count(&|row| OBSERVED_Y[row] >= 1.0) / 8.0;
-    let scenario = count(&|row| OBSERVED_X[row] == 1.0) / 8.0;
-    let joint = count(&|row| OBSERVED_X[row] == 1.0 && OBSERVED_Y[row] >= 1.0) / 8.0;
+    let scenario = count(&|row| bits_eq(OBSERVED_X[row], 1.0)) / 8.0;
+    let joint = count(&|row| bits_eq(OBSERVED_X[row], 1.0) && OBSERVED_Y[row] >= 1.0) / 8.0;
     let hand = [event, scenario, joint / scenario, joint / event];
     let cell = &result.scenarios[0];
     let got = [
