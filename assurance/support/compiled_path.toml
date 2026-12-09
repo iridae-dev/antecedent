@@ -4882,6 +4882,7 @@ direct = true
 path = "antecedent_model::MechanismRegistry::assign_and_fit_with_in"
 disposition = "forwarder"
 unit = "GcmMechanismSelection"
+direct = true
 [[row]]
 path = "antecedent_model::MechanismRegistry::assign_and_fit_with_polled"
 disposition = "forwarder"
@@ -5077,6 +5078,7 @@ direct = true
 path = "antecedent_validate::PosteriorPredictiveCheck::check_with_context"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_validate::PosteriorPredictiveCheck::for_estimator"
 disposition = "forwarder"
@@ -7530,6 +7532,10 @@ path = "antecedent_model::MechanismRegistry::assign_and_fit_polled_kernel"
 disposition = "forwarder"
 unit = "GcmAttributeDag"
 [[row]]
+path = "antecedent_model::MechanismRegistry::assign_and_fit_with_in_kernel"
+disposition = "forwarder"
+unit = "GcmMechanismSelection"
+[[row]]
 path = "antecedent_model::MechanismRegistry::assign_and_fit_with_kernel"
 disposition = "forwarder"
 unit = "GcmAttributeDag"
@@ -7618,6 +7624,10 @@ path = "antecedent_validate::OrientationStability::run_kernel"
 disposition = "forwarder"
 unit = "DiscoveryValidation"
 [[row]]
+path = "antecedent_validate::PosteriorPredictiveCheck::check_with_context_kernel"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
 path = "antecedent_validate::PosteriorPredictiveCheck::for_estimator_kernel"
 disposition = "forwarder"
 unit = "StaticAteDag"
@@ -7640,11 +7650,11 @@ unit = "DiscoveryValidation"
 [[row]]
 path = "antecedent_validate::StalenessBaseline::assess_kernel"
 disposition = "forwarder"
-unit = "StaticAteDag"
+unit = "PreparedStalenessReport"
 [[row]]
 path = "antecedent_validate::StalenessBaseline::build_kernel"
 disposition = "forwarder"
-unit = "StaticAteDag"
+unit = "StalenessBaseline"
 [[row]]
 path = "antecedent_validate::SyntheticNullCalibration::run_kernel"
 disposition = "forwarder"

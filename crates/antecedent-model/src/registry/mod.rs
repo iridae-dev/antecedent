@@ -760,7 +760,23 @@ impl MechanismRegistry {
     ///
     /// As [`Self::assign_and_fit_with`], [`ModelError::Cancelled`], and
     /// [`ModelError::ResourceLimit`].
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GcmMechanismSelection route, which runs this kernel function with the same inputs"
+    )]
     pub fn assign_and_fit_with_in(
+        &self,
+        model: &CompiledCausalModel,
+        data: &TabularData,
+        policy: SelectionPolicy,
+        options: &SelectionOptions,
+        ctx: &ExecutionContext,
+    ) -> Result<(CompiledMechanismStore, Vec<MechanismAssignment>), ModelError> {
+        self.assign_and_fit_with_in_kernel(model, data, policy, options, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn assign_and_fit_with_in_kernel(
         &self,
         model: &CompiledCausalModel,
         data: &TabularData,

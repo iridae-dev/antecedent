@@ -292,13 +292,25 @@ fn registry_tree_fit_runs_under_the_callers_context_and_stops_on_its_limits() {
     let cancelled = ExecutionContext::for_tests(1);
     cancelled.cancellation.cancel();
     let error = registry
-        .assign_and_fit_with_in(&model, &data, SelectionPolicy::BestScore, &options, &cancelled)
+        .assign_and_fit_with_in_kernel(
+            &model,
+            &data,
+            SelectionPolicy::BestScore,
+            &options,
+            &cancelled,
+        )
         .unwrap_err();
     assert!(matches!(error, antecedent_model::ModelError::Cancelled), "{error:?}");
 
     let starved = ExecutionContext::for_tests(1).with_memory_limit(Some(1));
     let error = registry
-        .assign_and_fit_with_in(&model, &data, SelectionPolicy::BestScore, &options, &starved)
+        .assign_and_fit_with_in_kernel(
+            &model,
+            &data,
+            SelectionPolicy::BestScore,
+            &options,
+            &starved,
+        )
         .unwrap_err();
     assert!(matches!(error, antecedent_model::ModelError::ResourceLimit { .. }), "{error:?}");
 
@@ -306,7 +318,7 @@ fn registry_tree_fit_runs_under_the_callers_context_and_stops_on_its_limits() {
     // context-free entry point produces.
     let caller = ExecutionContext::for_tests(99);
     let (in_ctx, _) = registry
-        .assign_and_fit_with_in(&model, &data, SelectionPolicy::BestScore, &options, &caller)
+        .assign_and_fit_with_in_kernel(&model, &data, SelectionPolicy::BestScore, &options, &caller)
         .unwrap();
     let (ambient, _) = registry
         .assign_and_fit_with_kernel(&model, &data, SelectionPolicy::BestScore, &options)

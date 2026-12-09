@@ -1184,7 +1184,7 @@ pub(crate) fn fit_declared_selection(
 ) -> Result<FittedGcm, CausalError> {
     let compiled = CompiledCausalModel::compile(graph)?;
     let (store, assignments) = registry
-        .assign_and_fit_with_in(&compiled, data, SelectionPolicy::BestScore, options, ctx)
+        .assign_and_fit_with_in_kernel(&compiled, data, SelectionPolicy::BestScore, options, ctx)
         .map_err(|error| match error {
             ModelError::Cancelled => CausalError::Cancelled { stage: "policy_fit" },
             other if custom => map_mechanism_fit(other),

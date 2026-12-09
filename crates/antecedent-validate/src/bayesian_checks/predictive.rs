@@ -843,7 +843,21 @@ impl PosteriorPredictiveCheck {
     /// # Errors
     ///
     /// Missing coefficients / empty draws.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn check_with_context(
+        &self,
+        problem: &PreparedBayesianProblem,
+        posterior: &CausalPosterior,
+        ctx: &ExecutionContext,
+    ) -> Result<PredictiveCheckReport, ValidationError> {
+        self.check_with_context_kernel(problem, posterior, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn check_with_context_kernel(
         &self,
         problem: &PreparedBayesianProblem,
         posterior: &CausalPosterior,
