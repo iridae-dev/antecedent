@@ -114,3 +114,7 @@ mod compiled_twins_joint_panel;
 mod compiled_twins_learner_factories;
 #[path = "compiled_twins_local_cyclic.rs"]
 mod compiled_twins_local_cyclic;
+#[path = "compiled_twins_gcm_selection.rs"]
+mod compiled_twins_gcm_selection;
+#[path = "declared_interval_construction.rs"]
+mod declared_interval_construction;
