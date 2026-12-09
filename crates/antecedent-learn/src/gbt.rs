@@ -24,13 +24,6 @@ use crate::learner::{
 };
 use crate::spec::GbtSpec;
 
-/// Most cells (rows times features) of the design one boosted fit admits.
-///
-/// Forust bins and copies the design, so the fit's working set grows with this product. The
-/// cap bounds the input the uninterruptible fit is allowed to see; the host's memory budget
-/// bounds it further through admission.
-const MAX_GBT_DESIGN_CELLS: u64 = 1 << 31;
-
 /// Bytes charged per design cell for the binned copy Forust builds.
 const GBT_BINNED_BYTES_PER_CELL: u64 = 4;
 
@@ -41,21 +34,27 @@ const GBT_BYTES_PER_ROW: u64 = 64;
 /// Bytes charged per tree node: split, children, weight and bookkeeping.
 const GBT_BYTES_PER_NODE: u64 = 128;
 
-/// Refuse a design above [`MAX_GBT_DESIGN_CELLS`] before anything is sized from it.
+/// The design's cell count, refusing a size that does not fit the counter.
 fn check_design_cells(rows: usize, cols: usize) -> Result<u64, LearnError> {
-    let cells = u64::try_from(rows)
+    u64::try_from(rows)
         .ok()
         .zip(u64::try_from(cols).ok())
         .and_then(|(r, c)| r.checked_mul(c))
         .ok_or(LearnError::ResourceLimit {
             message: "gradient-boosted trees design size overflows the cell count",
-        })?;
-    if cells > MAX_GBT_DESIGN_CELLS {
+        })
+}
+
+/// Refuse a fit whose work (one pass over the design per tree) exceeds the execution's
+/// fit work limit. Forust cannot be interrupted, so this is the bound on a started fit.
+fn check_fit_work(cells: u64, spec: GbtSpec, ctx: &ExecutionContext) -> Result<(), LearnError> {
+    let work = u128::from(cells).saturating_mul(u128::from(spec.trees));
+    if work > u128::from(ctx.fit_work_limit()) {
         return Err(LearnError::ResourceLimit {
-            message: "gradient-boosted trees design above the cell limit",
+            message: "gradient-boosted trees work above the fit work limit",
         });
     }
-    Ok(cells)
+    Ok(())
 }
 
 /// Bytes one boosted fit holds: the design copy when the view must be gathered, Forust's
@@ -69,8 +68,9 @@ fn gbt_working_bytes(
     let overflow =
         LearnError::ResourceLimit { message: "gradient-boosted trees working set overflows" };
     let rows = u64::try_from(rows).map_err(|_| overflow.clone())?;
-    // `validate` bounded the depth, so the shift cannot overflow.
-    let full_tree = (1_u64 << (spec.depth + 1)) - 1;
+    // A tree cannot hold more nodes than `2 * rows + 1`, so the depth is clamped where the
+    // full tree already exceeds that and the shift stays inside the word.
+    let full_tree = (1_u64 << (spec.depth.saturating_add(1)).min(62)) - 1;
     let nodes_per_tree = full_tree.min(rows.saturating_mul(2).saturating_add(1));
     let design_copy = if copied_design { cells.checked_mul(8) } else { Some(0) };
     let binned = cells.checked_mul(GBT_BINNED_BYTES_PER_CELL);
@@ -89,8 +89,8 @@ fn gbt_working_bytes(
 /// # Cancellation
 ///
 /// Forust offers no interrupt, so a started fit cannot be cancelled and runs to completion.
-/// [`LearnerFactory::fit`] therefore refuses a spec above [`crate::MAX_GBT_TREES`] trees or
-/// [`crate::MAX_GBT_DEPTH`] levels and a design above the cell limit, admits the working set it
+/// [`LearnerFactory::fit`] therefore refuses a fit whose trees times design cells exceed the
+/// fit work limit, admits the working set it
 /// estimates from rows, features, trees and depth against the context's memory budget before the
 /// design is copied, and polls cancellation before it starts and after Forust returns.
 #[derive(Clone, Copy, Debug)]
@@ -139,8 +139,9 @@ impl LearnerFactory for GbtLearner {
             return Err(LearnError::Cancelled);
         }
         // Admitted before the design is copied; held until the fit returns. Forust cannot be
-        // interrupted once `fit` starts below, so this and the input caps are its only bound.
+        // interrupted once `fit` starts below, so this, the work check and the memory admission are its only bound.
         let cells = check_design_cells(x.nrows(), x.ncols())?;
+        check_fit_work(cells, self.spec, ctx)?;
         let copied_design =
             x.row_selection().is_some() || x.dense().layout() != Layout::ColumnMajor;
         let bytes = gbt_working_bytes(cells, x.nrows(), copied_design, self.spec)?;
@@ -302,27 +303,31 @@ mod limit_tests {
     }
 
     #[test]
-    fn design_cells_refuse_one_past_the_bound() {
-        let bound = usize::try_from(MAX_GBT_DESIGN_CELLS).unwrap();
-        assert_eq!(check_design_cells(bound, 1).unwrap(), MAX_GBT_DESIGN_CELLS);
-        assert!(matches!(check_design_cells(bound + 1, 1), Err(LearnError::ResourceLimit { .. })));
+    fn design_cells_refuse_only_a_counter_overflow() {
+        assert_eq!(check_design_cells(1 << 20, 1 << 20).unwrap(), 1 << 40);
         assert!(matches!(check_design_cells(usize::MAX, 2), Err(LearnError::ResourceLimit { .. })));
     }
 
     #[test]
-    fn fit_refuses_specs_above_the_tree_and_depth_limits() {
+    fn fit_work_is_bounded_by_the_fit_work_limit() {
         let (x, y) = fixture();
         let view = DesignView::from_column_major(&x, 8, 1).unwrap();
-        let ctx = ExecutionContext::for_tests(1);
-        let too_many = GbtSpec { trees: crate::MAX_GBT_TREES + 1, depth: 2, learning_rate: 0.1 };
-        let too_deep = GbtSpec { trees: 2, depth: crate::MAX_GBT_DEPTH + 1, learning_rate: 0.1 };
-        for spec in [too_many, too_deep] {
-            let learner = GbtLearner::new(spec, PredictionTask::Regression);
-            assert!(matches!(
-                learner.fit(view, TargetView::new(&y), None, &ctx),
-                Err(LearnError::ResourceLimit { .. })
-            ));
-        }
+        let spec = GbtSpec { trees: 50, depth: 2, learning_rate: 0.1 };
+        let learner = GbtLearner::new(spec, PredictionTask::Regression);
+        // 50 trees x 8 cells = 400 operations: refused under a limit of 399, admitted at 400.
+        let tight = ExecutionContext::for_tests(1).with_fit_work_limit(399);
+        assert!(matches!(
+            learner.fit(view, TargetView::new(&y), None, &tight),
+            Err(LearnError::ResourceLimit { .. })
+        ));
+        let enough = ExecutionContext::for_tests(1).with_fit_work_limit(400);
+        assert!(learner.fit(view, TargetView::new(&y), None, &enough).is_ok());
+    }
+
+    #[test]
+    fn a_depth_beyond_the_word_does_not_overflow_the_working_set() {
+        let spec = GbtSpec { trees: 2, depth: u32::MAX, learning_rate: 0.1 };
+        assert!(gbt_working_bytes(8, 8, false, spec).is_ok());
     }
 
     #[test]

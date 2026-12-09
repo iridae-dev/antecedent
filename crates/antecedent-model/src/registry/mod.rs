@@ -19,7 +19,9 @@ use antecedent_data::{TableView, TabularData};
 use antecedent_graph::DenseNodeId;
 use antecedent_stats::{FaerBackend, LeastSquaresWorkspace};
 
-use crate::compile::{CompiledCausalModel, CompiledMechanismStore, MechanismSlot};
+use crate::compile::{
+    CompiledCausalModel, CompiledMechanismStore, GaussianProcessFit, MechanismSlot,
+};
 use crate::error::ModelError;
 use crate::mechanism::NoiseInferenceMode;
 
@@ -256,6 +258,31 @@ pub struct MechanismAssignment {
     /// Candidate set, split scheme, seed and rule that produced the scores and the
     /// selection.
     pub provenance: SelectionProvenance,
+}
+
+impl MechanismAssignment {
+    /// A statement of the fitting route when it was not the default, or `None`.
+    ///
+    /// A Gaussian-process mechanism is fit by the exact grid search while that search fits the
+    /// execution's work and memory budget, and by the inducing-point approximation otherwise.
+    /// The fit records the route it took on the slot, and the statement names the approximation
+    /// and its inducing-point count; it is absent for an exact fit or any other family.
+    #[must_use]
+    pub fn fit_statement(&self) -> Option<String> {
+        match &self.fitted {
+            MechanismSlot::GaussianProcess {
+                n_train,
+                fit: GaussianProcessFit::InducingPoints,
+                ..
+            } => Some(format!(
+                "gaussian_process_inducing_points: {n_train} inducing points stand in for \
+                 {} rows because the exact grid search exceeds the execution's fit work or \
+                 memory budget",
+                self.provenance.n_rows
+            )),
+            _ => None,
+        }
+    }
 }
 
 /// Which rule decided that a node draws its mechanism from the discrete or the
@@ -856,6 +883,10 @@ use select::classify_node;
 use selection::resolve_candidates;
 
 #[cfg(feature = "gaussian-process")]
+#[allow(
+    deprecated,
+    reason = "the retired threshold stays exported until the next major version"
+)]
 pub use fit::{GP_EXACT_MAX_ROWS, GP_INDUCING_POINTS};
 
 #[cfg(test)]
@@ -1115,13 +1146,14 @@ mod tests {
         assert_eq!(super::select::distinct_level_count(&[0.0, -0.0, 1e-8], 8), Some(2));
     }
 
-    /// Above [`GP_EXACT_MAX_ROWS`] the GP family is fit with inducing points instead of the
-    /// O(n³) exact grid and stays a scored candidate (the sparse fit keeps at most
+    /// When the O(n³) exact grid exceeds the exact-search cost ceiling (1 000 rows at the default
+    /// budget) or the execution's fit work or memory budget, the GP family is fit with inducing
+    /// points instead and stays a scored candidate (the sparse fit keeps at most
     /// [`GP_INDUCING_POINTS`] training rows in its slot).
     #[cfg(feature = "gaussian-process")]
     #[test]
-    fn gp_family_uses_inducing_points_above_the_exact_row_limit() {
-        let n = GP_EXACT_MAX_ROWS + 1;
+    fn gp_family_uses_inducing_points_when_the_exact_fit_exceeds_the_work_budget() {
+        let n = 1_001;
         let mut b = CausalSchemaBuilder::new();
         for name in ["x", "y"] {
             b.add_variable(
@@ -1162,6 +1194,58 @@ mod tests {
             child.failed_families
         );
         assert!(child.candidates.iter().any(|c| c.family == MechanismFamily::GaussianProcess));
+        // The route is stated, not silent: an inducing-point fit says so on its assignment.
+        let mut stated = child.clone();
+        stated.provenance.n_rows = n;
+        stated.fitted = MechanismSlot::GaussianProcess {
+            length_scale: 1.0,
+            variance: 1.0,
+            noise_std: 0.1,
+            mean: 0.0,
+            x_train: Arc::from(vec![0.0; 3]),
+            n_train: 3,
+            n_parents: 1,
+            alpha: Arc::from(vec![0.0; 3]),
+            fit: GaussianProcessFit::InducingPoints,
+        };
+        let statement = stated.fit_statement().expect("an approximate fit is stated");
+        assert!(statement.contains("gaussian_process_inducing_points"), "{statement}");
+        assert!(statement.contains("3 inducing points"), "{statement}");
+        // The route is recorded, not inferred from the row counts: an approximation that keeps
+        // every row is still stated, and an exact fit never is.
+        stated.provenance.n_rows = 3;
+        assert!(stated.fit_statement().is_some());
+        let MechanismSlot::GaussianProcess { fit, .. } = &mut stated.fitted else { unreachable!() };
+        *fit = GaussianProcessFit::Exact;
+        assert!(stated.fit_statement().is_none());
+        // A real fit above the exact-search ceiling records the approximation on its slot and
+        // states it on the assignment.
+        let (_, forced) = MechanismRegistry::with_bayesian_families()
+            .assign_and_fit(
+                &compiled,
+                &data,
+                SelectionPolicy::RequireFamily(MechanismFamily::GaussianProcess),
+            )
+            .unwrap();
+        let gp = forced.iter().find(|a| a.node == DenseNodeId::from_raw(1)).unwrap();
+        assert!(matches!(
+            gp.fitted,
+            MechanismSlot::GaussianProcess { fit: GaussianProcessFit::InducingPoints, .. }
+        ));
+        assert!(gp.fit_statement().is_some());
+    }
+
+    #[cfg(feature = "gaussian-process")]
+    #[test]
+    fn gp_route_is_decided_from_the_work_and_memory_budget() {
+        use super::fit::exact_fit_fits_budget_for_tests as fits;
+        let default = ExecutionContext::for_tests(1);
+        // Every size the exact fit served before stays exact at the default budget.
+        assert!(fits(1_000, Some(&default)));
+        assert!(!fits(1_001, Some(&default)));
+        // A small work or memory budget moves the same size to the approximation.
+        assert!(!fits(200, Some(&default.with_fit_work_limit(1_000))));
+        assert!(!fits(200, Some(&default.with_memory_limit(Some(1_000)))));
     }
 
     #[test]

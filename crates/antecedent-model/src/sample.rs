@@ -1043,6 +1043,7 @@ fn soft_gp_slot(soft: &MechanismOverride, n_parents: usize) -> Result<MechanismS
         n_train,
         n_parents: n_par,
         alpha,
+        fit: crate::compile::GaussianProcessFit::Exact,
     })
 }
 

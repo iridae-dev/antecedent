@@ -126,6 +126,10 @@ pub enum MechanismSlotWire {
         n_parents: usize,
         /// Dual coefficients.
         alpha: Vec<f64>,
+        /// Whether the fit was the inducing-point approximation. Absent on bundles written
+        /// before the route was recorded, which were exact fits.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        inducing_points: bool,
     },
     /// Linear Gaussian in a deterministic parent-basis expansion.
     LinearBasis {
@@ -350,6 +354,7 @@ fn slot_to_wire(s: &MechanismSlot) -> Result<MechanismSlotWire, IoError> {
             n_train,
             n_parents,
             alpha,
+            fit,
         } => Ok(MechanismSlotWire::GaussianProcess {
             length_scale: *length_scale,
             variance: *variance,
@@ -359,6 +364,7 @@ fn slot_to_wire(s: &MechanismSlot) -> Result<MechanismSlotWire, IoError> {
             n_train: *n_train,
             n_parents: *n_parents,
             alpha: alpha.to_vec(),
+            inducing_points: matches!(fit, antecedent_model::GaussianProcessFit::InducingPoints),
         }),
         MechanismSlot::LinearBasis { intercept, basis, coeffs, sigma } => {
             Ok(MechanismSlotWire::LinearBasis {
@@ -457,6 +463,7 @@ fn slot_from_wire(s: &MechanismSlotWire) -> Result<MechanismSlot, IoError> {
             n_train,
             n_parents,
             alpha,
+            inducing_points,
         } => MechanismSlot::GaussianProcess {
             length_scale: *length_scale,
             variance: *variance,
@@ -466,6 +473,11 @@ fn slot_from_wire(s: &MechanismSlotWire) -> Result<MechanismSlot, IoError> {
             n_train: *n_train,
             n_parents: *n_parents,
             alpha: Arc::from(alpha.as_slice()),
+            fit: if *inducing_points {
+                antecedent_model::GaussianProcessFit::InducingPoints
+            } else {
+                antecedent_model::GaussianProcessFit::Exact
+            },
         },
         MechanismSlotWire::LinearBasis { intercept, basis, coeffs, sigma } => {
             MechanismSlot::LinearBasis {
@@ -527,6 +539,35 @@ mod tests {
         ) -> Result<(), antecedent_model::ModelError> {
             output[..parents.n_rows].fill(0.0);
             Ok(())
+        }
+    }
+
+    #[test]
+    fn gaussian_process_roundtrip_retains_the_fit_route() {
+        for fit in [
+            antecedent_model::GaussianProcessFit::Exact,
+            antecedent_model::GaussianProcessFit::InducingPoints,
+        ] {
+            let store = CompiledMechanismStore {
+                slots: Arc::from([MechanismSlot::GaussianProcess {
+                    length_scale: 1.0,
+                    variance: 2.0,
+                    noise_std: 0.1,
+                    mean: 0.5,
+                    x_train: Arc::from([0.0, 1.0]),
+                    n_train: 2,
+                    n_parents: 1,
+                    alpha: Arc::from([0.25, -0.5]),
+                    fit,
+                }]),
+            };
+            let wire = mechanisms_to_wire(&store).unwrap();
+            let restored = mechanisms_from_wire(&wire).unwrap();
+            let MechanismSlot::GaussianProcess { fit: restored_fit, .. } = &restored.slots[0]
+            else {
+                panic!("gaussian process slot was lost");
+            };
+            assert_eq!(*restored_fit, fit);
         }
     }
 

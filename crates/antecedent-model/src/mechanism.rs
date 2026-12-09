@@ -1301,6 +1301,7 @@ mod tests {
                 n_train: 2,
                 n_parents: 1,
                 alpha: Arc::from(vec![0.5, -0.25]),
+                fit: crate::compile::GaussianProcessFit::Exact,
             };
             let parent_vals = [0.0_f64, 1.0];
             let parents = ParentBatch { n_rows: 2, n_parents: 1, values: &parent_vals };
@@ -1354,6 +1355,7 @@ mod tests {
             n_train: 2,
             n_parents: 1,
             alpha: Arc::from(vec![0.5, -0.25]),
+            fit: crate::compile::GaussianProcessFit::Exact,
         };
         let parent_vals = [0.0_f64, 1.0];
         let parents = ParentBatch { n_rows: 2, n_parents: 1, values: &parent_vals };
@@ -1389,6 +1391,7 @@ mod tests {
             n_train: 1,
             n_parents: 1,
             alpha: Arc::from(vec![0.5]),
+            fit: crate::compile::GaussianProcessFit::Exact,
         };
         let parent_vals = [0.0_f64, 50.0];
         let parents = ParentBatch { n_rows: 2, n_parents: 1, values: &parent_vals };

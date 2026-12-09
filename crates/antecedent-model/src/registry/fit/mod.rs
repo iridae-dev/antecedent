@@ -24,6 +24,8 @@ mod tree;
 
 /// Family-specific fitters used by [`fit_family_weighted`].
 pub(super) use basis::*;
+#[cfg(all(test, feature = "gaussian-process"))]
+pub(super) use gp::exact_fit_fits_budget_for_tests;
 #[cfg(feature = "gaussian-process")]
 use gp::fit_gaussian_process;
 use hierarchical::{fit_hierarchical_glm, fit_hierarchical_linear};
@@ -357,4 +359,8 @@ pub(super) fn fit_ar1(series: &[f64]) -> (f64, f64) {
 }
 
 #[cfg(feature = "gaussian-process")]
+#[allow(
+    deprecated,
+    reason = "the retired threshold stays exported until the next major version"
+)]
 pub use gp::{GP_EXACT_MAX_ROWS, GP_INDUCING_POINTS};

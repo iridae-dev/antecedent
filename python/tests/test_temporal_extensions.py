@@ -12,6 +12,7 @@ from __future__ import annotations
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent.errors import CausalSerializationError, CausalUnsupportedError
+from antecedent.execution import Execution
 from antecedent.outcomes import require_success
 from antecedent.transport._temporal_extensions import _temporal_dependent_interval_candidate
 from antecedent.transport.advanced import (
@@ -510,13 +511,18 @@ def test_dependent_interval_validates_its_arguments():
     assert error.reason_code == "too_few_clusters"
     assert error.detail == reason_details.temporal_interval.TOO_FEW_UNITS
 
+    # Resampling work is bounded by the execution's fit work limit, not a replicate cap.
     error = refusal_of(
         lambda: temporal_dependent_interval(
-            interval_panel(), sequence=SEQUENCE, target_law=target_law(), replicates=5000
+            interval_panel(),
+            sequence=SEQUENCE,
+            target_law=target_law(),
+            replicates=40,
+            execution=Execution(fit_work_limit=100),
         )
     )
     assert error.reason_code == "route_not_supported"
-    assert error.detail == reason_details.temporal_interval.TOO_MANY_REPLICATES
+    assert error.detail == reason_details.temporal_interval.STUDENTIZED_BOUNDS_EXCEEDED
 
     error = refusal_of(
         lambda: temporal_dependent_interval(

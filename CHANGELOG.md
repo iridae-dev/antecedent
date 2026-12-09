@@ -69,6 +69,9 @@ Changes since 3.0.0. The [release notes](docs/release-notes/v3.1.0.md) say what 
 
 ### Changed
 
+- **Fixed size caps are execution budgets.** Dependent-interval and band resampling, evidence synthesis, boosted-tree and Gaussian-process fits, robust change attribution and OLS sufficient-statistic blocks are bounded by the execution's work and memory limits instead of fixed row, replicate, study, tree and column caps; every size the old caps admitted stays admitted at the defaults. `Execution` takes `composition_work_limit` and `fit_work_limit`. The retired cap constants and `RobustChangeOptions::max_rows` are deprecated and no longer read.
+- **Gaussian-process fits record their route.** `MechanismSlot::GaussianProcess` gains a `fit: GaussianProcessFit` field (`Exact` or `InducingPoints`) and `MechanismAssignment::fit_statement()` states an inducing-point fit. Code that builds or exhaustively matches this variant must name the new field; stored bundles without it read as exact.
+
 - A decision over a range is `decision.Contract(value=decision.Value(...), policy=)`. A call that omits `value=` constructs and evaluates as before. `utility_units`, `criterion`, and `target_population` default to `None` and stay required unless `value=` is given. Every decision result carries `standing` and `statement`.
 - `Study::compile_decision_program` and `Study::compile_evsi_program` are the entries for a terminal decision and a value-of-information request. `compile_for_decision` and `compile_for_evsi` remain, return the same plan, and warn.
 - `RecalcPlan::plan` withdraws a stage that rests on a removed input even when another input changed first (`PlannerRule::RemovalFirst`). The receipt version word is 1 when both rules agree, with the same bytes as before, and 2 when removal-first changes the table. Readers older than 3.1 refuse version 2. Receipts recorded before this release keep their identity and still replay.

@@ -236,6 +236,8 @@ impl FitKey {
             .debug("pulse_extrapolation_ranges", &ctx.pulse_extrapolation_ranges().to_bits())
             .debug("exposure_probability_work_limit", &ctx.exposure_probability_work_limit())
             .debug("hmc_work_limit", &ctx.hmc_work_limit())
+            .debug("composition_work_limit", &ctx.composition_work_limit())
+            .debug("fit_work_limit", &ctx.fit_work_limit())
             .debug("id_work_limit", &ctx.id_work_limit())
             .debug("temporal_materialization_limits", &ctx.temporal_materialization_limits())
             .debug("randomization_test_limits", &ctx.randomization_test_limits())

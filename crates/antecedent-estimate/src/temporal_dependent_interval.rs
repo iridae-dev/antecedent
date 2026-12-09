@@ -34,17 +34,18 @@ use antecedent_core::{CanonicalWriter, ExecutionContext, reason_code};
 use crate::error::EstimationError;
 use crate::splitmix::{seed_mix, splitmix64};
 
-/// Most replicates a dependent interval may use; `validate_config` refuses a larger request.
+/// Retired replicate cap. The replicate count is bounded by the execution's fit work
+/// limit and memory limit instead (see `charge_interval_work`); this value is no longer read.
+#[deprecated(note = "no longer enforced: the replicate count is bounded by the execution budget")]
 pub const INTERVAL_MAX_REPLICATES: usize = 2000;
 /// Fewest replicates an interval may use.
 pub const INTERVAL_MIN_REPLICATES: usize = 20;
-/// Most repeated units a panel may carry.
+/// Retired unit cap. The panel size is bounded by the execution's fit work limit and
+/// memory limit instead; this value is no longer read.
+#[deprecated(note = "no longer enforced: the panel size is bounded by the execution budget")]
 pub const INTERVAL_MAX_UNITS: usize = 100_000;
 /// Fewest repeated units an interval is attempted with by default.
 pub(crate) const DEFAULT_MIN_UNITS: usize = 20;
-/// Units up to which the bootstrap-t candidate's exact balanced-unit scores are built; a larger
-/// panel is read off the percentile route instead (its method is recorded on the interval).
-pub(crate) const STUDENTIZED_MAX_UNITS: usize = 4096;
 /// Inference claim of this engine: dependence is preserved, coverage is not measured.
 pub const INTERVAL_CLAIM: &str = "dependence_preserving_calibration_not_measured";
 /// The calibration state of the dependent-interval unit.
@@ -62,10 +63,10 @@ pub const TEMPORAL_INTERVAL_TOO_FEW_UNITS: &str =
 /// Detail: a history the estimator needs has no support.
 pub const TEMPORAL_INTERVAL_UNSUPPORTED_HISTORY: &str =
     antecedent_core::reason_details::temporal_interval::UNSUPPORTED_HISTORY;
-/// Detail: more replicates than the cap.
+/// Detail: more replicates than the retired cap (no longer returned; the work limit refuses).
 pub const TEMPORAL_INTERVAL_TOO_MANY_REPLICATES: &str =
     antecedent_core::reason_details::temporal_interval::TOO_MANY_REPLICATES;
-/// Refusal detail: more units than the bootstrap-t is certified for.
+/// Refusal detail: the studentized request exceeds the fit work limit.
 pub(crate) const TEMPORAL_INTERVAL_STUDENTIZED_BOUNDS_EXCEEDED: &str =
     antecedent_core::reason_details::temporal_interval::STUDENTIZED_BOUNDS_EXCEEDED;
 
@@ -172,7 +173,7 @@ impl TemporalUnitPanel {
     /// `route_not_supported` / `temporal_interval.unknown_units` for an absent unit
     /// map or snapshot id, duplicate unit ids, a unit without histories, a
     /// non-finite outcome or a unit whose time ids are not strictly increasing;
-    /// `temporal_transport.bounds_exceeded` above [`INTERVAL_MAX_UNITS`].
+    /// (the panel size is bounded at interval time by the execution's work limit).
     pub fn new(
         snapshot_id: impl Into<String>,
         units: Option<Vec<UnitHistories>>,
@@ -185,13 +186,6 @@ impl TemporalUnitPanel {
         };
         if snapshot_id.is_empty() {
             return Err(unknown_units("the panel has no snapshot id"));
-        }
-        if units.len() > INTERVAL_MAX_UNITS {
-            return Err(EstimationError::refused_detail(
-                reason_code!("route_not_supported"),
-                antecedent_identify::sid::temporal_sequence::TEMPORAL_BOUNDS_EXCEEDED,
-                format!("{} units exceed the cap of {INTERVAL_MAX_UNITS}", units.len()),
-            ));
         }
         let mut seen = BTreeSet::new();
         let mut horizon: Option<usize> = None;
@@ -823,19 +817,12 @@ fn replicate_set_digest(seed: u64, panel_digest: u64, replicates: &[ReplicateRec
     crate::util::canonical_word(&digest)
 }
 
-/// Check an interval configuration: the replicate count within the minimum and the cap, the
+/// Check an interval configuration: the replicate count at or above the minimum, the
 /// level, and the failed-replicate fraction.
 ///
 /// # Errors
 /// A coded refusal naming the first violated bound.
 pub fn validate_config(config: &DependentIntervalConfig) -> Result<(), EstimationError> {
-    if config.replicates > INTERVAL_MAX_REPLICATES {
-        return Err(EstimationError::refused_detail(
-            reason_code!("route_not_supported"),
-            TEMPORAL_INTERVAL_TOO_MANY_REPLICATES,
-            format!("{} replicates exceed the cap of {INTERVAL_MAX_REPLICATES}", config.replicates),
-        ));
-    }
     let bad = |message: &str| EstimationError::refused(reason_code!("invalid_argument"), message);
     if config.replicates < INTERVAL_MIN_REPLICATES {
         return Err(bad("a dependent interval needs at least 20 replicates"));
@@ -868,7 +855,7 @@ fn bias_corrected_accelerated<E: TemporalEstimator + ?Sized>(
     tail: f64,
 ) -> Option<(f64, f64)> {
     use antecedent_kernels::{norm_cdf, norm_inv};
-    #[allow(clippy::cast_precision_loss, reason = "replicate counts are at most 2000")]
+    #[allow(clippy::cast_precision_loss, reason = "replicate counts are far below 2^52")]
     let total = sorted.len() as f64;
     let below = sorted.iter().filter(|v| **v < point).count() as f64;
     #[allow(clippy::float_cmp, reason = "exact ties with the point estimate are the bias count")]
@@ -920,6 +907,34 @@ fn draw_units(panel: &TemporalUnitPanel, replicate_id: u64) -> (Vec<&UnitHistori
         selected.push(&panel.units[index]);
     }
     (selected, crate::util::canonical_word(&digest))
+}
+
+/// Refuse a request whose resampling work exceeds the execution's fit work limit: one
+/// estimate of the original panel plus one per replicate, each reading every unit and history.
+/// The replicate buffer is separately admitted against the memory limit in `run_replicates`.
+fn charge_interval_work(
+    panel: &TemporalUnitPanel,
+    config: &DependentIntervalConfig,
+    ctx: &ExecutionContext,
+    detail: &'static str,
+) -> Result<(), EstimationError> {
+    let histories = panel.units.iter().map(|unit| unit.histories.len() as u128).sum::<u128>();
+    let per_pass = histories.saturating_add(panel.units.len() as u128);
+    let work = (config.replicates as u128).saturating_add(1).saturating_mul(per_pass);
+    if work > u128::from(ctx.fit_work_limit()) {
+        return Err(EstimationError::refused_detail(
+            reason_code!("route_not_supported"),
+            detail,
+            format!(
+                "{} replicates over {} units need {work} logical operations, above the \
+                 fit work limit {}",
+                config.replicates,
+                panel.units.len(),
+                ctx.fit_work_limit()
+            ),
+        ));
+    }
+    Ok(())
 }
 
 fn run_replicates<E: TemporalEstimator + ?Sized>(
@@ -1032,7 +1047,8 @@ fn studentize_replicates(
 /// `too_few_clusters` / `temporal_interval.too_few_units` below the minimum unit
 /// count; `route_not_supported` with `temporal_interval.unsupported_history` when the original panel (or
 /// too large a fraction of replicates) leaves a needed history unsupported;
-/// `route_not_supported` with `temporal_interval.studentized_bounds_exceeded` above 4096 units;
+/// `route_not_supported` with `temporal_interval.studentized_bounds_exceeded` when the replicates
+/// times the panel's histories exceed the execution's fit work limit;
 /// `transport_budget_cancel` on cancellation.
 pub fn dependent_unit_interval<E: TemporalEstimator + ?Sized>(
     panel: &TemporalUnitPanel,
@@ -1048,19 +1064,10 @@ pub fn dependent_unit_interval<E: TemporalEstimator + ?Sized>(
             "direct intervals require studentized",
         ));
     }
-    if panel.units.len() > STUDENTIZED_MAX_UNITS {
-        // The studentization needs a score per original unit and a per-draw SE. Beyond the
-        // certified range the request is refused: answering it with the retired percentile
-        // construction would return another interval than the one declared.
-        return Err(EstimationError::refused_detail(
-            reason_code!("route_not_supported"),
-            TEMPORAL_INTERVAL_STUDENTIZED_BOUNDS_EXCEEDED,
-            format!(
-                "{} units exceed the {STUDENTIZED_MAX_UNITS} the bootstrap-t is certified for",
-                panel.units.len()
-            ),
-        ));
-    }
+    // The studentization needs a score per original unit and a per-draw SE. A request beyond
+    // the execution's work limit is refused: answering it with the retired percentile
+    // construction would return another interval than the one declared.
+    charge_interval_work(panel, config, ctx, TEMPORAL_INTERVAL_STUDENTIZED_BOUNDS_EXCEEDED)?;
     if panel.units.len() < config.min_units.max(2) {
         return Err(EstimationError::refused_detail(
             reason_code!("too_few_clusters"),
@@ -1084,7 +1091,7 @@ pub fn dependent_unit_interval<E: TemporalEstimator + ?Sized>(
     let mut points = receipt.pivots.iter().flatten().copied().collect::<Vec<_>>();
     let studentization = Some(receipt);
     let failed = replicates.len() - points.len();
-    #[allow(clippy::cast_precision_loss, reason = "replicate counts are at most 2000")]
+    #[allow(clippy::cast_precision_loss, reason = "replicate counts are far below 2^52")]
     let fraction = failed as f64 / replicates.len() as f64;
     if fraction > config.max_failed_fraction || points.len() < 2 {
         return Err(unsupported_history(format!(
@@ -1144,6 +1151,12 @@ pub fn checked_paired_effect_interval<E: TemporalEstimator + ?Sized>(
             ),
         ));
     }
+    charge_interval_work(
+        panel,
+        config,
+        ctx,
+        antecedent_identify::sid::temporal_sequence::TEMPORAL_BOUNDS_EXCEEDED,
+    )?;
     crate::transport::refuse_cancelled(ctx, "temporal dependent interval")?;
     let all = panel.units.iter().collect::<Vec<_>>();
     let point = estimator
@@ -1152,7 +1165,7 @@ pub fn checked_paired_effect_interval<E: TemporalEstimator + ?Sized>(
     let replicates = run_replicates(panel, estimator, config, ctx)?;
     let mut points = replicates.iter().filter_map(|record| record.point).collect::<Vec<_>>();
     let failed = replicates.len() - points.len();
-    #[allow(clippy::cast_precision_loss, reason = "replicate counts are at most 2000")]
+    #[allow(clippy::cast_precision_loss, reason = "replicate counts are far below 2^52")]
     let fraction = failed as f64 / replicates.len() as f64;
     if fraction > config.max_failed_fraction || points.len() < 2 {
         return Err(unsupported_history(format!(

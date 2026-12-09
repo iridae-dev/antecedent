@@ -46,6 +46,7 @@ fn change_attribution(
                 ctx,
             )
         }
+        #[allow(deprecated, reason = "the retired row cap is still carried until the next major")]
         ChangeEstimator::Robust { max_rows, n_samples, seed } => {
             crate::gcm::attribute_distribution_change_robust(
                 &fitted.model,

@@ -59,9 +59,9 @@ pub use batch::{
     MechanismWorkspace, NoiseBatch, NoiseBatchMut, ParentBatch, ValueBatch, ValueBatchMut,
 };
 pub use compile::{
-    CompiledCausalModel, CompiledMechanismStore, DynamicMechanism, InvertibleStructuralCausalModel,
-    MechanismSlot, ModelOutputLayout, ParentGatherPlan, ProbabilisticCausalModel,
-    standard_normal_log_density,
+    CompiledCausalModel, CompiledMechanismStore, DynamicMechanism, GaussianProcessFit,
+    InvertibleStructuralCausalModel, MechanismSlot, ModelOutputLayout, ParentGatherPlan,
+    ProbabilisticCausalModel, standard_normal_log_density,
 };
 pub use cyclic_component::{
     CYCLE_GATE_NEXT_ATTEMPT, ComponentDependency, ComponentOrder, CycleGateError, CyclicComponent,

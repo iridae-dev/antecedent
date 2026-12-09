@@ -62,6 +62,7 @@ pub use store::{
     GraphEvidenceRecord, GraphEvidenceStore, InterventionRecord, ModelRecord, ModelStore,
     PublishedLineage, QueryRecord, QueryStore, ResultStore, SuffStatStore,
 };
+#[allow(deprecated, reason = "the retired cap stays exported until the next major version")]
 pub use suff_stats::{
     LagIndexCacheEntry, LagIndexCacheKey, LinearOlsDelta, LinearOlsSuffStats, MAX_OLS_COLUMNS,
     MERGE_ABS_TOL, MERGE_REL_TOL, StreamingCovariance, merge_within_tolerance,

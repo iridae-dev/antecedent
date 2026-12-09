@@ -329,6 +329,7 @@ pub fn distribution_change_blocks(
         components.len(),
         &query.allocation,
         options.n_samples,
+        ctx,
     )?;
 
     let n_nodes = graph_model.n_nodes();

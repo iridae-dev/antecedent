@@ -3,37 +3,66 @@
 use std::sync::Arc;
 
 use super::{FitFrame, MechanismSlot};
+#[cfg(feature = "gaussian-process")]
+use crate::compile::GaussianProcessFit;
 
 #[cfg(feature = "gaussian-process")]
 use crate::error::ModelError;
 #[cfg(feature = "gaussian-process")]
 use antecedent_stats::{chol_log_det, chol_solve, cholesky_spd};
 
-/// Largest sample the exact [`super::MechanismFamily::GaussianProcess`] grid search fits.
-///
-/// The exact fit runs a 25-cell `(ℓ, σ)` grid where every cell builds an O(n²) dense
-/// Gram matrix and factors it with an O(n³) Cholesky, and family scoring refits it on every
-/// training fold. At n = 1 000 that is an 8 MB Gram and about six full grid searches of
-/// ≈ 25 · n³/3 flops each: seconds on current hardware and the last point where the exact GP
-/// is a reasonable candidate. Above it the fit switches to the inducing-point (deterministic
-/// training conditional) approximation of [`GP_INDUCING_POINTS`] points chosen by
-/// farthest-point sampling, which costs O(n · m²) per length scale and O(m²) memory, and
-/// produces the same fitted slot (inducing points as the training set).
+/// Retired fixed row threshold of the exact fit, no longer read. Whether a fit is exact or
+/// inducing-point is decided from the execution's budget (see `exact_fit_fits_budget`): the
+/// exact grid search runs while its `25 * n^3 / 3` flops fit the fit work limit and its
+/// `n^2` Gram matrices fit the memory limit, and the inducing-point approximation of
+/// [`GP_INDUCING_POINTS`] points otherwise.
 #[cfg(feature = "gaussian-process")]
+#[deprecated(note = "no longer read: the exact or sparse fit is decided from the execution budget")]
 pub const GP_EXACT_MAX_ROWS: usize = 1_000;
 
-/// Inducing points of the sparse Gaussian-process fit used above [`GP_EXACT_MAX_ROWS`].
+/// Inducing points of the sparse Gaussian-process fit used when the exact fit exceeds the budget.
 #[cfg(feature = "gaussian-process")]
 pub const GP_INDUCING_POINTS: usize = 256;
-
-/// Flop budget of the sparse fit, `5 · n · m²` (one Gram pass per length scale). A request
-/// beyond it is refused with [`ModelError::Unsupported`] rather than running for hours.
-#[cfg(feature = "gaussian-process")]
-const GP_SPARSE_WORK_BUDGET: f64 = 4.0e11;
 
 /// Relative diagonal jitter of the inducing-point kernel matrix.
 #[cfg(feature = "gaussian-process")]
 const INDUCING_JITTER: f64 = 1e-6;
+
+/// Flops of the exact grid search at 1 000 rows (`25 * n^3 / 3`), the largest sample the exact
+/// fit served before its route was decided from the budget. The exact search is refit on every
+/// scoring fold, so past this cost the inducing-point fit is the reasonable candidate even when
+/// the budget would admit more; a smaller budget lowers the threshold further.
+#[cfg(feature = "gaussian-process")]
+const GP_EXACT_WORK_CEILING: f64 = 25.0 * 1.0e9 / 3.0;
+
+/// Whether the exact grid search is used: its `25 * n^3 / 3` flops (25 grid cells of an
+/// `n x n` Cholesky) must fit both the fit work limit and the exact-search ceiling, and the Gram
+/// matrix plus its factor (`2 n^2` floats) the memory limit. A fit with no execution context
+/// uses the default work limit and no memory limit. The route is a function of the row count and
+/// the budget alone, and an approximate fit is stated on its assignment
+/// ([`super::super::MechanismAssignment::fit_statement`]).
+#[cfg(feature = "gaussian-process")]
+fn exact_fit_fits_budget(n: usize, ctx: Option<&antecedent_core::ExecutionContext>) -> bool {
+    let n = n as f64;
+    let work = 25.0 * n * n * n / 3.0;
+    let work_limit = ctx.map_or(
+        antecedent_core::ExecutionContext::DEFAULT_FIT_WORK_LIMIT,
+        antecedent_core::ExecutionContext::fit_work_limit,
+    ) as f64;
+    let bytes = 16.0 * n * n;
+    let memory_ok = ctx
+        .and_then(antecedent_core::ExecutionContext::memory_limit_bytes)
+        .is_none_or(|limit| bytes <= limit as f64);
+    work <= work_limit.min(GP_EXACT_WORK_CEILING) && memory_ok
+}
+
+#[cfg(all(test, feature = "gaussian-process"))]
+pub(crate) fn exact_fit_fits_budget_for_tests(
+    n: usize,
+    ctx: Option<&antecedent_core::ExecutionContext>,
+) -> bool {
+    exact_fit_fits_budget(n, ctx)
+}
 
 /// Hyperparameter grid of the GP fit, on the data's own scale.
 ///
@@ -115,8 +144,9 @@ pub(super) fn fit_gaussian_process(
     let grid = gp_grid(&refs, y)?;
     let yc: Vec<f64> = y.iter().map(|v| v - grid.mean).collect();
     let variance = grid.variance;
-    if n > GP_EXACT_MAX_ROWS {
-        return fit_inducing_gaussian_process(&x_train, &yc, n, p, &grid);
+    let execution = frame.execution();
+    if !exact_fit_fits_budget(n, execution) {
+        return fit_inducing_gaussian_process(&x_train, &yc, n, p, &grid, execution);
     }
     let mut best = None::<(f64, f64, f64, Vec<f64>)>; // (nlml, ℓ, σ, α)
     for &length_scale in &grid.length_scales {
@@ -167,6 +197,7 @@ pub(super) fn fit_gaussian_process(
         n_train: n,
         n_parents: p,
         alpha: Arc::from(alpha),
+        fit: GaussianProcessFit::Exact,
     })
 }
 
@@ -217,16 +248,21 @@ fn fit_inducing_gaussian_process(
     n: usize,
     p: usize,
     grid: &GpGrid,
+    ctx: Option<&antecedent_core::ExecutionContext>,
 ) -> Result<MechanismSlot, ModelError> {
     let rows = farthest_point_rows(x_train, n, p, GP_INDUCING_POINTS.min(n));
     let m = rows.len();
     let work = 5.0 * n as f64 * (m as f64) * (m as f64);
-    if work > GP_SPARSE_WORK_BUDGET {
+    let work_limit = ctx.map_or(
+        antecedent_core::ExecutionContext::DEFAULT_FIT_WORK_LIMIT,
+        antecedent_core::ExecutionContext::fit_work_limit,
+    );
+    if work > work_limit as f64 {
         return Err(ModelError::Unsupported {
             message: format!(
                 "GaussianProcess inducing-point fit of {n} rows needs about {work:.2e} flops, \
-                 above the {GP_SPARSE_WORK_BUDGET:.0e} budget; use another mechanism family (or \
-                 subsample) for data this large"
+                 above the fit work limit {work_limit}; raise the work limit, use \
+                 another mechanism family or subsample for data this large"
             ),
         });
     }
@@ -312,5 +348,6 @@ fn fit_inducing_gaussian_process(
         n_train: m,
         n_parents: p,
         alpha: Arc::from(beta),
+        fit: GaussianProcessFit::InducingPoints,
     })
 }

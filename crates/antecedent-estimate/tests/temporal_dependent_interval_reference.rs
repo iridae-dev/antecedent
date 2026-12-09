@@ -299,7 +299,7 @@ fn the_declared_minimum_unit_count_is_read_and_never_drops_below_two() {
 }
 
 #[test]
-fn a_studentized_request_beyond_the_certified_unit_range_is_refused_not_rerouted() {
+fn a_studentized_request_beyond_the_work_limit_is_refused_not_rerouted() {
     struct Counting(std::cell::Cell<usize>);
     impl TemporalEstimator for Counting {
         fn label(&self) -> &'static str {
@@ -323,8 +323,9 @@ fn a_studentized_request_beyond_the_certified_unit_range_is_refused_not_rerouted
         method: IntervalMethod::Studentized,
         ..DependentIntervalConfig::default()
     };
-    let error = dependent_unit_interval(&panel, &estimator, &config, &ctx())
-        .expect_err("a request for the bootstrap-t must not return another construction");
+    let error =
+        dependent_unit_interval(&panel, &estimator, &config, &ctx().with_fit_work_limit(10_000))
+            .expect_err("a request for the bootstrap-t must not return another construction");
     let (code, message) = refusal_message(error);
     assert_eq!(code, "route_not_supported");
     assert!(

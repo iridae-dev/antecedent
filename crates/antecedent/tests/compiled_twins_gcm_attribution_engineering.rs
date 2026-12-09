@@ -348,6 +348,7 @@ fn distribution_change_robust_equals_the_compiled_robust_change_route() {
     on_large_stack(|| {
         let (data, graph) = two_period();
         let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        #[allow(deprecated)]
         let options = RobustChangeOptions { max_rows: 1000, n_samples: 200, seed: 5 };
         let direct =
             distribution_change_robust(&fitted.model, &data, &change(), &options, &ctx()).unwrap();
