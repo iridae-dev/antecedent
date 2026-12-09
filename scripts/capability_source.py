@@ -539,11 +539,13 @@ def _artifact_section_label(path: Path, code: str, skel: str) -> set[int]:
     uses = {m.start() for m in re.finditer(rf"\b{name}\b", skel)}
     proven = {declaration.start(1)}
     # The encoder takes the key immediately after its header. The decoder
-    # takes it after the artifact kind and byte limit. Fail closed on other forms.
+    # takes it after the artifact kind and byte limit (a name or the context's artifact byte
+    # ceiling). Fail closed on other forms.
     header = r"&(?:\w+|antecedent_io::ArtifactContainer\s*\{[^{}]*\})"
     for function, before_key in (
         ("encode_sectioned_io", header),
-        ("decode_sectioned_io_versioned", r"\w+\s*,\s*\w+"),
+        ("decode_sectioned_io_versioned", r"\w+\s*,\s*(?:\w+|(?:antecedent_io_core::artifact_admission::)?"
+                                          r"artifact_byte_ceiling\s*\(\s*\w+\s*\))"),
     ):
         imported = re.search(
             rf"\buse\s+antecedent_io(?:_core)?::artifact_codec::\{{[^}}]*\b{function}\b[^}}]*\}};", skel

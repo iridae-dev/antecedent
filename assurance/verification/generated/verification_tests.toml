@@ -2122,7 +2122,7 @@ why = "A balanced linear fixture gives an independently calculated contrast of 2
 evidence_test = "crates/antecedent/tests/composition_cohort_decision.rs"
 evidence_assertion = "inherited_cohort_bundle_replays_affine_decision_and_reweights"
 basis = ["declares", "returns"]
-fixtures = []
+fixtures = ["assurance/verification/cyclic/recovered-asymptotic-normal/request.json"]
 
 [[test]]
 evidence_test = "crates/antecedent/tests/composition_facade_truth.rs"
@@ -2152,7 +2152,7 @@ fixtures = []
 evidence_test = "crates/antecedent/tests/composition_ledger_decision.rs"
 evidence_assertion = "inherited_ledger_replays_a_selected_point_and_refuses_an_assumption_range"
 basis = ["declares", "returns"]
-fixtures = []
+fixtures = ["assurance/verification/cyclic/recovered-asymptotic-normal/request.json"]
 
 [[test]]
 evidence_test = "crates/antecedent/tests/conditional_effect_admg_bayesian_interval.rs"
@@ -2325,7 +2325,7 @@ fixtures = []
 evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
 evidence_assertion = "counterfactual_bundle_replays_exact_and_sampled_affine_decisions"
 basis = ["declares", "returns"]
-fixtures = []
+fixtures = ["assurance/verification/cyclic/recovered-asymptotic-normal/request.json"]
 
 [[test]]
 evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"

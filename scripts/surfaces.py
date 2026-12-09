@@ -464,6 +464,49 @@ def _caller_targets(root: Path, path: str, source: Path, routes: dict, capabilit
     return found
 
 
+def _callee_targets(root: Path, path: str, source: Path, routes: dict, capabilities: set[str],
+                    constants: dict) -> set[str]:
+    """The routes of the code an item runs. The item's function is read in its own file; each
+    function it calls whose name is defined once is read in turn, up to CALLER_HOPS deep, and
+    the first body that names a route ends the descent. Only when no body names one does a
+    called function in another file contribute the routes its file names."""
+    _, _, spans = _call_index(root)
+    defined: dict[str, list[tuple[Path, int, int]]] = defaultdict(list)
+    for file, fns in spans.items():
+        for start, stop, fn_name in fns:
+            defined[fn_name].append((file, start, stop))
+    name = path.split("::")[-1]
+    for by_file in (False, True):
+        frontier = [(source, start, stop) for file, start, stop in defined.get(name, []) if file == source]
+        seen: set[tuple[Path, int]] = set()
+        for _ in range(CALLER_HOPS):
+            found: set[str] = set()
+            following = []
+            for file, start, stop in frontier:
+                if (file, start) in seen:
+                    continue
+                seen.add((file, start))
+                body = production_text(file)[start:stop]
+                for callee in {m.group(1) for m in _CALL.finditer(body)} - {name}:
+                    if len(defined.get(callee, ())) != 1:
+                        continue
+                    where, begin, end = defined[callee][0]
+                    text = production_text(where)
+                    named = _named_targets(text[begin:end], routes, capabilities, constants)
+                    if not named and by_file and where != file:
+                        named = _named_targets(text, routes, capabilities, constants)
+                    if named:
+                        found |= named
+                    else:
+                        following.append((where, begin, end))
+            if found:
+                return found
+            frontier = following
+            if not frontier:
+                break
+    return set()
+
+
 def audited_entries(root: Path, manifest: dict, routes: dict, capabilities: set[str]) -> list[Surface]:
     """The computing and forwarding rows of the Rust publication audit (`[[rust_result]]`).
 
@@ -548,6 +591,8 @@ def audited_entries(root: Path, manifest: dict, routes: dict, capabilities: set[
         if surface.units or path not in witnesses:
             continue
         named = _caller_targets(root, path, root / sources[path], routes, capabilities, constants)
+        if not named:
+            named = _callee_targets(root, path, root / sources[path], routes, capabilities, constants)
         surface.lowers_to = sorted(named)
         surface.units = frozenset(study_units) if STUDY in named else frozenset()
         for target in named:
