@@ -19,8 +19,11 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+
+use quote::ToTokens as _;
+use syn::visit::{self, Visit};
 
 /// The construction forms that state a claim demand, with the field that holds it.
 const FORMS: [(&str, &str); 5] = [
@@ -512,191 +515,156 @@ const fn is_ident(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'_'
 }
 
-/// Skip a comment or string literal at `i`, returning where scanning resumes.
-fn skip_literal(text: &[u8], i: usize) -> Option<usize> {
-    if text[i..].starts_with(b"//") {
-        return Some(text[i..].iter().position(|&b| b == b'\n').map_or(text.len(), |p| i + p));
-    }
-    if text[i..].starts_with(b"/*") {
-        let end =
-            text[i + 2..].windows(2).position(|w| w == b"*/").map_or(text.len(), |p| i + 2 + p + 2);
-        return Some(end);
-    }
-    if text[i] == b'"' {
-        let mut j = i + 1;
-        while j < text.len() && text[j] != b'"' {
-            j += if text[j] == b'\\' { 2 } else { 1 };
+/// Whether an attribute list marks an item as compiled only for tests.
+fn test_only(attributes: &[syn::Attribute]) -> bool {
+    attributes.iter().any(|attribute| {
+        let syn::Meta::List(list) = &attribute.meta else { return false };
+        if !list.path.is_ident("cfg") {
+            return false;
         }
-        return Some(j + 1);
-    }
-    None
+        let condition = squeeze(&list.tokens.to_string());
+        condition == "test" || condition.starts_with("all(test,")
+    })
 }
 
-/// The expression starting at `i`, up to the next `,` or closing bracket at its own depth,
-/// with whitespace and comments removed.
-fn expression(text: &[u8], mut i: usize) -> String {
-    let mut depth = 0usize;
-    let mut out = Vec::new();
-    while i < text.len() {
-        let byte = text[i];
-        if byte != b'"'
-            && let Some(next) = skip_literal(text, i)
-        {
-            i = next;
-            continue;
-        }
-        if byte == b'"' {
-            let next = skip_literal(text, i).unwrap_or(text.len());
-            out.extend_from_slice(&text[i..next.min(text.len())]);
-            i = next;
-            continue;
-        }
-        match byte {
-            b'(' | b'[' | b'{' => depth += 1,
-            b')' | b']' | b'}' | b',' if depth == 0 => break,
-            b')' | b']' | b'}' => depth -= 1,
-            _ => {}
-        }
-        if !byte.is_ascii_whitespace() {
-            out.push(byte);
-        }
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
+/// `text` with every whitespace character removed.
+fn squeeze(text: &str) -> String {
+    text.split_whitespace().collect()
 }
 
-/// The expression of `field` in the struct literal whose body starts at `start`, or
-/// `<absent>` when the literal does not name it. A shorthand field is its own name.
-fn literal_field(text: &[u8], start: usize, field: &str) -> String {
-    let mut i = start;
-    let mut depth = 0usize;
-    let mut at_field_start = true;
-    while i < text.len() {
-        let byte = text[i];
-        if let Some(next) = skip_literal(text, i) {
-            if byte == b'"' {
-                at_field_start = false;
-            }
-            i = next;
-            continue;
-        }
-        if byte.is_ascii_whitespace() {
-            i += 1;
-            continue;
-        }
-        if depth == 0 && at_field_start && is_ident(byte) {
-            let mut j = i;
-            while j < text.len() && is_ident(text[j]) {
-                j += 1;
-            }
-            let name = &text[i..j];
-            let mut k = j;
-            while k < text.len() && text[k].is_ascii_whitespace() {
-                k += 1;
-            }
-            if name == field.as_bytes() && k < text.len() {
-                if matches!(text[k], b',' | b'}') {
-                    return field.to_owned();
-                }
-                if text[k] == b':' && text.get(k + 1) != Some(&b':') {
-                    return expression(text, k + 1);
-                }
-            }
-            at_field_start = false;
-            i = j;
-            continue;
-        }
-        match byte {
-            b'(' | b'[' | b'{' => depth += 1,
-            b')' | b']' | b'}' if depth == 0 => return "<absent>".to_owned(),
-            b')' | b']' | b'}' => depth -= 1,
-            b',' if depth == 0 => {
-                at_field_start = true;
-                i += 1;
-                continue;
-            }
-            _ => {}
-        }
-        at_field_start = false;
-        i += 1;
-    }
-    "<absent>".to_owned()
+/// A demand expression as source text, whitespace removed.
+fn render(expression: &syn::Expr) -> String {
+    squeeze(&expression.to_token_stream().to_string())
 }
 
-/// The last `fn name` before `end`, with its start.
-fn enclosing_function(text: &[u8], end: usize) -> (String, usize) {
-    let mut found = ("<none>".to_owned(), 0);
-    let mut i = 0;
-    while i + 2 < end {
-        if &text[i..i + 2] == b"fn"
-            && (i == 0 || !is_ident(text[i - 1]))
-            && text[i + 2].is_ascii_whitespace()
-        {
-            let mut j = i + 2;
-            while j < end && text[j].is_ascii_whitespace() {
-                j += 1;
-            }
-            let k = (j..end).find(|&k| !is_ident(text[k])).unwrap_or(end);
-            if k > j {
-                found = (String::from_utf8_lossy(&text[j..k]).into_owned(), i);
+/// Walks the production items of a file, naming each construction that states a demand.
+struct Collector<'a> {
+    file: &'a str,
+    /// The enclosing functions, innermost last, each with the program cells named in it so far.
+    functions: Vec<(String, BTreeSet<String>)>,
+    /// Program cells named outside any function so far.
+    loose: BTreeSet<String>,
+    out: Vec<Construction>,
+}
+
+impl Collector<'_> {
+    fn within(
+        &mut self,
+        name: &syn::Ident,
+        attributes: &[syn::Attribute],
+        walk: impl FnOnce(&mut Self),
+    ) {
+        if test_only(attributes) {
+            return;
+        }
+        self.functions.push((name.to_string(), BTreeSet::new()));
+        walk(self);
+        self.functions.pop();
+    }
+
+    fn cells(&mut self) -> &mut BTreeSet<String> {
+        self.functions.last_mut().map_or(&mut self.loose, |(_, cells)| cells)
+    }
+}
+
+impl<'ast> Visit<'ast> for Collector<'_> {
+    fn visit_item_fn(&mut self, node: &'ast syn::ItemFn) {
+        self.within(&node.sig.ident, &node.attrs, |this| visit::visit_item_fn(this, node));
+    }
+
+    fn visit_impl_item_fn(&mut self, node: &'ast syn::ImplItemFn) {
+        self.within(&node.sig.ident, &node.attrs, |this| visit::visit_impl_item_fn(this, node));
+    }
+
+    fn visit_trait_item_fn(&mut self, node: &'ast syn::TraitItemFn) {
+        self.within(&node.sig.ident, &node.attrs, |this| visit::visit_trait_item_fn(this, node));
+    }
+
+    fn visit_item_mod(&mut self, node: &'ast syn::ItemMod) {
+        if !test_only(&node.attrs) {
+            visit::visit_item_mod(self, node);
+        }
+    }
+
+    fn visit_item_impl(&mut self, node: &'ast syn::ItemImpl) {
+        if !test_only(&node.attrs) {
+            visit::visit_item_impl(self, node);
+        }
+    }
+
+    fn visit_item_const(&mut self, node: &'ast syn::ItemConst) {
+        if !test_only(&node.attrs) {
+            visit::visit_item_const(self, node);
+        }
+    }
+
+    fn visit_item_static(&mut self, node: &'ast syn::ItemStatic) {
+        if !test_only(&node.attrs) {
+            visit::visit_item_static(self, node);
+        }
+    }
+
+    fn visit_local(&mut self, node: &'ast syn::Local) {
+        if !test_only(&node.attrs) {
+            visit::visit_local(self, node);
+        }
+    }
+
+    fn visit_field_value(&mut self, node: &'ast syn::FieldValue) {
+        if !test_only(&node.attrs) {
+            visit::visit_field_value(self, node);
+        }
+    }
+
+    fn visit_path(&mut self, node: &'ast syn::Path) {
+        let names: Vec<String> = node.segments.iter().map(|s| s.ident.to_string()).collect();
+        for pair in names.windows(2) {
+            if pair[0] == "ProgramCell" {
+                self.cells().insert(pair[1].clone());
             }
         }
-        i += 1;
+        visit::visit_path(self, node);
     }
-    found
+
+    fn visit_expr_struct(&mut self, node: &'ast syn::ExprStruct) {
+        // Children first, so the cells named inside the literal count as seen at its end.
+        visit::visit_expr_struct(self, node);
+        let Some(last) = node.path.segments.last() else { return };
+        let Some(&(form, field)) = FORMS.iter().find(|(form, _)| last.ident == form) else {
+            return;
+        };
+        let read = |name: &str| {
+            node.fields
+                .iter()
+                .find(|value| matches!(&value.member, syn::Member::Named(id) if id == name))
+                .map_or_else(|| "<absent>".to_owned(), |value| render(&value.expr))
+        };
+        let (function, cells) = self.functions.last().map_or_else(
+            || ("<none>".to_owned(), self.loose.clone()),
+            |(n, c)| (n.clone(), c.clone()),
+        );
+        self.out.push(Construction {
+            file: self.file.to_owned(),
+            function,
+            form,
+            kind: read(field),
+            functional: if form == "TerminalSpec" { read("functional") } else { String::new() },
+            cells: cells.into_iter().collect(),
+        });
+    }
 }
 
-/// Program cells named as `ProgramCell::Name` in `text`.
-fn program_cells(text: &[u8]) -> Vec<String> {
-    const PREFIX: &[u8] = b"ProgramCell::";
-    let mut cells = Vec::new();
-    let mut i = 0;
-    while let Some(at) = text[i..].windows(PREFIX.len()).position(|w| w == PREFIX) {
-        let start = i + at + PREFIX.len();
-        let end = (start..text.len()).find(|&k| !is_ident(text[k])).unwrap_or(text.len());
-        cells.push(String::from_utf8_lossy(&text[start..end]).into_owned());
-        i = end;
-    }
-    cells.sort();
-    cells.dedup();
-    cells
-}
-
-/// Every construction stating a claim demand in `text` (the file `file`).
+/// Every construction stating a claim demand in `text` (the file `file`), outside the items
+/// compiled only for tests.
 fn constructions(file: &str, text: &str) -> Vec<Construction> {
-    let bytes = text.as_bytes();
-    let mut out = Vec::new();
-    for (form, field) in FORMS {
-        let pattern = format!("{form} {{");
-        let mut from = 0;
-        while let Some(at) = text[from..].find(&pattern) {
-            let index = from + at;
-            from = index + 1;
-            if index > 0 && is_ident(bytes[index - 1]) {
-                continue;
-            }
-            let before = text[..index].trim_end().trim_end_matches('&').trim_end();
-            if ["struct", "impl", "->", "for", "enum"].iter().any(|word| before.ends_with(word)) {
-                continue;
-            }
-            let body = index + pattern.len();
-            let (function, function_start) = enclosing_function(bytes, index);
-            let end = (body + 600).min(bytes.len());
-            out.push(Construction {
-                file: file.to_owned(),
-                function,
-                form,
-                kind: literal_field(bytes, body, field),
-                functional: if form == "TerminalSpec" {
-                    literal_field(bytes, body, "functional")
-                } else {
-                    String::new()
-                },
-                cells: program_cells(&bytes[function_start..end]),
-            });
-        }
+    let parsed = syn::parse_file(text).unwrap_or_else(|error| panic!("{file}: {error}"));
+    if test_only(&parsed.attrs) {
+        return Vec::new();
     }
-    out
+    let mut collector =
+        Collector { file, functions: Vec::new(), loose: BTreeSet::new(), out: Vec::new() };
+    collector.visit_file(&parsed);
+    collector.out
 }
 
 fn sources(dir: &Path, root: &Path, out: &mut Vec<(String, String)>) {
@@ -735,11 +703,7 @@ fn scan() -> Vec<Construction> {
     files
         .iter()
         .filter(|(name, _)| !name.ends_with("tests.rs") && !name.contains("/tests/"))
-        .flat_map(|(name, text)| {
-            let production =
-                text.find("\n#[cfg(test)]\nmod ").map_or(text.as_str(), |at| &text[..at]);
-            constructions(name, production)
-        })
+        .flat_map(|(name, text)| constructions(name, text))
         .collect()
 }
 
@@ -780,15 +744,29 @@ fn publication(kind: &str) -> String {
 
 /// Route families by program cell, read from the generator table (rows `Cell => Family;`).
 fn families() -> BTreeMap<String, String> {
+    fn rows(stream: proc_macro2::TokenStream, out: &mut BTreeMap<String, String>) {
+        use proc_macro2::TokenTree::{Group, Ident, Punct};
+        let tokens: Vec<_> = stream.into_iter().collect();
+        for window in tokens.windows(5) {
+            if let [Ident(cell), Punct(eq), Punct(gt), Ident(family), Punct(end)] = window
+                && (eq.as_char(), gt.as_char(), end.as_char()) == ('=', '>', ';')
+            {
+                out.insert(cell.to_string(), family.to_string());
+            }
+        }
+        for token in tokens {
+            if let Group(group) = token {
+                rows(group.stream(), out);
+            }
+        }
+    }
     let text = std::fs::read_to_string(src().join("analysis/lowering/program_families.rs"))
         .expect("the program family table");
+    let parsed = syn::parse_file(&text).expect("the program family table parses");
     let mut out = BTreeMap::new();
-    for line in text.lines() {
-        let line = line.trim();
-        let Some((cell, rest)) = line.split_once(" => ") else { continue };
-        let Some(family) = rest.strip_suffix(';') else { continue };
-        if cell.bytes().all(is_ident) && family.bytes().all(is_ident) {
-            out.insert(cell.to_owned(), family.to_owned());
+    for item in &parsed.items {
+        if let syn::Item::Macro(table) = item {
+            rows(table.mac.tokens.clone(), &mut out);
         }
     }
     out

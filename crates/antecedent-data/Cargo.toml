@@ -53,6 +53,7 @@ blake3 = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
+toml_edit = "0.25"
 
 [[test]]
 name = "direct_arrow_workloads"

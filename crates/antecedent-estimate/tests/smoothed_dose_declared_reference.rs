@@ -417,3 +417,42 @@ fn bootstrap_interval_endpoints_equal_hand_percentiles_of_the_retained_replicate
         assert!((hi - hand_quantile(&values, 0.975)).abs() < 1e-12, "grid {g} upper");
     }
 }
+
+#[test]
+fn failed_replicates_are_reported_with_their_reasons_and_withhold_every_interval() {
+    use antecedent_estimate::smoothed_dose::smoothed_dose_interval_internal;
+    let case = reference().into_iter().next().unwrap();
+    let rows = input(&case);
+    let (id, query, mut options) = setup(&case);
+    options.bootstrap = 199;
+    options.coverage_level = 0.95;
+    // The point run needs as many distinct source doses under every grid kernel as the
+    // declared floor; a resample drops some rows, so at the largest floor the point run
+    // admits nearly every replicate falls below it and is refused.
+    let tightest = (2..=rows.source.len())
+        .rev()
+        .find(|floor| {
+            options.min_distinct_doses = *floor;
+            validate_smoothed_dose(&id, &query, &rows, &options).is_ok()
+        })
+        .expect("the declared floor of two distinct doses admits the point run");
+    options.min_distinct_doses = tightest;
+    let ctx = ExecutionContext::for_tests(7);
+    let run = smoothed_dose_interval_internal(&id, &query, &rows, &options, &ctx).unwrap();
+    assert!(run.failures > 0, "no replicate fell below the floor of {tightest} distinct doses");
+    assert_eq!(run.failure_reasons.len(), run.failures as usize);
+    assert_eq!(run.replicates.len() + run.failures as usize, 199);
+    let replicates: Vec<u32> =
+        run.failure_reasons.iter().map(|(replicate, _)| *replicate).collect();
+    assert!(replicates.windows(2).all(|pair| pair[0] < pair[1]), "in replicate order");
+    assert!(replicates.iter().all(|replicate| *replicate < 199));
+    assert!(
+        run.failure_reasons.iter().all(|(_, reason)| !reason.is_empty()),
+        "every failed replicate states its refusal"
+    );
+    assert!(
+        run.intervals.iter().all(Option::is_none),
+        "a failed replicate withholds every interval"
+    );
+    assert_eq!(run.uncertainty_reason.as_deref(), Some("bootstrap_replicate_failure"));
+}

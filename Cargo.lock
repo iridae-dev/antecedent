@@ -94,9 +94,13 @@ dependencies = [
  "blake3",
  "ciborium",
  "criterion",
+ "proc-macro2",
+ "quote",
  "serde",
  "serde_json",
+ "syn 2.0.119",
  "thiserror 2.0.20",
+ "toml_edit",
 ]
 
 [[package]]
@@ -165,6 +169,7 @@ dependencies = [
  "parquet",
  "realfft",
  "serde_json",
+ "toml_edit",
  "zstd 0.13.4",
 ]
 

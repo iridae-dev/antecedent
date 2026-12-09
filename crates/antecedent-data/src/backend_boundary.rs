@@ -93,61 +93,105 @@ impl std::error::Error for LazyBackendRefusal {}
 
 #[cfg(test)]
 mod tests {
+    use toml_edit::{DocumentMut, Item};
+
     const WORKSPACE_CARGO: &str = include_str!("../../../Cargo.toml");
     const DATA_CARGO: &str = include_str!("../Cargo.toml");
+    const POLARS_DECISION: &str =
+        include_str!("../../../engineering/polars_decision/decision.toml");
+
+    fn parse(text: &str) -> DocumentMut {
+        text.parse().expect("a well-formed TOML document")
+    }
+
+    /// The string at `path` of `document`, when it is one.
+    fn string_at<'a>(document: &'a DocumentMut, path: &[&str]) -> Option<&'a str> {
+        let mut item = document.as_item();
+        for key in path {
+            item = item.get(key)?;
+        }
+        item.as_str()
+    }
 
     #[test]
     fn manifests_pin_arrow_60_and_pyo3_0_29_keep_arrow_default_and_declare_no_polars_crate() {
-        for pin in [
-            "arrow-array = { version = \"60\"",
-            "arrow-schema = { version = \"60\"",
-            "arrow-buffer = { version = \"60\"",
-            "pyo3 = { version = \"0.29\"",
+        let workspace = parse(WORKSPACE_CARGO);
+        let data = parse(DATA_CARGO);
+        for (name, version) in [
+            ("arrow-array", "60"),
+            ("arrow-schema", "60"),
+            ("arrow-buffer", "60"),
+            ("pyo3", "0.29"),
         ] {
-            assert!(WORKSPACE_CARGO.contains(pin), "workspace Cargo.toml must contain {pin}");
+            assert_eq!(
+                string_at(&workspace, &["workspace", "dependencies", name, "version"]),
+                Some(version),
+                "workspace Cargo.toml must pin {name} to {version}"
+            );
         }
         assert!(
-            !declares_polars_crate(WORKSPACE_CARGO),
+            !declares_polars_crate(workspace.as_item()),
             "workspace Cargo.toml must not declare a polars crate"
         );
-        assert!(
-            DATA_CARGO.contains("default = [\"arrow\"]"),
-            "the arrow feature is the antecedent-data default"
+        let default_features: Vec<&str> = data["features"]["default"]
+            .as_array()
+            .expect("antecedent-data declares default features")
+            .iter()
+            .filter_map(toml_edit::Value::as_str)
+            .collect();
+        assert_eq!(default_features, ["arrow"], "the arrow feature is the antecedent-data default");
+        let arrow_array = &data["dependencies"]["arrow-array"];
+        assert_eq!(
+            arrow_array.get("workspace").and_then(Item::as_bool),
+            Some(true),
+            "arrow-array stays a workspace dependency"
         );
-        assert!(
-            DATA_CARGO.contains("arrow-array = { workspace = true, optional = true }"),
+        assert_eq!(
+            arrow_array.get("optional").and_then(Item::as_bool),
+            Some(true),
             "arrow-array stays an optional dependency"
         );
         assert!(
-            !declares_polars_crate(DATA_CARGO),
+            !declares_polars_crate(data.as_item()),
             "antecedent-data must not declare a polars crate"
         );
     }
 
     #[test]
     fn decision_record_keeps_direct_arrow_and_an_unlinked_polars_crate() {
-        let decision = include_str!("../../../engineering/polars_decision/decision.toml");
-        for needle in [
-            "item = \"polars_refused\"",
-            "preparation_path = \"direct_arrow\"",
-            "polars_feature = \"retired\"",
-            "dependency_added = false",
-            "version = \"0.55.2\"",
-            "crate_cargo_toml_rust_version = \"absent\"",
-            "workspace_cargo_toml_rust_version = \"absent\"",
-            "not_linked_because = \"unavailable_rust_version\"",
-            "latency = \"not_measured\"",
-            "rss = \"not_measured\"",
-            "spill = \"not_measured\"",
-            "build = \"not_measured\"",
-            "msrv = \"not_measured\"",
-            "wheel = \"not_measured\"",
+        let decision = parse(POLARS_DECISION);
+        for (path, expected) in [
+            (&["item"][..], "polars_refused"),
+            (&["preparation_path"], "direct_arrow"),
+            (&["polars_feature"], "retired"),
+            (&["candidate", "version"], "0.55.2"),
+            (&["msrv", "crate_cargo_toml_rust_version"], "absent"),
+            (&["msrv", "workspace_cargo_toml_rust_version"], "absent"),
+            (&["msrv", "not_linked_because"], "unavailable_rust_version"),
+            (&["measurements", "latency"], "not_measured"),
+            (&["measurements", "rss"], "not_measured"),
+            (&["measurements", "spill"], "not_measured"),
+            (&["measurements", "build"], "not_measured"),
+            (&["measurements", "msrv"], "not_measured"),
+            (&["measurements", "wheel"], "not_measured"),
         ] {
-            assert!(decision.contains(needle), "{needle} missing from the Polars decision");
+            assert_eq!(
+                string_at(&decision, path),
+                Some(expected),
+                "{} of the Polars decision",
+                path.join(".")
+            );
         }
-        assert!(!declares_polars_crate(DATA_CARGO));
-        assert!(!declares_polars_crate(WORKSPACE_CARGO));
-        assert!(!DATA_CARGO.contains("\npolars = []"), "the empty polars feature is retired");
+        assert_eq!(
+            decision["dependency_added"].as_bool(),
+            Some(false),
+            "the Polars decision adds no dependency"
+        );
+        let workspace = parse(WORKSPACE_CARGO);
+        let data = parse(DATA_CARGO);
+        assert!(!declares_polars_crate(data.as_item()));
+        assert!(!declares_polars_crate(workspace.as_item()));
+        assert!(data["features"].get("polars").is_none(), "the empty polars feature is retired");
     }
 
     #[test]
@@ -165,37 +209,14 @@ mod tests {
         );
     }
 
-    fn declares_polars_crate(manifest: &str) -> bool {
-        let mut in_features = false;
-        manifest.lines().any(|line| {
-            let code = line.split('#').next().unwrap_or(line).trim();
-            if let Some(header) = code.strip_prefix('[').and_then(|rest| rest.strip_suffix(']')) {
-                in_features = header == "features";
-                return line_names_polars_crate(line);
-            }
-            if in_features {
-                return false;
-            }
-            line_names_polars_crate(line)
-        })
-    }
-
-    fn line_names_polars_crate(line: &str) -> bool {
-        let code = line.split('#').next().unwrap_or(line).trim();
-        if code.is_empty() {
-            return false;
+    /// Whether a table other than `[features]` names a `polars` key, at any depth.
+    fn declares_polars_crate(manifest: &Item) -> bool {
+        fn walk(item: &Item, in_features: bool) -> bool {
+            let Some(table) = item.as_table_like() else { return false };
+            table.iter().any(|(key, child)| {
+                (key == "polars" && !in_features) || walk(child, key == "features")
+            })
         }
-        if let Some(header) = code.strip_prefix('[').and_then(|rest| rest.strip_suffix(']')) {
-            return header.split('.').any(segment_is_polars);
-        }
-        let Some((key, _)) = code.split_once('=') else {
-            return false;
-        };
-        let key = key.trim();
-        segment_is_polars(key) || key.strip_prefix("polars.").is_some_and(|rest| !rest.is_empty())
-    }
-
-    fn segment_is_polars(segment: &str) -> bool {
-        segment.trim().trim_matches('"') == "polars"
+        walk(manifest, false)
     }
 }

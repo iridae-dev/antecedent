@@ -30,16 +30,14 @@ fn supported_route_lowerings() -> Vec<Option<String>> {
     let path =
         concat!(env!("CARGO_MANIFEST_DIR"), "/../../assurance/support/supported_routes.toml");
     let text = std::fs::read_to_string(path).expect("assurance/support/supported_routes.toml");
-    let mut routes: Vec<Option<String>> = Vec::new();
-    for line in text.lines().map(str::trim) {
-        if line == "[[route]]" {
-            routes.push(None);
-        } else if let Some(value) = line.strip_prefix("lowering = ") {
-            let route = routes.last_mut().expect("a lowering value belongs to a [[route]]");
-            *route = Some(value.trim_matches('"').to_owned());
-        }
-    }
-    routes
+    let document: toml_edit::DocumentMut = text.parse().expect("supported_routes.toml is TOML");
+    document
+        .get("route")
+        .and_then(toml_edit::Item::as_array_of_tables)
+        .expect("supported_routes.toml lists [[route]] tables")
+        .iter()
+        .map(|route| route.get("lowering").and_then(toml_edit::Item::as_str).map(str::to_owned))
+        .collect()
 }
 
 #[test]
