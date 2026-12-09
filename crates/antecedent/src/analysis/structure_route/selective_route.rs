@@ -444,6 +444,11 @@ pub fn check_scope_independence(
     Ok(())
 }
 
+/// The question of the scoped static search: the entry declares no input of its own.
+fn scoped_search_question(entry: &str) -> [u8; 32] {
+    crate::analysis::supplied_identity::Declaration::new(entry).finish()
+}
+
 /// Discover on `table` under a scope, as the compiled unit `ScopedStaticSearch`.
 ///
 /// The pairs the scope fixes are never tested; every pair with an affected endpoint is searched
@@ -459,7 +464,7 @@ pub fn scoped_static_search(
     ctx: &ExecutionContext,
 ) -> Result<SelectiveSearchResult, CausalError> {
     const ENTRY: &str = "antecedent.selective_discovery.scoped_static_search";
-    let question = crate::analysis::supplied_terminal::rendered_question(ENTRY, &[]);
+    let question = scoped_search_question(ENTRY);
     let (ctx, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::ScopedStaticSearch,
@@ -472,4 +477,16 @@ pub fn scoped_static_search(
             .map(|(outcome, report)| SelectiveSearchResult { outcome, report, state: None })
             .map_err(selective_error),
     )
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::scoped_search_question;
+
+    #[test]
+    fn the_scoped_search_question_is_stable_and_named_by_its_entry() {
+        let entry = "antecedent.selective_discovery.scoped_static_search";
+        assert_eq!(scoped_search_question(entry), scoped_search_question(entry));
+        assert_ne!(scoped_search_question(entry), scoped_search_question("another.entry"));
+    }
 }

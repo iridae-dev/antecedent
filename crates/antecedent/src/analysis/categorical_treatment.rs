@@ -60,10 +60,7 @@ impl CategoricalTreatment {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             crate::planner::lowered::ProgramCell::CategoricalTreatmentDeclared,
             "CategoricalTreatment::evaluate",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.categorical_treatment.declared.v1",
-                &[request],
-            ),
+            declared_question(request, None),
         )
         .map_err(|error| {
             CategoricalTreatmentArtifactError::refused(
@@ -111,10 +108,7 @@ impl CategoricalTreatment {
             ctx,
             crate::planner::lowered::ProgramCell::CategoricalTreatmentDeclared,
             "CategoricalTreatment::evaluate_declared",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.categorical_treatment.declared.v1",
-                &[request, rows],
-            ),
+            declared_question(request, Some(rows)),
         )
         .map_err(|error| {
             CategoricalTreatmentArtifactError::refused(
@@ -266,5 +260,97 @@ impl From<CategoricalTreatmentArtifactError> for CausalError {
                 }
             },
         }
+    }
+}
+
+/// The request and declared rows of a categorical treatment, as the identity of a question.
+struct DeclaredIdentity<'a>(&'a CategoricalTreatmentRequest, Option<&'a CategoricalRowsRequest>);
+
+impl crate::analysis::supplied_identity::Canonical for DeclaredIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        use crate::analysis::supplied_identity::{Canonical as _, Wire};
+        let request = self.0;
+        out.reals(&request.outcome).text(&request.row_snapshot);
+        out.word(request.adjustment.len() as u64);
+        for column in &request.adjustment {
+            out.text(&column.name).reals(&column.values);
+        }
+        request.levels.encode(out);
+        Wire(&request.spec).encode(out);
+        match self.1 {
+            Some(rows) => {
+                out.presence(true);
+                match &rows.sampling_weights {
+                    Some(weights) => {
+                        out.presence(true).reals(weights);
+                    }
+                    None => {
+                        out.presence(false);
+                    }
+                }
+                match &rows.cluster {
+                    Some(cluster) => {
+                        out.presence(true).u32s(cluster);
+                    }
+                    None => {
+                        out.presence(false);
+                    }
+                }
+                out.opt_word(rows.serial_lag);
+            }
+            None => {
+                out.presence(false);
+            }
+        }
+    }
+}
+
+fn declared_question(
+    request: &CategoricalTreatmentRequest,
+    rows: Option<&CategoricalRowsRequest>,
+) -> [u8; 32] {
+    let mut declaration = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.categorical_treatment.declared.v2",
+    );
+    declaration.field("declared", &DeclaredIdentity(request, rows));
+    declaration.finish()
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn request(outcome: f64) -> CategoricalTreatmentRequest {
+        CategoricalTreatmentRequest {
+            outcome: vec![outcome, 2.0],
+            row_snapshot: "snap".to_owned(),
+            adjustment: Vec::new(),
+            levels: vec!["a".to_owned(), "b".to_owned()],
+            spec: CategoricalSpecWire {
+                declared_levels: vec!["a".to_owned(), "b".to_owned()],
+                scale: LevelScaleWire::Unordered,
+                reference: "a".to_owned(),
+                min_level_rows: 1,
+                pairwise: Vec::new(),
+                monotonicity: None,
+                covariance: CovarianceKindWire::Hc3,
+            },
+        }
+    }
+
+    #[test]
+    fn a_declared_question_binds_the_rows_and_the_declared_weights() {
+        assert_eq!(declared_question(&request(1.0), None), declared_question(&request(1.0), None));
+        assert_ne!(declared_question(&request(1.0), None), declared_question(&request(1.5), None));
+        let rows = CategoricalRowsRequest { serial_lag: Some(2), ..Default::default() };
+        assert_ne!(
+            declared_question(&request(1.0), None),
+            declared_question(&request(1.0), Some(&rows))
+        );
+        let other = CategoricalRowsRequest { serial_lag: Some(3), ..Default::default() };
+        assert_ne!(
+            declared_question(&request(1.0), Some(&rows)),
+            declared_question(&request(1.0), Some(&other))
+        );
     }
 }

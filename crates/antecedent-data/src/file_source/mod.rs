@@ -209,6 +209,15 @@ impl TableFile {
         &self.paths
     }
 
+    /// What each file looked like at open, in path order: its length, its modification time in
+    /// nanoseconds since the epoch and its row count when known. Every reopen is compared
+    /// against these, so an identity of the rows read binds them.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn open_stamps(&self) -> Vec<(u64, Option<u128>, Option<u64>)> {
+        self.stamps.iter().map(provider::FileStamp::facts).collect()
+    }
+
     /// Every column of the schema, readable or not.
     #[must_use]
     pub fn columns(&self) -> &[FileColumn] {

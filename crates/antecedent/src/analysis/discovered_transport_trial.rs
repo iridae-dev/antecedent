@@ -31,7 +31,9 @@ use super::discovered_transport_estimate::{
     discovered_transport_io_failure, estimate_selected_discovered_transport,
     validate_evidence_query, verify_trial_member_estimate,
 };
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use super::discovered_transport_temporal::{TransportEvidenceIdentity, TransportQueryIdentity};
+use crate::analysis::supplied_identity::{Canonical, Declaration, Digest};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use crate::support::unit::UnitId;
 
@@ -493,10 +495,7 @@ pub fn estimate_trial_compatible_discovered_transport(
         ctx,
         ProgramCell::DiscoveredTrialCompatibleEstimate,
         "estimate_trial_compatible_discovered_transport",
-        rendered_question(
-            "antecedent.discovered_trial_compatible_estimate.v1",
-            &[report, query, &evidence_question(evidence), &options],
-        ),
+        trial_estimate_question(report, query, evidence, options),
     )
     .map_err(trial_publication_refusal)?;
     let proof = trial_compatibility_proof(report, query, evidence, options)?;
@@ -988,10 +987,7 @@ pub fn estimate_trial_compatible_transport_confidence_set(
         ctx,
         ProgramCell::DiscoveredTrialConfidenceSet,
         "estimate_trial_compatible_transport_confidence_set",
-        rendered_question(
-            "antecedent.discovered_trial_confidence_set.v1",
-            &[report, query, &evidence_question(evidence), &options, &support],
-        ),
+        trial_confidence_set_question(report, query, evidence, options, support),
     )
     .map_err(trial_publication_refusal)?;
     let mut set = evaluate_trial_confidence_set(report, query, evidence, options, support, ctx)?;
@@ -1004,19 +1000,59 @@ pub fn estimate_trial_compatible_transport_confidence_set(
     Ok(set)
 }
 
-/// The declared evidence of an entry: the content of each table and every declared option.
-fn evidence_question(evidence: &TransportEvidence<'_>) -> String {
-    format!(
-        "{:?}|{:?}|{:?}|{}|{}|{:?}|{:?}|{:?}",
-        evidence.source.storage().content_digest(),
-        evidence.target.storage().content_digest(),
-        evidence.target_sampling,
-        evidence.rows_independent,
-        evidence.bootstrap_replicates,
-        evidence.block_length,
-        evidence.limits,
-        evidence.sid_limits,
-    )
+/// The experimental test settings of a trial entry.
+struct TrialOptionsIdentity(TrialCompatibilityOptions);
+
+impl Canonical for TrialOptionsIdentity {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.real(self.0.alpha);
+        match self.0.randomization {
+            TrialRandomization::CompletelyRandomized => {
+                out.text("completely_randomized");
+            }
+        }
+    }
+}
+
+/// The declared outcome support of a confidence set.
+struct OutcomeSupportIdentity(TransportOutcomeSupport);
+
+impl Canonical for OutcomeSupportIdentity {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.real(self.0.lower).real(self.0.upper);
+    }
+}
+
+/// Identity of a trial-compatible transport estimate.
+fn trial_estimate_question(
+    report: &DiscoveredTransportReport,
+    query: &TransportQuery,
+    evidence: &TransportEvidence<'_>,
+    options: TrialCompatibilityOptions,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.discovered_trial_compatible_estimate.v2");
+    d.field("report", &Digest(*report.identity()))
+        .field("query", &TransportQueryIdentity(query))
+        .field("evidence", &TransportEvidenceIdentity(evidence))
+        .field("options", &TrialOptionsIdentity(options));
+    d.finish()
+}
+
+/// Identity of a trial-compatible transport confidence set.
+fn trial_confidence_set_question(
+    report: &DiscoveredTransportReport,
+    query: &TransportQuery,
+    evidence: &TransportEvidence<'_>,
+    options: TrialCompatibilityOptions,
+    support: TransportOutcomeSupport,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.discovered_trial_confidence_set.v2");
+    d.field("report", &Digest(*report.identity()))
+        .field("query", &TransportQueryIdentity(query))
+        .field("evidence", &TransportEvidenceIdentity(evidence))
+        .field("options", &TrialOptionsIdentity(options))
+        .field("support", &OutcomeSupportIdentity(support));
+    d.finish()
 }
 
 #[allow(
@@ -2118,5 +2154,60 @@ mod tests {
     fn directed_path_never_uses_a_common_cause_as_a_treatment_effect() {
         assert!(!has_directed_path(&[(2, 0), (2, 1)], 0, 1));
         assert!(has_directed_path(&[(0, 2), (2, 1)], 0, 1));
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_data::TabularData;
+
+    fn digest(build: impl FnOnce(&mut Declaration)) -> [u8; 32] {
+        let mut d = Declaration::new("antecedent.discovered_trial.test.v1");
+        build(&mut d);
+        d.finish()
+    }
+
+    #[test]
+    fn the_trial_options_and_support_questions_bind_their_numbers() {
+        let options = |alpha: f64| {
+            digest(|d| {
+                d.field(
+                    "options",
+                    &TrialOptionsIdentity(TrialCompatibilityOptions {
+                        alpha,
+                        randomization: TrialRandomization::CompletelyRandomized,
+                    }),
+                );
+            })
+        };
+        assert_eq!(options(0.05), options(0.05));
+        assert_ne!(options(0.05), options(0.01));
+        let support = |lower: f64, upper: f64| {
+            digest(|d| {
+                d.field(
+                    "support",
+                    &OutcomeSupportIdentity(TransportOutcomeSupport { lower, upper }),
+                );
+            })
+        };
+        assert_eq!(support(0.0, 1.0), support(0.0, 1.0));
+        assert_ne!(support(0.0, 1.0), support(0.0, 2.0));
+        assert_ne!(support(0.0, 1.0), support(-1.0, 1.0));
+    }
+
+    #[test]
+    fn the_evidence_identity_binds_each_declared_option() {
+        let source = TabularData::from_f64_columns([("x", &[0.0, 1.0][..])]).unwrap();
+        let target = TabularData::from_f64_columns([("x", &[1.0, 0.0][..])]).unwrap();
+        let evidence = |replicates: u32| {
+            let mut evidence = TransportEvidence::new(&source, &target);
+            evidence.bootstrap_replicates = replicates;
+            digest(|d| {
+                d.field("evidence", &TransportEvidenceIdentity(&evidence));
+            })
+        };
+        assert_eq!(evidence(0), evidence(0));
+        assert_ne!(evidence(0), evidence(50));
     }
 }

@@ -419,8 +419,12 @@ class MsmResult:
         actions: Sequence[SensitivityAction],
         causal_contract_id: str,
         point_quantities: Sequence[tuple[ScientificQuantity, Sequence[float]]] = (),
+        memory_bytes: int | None = None,
+        cancel: Any | None = None,
     ) -> SensitivityArtifact:
         """The :class:`~antecedent.sensitivity_decision.SensitivityArtifact` of this result.
+
+        ``memory_bytes`` bounds and ``cancel`` cancels the analysis that is re-run to build it.
 
         The assumption coordinate is ``Lambda`` (scale ``odds_ratio_bound``, range
         ``[1, lambda_max]``); the one ranged surface quantity is ``effect`` with the sharp ATE
@@ -497,6 +501,8 @@ class MsmResult:
             json.dumps([action._wire() for action in declared]),
             causal_contract_id,
             _ARTIFACT_ID,
+            memory_bytes,
+            cancel,
         )
         raise_refusal(refusal, MsmSensitivityRefusal)
         if data is None:  # pragma: no cover - the native contract
@@ -556,6 +562,8 @@ def msm_ate_sensitivity(
     decision_threshold: float | None = None,
     tolerance: float | None = None,
     sampling_composition: str | None = None,
+    memory_bytes: int | None = None,
+    cancel: Any | None = None,
 ) -> MsmResult:
     """Sharp marginal-sensitivity-model bounds of the stratified ATE over a ``Lambda`` grid.
 
@@ -608,6 +616,8 @@ def msm_ate_sensitivity(
         threshold,
         tol,
         sampling_composition,
+        memory_bytes,
+        cancel,
     )
     raise_refusal(refusal, MsmSensitivityRefusal)
     if text is None:  # pragma: no cover - the native contract
@@ -625,6 +635,8 @@ def from_analysis(
     decision_threshold: float | None = None,
     tolerance: float | None = None,
     execution: Execution | None = None,
+    memory_bytes: int | None = None,
+    cancel: Any | None = None,
 ) -> MsmResult:
     """Empirical plug-in sensitivity for a binary-treatment AverageEffect result.
 
@@ -703,6 +715,8 @@ def from_analysis(
         grid_points=grid_points,
         decision_threshold=decision_threshold,
         tolerance=tolerance,
+        memory_bytes=memory_bytes,
+        cancel=cancel,
     )
     from dataclasses import replace
 

@@ -82,9 +82,11 @@ pub fn estimate_effect_on_split(
         ctx,
         crate::planner::lowered::ProgramCell::SplitEffectEstimate,
         "estimate_effect_on_split",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.discovery.sample_split_effect.v1",
-            &[&data.storage().content_digest(), &treatment, &outcome, &split_seed],
+        split_effect_question(
+            crate::analysis::supplied_terminal::table_identity(data),
+            treatment,
+            outcome,
+            split_seed,
         ),
     )
     .map_err(|error| super::kernel_programs::io_refusal(&error))?;
@@ -99,6 +101,24 @@ pub fn estimate_effect_on_split(
     );
     let run = split_effect::run(&source, ctx)?;
     publication.finish(Ok(SplitEffect { run, source: source.to_bytes()? }))
+}
+
+/// The question of one split-effect estimate: the table's identity, the two roles and the split
+/// seed.
+fn split_effect_question(
+    table: [u8; 32],
+    treatment: VariableId,
+    outcome: VariableId,
+    split_seed: u64,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Declaration, Digest};
+    let mut declaration = Declaration::new("antecedent.discovery.sample_split_effect.v2");
+    declaration
+        .field("table", &Digest(table))
+        .field("treatment", &treatment)
+        .field("outcome", &outcome)
+        .field("split_seed", &split_seed);
+    declaration.finish()
 }
 
 /// A table as a replayable source holds it: names, float columns and the role indices.
@@ -246,4 +266,21 @@ pub fn measure_source(
     ctx: &ExecutionContext,
 ) -> Result<MeasuredInference, IoError> {
     split_effect::measure(source_artifact, ctx)
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn the_split_effect_question_reads_every_input() {
+        let base = |table: [u8; 32], t: u32, o: u32, seed: u64| {
+            split_effect_question(table, VariableId::from_raw(t), VariableId::from_raw(o), seed)
+        };
+        assert_eq!(base([1; 32], 0, 1, 7), base([1; 32], 0, 1, 7));
+        assert_ne!(base([1; 32], 0, 1, 7), base([2; 32], 0, 1, 7));
+        assert_ne!(base([1; 32], 0, 1, 7), base([1; 32], 2, 1, 7));
+        assert_ne!(base([1; 32], 0, 1, 7), base([1; 32], 0, 2, 7));
+        assert_ne!(base([1; 32], 0, 1, 7), base([1; 32], 0, 1, 8));
+    }
 }

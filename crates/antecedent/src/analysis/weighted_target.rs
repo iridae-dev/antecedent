@@ -23,6 +23,7 @@ use antecedent_prob::{
     TransportKernel, check_weights_overlap,
 };
 
+use crate::analysis::supplied_identity::{Canonical, Declaration, variant};
 use crate::error::CausalError;
 
 pub(crate) const WEIGHTED_TARGET_UNIT: crate::support::UnitId =
@@ -48,6 +49,29 @@ pub enum WeightedTargetSpec {
         /// Positive scales dividing the coordinate differences, one per covariate.
         scale: Arc<[f64]>,
     },
+}
+
+/// The declaration: its weights (explicit row weights, or the kernel with its center and
+/// scales), the covariates in order and the ESS-fraction floor.
+struct DeclaredTarget<'a>(&'a WeightedTargetDeclaration);
+
+impl Canonical for DeclaredTarget<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        match &self.0.spec {
+            WeightedTargetSpec::RowWeights(weights) => {
+                variant(out, "row_weights").reals(weights);
+            }
+            WeightedTargetSpec::Kernel { kernel, center, scale } => {
+                variant(out, "kernel")
+                    .text(kernel.family().id())
+                    .real(kernel.bandwidth())
+                    .reals(center)
+                    .reals(scale);
+            }
+        }
+        self.0.covariates.encode(out);
+        out.real(self.0.min_ess_fraction);
+    }
 }
 
 /// A declared weighted target population.
@@ -203,10 +227,7 @@ impl WeightedTargetDeclaration {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             crate::planner::lowered::ProgramCell::WeightedTargetEffect,
             "WeightedTargetDeclaration::resolve",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.weighted_target.resolve.v1",
-                &[self],
-            ),
+            self.resolve_question(),
         )?;
         publication.finish(self.resolve_declared(table))
     }
@@ -285,10 +306,7 @@ impl WeightedTargetDeclaration {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             crate::planner::lowered::ProgramCell::WeightedTargetEffect,
             "WeightedTargetDeclaration::resolve_for_transport",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.weighted_target.resolve_for_transport.v1",
-                &[self, &trial, &selection_probability],
-            ),
+            self.resolve_for_transport_question(trial, selection_probability),
         )?;
         publication.finish(self.resolve_declared_for_transport(table, trial, selection_probability))
     }
@@ -352,6 +370,27 @@ impl WeightedTargetDeclaration {
         let covariates: Vec<u64> = self.covariates.iter().map(|v| u64::from(v.raw())).collect();
         stream.words(&covariates).real(self.min_ess_fraction).reals(weights);
         stream.finish()
+    }
+
+    /// The identity of one resolution: the declaration.
+    fn resolve_question(&self) -> [u8; 32] {
+        let mut d = Declaration::new("antecedent.weighted_target.resolve.v2");
+        d.field("declaration", &DeclaredTarget(self));
+        d.finish()
+    }
+
+    /// The identity of one resolution as a transport target: the declaration and the two
+    /// columns it reads.
+    fn resolve_for_transport_question(
+        &self,
+        trial: VariableId,
+        selection_probability: VariableId,
+    ) -> [u8; 32] {
+        let mut d = Declaration::new("antecedent.weighted_target.resolve_for_transport.v2");
+        d.field("declaration", &DeclaredTarget(self))
+            .field("trial", &trial)
+            .field("selection_probability", &selection_probability);
+        d.finish()
     }
 
     /// [`Self::identity_digest`] as lowercase hex.
@@ -558,4 +597,41 @@ pub fn transport_trial_to_weighted_target<T: TableView + ?Sized>(
     let report =
         declaration.report(identity, estimate.target_overlap, Some(estimate.trial_overlap));
     Ok(WeightedTrialTransport { estimate, report })
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn declaration(weight: f64) -> WeightedTargetDeclaration {
+        WeightedTargetDeclaration::row_weights(vec![1.0, weight], vec![VariableId::from_raw(1)])
+            .unwrap()
+    }
+
+    #[test]
+    fn the_weighted_target_questions_are_deterministic_and_bind_each_input() {
+        let base = declaration(2.0).resolve_question();
+        assert_eq!(base, declaration(2.0).resolve_question());
+        assert_ne!(base, declaration(3.0).resolve_question());
+        let floored = declaration(2.0).with_min_ess_fraction(0.5).unwrap();
+        assert_ne!(base, floored.resolve_question());
+        let kernel = WeightedTargetDeclaration::kernel(
+            TransportKernel::new(KernelFamily::Gaussian, 1.0).unwrap(),
+            vec![VariableId::from_raw(1)],
+            vec![0.0],
+            None,
+        )
+        .unwrap();
+        assert_ne!(base, kernel.resolve_question());
+
+        let transport = |trial: u32, selection: u32| {
+            declaration(2.0).resolve_for_transport_question(
+                VariableId::from_raw(trial),
+                VariableId::from_raw(selection),
+            )
+        };
+        assert_eq!(transport(2, 3), transport(2, 3));
+        assert_ne!(transport(2, 3), transport(3, 2));
+        assert_ne!(transport(2, 3), base);
+    }
 }

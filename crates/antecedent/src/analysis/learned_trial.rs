@@ -8,13 +8,15 @@ use antecedent_io::{IoError, learned_trial_wire::LearnedTrialWire};
 use std::sync::Arc;
 
 use super::transport_common::err;
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::compiled_discovered_transport::Encoded;
+use crate::analysis::supplied_identity::{Declaration, Digest, SetOf, Wire};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 
 /// The identity of the rows of a trial input: every column, treatment, membership and
 /// randomization value by its exact bits, and the declared sampling design.
 pub(super) fn input_identity(input: &TrialAipwInput) -> [u8; 32] {
-    let mut writer = antecedent_core::CanonicalWriter::new("antecedent.trial_aipw_input.v1");
+    let mut writer = antecedent_core::CanonicalWriter::new("antecedent.trial_aipw_input.v2");
     writer.words(&input.features.iter().map(|feature| u64::from(*feature)).collect::<Vec<_>>());
     for column in &input.covariates {
         writer.words(&column.iter().map(|value| value.to_bits()).collect::<Vec<_>>());
@@ -23,7 +25,10 @@ pub(super) fn input_identity(input: &TrialAipwInput) -> [u8; 32] {
     writer.words(&input.treatment.iter().map(|value| u64::from(*value)).collect::<Vec<_>>());
     writer.words(&input.source.iter().map(|value| u64::from(*value)).collect::<Vec<_>>());
     writer.words(&input.randomization.iter().map(|value| value.to_bits()).collect::<Vec<_>>());
-    writer.text(&format!("{:?}", input.sampling));
+    writer.text(match input.sampling {
+        antecedent_estimate::TrialSampling::NestedCohort => "nested_cohort",
+        antecedent_estimate::TrialSampling::IndependentSamples => "independent_samples",
+    });
     writer.finish()
 }
 
@@ -335,18 +340,23 @@ impl PreparedStudy<LearnedTrialState> {
     }
 }
 
-/// The identity of the declared inputs of a trial fit: the diagram, the query, the options,
-/// the seed and the exact rows, under the tag of the family the options select.
+/// The identity of the declared inputs of a trial fit: the diagram (its graph by its canonical
+/// identity, its selection targets as a set), the query, the options (by their wire form), the
+/// seed and the exact rows, under the tag of the family the options select.
 fn fit_question(state: &LearnedTrialState) -> [u8; 32] {
     let tag = if state.options.bootstrap != 0 {
-        "antecedent.learned_trial_aipw_bootstrap.v1"
+        "antecedent.learned_trial_aipw_bootstrap.v2"
     } else {
-        "antecedent.learned_trial_aipw_point.v1"
+        "antecedent.learned_trial_aipw_point.v2"
     };
-    rendered_question(
-        tag,
-        &[&state.diagram, &state.query, &state.options, &state.seed, &input_identity(&state.input)],
-    )
+    let mut d = Declaration::new(tag);
+    d.field("graph", state.diagram.causal_graph())
+        .field("selection_targets", &SetOf(state.diagram.selection_targets()))
+        .field("query", &Encoded(&state.query))
+        .field("options", &Wire(&state.options))
+        .field("seed", &state.seed)
+        .field("input", &Digest(input_identity(&state.input)));
+    d.finish()
 }
 
 fn fit_with_publication(
@@ -430,6 +440,28 @@ mod tests {
         };
         (diagram, query, input, options)
     }
+    #[test]
+    fn the_fit_question_is_deterministic_and_binds_rows_options_and_seed() {
+        let ctx = ExecutionContext::for_tests(8);
+        let build = |shift: f64, bootstrap: u32| {
+            let (diagram, query, mut input, options) = fixture();
+            input.outcome[0] += shift;
+            StudyBuilder::learned_trial_transport(
+                diagram,
+                query,
+                input,
+                TrialAipwOptions { bootstrap, ..options },
+                &ctx,
+            )
+            .unwrap()
+        };
+        let base = fit_question(&build(0.0, 5).state);
+        assert_eq!(base, fit_question(&build(0.0, 5).state));
+        assert_ne!(base, fit_question(&build(0.5, 5).state));
+        assert_ne!(base, fit_question(&build(0.0, 6).state));
+        assert_ne!(base, fit_question(&build(0.0, 0).state));
+    }
+
     #[test]
     fn scientific_reconfiguration_shares_owned_rows_and_keeps_the_source_unchanged() {
         crate::evidence_unit!("capability", "design_based.learned_trial_aipw_point");

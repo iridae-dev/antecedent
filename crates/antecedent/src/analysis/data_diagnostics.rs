@@ -59,6 +59,45 @@ pub(crate) fn causal(error: DataDiagnosticsError) -> CausalError {
     }
 }
 
+fn diagnose_question(
+    policy: &DataDiagnostics,
+    context: &DataDiagnosticContext,
+    data: [u8; 32],
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Declaration, Digest, Wire};
+    let mut declaration = Declaration::new("antecedent.data_diagnostics.diagnose.v2");
+    declaration.field("policy", &Wire(policy)).field("context", &Wire(context));
+    declaration.field("data", &Digest(data));
+    declaration.finish()
+}
+
+fn policy_question(tag: &str, policy: &DataDiagnostics) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Declaration, Wire};
+    let mut declaration = Declaration::new(tag);
+    declaration.field("policy", &Wire(policy));
+    declaration.finish()
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn diagnostics_questions_bind_the_policy_context_and_data() {
+        let policy = DataDiagnostics::default();
+        let context = DataDiagnosticContext::default();
+        let base = diagnose_question(&policy, &context, [1; 32]);
+        assert_eq!(base, diagnose_question(&policy, &context, [1; 32]));
+        assert_ne!(base, diagnose_question(&policy, &context, [2; 32]));
+        let changed = DataDiagnostics { skewness: 3.0, ..DataDiagnostics::default() };
+        assert_ne!(base, diagnose_question(&changed, &context, [1; 32]));
+        assert_ne!(
+            policy_question("antecedent.data_diagnostics.prepared.v2", &policy),
+            policy_question("antecedent.data_diagnostics.prepared.v2", &changed)
+        );
+    }
+}
+
 /// Inspect data without requiring preparation or successful identification.
 ///
 /// # Errors
@@ -74,10 +113,7 @@ pub fn diagnose_data(
         ctx,
         crate::planner::lowered::ProgramCell::RetainedDataDiagnostics,
         "antecedent.diagnose_data",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.data_diagnostics.diagnose.v1",
-            &[policy, context, &data.storage().content_digest()],
-        ),
+        diagnose_question(policy, context, data.storage().content_digest()),
     )?;
     publication.finish(
         antecedent_validate::data_diagnostics::diagnose_data(data, policy, context, ctx)
@@ -346,10 +382,7 @@ impl PreparedStudy {
             ctx,
             crate::planner::lowered::ProgramCell::PreparedDataDiagnostics,
             "antecedent.PreparedStudy.diagnose_data",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.data_diagnostics.prepared.v1",
-                &[policy],
-            ),
+            policy_question("antecedent.data_diagnostics.prepared.v2", policy),
         )?;
         let report = evaluate(self.study(), policy, ctx, false)?;
         if report.snapshot_identity.is_some() {
@@ -379,10 +412,7 @@ impl super::batch::PreparedBatch {
             ctx,
             crate::planner::lowered::ProgramCell::BatchDataDiagnostics,
             "antecedent.PreparedBatch.diagnose_data",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.data_diagnostics.batch.v1",
-                &[policy],
-            ),
+            policy_question("antecedent.data_diagnostics.batch.v2", policy),
         )?;
         let _profiles = batch_profiles();
         let reports = self

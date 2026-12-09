@@ -40,12 +40,185 @@ use antecedent_stats::adaptive_inference::{
 
 use super::adaptive_inference::{AdaptiveInferenceRefusal, result_support_refusal};
 use super::adaptive_procedure_declaration::{AdaptiveProcedure, gap_refusal};
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, unencodable};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 
-/// The bit patterns of `values`, for a question identity.
-fn bits(values: &[f64]) -> Vec<u64> {
-    values.iter().map(|value| value.to_bits()).collect()
+fn encode_prior(out: &mut CanonicalWriter, prior: &BetaPrior) {
+    out.real(prior.alpha).real(prior.beta);
+}
+
+fn encode_terminal(out: &mut CanonicalWriter, terminal: &ObservedTerminal) {
+    out.word(terminal.look as u64).word(u64::from(terminal.rule_stopped));
+    out.opt_word(terminal.decision.map(|arm| arm as u64)).real(terminal.estimate);
+}
+
+fn encode_counts(out: &mut CanonicalWriter, counts: &Option<Vec<u16>>) {
+    match counts {
+        Some(counts) => {
+            out.presence(true).word(counts.len() as u64);
+            for count in counts {
+                out.word(u64::from(*count));
+            }
+        }
+        None => {
+            out.presence(false);
+        }
+    }
+}
+
+fn encode_truth(out: &mut CanonicalWriter, truth: &Option<Vec<f64>>) {
+    match truth {
+        Some(truth) => {
+            out.presence(true).reals(truth);
+        }
+        None => {
+            out.presence(false);
+        }
+    }
+}
+
+fn encode_estimand(out: &mut CanonicalWriter, estimand: &Estimand) {
+    match estimand {
+        Estimand::ArmMean(arm) => {
+            out.text("arm_mean").word(*arm as u64);
+        }
+        Estimand::Contrast { plus, minus } => {
+            out.text("contrast").word(*plus as u64).word(*minus as u64);
+        }
+    }
+}
+
+fn encode_simulation(out: &mut CanonicalWriter, request: &SimulationRequest) {
+    out.word(u64::from(request.replications)).word(request.seed);
+    encode_estimand(out, &request.estimand);
+    out.text(request.scheme.as_str());
+    out.real(request.outcome_prior.mean).real(request.outcome_prior.strength);
+    out.real(request.probability_floor);
+}
+
+/// A procedure report request, as the identity of a question.
+struct ReportRequestIdentity<'a>(&'a ProcedureReportRequest);
+
+impl Canonical for ReportRequestIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        match self.0 {
+            ProcedureReportRequest::BayesianPosterior { prior, observed } => {
+                out.text("bayesian_posterior");
+                encode_prior(out, prior);
+                encode_counts(out, observed);
+            }
+            ProcedureReportRequest::DecisionTheoretic { truth } => {
+                out.text("decision_theoretic").reals(truth);
+            }
+            ProcedureReportRequest::FixedSample { truth, plus, minus, observed } => {
+                out.text("fixed_sample").reals(truth).word(*plus as u64).word(*minus as u64);
+                match observed {
+                    Some(terminal) => {
+                        out.presence(true);
+                        encode_terminal(out, terminal);
+                    }
+                    None => {
+                        out.presence(false);
+                    }
+                }
+            }
+            ProcedureReportRequest::GroupSequential { truth, level, observed } => {
+                out.text("group_sequential").reals(truth).real(*level);
+                match observed {
+                    Some(look) => {
+                        out.presence(true).word(look.look as u64).real(look.statistic);
+                    }
+                    None => {
+                        out.presence(false);
+                    }
+                }
+            }
+            ProcedureReportRequest::AdaptiveWeighting { truth, simulation, z } => {
+                out.text("adaptive_weighting").reals(truth);
+                encode_simulation(out, simulation);
+                out.real(*z);
+            }
+            ProcedureReportRequest::AnytimeValid { alpha, tuning_samples, observed, truth } => {
+                out.text("anytime_valid").real(*alpha).real(*tuning_samples);
+                encode_counts(out, observed);
+                encode_truth(out, truth);
+            }
+            ProcedureReportRequest::WholeProcedureInversion { observed, grid, alpha } => {
+                out.text("whole_procedure_inversion");
+                encode_terminal(out, observed);
+                out.reals(&grid.contrasts).reals(&grid.baselines).real(*alpha);
+            }
+            _ => unencodable(out, "procedure report request"),
+        }
+    }
+}
+
+/// A repeated-measures report request, as the identity of a question.
+struct RepeatedMeasuresRequestIdentity<'a>(&'a RepeatedMeasuresReportRequest);
+
+impl Canonical for RepeatedMeasuresRequestIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        match self.0 {
+            RepeatedMeasuresReportRequest::ClosedForm { arm_means } => {
+                out.text("closed_form").reals(arm_means);
+            }
+            RepeatedMeasuresReportRequest::Derived { arm_means, simulation, z } => {
+                out.text("derived").reals(arm_means);
+                out.word(u64::from(simulation.replications)).word(simulation.seed).real(*z);
+            }
+            RepeatedMeasuresReportRequest::Paradigm { paradigm, arm_means, simulation, z } => {
+                out.text("paradigm").text(paradigm.as_str()).reals(arm_means);
+                out.word(u64::from(simulation.replications)).word(simulation.seed).real(*z);
+            }
+            RepeatedMeasuresReportRequest::CellTransfer { cell_id, paradigm } => {
+                out.text("cell_transfer").text(cell_id).text(paradigm);
+            }
+        }
+    }
+}
+
+fn law_question(identity: &str, truth: &[f64]) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.adaptive_procedure.law.v2");
+    declaration.field("procedure", identity).field("truth", &TruthIdentity(truth));
+    declaration.finish()
+}
+
+fn simulation_question(identity: &str, truth: &[f64], request: &SimulationRequest) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.adaptive_procedure.simulation.v2");
+    declaration.field("procedure", identity).field("truth", &TruthIdentity(truth));
+    declaration.field("request", &SimulationIdentity(request));
+    declaration.finish()
+}
+
+fn report_question(identity: &str, request: &ProcedureReportRequest) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.adaptive_procedure.report.v2");
+    declaration.field("procedure", identity).field("request", &ReportRequestIdentity(request));
+    declaration.finish()
+}
+
+fn repeated_measures_question(identity: &str, request: &RepeatedMeasuresReportRequest) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.adaptive_procedure.repeated_measures.v2");
+    declaration
+        .field("procedure", identity)
+        .field("request", &RepeatedMeasuresRequestIdentity(request));
+    declaration.finish()
+}
+
+struct TruthIdentity<'a>(&'a [f64]);
+
+impl Canonical for TruthIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        out.reals(self.0);
+    }
+}
+
+struct SimulationIdentity<'a>(&'a SimulationRequest);
+
+impl Canonical for SimulationIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        encode_simulation(out, self.0);
+    }
 }
 
 /// A paradigm's request: what to compute and the hypothesized truth or
@@ -386,10 +559,7 @@ impl AdaptiveProcedure {
             ctx,
             ProgramCell::AdaptiveProcedureLaw,
             "adaptive_design::enumerate_law_in",
-            rendered_question(
-                "antecedent.adaptive_procedure.law.v1",
-                &[&self.identity(), &bits(truth)],
-            ),
+            law_question(self.identity(), truth),
         )
         .map_err(result_support_refusal)?;
         let ctx = &scoped;
@@ -428,10 +598,7 @@ impl AdaptiveProcedure {
             ctx,
             ProgramCell::AdaptiveWeightingSimulation,
             "adaptive_design::simulate_procedure_within",
-            rendered_question(
-                "antecedent.adaptive_procedure.simulation.v1",
-                &[&self.identity(), &bits(truth), request],
-            ),
+            simulation_question(self.identity(), truth, request),
         )
         .map_err(result_support_refusal)?;
         let ctx = &scoped;
@@ -476,10 +643,7 @@ impl AdaptiveProcedure {
             ctx,
             cell,
             "AdaptiveProcedure::derive_report",
-            rendered_question(
-                "antecedent.adaptive_procedure.report.v1",
-                &[&self.identity(), request],
-            ),
+            report_question(self.identity(), request),
         )
         .map_err(result_support_refusal)?;
         publication.finish(self.derive_report(request, &scoped))
@@ -934,10 +1098,7 @@ impl RepeatedMeasuresProcedure {
             ctx,
             ProgramCell::AdaptiveRepeatedMeasures,
             "adaptive_design::derive_repeated_measures_within",
-            rendered_question(
-                "antecedent.adaptive_procedure.repeated_measures.v1",
-                &[&self.identity(), request],
-            ),
+            repeated_measures_question(self.identity(), request),
         )
         .map_err(result_support_refusal)?;
         let ctx = &scoped;
@@ -987,5 +1148,45 @@ impl RepeatedMeasuresProcedure {
             calibration: DERIVED_NOT_MEASURED,
             body,
         }))
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn a_law_question_binds_the_procedure_and_every_truth_probability() {
+        assert_eq!(law_question("p", &[0.2, 0.4]), law_question("p", &[0.2, 0.4]));
+        assert_ne!(law_question("p", &[0.2, 0.4]), law_question("p", &[0.2, 0.5]));
+        assert_ne!(law_question("p", &[0.2, 0.4]), law_question("q", &[0.2, 0.4]));
+    }
+
+    #[test]
+    fn a_report_question_binds_the_request_fields() {
+        let request = |level: f64| ProcedureReportRequest::GroupSequential {
+            truth: vec![0.3, 0.5],
+            level,
+            observed: None,
+        };
+        assert_eq!(report_question("p", &request(0.95)), report_question("p", &request(0.95)));
+        assert_ne!(report_question("p", &request(0.95)), report_question("p", &request(0.9)));
+    }
+
+    #[test]
+    fn a_repeated_measures_question_binds_the_request_fields() {
+        let request = |z: f64| RepeatedMeasuresReportRequest::Derived {
+            arm_means: vec![0.0, 1.0],
+            simulation: RepeatedMeasuresRequest { replications: 10, seed: 1 },
+            z,
+        };
+        assert_eq!(
+            repeated_measures_question("p", &request(1.96)),
+            repeated_measures_question("p", &request(1.96))
+        );
+        assert_ne!(
+            repeated_measures_question("p", &request(1.96)),
+            repeated_measures_question("p", &request(2.58))
+        );
     }
 }

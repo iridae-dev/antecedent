@@ -125,6 +125,14 @@ pub fn run_mechanism_discrepancy(
     MechanismDiscrepancyArtifact::seal(request)
 }
 
+/// The question of one diagnostic: the request by its wire.
+fn discrepancy_question(request: &MechanismDiscrepancyRequestWire) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Declaration, Wire};
+    let mut declaration = Declaration::new("antecedent.sensitivity.mechanism_discrepancy.v2");
+    declaration.field("request", &Wire(request));
+    declaration.finish()
+}
+
 /// The same diagnostic, published as `propagation_chain.mechanism_discrepancy_diagnostic`.
 ///
 /// # Errors
@@ -138,10 +146,7 @@ pub fn published_mechanism_discrepancy(
         ctx,
         crate::planner::lowered::ProgramCell::MechanismDiscrepancyDiagnostic,
         "run_mechanism_discrepancy",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.sensitivity.mechanism_discrepancy.v1",
-            &[request],
-        ),
+        discrepancy_question(request),
     )
     .map_err(|error| {
         MechanismDiscrepancyArtifactError::refused(error.code(), error.detail, error.to_string())
@@ -181,6 +186,22 @@ mod tests {
             xty: vec![10.0, 19.0],
             yty,
         }
+    }
+
+    #[test]
+    fn the_discrepancy_question_reads_the_whole_request() {
+        let request = |yty: f64, alpha: f64| MechanismDiscrepancyRequestWire {
+            source: wire("source", yty),
+            target: wire("target", 30.0),
+            compare_intercept: true,
+            alpha,
+            power: 0.8,
+            dependence: "independent".to_owned(),
+        };
+        let base = discrepancy_question(&request(30.0, 0.05));
+        assert_eq!(base, discrepancy_question(&request(30.0, 0.05)));
+        assert_ne!(base, discrepancy_question(&request(30.5, 0.05)));
+        assert_ne!(base, discrepancy_question(&request(30.0, 0.01)));
     }
 
     #[test]

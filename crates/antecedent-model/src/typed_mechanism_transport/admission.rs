@@ -7,6 +7,7 @@ use super::{
     TAG_IDENTITY, TYPED_TRANSPORT_VERSION, TransportedTypedModel, TypedDisposition,
     TypedTransportRequest, invariance_check, selection_targets, valid_covariance,
 };
+use crate::mechanism_expr::MechanismExpression;
 use antecedent_core::identity::CanonicalWriter;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -386,6 +387,45 @@ fn validate_dependence(
     }
 }
 
+/// Write an expression tree: a variant tag, then the variant's fields, each float by its bits.
+fn write_expression(w: &mut CanonicalWriter, expression: &MechanismExpression) {
+    match expression {
+        MechanismExpression::Constant { value } => {
+            w.text("constant").real(*value);
+        }
+        MechanismExpression::Variable { variable } => {
+            w.text("variable").word(*variable as u64);
+        }
+        MechanismExpression::Parameter { parameter } => {
+            w.text("parameter").word(*parameter as u64);
+        }
+        MechanismExpression::Add { terms } => {
+            w.text("add").word(terms.len() as u64);
+            for term in terms {
+                write_expression(w, term);
+            }
+        }
+        MechanismExpression::Multiply { factors } => {
+            w.text("multiply").word(factors.len() as u64);
+            for factor in factors {
+                write_expression(w, factor);
+            }
+        }
+        MechanismExpression::Tanh { argument } => {
+            w.text("tanh");
+            write_expression(w, argument);
+        }
+        MechanismExpression::Sin { argument } => {
+            w.text("sin");
+            write_expression(w, argument);
+        }
+        MechanismExpression::Softplus { argument } => {
+            w.text("softplus");
+            write_expression(w, argument);
+        }
+    }
+}
+
 fn write_mechanism(w: &mut CanonicalWriter, m: &FittedMechanism) {
     w.text(m.variable()).word(m.spec.family.code());
     w.texts(&m.spec.parents);
@@ -394,7 +434,9 @@ fn write_mechanism(w: &mut CanonicalWriter, m: &FittedMechanism) {
             w.word(1).word(u64::from(*degree)).word(u64::from(*interactions));
         }
         MeanSpec::Expression { expression, start } => {
-            w.word(2).text(&format!("{expression:?}")).reals(start);
+            w.word(2);
+            write_expression(w, expression);
+            w.reals(start);
         }
     }
     w.word(m.scaling.len() as u64);
@@ -489,3 +531,38 @@ fn identity_of(
 }
 
 // --------------------------------------------------------------- execution
+
+#[cfg(test)]
+mod expression_identity_tests {
+    use super::*;
+
+    fn digest(expression: &MechanismExpression) -> [u8; 32] {
+        let mut w = CanonicalWriter::new("antecedent.test.expression");
+        write_expression(&mut w, expression);
+        w.finish()
+    }
+
+    fn tree(constant: f64) -> MechanismExpression {
+        MechanismExpression::Add {
+            terms: vec![
+                MechanismExpression::Constant { value: constant },
+                MechanismExpression::Tanh {
+                    argument: Box::new(MechanismExpression::Parameter { parameter: 0 }),
+                },
+            ],
+        }
+    }
+
+    #[test]
+    fn an_expression_identity_is_deterministic_and_follows_every_field() {
+        assert_eq!(digest(&tree(1.0)), digest(&tree(1.0)));
+        assert_ne!(digest(&tree(1.0)), digest(&tree(1.5)));
+        let sin = MechanismExpression::Sin {
+            argument: Box::new(MechanismExpression::Parameter { parameter: 0 }),
+        };
+        let tanh = MechanismExpression::Tanh {
+            argument: Box::new(MechanismExpression::Parameter { parameter: 0 }),
+        };
+        assert_ne!(digest(&sin), digest(&tanh));
+    }
+}

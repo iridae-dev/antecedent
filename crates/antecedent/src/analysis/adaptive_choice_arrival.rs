@@ -31,7 +31,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use crate::analysis::supplied_terminal::{FamilyPublication, enter_family, rendered_question};
+use crate::analysis::supplied_terminal::{FamilyPublication, enter_family};
 use crate::planner::lowered::ProgramCell;
 
 /// Bytes of parsed log held per byte of delivered log: an accounting estimate charged against
@@ -781,6 +781,15 @@ struct PosteriorRun {
     lease: AdmissionLease,
 }
 
+/// The identity of the question an adaptive choice posterior answers: the plan and the retained
+/// artifact it replays.
+fn choice_arrival_question(plan: &AdaptiveChoicePlan, retained_hex: &str) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Declaration, Wire};
+    let mut d = Declaration::new("antecedent.design.adaptive_choice_arrival.v2");
+    d.field("plan", &Wire(plan)).field("retained", retained_hex);
+    d.finish()
+}
+
 fn enter(
     ctx: &ExecutionContext,
     plan: &AdaptiveChoicePlan,
@@ -790,10 +799,7 @@ fn enter(
         ctx,
         ProgramCell::AdaptiveChoiceArrival,
         "antecedent.analysis.adaptive_choice_arrival.adaptive_choice_posterior",
-        rendered_question(
-            "antecedent.design.adaptive_choice_arrival.v1",
-            &[plan as &dyn std::fmt::Debug, &retained.to_hex()],
-        ),
+        choice_arrival_question(plan, &retained.to_hex()),
     )
     .map(|(_, publication)| publication)
     .map_err(|refusal| refused(detail_id::ROUTE_NOT_SUPPORTED, refusal.message()))
@@ -1000,6 +1006,14 @@ mod tests {
             conditioning: vec![],
             transform_id: "identity".into(),
         })
+    }
+
+    #[test]
+    fn choice_arrival_question_is_deterministic_and_binds_plan_and_artifact() {
+        let base = choice_arrival_question(&plan(0.1, None), "aa");
+        assert_eq!(base, choice_arrival_question(&plan(0.1, None), "aa"));
+        assert_ne!(base, choice_arrival_question(&plan(0.2, None), "aa"));
+        assert_ne!(base, choice_arrival_question(&plan(0.1, None), "bb"));
     }
 
     /// Authenticate under a fresh context; any refusal is reported as its text.

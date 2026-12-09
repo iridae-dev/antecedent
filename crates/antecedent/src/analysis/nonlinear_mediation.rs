@@ -45,6 +45,14 @@ use antecedent_core::ExecutionContext;
 
 use crate::error::CausalError;
 
+/// The question of one estimate under the family's `tag`: the request's premises, configuration
+/// and dataset, as its wire.
+fn estimate_question(tag: &str, request: &NonlinearMediationRequestWire) -> [u8; 32] {
+    let mut d = crate::analysis::supplied_identity::Declaration::new(tag);
+    d.field("request", &crate::analysis::supplied_identity::Wire(request));
+    d.finish()
+}
+
 /// A sealed or consumed nonlinear-mediation answer.
 #[derive(Clone, Debug, PartialEq)]
 pub struct NonlinearMediation {
@@ -65,10 +73,7 @@ impl NonlinearMediation {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             crate::planner::lowered::ProgramCell::NonlinearMediationEstimate,
             "NonlinearMediation::estimate",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.nonlinear_mediation.estimate.v1",
-                &[request],
-            ),
+            estimate_question("antecedent.nonlinear_mediation.estimate.v2", request),
         )
         .map_err(|error| {
             NonlinearMediationArtifactError::refused(
@@ -101,10 +106,7 @@ impl NonlinearMediation {
             ctx,
             crate::planner::lowered::ProgramCell::NonlinearMediationEstimate,
             "NonlinearMediation::estimate_with",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.estimate.nonlinear_mediation.v1",
-                &[request],
-            ),
+            estimate_question("antecedent.estimate.nonlinear_mediation.v2", request),
         )
         .map_err(|error| {
             NonlinearMediationArtifactError::refused(
@@ -229,5 +231,48 @@ impl From<NonlinearMediationArtifactError> for CausalError {
                 }
             },
         }
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn request(outcome: f64, nodes: u32) -> NonlinearMediationRequestWire {
+        NonlinearMediationRequestWire {
+            premises: MediationPremisesWire {
+                unmeasured_treatment_outcome_confounding: false,
+                unmeasured_treatment_mediator_confounding: false,
+                unmeasured_mediator_outcome_confounding: false,
+                treatment_induced_mediator_outcome_confounders: Vec::new(),
+                cross_world_independence: true,
+            },
+            config: MediationConfigWire {
+                estimand: "natural_effects".into(),
+                outcome_degree: 2,
+                quadrature_nodes: nodes,
+                integration_tolerance: 0.01,
+                min_arm_count: 5,
+                max_support_violation: 0.1,
+                bootstrap_replicates: 0,
+                seed: 0,
+            },
+            data: MediationDataWire {
+                treatment: vec![0.0, 1.0],
+                mediator: vec![0.1, 0.2],
+                outcome: vec![outcome, 1.0],
+                covariate_names: Vec::new(),
+                covariates: Vec::new(),
+            },
+        }
+    }
+
+    #[test]
+    fn the_estimate_question_binds_the_request() {
+        let tag = "antecedent.nonlinear_mediation.estimate.v2";
+        let base = estimate_question(tag, &request(0.0, 8));
+        assert_eq!(base, estimate_question(tag, &request(0.0, 8)));
+        assert_ne!(base, estimate_question(tag, &request(0.5, 8)));
+        assert_ne!(base, estimate_question(tag, &request(0.0, 9)));
     }
 }

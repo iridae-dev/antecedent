@@ -32,8 +32,18 @@ use antecedent_io::{IoError, admg_from_wire};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeSet, sync::Arc};
 
-use crate::analysis::supplied_terminal::{FamilyPublication, enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Declaration, Wire};
+use crate::analysis::supplied_terminal::{FamilyPublication, enter_family};
 use crate::planner::lowered::ProgramCell;
+
+/// Identity of an arrival: the request, by its wire, and the byte bounds it is checked under.
+fn arrival_question(request: &ArrivalRequest, limits: ArrivalLimits) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.design.proposal_arrival.v2");
+    d.field("request", &Wire(request))
+        .field("max_bytes", &limits.max_bytes)
+        .field("max_source_artifact_bytes", &limits.max_source_artifact_bytes);
+    d.finish()
+}
 
 fn arrival_publication(
     ctx: &ExecutionContext,
@@ -41,14 +51,12 @@ fn arrival_publication(
     request: &ArrivalRequest,
     limits: ArrivalLimits,
 ) -> Result<FamilyPublication, IoError> {
-    enter_family(
-        ctx,
-        ProgramCell::ProposalArrival,
-        entry,
-        rendered_question("antecedent.design.proposal_arrival.v1", &[request, &limits]),
-    )
-    .map(|(_, publication)| publication)
-    .map_err(|refusal| IoError::Refused { code: refusal.code(), message: refusal.message().into() })
+    enter_family(ctx, ProgramCell::ProposalArrival, entry, arrival_question(request, limits))
+        .map(|(_, publication)| publication)
+        .map_err(|refusal| IoError::Refused {
+            code: refusal.code(),
+            message: refusal.message().into(),
+        })
 }
 
 /// Maximum self-contained input/result body under [`ArrivalLimits::default`], checked before
@@ -788,5 +796,42 @@ impl ArrivalArtifact {
             ));
         }
         Ok(artifact)
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn request(candidate: &str, operations: usize) -> ArrivalRequest {
+        ArrivalRequest {
+            repair_artifact: vec![1, 2],
+            ranking_artifact: vec![3],
+            candidate_id: candidate.to_owned(),
+            catalog: EvidenceCatalogWire {
+                environments: vec![],
+                regimes: vec![],
+                bindings: vec![],
+                target_sampling: None,
+            },
+            base_laws: vec![],
+            arrived_laws: vec![],
+            assignment: vec![],
+            operations,
+            depth: 8,
+            support_rows: 8,
+            independent_fixed_assignment: false,
+        }
+    }
+
+    #[test]
+    fn the_arrival_question_binds_the_request_and_the_limits() {
+        let limits = ArrivalLimits::default();
+        let base = arrival_question(&request("a", 10), limits);
+        assert_eq!(base, arrival_question(&request("a", 10), limits));
+        assert_ne!(base, arrival_question(&request("b", 10), limits));
+        assert_ne!(base, arrival_question(&request("a", 11), limits));
+        let tighter = ArrivalLimits { max_bytes: limits.max_bytes - 1, ..limits };
+        assert_ne!(base, arrival_question(&request("a", 10), tighter));
     }
 }

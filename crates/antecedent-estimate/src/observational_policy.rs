@@ -354,10 +354,22 @@ impl ObservationalPolicyValue {
             }
         }
         let actions: Vec<f64> = prepared.category.iter().map(|&c| f64::from(c)).collect();
-        let options = NuisanceOptions::new("policy_nuisance")
-            .text("glm", &format!("{:?}", self.glm_options))
-            .text("evaluation", self.evaluation.as_str())
-            .text("policy_features", &format!("{:?}", self.policy_features))
+        let options = crate::nuisance_keys::with_glm_options(
+            NuisanceOptions::new("policy_nuisance"),
+            &self.glm_options,
+        )
+        .text("evaluation", self.evaluation.as_str());
+        let options = match &self.policy_features {
+            Some(features) => options.word("policy_features_set", 1).digest(
+                "policy_features",
+                Some(SemanticDigest::of_reals(
+                    "antecedent.policy.features",
+                    &features.iter().map(|&index| index as f64).collect::<Vec<_>>(),
+                )),
+            ),
+            None => options.word("policy_features_set", 0),
+        };
+        let options = options
             .digest(
                 "support",
                 Some(SemanticDigest::of_reals("antecedent.policy.support", &self.support)),

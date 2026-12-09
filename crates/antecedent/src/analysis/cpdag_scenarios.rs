@@ -17,7 +17,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use super::StudyBuilder;
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, SetOf};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use antecedent_core::{ExecutionContext, SearchLimits};
 use antecedent_estimate::cpdag_scenarios::{CpdagScenarioReport, PreparedCpdagScenarios};
@@ -58,6 +59,116 @@ pub struct CpdagEvaluation {
     pub request: Assignment,
     /// Work limits of the exact evaluation.
     pub limits: ExactEvaluationLimits,
+}
+
+/// The identity of one shared-covariance computation: the whole spec.
+fn scenario_covariance_question(spec: &CovarianceSpec) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.transport.scenario_covariance.v2");
+    declaration.field("spec", &crate::analysis::supplied_identity::Wire(spec));
+    declaration.finish()
+}
+
+/// A CBOR-encoded wire value, or the marker that it did not encode.
+struct Encoded(Result<Vec<u8>, ()>);
+
+impl Encoded {
+    fn of<T: serde::Serialize>(value: &T) -> Self {
+        Self(antecedent_io::to_cbor(value).map_err(|_| ()))
+    }
+}
+
+impl Canonical for Encoded {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        match &self.0 {
+            Ok(bytes) => {
+                out.text("cbor").bytes(bytes);
+            }
+            Err(()) => crate::analysis::supplied_identity::unencodable(out, "cbor wire value"),
+        }
+    }
+}
+
+/// Every premise of one completion preparation, as plain values: the CPDAG, the coordinate
+/// schema, the question, the evidence, the shared budget, the supplied laws, the request and
+/// the evaluation limits.
+struct CompletionIdentity {
+    cpdag: Encoded,
+    coordinates: Encoded,
+    outcomes: Vec<u32>,
+    treatments: Vec<u32>,
+    source: String,
+    target: String,
+    evidence: Encoded,
+    search_operations: usize,
+    search_depth: usize,
+    memory_limit_bytes: Option<u64>,
+    laws: Encoded,
+    max_support_rows: usize,
+    request: Encoded,
+    operation_limit: usize,
+    depth_limit: usize,
+}
+
+impl CompletionIdentity {
+    fn of(premises: &CpdagScenarioPremises) -> Self {
+        use antecedent_io::cpdag_completion_artifact::{CpdagEvidenceWire, CpdagWire};
+        use antecedent_io::transport_scenario_artifact::ScenarioCoordinateWire;
+        let mut coordinates: Vec<_> =
+            premises.coordinates.iter().map(ScenarioCoordinateWire::from_coordinate).collect();
+        coordinates.sort_by_key(|coordinate| coordinate.variable);
+        let mut evidence = CpdagEvidenceWire::from_evidence(&premises.evidence);
+        evidence.bindings.sort_by(|a, b| a.completion.cmp(&b.completion));
+        Self {
+            cpdag: match CpdagWire::from_cpdag(&premises.input.cpdag) {
+                Ok(wire) => Encoded::of(&wire),
+                Err(_) => Encoded(Err(())),
+            },
+            coordinates: Encoded::of(&coordinates),
+            outcomes: premises.query.outcomes.iter().map(|v| v.raw()).collect(),
+            treatments: premises.query.treatments.iter().map(|v| v.raw()).collect(),
+            source: premises.query.source.to_string(),
+            target: premises.query.target.to_string(),
+            evidence: Encoded::of(&evidence),
+            search_operations: premises.budget.operations,
+            search_depth: premises.budget.depth,
+            memory_limit_bytes: premises.memory_limit_bytes,
+            laws: match super::transport_common::law_wires(&premises.data) {
+                Ok(laws) => Encoded::of(&laws),
+                Err(_) => Encoded(Err(())),
+            },
+            max_support_rows: premises.data.max_support_rows(),
+            request: Encoded::of(&super::transport_common::assignments(&premises.request)),
+            operation_limit: premises.evaluation.operations,
+            depth_limit: premises.evaluation.depth,
+        }
+    }
+}
+
+impl Canonical for CompletionIdentity {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        self.cpdag.encode(out);
+        self.coordinates.encode(out);
+        SetOf(&self.outcomes).encode(out);
+        SetOf(&self.treatments).encode(out);
+        self.source.encode(out);
+        self.target.encode(out);
+        self.evidence.encode(out);
+        self.search_operations.encode(out);
+        self.search_depth.encode(out);
+        self.memory_limit_bytes.encode(out);
+        self.laws.encode(out);
+        self.max_support_rows.encode(out);
+        self.request.encode(out);
+        self.operation_limit.encode(out);
+        self.depth_limit.encode(out);
+    }
+}
+
+/// The identity of one completion-scenario estimate.
+fn completion_question(identity: &CompletionIdentity) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.transport.cpdag_completion.v2");
+    declaration.field("premises", identity);
+    declaration.finish()
 }
 
 impl StudyBuilder {
@@ -112,7 +223,7 @@ impl StudyBuilder {
             ctx,
             ProgramCell::DeclaredScenarioCovariance,
             "StudyBuilder::scenario_shared_covariance",
-            rendered_question("antecedent.transport.scenario_covariance.v1", &[spec]),
+            scenario_covariance_question(spec),
         )
         .map_err(publication_refusal)?;
         publication.finish(spec.compute_kernel(ctx))
@@ -129,7 +240,7 @@ impl PreparedCpdagCompletionScenarios {
             ctx,
             ProgramCell::CpdagCompletionEstimate,
             "PreparedCpdagCompletionScenarios::estimate",
-            rendered_question("antecedent.transport.cpdag_completion.v1", &[self]),
+            completion_question(&CompletionIdentity::of(&self.premises)),
         )
         .map_err(publication_refusal)?;
         let report = self.inner.evaluate(ctx)?;
@@ -196,4 +307,51 @@ pub fn consume_scenario_covariance_artifact(
     ctx: &ExecutionContext,
 ) -> Result<ScenarioCovariance, IoError> {
     Ok(ScenarioCovarianceArtifactWire::consume_with_limits(bytes, limits, ctx)?.1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn identity(operations: usize) -> CompletionIdentity {
+        CompletionIdentity {
+            cpdag: Encoded(Ok(vec![1])),
+            coordinates: Encoded(Ok(vec![2])),
+            outcomes: vec![2],
+            treatments: vec![0],
+            source: "source".into(),
+            target: "target".into(),
+            evidence: Encoded(Ok(vec![3])),
+            search_operations: operations,
+            search_depth: 4,
+            memory_limit_bytes: None,
+            laws: Encoded(Ok(vec![4])),
+            max_support_rows: 100,
+            request: Encoded(Ok(vec![5])),
+            operation_limit: 1000,
+            depth_limit: 8,
+        }
+    }
+
+    #[test]
+    fn the_completion_question_is_deterministic_and_binds_the_premises() {
+        let base = completion_question(&identity(500));
+        assert_eq!(base, completion_question(&identity(500)));
+        assert_ne!(base, completion_question(&identity(501)));
+        let mut changed = identity(500);
+        changed.cpdag = Encoded(Ok(vec![9]));
+        assert_ne!(base, completion_question(&changed));
+        let mut changed = identity(500);
+        changed.laws = Encoded(Ok(vec![9]));
+        assert_ne!(base, completion_question(&changed));
+        let mut changed = identity(500);
+        changed.treatments = vec![1];
+        assert_ne!(base, completion_question(&changed));
+        let mut changed = identity(500);
+        changed.memory_limit_bytes = Some(1 << 20);
+        assert_ne!(base, completion_question(&changed));
+        let mut reordered = identity(500);
+        reordered.outcomes = vec![2, 2];
+        assert_eq!(base, completion_question(&reordered));
+    }
 }

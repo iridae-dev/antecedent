@@ -121,8 +121,11 @@ use antecedent_model::compose::{
 };
 use antecedent_stats::stacking::{StackingError, StackingInput, StackingOptions};
 
+pub(super) mod identity;
 mod joint;
 mod proposals;
+use super::supplied_identity::Wire;
+use identity::question;
 pub use joint::{JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec};
 use proposals::LineageAudit;
 pub use proposals::{
@@ -319,13 +322,17 @@ fn structural_refusal(error: &StructuralError) -> Refusal {
 }
 
 /// Publish through the program family of a mechanism revision operation.
+///
+/// `question` identifies every input of the call ([`question_of`]): the program of one call is
+/// not the program of another.
 fn publish_revision<T>(
     ctx: Option<&ExecutionContext>,
     cell: crate::planner::lowered::ProgramCell,
     entry: &'static str,
-    compute: impl FnOnce() -> Result<T, Refusal>,
+    question: [u8; 32],
+    compute: impl FnOnce(Option<&ExecutionContext>) -> Result<T, Refusal>,
 ) -> Result<T, Refusal> {
-    publish_mechanism_in(ctx, cell, entry, compute).map_err(|mut refusal| {
+    publish_mechanism_in(ctx, cell, entry, question, compute).map_err(|mut refusal| {
         // A publication refusal names the revision family's own detail.
         for item in &mut refusal.refusals {
             if item.detail
@@ -1483,7 +1490,14 @@ impl MechanismRevisionSession {
                 "antecedent.mechanism_revision.MechanismRevisionSession.stack_interventional",
             ),
         };
-        publish_revision(Some(ctx), cell, entry, || {
+        let question = question(entry, |d| {
+            d.field("candidates", candidates.as_slice());
+            d.field("validation", &validation);
+            d.field("memberships", memberships.as_slice());
+            d.field("config", &config);
+        });
+        publish_revision(Some(ctx), cell, entry, question, |scoped| {
+            let ctx = scoped.unwrap_or(ctx);
             // The gate reads the ledger only; running it here lets the unit publish its own
             // overlap refusals.
             let report = check_stacking_memberships(ledger.ledger(), &memberships)
@@ -1662,7 +1676,11 @@ impl MechanismRevisionSession {
             Some(ctx),
             POOLING_CELL,
             "antecedent.mechanism_revision.MechanismRevisionSession.pool",
-            || {
+            question("antecedent.mechanism_revision.MechanismRevisionSession.pool", |d| {
+                d.field("request", request);
+            }),
+            |scoped| {
+                let ctx = scoped.unwrap_or(ctx);
                 // The gate reads the ledger only; running it here lets the unit publish its own
                 // exchangeability and overlap refusals.
                 let admission =
@@ -1933,7 +1951,14 @@ impl StackedMechanismComposition {
             None,
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.mixture_mean_contrast",
-            || self.gaussian()?.mixture_mean_contrast(contrast).map_err(stacked_refusal),
+            question(
+                "antecedent.mechanism_revision.StackedMechanismComposition.mixture_mean_contrast",
+                |d| {
+                    d.field("stack", self);
+                    d.field("contrast", contrast);
+                },
+            ),
+            |_| self.gaussian()?.mixture_mean_contrast(contrast).map_err(stacked_refusal),
         )
     }
 
@@ -1952,7 +1977,15 @@ impl StackedMechanismComposition {
             None,
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.mean_contrast_uncertainty",
-            || {
+            question(
+                "antecedent.mechanism_revision.StackedMechanismComposition.mean_contrast_uncertainty",
+                |d| {
+                    d.field("stack", self);
+                    d.field("contrast", contrast);
+                    d.field("dependence", &dependence);
+                },
+            ),
+            |_| {
                 self.require_interval_claimable()?;
                 self.gaussian()?
                     .mean_contrast_uncertainty(contrast, dependence)
@@ -1975,7 +2008,16 @@ impl StackedMechanismComposition {
             None,
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.outcome_interval",
-            || {
+            question(
+                "antecedent.mechanism_revision.StackedMechanismComposition.outcome_interval",
+                |d| {
+                    d.field("stack", self);
+                    d.field("interventions", interventions);
+                    d.field("outcome", outcome);
+                    d.field("level", &level);
+                },
+            ),
+            |_| {
                 self.require_interval_claimable()?;
                 self.gaussian()?
                     .outcome_interval(interventions, outcome, level)
@@ -1997,7 +2039,15 @@ impl StackedMechanismComposition {
             None,
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.outcome_mixture",
-            || self.gaussian()?.outcome_mixture(interventions, outcome).map_err(stacked_refusal),
+            question(
+                "antecedent.mechanism_revision.StackedMechanismComposition.outcome_mixture",
+                |d| {
+                    d.field("stack", self);
+                    d.field("interventions", interventions);
+                    d.field("outcome", outcome);
+                },
+            ),
+            |_| self.gaussian()?.outcome_mixture(interventions, outcome).map_err(stacked_refusal),
         )
     }
 
@@ -2017,7 +2067,15 @@ impl StackedMechanismComposition {
             None,
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.contrast_interval",
-            || {
+            question(
+                "antecedent.mechanism_revision.StackedMechanismComposition.contrast_interval",
+                |d| {
+                    d.field("stack", self);
+                    d.field("contrast", contrast);
+                    d.field("level", &level);
+                },
+            ),
+            |_| {
                 self.require_interval_claimable()?;
                 self.gaussian()?.contrast_interval(contrast, level).map_err(stacked_refusal)
             },
@@ -2041,7 +2099,15 @@ impl StackedMechanismComposition {
             Some(ctx),
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.sample",
-            || self.gaussian()?.sample(interventions, n_rows, ctx).map_err(stacked_refusal),
+            question("antecedent.mechanism_revision.StackedMechanismComposition.sample", |d| {
+                d.field("stack", self);
+                d.field("interventions", interventions);
+                d.field("rows", &n_rows);
+            }),
+            |scoped| {
+                let ctx = scoped.unwrap_or(ctx);
+                self.gaussian()?.sample(interventions, n_rows, ctx).map_err(stacked_refusal)
+            },
         )
     }
 
@@ -2060,7 +2126,16 @@ impl StackedMechanismComposition {
             Some(ctx),
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.outcome_distribution",
-            || {
+            question(
+                "antecedent.mechanism_revision.StackedMechanismComposition.outcome_distribution",
+                |d| {
+                    d.field("stack", self);
+                    d.field("interventions", interventions);
+                    d.field("outcome", outcome);
+                },
+            ),
+            |scoped| {
+                let ctx = scoped.unwrap_or(ctx);
                 self.finite()?
                     .outcome_distribution(interventions, outcome, ctx)
                     .map_err(stacked_refusal)
@@ -2083,7 +2158,18 @@ impl StackedMechanismComposition {
             Some(ctx),
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.event_probability",
-            || self.finite()?.event_probability(interventions, event, ctx).map_err(stacked_refusal),
+            question(
+                "antecedent.mechanism_revision.StackedMechanismComposition.event_probability",
+                |d| {
+                    d.field("stack", self);
+                    d.field("interventions", interventions);
+                    d.field("event", event);
+                },
+            ),
+            |scoped| {
+                let ctx = scoped.unwrap_or(ctx);
+                self.finite()?.event_probability(interventions, event, ctx).map_err(stacked_refusal)
+            },
         )
     }
 
@@ -2164,7 +2250,17 @@ impl StackedMechanismComposition {
             Some(ctx),
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.arm_evidence",
-            || {
+            question(
+                "antecedent.mechanism_revision.StackedMechanismComposition.arm_evidence",
+                |d| {
+                    d.field("stack", self);
+                    d.field("outcome", outcome);
+                    d.field("arms", arms);
+                    d.field("draws", &draws);
+                },
+            ),
+            |scoped| {
+                let ctx = scoped.unwrap_or(ctx);
                 let invalid = |why: String| unsupported(&why);
                 let columns: Vec<ScientificQuantity> = arms
                     .iter()
@@ -2297,7 +2393,12 @@ impl StackedMechanismComposition {
             None,
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.decide",
-            || {
+            question("antecedent.mechanism_revision.StackedMechanismComposition.decide", |d| {
+                d.field("stack", self);
+                d.field("contract", contract);
+                d.field("atoms", atoms.as_slice());
+            }),
+            |_| {
                 let result =
                     evaluate_structural(contract, &atoms).map_err(|e| structural_refusal(&e))?;
                 self.refuse_disagreeing_decisions(&result)?;
@@ -2355,7 +2456,12 @@ impl StackedMechanismComposition {
             Some(ctx),
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.export",
-            || {
+            question("antecedent.mechanism_revision.StackedMechanismComposition.export", |d| {
+                d.field("stack", self);
+                d.field("query", &Wire(&query));
+            }),
+            |scoped| {
+                let ctx = scoped.unwrap_or(ctx);
                 let family = match &self.stack {
                     Stack::Gaussian(_) => "linear_gaussian",
                     Stack::Finite(_) => "finite",
@@ -2559,7 +2665,11 @@ impl PooledMechanismSet {
             Some(ctx),
             if self.joint.is_some() { JOINT_CELL } else { POOLING_CELL },
             "antecedent.mechanism_revision.PooledMechanismSet.export",
-            || {
+            question("antecedent.mechanism_revision.PooledMechanismSet.export", |d| {
+                d.field("pooling", self);
+            }),
+            |scoped| {
+                let ctx = scoped.unwrap_or(ctx);
                 let wire = match (&self.joint, &self.premises) {
                     (Some(joint), _) => MechanismRevisionArtifactWire::seal_joint_pooling(
                         &self.lineage,

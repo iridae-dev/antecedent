@@ -43,7 +43,8 @@ use super::design_ranking::{
 };
 use super::execute::Study;
 use super::prepared::PreparedStudy;
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Declaration, Wire};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
 
@@ -363,6 +364,62 @@ fn value_request(
     })
 }
 
+/// The identity of one evidence plan: the failure's obligations by their content ids, the
+/// variable names, and every field of the request (each candidate by its label and semantic
+/// identity, the objective, the search limits, the sensitivity finding and the value request).
+fn plan_question(
+    obligation_ids: &[String],
+    names: &[String],
+    request: &EvidencePlanRequest,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.design.evidence_plan.v2");
+    d.field("obligations", obligation_ids).field("names", names);
+    d.field("candidates", &request.candidates.len());
+    for candidate in &request.candidates {
+        d.field("label", candidate.label.as_ref())
+            .field("semantic_id", candidate.semantic_id().as_ref());
+    }
+    d.field(
+        "objective",
+        match request.objective {
+            RepairObjective::MinimizeCost => "minimize_cost",
+            RepairObjective::MinimizeSampleBudget => "minimize_sample_budget",
+        },
+    )
+    .field("operations", &request.limits.search.operations)
+    .field("depth", &request.limits.search.depth)
+    .field("memory", &request.limits.memory_limit_bytes);
+    match &request.sensitivity {
+        None => {
+            d.field("sensitivity", &false);
+        }
+        Some(finding) => {
+            d.field("sensitivity", &true)
+                .field("sensitivity_method", finding.method.as_str())
+                .field("sensitivity_strength", &finding.strength)
+                .field("sensitivity_robust", &finding.robust);
+        }
+    }
+    match &request.value {
+        None => {
+            d.field("value", &false);
+        }
+        Some(value) => {
+            d.field("value", &true);
+            match value_request(value, &request.candidates) {
+                Ok(declared) => {
+                    d.field("value_request", &Wire(&declared));
+                }
+                // The plan refuses this request after the entry; no identity is used.
+                Err(_) => {
+                    d.field("value_request", "unresolved");
+                }
+            }
+        }
+    }
+    d.finish()
+}
+
 /// Plan over the routes of an already-read failure.
 ///
 /// # Errors
@@ -382,9 +439,10 @@ pub fn plan_over_routes(
         ctx,
         ProgramCell::EvidencePlanOverRoutes,
         "plan_over_routes",
-        rendered_question(
-            "antecedent.design.evidence_plan.v1",
-            &[&routes.obligations(), &names, request],
+        plan_question(
+            &routes.obligations().iter().map(|o| o.id.to_string()).collect::<Vec<_>>(),
+            &names,
+            request,
         ),
     )
     .map_err(EvidencePlanFacadeError::Support)?;
@@ -790,5 +848,24 @@ mod tests {
             refused.detail(),
             antecedent_core::reason_details::identification_repair::NOT_A_FAILURE
         );
+    }
+
+    #[test]
+    fn the_plan_question_is_deterministic_and_binds_every_input() {
+        let ids = vec!["ob1".to_owned()];
+        let names = vec!["t".to_owned(), "y".to_owned()];
+        let trial = || study("trial", StudyKind::Experiment, &[0], &[2], 9, "usd");
+        let base = plan_question(&ids, &names, &request(vec![trial()]));
+        assert_eq!(base, plan_question(&ids, &names, &request(vec![trial()])));
+        assert_ne!(base, plan_question(&["ob2".to_owned()], &names, &request(vec![trial()])));
+        assert_ne!(base, plan_question(&ids, &["t".to_owned()], &request(vec![trial()])));
+        let dearer = study("trial", StudyKind::Experiment, &[0], &[2], 10, "usd");
+        assert_ne!(base, plan_question(&ids, &names, &request(vec![dearer])));
+        let mut changed = request(vec![trial()]);
+        changed.limits.search.operations = 1001;
+        assert_ne!(base, plan_question(&ids, &names, &changed));
+        let mut changed = request(vec![trial()]);
+        changed.objective = RepairObjective::MinimizeSampleBudget;
+        assert_ne!(base, plan_question(&ids, &names, &changed));
     }
 }

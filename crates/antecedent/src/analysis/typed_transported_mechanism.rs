@@ -234,9 +234,13 @@ pub fn fit_typed_mechanism(
         ctx,
         crate::planner::lowered::ProgramCell::TypedMechanismFit,
         "transport.typed_mechanism_fit",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.typed_transported_mechanism.typed_mechanism_fit.v1",
-            &[spec, columns, &context, &provenance, &design_from],
+        fit_question(
+            "antecedent.typed_transported_mechanism.typed_mechanism_fit.v2",
+            spec,
+            columns,
+            &context,
+            &provenance,
+            design_from,
         ),
     )
     .map_err(publication_refusal)?;
@@ -269,9 +273,12 @@ pub fn refit_typed_mechanism_in_target(
         ctx,
         crate::planner::lowered::ProgramCell::TypedMechanismRefit,
         "transport.typed_mechanism_refit",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.typed_transported_mechanism.typed_mechanism_refit.v1",
-            &[source, columns, &context, &provenance],
+        refit_question(
+            "antecedent.typed_transported_mechanism.typed_mechanism_refit.v2",
+            source,
+            columns,
+            &context,
+            &provenance,
         ),
     )
     .map_err(publication_refusal)?;
@@ -352,9 +359,9 @@ pub fn transport_typed_mechanisms(
         ctx,
         crate::planner::lowered::ProgramCell::TypedMechanismTransport,
         "transport.typed_mechanism_composition",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.typed_transported_mechanism.typed_mechanism_composition.v1",
-            &[request],
+        transport_question(
+            "antecedent.typed_transported_mechanism.typed_mechanism_composition.v2",
+            request,
         ),
     )
     .map_err(publication_refusal)?;
@@ -467,9 +474,13 @@ impl TypedTransportedComposition {
             ctx,
             crate::planner::lowered::ProgramCell::TypedTransportContrast,
             "transport.typed_mechanism_point",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.typed_transported_mechanism.typed_mechanism_point.v1",
-                &[&self.identity_hex(), contrast, &draws],
+            contrast_question(
+                "antecedent.typed_transported_mechanism.typed_mechanism_point.v2",
+                &self.identity_hex(),
+                contrast,
+                draws,
+                None,
+                None,
             ),
         )
         .map_err(publication_refusal)?;
@@ -498,9 +509,13 @@ impl TypedTransportedComposition {
             ctx,
             crate::planner::lowered::ProgramCell::TypedTransportUncertainty,
             "transport.typed_mechanism_uncertainty",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.typed_transported_mechanism.typed_mechanism_uncertainty.v1",
-                &[&self.identity_hex(), contrast, &draws],
+            contrast_question(
+                "antecedent.typed_transported_mechanism.typed_mechanism_uncertainty.v2",
+                &self.identity_hex(),
+                contrast,
+                draws,
+                None,
+                None,
             ),
         )
         .map_err(publication_refusal)?;
@@ -532,9 +547,13 @@ impl TypedTransportedComposition {
             ctx,
             crate::planner::lowered::ProgramCell::TypedTransportInterval,
             "transport.typed_mechanism_interval",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.typed_transported_mechanism.typed_mechanism_interval.v1",
-                &[&self.identity_hex(), contrast, &draws, &level],
+            contrast_question(
+                "antecedent.typed_transported_mechanism.typed_mechanism_interval.v2",
+                &self.identity_hex(),
+                contrast,
+                draws,
+                Some(level),
+                None,
             ),
         )
         .map_err(publication_refusal)?;
@@ -618,11 +637,225 @@ mod standing_tests {
     }
 }
 
+// --- canonical identity of the declared inputs ----------------------------------------------
+
+use crate::analysis::supplied_identity::{Canonical, Declaration, Wire, variant};
+use antecedent_core::CanonicalWriter;
+use antecedent_model::compose::{ContextCoordinate, MechanismOrigin};
+
+/// A mechanism specification: its variable, parents in the order the mean reads them, the mean
+/// form (an expression by its serde wire) and the response family by its stable name.
+struct SpecIdentity<'a>(&'a MechanismSpec);
+
+impl Canonical for SpecIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        let spec = self.0;
+        out.text(&spec.variable).texts(&spec.parents);
+        match &spec.mean {
+            MeanSpec::Polynomial { degree, interactions } => {
+                variant(out, "polynomial").word(u64::from(*degree)).word(u64::from(*interactions));
+            }
+            MeanSpec::Expression { expression, start } => {
+                variant(out, "expression");
+                Wire(expression).encode(out);
+                out.reals(start);
+            }
+        }
+        out.text(spec.family.as_str());
+    }
+}
+
+/// A population and regime.
+struct ContextIdentity<'a>(&'a MechanismContext);
+
+impl Canonical for ContextIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        out.text(&self.0.population).text(&self.0.regime);
+    }
+}
+
+/// Where a mechanism came from and the evidence it was estimated from.
+struct ProvenanceIdentity<'a>(&'a MechanismProvenance);
+
+impl Canonical for ProvenanceIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        let origin = match self.0.origin {
+            MechanismOrigin::Fitted => "fitted",
+            MechanismOrigin::ExternalBinding => "external_binding",
+            MechanismOrigin::Declared => "declared",
+        };
+        out.text(origin).text(&self.0.artifact_id).text(&self.0.evidence_id);
+    }
+}
+
+/// A fitted mechanism: its specification, context, provenance, row count, parameters, standardizing
+/// scales and parameter covariance.
+struct FittedIdentity<'a>(&'a FittedMechanism);
+
+impl Canonical for FittedIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        let fit = self.0;
+        SpecIdentity(fit.spec()).encode(out);
+        ContextIdentity(fit.context()).encode(out);
+        ProvenanceIdentity(fit.provenance()).encode(out);
+        out.word(fit.n_obs() as u64)
+            .reals(fit.parameters())
+            .word(fit.mean_dimension() as u64)
+            .reals(fit.covariance());
+        fit.scaling().encode(out);
+    }
+}
+
+/// Named columns in name order, each by its values' bits.
+struct ColumnsIdentity<'a>(&'a BTreeMap<String, Vec<f64>>);
+
+impl Canonical for ColumnsIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        out.word(self.0.len() as u64);
+        for (name, values) in self.0 {
+            out.text(name).reals(values);
+        }
+    }
+}
+
+/// A transport request: the target context, the selection diagram, the source and target fits
+/// in order, the invariance declarations, the parameter dependence and the test level.
+struct RequestIdentity<'a>(&'a TypedTransportRequest);
+
+impl Canonical for RequestIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        let request = self.0;
+        ContextIdentity(&request.target).encode(out);
+        let diagram = &request.diagram;
+        out.text(&diagram.source_population)
+            .text(&diagram.target_population)
+            .word(diagram.selection_nodes.len() as u64);
+        for node in &diagram.selection_nodes {
+            out.text(&node.name).texts(&node.points_into);
+        }
+        let source: Vec<FittedIdentity<'_>> =
+            request.source_mechanisms.iter().map(FittedIdentity).collect();
+        let target: Vec<FittedIdentity<'_>> =
+            request.target_mechanisms.iter().map(FittedIdentity).collect();
+        source.encode(out);
+        target.encode(out);
+        out.word(request.invariances.len() as u64);
+        for invariance in &request.invariances {
+            let coordinate = match invariance.coordinate {
+                ContextCoordinate::Population => "population",
+                ContextCoordinate::Regime => "regime",
+            };
+            out.text(&invariance.variable)
+                .text(coordinate)
+                .text(&invariance.source)
+                .text(&invariance.target)
+                .text(&invariance.assumption_id);
+        }
+        match &request.dependence {
+            ParameterDependence::Unknown => {
+                variant(out, "unknown");
+            }
+            ParameterDependence::IndependentByDesign { justification } => {
+                variant(out, "independent_by_design").text(justification);
+            }
+            ParameterDependence::Joint { variables, covariance } => {
+                variant(out, "joint").texts(variables).reals(covariance);
+            }
+            ParameterDependence::CrossCovariance { blocks } => {
+                variant(out, "cross_covariance").word(blocks.len() as u64);
+                for block in blocks {
+                    out.text(&block.first).text(&block.second).reals(&block.values);
+                }
+            }
+        }
+        out.real(request.invariance_level);
+    }
+}
+
+/// A mean contrast: the outcome and every arm's weight and interventions in order.
+struct ContrastIdentity<'a>(&'a MeanContrast);
+
+impl Canonical for ContrastIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        out.text(&self.0.outcome).word(self.0.arms.len() as u64);
+        for arm in &self.0.arms {
+            out.real(arm.weight).word(arm.interventions.len() as u64);
+            for (variable, value) in &arm.interventions {
+                out.text(variable).real(*value);
+            }
+        }
+    }
+}
+
+/// The question of a fit: the specification, the columns, the context and provenance and the
+/// fit whose design it reuses.
+fn fit_question(
+    tag: &str,
+    spec: &MechanismSpec,
+    columns: &BTreeMap<String, Vec<f64>>,
+    context: &MechanismContext,
+    provenance: &MechanismProvenance,
+    design_from: Option<&FittedMechanism>,
+) -> [u8; 32] {
+    let design_from = design_from.map(FittedIdentity);
+    let mut declaration = Declaration::new(tag);
+    declaration
+        .field("spec", &SpecIdentity(spec))
+        .field("columns", &ColumnsIdentity(columns))
+        .field("context", &ContextIdentity(context))
+        .field("provenance", &ProvenanceIdentity(provenance))
+        .field("design_from", &design_from);
+    declaration.finish()
+}
+
+/// The question of a refit: the source fit, the target columns, the context and provenance.
+fn refit_question(
+    tag: &str,
+    source: &FittedMechanism,
+    columns: &BTreeMap<String, Vec<f64>>,
+    context: &MechanismContext,
+    provenance: &MechanismProvenance,
+) -> [u8; 32] {
+    let mut declaration = Declaration::new(tag);
+    declaration
+        .field("source", &FittedIdentity(source))
+        .field("columns", &ColumnsIdentity(columns))
+        .field("context", &ContextIdentity(context))
+        .field("provenance", &ProvenanceIdentity(provenance));
+    declaration.finish()
+}
+
+/// The question of a transport: the whole request.
+fn transport_question(tag: &str, request: &TypedTransportRequest) -> [u8; 32] {
+    let mut declaration = Declaration::new(tag);
+    declaration.field("request", &RequestIdentity(request));
+    declaration.finish()
+}
+
+/// The question of a contrast read: the composition's identity, the contrast, the draw count,
+/// the interval level when one is read and the compiled entry's name when it has one.
+fn contrast_question(
+    tag: &str,
+    composition: &str,
+    contrast: &MeanContrast,
+    draws: usize,
+    level: Option<f64>,
+    entry: Option<&str>,
+) -> [u8; 32] {
+    let mut declaration = Declaration::new(tag);
+    declaration
+        .field("composition", composition)
+        .field("contrast", &ContrastIdentity(contrast))
+        .field("draws", &draws)
+        .field("level", &level)
+        .field("entry", &entry);
+    declaration.finish()
+}
+
 // --- compiled routes ------------------------------------------------------------------------
 
 use crate::analysis::supplied_terminal::{
     Reading, TerminalError, TerminalSpec, admit_compile, compiled_terminal, lower,
-    rendered_question,
 };
 use crate::error::CausalError;
 use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
@@ -653,9 +886,13 @@ pub fn compile_typed_mechanism_fit(
     ctx: &ExecutionContext,
 ) -> Result<CompiledTypedMechanismFit, CausalError> {
     admit_compile(ctx)?;
-    let question = rendered_question(
-        "antecedent.typed_mechanism.fit.v1",
-        &[&spec, &columns, &context, &provenance, &design_from],
+    let question = fit_question(
+        "antecedent.typed_mechanism.fit.v2",
+        &spec,
+        &columns,
+        &context,
+        &provenance,
+        design_from.as_ref(),
     );
     let lowered = lower(TerminalSpec {
         cell: ProgramCell::TypedMechanismFit,
@@ -721,9 +958,12 @@ pub fn compile_typed_mechanism_refit(
     ctx: &ExecutionContext,
 ) -> Result<CompiledTypedMechanismRefit, CausalError> {
     admit_compile(ctx)?;
-    let question = rendered_question(
-        "antecedent.typed_mechanism.refit.v1",
-        &[&source, &columns, &context, &provenance],
+    let question = refit_question(
+        "antecedent.typed_mechanism.refit.v2",
+        &source,
+        &columns,
+        &context,
+        &provenance,
     );
     let lowered = lower(TerminalSpec {
         cell: ProgramCell::TypedMechanismRefit,
@@ -782,7 +1022,7 @@ pub fn compile_typed_mechanism_transport(
     ctx: &ExecutionContext,
 ) -> Result<CompiledTypedMechanismTransport, CausalError> {
     admit_compile(ctx)?;
-    let question = rendered_question("antecedent.typed_mechanism.transport.v1", &[&request]);
+    let question = transport_question("antecedent.typed_mechanism.transport.v2", &request);
     let lowered = lower(TerminalSpec {
         cell: ProgramCell::TypedMechanismTransport,
         plan_id: "transport.typed_mechanism_composition.v1",
@@ -840,15 +1080,13 @@ impl TypedTransportedComposition {
         ctx: &ExecutionContext,
     ) -> Result<CompiledTypedContrast, CausalError> {
         admit_compile(ctx)?;
-        let question = rendered_question(
-            "antecedent.typed_mechanism.contrast.v1",
-            &[
-                &self.identity_hex(),
-                &contrast,
-                &draws,
-                &None::<f64>.map(f64::to_bits),
-                &"TypedTransportContrast",
-            ],
+        let question = contrast_question(
+            "antecedent.typed_mechanism.contrast.v2",
+            &self.identity_hex(),
+            &contrast,
+            draws,
+            None,
+            Some("TypedTransportContrast"),
         );
         let lowered = lower(TerminalSpec {
             cell: ProgramCell::TypedTransportContrast,
@@ -883,15 +1121,13 @@ impl TypedTransportedComposition {
         ctx: &ExecutionContext,
     ) -> Result<CompiledTypedContrast, CausalError> {
         admit_compile(ctx)?;
-        let question = rendered_question(
-            "antecedent.typed_mechanism.contrast.v1",
-            &[
-                &self.identity_hex(),
-                &contrast,
-                &draws,
-                &None::<f64>.map(f64::to_bits),
-                &"TypedTransportUncertainty",
-            ],
+        let question = contrast_question(
+            "antecedent.typed_mechanism.contrast.v2",
+            &self.identity_hex(),
+            &contrast,
+            draws,
+            None,
+            Some("TypedTransportUncertainty"),
         );
         let lowered = lower(TerminalSpec {
             cell: ProgramCell::TypedTransportUncertainty,
@@ -927,15 +1163,13 @@ impl TypedTransportedComposition {
         ctx: &ExecutionContext,
     ) -> Result<CompiledTypedContrast, CausalError> {
         admit_compile(ctx)?;
-        let question = rendered_question(
-            "antecedent.typed_mechanism.contrast.v1",
-            &[
-                &self.identity_hex(),
-                &contrast,
-                &draws,
-                &Some(f64::to_bits(level)),
-                &"TypedTransportInterval",
-            ],
+        let question = contrast_question(
+            "antecedent.typed_mechanism.contrast.v2",
+            &self.identity_hex(),
+            &contrast,
+            draws,
+            Some(level),
+            Some("TypedTransportInterval"),
         );
         let lowered = lower(TerminalSpec {
             cell: ProgramCell::TypedTransportInterval,
@@ -1045,5 +1279,87 @@ impl CompiledTypedContrast {
         )
         .map_err(TerminalError::Kernel)?;
         publication.finish(Ok(interval))
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn context(regime: &str) -> MechanismContext {
+        MechanismContext { population: "pop".to_owned(), regime: regime.to_owned() }
+    }
+
+    fn provenance(evidence: &str) -> MechanismProvenance {
+        MechanismProvenance {
+            origin: MechanismOrigin::Fitted,
+            artifact_id: "artifact".to_owned(),
+            evidence_id: evidence.to_owned(),
+        }
+    }
+
+    fn spec(degree: u8) -> MechanismSpec {
+        MechanismSpec {
+            variable: "y".to_owned(),
+            parents: vec!["x".to_owned()],
+            mean: MeanSpec::Polynomial { degree, interactions: false },
+            family: ResponseFamily::Gaussian,
+        }
+    }
+
+    fn columns(value: f64) -> BTreeMap<String, Vec<f64>> {
+        BTreeMap::from([("x".to_owned(), vec![0.0, 1.0]), ("y".to_owned(), vec![value, 2.0])])
+    }
+
+    fn contrast(weight: f64) -> MeanContrast {
+        MeanContrast {
+            outcome: "y".to_owned(),
+            arms: vec![antecedent_model::compose::ContrastArm {
+                weight,
+                interventions: vec![("x".to_owned(), 1.0)],
+            }],
+        }
+    }
+
+    #[test]
+    fn the_fit_question_reads_every_input() {
+        let tag = "antecedent.typed_mechanism.fit.v2";
+        let base =
+            fit_question(tag, &spec(1), &columns(0.5), &context("r"), &provenance("e"), None);
+        assert_eq!(
+            base,
+            fit_question(tag, &spec(1), &columns(0.5), &context("r"), &provenance("e"), None)
+        );
+        assert_ne!(
+            base,
+            fit_question(tag, &spec(2), &columns(0.5), &context("r"), &provenance("e"), None)
+        );
+        assert_ne!(
+            base,
+            fit_question(tag, &spec(1), &columns(0.75), &context("r"), &provenance("e"), None)
+        );
+        assert_ne!(
+            base,
+            fit_question(tag, &spec(1), &columns(0.5), &context("s"), &provenance("e"), None)
+        );
+        assert_ne!(
+            base,
+            fit_question(tag, &spec(1), &columns(0.5), &context("r"), &provenance("f"), None)
+        );
+    }
+
+    #[test]
+    fn the_contrast_question_reads_every_input() {
+        let tag = "antecedent.typed_mechanism.contrast.v2";
+        let base = contrast_question(tag, "id", &contrast(1.0), 100, None, Some("point"));
+        assert_eq!(base, contrast_question(tag, "id", &contrast(1.0), 100, None, Some("point")));
+        assert_ne!(base, contrast_question(tag, "other", &contrast(1.0), 100, None, Some("point")));
+        assert_ne!(base, contrast_question(tag, "id", &contrast(-1.0), 100, None, Some("point")));
+        assert_ne!(base, contrast_question(tag, "id", &contrast(1.0), 101, None, Some("point")));
+        assert_ne!(
+            base,
+            contrast_question(tag, "id", &contrast(1.0), 100, Some(0.9), Some("point"))
+        );
+        assert_ne!(base, contrast_question(tag, "id", &contrast(1.0), 100, None, Some("interval")));
     }
 }

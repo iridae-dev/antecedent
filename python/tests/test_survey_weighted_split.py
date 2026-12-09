@@ -246,3 +246,28 @@ def test_replaying_the_split_reproduces_the_receipt():
     with pytest.raises(sd.SelectiveDiscoveryRefusal) as refused:
         split.verify_source(data, weights=nudged, mask=keep)
     assert refused.value.detail == reason_details.selective_discovery.SPLIT_WEIGHTS_MISMATCH
+
+
+def test_the_analysis_effect_carries_its_routed_interval_at_the_declared_level():
+    data, weights, keep = survey_weighted_sparse_scm(9290586)
+    split = sd.discover_on_split(
+        contract(), data, discovery_fraction=0.5, split_seed=7, weights=weights, mask=keep
+    )
+    wide = split.analysis_effect(treatment="v1", outcome="v2", adjustment=["v0"], level=0.99)
+    narrow = split.analysis_effect(treatment="v1", outcome="v2", adjustment=["v0"], level=0.90)
+    again = split.analysis_effect(treatment="v1", outcome="v2", adjustment=["v0"], level=0.99)
+    assert wide == again
+    assert wide.effect == narrow.effect and wide.standard_error == narrow.standard_error
+    assert wide.interval.level == 0.99 and narrow.interval.level == 0.90
+    assert wide.interval.lower < narrow.interval.lower < wide.effect < narrow.interval.upper
+    assert narrow.interval.upper < wide.interval.upper
+    assert wide.interval.calibration == "not_measured"
+    assert wide.sampling_weights is not None
+    ess = wide.sampling_weights["effective_sample_size"]
+    assert wide.interval.degrees_of_freedom == pytest.approx(ess - wide.coefficients, rel=1e-9)
+    assert wide.coefficients == 3 and wide.se_kind == "hc3"
+    assert wide.binding.conditional_on_selected_graph
+    assert wide.analysis_row_ids == tuple(split.analysis_row_ids.tolist())
+    for bad in (0.0, 1.0):
+        with pytest.raises(sd.SelectiveDiscoveryRefusal):
+            split.analysis_effect(treatment="v1", outcome="v2", adjustment=["v0"], level=bad)

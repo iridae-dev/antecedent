@@ -86,6 +86,28 @@ def test_msm_lambda_one_is_the_stratified_identified_value():
     assert result.tipping is None
 
 
+def test_msm_runs_under_the_callers_memory_limit_and_cancellation_token():
+    from antecedent import _native
+
+    plain = msm.msm_ate_sensitivity(_two_strata(), 3.0)
+    scoped = msm.msm_ate_sensitivity(
+        _two_strata(), 3.0, memory_bytes=1 << 30, cancel=_native.CancellationToken()
+    )
+    assert scoped.grid == plain.grid
+    assert scoped.identified == plain.identified
+
+
+def test_msm_refuses_under_an_already_cancelled_token():
+    from antecedent import _native
+
+    token = _native.CancellationToken()
+    token.cancel()
+    with pytest.raises(msm.MsmSensitivityRefusal) as raised:
+        msm.msm_ate_sensitivity(_two_strata(), 3.0, cancel=token)
+    assert raised.value.code == "execution_cancelled"
+    assert raised.value.detail == reason_details.msm_sensitivity.CANCELLED
+
+
 def test_msm_sharp_bounds_at_lambda_two_match_the_hand_derivation():
     result = msm.msm_ate_sensitivity(_two_strata(), 2.0, grid_points=2)
     assert result.lambdas == (1.0, 2.0)
@@ -353,6 +375,31 @@ def test_msm_artifact_is_a_lambda_surface_with_withheld_sampling():
     assert "not a confidence interval" in artifact.uncertainty.assumption_range
     assert artifact.provenance.source_kind == "marginal_sensitivity_model"
     assert artifact.provenance.causal_contract_id == "checked-contract"
+
+
+def test_msm_artifact_runs_under_the_callers_limit_and_token():
+    from antecedent import _native
+
+    result = msm.msm_ate_sensitivity(_two_strata(), 2.0, grid_points=3)
+    actions = [
+        sd.SensitivityAction("treat", sd.quantity("ate")),
+        sd.SensitivityAction("skip", sd.const(0.0)),
+    ]
+
+    def build(**limits):
+        return result.to_sensitivity_artifact(
+            effect=_scientific("ate"),
+            actions=actions,
+            causal_contract_id="checked-contract",
+            **limits,
+        )
+
+    assert build(memory_bytes=1 << 30, cancel=_native.CancellationToken()).grid == (1.0, 1.5, 2.0)
+    token = _native.CancellationToken()
+    token.cancel()
+    with pytest.raises(msm.MsmSensitivityRefusal) as raised:
+        build(cancel=token)
+    assert raised.value.code == "execution_cancelled"
 
 
 def test_msm_decision_invariant_action():

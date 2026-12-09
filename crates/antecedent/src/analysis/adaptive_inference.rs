@@ -45,7 +45,8 @@ pub use antecedent_contract::adaptive_design::{
 use antecedent_core::ExecutionContext;
 use antecedent_core::support_gate::NotSupported;
 
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 pub use antecedent_io::adaptive_inference_result_artifact::AdaptiveResultSpec as AdaptiveRequest;
 use antecedent_io::adaptive_inference_result_artifact::{
@@ -266,10 +267,7 @@ impl AdaptiveInferenceSession {
                     ctx,
                     ProgramCell::AdaptiveLiveBayesianPosterior,
                     "adaptive_inference::publish_result",
-                    rendered_question(
-                        "antecedent.adaptive_live_result.v1",
-                        &[request, &self.contract],
-                    ),
+                    live_result_question(request, &self.contract.identity()),
                 )
                 .map_err(result_support_refusal)?;
                 publication.finish(run())
@@ -279,10 +277,7 @@ impl AdaptiveInferenceSession {
                     ctx,
                     ProgramCell::AdaptiveLiveStopping,
                     "adaptive_inference::publish_result",
-                    rendered_question(
-                        "antecedent.adaptive_live_result.v1",
-                        &[request, &self.contract],
-                    ),
+                    live_result_question(request, &self.contract.identity()),
                 )
                 .map_err(result_support_refusal)?;
                 publication.finish(run())
@@ -295,10 +290,7 @@ impl AdaptiveInferenceSession {
                     ctx,
                     ProgramCell::AdaptiveLiveRepeatedMeasuresWeighting,
                     "adaptive_inference::publish_result",
-                    rendered_question(
-                        "antecedent.adaptive_live_result.v1",
-                        &[request, &self.contract],
-                    ),
+                    live_result_question(request, &self.contract.identity()),
                 )
                 .map_err(result_support_refusal)?;
                 publication.finish(run())
@@ -308,10 +300,7 @@ impl AdaptiveInferenceSession {
                     ctx,
                     ProgramCell::AdaptiveLiveWeighting,
                     "adaptive_inference::publish_result",
-                    rendered_question(
-                        "antecedent.adaptive_live_result.v1",
-                        &[request, &self.contract],
-                    ),
+                    live_result_question(request, &self.contract.identity()),
                 )
                 .map_err(result_support_refusal)?;
                 publication.finish(run())
@@ -321,10 +310,7 @@ impl AdaptiveInferenceSession {
                     ctx,
                     ProgramCell::AdaptiveLiveConfidenceSequence,
                     "adaptive_inference::publish_result",
-                    rendered_question(
-                        "antecedent.adaptive_live_result.v1",
-                        &[request, &self.contract],
-                    ),
+                    live_result_question(request, &self.contract.identity()),
                 )
                 .map_err(result_support_refusal)?;
                 let result = run()?;
@@ -336,10 +322,7 @@ impl AdaptiveInferenceSession {
                     ctx,
                     ProgramCell::AdaptiveLiveGroupSequential,
                     "adaptive_inference::publish_result",
-                    rendered_question(
-                        "antecedent.adaptive_live_result.v1",
-                        &[request, &self.contract],
-                    ),
+                    live_result_question(request, &self.contract.identity()),
                 )
                 .map_err(result_support_refusal)?;
                 publication.finish(run())
@@ -712,4 +695,92 @@ pub fn consume_adaptive_inference_result_artifact(
     AdaptiveInferenceResultArtifact::from_bytes(bytes, retained_identity, ctx)
         .map(|artifact| ConsumedAdaptiveResult { artifact })
         .map_err(|error| artifact_refusal(&error.to_string(), error.refusal()))
+}
+
+/// The identity of an adaptive result request bound to the contract it is computed under.
+struct ResultRequestIdentity<'a>(&'a AdaptiveResultSpec);
+
+impl Canonical for ResultRequestIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        match self.0 {
+            AdaptiveResultSpec::BayesianPosterior { look, prior_alpha, prior_beta } => {
+                out.text("bayesian_posterior").word(u64::from(*look));
+                out.real(*prior_alpha).real(*prior_beta);
+            }
+            AdaptiveResultSpec::PosteriorStopping { look, prior_alpha, prior_beta } => {
+                out.text("posterior_stopping").word(u64::from(*look));
+                out.real(*prior_alpha).real(*prior_beta);
+            }
+            AdaptiveResultSpec::AdaptiveWeighting {
+                look,
+                plus_arm,
+                minus_arm,
+                scheme,
+                prior_mean,
+                prior_strength,
+                size_weighted,
+            } => {
+                out.text("adaptive_weighting").word(u64::from(*look));
+                out.word(u64::from(*plus_arm)).opt_word(minus_arm.map(u64::from));
+                out.text(scheme).real(*prior_mean).real(*prior_strength);
+                out.word(u64::from(*size_weighted));
+            }
+            AdaptiveResultSpec::ConfidenceSequence { look, alpha, tuning_samples, contrast } => {
+                out.text("confidence_sequence").word(u64::from(*look));
+                out.real(*alpha).real(*tuning_samples);
+                match contrast {
+                    Some((plus, minus)) => {
+                        out.presence(true).word(u64::from(*plus)).word(u64::from(*minus));
+                    }
+                    None => {
+                        out.presence(false);
+                    }
+                }
+            }
+            AdaptiveResultSpec::GroupSequential { look, control_arm, treatment_arm } => {
+                out.text("group_sequential").word(u64::from(*look));
+                out.word(u64::from(*control_arm)).word(u64::from(*treatment_arm));
+            }
+            // A request variant this identity has no arm for must not share another's identity.
+            _ => crate::analysis::supplied_identity::unencodable(out, "adaptive result request"),
+        }
+    }
+}
+
+/// The question of one adaptive live result: the request and the contract's identity.
+fn live_result_question(
+    request: &AdaptiveResultSpec,
+    contract: &antecedent_core::SemanticDigest,
+) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.adaptive_live_result.v2");
+    declaration.field("request", &ResultRequestIdentity(request));
+    declaration.field("contract", contract);
+    declaration.finish()
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn contract() -> antecedent_core::SemanticDigest {
+        antecedent_core::SemanticDigest::from_bytes([7; 32])
+    }
+
+    #[test]
+    fn a_live_result_question_binds_every_request_field() {
+        let request = |alpha: f64| AdaptiveResultSpec::BayesianPosterior {
+            look: 1,
+            prior_alpha: alpha,
+            prior_beta: 1.0,
+        };
+        let contract = contract();
+        assert_eq!(
+            live_result_question(&request(1.0), &contract),
+            live_result_question(&request(1.0), &contract)
+        );
+        assert_ne!(
+            live_result_question(&request(1.0), &contract),
+            live_result_question(&request(2.0), &contract)
+        );
+    }
 }

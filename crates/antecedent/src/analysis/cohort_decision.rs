@@ -31,7 +31,8 @@ pub use super::design_exports::design_crate::cohort_decision_input::{
 };
 use antecedent_core::ExecutionContext;
 use antecedent_design::composition_boundary::{
-    BoundaryError, SupportPolicy, SupportedDecision, TrustRequirement, evaluate_with_support,
+    BoundaryError, SupportPolicy, SupportedDecision, TrustRequirement, UnsupportedActionPolicy,
+    evaluate_with_support,
 };
 use antecedent_design::decision_contract::DecisionContract;
 pub use antecedent_io::cohort_decision::{
@@ -43,7 +44,8 @@ pub use antecedent_io::cohort_decision::{
 };
 
 use super::compact_export::CompactExport;
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 
 /// A verified retained effect model.
@@ -143,10 +145,7 @@ impl FittedEffectModel {
             ctx,
             cell,
             entry,
-            rendered_question(
-                "antecedent.cohort_decision.source.v1",
-                &[&self.retained, cohort, &outcome_units, options],
-            ),
+            cohort_source_question(&self.retained, cohort, outcome_units, options),
         )
         .map_err(|refusal| CohortRefusal {
             code: refusal.code(),
@@ -176,6 +175,70 @@ pub fn consume_cohort_decision_source(
     CohortDecisionSource::consume(bytes, expectation)
 }
 
+/// A declared covariate shift: both populations, the modifiers (a set) and the assumption.
+struct ShiftIdentity<'a>(&'a CovariateShiftDeclaration);
+
+impl Canonical for ShiftIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        let shift = self.0;
+        out.text(&shift.source_population).text(&shift.target_population);
+        crate::analysis::supplied_identity::SetOf(shift.invariant_modifiers.as_slice()).encode(out);
+        out.text(&shift.assumption);
+    }
+}
+
+/// The options of one cohort build: the declared shift and the expected contrast regime.
+struct CohortOptionsIdentity<'a>(&'a CohortOptions);
+
+impl Canonical for CohortOptionsIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        self.0.shift.as_ref().map(ShiftIdentity).encode(out);
+        self.0.expected_contrast_regime.encode(out);
+    }
+}
+
+/// The support policy of one evaluation.
+struct PolicyIdentity<'a>(&'a SupportPolicy);
+
+impl Canonical for PolicyIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.text(match self.0.unsupported {
+            UnsupportedActionPolicy::RequireAllActions => "require_all_actions",
+            UnsupportedActionPolicy::CompareSupported => "compare_supported",
+        });
+        self.0.weakest_support.encode(out);
+    }
+}
+
+/// Identity of a cohort source: the retained model, the cohort snapshot, the units and the
+/// options.
+fn cohort_source_question(
+    retained: &RetainedEffectModel,
+    cohort: &CohortBinding,
+    outcome_units: &str,
+    options: &CohortOptions,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.cohort_decision.source.v2");
+    d.field("model", retained.identity())
+        .field("cohort", &cohort.digest())
+        .field("outcome_units", outcome_units)
+        .field("options", &CohortOptionsIdentity(options));
+    d.finish()
+}
+
+/// Identity of one cohort decision evaluation: the contract, the source and the policy.
+fn cohort_evaluate_question(
+    contract: &DecisionContract,
+    source: &CohortDecisionSource,
+    policy: &SupportPolicy,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.cohort_decision.evaluate.v2");
+    d.field("contract", contract)
+        .field("source", source.identity())
+        .field("policy", &PolicyIdentity(policy));
+    d.finish()
+}
+
 /// Evaluate `contract` on one cohort-mean source under `policy`.
 ///
 /// Exact only for an affine utility of the source's coordinate; the existing evaluator
@@ -192,7 +255,7 @@ pub fn evaluate_cohort_decision(
     let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
         ProgramCell::SupportedInputDecision,
         "evaluate_cohort_decision",
-        rendered_question("antecedent.cohort_decision.evaluate.v1", &[contract, source, policy]),
+        cohort_evaluate_question(contract, source, policy),
     )
     .map_err(|refusal| {
         BoundaryError::Artifact(antecedent_io::IoError::Refused {
@@ -298,5 +361,51 @@ mod retained_model_tests {
             FittedEffectModel::load_retained(bytes, None, &matching),
             FittedEffectModel::load(bytes),
         );
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn options_digest(options: &CohortOptions) -> [u8; 32] {
+        let mut d = Declaration::new("antecedent.cohort_decision.test.v1");
+        d.field("options", &CohortOptionsIdentity(options));
+        d.finish()
+    }
+
+    fn policy_digest(policy: &SupportPolicy) -> [u8; 32] {
+        let mut d = Declaration::new("antecedent.cohort_decision.test.v1");
+        d.field("policy", &PolicyIdentity(policy));
+        d.finish()
+    }
+
+    #[test]
+    fn the_cohort_options_question_binds_the_shift_and_the_regime() {
+        let base = CohortOptions::default();
+        assert_eq!(options_digest(&base), options_digest(&CohortOptions::default()));
+        let regime = CohortOptions {
+            expected_contrast_regime: Some("risk_difference".to_owned()),
+            ..CohortOptions::default()
+        };
+        assert_ne!(options_digest(&base), options_digest(&regime));
+        let shifted = |target: &str| CohortOptions {
+            shift: Some(CovariateShiftDeclaration::new("a", target, &["x"])),
+            ..CohortOptions::default()
+        };
+        assert_eq!(options_digest(&shifted("b")), options_digest(&shifted("b")));
+        assert_ne!(options_digest(&shifted("b")), options_digest(&shifted("c")));
+        assert_ne!(options_digest(&base), options_digest(&shifted("b")));
+    }
+
+    #[test]
+    fn the_support_policy_question_binds_both_fields() {
+        let compare = SupportPolicy::compare_supported();
+        assert_eq!(policy_digest(&compare), policy_digest(&SupportPolicy::compare_supported()));
+        let require = SupportPolicy {
+            unsupported: UnsupportedActionPolicy::RequireAllActions,
+            weakest_support: compare.weakest_support,
+        };
+        assert_ne!(policy_digest(&compare), policy_digest(&require));
     }
 }

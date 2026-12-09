@@ -26,7 +26,8 @@ use super::transport_common::{
     GraphFields, assignments, digest, err, law_wires, ordered_laws, rebind_snapshots,
     rebuild_checked_proof, requirements,
 };
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, Wire};
+use crate::analysis::supplied_terminal::{enter_family, enter_family_dispatch};
 use crate::planner::lowered::ProgramCell;
 use crate::support::unit::UnitId;
 
@@ -432,21 +433,18 @@ impl PreparedStudy<ExactPreparedState> {
         antecedent_validate::FixedGraphMechanismSensitivityResult,
         antecedent_validate::FixedGraphSensitivityError,
     > {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family_dispatch(
             ctx,
             ProgramCell::FixedGraphOutcomeKernelSensitivity,
             "PreparedStudy<ExactPreparedState>::mechanism_sensitivity",
-            rendered_question(
-                "antecedent.sensitivity.fixed_graph.outcome_kernel.v1",
-                &[&self.state.identities, spec],
-            ),
+            mechanism_sensitivity_question(&self.state.identities, spec),
         )?;
         publication.finish(antecedent_validate::fixed_graph_mechanism_sensitivity(
             &self.state.diagram,
             self.state.functional.derivation().query(),
             &self.state.functional,
             spec,
-            ctx,
+            &scoped,
         ))
     }
 
@@ -464,14 +462,11 @@ impl PreparedStudy<ExactPreparedState> {
         antecedent_validate::FixedGraphMechanismSensitivityResult,
         antecedent_validate::FixedGraphSensitivityError,
     > {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family_dispatch(
             ctx,
             ProgramCell::FixedGraphTreatmentLevelKernelSensitivity,
             "PreparedStudy<ExactPreparedState>::mechanism_sensitivity_at_treatment_level",
-            rendered_question(
-                "antecedent.sensitivity.fixed_graph.treatment_level_kernel.v1",
-                &[&self.state.identities, spec, &treatment_level],
-            ),
+            treatment_level_question(&self.state.identities, spec, treatment_level),
         )?;
         publication.finish(antecedent_validate::fixed_graph_treatment_level_sensitivity(
             &self.state.diagram,
@@ -479,7 +474,7 @@ impl PreparedStudy<ExactPreparedState> {
             &self.state.functional,
             spec,
             treatment_level,
-            ctx,
+            &scoped,
         ))
     }
 
@@ -497,13 +492,15 @@ impl PreparedStudy<ExactPreparedState> {
         antecedent_validate::FixedGraphRootMechanismSensitivityResult,
         antecedent_validate::FixedGraphSensitivityError,
     > {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family_dispatch(
             ctx,
             ProgramCell::FixedGraphRootMechanismSensitivity,
             "PreparedStudy<ExactPreparedState>::mechanism_sensitivity_root_mechanism",
-            rendered_question(
-                "antecedent.sensitivity.fixed_graph.root_mechanism.v1",
-                &[&self.state.identities, spec, &mechanism],
+            mechanism_question(
+                "antecedent.sensitivity.fixed_graph.root_mechanism.v2",
+                &self.state.identities,
+                spec,
+                mechanism,
             ),
         )?;
         publication.finish(antecedent_validate::fixed_graph_root_mechanism_sensitivity(
@@ -512,7 +509,7 @@ impl PreparedStudy<ExactPreparedState> {
             &self.state.functional,
             spec,
             mechanism,
-            ctx,
+            &scoped,
         ))
     }
 
@@ -530,13 +527,15 @@ impl PreparedStudy<ExactPreparedState> {
         antecedent_validate::FixedGraphConditionalMechanismSensitivityResult,
         antecedent_validate::FixedGraphSensitivityError,
     > {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family_dispatch(
             ctx,
             ProgramCell::FixedGraphConditionalMechanismSensitivity,
             "PreparedStudy<ExactPreparedState>::mechanism_sensitivity_conditional_mechanism",
-            rendered_question(
-                "antecedent.sensitivity.fixed_graph.conditional_mechanism.v1",
-                &[&self.state.identities, spec, &mechanism],
+            mechanism_question(
+                "antecedent.sensitivity.fixed_graph.conditional_mechanism.v2",
+                &self.state.identities,
+                spec,
+                mechanism,
             ),
         )?;
         publication.finish(antecedent_validate::fixed_graph_conditional_mechanism_sensitivity(
@@ -545,7 +544,7 @@ impl PreparedStudy<ExactPreparedState> {
             &self.state.functional,
             spec,
             mechanism,
-            ctx,
+            &scoped,
         ))
     }
 
@@ -604,10 +603,7 @@ impl PreparedStudy<ExactPreparedState> {
             ctx,
             ProgramCell::ExactLawTransport,
             "PreparedStudy<ExactPreparedState>::estimate_retained",
-            rendered_question(
-                "antecedent.transport.exact_law.v1",
-                &[&self.state.identities, &self.state.request, &self.state.limits],
-            ),
+            exact_law_question(&self.state.identities, &self.state.request, self.state.limits),
         )
         .map_err(|error| IoError::Refused {
             code: error.code(),
@@ -1043,6 +1039,107 @@ pub(super) fn check_variable_names_shape(names: &[String], nodes: usize) -> Resu
     }
 }
 
+/// A fixed-graph mechanism sensitivity spec: every declared number, level and snapshot, in
+/// declaration order.
+struct MechanismSpecIdentity<'a>(&'a antecedent_validate::FixedGraphMechanismSensitivitySpec);
+
+impl Canonical for MechanismSpecIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        let spec = self.0;
+        spec.outcome_values.encode(out);
+        spec.parent_cardinalities.encode(out);
+        spec.treatment_levels[0].encode(out);
+        spec.treatment_levels[1].encode(out);
+        spec.max_fraction.encode(out);
+        spec.decision_threshold.encode(out);
+        out.word(u64::from(spec.source_kernel_regime.raw()));
+        spec.source_kernel_snapshot.encode(out);
+        out.word(u64::from(spec.target_parent_regime.raw()));
+        spec.target_parent_snapshot.encode(out);
+        out.word(spec.source_kernel.len() as u64);
+        for row in &spec.source_kernel {
+            row.parent_levels.encode(out);
+            row.outcome_probabilities.encode(out);
+        }
+        out.word(spec.source_parent_law.len() as u64);
+        for row in &spec.source_parent_law {
+            row.parent_levels.encode(out);
+            row.probability.encode(out);
+        }
+        out.word(spec.target_parent_law.len() as u64);
+        for row in &spec.target_parent_law {
+            row.treatment_level.encode(out);
+            row.parent_levels.encode(out);
+            row.probability.encode(out);
+        }
+    }
+}
+
+fn sensitivity_declaration(
+    tag: &str,
+    identities: &ExactStudyIdentities,
+    spec: &antecedent_validate::FixedGraphMechanismSensitivitySpec,
+) -> Declaration {
+    let mut d = Declaration::new(tag);
+    d.field("identities", &Wire(identities)).field("spec", &MechanismSpecIdentity(spec));
+    d
+}
+
+/// The question of the one-factor outcome-kernel sensitivity.
+fn mechanism_sensitivity_question(
+    identities: &ExactStudyIdentities,
+    spec: &antecedent_validate::FixedGraphMechanismSensitivitySpec,
+) -> [u8; 32] {
+    sensitivity_declaration(
+        "antecedent.sensitivity.fixed_graph.outcome_kernel.v2",
+        identities,
+        spec,
+    )
+    .finish()
+}
+
+/// The question of the sensitivity restricted to one treatment-level slice.
+fn treatment_level_question(
+    identities: &ExactStudyIdentities,
+    spec: &antecedent_validate::FixedGraphMechanismSensitivitySpec,
+    treatment_level: usize,
+) -> [u8; 32] {
+    let mut d = sensitivity_declaration(
+        "antecedent.sensitivity.fixed_graph.treatment_level_kernel.v2",
+        identities,
+        spec,
+    );
+    d.field("treatment_level", &treatment_level);
+    d.finish()
+}
+
+/// The question of a sensitivity of one named mechanism, under the family's `tag`.
+fn mechanism_question(
+    tag: &str,
+    identities: &ExactStudyIdentities,
+    spec: &antecedent_validate::FixedGraphMechanismSensitivitySpec,
+    mechanism: VariableId,
+) -> [u8; 32] {
+    let mut d = sensitivity_declaration(tag, identities, spec);
+    d.field("mechanism", &mechanism);
+    d.finish()
+}
+
+/// The question of an exact-law transport evaluation: its identities, the request and the
+/// evaluation limits.
+fn exact_law_question(
+    identities: &ExactStudyIdentities,
+    request: &Assignment,
+    limits: ExactEvaluationLimits,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.transport.exact_law.v2");
+    d.field("identities", &Wire(identities))
+        .field("request", &Wire(&assignments(request)))
+        .field("operations", &limits.operations)
+        .field("depth", &limits.depth);
+    d.finish()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1453,3 +1550,95 @@ mod tests {
 
 #[cfg(test)]
 mod sensitivity_tests;
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_core::RegimeId;
+    use antecedent_validate::{
+        FixedGraphMechanismSensitivitySpec, SourceOutcomeKernelRow, SourceParentLawRow,
+        TargetParentLawRow,
+    };
+
+    fn identities(tag: &str) -> ExactStudyIdentities {
+        let field = |name: &str| format!("{tag}-{name}");
+        ExactStudyIdentities {
+            target: field("target"),
+            observation: field("observation"),
+            inference_binding: field("inference"),
+            identification: field("identification"),
+            identification_product: field("product"),
+            program: field("program"),
+            snapshot: field("snapshot"),
+            execution: field("execution"),
+        }
+    }
+
+    fn spec(fraction: f64) -> FixedGraphMechanismSensitivitySpec {
+        FixedGraphMechanismSensitivitySpec {
+            outcome_values: vec![0.0, 1.0],
+            parent_cardinalities: vec![2],
+            treatment_levels: [0, 1],
+            max_fraction: fraction,
+            decision_threshold: Some(0.1),
+            source_kernel_regime: RegimeId::from_raw(0),
+            source_kernel_snapshot: "source".into(),
+            target_parent_regime: RegimeId::from_raw(1),
+            target_parent_snapshot: "target".into(),
+            source_kernel: vec![SourceOutcomeKernelRow {
+                parent_levels: vec![0],
+                outcome_probabilities: vec![0.5, 0.5],
+            }],
+            source_parent_law: vec![SourceParentLawRow {
+                parent_levels: vec![0],
+                probability: 1.0,
+            }],
+            target_parent_law: vec![TargetParentLawRow {
+                treatment_level: 0,
+                parent_levels: vec![0],
+                probability: 1.0,
+            }],
+        }
+    }
+
+    #[test]
+    fn the_sensitivity_questions_are_deterministic_and_bind_every_input() {
+        let ids = identities("a");
+        let base = mechanism_sensitivity_question(&ids, &spec(0.2));
+        assert_eq!(base, mechanism_sensitivity_question(&ids, &spec(0.2)));
+        assert_ne!(base, mechanism_sensitivity_question(&ids, &spec(0.3)));
+        assert_ne!(base, mechanism_sensitivity_question(&identities("b"), &spec(0.2)));
+        let mut changed = spec(0.2);
+        changed.source_kernel[0].outcome_probabilities[0] = 0.6;
+        assert_ne!(base, mechanism_sensitivity_question(&ids, &changed));
+
+        let level = treatment_level_question(&ids, &spec(0.2), 0);
+        assert_eq!(level, treatment_level_question(&ids, &spec(0.2), 0));
+        assert_ne!(level, treatment_level_question(&ids, &spec(0.2), 1));
+        assert_ne!(level, treatment_level_question(&ids, &spec(0.3), 0));
+
+        let tag = "antecedent.sensitivity.fixed_graph.root_mechanism.v2";
+        let root = mechanism_question(tag, &ids, &spec(0.2), VariableId::from_raw(1));
+        assert_eq!(root, mechanism_question(tag, &ids, &spec(0.2), VariableId::from_raw(1)));
+        assert_ne!(root, mechanism_question(tag, &ids, &spec(0.2), VariableId::from_raw(2)));
+        assert_ne!(root, mechanism_question(tag, &ids, &spec(0.3), VariableId::from_raw(1)));
+    }
+
+    #[test]
+    fn the_exact_law_question_binds_identities_request_and_limits() {
+        let ids = identities("a");
+        let request = Assignment::new();
+        let limits = ExactEvaluationLimits { operations: 10, depth: 4 };
+        let base = exact_law_question(&ids, &request, limits);
+        assert_eq!(base, exact_law_question(&ids, &request, limits));
+        assert_ne!(
+            base,
+            exact_law_question(&ids, &request, ExactEvaluationLimits { operations: 11, depth: 4 })
+        );
+        assert_ne!(
+            base,
+            exact_law_question(&ids, &request, ExactEvaluationLimits { operations: 10, depth: 5 })
+        );
+        assert_ne!(base, exact_law_question(&identities("b"), &request, limits));
+    }
+}

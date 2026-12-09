@@ -31,6 +31,8 @@ use antecedent_contract::rewrite_legality::{
 };
 use antecedent_core::ExecutionContext;
 
+use crate::analysis::supplied_identity::{Canonical, Declaration};
+
 use super::lowering;
 use antecedent_data::OwnedColumn;
 use antecedent_io_core::capacity_account::{DesignShape, WeightedRowSource, run_weighted_capacity};
@@ -224,6 +226,115 @@ pub fn checked_projection(
     Ok(projected)
 }
 
+/// A table file by its format, its paths in order and its schema. The read refuses a file
+/// whose bytes changed since it was opened, so the paths name the rows the summary reads.
+struct FileIdentity<'a>(&'a TableFile);
+
+impl Canonical for FileIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        let file = self.0;
+        out.text(file.format().as_str());
+        out.word(file.paths().len() as u64);
+        for path in file.paths() {
+            out.text(&path.to_string_lossy());
+        }
+        out.word(file.columns().len() as u64);
+        for column in file.columns() {
+            out.text(&column.name);
+            match &column.kind {
+                FileColumnKind::Float64 => {
+                    out.text("float64");
+                }
+                FileColumnKind::Int64 => {
+                    out.text("int64");
+                }
+                FileColumnKind::Boolean => {
+                    out.text("boolean");
+                }
+                FileColumnKind::Timestamp { timezone } => {
+                    out.text("timestamp").opt_text(timezone.as_deref());
+                }
+                FileColumnKind::Categorical { ordered } => {
+                    out.text("categorical").word(u64::from(*ordered));
+                }
+                FileColumnKind::Unsupported { arrow_type } => {
+                    out.text("unsupported").text(arrow_type);
+                }
+            }
+            out.word(u64::from(column.nullable)).text(&column.arrow_type);
+        }
+        out.opt_word(file.declared_rows().map(antecedent_data::GlobalId::get));
+        let stamps = file.open_stamps();
+        out.word(stamps.len() as u64);
+        for (length, modified, rows) in stamps {
+            out.word(length);
+            match modified {
+                Some(nanos) => {
+                    out.word(1).word(nanos as u64).word((nanos >> 64) as u64);
+                }
+                None => {
+                    out.word(0);
+                }
+            }
+            out.opt_word(rows);
+        }
+    }
+}
+
+/// The columns and policy of a weighted Gaussian summary.
+struct SummarySpecIdentity<'a>(&'a GaussianSummarySpec);
+
+impl Canonical for SummarySpecIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.texts(&self.0.covariates).text(&self.0.response).opt_text(self.0.weight.as_deref());
+        out.word(u64::from(self.0.intercept)).text(self.0.missing.as_str());
+    }
+}
+
+/// The capacity declaration of one run: batch bound, ceiling, retention and the spill target.
+/// The cancellation token and the spill pool are runtime resources; only their presence is
+/// declared.
+struct CapacityOptionsIdentity<'a>(&'a CapacityOptions);
+
+impl Canonical for CapacityOptionsIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        let options = self.0;
+        out.word(options.batch_rows as u64)
+            .word(options.ceiling_bytes)
+            .text(options.retention.as_str());
+        match &options.spill {
+            None => {
+                out.presence(false);
+            }
+            Some(spill) => {
+                out.presence(true)
+                    .text(&spill.path.to_string_lossy())
+                    .presence(spill.pool.is_some());
+            }
+        }
+        out.presence(options.cancellation.is_some());
+    }
+}
+
+/// Identity of one weighted Gaussian file summary.
+fn weighted_gaussian_question(
+    file: &TableFile,
+    spec: &GaussianSummarySpec,
+    control: CapacityControl,
+    options: &CapacityOptions,
+) -> [u8; 32] {
+    let control = match control {
+        CapacityControl::Glm => "glm",
+        CapacityControl::GaussianBayes => "gaussian_bayes",
+    };
+    let mut d = Declaration::new("antecedent.file_weighted_gaussian.v2");
+    d.field("file", &FileIdentity(file))
+        .field("spec", &SummarySpecIdentity(spec))
+        .field("control", control)
+        .field("options", &CapacityOptionsIdentity(options));
+    d.finish()
+}
+
 /// Stream `file` through the weighted Gaussian / OLS capacity route.
 ///
 /// The read is planned from `spec`'s columns only, at
@@ -246,14 +357,14 @@ pub fn summarize_weighted_gaussian(
     options: &CapacityOptions,
     ctx: &ExecutionContext,
 ) -> Result<FileGaussianSummary, FileTableError> {
-    use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+    use crate::analysis::supplied_terminal::enter_family;
     use crate::planner::lowered::ProgramCell;
 
     let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::FileWeightedGaussian,
         "summarize_weighted_gaussian",
-        rendered_question("antecedent.file_weighted_gaussian.v1", &[file, spec, &control, options]),
+        weighted_gaussian_question(file, spec, control, options),
     )?;
     publication.finish(summarize_with_fault(file, spec, control, options, &scoped, None))
 }
@@ -721,5 +832,62 @@ impl WeightedRowSource for FileWeightedRows<'_> {
             }
         }
         Ok(written)
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_core::execution_facts::OutputRetention;
+
+    fn digest(build: impl FnOnce(&mut Declaration)) -> [u8; 32] {
+        let mut d = Declaration::new("antecedent.file_table.test.v1");
+        build(&mut d);
+        d.finish()
+    }
+
+    #[test]
+    fn the_summary_spec_question_binds_columns_and_policy() {
+        let of = |spec: &GaussianSummarySpec| {
+            digest(|d| {
+                d.field("spec", &SummarySpecIdentity(spec));
+            })
+        };
+        let base = GaussianSummarySpec::new(vec!["x".to_owned()], "y");
+        assert_eq!(of(&base), of(&GaussianSummarySpec::new(vec!["x".to_owned()], "y")));
+        assert_ne!(of(&base), of(&GaussianSummarySpec::new(vec!["z".to_owned()], "y")));
+        assert_ne!(of(&base), of(&GaussianSummarySpec::new(vec!["x".to_owned()], "w")));
+        let mut weighted = base.clone();
+        weighted.weight = Some("w".to_owned());
+        assert_ne!(of(&base), of(&weighted));
+        let mut complete = base.clone();
+        complete.missing = SummaryMissing::CompleteCase;
+        assert_ne!(of(&base), of(&complete));
+    }
+
+    #[test]
+    fn the_capacity_options_question_binds_every_bound() {
+        let of = |options: &CapacityOptions| {
+            digest(|d| {
+                d.field("options", &CapacityOptionsIdentity(options));
+            })
+        };
+        let base = CapacityOptions::new(1024, 1 << 30, OutputRetention::SummaryOnly);
+        assert_eq!(
+            of(&base),
+            of(&CapacityOptions::new(1024, 1 << 30, OutputRetention::SummaryOnly))
+        );
+        assert_ne!(
+            of(&base),
+            of(&CapacityOptions::new(2048, 1 << 30, OutputRetention::SummaryOnly))
+        );
+        assert_ne!(
+            of(&base),
+            of(&CapacityOptions::new(1024, 1 << 31, OutputRetention::SummaryOnly))
+        );
+        assert_ne!(
+            of(&base),
+            of(&CapacityOptions::new(1024, 1 << 30, OutputRetention::FullReusable))
+        );
     }
 }

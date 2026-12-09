@@ -71,7 +71,8 @@ use crate::analysis::recalc_temporal::{
     TemporalUnitWire, execute_temporal_with_receipt,
 };
 use crate::analysis::scientific_bridge::{PreparedScientificBridge, ScientificBridgeRefusal};
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, Wire};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use crate::support::DeferredPublications;
 
@@ -602,7 +603,7 @@ impl FlagshipWorkflow {
             ctx,
             ProgramCell::FlagshipMixed,
             "antecedent.analysis.FlagshipWorkflow.execute_with_policy",
-            rendered_question("antecedent.flagship_mixed.v1", &[&dependence, policy]),
+            flagship_mixed_question(&dependence, policy),
         )
         .map_err(FlagshipError::NotSupported)?;
         publication.finish(on_route_stack(|| {
@@ -751,9 +752,12 @@ impl FlagshipWorkflow {
             ctx,
             ProgramCell::FlagshipUtilityUpdate,
             "antecedent.analysis.FlagshipWorkflow.utility_only",
-            rendered_question(
-                "antecedent.flagship_utility_update.v1",
-                &[&benefit.to_bits(), &self.temporal_request, &self.bayesian_request],
+            flagship_update_question(
+                "antecedent.flagship_utility_update.v2",
+                "benefit",
+                benefit,
+                &self.temporal_request,
+                &self.bayesian_request,
             ),
         )
         .map_err(FlagshipError::NotSupported)?;
@@ -819,9 +823,12 @@ impl FlagshipWorkflow {
             ctx,
             ProgramCell::FlagshipPriorUpdate,
             "antecedent.analysis.FlagshipWorkflow.prior_change",
-            rendered_question(
-                "antecedent.flagship_prior_update.v1",
-                &[&prior_scale.to_bits(), &self.temporal_request, &self.bayesian_request],
+            flagship_update_question(
+                "antecedent.flagship_prior_update.v2",
+                "prior_scale",
+                prior_scale,
+                &self.temporal_request,
+                &self.bayesian_request,
             ),
         )
         .map_err(FlagshipError::NotSupported)?;
@@ -874,10 +881,7 @@ impl FlagshipWorkflow {
             ctx,
             ProgramCell::FlagshipPeriodUpdate,
             "antecedent.analysis.FlagshipWorkflow.period_change",
-            rendered_question(
-                "antecedent.flagship_period_update.v1",
-                &[&period, &self.temporal_request, &self.bayesian_request],
-            ),
+            flagship_period_question(period, &self.temporal_request, &self.bayesian_request),
         )
         .map_err(FlagshipError::NotSupported)?;
         let previous = self.temporal_request.period;
@@ -1053,6 +1057,148 @@ fn fit_cluster(ctx: &ExecutionContext) -> Result<ClusterFit, FlagshipError> {
         design: estimate.assignment_design.to_string(),
         uncertainty: estimate.uncertainty.to_string(),
     })
+}
+
+/// A declared dependence of the three modules: its variant and every number.
+struct DependenceIdentity<'a>(&'a FlagshipDependence);
+
+impl Canonical for DependenceIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        match self.0 {
+            FlagshipDependence::Independent => {
+                out.text("independent");
+            }
+            FlagshipDependence::Covariance { id, margin_temporal, margin_cost, temporal_cost } => {
+                out.text("covariance")
+                    .text(id)
+                    .real(*margin_temporal)
+                    .real(*margin_cost)
+                    .real(*temporal_cost);
+            }
+            FlagshipDependence::SharedParameter { id, model, margin_temporal, temporal_cost } => {
+                out.text("shared_parameter").text(id);
+                for law in [
+                    model.margin_prior,
+                    model.cost_prior,
+                    model.margin_observation,
+                    model.cost_observation,
+                    model.specific_prior,
+                ] {
+                    out.real(law.mean).real(law.variance);
+                }
+                out.real(model.pooling_weight)
+                    .real(model.feedback_weight)
+                    .real(*margin_temporal)
+                    .real(*temporal_cost);
+            }
+            FlagshipDependence::Correlated {
+                id,
+                margin_temporal,
+                margin_cost_correlation,
+                temporal_cost,
+            } => {
+                out.text("correlated")
+                    .text(id)
+                    .real(*margin_temporal)
+                    .real(*margin_cost_correlation)
+                    .real(*temporal_cost);
+            }
+        }
+    }
+}
+
+/// The mixed-module policy of the workflow. A policy this encoding has no arm for is
+/// recorded as unencodable.
+struct PolicyIdentity<'a>(&'a MixedModulePolicy);
+
+impl Canonical for PolicyIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        match self.0 {
+            MixedModulePolicy::CoherentJoint => {
+                out.text("coherent_joint");
+            }
+            MixedModulePolicy::DeclaredModular { reconciliation, cut_feedback } => {
+                out.text("declared_modular").text(reconciliation.as_str());
+                match cut_feedback {
+                    CutFeedback::Cut => {
+                        out.text("cut");
+                    }
+                    CutFeedback::Feedback => {
+                        out.text("feedback");
+                    }
+                    _ => crate::analysis::supplied_identity::unencodable(out, "cut or feedback"),
+                }
+            }
+            _ => crate::analysis::supplied_identity::unencodable(out, "mixed-module policy"),
+        }
+    }
+}
+
+/// The Bayesian cost request: its columns, graph, roles, model, inference, summary and utility.
+struct CostRequestIdentity<'a>(&'a BayesianRequest);
+
+impl Canonical for CostRequestIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        let request = self.0;
+        out.word(request.columns.len() as u64);
+        for (name, values) in &request.columns {
+            out.text(name).reals(values);
+        }
+        request.edges.encode(out);
+        request.treatment.encode(out);
+        request.outcome.encode(out);
+        out.text(match request.model {
+            BayesianModel::Gaussian => "gaussian",
+            BayesianModel::QuadraticBasis => "quadratic_basis",
+        });
+        Wire(&crate::analysis::contract_identity::bayesian_binding(&request.inference, None))
+            .encode(out);
+        out.word(u64::from(request.inference.n_draws_explicit))
+            .real(request.inference.prior_scale)
+            .real(request.summary.lower_probability)
+            .real(request.summary.upper_probability)
+            .real(request.summary.threshold)
+            .real(request.utility.benefit_per_unit)
+            .real(request.utility.cost);
+    }
+}
+
+/// Identity of one flagship execution: the dependence and the policy.
+fn flagship_mixed_question(
+    dependence: &FlagshipDependence,
+    policy: &MixedModulePolicy,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.flagship_mixed.v2");
+    d.field("dependence", &DependenceIdentity(dependence)).field("policy", &PolicyIdentity(policy));
+    d.finish()
+}
+
+/// Identity of a replay that changes one real (`name`): the new value and the retained requests.
+fn flagship_update_question(
+    tag: &str,
+    name: &str,
+    value: f64,
+    temporal: &TemporalRequest,
+    bayesian: &BayesianRequest,
+) -> [u8; 32] {
+    let mut d = Declaration::new(tag);
+    d.field(name, &value)
+        .field("temporal_request", &Wire(temporal))
+        .field("bayesian_request", &CostRequestIdentity(bayesian));
+    d.finish()
+}
+
+/// Identity of a replay under a replacement period.
+fn flagship_period_question(
+    period: (u64, u64),
+    temporal: &TemporalRequest,
+    bayesian: &BayesianRequest,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.flagship_period_update.v2");
+    d.field("period", &period)
+        .field("temporal_request", &Wire(temporal))
+        .field("bayesian_request", &CostRequestIdentity(bayesian));
+    d.finish()
 }
 
 fn temporal_request(benefit: f64) -> TemporalRequest {
@@ -1779,5 +1925,54 @@ mod workflow_truth {
             Ok(())
         })
         .unwrap();
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn the_execution_question_binds_the_dependence_and_the_policy() {
+        let covariance = |temporal_cost: f64| FlagshipDependence::Covariance {
+            id: "c".to_owned(),
+            margin_temporal: 0.1,
+            margin_cost: 0.2,
+            temporal_cost,
+        };
+        let joint = MixedModulePolicy::coherent_joint();
+        let base = flagship_mixed_question(&covariance(0.3), &joint);
+        assert_eq!(base, flagship_mixed_question(&covariance(0.3), &joint));
+        assert_ne!(base, flagship_mixed_question(&covariance(0.4), &joint));
+        assert_ne!(base, flagship_mixed_question(&FlagshipDependence::Independent, &joint));
+        let cut = MixedModulePolicy::declared_modular("shared prior", CutFeedback::Cut).unwrap();
+        let feedback =
+            MixedModulePolicy::declared_modular("shared prior", CutFeedback::Feedback).unwrap();
+        assert_ne!(base, flagship_mixed_question(&covariance(0.3), &cut));
+        assert_ne!(
+            flagship_mixed_question(&covariance(0.3), &cut),
+            flagship_mixed_question(&covariance(0.3), &feedback)
+        );
+    }
+
+    #[test]
+    fn the_update_questions_bind_the_new_value_and_the_retained_requests() {
+        let temporal = temporal_request(1.0);
+        let bayesian = cost_request(1.0, 1.0e6);
+        let tag = "antecedent.flagship_utility_update.v2";
+        let base = flagship_update_question(tag, "benefit", 2.0, &temporal, &bayesian);
+        assert_eq!(base, flagship_update_question(tag, "benefit", 2.0, &temporal, &bayesian));
+        assert_ne!(base, flagship_update_question(tag, "benefit", 3.0, &temporal, &bayesian));
+        assert_ne!(
+            base,
+            flagship_update_question(tag, "benefit", 2.0, &temporal, &cost_request(1.0, 2.0e6))
+        );
+        assert_ne!(
+            base,
+            flagship_update_question(tag, "benefit", 2.0, &temporal_request(2.0), &bayesian)
+        );
+        let period = flagship_period_question((0, 48), &temporal, &bayesian);
+        assert_eq!(period, flagship_period_question((0, 48), &temporal, &bayesian));
+        assert_ne!(period, flagship_period_question((0, 47), &temporal, &bayesian));
     }
 }

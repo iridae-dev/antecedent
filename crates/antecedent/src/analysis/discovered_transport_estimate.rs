@@ -48,7 +48,8 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, Digest};
+use crate::analysis::supplied_terminal::{enter_family, table_identity};
 use crate::planner::lowered::ProgramCell;
 use antecedent_core::{
     CanonicalWriter, DependenceGroup, DistributionAvailability, Environment, EvidenceCatalog,
@@ -1331,6 +1332,38 @@ fn estimate_wire_for_identity(estimate: &DiscoveredTransportEstimate) -> Estimat
 
 // -- the static entry -------------------------------------------------------------------------
 
+/// A value with its own canonical encoding in `antecedent_core`.
+struct CoreEncoded<'a, T: antecedent_core::CanonicalEncode>(&'a T);
+
+impl<T: antecedent_core::CanonicalEncode> Canonical for CoreEncoded<'_, T> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        antecedent_core::CanonicalEncode::encode(self.0, out);
+    }
+}
+
+/// The identity of one estimate across a discovered class: the retained report, the query, both
+/// tables' contents and schemas, and every evidence setting.
+fn estimate_question(
+    report_identity: &[u8; 32],
+    query: &TransportQuery,
+    evidence: &TransportEvidence<'_>,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.transport.discovered_static_estimate.v2");
+    d.field("report", &Digest(*report_identity))
+        .field("query", &CoreEncoded(query))
+        .field("source", &Digest(table_identity(evidence.source)))
+        .field("target", &Digest(table_identity(evidence.target)))
+        .field("target_sampling", &CoreEncoded(&evidence.target_sampling))
+        .field("rows_independent", &evidence.rows_independent)
+        .field("bootstrap_replicates", &evidence.bootstrap_replicates)
+        .field("block_length", &evidence.block_length)
+        .field("operations", &evidence.limits.operations)
+        .field("depth", &evidence.limits.depth)
+        .field("sid_steps", &evidence.sid_limits.steps)
+        .field("sid_depth", &evidence.sid_limits.depth);
+    d.finish()
+}
+
 /// Estimate `query` across the class `report` was made over, from source and target tables.
 ///
 /// The treatment grid of `query` gives the levels; the outcome and treatment are its mean-curve
@@ -1355,21 +1388,7 @@ pub fn estimate_discovered_transport(
         ctx,
         ProgramCell::DiscoveredStaticTransportEstimate,
         "estimate_discovered_transport",
-        rendered_question(
-            "antecedent.transport.discovered_static_estimate.v1",
-            &[
-                report,
-                query,
-                &evidence.source.storage().content_digest(),
-                &evidence.target.storage().content_digest(),
-                &evidence.target_sampling,
-                &evidence.rows_independent,
-                &evidence.bootstrap_replicates,
-                &evidence.block_length,
-                &evidence.limits,
-                &evidence.sid_limits,
-            ],
-        ),
+        estimate_question(report.identity(), query, evidence),
     )
     .map_err(super::discovered_transport::discovered_support_refusal)?;
     let estimate =
@@ -1752,5 +1771,44 @@ mod tests {
         let bytes = estimate.export().unwrap();
         let replayed = verify_discovered_transport_estimate(&bytes, evidence.limits, &ctx).unwrap();
         assert_eq!(replayed.answer.levels, estimate.answer().levels);
+    }
+
+    #[test]
+    fn the_estimate_question_is_deterministic_and_binds_every_input() {
+        use antecedent_core::{ContinuousDomain, GridSpec, ResponseFunctional, ResponseQuery};
+        let v = VariableId::from_raw;
+        let query = |grid: [f64; 2]| {
+            TransportQuery::new(
+                ResponseQuery::new(ResponseFunctional::MeanCurve {
+                    outcome: v(1),
+                    treatment: ContinuousDomain::new(v(0), GridSpec::Values(Arc::from(grid))),
+                }),
+                "trial",
+                "clinic",
+                [v(0)],
+            )
+        };
+        let table = |last: f64| {
+            TabularData::from_f64_columns([("x", &[0.0, 1.0][..]), ("y", &[0.0, last][..])])
+                .unwrap()
+        };
+        let (source, target, other) = (table(1.0), table(2.0), table(3.0));
+        let ask = |identity: u8, grid: [f64; 2], evidence: &TransportEvidence<'_>| {
+            estimate_question(&[identity; 32], &query(grid), evidence)
+        };
+        let evidence = TransportEvidence::new(&source, &target);
+        let base = ask(1, [0.0, 1.0], &evidence);
+        assert_eq!(base, ask(1, [0.0, 1.0], &evidence));
+        assert_ne!(base, ask(2, [0.0, 1.0], &evidence));
+        assert_ne!(base, ask(1, [0.0, 1.5], &evidence));
+        assert_ne!(base, ask(1, [0.0, 1.0], &TransportEvidence::new(&other, &target)));
+        assert_ne!(base, ask(1, [0.0, 1.0], &TransportEvidence::new(&source, &other)));
+        let replicates = TransportEvidence { bootstrap_replicates: 5, ..evidence };
+        assert_ne!(base, ask(1, [0.0, 1.0], &replicates));
+        let blocked = TransportEvidence { block_length: Some(2), ..evidence };
+        assert_ne!(base, ask(1, [0.0, 1.0], &blocked));
+        let sampling =
+            TransportEvidence { target_sampling: TargetSampling::ConvenienceSample, ..evidence };
+        assert_ne!(base, ask(1, [0.0, 1.0], &sampling));
     }
 }

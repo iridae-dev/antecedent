@@ -133,6 +133,15 @@ pub struct PreparedPolicy {
     model_bindings: u64,
 }
 
+/// Identity of one prepared-policy value: the outcome and the number of draws.
+fn prepared_policy_value_question(outcome: VariableId, n: usize) -> [u8; 32] {
+    let mut d = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.gcm.prepared_policy_value.v2",
+    );
+    d.field("outcome", &outcome).field("n", &n);
+    d.finish()
+}
+
 impl PreparedPolicy {
     /// Compile `interventions` against `model` and resolve the support of each route.
     ///
@@ -231,10 +240,7 @@ impl PreparedPolicy {
             ctx,
             crate::planner::lowered::ProgramCell::PreparedPolicyValue,
             "PreparedPolicy::value",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.gcm.prepared_policy_value.v1",
-                &[&outcome, &n],
-            ),
+            prepared_policy_value_question(outcome, n),
         )?;
         let node = policy_value_request(model, outcome, n)?;
         publication.finish(policy_value_on(
@@ -245,5 +251,19 @@ impl PreparedPolicy {
             n,
             ctx,
         ))
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn the_policy_value_question_binds_the_outcome_and_the_draw_count() {
+        let y = VariableId::from_raw(1);
+        let base = prepared_policy_value_question(y, 100);
+        assert_eq!(base, prepared_policy_value_question(y, 100));
+        assert_ne!(base, prepared_policy_value_question(y, 101));
+        assert_ne!(base, prepared_policy_value_question(VariableId::from_raw(2), 100));
     }
 }

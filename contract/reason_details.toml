@@ -7926,6 +7926,12 @@ codes = ["transport_support_failure"]
 meaning = "A known randomization probability on a source row leaves [min_treatment_probability, 1 - min_treatment_probability]."
 
 [[detail]]
+id = "mapped_posterior_transfer.cancelled"
+family = "mapped_posterior_transfer"
+codes = ["execution_cancelled"]
+meaning = "The transfer is cancelled before it runs."
+
+[[detail]]
 id = "mapped_posterior_transfer.coefficient_map"
 family = "mapped_posterior_transfer"
 codes = ["quantity_semantics_mismatch"]
@@ -9514,6 +9520,12 @@ id = "msm_sensitivity.bounds_exceeded"
 family = "msm_sensitivity"
 codes = ["route_not_supported"]
 meaning = "The number of strata, grid points or Lambda exceeds the declared bound."
+
+[[detail]]
+id = "msm_sensitivity.cancelled"
+family = "msm_sensitivity"
+codes = ["execution_cancelled"]
+meaning = "The analysis is cancelled before it runs."
 
 [[detail]]
 id = "msm_sensitivity.composition_not_supported"

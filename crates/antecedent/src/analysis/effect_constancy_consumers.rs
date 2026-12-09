@@ -14,7 +14,11 @@ use antecedent_design::decision_eval::{
     DecisionResult, MeanEstimate, MeanSource, Verdict, evaluate_contract_on_means,
 };
 use antecedent_estimate::effect_constancy::{ContrastReport, PartitionReport, PartitionSupport};
-use antecedent_io::prior_bank::{CompatibilityReport, PriorCatalog, TargetDesign};
+use antecedent_io::prior_bank::{
+    CompatibilityReport, PriorArtifactBody, PriorCatalog, TargetDesign,
+};
+
+use crate::analysis::supplied_identity::{Canonical, Declaration, Wire};
 use serde::{Deserialize, Serialize};
 
 use antecedent_core::ExecutionContext;
@@ -389,20 +393,85 @@ impl ConstancyConsumers {
     }
 }
 
+/// Identity of one consumer entry: the verified original constancy artifact the consumers
+/// read, the entry, and the inputs `build` declares.
+fn consumer_question(
+    consumers: &ConstancyConsumers,
+    entry: &str,
+    build: impl FnOnce(&mut Declaration),
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.effect_constancy_consumers.v2");
+    d.field("entry", entry).field("original", &Wire(consumers.original.identity()));
+    build(&mut d);
+    d.finish()
+}
+
+/// A prior catalog: every source's metadata and the body it names, in catalog order (the
+/// ranking reads the order).
+struct CatalogIdentity<'a>(&'a PriorCatalog);
+
+impl Canonical for CatalogIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.word(self.0.sources.len() as u64);
+        for source in &self.0.sources {
+            Wire(&source.meta).encode(out);
+            match &source.artifact {
+                None => {
+                    out.text("none");
+                }
+                Some(PriorArtifactBody::Bytes(bytes)) => {
+                    out.text("bytes").bytes(&antecedent_core::CanonicalWriter::digest_bytes(
+                        "antecedent.effect_constancy_consumers.prior_body.v1",
+                        bytes,
+                    ));
+                }
+                Some(PriorArtifactBody::Path(path)) => {
+                    out.text("path").text(&path.to_string_lossy());
+                }
+            }
+        }
+    }
+}
+
+/// A target design: its estimand, required variables, tag filters and unidentified-fit flag.
+struct TargetIdentity<'a>(&'a TargetDesign);
+
+impl Canonical for TargetIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        Wire(&self.0.estimand).encode(out);
+        let variables: Vec<&str> = self.0.variables.iter().map(String::as_str).collect();
+        out.texts(&variables);
+        out.word(self.0.tags.len() as u64);
+        for (key, value) in &self.0.tags {
+            out.text(key).text(value);
+        }
+        out.word(u64::from(self.0.allow_unidentified));
+    }
+}
+
+/// The partition bindings, in catalog order.
+struct BindingsIdentity<'a>(&'a [PriorPartitionBinding]);
+
+impl Canonical for BindingsIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.word(self.0.len() as u64);
+        for binding in self.0 {
+            out.text(&binding.artifact_id).text(&binding.partition);
+        }
+    }
+}
+
 fn publish_consumer<T>(
     ctx: &ExecutionContext,
     entry: &'static str,
-    inputs: &[&dyn std::fmt::Debug],
+    question: [u8; 32],
     value: Result<T, ConstancyConsumerError>,
 ) -> Result<T, ConstancyConsumerError> {
     let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::EffectConstancyConsumers,
         entry,
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.effect_constancy_consumers.v1",
-            &[&entry, &inputs],
-        ),
+        question,
     )
     .map_err(|error| ConstancyConsumerError {
         code: error.code(),
@@ -426,7 +495,9 @@ pub fn published_transport_diagnostic(
     publish_consumer(
         ctx,
         "transport_diagnostic",
-        &[&left, &right],
+        consumer_question(consumers, "transport_diagnostic", |d| {
+            d.field("left", left).field("right", right);
+        }),
         consumers.transport_diagnostic(left, right),
     )
 }
@@ -447,7 +518,12 @@ pub fn published_prior_ranking(
     publish_consumer(
         ctx,
         "rank_prior_sources",
-        &[catalog, target, &target_partition, &bindings],
+        consumer_question(consumers, "rank_prior_sources", |d| {
+            d.field("catalog", &CatalogIdentity(catalog))
+                .field("target", &TargetIdentity(target))
+                .field("target_partition", target_partition)
+                .field("bindings", &BindingsIdentity(bindings));
+        }),
         consumers.rank_prior_sources(catalog, target, target_partition, bindings),
     )
 }
@@ -466,7 +542,54 @@ pub fn published_policy_review(
     publish_consumer(
         ctx,
         "policy_review",
-        &[contract, effect],
+        consumer_question(consumers, "policy_review", |d| {
+            d.field("contract", contract).field("effect", effect);
+        }),
         consumers.policy_review(contract, effect),
     )
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn digest(build: impl FnOnce(&mut Declaration)) -> [u8; 32] {
+        let mut d = Declaration::new("antecedent.effect_constancy_consumers.test.v1");
+        build(&mut d);
+        d.finish()
+    }
+
+    #[test]
+    fn bindings_are_ordered_and_name_both_fields() {
+        let binding = |artifact: &str, partition: &str| PriorPartitionBinding {
+            artifact_id: artifact.to_owned(),
+            partition: partition.to_owned(),
+        };
+        let of = |bindings: &[PriorPartitionBinding]| {
+            digest(|d| {
+                d.field("bindings", &BindingsIdentity(bindings));
+            })
+        };
+        let ab = [binding("a", "x"), binding("b", "y")];
+        assert_eq!(of(&ab), of(&[binding("a", "x"), binding("b", "y")]));
+        assert_ne!(of(&ab), of(&[binding("b", "y"), binding("a", "x")]));
+        assert_ne!(of(&ab), of(&[binding("a", "x"), binding("b", "z")]));
+    }
+
+    #[test]
+    fn an_empty_catalog_differs_from_one_with_a_source() {
+        use antecedent_io::prior_bank::{EstimandFingerprint, PriorSourceMeta, PriorSourceRef};
+        let of = |catalog: &PriorCatalog| {
+            digest(|d| {
+                d.field("catalog", &CatalogIdentity(catalog));
+            })
+        };
+        let estimand = EstimandFingerprint::new("ate", "t", "y");
+        let one = PriorCatalog::from_sources(vec![PriorSourceRef::with_bytes(
+            PriorSourceMeta::new("a", estimand, "identified"),
+            std::sync::Arc::<[u8]>::from(&b"body"[..]),
+        )]);
+        assert_eq!(of(&one), of(&one.clone()));
+        assert_ne!(of(&PriorCatalog::new()), of(&one));
+    }
 }

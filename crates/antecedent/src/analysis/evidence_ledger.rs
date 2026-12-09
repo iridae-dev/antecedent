@@ -96,7 +96,8 @@ pub use antecedent_contract::evidence_ledger::{
 };
 
 use super::StudyBuilder;
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 
 #[allow(
@@ -249,6 +250,133 @@ pub enum BetweenStudy {
     DerSimonianLaird,
     /// Restricted maximum likelihood.
     RestrictedMaximumLikelihood,
+}
+
+/// A study's source, estimate and variance.
+struct SummaryIdentity<'a>(&'a StudySummary);
+
+impl Canonical for SummaryIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        self.0.source.encode(out);
+        out.real(self.0.estimate).real(self.0.variance);
+    }
+}
+
+/// Study summaries, in the order of any declared covariance.
+fn summaries_identity(out: &mut antecedent_core::CanonicalWriter, summaries: &[StudySummary]) {
+    out.word(summaries.len() as u64);
+    for summary in summaries {
+        SummaryIdentity(summary).encode(out);
+    }
+}
+
+/// A pooling request: its label, the summaries in order and the result it replaces.
+struct PoolingRequestIdentity<'a>(&'a PoolingRequest);
+
+impl Canonical for PoolingRequestIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.text(&self.0.label);
+        summaries_identity(out, &self.0.summaries);
+        self.0.replaces.map(|result| result.digest()).encode(out);
+    }
+}
+
+/// How the dependence between pooled summaries is accounted for.
+struct DeclarationIdentity<'a>(&'a PoolingDeclaration);
+
+impl Canonical for DeclarationIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        match self.0 {
+            PoolingDeclaration::Independent => {
+                out.text("independent");
+            }
+            PoolingDeclaration::DeclaredCovariance { covariance } => {
+                out.text("declared_covariance").reals(covariance);
+            }
+        }
+    }
+}
+
+/// Identity of a statistical pooling over declared dependence.
+fn pooling_question(request: &PoolingRequest, dependence: &PoolingDeclaration) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.evidence_ledger.statistical_pooling.v2");
+    d.field("request", &PoolingRequestIdentity(request))
+        .field("dependence", &DeclarationIdentity(dependence));
+    d.finish()
+}
+
+/// Identity of an equal-study Gaussian pooling.
+fn equal_study_question(request: &PoolingRequest) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.evidence_ledger.equal_study_gaussian.v2");
+    d.field("request", &PoolingRequestIdentity(request));
+    d.finish()
+}
+
+/// Identity of a random-effects pooling.
+fn random_effects_question(request: &PoolingRequest, method: BetweenStudy) -> [u8; 32] {
+    let method = match method {
+        BetweenStudy::DerSimonianLaird => "dersimonian_laird",
+        BetweenStudy::RestrictedMaximumLikelihood => "restricted_maximum_likelihood",
+    };
+    let mut d = Declaration::new("antecedent.evidence_ledger.random_effects.v2");
+    d.field("request", &PoolingRequestIdentity(request)).field("method", method);
+    d.finish()
+}
+
+/// Identity of a hierarchical borrowing: every field of the request.
+fn borrowing_question(request: &BorrowingRequest) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.evidence_ledger.hierarchical_borrowing.v2");
+    d.field("label", &request.label).field("priors", &request.priors);
+    let mut likelihood =
+        antecedent_core::CanonicalWriter::new("antecedent.evidence_ledger.likelihood.v1");
+    summaries_identity(&mut likelihood, &request.likelihood);
+    d.field("likelihood", &crate::analysis::supplied_identity::Digest(likelihood.finish()));
+    match request.mean_prior {
+        MeanPrior::Flat => {
+            d.field("mean_prior", "flat");
+        }
+        MeanPrior::Normal { mean, variance } => {
+            d.field("mean_prior", "normal").field("mean", &mean).field("variance", &variance);
+        }
+    }
+    d.field("tau_support", &request.tau_prior.support)
+        .field("tau_probabilities", &request.tau_prior.probabilities)
+        .field("replaces", &request.replaces.map(|result| result.digest()));
+    d.finish()
+}
+
+/// A study's source, estimate and standard error.
+struct EstimateIdentity<'a>(&'a StudyEstimate);
+
+impl Canonical for EstimateIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        self.0.source.encode(out);
+        out.real(self.0.estimate).real(self.0.standard_error);
+    }
+}
+
+/// Identity of a pooled estimate over a correlation range.
+fn dependence_range_question(request: &DependenceRangeRequest) -> [u8; 32] {
+    let mut studies =
+        antecedent_core::CanonicalWriter::new("antecedent.evidence_ledger.studies.v1");
+    studies.word(request.studies.len() as u64);
+    for study in &request.studies {
+        EstimateIdentity(study).encode(&mut studies);
+    }
+    let mut d = Declaration::new("antecedent.evidence_ledger.dependence_range.v2");
+    d.field("label", &request.label)
+        .field("studies", &crate::analysis::supplied_identity::Digest(studies.finish()))
+        .field("rho_lo", &request.rho_lo)
+        .field("rho_hi", &request.rho_hi)
+        .field("replaces", &request.replaces.map(|result| result.digest()));
+    d.finish()
+}
+
+/// Identity of the pooled interval of one result.
+fn pooled_interval_question(result: ResultId) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.evidence_ledger.pooled_interval.v2");
+    d.field("result", &result.digest());
+    d.finish()
 }
 
 /// The computed value of a synthesis. Every variant is point-only; the
@@ -778,10 +906,7 @@ impl EvidenceLedgerSession {
             ctx,
             ProgramCell::EvidenceLedgerStatisticalPooling,
             "EvidenceLedgerSession::pool_summaries",
-            rendered_question(
-                "antecedent.evidence_ledger.statistical_pooling.v1",
-                &[&request, &dependence],
-            ),
+            pooling_question(&request, &dependence),
         )
         .map_err(publication_refusal)?;
         let (sources, estimates, variances) = Self::studies(&request.summaries)?;
@@ -858,7 +983,7 @@ impl EvidenceLedgerSession {
             ctx,
             ProgramCell::EvidenceLedgerEqualStudyGaussian,
             "EvidenceLedgerSession::pool_gaussian_studies",
-            rendered_question("antecedent.evidence_ledger.equal_study_gaussian.v1", &[&request]),
+            equal_study_question(&request),
         )
         .map_err(publication_refusal)?;
         let combination = CombinationRequest {
@@ -901,7 +1026,7 @@ impl EvidenceLedgerSession {
             ctx,
             ProgramCell::EvidenceLedgerRandomEffects,
             "EvidenceLedgerSession::random_effects",
-            rendered_question("antecedent.evidence_ledger.random_effects.v1", &[&request, &method]),
+            random_effects_question(&request, method),
         )
         .map_err(publication_refusal)?;
         let (sources, estimates, variances) = Self::studies(&request.summaries)?;
@@ -956,7 +1081,7 @@ impl EvidenceLedgerSession {
             ctx,
             ProgramCell::EvidenceLedgerHierarchicalBorrowing,
             "EvidenceLedgerSession::hierarchical_borrowing",
-            rendered_question("antecedent.evidence_ledger.hierarchical_borrowing.v1", &[&request]),
+            borrowing_question(&request),
         )
         .map_err(publication_refusal)?;
         let (sources, estimates, variances) = Self::studies(&request.likelihood)?;
@@ -1009,7 +1134,7 @@ impl EvidenceLedgerSession {
             ctx,
             ProgramCell::EvidenceLedgerDependenceRange,
             "EvidenceLedgerSession::dependence_range",
-            rendered_question("antecedent.evidence_ledger.dependence_range.v1", &[&request]),
+            dependence_range_question(&request),
         )
         .map_err(publication_refusal)?;
         too_many(request.studies.len())?;
@@ -1192,10 +1317,7 @@ impl EvidenceLedgerSession {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             crate::planner::lowered::ProgramCell::EvidenceLedgerPooledInterval,
             "EvidenceLedgerSession::pooled_interval",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.evidence_ledger.pooled_interval.v1",
-                &[&result],
-            ),
+            pooled_interval_question(result),
         )
         .map_err(publication_refusal)?;
         let interval = self.pooled_interval_unpublished(result)?;
@@ -1651,4 +1773,76 @@ pub fn consume_evidence_ledger_artifact(
         syntheses: artifact.syntheses().to_vec(),
         identity: artifact.identity().to_owned(),
     })
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_stats::synthesis::TauPrior;
+
+    fn source(raw: u8) -> SourceId {
+        SourceId::from_digest(antecedent_core::SemanticDigest::from_bytes([raw; 32]))
+    }
+
+    fn pooling(estimate: f64) -> PoolingRequest {
+        PoolingRequest {
+            label: "pool".to_owned(),
+            summaries: vec![
+                StudySummary { source: source(1), estimate, variance: 1.0 },
+                StudySummary { source: source(2), estimate: 2.0, variance: 1.0 },
+            ],
+            replaces: None,
+        }
+    }
+
+    #[test]
+    fn the_pooling_questions_bind_the_numbers_and_the_method() {
+        let independent = PoolingDeclaration::Independent;
+        let base = pooling_question(&pooling(1.0), &independent);
+        assert_eq!(base, pooling_question(&pooling(1.0), &independent));
+        assert_ne!(base, pooling_question(&pooling(1.5), &independent));
+        let covariance =
+            PoolingDeclaration::DeclaredCovariance { covariance: vec![1.0, 0.0, 0.0, 1.0] };
+        assert_ne!(base, pooling_question(&pooling(1.0), &covariance));
+        let other = PoolingDeclaration::DeclaredCovariance { covariance: vec![1.0, 0.5, 0.5, 1.0] };
+        assert_ne!(
+            pooling_question(&pooling(1.0), &covariance),
+            pooling_question(&pooling(1.0), &other)
+        );
+        let dl = random_effects_question(&pooling(1.0), BetweenStudy::DerSimonianLaird);
+        assert_eq!(dl, random_effects_question(&pooling(1.0), BetweenStudy::DerSimonianLaird));
+        assert_ne!(
+            dl,
+            random_effects_question(&pooling(1.0), BetweenStudy::RestrictedMaximumLikelihood)
+        );
+        assert_ne!(equal_study_question(&pooling(1.0)), equal_study_question(&pooling(1.5)));
+    }
+
+    #[test]
+    fn the_borrowing_and_range_questions_bind_every_field() {
+        let borrowing = |tau: f64, mean_prior: MeanPrior| BorrowingRequest {
+            label: "b".to_owned(),
+            priors: vec![source(3)],
+            likelihood: pooling(1.0).summaries,
+            mean_prior,
+            tau_prior: TauPrior { support: vec![tau], probabilities: vec![1.0] },
+            replaces: None,
+        };
+        let base = borrowing_question(&borrowing(0.5, MeanPrior::Flat));
+        assert_eq!(base, borrowing_question(&borrowing(0.5, MeanPrior::Flat)));
+        assert_ne!(base, borrowing_question(&borrowing(0.6, MeanPrior::Flat)));
+        assert_ne!(
+            base,
+            borrowing_question(&borrowing(0.5, MeanPrior::Normal { mean: 0.0, variance: 1.0 }))
+        );
+        let range = |rho_hi: f64| DependenceRangeRequest {
+            label: "r".to_owned(),
+            studies: vec![StudyEstimate { source: source(1), estimate: 1.0, standard_error: 0.5 }],
+            rho_lo: 0.0,
+            rho_hi,
+            replaces: None,
+        };
+        assert_eq!(dependence_range_question(&range(0.5)), dependence_range_question(&range(0.5)));
+        assert_ne!(dependence_range_question(&range(0.5)), dependence_range_question(&range(0.6)));
+    }
 }

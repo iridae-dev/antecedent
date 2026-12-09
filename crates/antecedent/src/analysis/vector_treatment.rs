@@ -38,9 +38,47 @@ pub use antecedent_io::vector_treatment_artifact::{
 
 use antecedent_core::ExecutionContext;
 
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
+
+/// A vector-treatment request: every column, name, snapshot, the covariance estimator and the
+/// contrasts with their weights, each in declared order.
+struct RequestIdentity<'a>(&'a VectorTreatmentRequest);
+
+impl Canonical for RequestIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        let request = self.0;
+        out.reals(&request.outcome).text(&request.row_snapshot);
+        out.word(request.adjustment.len() as u64);
+        for column in &request.adjustment {
+            out.text(&column.name).reals(&column.values);
+        }
+        out.word(request.treatments.len() as u64);
+        for treatment in &request.treatments {
+            out.text(&treatment.name)
+                .reals(&treatment.values)
+                .texts(&treatment.adjustment_set)
+                .text(&treatment.row_snapshot);
+        }
+        out.text(&request.covariance);
+        out.word(request.contrasts.len() as u64);
+        for contrast in &request.contrasts {
+            out.text(&contrast.name).word(contrast.weights.len() as u64);
+            for (coefficient, weight) in &contrast.weights {
+                out.text(coefficient).real(*weight);
+            }
+        }
+    }
+}
+
+/// Identity of one joint vector-treatment fit.
+fn vector_treatment_question(request: &VectorTreatmentRequest) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.vector_treatment_fit.v2");
+    d.field("request", &RequestIdentity(request));
+    d.finish()
+}
 
 /// A sealed or consumed joint vector-treatment answer.
 #[derive(Clone, Debug, PartialEq)]
@@ -60,7 +98,7 @@ impl VectorTreatment {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             ProgramCell::VectorTreatmentFit,
             "VectorTreatment::evaluate",
-            rendered_question("antecedent.vector_treatment_fit.v1", &[request]),
+            vector_treatment_question(request),
         )
         .map_err(|error| {
             VectorTreatmentArtifactError::refused(
@@ -86,7 +124,7 @@ impl VectorTreatment {
             ctx,
             ProgramCell::VectorTreatmentFit,
             "VectorTreatment::evaluate_with",
-            rendered_question("antecedent.vector_treatment_fit.v1", &[request]),
+            vector_treatment_question(request),
         )
         .map_err(|error| {
             VectorTreatmentArtifactError::refused(
@@ -201,5 +239,43 @@ impl From<VectorTreatmentArtifactError> for CausalError {
                 }
             },
         }
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn request(value: f64, covariance: &str) -> VectorTreatmentRequest {
+        VectorTreatmentRequest {
+            outcome: vec![1.0, 2.0, 3.0],
+            row_snapshot: "rows".to_owned(),
+            adjustment: vec![AdjustmentColumnRequest {
+                name: "z".to_owned(),
+                values: vec![0.0, 1.0, 0.0],
+            }],
+            treatments: vec![TreatmentRequest {
+                name: "a".to_owned(),
+                values: vec![value, 1.0, 0.0],
+                adjustment_set: vec!["z".to_owned()],
+                row_snapshot: "rows".to_owned(),
+            }],
+            covariance: covariance.to_owned(),
+            contrasts: vec![ContrastWire {
+                name: "c".to_owned(),
+                weights: vec![("a".to_owned(), 1.0)],
+            }],
+        }
+    }
+
+    #[test]
+    fn the_vector_treatment_question_binds_columns_and_estimator() {
+        let base = vector_treatment_question(&request(1.0, "hc3"));
+        assert_eq!(base, vector_treatment_question(&request(1.0, "hc3")));
+        assert_ne!(base, vector_treatment_question(&request(0.0, "hc3")));
+        assert_ne!(base, vector_treatment_question(&request(1.0, "hc1")));
+        let mut other = request(1.0, "hc3");
+        other.contrasts[0].weights[0].1 = 2.0;
+        assert_ne!(base, vector_treatment_question(&other));
     }
 }

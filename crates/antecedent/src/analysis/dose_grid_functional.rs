@@ -67,6 +67,15 @@ pub fn estimate_dose_grid_bias_aware(
     )
 }
 
+/// The question of one evaluation: the request's premises and compact table, as its wire.
+fn evaluate_question(request: &DoseGridRequestWire) -> [u8; 32] {
+    let mut d = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.dose_grid_functional.evaluate.v2",
+    );
+    d.field("request", &crate::analysis::supplied_identity::Wire(request));
+    d.finish()
+}
+
 /// A sealed or consumed dose-grid functional answer.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DoseGridFunctional {
@@ -118,10 +127,7 @@ impl DoseGridFunctional {
             ctx,
             cell,
             "DoseGridFunctional::evaluate_with_context",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.dose_grid_functional.evaluate.v1",
-                &[&request],
-            ),
+            evaluate_question(&request),
         )
         .map_err(|error| DoseGridArtifactError::Refused {
             code: error.code(),
@@ -198,5 +204,41 @@ impl From<DoseGridArtifactError> for CausalError {
         CausalError::Compile {
             message: format!("{}{code}: {detail}: {error}", crate::error::REASON_PREFIX),
         }
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn request(bandwidth: f64, outcome: f64) -> DoseGridRequestWire {
+        DoseGridRequestWire {
+            design: "randomized_dose".into(),
+            quadratic_mean: false,
+            functional: DoseFunctionalWire { kind: "level".into(), from: None, to: None },
+            grid: vec![0.5],
+            bandwidth,
+            bandwidth_range: (0.1, 2.0),
+            minimum_local_ess: 5.0,
+            claims: DoseClaimsWire {
+                pointwise_level: true,
+                derivative: false,
+                simultaneous_band: false,
+            },
+            dose: vec![0.0, 1.0],
+            outcome: vec![outcome, 1.0],
+            bias_aware: None,
+            sampling_weights: None,
+            cluster: None,
+            serial_lag: None,
+        }
+    }
+
+    #[test]
+    fn the_evaluate_question_binds_the_request() {
+        let base = evaluate_question(&request(0.5, 0.0));
+        assert_eq!(base, evaluate_question(&request(0.5, 0.0)));
+        assert_ne!(base, evaluate_question(&request(0.6, 0.0)));
+        assert_ne!(base, evaluate_question(&request(0.5, 0.1)));
     }
 }

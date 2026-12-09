@@ -234,9 +234,12 @@ pub fn transport_discovered_structure_with_context(
         ctx,
         crate::planner::lowered::ProgramCell::DiscoveredTransportEnvelope,
         "transport_discovered_structure_with_context",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.discovered_transport.envelope.v1",
-            &[outcome, &selection_targets, query, &member_bound],
+        envelope_question(
+            &outcome.structure_identity,
+            &outcome.result_identity,
+            selection_targets,
+            query,
+            member_bound,
         ),
     )
     .map_err(discovered_support_refusal)?;
@@ -247,6 +250,26 @@ pub fn transport_discovered_structure_with_context(
         member_bound,
         ctx,
     ))
+}
+
+/// The identity of one envelope read: the retained outcome by its structure and result
+/// identities, the selection targets in order, the query and the member bound.
+fn envelope_question(
+    structure_identity: &[u8; 32],
+    result_identity: &[u8; 32],
+    selection_targets: &[VariableId],
+    query: &TransportQuery,
+    member_bound: usize,
+) -> [u8; 32] {
+    use crate::analysis::compiled_discovered_transport::Encoded;
+    use crate::analysis::supplied_identity::{Declaration, Digest};
+    let mut d = Declaration::new("antecedent.discovered_transport.envelope.v2");
+    d.field("structure", &Digest(*structure_identity))
+        .field("result", &Digest(*result_identity))
+        .field("selection_targets", selection_targets)
+        .field("query", &Encoded(query))
+        .field("member_bound", &member_bound);
+    d.finish()
 }
 
 #[allow(
@@ -487,5 +510,38 @@ pub const fn formula_kind(formula: &antecedent_identify::TransportFormula) -> &'
         TransportFormula::Direct(_) => "direct",
         TransportFormula::Standardize { .. } => "standardize",
         TransportFormula::RecursiveFactorization { .. } => "recursive_factorization",
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_core::{ContinuousDomain, GridSpec, ResponseFunctional, ResponseQuery};
+    use std::sync::Arc;
+
+    fn query(grid: [f64; 2]) -> TransportQuery {
+        let v = VariableId::from_raw;
+        TransportQuery::new(
+            ResponseQuery::new(ResponseFunctional::MeanCurve {
+                outcome: v(2),
+                treatment: ContinuousDomain::new(v(0), GridSpec::Values(Arc::from(grid))),
+            }),
+            "trial",
+            "clinic",
+            [v(0)],
+        )
+    }
+
+    #[test]
+    fn the_envelope_question_is_deterministic_and_binds_every_input() {
+        let targets = [VariableId::from_raw(1)];
+        let ask = |structure: u8, bound: usize, grid: [f64; 2]| {
+            envelope_question(&[structure; 32], &[9; 32], &targets, &query(grid), bound)
+        };
+        let base = ask(1, 4, [0.0, 1.0]);
+        assert_eq!(base, ask(1, 4, [0.0, 1.0]));
+        assert_ne!(base, ask(2, 4, [0.0, 1.0]));
+        assert_ne!(base, ask(1, 5, [0.0, 1.0]));
+        assert_ne!(base, ask(1, 4, [0.0, 1.5]));
     }
 }

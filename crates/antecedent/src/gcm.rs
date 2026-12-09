@@ -943,7 +943,7 @@ pub fn evaluate_graph(
 ///
 /// Propagates model fit / assignment failures.
 pub fn fit_gcm(graph: Dag, data: &TabularData) -> Result<FittedGcm, CausalError> {
-    let publication = admit_mechanism_selection(None, "fit_gcm")?;
+    let (_, publication) = admit_mechanism_selection(None, "fit_gcm", &graph, data, |_| {})?;
     publication.finish(fit_gcm_internal(graph, data))
 }
 
@@ -952,23 +952,86 @@ pub(crate) fn fit_gcm_internal(graph: Dag, data: &TabularData) -> Result<FittedG
 }
 
 /// Enter the mechanism-selection family: under the caller's context when it holds one,
-/// otherwise under the default context.
+/// otherwise under the default context. The program's identity covers the entry, the graph,
+/// the table the mechanisms are fitted to and the selection `declare` writes for the fit, so a
+/// fit of other data or another candidate set is another program. A caller's context is
+/// returned scoped to the program, which the fit runs under.
 fn admit_mechanism_selection(
     ctx: Option<&ExecutionContext>,
     entry: &'static str,
-) -> Result<crate::analysis::supplied_terminal::FamilyPublication, CausalError> {
+    graph: &Dag,
+    data: &TabularData,
+    declare: impl FnOnce(&mut crate::analysis::supplied_identity::Declaration),
+) -> Result<
+    (Option<ExecutionContext>, crate::analysis::supplied_terminal::FamilyPublication),
+    CausalError,
+> {
+    use crate::analysis::supplied_identity::{Declaration, Wire};
     use crate::analysis::supplied_terminal::{
-        enter_family, enter_family_unscoped, rendered_question,
+        enter_family_dispatch, enter_family_unscoped, table_identity,
     };
 
     let cell = crate::planner::lowered::ProgramCell::GcmMechanismSelection;
     let evaluator = "gcm fit mechanism selection";
-    let question = rendered_question("antecedent.gcm.mechanism_selection.v1", &[&entry]);
+    let graph_identity = antecedent_io::identity::dag_identity(graph)
+        .map_err(|error| CausalError::Compile { message: error.to_string() })?;
+    let mut declaration = Declaration::new("antecedent.gcm.mechanism_selection.v2");
+    declaration
+        .field("entry", entry)
+        .field("graph", &Wire(&graph_identity))
+        .field("table", &crate::analysis::supplied_identity::Digest(table_identity(data)));
+    declare(&mut declaration);
+    let question = declaration.finish();
     match ctx {
-        Some(ctx) => enter_family(ctx, cell, evaluator, question)
-            .map(|(_, publication)| publication)
+        Some(ctx) => enter_family_dispatch(ctx, cell, evaluator, question)
+            .map(|(scoped, publication)| (Some(scoped), publication))
             .map_err(CausalError::from),
-        None => enter_family_unscoped(cell, evaluator, question).map_err(CausalError::from),
+        None => enter_family_unscoped(cell, evaluator, question)
+            .map(|publication| (None, publication))
+            .map_err(CausalError::from),
+    }
+}
+
+/// The selection a fit declares: the candidate families per outcome type and the per-node
+/// constraints and validation scheme.
+fn declare_selection(
+    declaration: &mut crate::analysis::supplied_identity::Declaration,
+    registry: &MechanismRegistry,
+    options: &SelectionOptions,
+) {
+    use crate::analysis::supplied_identity::Canonical;
+    let families = |families: &[MechanismFamily]| -> Vec<String> {
+        families.iter().map(|family| family.id().to_owned()).collect()
+    };
+    let optional_families = |families_of: Option<&Arc<[MechanismFamily]>>| -> Option<Vec<String>> {
+        families_of.map(|f| f.iter().map(|family| family.id().to_owned()).collect())
+    };
+    declaration.field("continuous", &families(&registry.continuous));
+    declaration.field("discrete", &families(&registry.discrete));
+    let mut constraints = CanonicalWriterBox::default();
+    constraints.0.word(options.constraints.len() as u64);
+    for (variable, constraint) in &options.constraints {
+        variable.encode(&mut constraints.0);
+        optional_families(constraint.allowed.as_ref()).encode(&mut constraints.0);
+        families(&constraint.excluded).encode(&mut constraints.0);
+        constraint.required.map(|family| family.id().to_owned()).encode(&mut constraints.0);
+    }
+    declaration
+        .field("constraints", &crate::analysis::supplied_identity::Digest(constraints.0.finish()));
+    match options.splits {
+        ValidationSplits::Shuffled => declaration.field("splits", "shuffled"),
+        ValidationSplits::TimeOrdered { purge } => {
+            declaration.field("splits", "time_ordered").field("purge", &purge)
+        }
+        ValidationSplits::Clustered => declaration.field("splits", "clustered"),
+    };
+}
+
+struct CanonicalWriterBox(antecedent_core::CanonicalWriter);
+
+impl Default for CanonicalWriterBox {
+    fn default() -> Self {
+        Self(antecedent_core::CanonicalWriter::new("antecedent.gcm.selection_constraints.v1"))
     }
 }
 
@@ -1006,7 +1069,8 @@ pub fn fit_gcm_counterfactual(
     graph: &Arc<Dag>,
     data: &TabularData,
 ) -> Result<FittedGcm, CausalError> {
-    let publication = admit_mechanism_selection(None, "fit_gcm_counterfactual")?;
+    let (_, publication) =
+        admit_mechanism_selection(None, "fit_gcm_counterfactual", graph, data, |_| {})?;
     publication.finish(fit_gcm_counterfactual_internal(graph, data))
 }
 
@@ -1044,7 +1108,9 @@ pub fn fit_gcm_with(
     registry: &MechanismRegistry,
     options: &SelectionOptions,
 ) -> Result<FittedGcm, CausalError> {
-    let publication = admit_mechanism_selection(None, "fit_gcm_with")?;
+    let (_, publication) = admit_mechanism_selection(None, "fit_gcm_with", &graph, data, |d| {
+        declare_selection(d, registry, options);
+    })?;
     publication.finish(fit_gcm_with_internal(graph, data, registry, options))
 }
 
@@ -1076,7 +1142,22 @@ pub fn fit_gcm_polled(
     selection: Option<(&MechanismRegistry, &SelectionOptions)>,
     ctx: &ExecutionContext,
 ) -> Result<FittedGcm, CausalError> {
-    let publication = admit_mechanism_selection(Some(ctx), "fit_gcm_polled")?;
+    let (scoped, publication) = admit_mechanism_selection(
+        Some(ctx),
+        "fit_gcm_polled",
+        &graph,
+        data,
+        |d| match selection {
+            Some((registry, options)) => {
+                d.field("selection", "declared");
+                declare_selection(d, registry, options);
+            }
+            None => {
+                d.field("selection", "standard");
+            }
+        },
+    )?;
+    let ctx = scoped.as_ref().unwrap_or(ctx);
     let standard = MechanismRegistry::standard();
     let defaults = SelectionOptions::default();
     let (registry, options) = selection.unwrap_or((&standard, &defaults));

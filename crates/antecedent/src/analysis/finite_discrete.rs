@@ -691,6 +691,27 @@ pub struct FiniteDiscreteContrast {
     pub plan_compilations: u64,
 }
 
+/// The identity of one contrast: the eight counts in index order and every weighted posterior
+/// draw (its eight counts, then its weight) in the order supplied.
+fn contrast_question(counts: &[u64; 8], draws: &[([u64; 8], f64)]) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Canonical, Declaration};
+
+    struct Draws<'a>(&'a [([u64; 8], f64)]);
+
+    impl Canonical for Draws<'_> {
+        fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+            out.word(self.0.len() as u64);
+            for (draw, weight) in self.0 {
+                out.words(draw).real(*weight);
+            }
+        }
+    }
+
+    let mut d = Declaration::new("antecedent.finite_discrete_contrast.v2");
+    d.field("counts", &counts[..]).field("draws", &Draws(draws));
+    d.finish()
+}
+
 /// Plan the finite-discrete adjustment `sum_z P(z) P(y | t, z)` over a caller's frequency
 /// table `counts` (index `4t + 2z + y`) and weighted posterior draws of the same joint.
 ///
@@ -712,10 +733,7 @@ pub fn finite_discrete_contrast(
         ctx,
         crate::planner::lowered::ProgramCell::FiniteDiscreteContrastEstimate,
         "finite_discrete_contrast",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.finite_discrete_contrast.v1",
-            &[&counts, &draws],
-        ),
+        contrast_question(&counts, &draws),
     )?;
     let inputs = DiscreteInputs::new(counts, draws)?;
     let slice = finite_discrete_slice_over(&inputs, ctx)?;
@@ -1645,5 +1663,22 @@ mod tests {
         let ctx = ExecutionContext::for_tests(1).with_admission(enough.clone());
         drop(finite_discrete_slice_over(&inputs, &ctx).unwrap());
         assert_eq!(enough.available().bytes(), 1 << 30, "every lease is released");
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn the_contrast_question_is_deterministic_and_binds_counts_draws_and_weights() {
+        let counts = [1, 2, 3, 4, 5, 6, 7, 8];
+        let draw = ([2, 2, 3, 4, 5, 6, 7, 8], 0.5);
+        let base = contrast_question(&counts, &[draw]);
+        assert_eq!(base, contrast_question(&counts, &[draw]));
+        assert_ne!(base, contrast_question(&[1, 2, 3, 4, 5, 6, 7, 9], &[draw]));
+        assert_ne!(base, contrast_question(&counts, &[(draw.0, 0.25)]));
+        assert_ne!(base, contrast_question(&counts, &[([3, 2, 3, 4, 5, 6, 7, 8], 0.5)]));
+        assert_ne!(base, contrast_question(&counts, &[]));
     }
 }

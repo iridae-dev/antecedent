@@ -1509,10 +1509,7 @@ impl PreparedBatch {
             ctx,
             crate::planner::lowered::ProgramCell::BatchRetargetCovariance,
             "antecedent.PreparedBatch.retarget",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.prepared_batch.retarget.v1",
-                &[request],
-            ),
+            retarget_question(request),
         )
         .map_err(|refusal| BatchRetargetError {
             code: refusal.code(),
@@ -1577,6 +1574,59 @@ mod selection;
 #[cfg(test)]
 use selection::{argmin_finite, screen_row_bitmap};
 use selection::{attach_candidate_selection, resolve_max_t_critical, subset_estimate_rows};
+
+/// A retarget request, as the identity of a question: every claim's name, query, weights and
+/// declared parents, every contrast's terms, in declared order, and the declared snapshot.
+struct RetargetRequestIdentity<'a>(&'a BatchRetargetRequest);
+
+impl crate::analysis::supplied_identity::Canonical for RetargetRequestIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        use crate::analysis::supplied_identity::Canonical as _;
+        out.word(self.0.claims.len() as u64);
+        for claim in &self.0.claims {
+            out.text(&claim.name).word(claim.query_index as u64).reals(&claim.weights);
+            claim.depends_on.encode(out);
+        }
+        out.word(self.0.contrasts.len() as u64);
+        for contrast in &self.0.contrasts {
+            out.text(&contrast.name);
+            contrast.coefficients.encode(out);
+        }
+        self.0.expected_snapshot.encode(out);
+    }
+}
+
+fn retarget_question(request: &BatchRetargetRequest) -> [u8; 32] {
+    let mut declaration = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.prepared_batch.retarget.v2",
+    );
+    declaration.field("request", &RetargetRequestIdentity(request));
+    declaration.finish()
+}
+
+#[cfg(test)]
+mod retarget_question_tests {
+    use super::*;
+    use crate::analysis::batch_retarget::RetargetClaim;
+
+    fn request(weight: f64) -> BatchRetargetRequest {
+        BatchRetargetRequest {
+            claims: vec![RetargetClaim {
+                name: "a".to_owned(),
+                query_index: 0,
+                weights: vec![1.0, weight],
+                depends_on: Vec::new(),
+            }],
+            ..BatchRetargetRequest::default()
+        }
+    }
+
+    #[test]
+    fn a_retarget_question_binds_every_weight() {
+        assert_eq!(retarget_question(&request(2.0)), retarget_question(&request(2.0)));
+        assert_ne!(retarget_question(&request(2.0)), retarget_question(&request(3.0)));
+    }
+}
 
 fn batch_map_error(
     error: antecedent_core::execution::MapExecutionError<CausalError>,

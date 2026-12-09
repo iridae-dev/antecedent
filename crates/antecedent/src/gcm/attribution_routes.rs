@@ -296,6 +296,81 @@ internal_engine! {
     }
 }
 
+/// A change-attribution result, every field the ranking and its published product read: the
+/// outcome, the totals, each contribution with its sampling error and interval, the
+/// interactions, the path breakdown, the unidentified components, the graph sensitivity, the
+/// compute budget, the Monte Carlo errors and the bootstrap uncertainty. The coalition cache's
+/// hit counts are telemetry of the run, not of the result, and are not part of the question.
+struct AttributionIdentity<'a>(&'a ChangeAttributionResult);
+
+impl crate::analysis::supplied_identity::Canonical for AttributionIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        use crate::analysis::supplied_identity::Canonical;
+        let result = self.0;
+        out.word(u64::from(result.outcome.raw())).real(result.total_change);
+        result.observed_change.encode(out);
+        out.word(result.contributions.len() as u64);
+        for contribution in result.contributions.iter() {
+            out.word(u64::from(contribution.component.raw())).real(contribution.contribution);
+            contribution.stderr.encode(out);
+            contribution.ci_low.encode(out);
+            contribution.ci_high.encode(out);
+        }
+        out.word(result.interactions.len() as u64);
+        for term in result.interactions.iter() {
+            out.word(u64::from(term.a.raw())).word(u64::from(term.b.raw())).real(term.value);
+        }
+        out.word(result.path_breakdown.len() as u64);
+        for path in result.path_breakdown.iter() {
+            out.word(path.path.len() as u64);
+            for node in path.path.iter() {
+                out.word(u64::from(node.raw()));
+            }
+            out.real(path.contribution);
+        }
+        out.word(result.unidentified.len() as u64);
+        for component in result.unidentified.iter() {
+            out.word(u64::from(component.raw()));
+        }
+        result.graph_sensitivity.as_deref().encode(out);
+        out.word(result.budget.evaluations)
+            .word(result.budget.samples)
+            .word(result.budget.exact_coalitions);
+        result.monte_carlo_stderr.encode(out);
+        result.component_mc_stderr.as_deref().encode(out);
+        match &result.fit_uncertainty {
+            None => {
+                out.presence(false);
+            }
+            Some(fit) => {
+                out.presence(true)
+                    .word(u64::from(fit.replicates))
+                    .word(u64::from(fit.failures))
+                    .real(fit.level);
+                fit.lower.as_deref().encode(out);
+                fit.upper.as_deref().encode(out);
+                match fit.total_interval {
+                    None => {
+                        out.presence(false);
+                    }
+                    Some((lower, upper)) => {
+                        out.presence(true).real(lower).real(upper);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The question of a root-cause ranking.
+fn root_cause_question(attribution: &ChangeAttributionResult) -> [u8; 32] {
+    let mut d = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.gcm.root_cause_ranking.v2",
+    );
+    d.field("attribution", &AttributionIdentity(attribution));
+    d.finish()
+}
+
 /// Rank root causes from an attribution result.
 ///
 /// # Errors
@@ -309,10 +384,46 @@ pub fn rank_root_causes(
         ctx,
         crate::planner::lowered::ProgramCell::RootCauseRanking,
         "rank_root_causes",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.gcm.root_cause_ranking.v1",
-            &[attribution],
-        ),
+        root_cause_question(attribution),
     )?;
     publication.finish(root_cause_rank(attribution, None, None, ctx).map_err(CausalError::from))
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_attribution::{ComponentContribution, ComputeBudget};
+    use antecedent_core::ComponentId;
+
+    fn attribution(contribution: f64, evaluations: u64) -> ChangeAttributionResult {
+        ChangeAttributionResult {
+            outcome: VariableId::from_raw(1),
+            total_change: 1.0,
+            observed_change: None,
+            contributions: Arc::from(vec![ComponentContribution {
+                component: ComponentId::from_raw(0),
+                contribution,
+                stderr: None,
+                ci_low: None,
+                ci_high: None,
+            }]),
+            interactions: Arc::from(Vec::new()),
+            path_breakdown: Arc::from(Vec::new()),
+            unidentified: Arc::from(Vec::new()),
+            graph_sensitivity: None,
+            budget: ComputeBudget { evaluations, samples: 0, exact_coalitions: 0 },
+            monte_carlo_stderr: None,
+            component_mc_stderr: None,
+            cache_stats: antecedent_attribution::CacheStats::default(),
+            fit_uncertainty: None,
+        }
+    }
+
+    #[test]
+    fn the_root_cause_question_binds_the_attribution() {
+        let base = root_cause_question(&attribution(0.5, 4));
+        assert_eq!(base, root_cause_question(&attribution(0.5, 4)));
+        assert_ne!(base, root_cause_question(&attribution(0.6, 4)));
+        assert_ne!(base, root_cause_question(&attribution(0.5, 5)));
+    }
 }

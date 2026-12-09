@@ -209,12 +209,7 @@ struct DataField<'a>(&'a ExactTransportData);
 
 impl Canonical for DataField<'_> {
     fn encode(&self, out: &mut CanonicalWriter) {
-        let identities = self.0.law_identities();
-        out.word(identities.len() as u64);
-        for identity in identities {
-            out.bytes(identity.as_bytes());
-        }
-        out.word(self.0.max_support_rows() as u64);
+        crate::analysis::supplied_identity::encode_exact_transport_data(out, self.0);
     }
 }
 

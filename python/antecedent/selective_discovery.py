@@ -113,7 +113,9 @@ __all__ = [
     "PopulationResult",
     "SampleSplit",
     "ParentSetEffect",
+    "SplitAnalysisEffect",
     "SplitEffect",
+    "SplitEffectInterval",
     "SplitReceipt",
     "discover_on_split",
     "sample_split_effect",
@@ -1220,6 +1222,41 @@ class SplitReceipt:
 
 
 @dataclass(frozen=True, slots=True)
+class SplitEffectInterval:
+    """The Student interval a routed analysis effect publishes at its declared level.
+
+    A computed value whose whole-method coverage is ``not_measured``.
+    """
+
+    level: float
+    lower: float
+    upper: float
+    degrees_of_freedom: float
+    calibration: str
+
+
+@dataclass(frozen=True, slots=True)
+class SplitAnalysisEffect:
+    """The linear effect estimated on a split's analysis part, with its routed interval.
+
+    ``effect`` is the contrast's coefficient in the (weighted) least-squares regression on the
+    analysis rows; ``interval`` is the Student interval at the effective sample size less the
+    regression's coefficients, at the level the request declared. For another level, estimate
+    again at that level.
+    """
+
+    effect: float
+    standard_error: float
+    se_kind: str
+    rows: int
+    coefficients: int
+    analysis_row_ids: tuple[int, ...]
+    sampling_weights: Mapping[str, Any] | None
+    binding: AnalysisBinding
+    interval: SplitEffectInterval
+
+
+@dataclass(frozen=True, slots=True)
 class AnalysisBinding:
     """What an analysis table passed the split's check under.
 
@@ -1469,6 +1506,87 @@ class SampleSplit(ScientificResult):
             conditional_on_selected_graph=bool(wire["conditional_on_selected_graph"]),
             whole_method_calibration=str(wire["whole_method_calibration"]),
             _measurement=wire.get("measurement"),
+        )
+
+    def analysis_effect(
+        self,
+        *,
+        treatment: str,
+        outcome: str,
+        adjustment: Sequence[str] = (),
+        levels: tuple[float, float] = (0.0, 1.0),
+        level: float = 0.95,
+        clusters: Sequence[int] | None = None,
+        historical_hc1: bool = False,
+        execution: Execution | None = None,
+    ) -> SplitAnalysisEffect:
+        """Estimate the effect of ``treatment`` on ``outcome`` on the analysis part.
+
+        The estimate is the weighted least-squares coefficient of the contrast ``levels``
+        (control, active) given ``adjustment``, using the analysis part's own weights and only
+        the analysis rows, so it is conditional on the graph discovery chose. The standard error
+        is the HC3 sandwich (the historical HC1 with ``historical_hc1=True``, or the cluster
+        sandwich when ``clusters`` labels every analysis row). The interval at ``level`` is
+        computed inside the same compiled run that estimates the effect.
+
+        Raises:
+            SelectiveDiscoveryRefusal: a receipt that does not re-derive, a level outside
+                ``(0, 1)``, an effective sample size that does not exceed the regression's
+                coefficients, or a refused run.
+        """
+        for role, label in ((treatment, "treatment"), (outcome, "outcome")):
+            if role not in self._names:
+                raise CausalValueError(f"{label} {role!r} is not a column of the split table")
+        adjustment = tuple(adjustment)
+        for name in adjustment:
+            if name not in self._names:
+                raise CausalValueError(f"adjustment {name!r} is not a column of the split table")
+        policy = _policy(execution)
+        text, refusal = policy._call(
+            self._handle.analysis_effect,
+            self._names.index(treatment),
+            self._names.index(outcome),
+            [self._names.index(name) for name in adjustment],
+            float(levels[0]),
+            float(levels[1]),
+            float(level),
+            None if clusters is None else [int(label) for label in clusters],
+            bool(historical_hc1),
+            _count(policy.seed, "seed"),
+            **_controls(policy),
+        )
+        _raise(refusal)
+        assert text is not None
+        wire = json.loads(text)
+        binding = wire["binding"]
+        interval = wire["interval"]
+        return SplitAnalysisEffect(
+            effect=float(wire["effect"]),
+            standard_error=float(wire["standard_error"]),
+            se_kind=str(wire["se_kind"]),
+            rows=int(wire["rows"]),
+            coefficients=int(wire["coefficients"]),
+            analysis_row_ids=tuple(int(i) for i in wire["analysis_row_ids"]),
+            sampling_weights=(
+                None if wire["sampling_weights"] is None else freeze(wire["sampling_weights"])
+            ),
+            binding=AnalysisBinding(
+                receipt_identity=str(binding["receipt_identity"]),
+                structure_identity=str(binding["structure_identity"]),
+                result_identity=str(binding["result_identity"]),
+                analysis_data_identity=str(binding["analysis_data_identity"]),
+                identity=str(binding["identity"]),
+                conditional_on_selected_graph=bool(binding["conditional_on_selected_graph"]),
+                whole_method_calibration=str(binding["whole_method_calibration"]),
+                _measurement=binding.get("measurement"),
+            ),
+            interval=SplitEffectInterval(
+                level=float(interval["level"]),
+                lower=float(interval["lower"]),
+                upper=float(interval["upper"]),
+                degrees_of_freedom=float(interval["degrees_of_freedom"]),
+                calibration=str(interval["calibration"]),
+            ),
         )
 
     def request_unsplit_interval(self) -> None:

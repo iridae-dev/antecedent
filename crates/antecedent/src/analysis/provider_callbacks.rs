@@ -82,7 +82,8 @@ use antecedent_validate::predictive_assessment::{
     ForecastLaw, LawSource, ProviderIdentity, ProviderTrustLabel,
 };
 
-use crate::analysis::supplied_terminal::{FamilyPublication, enter_family, rendered_question};
+use crate::analysis::supplied_identity::Declaration;
+use crate::analysis::supplied_terminal::{FamilyPublication, enter_family};
 use crate::planner::lowered::ProgramCell;
 use crate::support::DeferredPublications;
 
@@ -274,6 +275,11 @@ impl CallbackExecutionError {
     }
 }
 
+/// The identity of a callback admission: the entry alone, which declares no input.
+fn admission_question(entry: &str) -> [u8; 32] {
+    Declaration::new(&format!("{entry}.v2")).finish()
+}
+
 #[allow(
     clippy::result_large_err,
     reason = "The published callback error retains the structured admission report."
@@ -284,7 +290,7 @@ fn admit_callback_publication(
     entry: &'static str,
     attempts: impl FnOnce() -> u64,
 ) -> Result<FamilyPublication, CallbackExecutionError> {
-    enter_family(ctx, cell, entry, rendered_question(entry, &[]))
+    enter_family(ctx, cell, entry, admission_question(entry))
         .map(|(_scoped, publication)| publication)
         .map_err(|error| {
             CallbackExecutionError::before(
@@ -1340,4 +1346,15 @@ fn identity_label(
     snapshot: &impl std::fmt::Display,
 ) -> String {
     format!("{object}/{version}/{snapshot}")
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::admission_question;
+
+    #[test]
+    fn the_admission_question_is_deterministic_and_names_the_entry() {
+        assert_eq!(admission_question("entry.one"), admission_question("entry.one"));
+        assert_ne!(admission_question("entry.one"), admission_question("entry.two"));
+    }
 }

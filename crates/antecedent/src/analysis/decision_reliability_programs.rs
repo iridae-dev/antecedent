@@ -33,7 +33,7 @@ use antecedent_io::IoError;
 use crate::analysis::supplied_identity::{Canonical, Declaration, Wire, variant};
 use crate::analysis::supplied_terminal::{
     Reading, TerminalError, TerminalSpec, admit_compile, compiled_terminal, enter_family, lower,
-    nested_family, rendered_question,
+    nested_family,
 };
 use crate::error::CausalError;
 use crate::planner::lowered::{
@@ -428,6 +428,39 @@ fn publish_derived_components(
     Ok(())
 }
 
+/// The question of a winner's-curse bound.
+fn winners_curse_question(
+    estimates: &[McEstimate],
+    n_considered: u64,
+    noise_dependence: NoiseDependence,
+    in_sample_value: f64,
+) -> [u8; 32] {
+    let mut d =
+        Declaration::new("antecedent.decision_reliability.selection_aware_winners_curse.v2");
+    d.field("estimates", &Wire(&estimates))
+        .field("considered", &n_considered)
+        .field("noise_dependence", &Wire(&noise_dependence))
+        .field("in_sample_value", &in_sample_value);
+    d.finish()
+}
+
+/// The question of one functional's Monte Carlo estimate.
+fn sampled_estimate_question(
+    values: &[f64],
+    weights: Option<&[f64]>,
+    dependence: WithinStreamDependence,
+    plan: BatchPlan,
+    functional: &Functional,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.decision_reliability.sampled_decision_estimate.v2");
+    d.field("values", values)
+        .field("weights", &weights)
+        .field("dependence", &Wire(&dependence))
+        .field("batch_plan", &Wire(&plan))
+        .field("functional", &Wire(functional));
+    d.finish()
+}
+
 /// Winner's-curse bound of the supplied estimates.
 ///
 /// # Errors
@@ -443,10 +476,7 @@ pub fn selection_aware_winners_curse(
         ctx,
         ProgramCell::DecisionReliabilitySelectionAwareEvaluation,
         "selection_aware_winners_curse",
-        rendered_question(
-            "antecedent.decision_reliability.selection_aware_winners_curse.v1",
-            &[&estimates, &n_considered, &noise_dependence, &in_sample_value],
-        ),
+        winners_curse_question(estimates, n_considered, noise_dependence, in_sample_value),
     )
     .map_err(|refusal| ReliabilityError::RouteNotSupported {
         message: refusal.message().to_owned(),
@@ -475,10 +505,7 @@ pub fn sampled_decision_estimate(
         ctx,
         ProgramCell::DecisionReliabilityAssessment,
         "sampled_decision_estimate",
-        rendered_question(
-            "antecedent.decision_reliability.sampled_decision_estimate.v1",
-            &[&values, &weights, &dependence, &plan, &functional],
-        ),
+        sampled_estimate_question(values, weights, dependence, plan, functional),
     )
     .map_err(|refusal| ReliabilityError::RouteNotSupported {
         message: refusal.message().to_owned(),
@@ -693,5 +720,52 @@ mod site_tests {
             .unwrap()
             .identity(),
         );
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_design::decision_reliability::StandardErrorMethod;
+
+    fn estimate_of(value: f64) -> McEstimate {
+        McEstimate {
+            value,
+            standard_error: 0.1,
+            effective_sample_size: 100.0,
+            n_draws: 100,
+            method: StandardErrorMethod::IidSampleVariance,
+        }
+    }
+
+    #[test]
+    fn the_winners_curse_question_binds_every_input() {
+        let question = |value: f64, considered: u64, noise: NoiseDependence, in_sample: f64| {
+            winners_curse_question(&[estimate_of(value)], considered, noise, in_sample)
+        };
+        let base = question(1.0, 3, NoiseDependence::IndependentStreams, 2.0);
+        assert_eq!(base, question(1.0, 3, NoiseDependence::IndependentStreams, 2.0));
+        assert_ne!(base, question(1.5, 3, NoiseDependence::IndependentStreams, 2.0));
+        assert_ne!(base, question(1.0, 4, NoiseDependence::IndependentStreams, 2.0));
+        assert_ne!(base, question(1.0, 3, NoiseDependence::Unassessed, 2.0));
+        assert_ne!(base, question(1.0, 3, NoiseDependence::IndependentStreams, 2.5));
+    }
+
+    #[test]
+    fn the_sampled_estimate_question_binds_every_input() {
+        let question = |values: &[f64], weights: Option<&[f64]>, quantile: f64| {
+            sampled_estimate_question(
+                values,
+                weights,
+                WithinStreamDependence::Independent,
+                BatchPlan::SquareRoot,
+                &Functional::Quantile { p: quantile },
+            )
+        };
+        let base = question(&[1.0, 2.0], None, 0.5);
+        assert_eq!(base, question(&[1.0, 2.0], None, 0.5));
+        assert_ne!(base, question(&[1.0, 2.5], None, 0.5));
+        assert_ne!(base, question(&[1.0, 2.0], Some(&[1.0, 1.0]), 0.5));
+        assert_ne!(base, question(&[1.0, 2.0], None, 0.6));
     }
 }

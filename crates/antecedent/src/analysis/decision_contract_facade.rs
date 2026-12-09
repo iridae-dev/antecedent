@@ -36,10 +36,11 @@
 
 use antecedent_contract::ExternalRefusal;
 use antecedent_core::{CanonicalWriter, SupportStatus};
-use antecedent_design::decision_contract::UncertaintyKind;
+use antecedent_design::decision_contract::{StructuralPolicy, UncertaintyKind};
 use antecedent_io::error::IoError;
 
 use super::contract::CausalContract;
+use crate::analysis::supplied_identity::{Canonical, Declaration};
 
 pub use antecedent_design::composition_boundary::SupportPolicy;
 pub use antecedent_design::decision_adapters::{
@@ -95,17 +96,57 @@ pub fn evaluate_transported_decision(
 /// namespaced detail of the underlying error unchanged.
 pub type DecisionFacadeRefusal = ExternalRefusal;
 
+/// The question of one evaluation: the evaluator and each declared input, by name.
+fn decision_question(evaluator: &str, inputs: &[(&str, &dyn Canonical)]) -> [u8; 32] {
+    let mut d = Declaration::new(&format!("{evaluator}.v2"));
+    for (name, value) in inputs {
+        d.field(name, *value);
+    }
+    d.finish()
+}
+
+/// Adapted claims, every field: the kind, the policy, each atom, the profile and the
+/// completion counts.
+struct AdaptedIdentity<'a>(&'a AdaptedClaims);
+
+impl Canonical for AdaptedIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        let claims = self.0;
+        out.text(match claims.kind {
+            DecisionClaimKind::Point => "point",
+            DecisionClaimKind::GraphDependent => "graph_dependent",
+            DecisionClaimKind::WeightedGraphPosterior => "weighted_graph_posterior",
+            DecisionClaimKind::FiniteScenarios => "finite_scenarios",
+        });
+        out.text(match claims.policy {
+            StructuralPolicy::RequireInvariantBestAction => "require_invariant_best_action",
+            StructuralPolicy::Maximin => "maximin",
+            StructuralPolicy::BayesOverStructures => "bayes_over_structures",
+            StructuralPolicy::ReportOnly => "report_only",
+        });
+        out.word(claims.atoms.len() as u64);
+        for atom in &claims.atoms {
+            out.text(&atom.id);
+            atom.probability.encode(out);
+            atom.evidence.encode(out);
+        }
+        out.text(claims.profile.uncertainty.name());
+        claims.profile.support.encode(out);
+        claims.completion_counts.encode(out);
+    }
+}
+
 /// Enter the decision family `cell` for one evaluation over supplied inputs.
 #[allow(clippy::result_large_err, reason = "the refusal is the public decision refusal")]
 fn decision_family(
     cell: crate::planner::lowered::ProgramCell,
     evaluator: &'static str,
-    inputs: &[&dyn std::fmt::Debug],
+    inputs: &[(&str, &dyn Canonical)],
 ) -> Result<crate::analysis::supplied_terminal::FamilyPublication, DecisionFacadeRefusal> {
     crate::analysis::supplied_terminal::enter_family_unscoped(
         cell,
         evaluator,
-        crate::analysis::supplied_terminal::rendered_question(evaluator, inputs),
+        decision_question(evaluator, inputs),
     )
     .map_err(|refusal| ExternalRefusal::new(refusal.code(), "bind", refusal.detail))
 }
@@ -186,7 +227,7 @@ impl BoundDecisionContract {
         let publication = decision_family(
             crate::planner::lowered::ProgramCell::SuppliedClaimDecision,
             "BoundDecisionContract::evaluate_claims",
-            &[&self.decision, adapted],
+            &[("contract", &self.decision), ("claims", &AdaptedIdentity(adapted))],
         )?;
         publication.finish(evaluate_adapted(&self.decision, adapted).map_err(|e| e.to_refusal()))
     }
@@ -206,7 +247,7 @@ impl BoundDecisionContract {
         let publication = decision_family(
             crate::planner::lowered::ProgramCell::IdentifiedSetDecision,
             "BoundDecisionContract::evaluate_identified_sets",
-            &[&self.decision, &utilities],
+            &[("contract", &self.decision), ("utilities", &utilities)],
         )?;
         publication
             .finish(evaluate_identified_sets(&self.decision, utilities).map_err(|e| e.to_refusal()))
@@ -452,5 +493,65 @@ impl BoundTransportedDecision {
             verdict: format!("{:?}", self.decision.decision.verdict),
             assumptions: self.decision.assumptions.clone(),
         }
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn adapted(policy: StructuralPolicy, probability: Option<f64>) -> AdaptedClaims {
+        AdaptedClaims {
+            kind: DecisionClaimKind::GraphDependent,
+            policy,
+            atoms: vec![antecedent_design::decision_structural::StructuralAtom {
+                id: "g".into(),
+                probability,
+                evidence: antecedent_design::decision_structural::AtomEvidence::Unidentified,
+            }],
+            profile: ClaimProfile {
+                uncertainty: UncertaintyKind::StructuralEnvelope,
+                support: vec![("g".into(), AtomSupport::supported())],
+            },
+            completion_counts: vec![("g".into(), 3)],
+        }
+    }
+
+    #[test]
+    fn the_claims_question_binds_the_adapted_claims() {
+        let question = |claims: &AdaptedClaims| {
+            decision_question(
+                "BoundDecisionContract::evaluate_claims",
+                &[("contract", &"c"), ("claims", &AdaptedIdentity(claims))],
+            )
+        };
+        let base = adapted(StructuralPolicy::Maximin, None);
+        assert_eq!(question(&base), question(&adapted(StructuralPolicy::Maximin, None)));
+        assert_ne!(question(&base), question(&adapted(StructuralPolicy::ReportOnly, None)));
+        assert_ne!(question(&base), question(&adapted(StructuralPolicy::Maximin, Some(0.5))));
+        let mut counted = adapted(StructuralPolicy::Maximin, None);
+        counted.completion_counts[0].1 = 4;
+        assert_ne!(question(&base), question(&counted));
+        let mut unsupported = adapted(StructuralPolicy::Maximin, None);
+        unsupported.profile.support[0].1.overall = SupportStatus::MissingEvidence;
+        assert_ne!(question(&base), question(&unsupported));
+    }
+
+    #[test]
+    fn the_identified_set_question_binds_the_utilities() {
+        let utility = |upper: f64| IdentifiedUtility {
+            action_id: "a".into(),
+            utility: antecedent_core::response::IdentifiedSet { lower: 0.0, upper },
+            hard_exclusions: Vec::new(),
+            support: AtomSupport::supported(),
+        };
+        let question = |utilities: &[IdentifiedUtility]| {
+            decision_question(
+                "BoundDecisionContract::evaluate_identified_sets",
+                &[("contract", &"c"), ("utilities", &utilities)],
+            )
+        };
+        assert_eq!(question(&[utility(1.0)]), question(&[utility(1.0)]));
+        assert_ne!(question(&[utility(1.0)]), question(&[utility(1.5)]));
     }
 }

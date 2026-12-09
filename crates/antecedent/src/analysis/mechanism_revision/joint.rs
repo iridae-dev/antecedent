@@ -240,7 +240,14 @@ impl MechanismRevisionSession {
             Some(ctx),
             JOINT_CELL,
             "antecedent.mechanism_revision.MechanismRevisionSession.pool",
-            || {
+            super::identity::question(
+                "antecedent.mechanism_revision.MechanismRevisionSession.pool",
+                |d| {
+                    d.field("request", request);
+                },
+            ),
+            |scoped| {
+                let ctx = scoped.unwrap_or(ctx);
                 if joint.members.len() != specs.len() {
                     return Err(invalid("one joint member declaration per context, parent first"));
                 }
@@ -893,7 +900,16 @@ impl PooledMechanismSet {
             Some(ctx),
             JOINT_CELL,
             "antecedent.mechanism_revision.PooledMechanismSet.joint_law",
-            || {
+            super::identity::question(
+                "antecedent.mechanism_revision.PooledMechanismSet.joint_law",
+                |d| {
+                    d.field("pooling", self);
+                    d.field("members", members);
+                    d.field("draws", &draws);
+                },
+            ),
+            |scoped| {
+                let ctx = scoped.unwrap_or(ctx);
                 let draws_invalid = |why: &str| {
                     refusal_of(
                         antecedent_core::reason_code!("invalid_argument"),

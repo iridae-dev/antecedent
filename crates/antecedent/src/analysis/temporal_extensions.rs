@@ -115,6 +115,45 @@ pub struct TemporalInitialState {
     lineage: Option<RefreshLineage>,
 }
 
+/// The identity of one uncertain-initial-state evaluation: the premises (their wire), the
+/// action sequence in order, the initial-state specification and the fixed state.
+fn initial_state_question(
+    premises: &TemporalPremisesWire,
+    sequence: [u32; 2],
+    spec: &InitialStateSpec,
+    fixed_state: Option<u32>,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Canonical, Declaration, Wire, variant};
+    use antecedent_estimate::temporal_initial_state::InitialStatePopulation;
+
+    struct SpecField<'a>(&'a InitialStateSpec);
+
+    impl Canonical for SpecField<'_> {
+        fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+            match self.0 {
+                InitialStateSpec::Point(state) => {
+                    variant(out, "point").word(u64::from(*state));
+                }
+                InitialStateSpec::Law(law) => {
+                    variant(out, "law").text(match law.population() {
+                        InitialStatePopulation::Source => "source",
+                        InitialStatePopulation::Target => "target",
+                    });
+                    out.text(law.snapshot_id());
+                    law.states().encode(out);
+                }
+            }
+        }
+    }
+
+    let mut d = Declaration::new("antecedent.temporal_extensions.uncertain_initial_state.v2");
+    d.field("premises", &Wire(premises))
+        .field("sequence", &sequence[..])
+        .field("spec", &SpecField(spec))
+        .field("fixed_state", &fixed_state);
+    d.finish()
+}
+
 impl TemporalInitialState {
     /// Evaluate the target-marginal sum on a panel.
     ///
@@ -139,10 +178,7 @@ impl TemporalInitialState {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             crate::planner::lowered::ProgramCell::TemporalUncertainInitialState,
             "TemporalInitialState::prepare",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.temporal_extensions.uncertain_initial_state.v1",
-                &[&premises, &sequence, &spec, &fixed_state],
-            ),
+            initial_state_question(&premises, sequence, &spec, fixed_state),
         )
         .map_err(|error| refused(error.code(), error.detail, error.message()))?;
         publication.finish(Self::evaluate_marginal(
@@ -595,4 +631,35 @@ pub fn temporal_dependent_interval_candidate(
         ctx,
     )?;
     TemporalIntervalArtifactWire::checked(&panel, wire, config, &interval, None, ctx)
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn premises() -> TemporalPremisesWire {
+        TemporalPremisesWire {
+            initial_state_variable: "s".to_owned(),
+            time_order: vec!["s".to_owned(), "a".to_owned()],
+            source_regime: "src".to_owned(),
+            target_regime: "tgt".to_owned(),
+            graph_id: "g".to_owned(),
+            proof_id: "p".to_owned(),
+        }
+    }
+
+    #[test]
+    fn the_initial_state_question_is_deterministic_and_binds_each_input() {
+        let ask = |sequence: [u32; 2], state: u32, fixed: Option<u32>| {
+            initial_state_question(&premises(), sequence, &InitialStateSpec::Point(state), fixed)
+        };
+        let base = ask([0, 1], 0, None);
+        assert_eq!(base, ask([0, 1], 0, None));
+        assert_ne!(base, ask([1, 0], 0, None));
+        assert_ne!(base, ask([0, 1], 1, None));
+        assert_ne!(base, ask([0, 1], 0, Some(0)));
+        let mut other = premises();
+        other.graph_id = "h".to_owned();
+        assert_ne!(base, initial_state_question(&other, [0, 1], &InitialStateSpec::Point(0), None));
+    }
 }

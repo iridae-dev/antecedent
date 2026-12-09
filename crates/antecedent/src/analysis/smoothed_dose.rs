@@ -15,7 +15,8 @@
 //! for that stated reason.
 use super::StudyBuilder;
 use super::transport_common::{err, estimate_err};
-use crate::analysis::supplied_terminal::{enter_family, enter_family_unscoped, rendered_question};
+use crate::analysis::supplied_identity::{Declaration, Wire, encoded};
+use crate::analysis::supplied_terminal::{enter_family, enter_family_unscoped};
 use crate::planner::lowered::ProgramCell;
 use crate::support::unit::UnitId;
 use antecedent_core::{ExecutionContext, SmoothedDoseTransportQuery};
@@ -343,13 +344,10 @@ impl PreparedSmoothedDose {
             (false, false, true) => ProgramCell::SmoothedDoseWeighted,
             (false, false, false) => ProgramCell::SmoothedDoseResponse,
         };
-        let (_, publication) = enter_family(
-            ctx,
-            cell,
-            entry,
-            rendered_question("antecedent.transport.smoothed_dose_response.v1", &[&self.input]),
-        )
-        .map_err(antecedent_estimate::EstimationError::from)?;
+        let question =
+            input_question("antecedent.transport.smoothed_dose_response.v2", &self.input)?;
+        let (_, publication) = enter_family(ctx, cell, entry, question)
+            .map_err(antecedent_estimate::EstimationError::from)?;
         let route = cell.plan_route();
         let unit = UnitId::new(route.unit().unwrap_or(route.as_str()));
         let (result, method) = evaluate(unit)?;
@@ -572,7 +570,7 @@ impl PreparedSmoothedDose {
     ) -> Result<SmoothedDosePosteriorResult, IoError> {
         let cell = ProgramCell::SmoothedDoseOutcomePosterior;
         let question =
-            rendered_question("antecedent.transport.smoothed_dose_posterior.v1", &[&self.input]);
+            input_question("antecedent.transport.smoothed_dose_posterior.v2", &self.input)?;
         let publication = match ctx {
             Some(ctx) => {
                 enter_family(ctx, cell, entry, question).map(|(_scoped, publication)| publication)
@@ -661,9 +659,51 @@ fn smoothed_dose_interval_slot<T>(
     }
 }
 
+/// The identity of one smoothed dose-response entry: the rows and declared design, by the
+/// input's wire encoding (covariate columns, outcome, doses, densities, source membership,
+/// sampling, weights, clusters and lag).
+fn question_of(tag: &str, input: &SmoothedDoseInput) -> [u8; 32] {
+    let mut d = Declaration::new(tag);
+    d.field("input", &Wire(input));
+    d.finish()
+}
+
+fn input_question(tag: &str, input: &SmoothedDoseInput) -> Result<[u8; 32], IoError> {
+    encoded("smoothed_dose", || question_of(tag, input))
+        .map_err(|error| IoError::Convert(error.to_string()))
+}
+
 #[cfg(test)]
 mod standing_tests {
     use super::*;
+
+    fn input(outcome: f64) -> SmoothedDoseInput {
+        SmoothedDoseInput {
+            features: vec![0],
+            covariates: vec![vec![0.5, 1.5]],
+            outcome: vec![outcome, 0.0],
+            dose: vec![1.0, 2.0],
+            dose_density: vec![0.5, 0.5],
+            source: vec![true, false],
+            sampling: antecedent_estimate::TrialSampling::NestedCohort,
+            sampling_weights: None,
+            cluster: None,
+            serial_lag: None,
+        }
+    }
+
+    #[test]
+    fn the_smoothed_dose_question_is_deterministic_and_binds_every_number() {
+        let tag = "antecedent.test.smoothed_dose.v1";
+        let base = question_of(tag, &input(1.0));
+        assert_eq!(base, question_of(tag, &input(1.0)));
+        assert_ne!(base, question_of(tag, &input(1.5)));
+        let mut weighted = input(1.0);
+        weighted.sampling_weights = Some(vec![1.0, 1.0]);
+        assert_ne!(base, question_of(tag, &weighted));
+        assert_ne!(base, question_of("antecedent.test.other.v1", &input(1.0)));
+    }
+
     use antecedent_io_core::calibration::NO_INTERVAL_REPORTED;
     use antecedent_io_core::contract_section::CalibrationStatus;
 

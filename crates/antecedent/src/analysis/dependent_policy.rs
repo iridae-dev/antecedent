@@ -17,7 +17,8 @@
 //! edges that leave their cluster, and a policy that induces an exposure the data do not
 //! support for the fitted response (positivity in exposure space).
 // SPDX-License-Identifier: MIT OR Apache-2.0
-use super::supplied_terminal::{enter_family, rendered_question};
+use super::supplied_identity::{Declaration, Wire};
+use super::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use antecedent_core::{CanonicalWriter, CausalRng, ExecutionContext};
 use antecedent_io::distribution_artifact::{
@@ -626,6 +627,13 @@ pub struct Evaluation {
     pub structure_identity: String,
 }
 
+/// The question of one evaluation: the whole declared request, by its wire encoding.
+fn evaluate_question(request: &Request) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.dependent_policy.evaluate.v2");
+    declaration.field("request", &Wire(request));
+    declaration.finish()
+}
+
 /// Evaluate every policy under the declared exposure-response and cluster resampling.
 ///
 /// # Errors
@@ -635,7 +643,7 @@ pub fn evaluate(request: &Request, ctx: &ExecutionContext) -> Result<Evaluation,
         ctx,
         ProgramCell::DependentPolicyEvaluation,
         "antecedent.analysis.dependent_policy.evaluate",
-        rendered_question("antecedent.dependent_policy.evaluate.v1", &[request]),
+        evaluate_question(request),
     )
     .map_err(|refusal| Refusal::new(refusal.code(), refusal.to_string()))?;
     publication.finish(evaluate_rows(request, &ctx))
@@ -1146,5 +1154,17 @@ mod tests {
         let forward = identity(vec![[0, 1], [1, 2], [4, 5]]).expect("valid edges");
         assert_eq!(Some(forward.clone()), identity(vec![[4, 5], [0, 1], [1, 2]]));
         assert_ne!(Some(forward), identity(vec![[0, 1], [1, 2], [5, 4]]));
+    }
+
+    #[test]
+    fn the_evaluation_question_binds_the_declared_request() {
+        let base = request(ResponseModel::LinearExposure, Dependence::NetworkDependent);
+        assert_eq!(evaluate_question(&base), evaluate_question(&base.clone()));
+        let mut changed = base.clone();
+        changed.outcome[0] += 1.0;
+        assert_ne!(evaluate_question(&base), evaluate_question(&changed));
+        let mut seeded = base.clone();
+        seeded.seed += 1;
+        assert_ne!(evaluate_question(&base), evaluate_question(&seeded));
     }
 }

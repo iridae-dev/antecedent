@@ -124,6 +124,7 @@ fn mapped_prior_matches_the_exact_moments_under_a_permuted_bijection() {
                 target_contract_id: "contract",
                 baseline: &baseline,
             },
+            &antecedent::prelude::ExecutionContext::production_default(0),
         )
         .unwrap();
 

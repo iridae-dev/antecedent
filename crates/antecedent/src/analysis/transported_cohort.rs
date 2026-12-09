@@ -378,6 +378,43 @@ fn numeric_cohort(cohort: &CohortBinding) -> Result<TargetCohort, TransportRefus
     })
 }
 
+/// A selection shift declaration, as the identity of a question: every field, with the name
+/// lists in their declared (sorted) order.
+struct ShiftIdentity<'a>(&'a SelectionShiftDeclaration);
+
+impl crate::analysis::supplied_identity::Canonical for ShiftIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        let shift = self.0;
+        out.text(&shift.source_population).text(&shift.target_population);
+        out.text(&shift.selection_node);
+        out.texts(&shift.selection_children).texts(&shift.effect_modifiers);
+    }
+}
+
+/// The question of one cohort transport: the parent result's bytes, the expected claim, the
+/// source population, the cohort by its wire encoding and the selection shift.
+fn transport_question(
+    artifact: &[u8],
+    expected_claim: Option<&str>,
+    source_population: &str,
+    cohort: &CohortBinding,
+    shift: Option<&SelectionShiftDeclaration>,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Declaration, Digest, Wire};
+    let mut declaration = Declaration::new("antecedent.cohort_transport_from_result.v2");
+    declaration.field(
+        "artifact",
+        &Digest(antecedent_core::CanonicalWriter::digest_bytes(
+            "antecedent.cohort_transport_from_result.artifact.v1",
+            artifact,
+        )),
+    );
+    declaration.field("expected_claim", &expected_claim).field("source", source_population);
+    declaration.field("cohort", &Wire(cohort));
+    declaration.field("shift", &shift.map(ShiftIdentity));
+    declaration.finish()
+}
+
 /// Transport the retained effect of a verified analysis result to `cohort`.
 ///
 /// Order of refusal: the parent result (verification, claim identity, native portable
@@ -402,10 +439,7 @@ pub fn transport_cohort_effect_from_result(
         ctx,
         crate::planner::lowered::ProgramCell::CohortTransportFromResult,
         "transport_cohort_effect_from_result",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.cohort_transport_from_result.v1",
-            &[&artifact, &expected_claim, &source_population, cohort, &shift],
-        ),
+        transport_question(artifact, expected_claim, source_population, cohort, shift),
     )
     .map_err(cohort_support_refusal)?;
     publication.finish(evaluate_cohort_transport(
@@ -507,4 +541,34 @@ pub fn verify_cohort_transport(
         });
     }
     Ok(transported)
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn cohort(x: f64) -> CohortBinding {
+        CohortBinding::new(
+            "snapshot",
+            "target",
+            vec!["r1".into(), "r2".into()],
+            vec!["x".into()],
+            vec![CohortColumn::Numeric(vec![x, 2.0])],
+            vec![0.5, 0.5],
+        )
+        .expect("a valid cohort")
+    }
+
+    #[test]
+    fn a_transport_question_binds_every_input() {
+        let shift = SelectionShiftDeclaration::new("source", "target", "s", &["a"], &["x"]);
+        let question = |bytes: &[u8], x: f64, shift: Option<&SelectionShiftDeclaration>| {
+            transport_question(bytes, Some("claim"), "source", &cohort(x), shift)
+        };
+        let base = question(b"parent", 1.0, Some(&shift));
+        assert_eq!(base, question(b"parent", 1.0, Some(&shift)));
+        assert_ne!(base, question(b"other", 1.0, Some(&shift)));
+        assert_ne!(base, question(b"parent", 1.5, Some(&shift)));
+        assert_ne!(base, question(b"parent", 1.0, None));
+    }
 }

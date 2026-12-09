@@ -25,14 +25,164 @@ pub use antecedent_design::decision_evidence::*;
 pub use antecedent_estimate::randomized_joint::JointClusterContrast;
 
 use crate::analysis::joint_panel::compiled::Entry;
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, Wire, encoded, variant};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 pub(crate) use antecedent_core::reason_details::decision_evidence::PUBLICATION_NOT_SUPPORTED;
 
-const MARGIN_INTERVAL_UNIT: crate::support::UnitId =
-    crate::analysis::supplied_terminal::family_unit(
-        crate::planner::lowered::ProgramCell::DecisionMarginIntervalCandidates,
-    );
+/// The identity of one derivation: the evidence by its estimate identity and arm means, the
+/// request, and the quantity by its identity.
+fn derive_question(
+    evidence_identity: &str,
+    treated_means: &[f64],
+    control_means: &[f64],
+    request: &Request,
+    quantity_identity: &str,
+) -> [u8; 32] {
+    use antecedent_design::decision_evidence::Target;
+    let mut declaration = Declaration::new("antecedent.decision_evidence.derive.v2");
+    declaration
+        .field("evidence", evidence_identity)
+        .field("treated_means", treated_means)
+        .field("control_means", control_means)
+        .field("population", &request.population_id)
+        .field("treated", &request.treated_regime_id)
+        .field("control", &request.control_regime_id)
+        .field("horizon", &u64::from(request.horizon))
+        .field("quantity", quantity_identity);
+    match &request.target {
+        Target::ExperimentalContrast => {
+            declaration.field("target", "experimental_contrast");
+        }
+        Target::Excursion { lag, assignment_law_id } => {
+            declaration
+                .field("target", "excursion")
+                .field("lag", &u64::from(*lag))
+                .field("law", assignment_law_id);
+        }
+        Target::Regime { periods, exchangeability_assumption_id } => {
+            declaration
+                .field("target", "regime")
+                .field("periods", &u64::from(*periods))
+                .field("assumption", exchangeability_assumption_id);
+        }
+        Target::AdaptiveRegime { periods, exchangeability_assumption_id } => {
+            declaration
+                .field("target", "adaptive_regime")
+                .field("periods", &u64::from(*periods))
+                .field("assumption", exchangeability_assumption_id);
+        }
+        Target::Deployment { bridge_assumption_id } => {
+            declaration.field("target", "deployment").field("bridge", bridge_assumption_id);
+        }
+    }
+    declaration.finish()
+}
+
+/// The outcome components in order: name, variable and units of each.
+struct ComponentsField<'a>(&'a [OutcomeComponent]);
+
+impl Canonical for ComponentsField<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.word(self.0.len() as u64);
+        for component in self.0 {
+            out.text(&component.name).text(&component.variable_id).text(&component.units);
+        }
+    }
+}
+
+/// What is assumed about exposure between assignment units, with every bias bound by bits.
+struct ExposureField<'a>(&'a Exposure);
+
+impl Canonical for ExposureField<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        match self.0 {
+            Exposure::NoBetweenUnitInterference { assumption_id } => {
+                variant(out, "no_between_unit_interference").text(assumption_id);
+            }
+            Exposure::BoundedSpillover { assumption_id, bias_bounds } => {
+                variant(out, "bounded_spillover").text(assumption_id).reals(bias_bounds);
+            }
+            Exposure::BoundedArmSpillover {
+                assumption_id,
+                treated_bias_bounds,
+                control_bias_bounds,
+            } => {
+                variant(out, "bounded_arm_spillover")
+                    .text(assumption_id)
+                    .reals(treated_bias_bounds)
+                    .reals(control_bias_bounds);
+            }
+            Exposure::Unspecified => {
+                variant(out, "unspecified");
+            }
+        }
+    }
+}
+
+/// The inputs every joint experiment shares: the compiled design by its identity, the outcome
+/// columns, the evidence, population and regimes, the components and the exposure.
+struct Declared<'a> {
+    design_identity: &'a str,
+    outcomes: &'a [&'a [f64]],
+    evidence_id: &'a str,
+    population_id: &'a str,
+    regimes: (&'a str, &'a str),
+    components: &'a [OutcomeComponent],
+    exposure: &'a Exposure,
+}
+
+impl Declared<'_> {
+    fn declaration(&self, tag: &str) -> Declaration {
+        let mut d = Declaration::new(tag);
+        d.field("design", self.design_identity)
+            .field("outcomes", self.outcomes)
+            .field("evidence_id", self.evidence_id)
+            .field("population_id", self.population_id)
+            .field("regimes", &self.regimes)
+            .field("components", &ComponentsField(self.components))
+            .field("exposure", &ExposureField(self.exposure));
+        d
+    }
+}
+
+/// The identity of an assigned experiment (excursion, matched pairs, switchback): the shared
+/// inputs, the realized assignment and the horizon.
+fn experiment_question(
+    tag: &str,
+    declared: &Declared<'_>,
+    assigned: &[bool],
+    horizon: u32,
+) -> [u8; 32] {
+    let mut d = declared.declaration(tag);
+    d.field("assigned", assigned).field("horizon", &horizon);
+    d.finish()
+}
+
+/// The identity of a static-regime evidence: the shared inputs, the realized assignment (which
+/// the design's own identity does not cover), the confounder columns and, for the bootstrap,
+/// the replicate count and the seed.
+fn regime_question(
+    tag: &str,
+    declared: &Declared<'_>,
+    realized: &[bool],
+    confounders: &[Vec<f64>],
+    bootstrap: Option<(usize, u64)>,
+) -> [u8; 32] {
+    let mut d = declared.declaration(tag);
+    d.field("realized", realized).field("confounders", confounders).field("bootstrap", &bootstrap);
+    d.finish()
+}
+
+/// The identity of a cluster evidence: the recipe by its wire encoding and the evidence id.
+fn cluster_question(
+    recipe: &antecedent_estimate::joint_design::cluster_decision::JointClusterRecipe,
+    evidence_id: &str,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.decision_evidence.cluster.v2");
+    d.field("recipe", &Wire(recipe)).field("evidence_id", evidence_id);
+    d.finish()
+}
 
 /// Evaluate a derived quantity over joint evidence, decided under the experimental-margin
 /// interval unit ([`antecedent_design::decision_evidence::derive`]).
@@ -46,15 +196,19 @@ pub fn derive(
     request: &Request,
     quantity: &DerivedQuantity,
 ) -> Result<DerivedResult, EvidenceRefusal> {
-    crate::support::unit::require_program_unscoped(
-        &crate::support::unit::SupportKey::Unit(MARGIN_INTERVAL_UNIT),
+    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        ProgramCell::DecisionMarginIntervalCandidates,
         "antecedent.decision_evidence.derive",
+        derive_question(
+            &evidence.estimate_identity(),
+            &evidence.treated_means,
+            &evidence.control_means,
+            request,
+            &quantity.identity(),
+        ),
     )
     .map_err(|refusal| EvidenceRefusal::Invalid(refusal.to_string()))?;
-    let route = ProgramCell::DecisionMarginIntervalCandidates.plan_route();
-    let unit = crate::support::UnitRef::Capability(MARGIN_INTERVAL_UNIT);
-    crate::analysis::program_handle::ProgramPublication::family_step(route.as_str(), &unit)
-        .finish(antecedent_design::decision_evidence::derive(evidence, request, quantity))
+    publication.finish(antecedent_design::decision_evidence::derive(evidence, request, quantity))
 }
 
 /// Center fixed-coefficient pretreatment adjustment at the population pretreatment mean.
@@ -303,19 +457,19 @@ pub fn compile_and_evidence_from_joint_excursion(
         ctx,
         ProgramCell::JointExcursionEvidence,
         "compile_and_evidence_from_joint_excursion",
-        rendered_question(
-            "antecedent.decision_evidence.excursion.v1",
-            &[
-                design,
-                &outcomes,
-                &assigned,
-                &evidence_id,
-                &population_id,
-                &regimes,
-                &components,
-                &exposure,
-                &horizon,
-            ],
+        experiment_question(
+            "antecedent.decision_evidence.excursion.v2",
+            &Declared {
+                design_identity: &design.identity,
+                outcomes,
+                evidence_id,
+                population_id,
+                regimes,
+                components: &components,
+                exposure: &exposure,
+            },
+            assigned,
+            horizon,
         ),
     )?;
     use crate::analysis::joint_panel::designs::PreparedNativeJointDesign;
@@ -506,18 +660,20 @@ pub fn compile_and_evidence_from_joint_static_regime(
         ctx,
         ProgramCell::JointStaticRegimeEvidence,
         "compile_and_evidence_from_joint_static_regime",
-        rendered_question(
-            "antecedent.decision_evidence.static_regime.v1",
-            &[
-                design,
-                &outcomes,
-                &confounders,
-                &evidence_id,
-                &population_id,
-                &regimes,
-                &components,
-                &exposure,
-            ],
+        regime_question(
+            "antecedent.decision_evidence.static_regime.v2",
+            &Declared {
+                design_identity: &design.identity,
+                outcomes,
+                evidence_id,
+                population_id,
+                regimes,
+                components: &components,
+                exposure: &exposure,
+            },
+            &design.design.realized_assignment,
+            confounders,
+            None,
         ),
     )?;
     publication.finish(compile_static_regime_with_inference(
@@ -556,20 +712,20 @@ pub fn compile_and_evidence_from_joint_static_regime_bootstrap(
         ctx,
         ProgramCell::JointStaticRegimeBootstrapEvidence,
         "compile_and_evidence_from_joint_static_regime_bootstrap",
-        rendered_question(
-            "antecedent.decision_evidence.static_regime_bootstrap.v1",
-            &[
-                design,
-                &outcomes,
-                &confounders,
-                &evidence_id,
-                &population_id,
-                &regimes,
-                &components,
-                &exposure,
-                &replicates,
-                &seed,
-            ],
+        regime_question(
+            "antecedent.decision_evidence.static_regime_bootstrap.v2",
+            &Declared {
+                design_identity: &design.identity,
+                outcomes,
+                evidence_id,
+                population_id,
+                regimes,
+                components: &components,
+                exposure: &exposure,
+            },
+            &design.design.realized_assignment,
+            confounders,
+            Some((replicates, seed)),
         ),
     )?;
     publication.finish(compile_static_regime_with_inference(
@@ -965,19 +1121,19 @@ pub fn compile_and_evidence_from_matched_pairs(
         ctx,
         ProgramCell::MatchedPairEvidence,
         "compile_and_evidence_from_matched_pairs",
-        rendered_question(
-            "antecedent.decision_evidence.matched_pairs.v1",
-            &[
-                design,
-                &outcomes,
-                &assigned,
-                &evidence_id,
-                &population_id,
-                &regimes,
-                &components,
-                &exposure,
-                &horizon,
-            ],
+        experiment_question(
+            "antecedent.decision_evidence.matched_pairs.v2",
+            &Declared {
+                design_identity: &design.identity,
+                outcomes,
+                evidence_id,
+                population_id,
+                regimes,
+                components: &components,
+                exposure: &exposure,
+            },
+            assigned,
+            horizon,
         ),
     )?;
     use antecedent_estimate::joint_design::experiment::ExperimentalDesign;
@@ -1041,19 +1197,19 @@ pub fn compile_and_evidence_from_joint_switchback(
         ctx,
         ProgramCell::SwitchbackEvidence,
         "compile_and_evidence_from_joint_switchback",
-        rendered_question(
-            "antecedent.decision_evidence.switchback.v1",
-            &[
-                design,
-                &outcomes,
-                &assigned,
-                &evidence_id,
-                &population_id,
-                &regimes,
-                &components,
-                &exposure,
-                &horizon,
-            ],
+        experiment_question(
+            "antecedent.decision_evidence.switchback.v2",
+            &Declared {
+                design_identity: &design.identity,
+                outcomes,
+                evidence_id,
+                population_id,
+                regimes,
+                components: &components,
+                exposure: &exposure,
+            },
+            assigned,
+            horizon,
         ),
     )?;
     use antecedent_estimate::joint_design::experiment::ExperimentalDesign;
@@ -1220,11 +1376,14 @@ pub fn compile_and_evidence_from_cluster(
     evidence_id: &str,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<CompiledClusterEvidence, EvidenceRefusal> {
+    let question =
+        encoded("compile_and_evidence_from_cluster", || cluster_question(&recipe, evidence_id))
+            .map_err(|error| EvidenceRefusal::Invalid(error.to_string()))?;
     let (_, publication) = enter_family(
         ctx,
         ProgramCell::ClusterEvidence,
         "compile_and_evidence_from_cluster",
-        rendered_question("antecedent.decision_evidence.cluster.v1", &[&recipe, &evidence_id]),
+        question,
     )?;
     use crate::analysis::joint_panel::designs::PreparedNativeJointDesign;
     use antecedent_estimate::joint_design::compiled::{JointDesignInference, JointDesignRecipe};
@@ -1249,4 +1408,114 @@ pub fn compile_and_evidence_from_cluster(
         (&treated, &control),
         horizon,
     ))
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_design::decision_evidence::Target;
+
+    fn request(horizon: u32, target: Target) -> Request {
+        Request {
+            population_id: "population".to_owned(),
+            treated_regime_id: "treated".to_owned(),
+            control_regime_id: "control".to_owned(),
+            horizon,
+            target,
+        }
+    }
+
+    #[test]
+    fn the_derive_question_is_deterministic_and_binds_every_number() {
+        let ask = |means: [f64; 2], horizon: u32, target: Target, quantity: &str| {
+            derive_question("evidence", &means, &[0.5, 0.5], &request(horizon, target), quantity)
+        };
+        let base = ask([1.0, 2.0], 3, Target::ExperimentalContrast, "q");
+        assert_eq!(base, ask([1.0, 2.0], 3, Target::ExperimentalContrast, "q"));
+        assert_ne!(base, ask([1.0, 2.5], 3, Target::ExperimentalContrast, "q"));
+        assert_ne!(base, ask([1.0, 2.0], 4, Target::ExperimentalContrast, "q"));
+        assert_ne!(base, ask([1.0, 2.0], 3, Target::ExperimentalContrast, "r"));
+        let excursion = |lag: u32| Target::Excursion { lag, assignment_law_id: "law".to_owned() };
+        assert_ne!(ask([1.0, 2.0], 3, excursion(1), "q"), ask([1.0, 2.0], 3, excursion(2), "q"));
+    }
+
+    fn components() -> Vec<OutcomeComponent> {
+        vec![OutcomeComponent {
+            name: "revenue".to_owned(),
+            variable_id: "v1".to_owned(),
+            units: "usd".to_owned(),
+        }]
+    }
+
+    #[test]
+    fn the_experiment_and_regime_questions_are_deterministic_and_bind_every_input() {
+        let revenue = [1.0, 2.0, 3.0, 4.0];
+        let assigned = [true, false, true, false];
+        let exposure = Exposure::BoundedSpillover {
+            assumption_id: "spill".to_owned(),
+            bias_bounds: vec![0.1],
+        };
+        let components = components();
+        let declared = |design: &'static str, outcome: &[f64], bound: f64| {
+            let exposure = Exposure::BoundedSpillover {
+                assumption_id: "spill".to_owned(),
+                bias_bounds: vec![bound],
+            };
+            let columns = [outcome];
+            experiment_question(
+                "antecedent.test.experiment.v1",
+                &Declared {
+                    design_identity: design,
+                    outcomes: &columns,
+                    evidence_id: "e",
+                    population_id: "p",
+                    regimes: ("t", "c"),
+                    components: &components,
+                    exposure: &exposure,
+                },
+                &assigned,
+                2,
+            )
+        };
+        let base = declared("design", &revenue, 0.1);
+        assert_eq!(base, declared("design", &revenue, 0.1));
+        assert_ne!(base, declared("other", &revenue, 0.1));
+        assert_ne!(base, declared("design", &[1.0, 2.0, 3.0, 4.5], 0.1));
+        assert_ne!(base, declared("design", &revenue, 0.2));
+
+        let columns = [&revenue[..]];
+        let common = Declared {
+            design_identity: "design",
+            outcomes: &columns,
+            evidence_id: "e",
+            population_id: "p",
+            regimes: ("t", "c"),
+            components: &components,
+            exposure: &exposure,
+        };
+        let regime = |confounder: f64, bootstrap: Option<(usize, u64)>| {
+            regime_question(
+                "antecedent.test.regime.v1",
+                &common,
+                &[true, false, true, false],
+                &[vec![confounder; 4]],
+                bootstrap,
+            )
+        };
+        let base = regime(0.5, None);
+        assert_eq!(base, regime(0.5, None));
+        assert_ne!(base, regime(0.75, None));
+        assert_ne!(base, regime(0.5, Some((99, 1))));
+        let realized = |assignment: [bool; 4]| {
+            regime_question(
+                "antecedent.test.regime.v1",
+                &common,
+                &assignment,
+                &[vec![0.5; 4]],
+                None,
+            )
+        };
+        assert_ne!(realized([true, false, true, false]), realized([true, true, true, false]));
+        assert_ne!(regime(0.5, Some((99, 1))), regime(0.5, Some((99, 2))));
+    }
 }

@@ -46,9 +46,17 @@ pub use antecedent_io::temporal_counterfactual_general_artifact::{
     GeneralTemporalRequestWire, GeneralWorldWire,
 };
 
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Declaration, Wire};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
+
+/// The question of one temporal request under the family `tag`: the request by its wire.
+fn request_question(tag: &str, request: &TemporalCounterfactualRequestWire) -> [u8; 32] {
+    let mut declaration = Declaration::new(tag);
+    declaration.field("request", &Wire(request));
+    declaration.finish()
+}
 
 /// Execute a request through a selective temporal executor, reusing a retained abduction whose
 /// key matches, and report it as the one-shot evaluator would.
@@ -68,7 +76,7 @@ pub fn execute_selective(
         ctx,
         ProgramCell::TemporalSelectiveExecution,
         "temporal_counterfactual::execute_selective",
-        rendered_question("antecedent.temporal_selective_execution.v1", &[request]),
+        request_question("antecedent.temporal_selective_execution.v2", request),
     )
     .map_err(|error| {
         TemporalCounterfactualArtifactError::Refused(Box::new(RefusalWire {
@@ -110,7 +118,7 @@ impl TemporalCounterfactual {
             ctx,
             ProgramCell::TemporalFixedPopulation,
             "TemporalCounterfactual::evaluate",
-            rendered_question("antecedent.temporal_fixed_population.v1", &[request]),
+            request_question("antecedent.temporal_fixed_population.v2", request),
         )
         .map_err(|error| {
             TemporalCounterfactualArtifactError::Refused(Box::new(RefusalWire {
@@ -349,5 +357,48 @@ impl From<GeneralTemporalCounterfactualArtifactError> for CausalError {
                 }
             },
         }
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn request(snapshot: &str, action: f64) -> TemporalCounterfactualRequestWire {
+        let history = |name: &str, action: f64| ActionHistoryWire {
+            name: name.to_owned(),
+            times: [0, 1],
+            actions: [action, 0.0],
+            units: vec!["u0".to_owned()],
+        };
+        TemporalCounterfactualRequestWire {
+            graph: TemporalGraphWire {
+                horizon: 2,
+                edges: vec![("action_0".to_owned(), "outcome".to_owned())],
+                latent_confounding: false,
+            },
+            fit: FitWire { fit_id: "fit".to_owned(), mechanisms: Vec::new() },
+            snapshot: snapshot.to_owned(),
+            factual: Vec::new(),
+            plus: history("plus", action),
+            minus: history("minus", 0.0),
+        }
+    }
+
+    #[test]
+    fn the_temporal_questions_read_the_whole_request() {
+        for tag in [
+            "antecedent.temporal_selective_execution.v2",
+            "antecedent.temporal_fixed_population.v2",
+        ] {
+            let base = request_question(tag, &request("s1", 1.0));
+            assert_eq!(base, request_question(tag, &request("s1", 1.0)));
+            assert_ne!(base, request_question(tag, &request("s2", 1.0)));
+            assert_ne!(base, request_question(tag, &request("s1", 1.5)));
+        }
+        assert_ne!(
+            request_question("antecedent.temporal_selective_execution.v2", &request("s1", 1.0)),
+            request_question("antecedent.temporal_fixed_population.v2", &request("s1", 1.0)),
+        );
     }
 }

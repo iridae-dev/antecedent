@@ -100,10 +100,7 @@ fn canonical(
     writer
         .words(&functional.cited_regimes().iter().map(|r| u64::from(r.raw())).collect::<Vec<_>>());
     let data = prepared.data();
-    writer.word(data.laws().len() as u64);
-    for law in data.laws() {
-        writer.bytes(law.content_identity().as_bytes());
-    }
+    crate::analysis::supplied_identity::encode_exact_transport_data(&mut writer, data);
     writer.word(request.entries().len() as u64);
     for (variable, value) in request.entries() {
         CanonicalEncode::encode(variable, &mut writer);
@@ -111,6 +108,25 @@ fn canonical(
     }
     writer.word(limits.operations as u64).word(limits.depth as u64);
     Ok(writer.finish())
+}
+
+/// The identity of a composition of two prepared formulas: each by the digest of its compiled
+/// input (see [`canonical`]) and the atom bound.
+fn composition_question(
+    tag: &str,
+    left: &PreparedZTransport,
+    right: &PreparedZTransport,
+    max_atoms: usize,
+) -> Result<[u8; 32], IoError> {
+    let input = |prepared: &PreparedZTransport| {
+        let (request, limits, empirical) = prepared.compile_binding();
+        canonical(prepared, request, limits, empirical)
+    };
+    let mut d = crate::analysis::supplied_identity::Declaration::new(tag);
+    d.field("left", &crate::analysis::supplied_identity::Digest(input(left)?))
+        .field("right", &crate::analysis::supplied_identity::Digest(input(right)?))
+        .field("max_atoms", &max_atoms);
+    Ok(d.finish())
 }
 
 /// An expression arena by its wire form.
@@ -278,10 +294,12 @@ impl CompiledZTransport {
             ctx,
             crate::planner::lowered::ProgramCell::ZTransportIndependentComponents,
             antecedent_core::reason_details::z_transport_composition::INDEPENDENT_COMPONENTS,
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.transport.z_transport_independent_components.v1",
-                &[&left, &right, &max_atoms],
-            ),
+            composition_question(
+                "antecedent.transport.z_transport_independent_components.v2",
+                left,
+                right,
+                max_atoms,
+            )?,
         )
         .map_err(|refusal| io_refusal(&refusal))?;
         let route =
@@ -325,10 +343,12 @@ impl CompiledZTransport {
             ctx,
             crate::planner::lowered::ProgramCell::ZTransportFactorizedComponents,
             antecedent_core::reason_details::z_transport_composition::INTERVENTION_FACTORIZED_COMPONENTS,
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.transport.z_transport_intervention_factorized_components.v1",
-                &[&left, &right, &max_atoms],
-            ),
+            composition_question(
+                "antecedent.transport.z_transport_intervention_factorized_components.v2",
+                left,
+                right,
+                max_atoms,
+            )?,
         )
         .map_err(|refusal| io_refusal(&refusal))?;
         let route =
@@ -399,6 +419,18 @@ mod identity_tests {
         };
         assert_ne!(level(0.0), level(-0.0), "reals by bits");
         assert_ne!(base, level(0.0), "a changed request value");
+    }
+
+    #[test]
+    fn the_composition_question_is_deterministic_and_binds_the_atom_bound() {
+        let (first, _) = prepared();
+        let (second, _) = prepared();
+        let ask = |max_atoms: usize| {
+            composition_question("antecedent.test.composition.v1", &first, &second, max_atoms)
+                .unwrap()
+        };
+        assert_eq!(ask(8), ask(8));
+        assert_ne!(ask(8), ask(9));
     }
 
     #[test]

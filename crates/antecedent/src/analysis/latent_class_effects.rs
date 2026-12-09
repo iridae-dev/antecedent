@@ -40,7 +40,8 @@ pub use antecedent_io::latent_class_artifact::{
 
 use antecedent_core::ExecutionContext;
 
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Declaration, Wire};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
 
@@ -48,6 +49,13 @@ use crate::planner::lowered::ProgramCell;
 #[derive(Clone, Debug, PartialEq)]
 pub struct LatentClassEffects {
     artifact: LatentClassArtifact,
+}
+
+/// The identity of one latent-class fit: the whole request, configuration and data.
+fn fit_question(request: &LatentClassRequestWire) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.estimate.latent_class_effects.v2");
+    d.field("request", &Wire(request));
+    d.finish()
 }
 
 impl LatentClassEffects {
@@ -62,7 +70,7 @@ impl LatentClassEffects {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             ProgramCell::LatentClassEffects,
             "LatentClassEffects::fit",
-            rendered_question("antecedent.estimate.latent_class_effects.v1", &[request]),
+            fit_question(request),
         )
         .map_err(|error| {
             LatentClassArtifactError::refused(
@@ -88,7 +96,7 @@ impl LatentClassEffects {
             ctx,
             ProgramCell::LatentClassEffects,
             "LatentClassEffects::fit_with",
-            rendered_question("antecedent.estimate.latent_class_effects.v1", &[request]),
+            fit_question(request),
         )
         .map_err(|error| {
             LatentClassArtifactError::refused(
@@ -203,5 +211,49 @@ impl From<LatentClassArtifactError> for CausalError {
                 }
             },
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    use antecedent_io::latent_class_artifact::{LatentClassConfigWire, LatentClassDataWire};
+
+    fn request(tolerance: f64) -> LatentClassRequestWire {
+        LatentClassRequestWire {
+            config: LatentClassConfigWire {
+                classes: 2,
+                seed: 7,
+                restarts: 3,
+                max_iterations: 100,
+                tolerance,
+                min_class_weight: 0.05,
+                min_separation: 0.1,
+                variance_floor: 1e-3,
+                bootstrap_replicates: 0,
+                initial_labels: None,
+                assume_conditional_randomization: true,
+            },
+            data: LatentClassDataWire {
+                outcome: vec![0.0, 1.0, 2.0],
+                treatment: vec![0.0, 1.0, 0.0],
+                covariate_names: vec!["x".into()],
+                covariates: vec![vec![0.1, 0.2, 0.3]],
+            },
+        }
+    }
+
+    #[test]
+    fn the_fit_question_is_deterministic_and_binds_configuration_and_data() {
+        let base = fit_question(&request(1e-6));
+        assert_eq!(base, fit_question(&request(1e-6)));
+        assert_ne!(base, fit_question(&request(1e-5)));
+        let mut changed = request(1e-6);
+        changed.data.outcome[2] = 2.5;
+        assert_ne!(base, fit_question(&changed));
+        let mut changed = request(1e-6);
+        changed.config.seed = 8;
+        assert_ne!(base, fit_question(&changed));
     }
 }

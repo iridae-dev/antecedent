@@ -241,6 +241,7 @@ fn replicate(rep: u64, version: u32) -> Option<((f64, f64), f64)> {
         adjustment: neighbourhood.parents.iter().map(|&p| v(p as usize)).collect(),
         levels: (0.0, 1.0),
         clusters: None,
+        level: REPORTED_LEVEL,
     };
     let effect = if version == 3 {
         split.estimate_analysis_effect(&request, &ctx)
@@ -248,7 +249,7 @@ fn replicate(rep: u64, version: u32) -> Option<((f64, f64), f64)> {
         split.estimate_analysis_effect_hc1(&request, &ctx)
     }
     .ok()?;
-    let interval = effect.interval(REPORTED_LEVEL).ok()?;
+    let interval = effect.interval();
     if !(interval.lower.is_finite() && interval.upper.is_finite()) {
         return None;
     }

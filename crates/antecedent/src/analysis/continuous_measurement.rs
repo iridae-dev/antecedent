@@ -19,7 +19,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, encoded, unencodable, variant};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use antecedent_contract::measurement::MeasurementOperation;
 use antecedent_core::ExecutionContext;
@@ -138,16 +139,18 @@ impl PreparedMeasurementModel {
             }
             (_, CorrectionMethod::Simex { .. }) => ProgramCell::ContinuousSimex,
         };
-        let (_, publication) = enter_family(
-            ctx,
-            cell,
-            "PreparedMeasurementModel::estimate_continuous",
-            rendered_question(
-                "antecedent.measurement.continuous_correction.v1",
-                &[self.model(), self.binding(), &input],
-            ),
-        )
-        .map_err(MeasurementModelRefusal::from_support)?;
+        let question = encoded("PreparedMeasurementModel::estimate_continuous", || {
+            continuous_question(&self.model().identities().model, self.binding(), &input)
+        })
+        .map_err(|error| MeasurementModelRefusal {
+            code: antecedent_core::reason_code!("route_not_supported"),
+            detail: antecedent_core::reason_details::measurement_model::ROUTE_MISMATCH.to_owned(),
+            message: error.to_string(),
+            remedy: None,
+        })?;
+        let (_, publication) =
+            enter_family(ctx, cell, "PreparedMeasurementModel::estimate_continuous", question)
+                .map_err(MeasurementModelRefusal::from_support)?;
         let binding = self.binding();
         // The data are in the model's coordinates, as for `estimate`.
         let data_binding = DataBinding {
@@ -171,6 +174,112 @@ impl PreparedMeasurementModel {
             binding: binding.clone(),
             effect,
         }))
+    }
+}
+
+/// The identity of one continuous correction: the model by its semantic identity, the analysis
+/// binding, and every column and field of the input.
+fn continuous_question(
+    model: &antecedent_core::SemanticDigest,
+    binding: &MeasurementAnalysisBinding,
+    input: &ContinuousErrorInput,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.measurement.continuous_correction.v2");
+    d.field("model", model)
+        .field("binding", &BindingIdentity(binding))
+        .field("outcome", &input.outcome)
+        .field("regressor", &input.regressor)
+        .field("covariates", &input.covariates)
+        .field("covariate_count", &input.covariate_count)
+        .field("replicate_values", &input.replicate_values)
+        .field("replicate_counts", &input.replicate_counts)
+        .field("spec", &SpecIdentity(&input.spec));
+    d.finish()
+}
+
+fn write_representation(
+    out: &mut antecedent_core::CanonicalWriter,
+    representation: &antecedent_core::measurement_model::RepresentationVersion,
+) {
+    out.text(&representation.coordinate_system_id).word(u64::from(representation.version));
+}
+
+struct BindingIdentity<'a>(&'a MeasurementAnalysisBinding);
+
+impl Canonical for BindingIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        use antecedent_core::measurement_model::{ErrorStructure, MappingSemantics};
+        let binding = self.0;
+        out.text(&binding.construct_id)
+            .text(&binding.population_id)
+            .text(&binding.regime_id)
+            .opt_text(binding.arm_id.as_deref());
+        write_representation(out, &binding.representation);
+        match &binding.representation_mapping {
+            Some(mapping) => {
+                out.word(1);
+                write_representation(out, &mapping.from);
+                write_representation(out, &mapping.to);
+                out.text(&mapping.mapping_id);
+                match &mapping.semantics {
+                    MappingSemantics::CoordinateRelabeling => {
+                        variant(out, "coordinate_relabeling");
+                    }
+                    MappingSemantics::InterventionPreserving { evidence_id } => {
+                        variant(out, "intervention_preserving").text(evidence_id);
+                    }
+                    _ => unencodable(out, "representation mapping semantics"),
+                }
+            }
+            None => {
+                out.word(0);
+            }
+        }
+        match binding.assumed_structure {
+            ErrorStructure::NonDifferential => {
+                variant(out, "non_differential");
+            }
+            ErrorStructure::Differential(axis) => {
+                variant(out, "differential").text(axis.as_str());
+            }
+            _ => unencodable(out, "measurement error structure"),
+        }
+    }
+}
+
+struct SpecIdentity<'a>(&'a ContinuousCorrectionSpec);
+
+impl Canonical for SpecIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        let spec = self.0;
+        match spec.location {
+            ErrorLocation::Treatment => {
+                variant(out, "treatment");
+            }
+            ErrorLocation::Covariate { treatment_column } => {
+                variant(out, "covariate").word(treatment_column as u64);
+            }
+            ErrorLocation::Outcome => {
+                variant(out, "outcome");
+            }
+        }
+        out.text(spec.link.as_str());
+        match &spec.method {
+            CorrectionMethod::RegressionCalibration => {
+                variant(out, "regression_calibration");
+            }
+            CorrectionMethod::Simex { lambdas, replicates, extrapolant } => {
+                variant(out, "simex").reals(lambdas).word(u64::from(*replicates)).text(
+                    match extrapolant {
+                        SimexExtrapolant::Linear => "linear",
+                        SimexExtrapolant::Quadratic => "quadratic",
+                        SimexExtrapolant::Rational => "rational",
+                        SimexExtrapolant::Automatic => "automatic",
+                    },
+                );
+            }
+        }
+        out.word(u64::from(spec.bootstrap_replicates)).word(spec.seed);
     }
 }
 
@@ -263,5 +372,60 @@ impl ContinuousMeasurementEstimate {
                 .to_owned(),
             remedy: None,
         })
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_core::SemanticDigest;
+    use antecedent_core::measurement_model::{ErrorStructure, RepresentationVersion};
+
+    fn binding() -> MeasurementAnalysisBinding {
+        MeasurementAnalysisBinding {
+            construct_id: "x".to_owned(),
+            population_id: "p".to_owned(),
+            regime_id: "r".to_owned(),
+            arm_id: None,
+            representation: RepresentationVersion {
+                coordinate_system_id: "c".to_owned(),
+                version: 1,
+            },
+            representation_mapping: None,
+            assumed_structure: ErrorStructure::NonDifferential,
+        }
+    }
+
+    fn input() -> ContinuousErrorInput {
+        ContinuousErrorInput {
+            outcome: vec![1.0, 2.0, 3.0],
+            regressor: vec![0.5, 0.25, 0.125],
+            covariates: Vec::new(),
+            covariate_count: 0,
+            replicate_values: None,
+            replicate_counts: None,
+            spec: ContinuousCorrectionSpec {
+                location: ErrorLocation::Treatment,
+                link: OutcomeLink::Identity,
+                method: CorrectionMethod::RegressionCalibration,
+                bootstrap_replicates: 200,
+                seed: 7,
+            },
+        }
+    }
+
+    #[test]
+    fn the_continuous_question_is_deterministic_and_binds_each_number() {
+        let model = SemanticDigest::from_bytes([3; 32]);
+        let base = continuous_question(&model, &binding(), &input());
+        assert_eq!(base, continuous_question(&model, &binding(), &input()));
+        let mut changed = input();
+        changed.outcome[1] = 2.5;
+        assert_ne!(base, continuous_question(&model, &binding(), &changed));
+        let mut changed = input();
+        changed.spec.seed = 8;
+        assert_ne!(base, continuous_question(&model, &binding(), &changed));
+        let other = SemanticDigest::from_bytes([4; 32]);
+        assert_ne!(base, continuous_question(&other, &binding(), &input()));
     }
 }

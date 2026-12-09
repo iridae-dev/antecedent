@@ -1028,7 +1028,8 @@ class ResultAPI:
 
         Available for a checked binary-treatment AverageEffect. The aggregate
         result supplies its query/adjustment set, not outcome laws; the explicit
-        sample supplies empirical laws. Sampling intervals remain withheld.
+        sample supplies empirical laws. Sampling intervals remain withheld. The
+        ``memory_bytes`` and ``cancel`` options bound and cancel the run.
         """
         from ..msm_sensitivity import from_analysis
 

@@ -27,7 +27,9 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_core::{AverageEffectQuery, ExecutionContext, VariableId, reason_code};
+use antecedent_core::{
+    AverageEffectQuery, CanonicalWriter, ExecutionContext, VariableId, reason_code,
+};
 use antecedent_data::TableView;
 use antecedent_estimate::{EstimationError, RefusalFields};
 use antecedent_graph::Dag;
@@ -36,9 +38,10 @@ use serde::Serialize;
 use super::builder::RefuteSuite;
 use super::execute::Study;
 use super::preflight::{
-    PreflightInput, PropensityOutcome, RankDropPlan, RankDropPolicy, SpanCheck,
+    ColumnPriority, PreflightInput, PropensityOutcome, RankDropPlan, RankDropPolicy, SpanCheck,
     fit_diagnostics_design, kept_adjustment_ids, plan_rank_drop, verify_span_preserved,
 };
+use super::supplied_identity::{Canonical, Declaration, Digest, variant};
 use crate::error::CausalError;
 use crate::strategy_table::EstimatorId;
 
@@ -101,6 +104,61 @@ fn not_supported_estimator() -> CausalError {
     )
 }
 
+/// The declared design of a rank drop: treatments, outcome, adjustment (in the order that fixes
+/// the default priority), protected columns and every arm's role and coded levels, then the
+/// byte limit of the table copy.
+struct DesignIdentity<'a>(&'a PreflightInput<'a>);
+
+impl Canonical for DesignIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        let input = self.0;
+        input.treatments.encode(out);
+        input.outcome.encode(out);
+        input.adjustment.encode(out);
+        input.protected.encode(out);
+        out.word(input.arms.len() as u64);
+        for arm in &input.arms {
+            out.text(arm.role);
+            arm.levels.encode(out);
+        }
+        input.memory_limit_bytes.encode(out);
+    }
+}
+
+/// The column priority of a policy: the adjustment order, or the declared order.
+struct PriorityIdentity<'a>(&'a RankDropPolicy);
+
+impl Canonical for PriorityIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        match &self.0.priority {
+            ColumnPriority::AdjustmentOrder => {
+                variant(out, "adjustment_order");
+            }
+            ColumnPriority::Declared(order) => {
+                variant(out, "declared");
+                order.encode(out);
+            }
+        }
+    }
+}
+
+/// The question of one rank-drop estimate: the table's identity, the declared design, the
+/// priority policy and the estimator.
+fn rank_drop_question(
+    table: [u8; 32],
+    input: &PreflightInput<'_>,
+    policy: &RankDropPolicy,
+    estimator: EstimatorId,
+) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.rank_drop_estimate.v2");
+    declaration
+        .field("table", &Digest(table))
+        .field("design", &DesignIdentity(input))
+        .field("priority", &PriorityIdentity(policy))
+        .field("estimator", estimator.as_str());
+    declaration.finish()
+}
+
 /// Estimate the binary ATE on the reduced adjustment set of a declared rank drop.
 ///
 /// Refuses before estimating when the estimator is not one of the two unpenalized routes,
@@ -124,9 +182,11 @@ pub fn estimate_with_rank_drop(
         ctx,
         crate::planner::lowered::ProgramCell::RankDropEstimate,
         "antecedent.estimate_with_rank_drop",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.rank_drop_estimate.v1",
-            &[input, policy, &estimator],
+        rank_drop_question(
+            crate::analysis::supplied_terminal::table_identity(input.data),
+            input,
+            policy,
+            estimator,
         ),
     )?;
     let projection_invariance = match estimator {
@@ -223,4 +283,111 @@ pub fn estimate_with_rank_drop(
         ate,
         note: ESTIMATE_NOTE,
     }))
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_data::TabularData;
+
+    fn table(shift: f64) -> TabularData {
+        let column = |offset: f64| (0..8).map(|i| f64::from(i) + offset).collect::<Vec<_>>();
+        let (t, y, a, b) = (column(0.0), column(shift), column(2.0), column(3.0));
+        TabularData::from_f64_columns(vec![
+            ("t", t.as_slice()),
+            ("y", y.as_slice()),
+            ("a", a.as_slice()),
+            ("b", b.as_slice()),
+        ])
+        .unwrap()
+    }
+
+    fn question(
+        data: &TabularData,
+        adjustment: &[&str],
+        priority: ColumnPriority,
+        active: f64,
+        estimator: EstimatorId,
+    ) -> [u8; 32] {
+        let schema = data.schema();
+        let ids: Vec<VariableId> =
+            adjustment.iter().map(|name| schema.id_of(name).unwrap()).collect();
+        let input = PreflightInput::binary_effect(
+            data,
+            schema.id_of("t").unwrap(),
+            schema.id_of("y").unwrap(),
+            &ids,
+            0.0,
+            active,
+        );
+        rank_drop_question(
+            crate::analysis::supplied_terminal::table_identity(data),
+            &input,
+            &RankDropPolicy { priority },
+            estimator,
+        )
+    }
+
+    #[test]
+    fn the_rank_drop_question_reads_every_input() {
+        let data = table(0.5);
+        let base = question(
+            &data,
+            &["a", "b"],
+            ColumnPriority::AdjustmentOrder,
+            1.0,
+            EstimatorId::LinearAdjustmentAte,
+        );
+        assert_eq!(
+            base,
+            question(
+                &data,
+                &["a", "b"],
+                ColumnPriority::AdjustmentOrder,
+                1.0,
+                EstimatorId::LinearAdjustmentAte
+            )
+        );
+        assert_ne!(
+            base,
+            question(
+                &table(0.75),
+                &["a", "b"],
+                ColumnPriority::AdjustmentOrder,
+                1.0,
+                EstimatorId::LinearAdjustmentAte
+            )
+        );
+        assert_ne!(
+            base,
+            question(
+                &data,
+                &["b", "a"],
+                ColumnPriority::AdjustmentOrder,
+                1.0,
+                EstimatorId::LinearAdjustmentAte
+            )
+        );
+        assert_ne!(
+            base,
+            question(
+                &data,
+                &["a", "b"],
+                ColumnPriority::AdjustmentOrder,
+                2.0,
+                EstimatorId::LinearAdjustmentAte
+            )
+        );
+        assert_ne!(
+            base,
+            question(&data, &["a", "b"], ColumnPriority::AdjustmentOrder, 1.0, EstimatorId::Aipw)
+        );
+        let schema = data.schema();
+        let declared =
+            ColumnPriority::Declared(vec![schema.id_of("b").unwrap(), schema.id_of("a").unwrap()]);
+        assert_ne!(
+            base,
+            question(&data, &["a", "b"], declared, 1.0, EstimatorId::LinearAdjustmentAte)
+        );
+    }
 }

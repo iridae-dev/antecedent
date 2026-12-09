@@ -575,6 +575,11 @@ fn contract_for(
 
 /// Digest of a whole schema, in dense order: name, value type, role bits, unit, category
 /// domain and measurement of every variable.
+///
+/// The value type and the category domain are written as their `Debug` text. Every stored
+/// table identity depends on that text, so it is part of the format: the test
+/// `schema_digest_debug_text_is_pinned` asserts the exact text of every value type and of a
+/// category domain, and fails on any drift. Moving off `Debug` needs an identity migration.
 #[must_use]
 pub fn schema_digest(schema: &CausalSchema) -> [u8; 32] {
     fn optional(hasher: &mut blake3::Hasher, value: Option<&str>) {
@@ -630,6 +635,59 @@ mod tests {
     use crate::storage::OwnedColumnarStorage;
 
     use super::*;
+
+    /// The text `schema_digest` hashes for every value type and a category domain. A change here
+    /// changes every stored table identity: do not edit these literals to make the test pass.
+    #[test]
+    fn schema_digest_debug_text_is_pinned() {
+        use antecedent_core::{CategoryDomainId, ScalarType, ValueType};
+        use std::num::NonZeroU32;
+
+        let pinned = [
+            (ValueType::Continuous, "Continuous"),
+            (ValueType::Count, "Count"),
+            (ValueType::Binary, "Binary"),
+            (ValueType::Categorical, "Categorical"),
+            (ValueType::Ordinal, "Ordinal"),
+            (ValueType::Unspecified, "Unspecified"),
+            (
+                ValueType::Vector {
+                    width: NonZeroU32::new(4).unwrap(),
+                    element: ScalarType::Float64,
+                },
+                "Vector { width: 4, element: Float64 }",
+            ),
+            (
+                ValueType::Vector {
+                    width: NonZeroU32::new(2).unwrap(),
+                    element: ScalarType::Float32,
+                },
+                "Vector { width: 2, element: Float32 }",
+            ),
+            (
+                ValueType::Vector {
+                    width: NonZeroU32::new(3).unwrap(),
+                    element: ScalarType::Int64,
+                },
+                "Vector { width: 3, element: Int64 }",
+            ),
+            (
+                ValueType::Vector {
+                    width: NonZeroU32::new(1).unwrap(),
+                    element: ScalarType::Int32,
+                },
+                "Vector { width: 1, element: Int32 }",
+            ),
+        ];
+        for (value_type, text) in pinned {
+            assert_eq!(format!("{value_type:?}"), text);
+        }
+        assert_eq!(
+            format!("{:?}", Some(CategoryDomainId::from_raw(3))),
+            "Some(CategoryDomainId(3))"
+        );
+        assert_eq!(format!("{:?}", None::<CategoryDomainId>), "None");
+    }
 
     fn table(values: &[f64]) -> OwnedColumnarStorage {
         TabularData::from_f64_columns([("x", values)]).unwrap().storage().clone()

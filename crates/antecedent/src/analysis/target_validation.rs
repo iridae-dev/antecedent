@@ -55,7 +55,8 @@ use antecedent_validate::{ValidationError, mediation_sensitivity_fit};
 
 use super::builder::DataInput;
 use super::prepared::PreparedStudy;
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::error::CausalError;
 use crate::inference::InferenceMode;
 use crate::planner::lowered::ProgramCell;
@@ -731,6 +732,117 @@ impl std::ops::DerefMut for TargetRefutationOutcome {
     }
 }
 
+/// What a refutation reads of the result it refutes: the estimand, the variables, the point
+/// estimate and the target values (family, labels and values) the suite is run against.
+struct ResultIdentity {
+    method: String,
+    adjustment_set: Vec<VariableId>,
+    instruments: Vec<VariableId>,
+    mediators: Vec<VariableId>,
+    functional: u32,
+    rd_design: Option<(VariableId, f64, f64)>,
+    treatment: Option<VariableId>,
+    outcome: VariableId,
+    ate: Option<f64>,
+    target: Option<(TargetFamily, Vec<Arc<str>>, Vec<f64>)>,
+}
+
+impl ResultIdentity {
+    fn of(result: &StudyResult) -> Self {
+        let estimand = &result.estimand;
+        Self {
+            method: estimand.method.to_string(),
+            adjustment_set: estimand.adjustment_set.to_vec(),
+            instruments: estimand.instruments.to_vec(),
+            mediators: estimand.mediators.to_vec(),
+            functional: estimand.functional.raw(),
+            rd_design: estimand
+                .rd_design
+                .map(|design| (design.running_variable, design.cutoff, design.bandwidth)),
+            treatment: result.treatment,
+            outcome: result.outcome,
+            ate: result.estimate.as_effect().map(|effect| effect.ate),
+            // A result with no target vector is refused when the suite runs.
+            target: result_target_values(result).ok(),
+        }
+    }
+}
+
+impl Canonical for ResultIdentity {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        self.method.encode(out);
+        self.adjustment_set.encode(out);
+        self.instruments.encode(out);
+        self.mediators.encode(out);
+        self.functional.encode(out);
+        match &self.rd_design {
+            None => {
+                out.presence(false);
+            }
+            Some((running, cutoff, bandwidth)) => {
+                out.presence(true);
+                running.encode(out);
+                cutoff.encode(out);
+                bandwidth.encode(out);
+            }
+        }
+        self.treatment.encode(out);
+        self.outcome.encode(out);
+        self.ate.encode(out);
+        match &self.target {
+            None => {
+                out.presence(false);
+            }
+            Some((family, labels, values)) => {
+                out.presence(true);
+                out.text(family.as_str());
+                out.word(labels.len() as u64);
+                for label in labels {
+                    out.text(label);
+                }
+                values.encode(out);
+            }
+        }
+    }
+}
+
+/// The identity of one target refutation: the result it refutes, the suite, the settings and the
+/// declared controls.
+fn refutation_question(
+    tag: &str,
+    result: &ResultIdentity,
+    suite: TargetSuite,
+    config: &TargetRefutationConfig,
+    options: &TargetRefitOptions,
+) -> [u8; 32] {
+    let mut d = Declaration::new(tag);
+    d.field("result", result)
+        .field("suite", suite.as_str())
+        .field("replicates", &config.replicates)
+        .field("alpha", &config.alpha)
+        .field("subset_fraction", &config.subset_fraction)
+        .field("pre_trend_lead", &config.pre_trend_lead)
+        .field("negative_control_exposure", &options.negative_control_exposure)
+        .field("negative_control_outcome", &options.negative_control_outcome)
+        .field("mediator", &options.mediator)
+        .field("mediation_rho_bar", &options.mediation_rho_bar)
+        .field("common_cause_strength", &options.common_cause_strength)
+        .field("prior_scale_factors", &options.prior_scale_factors)
+        .field("prior_shift_tolerance", &options.prior_shift_tolerance)
+        .field("derivative_step", &options.derivative_step)
+        .field("derivative_tolerance", &options.derivative_tolerance)
+        .field("linearity_tolerance", &options.linearity_tolerance)
+        .field("gathered_resamples", &options.gathered_resamples)
+        .field(
+            "within_class",
+            match options.within_class {
+                None => "none",
+                Some(WithinClassDistribution::UniformOverMembers) => "uniform_over_members",
+            },
+        );
+    d.finish()
+}
+
 /// Run the target-native suite of `result` through `prepared`.
 ///
 /// `data` must be the data `result` was computed on (the retained data of the handle). Every
@@ -759,9 +871,12 @@ pub fn refute_prepared_target(
         ctx,
         ProgramCell::TargetRefutation,
         "antecedent.refute_prepared_target",
-        rendered_question(
-            "antecedent.validate.target_refutation.v1",
-            &[&result.estimand, &result.estimate, &suite, config, options],
+        refutation_question(
+            "antecedent.validate.target_refutation.v2",
+            &ResultIdentity::of(result),
+            suite,
+            config,
+            options,
         ),
     )?;
     let outcome = evaluate_prepared_target(prepared, result, data, suite, config, options, ctx)?;
@@ -975,9 +1090,12 @@ impl PreparedStudy {
             ctx,
             ProgramCell::TargetRefutationRetained,
             "antecedent.PreparedStudy.refute_retained_target",
-            rendered_question(
-                "antecedent.validate.target_refutation_retained.v1",
-                &[&result.estimand, &result.estimate, &suite, config, options],
+            refutation_question(
+                "antecedent.validate.target_refutation_retained.v2",
+                &ResultIdentity::of(result),
+                suite,
+                config,
+                options,
             ),
         )?;
         let data = match &self.study().data {
@@ -1863,5 +1981,72 @@ mod static_contributor_tests {
         let foreign: Arc<[antecedent_discovery::AdjacencyMask]> = Arc::from([1_u64.into()]);
         candidate.source_atoms = Arc::downgrade(&foreign);
         assert!(!compare(&candidate));
+    }
+}
+
+#[cfg(test)]
+mod refutation_question_tests {
+    use super::*;
+
+    fn result(ate: f64) -> ResultIdentity {
+        ResultIdentity {
+            method: "backdoor".into(),
+            adjustment_set: vec![VariableId::from_raw(2)],
+            instruments: vec![],
+            mediators: vec![],
+            functional: 4,
+            rd_design: None,
+            treatment: Some(VariableId::from_raw(0)),
+            outcome: VariableId::from_raw(1),
+            ate: Some(ate),
+            target: Some((TargetFamily::ScalarAverageEffect, vec![Arc::from("ate")], vec![ate])),
+        }
+    }
+
+    fn options(strength: f64) -> TargetRefitOptions {
+        TargetRefitOptions {
+            negative_control_exposure: None,
+            negative_control_outcome: None,
+            mediator: None,
+            mediation_rho_bar: 0.1,
+            common_cause_strength: strength,
+            prior_scale_factors: vec![0.5, 2.0],
+            prior_shift_tolerance: 1.0,
+            derivative_step: None,
+            derivative_tolerance: 0.05,
+            linearity_tolerance: 0.1,
+            gathered_resamples: false,
+            within_class: None,
+        }
+    }
+
+    #[test]
+    fn the_refutation_question_is_deterministic_and_binds_every_input() {
+        let tag = "antecedent.validate.target_refutation.v2";
+        let config = TargetRefutationConfig::default();
+        let ask = |ate: f64, suite: TargetSuite, config: &TargetRefutationConfig, strength: f64| {
+            refutation_question(tag, &result(ate), suite, config, &options(strength))
+        };
+        let base = ask(0.5, TargetSuite::Cheap, &config, 0.0);
+        assert_eq!(base, ask(0.5, TargetSuite::Cheap, &config, 0.0));
+        assert_ne!(base, ask(0.6, TargetSuite::Cheap, &config, 0.0));
+        assert_ne!(base, ask(0.5, TargetSuite::Full, &config, 0.0));
+        assert_ne!(base, ask(0.5, TargetSuite::Cheap, &config, 0.1));
+        let more = TargetRefutationConfig { replicates: 31, ..config };
+        assert_ne!(base, ask(0.5, TargetSuite::Cheap, &more, 0.0));
+        let retained = refutation_question(
+            "antecedent.validate.target_refutation_retained.v2",
+            &result(0.5),
+            TargetSuite::Cheap,
+            &config,
+            &options(0.0),
+        );
+        assert_ne!(base, retained);
+        let mut within = options(0.0);
+        within.within_class = Some(WithinClassDistribution::UniformOverMembers);
+        assert_ne!(
+            base,
+            refutation_question(tag, &result(0.5), TargetSuite::Cheap, &config, &within)
+        );
     }
 }

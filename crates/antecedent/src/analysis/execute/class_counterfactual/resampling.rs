@@ -226,10 +226,7 @@ impl super::super::Study {
             ctx,
             crate::planner::lowered::ProgramCell::CounterfactualIdEvaluation,
             "PreparedCounterfactualId::evaluate",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.counterfactual_id.evaluate_resamples.v1",
-                &[&canonical, &procedure, &self.settings.bootstrap_replicates],
-            ),
+            resample_question(&canonical, &procedure, self.settings.bootstrap_replicates),
         )?;
         publication.finish(self.resample_compiled(table, cases, &procedure, ctx))
     }
@@ -314,10 +311,74 @@ impl super::super::Study {
     }
 }
 
+/// The inference procedure of a resample, by variant tag and fields.
+struct ProcedureIdentity<'a>(&'a CounterfactualProcedure);
+
+impl crate::analysis::supplied_identity::Canonical for ProcedureIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        match self.0 {
+            CounterfactualProcedure::Point => {
+                out.text("point");
+            }
+            CounterfactualProcedure::DirichletRowWeights { draws } => {
+                out.text("dirichlet_row_weights").word(*draws as u64);
+            }
+            CounterfactualProcedure::RowBootstrap { replicates } => {
+                out.text("row_bootstrap").word(u64::from(*replicates));
+            }
+        }
+    }
+}
+
+/// The question of one resample: the canonical text of every prepared derivation in case order,
+/// the procedure and the requested replicate count.
+fn resample_question(
+    canonical: &[String],
+    procedure: &CounterfactualProcedure,
+    bootstrap_replicates: u32,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::Declaration;
+    let mut declaration = Declaration::new("antecedent.counterfactual_id.evaluate_resamples.v2");
+    declaration
+        .field("derivations", canonical)
+        .field("procedure", &ProcedureIdentity(procedure))
+        .field("bootstrap_replicates", &bootstrap_replicates);
+    declaration.finish()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use antecedent_core::{CounterfactualEventQuery, VariableId};
+
+    #[test]
+    fn the_resample_question_reads_every_input() {
+        let texts = vec!["a".to_owned(), "b".to_owned()];
+        let base = resample_question(&texts, &CounterfactualProcedure::Point, 10);
+        assert_eq!(base, resample_question(&texts, &CounterfactualProcedure::Point, 10));
+        assert_ne!(base, resample_question(&texts, &CounterfactualProcedure::Point, 11));
+        assert_ne!(base, resample_question(&["a".to_owned()], &CounterfactualProcedure::Point, 10));
+        assert_ne!(
+            base,
+            resample_question(
+                &texts,
+                &CounterfactualProcedure::RowBootstrap { replicates: 10 },
+                10
+            )
+        );
+        assert_ne!(
+            resample_question(
+                &texts,
+                &CounterfactualProcedure::DirichletRowWeights { draws: 4 },
+                0
+            ),
+            resample_question(
+                &texts,
+                &CounterfactualProcedure::DirichletRowWeights { draws: 5 },
+                0
+            )
+        );
+    }
     use antecedent_graph::{Admg, DenseNodeId};
 
     #[test]

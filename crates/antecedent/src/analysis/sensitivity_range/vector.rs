@@ -38,7 +38,8 @@ use antecedent_validate::{
 use super::super::prepared::PreparedStudy;
 use super::super::target_validation::result_quadrant;
 use super::{Bound, Standardized};
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
 use crate::result::StudyResult;
@@ -139,6 +140,76 @@ impl SensitivityVectorOutcome {
     }
 }
 
+/// A vector sensitivity request: its variant and every number.
+struct RequestIdentity<'a>(&'a SensitivityVectorRequest);
+
+impl Canonical for RequestIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        let component = |component: &MediationComponent| match component {
+            MediationComponent::Indirect => "indirect",
+            MediationComponent::Direct => "direct",
+        };
+        match self.0 {
+            SensitivityVectorRequest::EValue => {
+                out.text("e_value");
+            }
+            SensitivityVectorRequest::OmittedVariableBias { q, alpha, r2yz_extreme } => {
+                out.text("omitted_variable_bias").real(*q).real(*alpha).real(*r2yz_extreme);
+            }
+            SensitivityVectorRequest::MediationComponent(selected) => {
+                out.text("mediation_component").text(component(selected));
+            }
+            SensitivityVectorRequest::MediationPath { path, q, alpha, r2yz_extreme } => {
+                out.text("mediation_path")
+                    .text(match path {
+                        MediationPath::TreatmentMediator => "treatment_mediator",
+                        MediationPath::MediatorOutcome => "mediator_outcome",
+                        MediationPath::TreatmentOutcome => "treatment_outcome",
+                        MediationPath::Indirect => "indirect",
+                    })
+                    .real(*q)
+                    .real(*alpha)
+                    .real(*r2yz_extreme);
+            }
+            SensitivityVectorRequest::MediationComponentEValue => {
+                out.text("mediation_component_e_value");
+            }
+            SensitivityVectorRequest::MediationComponentOvb { q, alpha, r2yz_extreme } => {
+                out.text("mediation_component_ovb").real(*q).real(*alpha).real(*r2yz_extreme);
+            }
+        }
+    }
+}
+
+/// A coordinate by the lowered program that produced its result (a result of no program is
+/// refused when it is bound), and the roles the result reads.
+struct CoordinateIdentity<'a>(&'a StudyResult);
+
+impl Canonical for CoordinateIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        self.0.lowered_program_identity().encode(out);
+        out.word(u64::from(self.0.outcome.raw()))
+            .opt_word(self.0.treatment.map(|id| u64::from(id.raw())));
+    }
+}
+
+/// Identity of a vector sensitivity range: the request and every coordinate in order.
+fn vector_range_question(
+    request: &SensitivityVectorRequest,
+    coordinates: &[(&PreparedStudy, &StudyResult)],
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.sensitivity.retained_vector_range.v2");
+    d.field("request", &RequestIdentity(request));
+    let mut list =
+        CanonicalWriter::new("antecedent.sensitivity.retained_vector_range.coordinates.v1");
+    list.word(coordinates.len() as u64);
+    for (_, result) in coordinates {
+        CoordinateIdentity(result).encode(&mut list);
+    }
+    d.field("coordinates", &crate::analysis::supplied_identity::Digest(list.finish()));
+    d.finish()
+}
+
 /// Run `request` on `coordinates`, each a result and the prepared handle that produced it from
 /// its retained table.
 ///
@@ -171,15 +242,8 @@ pub fn sensitivity_vector_range(
             ProgramCell::RetainedMediationComponentBiasRange
         }
     };
-    let (_, publication) = enter_family(
-        ctx,
-        cell,
-        ENTRY,
-        rendered_question(
-            "antecedent.sensitivity.retained_vector_range.v1",
-            &[&request, &coordinates],
-        ),
-    )?;
+    let (_, publication) =
+        enter_family(ctx, cell, ENTRY, vector_range_question(request, coordinates))?;
     publication.finish(sensitivity_vector_range_retained(coordinates, request, ctx))
 }
 
@@ -310,4 +374,40 @@ fn mediation_paths(
             mediation_paths_fit(&t, &m, &y, &covariates).map_err(CausalError::from)
         })
         .collect()
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn of(request: &SensitivityVectorRequest) -> [u8; 32] {
+        let mut d = Declaration::new("antecedent.sensitivity.vector_test.v1");
+        d.field("request", &RequestIdentity(request));
+        d.finish()
+    }
+
+    #[test]
+    fn the_vector_request_question_binds_the_variant_and_every_number() {
+        let ovb = |q: f64, alpha: f64, r2: f64| SensitivityVectorRequest::OmittedVariableBias {
+            q,
+            alpha,
+            r2yz_extreme: r2,
+        };
+        assert_eq!(of(&ovb(1.0, 0.05, 1.0)), of(&ovb(1.0, 0.05, 1.0)));
+        assert_ne!(of(&ovb(1.0, 0.05, 1.0)), of(&ovb(0.5, 0.05, 1.0)));
+        assert_ne!(of(&ovb(1.0, 0.05, 1.0)), of(&ovb(1.0, 0.10, 1.0)));
+        assert_ne!(of(&ovb(1.0, 0.05, 1.0)), of(&ovb(1.0, 0.05, 0.5)));
+        assert_ne!(of(&SensitivityVectorRequest::EValue), of(&ovb(1.0, 0.05, 1.0)));
+        assert_ne!(
+            of(&SensitivityVectorRequest::MediationComponent(MediationComponent::Direct)),
+            of(&SensitivityVectorRequest::MediationComponent(MediationComponent::Indirect))
+        );
+        let path = |path: MediationPath| SensitivityVectorRequest::MediationPath {
+            path,
+            q: 1.0,
+            alpha: 0.05,
+            r2yz_extreme: 1.0,
+        };
+        assert_ne!(of(&path(MediationPath::Indirect)), of(&path(MediationPath::MediatorOutcome)));
+    }
 }

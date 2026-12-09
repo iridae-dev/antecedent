@@ -620,6 +620,11 @@ impl DiscoverySpec {
 
     /// Digest of everything the search runs that the method and bounds do not
     /// state by value.
+    ///
+    /// The fdr, prior, score-family and multi-dataset settings are written as their `Debug`
+    /// text. That text is part of the identities already issued: the historical-identity tests
+    /// in this file pin the digests and fail on any drift in it, so they guard it. Changing it
+    /// needs an identity migration.
     #[allow(clippy::too_many_lines, reason = "one field per search setting, in a fixed order")]
     fn configuration(&self) -> [u8; 32] {
         fn knowledge(

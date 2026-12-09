@@ -493,7 +493,7 @@ impl PreparedStudy {
         request: &SensitivityRangeRequest,
         ctx: &ExecutionContext,
     ) -> Result<SensitivityRangeOutcome, CausalError> {
-        use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+        use crate::analysis::supplied_terminal::enter_family;
         use crate::planner::lowered::ProgramCell;
 
         const ENTRY: &str = "PreparedStudy::sensitivity_range";
@@ -546,10 +546,7 @@ impl PreparedStudy {
             ctx,
             cell,
             ENTRY,
-            rendered_question(
-                "antecedent.sensitivity_range.retained.v1",
-                &[&result.lowered_program_identity(), request],
-            ),
+            retained_question(result.lowered_program_identity().as_ref(), request),
         )?;
         publication.finish(self.sensitivity_range_retained(result, request, ctx))
     }
@@ -1071,6 +1068,141 @@ fn empirical_strata(
             })
         })
         .collect()
+}
+
+fn encode_component(out: &mut antecedent_core::CanonicalWriter, component: MediationComponent) {
+    out.text(match component {
+        MediationComponent::Indirect => "indirect",
+        MediationComponent::Direct => "direct",
+    });
+}
+
+fn encode_variable_lists(out: &mut antecedent_core::CanonicalWriter, lists: &[Vec<VariableId>]) {
+    use crate::analysis::supplied_identity::Canonical as _;
+    lists.encode(out);
+}
+
+/// A sensitivity request, as the identity of a question: its variant and every setting.
+struct RequestIdentity<'a>(&'a SensitivityRangeRequest);
+
+impl crate::analysis::supplied_identity::Canonical for RequestIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        match self.0 {
+            SensitivityRangeRequest::EValue => {
+                out.text("e_value");
+            }
+            SensitivityRangeRequest::OmittedVariableBias { q, alpha, r2yz_extreme, kd, ky } => {
+                out.text("omitted_variable_bias").real(*q).real(*alpha).real(*r2yz_extreme);
+                out.real(*kd).opt_real(*ky);
+            }
+            SensitivityRangeRequest::Mediation => {
+                out.text("mediation");
+            }
+            SensitivityRangeRequest::MediationComponent(component) => {
+                out.text("mediation_component");
+                encode_component(out, *component);
+            }
+            SensitivityRangeRequest::MediationPath { path, q, alpha, r2yz_extreme } => {
+                out.text("mediation_path").text(match path {
+                    MediationPath::TreatmentMediator => "treatment_mediator",
+                    MediationPath::MediatorOutcome => "mediator_outcome",
+                    MediationPath::TreatmentOutcome => "treatment_outcome",
+                    MediationPath::Indirect => "indirect",
+                });
+                out.real(*q).real(*alpha).real(*r2yz_extreme);
+            }
+            SensitivityRangeRequest::MarginalSensitivity(spec) => {
+                out.text("marginal_sensitivity").real(spec.lambda_max);
+                out.word(spec.grid_points as u64).opt_real(spec.decision_threshold);
+                out.real(spec.tolerance).opt_text(spec.sampling_composition.as_deref());
+            }
+            SensitivityRangeRequest::EValuePosterior { level } => {
+                out.text("e_value_posterior").real(*level);
+            }
+            SensitivityRangeRequest::OmittedVariableBiasPosterior { level, r2yz_extreme } => {
+                out.text("omitted_variable_bias_posterior").real(*level).real(*r2yz_extreme);
+            }
+            SensitivityRangeRequest::MediationPosterior { component, level, draws } => {
+                out.text("mediation_posterior");
+                encode_component(out, *component);
+                out.real(*level).word(*draws as u64);
+            }
+            SensitivityRangeRequest::MediationComponentEValuePosterior {
+                component,
+                level,
+                draws,
+            } => {
+                out.text("mediation_component_e_value_posterior");
+                encode_component(out, *component);
+                out.real(*level).word(*draws as u64);
+            }
+            SensitivityRangeRequest::MediationComponentOvbPosterior {
+                level,
+                r2yz_extreme,
+                draws,
+            } => {
+                out.text("mediation_component_ovb_posterior").real(*level).real(*r2yz_extreme);
+                out.word(*draws as u64);
+            }
+            SensitivityRangeRequest::MsmParameters { q, alpha, r2yz_extreme } => {
+                out.text("msm_parameters").real(*q).real(*alpha).real(*r2yz_extreme);
+            }
+            SensitivityRangeRequest::MsmParameterEValue => {
+                out.text("msm_parameter_e_value");
+            }
+            SensitivityRangeRequest::MsmParametersRefittingWeights(refit) => {
+                out.text("msm_parameters_refitting_weights");
+                encode_variable_lists(out, &refit.numerator);
+                encode_variable_lists(out, &refit.denominator);
+                out.word(refit.replicates as u64).word(refit.seed);
+                out.real(refit.q).real(refit.alpha).real(refit.r2yz_extreme);
+            }
+            SensitivityRangeRequest::MsmParameterEValuePosterior { level, draws } => {
+                out.text("msm_parameter_e_value_posterior").real(*level).word(*draws as u64);
+            }
+            SensitivityRangeRequest::MsmParametersOvbPosterior { level, r2yz_extreme, draws } => {
+                out.text("msm_parameters_ovb_posterior").real(*level).real(*r2yz_extreme);
+                out.word(*draws as u64);
+            }
+        }
+    }
+}
+
+/// The question of one retained sensitivity range: the result's program and the request.
+fn retained_question(
+    program: Option<&antecedent_core::SemanticDigest>,
+    request: &SensitivityRangeRequest,
+) -> [u8; 32] {
+    let mut declaration = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.sensitivity_range.retained.v2",
+    );
+    declaration.field("program", &program).field("request", &RequestIdentity(request));
+    declaration.finish()
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn a_retained_question_binds_the_program_and_every_request_setting() {
+        let program = antecedent_core::SemanticDigest::from_bytes([3; 32]);
+        let request = |level: f64| SensitivityRangeRequest::EValuePosterior { level };
+        let question = |level: f64| retained_question(Some(&program), &request(level));
+        assert_eq!(question(0.9), question(0.9));
+        assert_ne!(question(0.9), question(0.95));
+        assert_ne!(
+            question(0.9),
+            retained_question(
+                Some(&antecedent_core::SemanticDigest::from_bytes([4; 32])),
+                &request(0.9)
+            )
+        );
+        assert_ne!(
+            retained_question(Some(&program), &SensitivityRangeRequest::EValue),
+            retained_question(Some(&program), &SensitivityRangeRequest::MsmParameterEValue)
+        );
+    }
 }
 
 #[cfg(test)]

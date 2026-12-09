@@ -33,6 +33,7 @@ use antecedent_estimate::{
 use antecedent_stats::{DrawSpread, aligned_linear_draws, aligned_map_draws, draw_spread};
 
 use super::joint_law_propagation::publication_refusal;
+use crate::analysis::supplied_identity::{Canonical, Declaration};
 
 /// The draws of one dose's cells across the horizons of a temporal response, one column per
 /// horizon, row `r` of every column belonging to the same joint realization.
@@ -189,6 +190,55 @@ pub fn horizon_draws(
     })
 }
 
+/// The draws by every horizon, centre, column and identity they carry.
+struct DrawsField<'a>(&'a HorizonDraws);
+
+impl Canonical for DrawsField<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        let draws = self.0;
+        draws.horizons.encode(out);
+        draws.center.encode(out);
+        draws.columns.encode(out);
+        out.text(&draws.alignment_id).text(&draws.evidence_id);
+    }
+}
+
+/// The identity of a linear composition: the draws, the coefficients in order and the
+/// operation.
+fn linear_question(
+    draws: &HorizonDraws,
+    coefficients: &[f64],
+    operation: PropagationOperation,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.horizon_composition.linear.v2");
+    d.field("draws", &DrawsField(draws))
+        .field("coefficients", coefficients)
+        .field("operation", operation.as_str());
+    d.finish()
+}
+
+/// The identity of an interval of a linear composition: the dose, the coefficients in order and
+/// the operation.
+fn interval_question(
+    dose_index: usize,
+    coefficients: &[f64],
+    operation: PropagationOperation,
+) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.horizon_composition.interval.v2");
+    d.field("dose_index", &dose_index)
+        .field("coefficients", coefficients)
+        .field("operation", operation.as_str());
+    d.finish()
+}
+
+/// The identity of a nonlinear composition: the draws and the operation (the map is a runtime
+/// callback and carries no declared identity).
+fn functional_question(draws: &HorizonDraws, operation: PropagationOperation) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.horizon_composition.functional.v2");
+    d.field("draws", &DrawsField(draws)).field("operation", operation.as_str());
+    d.finish()
+}
+
 /// Compose the horizons of `draws` as the linear combination `Σ coefficients[k] · horizon k`
 /// (a cumulative effect, a contrast between horizons), checked at its horizon-indexed
 /// coordinate.
@@ -209,10 +259,7 @@ pub fn compose_horizons(
     let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
         crate::planner::lowered::ProgramCell::JointLawLinearSpread,
         "antecedent.horizon_composition.compose_horizons",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.horizon_composition.linear.v1",
-            &[draws, &coefficients, &operation],
-        ),
+        linear_question(draws, coefficients, operation),
     )
     .map_err(publication_refusal)?;
     publication.finish(compose_linear_horizons(draws, coefficients, operation))
@@ -340,10 +387,7 @@ pub fn horizon_composition_interval(
     let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
         crate::planner::lowered::ProgramCell::HorizonCompositionFunctional,
         "antecedent.horizon_composition.horizon_composition_interval",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.horizon_composition.interval.v1",
-            &[&dose_index, &coefficients, &operation],
-        ),
+        interval_question(dose_index, coefficients, operation),
     )
     .map_err(publication_refusal)?;
     if operation.class() == antecedent_contract::PropagationClass::Nonlinear {
@@ -494,10 +538,7 @@ pub fn compose_horizons_with(
         ctx,
         crate::planner::lowered::ProgramCell::HorizonCompositionFunctional,
         "antecedent.horizon_composition.compose_horizons_with",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.horizon_composition.functional.v1",
-            &[draws, &operation],
-        ),
+        functional_question(draws, operation),
     )
     .map_err(publication_refusal)?;
     if operation.class() != antecedent_contract::PropagationClass::Nonlinear {
@@ -559,5 +600,42 @@ fn center_of(response: &CausalResponse) -> Result<Vec<f64>, ExternalRefusal> {
             "estimate",
             "compose the horizons of a point-identified temporal surface",
         )),
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn draws(value: f64) -> HorizonDraws {
+        HorizonDraws {
+            horizons: vec![1, 2],
+            center: vec![0.5, 0.75],
+            columns: vec![vec![0.4, value], vec![0.7, 0.8]],
+            alignment_id: "alignment".to_owned(),
+            evidence_id: "evidence".to_owned(),
+        }
+    }
+
+    #[test]
+    fn the_horizon_questions_are_deterministic_and_bind_every_number() {
+        let op = PropagationOperation::WeightedSum;
+        let linear =
+            |value: f64, coefficient: f64| linear_question(&draws(value), &[1.0, coefficient], op);
+        assert_eq!(linear(0.6, 1.0), linear(0.6, 1.0));
+        assert_ne!(linear(0.6, 1.0), linear(0.61, 1.0));
+        assert_ne!(linear(0.6, 1.0), linear(0.6, 2.0));
+
+        let interval =
+            |dose: usize, coefficient: f64| interval_question(dose, &[1.0, coefficient], op);
+        assert_eq!(interval(0, 1.0), interval(0, 1.0));
+        assert_ne!(interval(0, 1.0), interval(1, 1.0));
+        assert_ne!(interval(0, 1.0), interval(0, 1.5));
+
+        let functional = |value: f64, operation| functional_question(&draws(value), operation);
+        let product = PropagationOperation::Product;
+        assert_eq!(functional(0.6, product), functional(0.6, product));
+        assert_ne!(functional(0.6, product), functional(0.7, product));
+        assert_ne!(functional(0.6, product), functional(0.6, PropagationOperation::Mixture));
     }
 }

@@ -33,7 +33,8 @@ pub use antecedent_contract::adaptive_design::{
 use antecedent_core::ExecutionContext;
 use antecedent_core::support_gate::NotSupported;
 
-use crate::analysis::supplied_terminal::{FamilyPublication, enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, unencodable};
+use crate::analysis::supplied_terminal::{FamilyPublication, enter_family};
 use crate::planner::lowered::ProgramCell;
 use antecedent_design::choice_evsi::rank_hierarchical_studies;
 use antecedent_design::choice_evsi::rank_studies_with_context;
@@ -315,19 +316,11 @@ impl ChoiceInferenceSession {
         ctx: &ExecutionContext,
         cell: ProgramCell,
         evaluator: &'static str,
-        inputs: &dyn std::fmt::Debug,
+        inputs: &dyn Canonical,
     ) -> Result<FamilyPublication, ChoiceInferenceRefusal> {
-        enter_family(
-            ctx,
-            cell,
-            evaluator,
-            rendered_question(
-                "antecedent.choice_inference.result.v1",
-                &[&self.contract_identity(), &cell.as_str(), inputs],
-            ),
-        )
-        .map(|(_, publication)| publication)
-        .map_err(result_support_refusal)
+        enter_family(ctx, cell, evaluator, result_question(&self.contract_identity(), cell, inputs))
+            .map(|(_, publication)| publication)
+            .map_err(result_support_refusal)
     }
 
     /// Admit and report the exact result requested by a live producer.
@@ -351,7 +344,7 @@ impl ChoiceInferenceSession {
                     ctx,
                     ProgramCell::ChoicePooledPosterior,
                     "ChoiceInferenceSession::analyse",
-                    request,
+                    &RequestIdentity(request),
                 )?;
                 publication.finish(run())
             }
@@ -360,7 +353,7 @@ impl ChoiceInferenceSession {
                     ctx,
                     ProgramCell::ChoicePooledStopping,
                     "ChoiceInferenceSession::analyse",
-                    request,
+                    &RequestIdentity(request),
                 )?;
                 publication.finish(run())
             }
@@ -369,7 +362,7 @@ impl ChoiceInferenceSession {
                     ctx,
                     ProgramCell::ChoiceHierarchicalPosterior,
                     "ChoiceInferenceSession::analyse",
-                    request,
+                    &RequestIdentity(request),
                 )?;
                 publication.finish(run())
             }
@@ -378,7 +371,7 @@ impl ChoiceInferenceSession {
                     ctx,
                     ProgramCell::ChoiceHierarchicalStopping,
                     "ChoiceInferenceSession::analyse",
-                    request,
+                    &RequestIdentity(request),
                 )?;
                 publication.finish(run())
             }
@@ -428,7 +421,7 @@ impl ChoiceInferenceSession {
             ctx,
             ProgramCell::ChoiceOperatingCharacteristics,
             "ChoiceInferenceSession::operating_characteristics",
-            kernel,
+            &KernelIdentity(kernel),
         )?;
         publication
             .finish(choice_operating_characteristics(&spec, kernel, ctx).map_err(from_estimator))
@@ -468,7 +461,7 @@ impl ChoiceInferenceSession {
             ctx,
             ProgramCell::ChoicePooledStudyRanking,
             "ChoiceInferenceSession::rank_studies",
-            &(look, values, candidates, seed),
+            &PooledRankingIdentity { look, values, candidates, seed },
         )?;
         let posterior = contract_posterior(&self.contract, look, ctx).map_err(from_estimator)?;
         let mut rankings =
@@ -536,7 +529,7 @@ impl ChoiceInferenceSession {
             ctx,
             ProgramCell::ChoiceHierarchicalStudyRanking,
             "ChoiceInferenceSession::rank_hierarchical_studies",
-            &(request, values, candidates),
+            &HierarchicalRankingIdentity { request: &RequestIdentity(request), values, candidates },
         )?;
         let quote = rows
             .len()
@@ -750,4 +743,157 @@ pub fn consume_choice_inference_result_artifact(
     ChoiceInferenceResultArtifact::from_bytes(bytes, retained_identity, ctx)
         .map(|artifact| ConsumedChoiceResult { artifact })
         .map_err(|error| artifact_refusal(&error.to_string(), error.refusal()))
+}
+
+/// The question of one result of the session: the contract, the program cell and the declared
+/// `inputs`.
+fn result_question(contract_identity: &str, cell: ProgramCell, inputs: &dyn Canonical) -> [u8; 32] {
+    let mut d = Declaration::new("antecedent.choice_inference.result.v2");
+    d.field("contract", contract_identity).field("cell", cell.as_str()).field("inputs", inputs);
+    d.finish()
+}
+
+/// A result request, every field.
+struct RequestIdentity<'a>(&'a ChoiceRequest);
+
+impl Canonical for RequestIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        match self.0 {
+            ChoiceRequest::Posterior { look } => {
+                out.text("posterior").word(u64::from(*look));
+            }
+            ChoiceRequest::Stopping { look } => {
+                out.text("stopping").word(u64::from(*look));
+            }
+            ChoiceRequest::Hierarchical {
+                look,
+                shapes,
+                log_concentration_mean,
+                log_concentration_sd,
+            } => {
+                out.text("hierarchical")
+                    .word(u64::from(*look))
+                    .reals(shapes)
+                    .real(*log_concentration_mean)
+                    .real(*log_concentration_sd);
+            }
+            ChoiceRequest::HierarchicalStopping {
+                look,
+                shapes,
+                log_concentration_mean,
+                log_concentration_sd,
+            } => {
+                out.text("hierarchical_stopping")
+                    .word(u64::from(*look))
+                    .reals(shapes)
+                    .real(*log_concentration_mean)
+                    .real(*log_concentration_sd);
+            }
+            _ => unencodable(out, "choice result request"),
+        }
+    }
+}
+
+/// An outcome kernel, every field.
+struct KernelIdentity<'a>(&'a ChoiceKernel);
+
+impl Canonical for KernelIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        match self.0 {
+            ChoiceKernel::Fixed { theta } => {
+                out.text("fixed").reals(theta);
+            }
+            ChoiceKernel::PriorPredictive { alpha } => {
+                out.text("prior_predictive").reals(alpha);
+            }
+            _ => unencodable(out, "choice outcome kernel"),
+        }
+    }
+}
+
+/// Candidate additional studies, in order.
+fn encode_candidates(out: &mut antecedent_core::CanonicalWriter, candidates: &[StudyCandidate]) {
+    out.word(candidates.len() as u64);
+    for candidate in candidates {
+        out.text(&candidate.label).word(u64::from(candidate.observations)).real(candidate.cost);
+    }
+}
+
+/// The declared inputs of a pooled study ranking.
+struct PooledRankingIdentity<'a> {
+    look: usize,
+    values: &'a [f64],
+    candidates: &'a [StudyCandidate],
+    seed: u64,
+}
+
+impl Canonical for PooledRankingIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.word(self.look as u64).reals(self.values);
+        encode_candidates(out, self.candidates);
+        out.word(self.seed);
+    }
+}
+
+/// The declared inputs of a hierarchical study ranking.
+struct HierarchicalRankingIdentity<'a> {
+    request: &'a RequestIdentity<'a>,
+    values: &'a [f64],
+    candidates: &'a [StudyCandidate],
+}
+
+impl Canonical for HierarchicalRankingIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        self.request.encode(out);
+        out.reals(self.values);
+        encode_candidates(out, self.candidates);
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn candidate(cost: f64) -> StudyCandidate {
+        StudyCandidate { label: "a".into(), observations: 10, cost }
+    }
+
+    #[test]
+    fn the_result_question_binds_request_kernel_and_ranking_inputs() {
+        let cell = ProgramCell::ChoicePooledPosterior;
+        let question = |inputs: &dyn Canonical| result_question("c", cell, inputs);
+        let posterior = |look| question(&RequestIdentity(&ChoiceRequest::Posterior { look }));
+        assert_eq!(posterior(1), posterior(1));
+        assert_ne!(posterior(1), posterior(2));
+        assert_ne!(
+            posterior(1),
+            result_question("d", cell, &RequestIdentity(&ChoiceRequest::Posterior { look: 1 }))
+        );
+        let hierarchical = |mean| {
+            question(&RequestIdentity(&ChoiceRequest::Hierarchical {
+                look: 1,
+                shapes: vec![1.0, 1.0],
+                log_concentration_mean: mean,
+                log_concentration_sd: 1.0,
+            }))
+        };
+        assert_eq!(hierarchical(0.5), hierarchical(0.5));
+        assert_ne!(hierarchical(0.5), hierarchical(0.6));
+        let kernel = |theta: f64| {
+            question(&KernelIdentity(&ChoiceKernel::Fixed { theta: vec![theta, 1.0 - theta] }))
+        };
+        assert_eq!(kernel(0.7), kernel(0.7));
+        assert_ne!(kernel(0.7), kernel(0.6));
+        let ranking = |cost: f64, seed: u64| {
+            question(&PooledRankingIdentity {
+                look: 1,
+                values: &[1.0, 2.0],
+                candidates: &[candidate(cost)],
+                seed,
+            })
+        };
+        assert_eq!(ranking(1.0, 3), ranking(1.0, 3));
+        assert_ne!(ranking(1.0, 3), ranking(1.5, 3));
+        assert_ne!(ranking(1.0, 3), ranking(1.0, 4));
+    }
 }

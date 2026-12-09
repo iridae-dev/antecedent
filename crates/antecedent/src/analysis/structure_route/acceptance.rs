@@ -33,6 +33,25 @@ fn query_digest(query: &DiscoverQuery) -> [u8; 32] {
     writer.finish()
 }
 
+/// The question of one pooled posterior: the search by its query digest, the identity of every
+/// completed table in order, the searched variables in order and the declared source.
+fn pooled_question(
+    search: [u8; 32],
+    tables: &[[u8; 32]],
+    variables: &[antecedent_core::VariableId],
+    source: Option<&str>,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Declaration, Digest};
+    let tables: Vec<Digest> = tables.iter().map(|table| Digest(*table)).collect();
+    let mut declaration = Declaration::new("antecedent.discovery.pooled_posterior.v2");
+    declaration
+        .field("search", &Digest(search))
+        .field("tables", &tables)
+        .field("variables", variables)
+        .field("source", &source);
+    declaration.finish()
+}
+
 /// Accept the structure an executed discovery returned through its review
 /// gate, and record where it came from.
 ///
@@ -370,15 +389,22 @@ impl super::DiscoverySpec {
             ctx,
             crate::planner::lowered::ProgramCell::PooledImputationPosterior,
             "DiscoverySpec::pooled_posterior",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.discovery.pooled_posterior.v1",
-                &[
-                    self,
-                    &tables.iter().map(|t| t.storage().content_digest()).collect::<Vec<_>>(),
-                    &variables,
-                    &source,
-                ],
-            ),
+            {
+                // The search as the query it states, unvalidated: an invalid declaration
+                // refuses when the pooled posterior is evaluated, under this same question.
+                let mut query =
+                    DiscoverQuery::new(variables.to_vec(), self.method.clone(), self.bounds());
+                query.bounds.configuration = self.configuration();
+                pooled_question(
+                    query_digest(&query),
+                    &tables
+                        .iter()
+                        .map(crate::analysis::supplied_terminal::table_identity)
+                        .collect::<Vec<_>>(),
+                    variables,
+                    source,
+                )
+            },
         )?;
         publication.finish(self.evaluate_pooled_posterior(tables, variables, source, ctx))
     }
@@ -510,4 +536,22 @@ pub(crate) fn attach_specifications(
         config.mechanisms = mechanisms;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod pooled_question_tests {
+    use super::*;
+    use antecedent_core::VariableId;
+
+    #[test]
+    fn the_pooled_question_reads_every_input() {
+        let vars = [VariableId::from_raw(0), VariableId::from_raw(1)];
+        let base = pooled_question([1; 32], &[[2; 32], [3; 32]], &vars, Some("run"));
+        assert_eq!(base, pooled_question([1; 32], &[[2; 32], [3; 32]], &vars, Some("run")));
+        assert_ne!(base, pooled_question([9; 32], &[[2; 32], [3; 32]], &vars, Some("run")));
+        assert_ne!(base, pooled_question([1; 32], &[[3; 32], [2; 32]], &vars, Some("run")));
+        assert_ne!(base, pooled_question([1; 32], &[[2; 32]], &vars, Some("run")));
+        assert_ne!(base, pooled_question([1; 32], &[[2; 32], [3; 32]], &vars[..1], Some("run")));
+        assert_ne!(base, pooled_question([1; 32], &[[2; 32], [3; 32]], &vars, None));
+    }
 }

@@ -92,6 +92,18 @@ pub fn evidence_from_compiled_adaptive_regime(
     Ok(CompiledAdaptiveRegimeEvidence { source, evidence })
 }
 
+/// The question of one adaptive-regime evidence build: the recipe by its wire (every field is a
+/// scalar, text or ordered list) and the evidence id.
+fn adaptive_regime_question(
+    recipe: &antecedent_estimate::joint_design::adaptive_regime::JointAdaptiveRegimeRecipe,
+    evidence_id: &str,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Declaration, Wire};
+    let mut declaration = Declaration::new("antecedent.decision_evidence.adaptive_regime.v2");
+    declaration.field("recipe", &Wire(recipe)).field("evidence_id", evidence_id);
+    declaration.finish()
+}
+
 /// Compile and execute a finite-history adaptive policy comparison under the caller's context.
 ///
 /// # Errors
@@ -105,10 +117,7 @@ pub fn compile_and_evidence_from_adaptive_regime(
         ctx,
         crate::planner::lowered::ProgramCell::AdaptiveRegimeEvidence,
         PUBLICATION_NOT_SUPPORTED,
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.decision_evidence.adaptive_regime.v1",
-            &[&recipe, &evidence_id],
-        ),
+        adaptive_regime_question(&recipe, evidence_id),
     )?;
     let prepared =
         PreparedNativeJointDesign::compile(JointDesignRecipe::AdaptiveRegime { recipe }, ctx)
@@ -117,4 +126,47 @@ pub fn compile_and_evidence_from_adaptive_regime(
         .execute_entry(Entry::Replay, JointDesignInference::Frequentist, ctx)
         .map_err(super::compiled_decision_refusal)?;
     publication.finish(evidence_from_compiled_adaptive_regime(source, evidence_id))
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_estimate::joint_design::adaptive_regime::{
+        AdaptiveAction, AdaptiveEpisode, AdaptivePolicy, JointAdaptiveRegimeRecipe,
+    };
+
+    fn recipe(outcome: f64, population: &str) -> JointAdaptiveRegimeRecipe {
+        let policy = |id: &str, action: usize| AdaptivePolicy {
+            id: id.to_owned(),
+            rules: vec![AdaptiveAction { states: vec![0], past_actions: vec![], action }],
+        };
+        JointAdaptiveRegimeRecipe {
+            population: population.to_owned(),
+            state_variable_id: "state".to_owned(),
+            action_variable_id: "action".to_owned(),
+            outcomes: vec![("y".to_owned(), "y".to_owned(), "units".to_owned())],
+            policies: [policy("active", 1), policy("reference", 0)],
+            episodes: vec![AdaptiveEpisode {
+                id: "u0".to_owned(),
+                states: vec![0],
+                actions: vec![1],
+                outcomes: vec![outcome],
+            }],
+            policy_prespecification: "a1".to_owned(),
+            positivity: "a2".to_owned(),
+            exchangeability: "a3".to_owned(),
+            consistency: "a4".to_owned(),
+            followup: "a5".to_owned(),
+            isolation: "a6".to_owned(),
+        }
+    }
+
+    #[test]
+    fn the_adaptive_regime_question_reads_the_recipe_and_the_evidence_id() {
+        let base = adaptive_regime_question(&recipe(1.0, "pop"), "evidence");
+        assert_eq!(base, adaptive_regime_question(&recipe(1.0, "pop"), "evidence"));
+        assert_ne!(base, adaptive_regime_question(&recipe(1.5, "pop"), "evidence"));
+        assert_ne!(base, adaptive_regime_question(&recipe(1.0, "other"), "evidence"));
+        assert_ne!(base, adaptive_regime_question(&recipe(1.0, "pop"), "other"));
+    }
 }

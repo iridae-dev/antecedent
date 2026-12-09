@@ -836,9 +836,15 @@ fn question_identity(
                 .text("target_mean")
                 .text(&identity(threshold, direction, forward, actions, budget, tolerance));
         }
-        // Refused before any input is read; the query's rendering distinguishes every value.
-        other => {
-            canon.text("refused").text(&format!("{other:?}"));
+        // Refused before any input is read; each variant by its tag and exact values.
+        InverseQuery::ChanceConstraint { threshold, probability } => {
+            canon.text("refused").text("chance_constraint").real(threshold).real(probability);
+        }
+        InverseQuery::Quantile { level, threshold } => {
+            canon.text("refused").text("quantile").real(level).real(threshold);
+        }
+        InverseQuery::ObservationalScenarios => {
+            canon.text("refused").text("observational_scenarios");
         }
     }
     canon.finish()

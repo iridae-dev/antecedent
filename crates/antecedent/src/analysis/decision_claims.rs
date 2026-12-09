@@ -581,6 +581,30 @@ struct Input<'a> {
     not_enumerated: usize,
 }
 
+/// The question of one scenario-claim build: the claim kind, the completion-set identity, the
+/// count of completions not enumerated and the residual mass.
+fn build_question(
+    kind: ClaimKind,
+    cpdag_identity: Option<&str>,
+    not_enumerated: usize,
+    residual_mass: Option<f64>,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::Declaration;
+    let kind = match kind {
+        ClaimKind::Point => "point",
+        ClaimKind::GraphDependent => "graph_dependent",
+        ClaimKind::WeightedGraphPosterior => "weighted_graph_posterior",
+        ClaimKind::FiniteScenarios => "finite_scenarios",
+    };
+    let mut declaration = Declaration::new("antecedent.decision_claims.build.v2");
+    declaration
+        .field("kind", kind)
+        .field("cpdag_identity", &cpdag_identity)
+        .field("not_enumerated", &not_enumerated)
+        .field("residual_mass", &residual_mass);
+    declaration.finish()
+}
+
 /// Declared weights: all scenarios or none, and only with a weighted report.
 fn check_weights(input: &Input<'_>) -> Result<bool, ClaimError> {
     let Some(weighted) = input.weighted else {
@@ -639,9 +663,11 @@ fn build(
         } else {
             "antecedent.claims.scenario_atoms"
         },
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.decision_claims.build.v1",
-            &[&input.kind, &input.cpdag_identity, &input.not_enumerated, &input.residual_mass],
+        build_question(
+            input.kind,
+            input.cpdag_identity.as_deref(),
+            input.not_enumerated,
+            input.residual_mass,
         ),
     )
     .map_err(|refusal| ClaimError::UnsupportedClaimShape(refusal.message()))?;
@@ -1045,6 +1071,22 @@ pub fn interval_identified_utilities(
             IntervalReading::CoverageInterval => (interval.lower, interval.upper),
         })
     })
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn the_build_question_reads_every_input() {
+        let base = build_question(ClaimKind::GraphDependent, Some("c1"), 2, Some(0.25));
+        assert_eq!(base, build_question(ClaimKind::GraphDependent, Some("c1"), 2, Some(0.25)));
+        assert_ne!(base, build_question(ClaimKind::FiniteScenarios, Some("c1"), 2, Some(0.25)));
+        assert_ne!(base, build_question(ClaimKind::GraphDependent, Some("c2"), 2, Some(0.25)));
+        assert_ne!(base, build_question(ClaimKind::GraphDependent, None, 2, Some(0.25)));
+        assert_ne!(base, build_question(ClaimKind::GraphDependent, Some("c1"), 3, Some(0.25)));
+        assert_ne!(base, build_question(ClaimKind::GraphDependent, Some("c1"), 2, Some(0.5)));
+    }
 }
 
 #[cfg(test)]

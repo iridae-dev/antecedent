@@ -1,6 +1,6 @@
 //! Retained-provider statistical estimation.
 
-use crate::analysis::supplied_terminal::{enter_family, nested_family, rendered_question};
+use crate::analysis::supplied_terminal::{enter_family, nested_family};
 use crate::planner::lowered::ProgramCell;
 use antecedent_estimate::EmpiricalTableEstimator;
 
@@ -9,6 +9,15 @@ use super::{
     StatisticalStudyResult, VariableId, apply_posterior_draw_floor, assignments, bayesian_provider,
     err, estimate_err, point_options,
 };
+
+/// The identity of one statistical publication: the entry and the provider with every learned
+/// hyperparameter.
+fn estimation_question(entry: &str, estimator: EmpiricalTableEstimator) -> [u8; 32] {
+    use crate::analysis::supplied_identity::Declaration;
+    let mut d = Declaration::new("antecedent.statistical.estimation.v2");
+    d.field("entry", entry).field("estimator", &estimator.identity());
+    d.finish()
+}
 
 #[derive(Default)]
 #[allow(clippy::struct_excessive_bools, reason = "Independent output kinds can each be published.")]
@@ -109,13 +118,9 @@ impl PreparedStudy<StatisticalPreparedState> {
             EmpiricalTableEstimator::Learned(_) => ProgramCell::StatisticalLearnedCategorical,
             _ => ProgramCell::StatisticalPlugin,
         };
-        let (_, point) = enter_family(
-            ctx,
-            point_cell,
-            entry,
-            rendered_question("antecedent.statistical.estimation.v1", &[&entry, &estimator]),
-        )
-        .map_err(antecedent_estimate::EstimationError::from)?;
+        let (_, point) =
+            enter_family(ctx, point_cell, entry, estimation_question(entry, estimator))
+                .map_err(antecedent_estimate::EstimationError::from)?;
         let posterior = match estimator {
             EmpiricalTableEstimator::EmpiricalSupportBayesianBootstrap => {
                 nested_family(Some(ctx), ProgramCell::StatisticalEmpiricalSupportPosterior)
@@ -216,5 +221,18 @@ impl PreparedStudy<StatisticalPreparedState> {
             bayesian_estimate,
             identities: self.state.identities.clone(),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_estimation_question_is_deterministic_and_binds_entry_and_estimator() {
+        let base = estimation_question("entry", EmpiricalTableEstimator::Plugin);
+        assert_eq!(base, estimation_question("entry", EmpiricalTableEstimator::Plugin));
+        assert_ne!(base, estimation_question("other", EmpiricalTableEstimator::Plugin));
+        assert_ne!(base, estimation_question("entry", EmpiricalTableEstimator::Dirichlet));
     }
 }

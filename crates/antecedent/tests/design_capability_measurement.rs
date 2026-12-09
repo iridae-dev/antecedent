@@ -469,7 +469,11 @@ fn cheapest_joint_study_addresses_the_obligation() {
             let mut cheapest = u64::MAX;
             let mut flags = Vec::with_capacity(7);
             for candidate in &table {
-                let (_, offers) = antecedent::design::declare_study_candidate(candidate).unwrap();
+                let (_, offers) = antecedent::design::declare_study_candidate(
+                    candidate,
+                    &antecedent::prelude::ExecutionContext::production_default(0),
+                )
+                .unwrap();
                 let addressed = offers.iter().any(|offer| obligation.addressed_by(offer));
                 if addressed {
                     cheapest = cheapest.min(candidate.cost.units);

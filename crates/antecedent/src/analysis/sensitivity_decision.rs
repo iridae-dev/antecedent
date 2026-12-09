@@ -133,14 +133,31 @@ pub fn decide(
     contract: &DecisionContract,
     artifact: &SensitivityArtifact,
     spec: &SensitivityDecisionSpec,
+    ctx: &ExecutionContext,
 ) -> Result<SensitivityDecisionResult, SensitivityDecisionError> {
-    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
+        ctx,
         crate::planner::lowered::ProgramCell::SensitivityDecision,
         "sensitivity_decision::decide",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.sensitivity_decision.decide.v1",
-            &[contract, artifact, spec],
-        ),
+        {
+            use crate::analysis::supplied_identity::Declaration;
+            let mut declaration = Declaration::new("antecedent.sensitivity_decision.decide.v2");
+            declaration
+                .field("contract", contract)
+                .field("artifact_premises", &artifact.identity().premises_digest)
+                .field("artifact_data", &artifact.identity().data_digest);
+            match spec.range {
+                Some((lower, upper)) => {
+                    declaration.field("range", &true).field("lower", &lower).field("upper", &upper);
+                }
+                None => {
+                    declaration.field("range", &false);
+                }
+            }
+            declaration.field("weights", &spec.weights);
+            declaration.field("composition", &spec.sampling_composition);
+            declaration.finish()
+        },
     )
     .map_err(|error| SensitivityDecisionError {
         code: error.code(),

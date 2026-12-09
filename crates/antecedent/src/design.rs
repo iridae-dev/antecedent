@@ -86,20 +86,26 @@ use antecedent_design::{ObjectiveChannel, ObjectiveScorer};
 ///
 /// # Errors
 /// The support refusal of the unit in a release build; `study_candidate.wrong_contract`
-/// naming the first failed declaration rule.
+/// naming the first failed declaration rule. The declaration runs as the program of its
+/// family under `ctx`.
 pub fn declare_study_candidate(
     candidate: &DurableStudyCandidate,
+    ctx: &ExecutionContext,
 ) -> Result<
     (std::sync::Arc<str>, Vec<antecedent_contract::EvidenceOffer>),
     antecedent_design::StudyCandidateError,
 > {
-    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
+        ctx,
         crate::planner::lowered::ProgramCell::DesignStudyCandidate,
         "antecedent.design.study_candidate",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.design.study_candidate.v1",
-            &[candidate],
-        ),
+        {
+            let mut declaration = crate::analysis::supplied_identity::Declaration::new(
+                "antecedent.design.study_candidate.v2",
+            );
+            declaration.field("candidate", &*candidate.semantic_id());
+            declaration.finish()
+        },
     )
     .map_err(|error| antecedent_design::StudyCandidateError {
         code: error.code(),
@@ -294,6 +300,130 @@ pub fn preview_design_rank<A, O>(
     Ok(inspect_rank_binding(contract, objective, candidates, eval))
 }
 
+/// A design objective, by its variant and the handles it names.
+struct ObjectiveIdentity<'a>(&'a DesignObjective);
+
+impl crate::analysis::supplied_identity::Canonical for ObjectiveIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        match self.0 {
+            DesignObjective::ReduceGraphEntropy => {
+                out.text("reduce_graph_entropy");
+            }
+            DesignObjective::IncreaseIdentificationProbability { query } => {
+                out.text("increase_identification_probability").word(u64::from(query.raw()));
+            }
+            DesignObjective::ReduceEffectPosteriorWidth { query } => {
+                out.text("reduce_effect_posterior_width").word(u64::from(query.raw()));
+            }
+            DesignObjective::ReduceDecisionRegret { decision } => {
+                out.text("reduce_decision_regret").word(u64::from(decision.raw()));
+            }
+            DesignObjective::DistinguishModels { models } => {
+                let raw: Vec<u32> = models.iter().map(|model| model.raw()).collect();
+                out.text("distinguish_models").u32s(&raw);
+            }
+        }
+    }
+}
+
+/// A candidate design, by its kind, targets, size, cost and stream tag.
+struct CandidateIdentity<'a>(&'a CandidateDesign);
+
+impl crate::analysis::supplied_identity::Canonical for CandidateIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        let (kind, ids, rows, cost, tag): (
+            &str,
+            Vec<u32>,
+            u64,
+            &antecedent_design::DesignCost,
+            u64,
+        ) = match self.0 {
+            CandidateDesign::Measure(plan) => (
+                "measure",
+                plan.variables.iter().map(|v| v.raw()).collect(),
+                0,
+                &plan.cost,
+                plan.tag,
+            ),
+            CandidateDesign::Intervene(plan) => (
+                "intervene",
+                plan.targets.iter().map(|v| v.raw()).collect(),
+                0,
+                &plan.cost,
+                plan.tag,
+            ),
+            CandidateDesign::ObserveEnvironment(plan) => (
+                "observe_environment",
+                vec![plan.environment.raw()],
+                plan.additional_rows,
+                &plan.cost,
+                plan.tag,
+            ),
+            CandidateDesign::IncreaseSamplingRate(plan) => (
+                "increase_sampling_rate",
+                Vec::new(),
+                plan.additional_samples,
+                &plan.cost,
+                plan.tag,
+            ),
+        };
+        out.text(kind).u32s(&ids).word(rows).real(cost.amount).word(cost.sample_budget).word(tag);
+    }
+}
+
+/// The candidates of one ranking, in order.
+struct CandidatesIdentity<'a>(&'a [CandidateDesign]);
+
+impl crate::analysis::supplied_identity::Canonical for CandidatesIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        out.word(self.0.len() as u64);
+        for candidate in self.0 {
+            crate::analysis::supplied_identity::Canonical::encode(
+                &CandidateIdentity(candidate),
+                out,
+            );
+        }
+    }
+}
+
+/// The identity of one contract-bound ranking.
+fn contract_ranking_question(
+    identities: &antecedent_core::ContractIdentities,
+    objective: &DesignObjective,
+    active: &[CandidateDesign],
+    decision_target: Option<SemanticDigest>,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::Declaration;
+    let mut declaration = Declaration::new("antecedent.design.contract_bound_ranking.v2");
+    declaration
+        .field("target", &identities.target)
+        .field("identification", &identities.identification)
+        .field("identification_product", &identities.identification_product)
+        .field("program", &identities.program)
+        .field("inference_binding", &identities.inference_binding)
+        .field("observation", &identities.observation)
+        .field("data_snapshot", &identities.data_snapshot)
+        .field("objective", &ObjectiveIdentity(objective))
+        .field("candidates", &CandidatesIdentity(active))
+        .field("decision_target", &decision_target);
+    declaration.finish()
+}
+
+/// The identity of one repair-bound ranking.
+fn repair_ranking_question(
+    objective: &DesignObjective,
+    active: &[CandidateDesign],
+    decision_target: Option<SemanticDigest>,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::Declaration;
+    let mut declaration = Declaration::new("antecedent.design.repair_bound_ranking.v2");
+    declaration
+        .field("objective", &ObjectiveIdentity(objective))
+        .field("candidates", &CandidatesIdentity(active))
+        .field("decision_target", &decision_target);
+    declaration.finish()
+}
+
 /// Rank through a prepared contract after inspecting obligations.
 ///
 /// # Errors
@@ -324,10 +454,7 @@ where
         ctx,
         crate::planner::lowered::ProgramCell::ContractBoundDesignRanking,
         "rank_designs_bound",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.design.contract_bound_ranking.v1",
-            &[&contract.identities, objective, &active, &decision_target],
-        ),
+        contract_ranking_question(&contract.identities, objective, &active, decision_target),
     )?;
     let ranking = rank_designs(ranker, objective, &active, eval, ctx)?;
     let result = remap_ranking(ranking, &index_map, &preview.violations);
@@ -823,10 +950,7 @@ where
         ctx,
         crate::planner::lowered::ProgramCell::RepairBoundDesignRanking,
         "rank_studies_bound",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.design.repair_bound_ranking.v1",
-            &[objective, &active, &decision_target],
-        ),
+        repair_ranking_question(objective, &active, decision_target),
     )?;
     let scored = rank_designs(ranker, objective, &active, &derived_eval, ctx)?;
     let result = finish(remap_ranking(scored, &index_map, &preview.violations));
@@ -1436,6 +1560,86 @@ pub mod proposal_receipt {
         }
     }
 
+    /// The identity of one bundle build: both retained artifacts.
+    pub(super) fn build_bundle_question(
+        repair: &RepairReportArtifact,
+        ranking: &DesignRankingArtifactWire,
+    ) -> [u8; 32] {
+        use crate::analysis::supplied_identity::{Declaration, Wire};
+        let mut declaration =
+            Declaration::new("antecedent.design.proposal_receipt.build_bundle.v2");
+        declaration.field("repair", &Wire(repair)).field("ranking", &Wire(ranking));
+        declaration.finish()
+    }
+
+    /// The identity of one bundle verification: the bundle's digests (its own identity covers
+    /// every receipt) and both retained artifacts.
+    pub(super) fn verify_question(
+        bundle: &ProposalBundle,
+        repair: &RepairReportArtifact,
+        ranking: &DesignRankingArtifactWire,
+    ) -> [u8; 32] {
+        use crate::analysis::supplied_identity::{Declaration, Wire};
+        let mut declaration = Declaration::new("antecedent.design.proposal_receipt.verify.v2");
+        declaration
+            .field("bundle_repair_digest", &bundle.repair_report_digest)
+            .field("bundle_ranking_digest", &bundle.ranking_digest)
+            .field("bundle_decision_contract", &bundle.decision_contract_identity)
+            .field("bundle_identity", &bundle.identity)
+            .field("repair", &Wire(repair))
+            .field("ranking", &Wire(ranking));
+        declaration.finish()
+    }
+
+    /// The identity of one arrival check.
+    fn on_arrival_question(
+        receipt: &ProposalReceipt,
+        family: RepairFamilyRef<'_>,
+        candidate: &DurableStudyCandidate,
+        arrival: &Arrival,
+    ) -> [u8; 32] {
+        let (kind, delivered) = match &arrival.evidence {
+            antecedent_design::proposal_receipt::ArrivedEvidence::CatalogDelta(_) => {
+                ("catalog_delta", arrival.snapshot_id.as_str())
+            }
+            antecedent_design::proposal_receipt::ArrivedEvidence::ObservedLaw(_) => {
+                ("observed_law", arrival.snapshot_id.as_str())
+            }
+        };
+        arrival_declaration(
+            &receipt.compute_identity(),
+            family.family().family_id(),
+            &family.family().contract_id(),
+            &candidate.semantic_id(),
+            delivered,
+            kind,
+            arrival.sample_size,
+        )
+    }
+
+    /// The arrival declaration over its already-extracted coordinates.
+    pub(super) fn arrival_declaration(
+        receipt: &str,
+        family: &str,
+        contract: &str,
+        candidate: &str,
+        snapshot: &str,
+        arrival: &str,
+        sample_size: u64,
+    ) -> [u8; 32] {
+        use crate::analysis::supplied_identity::Declaration;
+        let mut declaration = Declaration::new("antecedent.design.proposal_receipt.v2");
+        declaration
+            .field("receipt", receipt)
+            .field("family", family)
+            .field("contract", contract)
+            .field("candidate", candidate)
+            .field("snapshot", snapshot)
+            .field("arrival", arrival)
+            .field("sample_size", &sample_size);
+        declaration.finish()
+    }
+
     /// Bind each ranked candidate to the repair artifact's derivation of it: one receipt per
     /// proposal, sorted and sealed. Published as `planning.proposal_receipt_arrival`.
     ///
@@ -1449,10 +1653,7 @@ pub mod proposal_receipt {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             crate::planner::lowered::ProgramCell::ProposalReceiptArrival,
             "antecedent.proposals.proposal_receipt",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.design.proposal_receipt.build_bundle.v1",
-                &[repair, ranking],
-            ),
+            build_bundle_question(repair, ranking),
         )
         .map_err(refused)?;
         publication.finish(ProposalBundle::build(repair, ranking))
@@ -1472,10 +1673,7 @@ pub mod proposal_receipt {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             crate::planner::lowered::ProgramCell::ProposalReceiptArrival,
             "antecedent.proposals.verify_bundle",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.design.proposal_receipt.verify.v1",
-                &[bundle, repair, ranking],
-            ),
+            verify_question(bundle, repair, ranking),
         )
         .map_err(refused)?;
         publication.finish(antecedent_design::proposal_receipt::verify(bundle, repair, ranking))
@@ -1495,18 +1693,15 @@ pub mod proposal_receipt {
         arrival: &Arrival,
         ctx: &ExecutionContext,
     ) -> Result<ArrivalVerdict, ProposalReceiptError> {
-        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
             ctx,
             crate::planner::lowered::ProgramCell::ProposalReceiptArrival,
             "antecedent.proposals.on_arrival",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.design.proposal_receipt.v1",
-                &[receipt, &candidate, arrival],
-            ),
+            on_arrival_question(receipt, family, candidate, arrival),
         )
         .map_err(refused)?;
         publication.finish(antecedent_design::proposal_receipt::on_arrival(
-            receipt, family, candidate, arrival, ctx,
+            receipt, family, candidate, arrival, &scoped,
         ))
     }
 }
@@ -1525,6 +1720,16 @@ pub mod rollout_artifact {
         IoError::Refused { code: error.code(), message: error.to_string() }
     }
 
+    /// The identity of one rollout consumption: the bytes read and the expectation.
+    pub(super) fn consume_question<E: serde::Serialize>(bytes: &[u8], expected: &E) -> [u8; 32] {
+        use crate::analysis::supplied_identity::{Declaration, Digest, Wire};
+        let mut declaration = Declaration::new("antecedent.design.rollout_artifact.consume.v2");
+        declaration
+            .field("bytes", &Digest(*blake3::hash(bytes).as_bytes()))
+            .field("expectation", &Wire(expected));
+        declaration.finish()
+    }
+
     /// Read a rollout artifact and verify it against the expectation the consumer retained.
     ///
     /// # Errors
@@ -1537,10 +1742,7 @@ pub mod rollout_artifact {
         let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
             crate::planner::lowered::ProgramCell::RolloutStateConsumption,
             "rollout_artifact::consume",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.design.rollout_artifact.consume.v1",
-                &[&bytes, expected],
-            ),
+            consume_question(bytes, expected),
         )
         .map_err(refused)?;
         publication.finish(antecedent_design::rollout_artifact::consume(bytes, expected))
@@ -1630,5 +1832,110 @@ pub mod transported_decision_artifact {
             bytes,
             expected_identity,
         )
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_core::ContractIdentities;
+    use antecedent_design::{DesignCost, MeasurementPlan};
+
+    fn digest(byte: u8) -> SemanticDigest {
+        SemanticDigest::from_bytes([byte; 32])
+    }
+
+    fn identities(program: u8) -> ContractIdentities {
+        ContractIdentities::new(
+            digest(1),
+            digest(2),
+            Some(digest(3)),
+            Some(digest(program)),
+            digest(5),
+            digest(6),
+            digest(7),
+        )
+    }
+
+    fn candidate(variable: u32, amount: f64) -> CandidateDesign {
+        CandidateDesign::Measure(MeasurementPlan {
+            variables: Arc::from(vec![VariableId::from_raw(variable)]),
+            cost: DesignCost { amount, sample_budget: 10 },
+            tag: 1,
+        })
+    }
+
+    fn objective(query: u32) -> DesignObjective {
+        DesignObjective::IncreaseIdentificationProbability { query: QueryId::from_raw(query) }
+    }
+
+    #[test]
+    fn the_contract_ranking_question_is_deterministic_and_binds_its_inputs() {
+        let base =
+            contract_ranking_question(&identities(4), &objective(0), &[candidate(1, 2.0)], None);
+        assert_eq!(
+            base,
+            contract_ranking_question(&identities(4), &objective(0), &[candidate(1, 2.0)], None)
+        );
+        for changed in [
+            contract_ranking_question(&identities(9), &objective(0), &[candidate(1, 2.0)], None),
+            contract_ranking_question(&identities(4), &objective(1), &[candidate(1, 2.0)], None),
+            contract_ranking_question(&identities(4), &objective(0), &[candidate(2, 2.0)], None),
+            contract_ranking_question(&identities(4), &objective(0), &[candidate(1, 3.0)], None),
+            contract_ranking_question(&identities(4), &objective(0), &[], None),
+            contract_ranking_question(
+                &identities(4),
+                &objective(0),
+                &[candidate(1, 2.0)],
+                Some(digest(8)),
+            ),
+        ] {
+            assert_ne!(base, changed);
+        }
+    }
+
+    #[test]
+    fn the_repair_ranking_question_is_deterministic_and_binds_its_inputs() {
+        let base = repair_ranking_question(&objective(0), &[candidate(1, 2.0)], None);
+        assert_eq!(base, repair_ranking_question(&objective(0), &[candidate(1, 2.0)], None));
+        assert_ne!(base, repair_ranking_question(&objective(1), &[candidate(1, 2.0)], None));
+        assert_ne!(base, repair_ranking_question(&objective(0), &[candidate(1, 2.5)], None));
+        assert_ne!(
+            base,
+            repair_ranking_question(&objective(0), &[candidate(1, 2.0)], Some(digest(1)))
+        );
+        assert_ne!(
+            base,
+            contract_ranking_question(&identities(4), &objective(0), &[candidate(1, 2.0)], None)
+        );
+    }
+
+    #[test]
+    fn the_arrival_question_is_deterministic_and_binds_every_coordinate() {
+        let base =
+            proposal_receipt::arrival_declaration("r", "f", "c", "k", "s", "observed_law", 100);
+        assert_eq!(
+            base,
+            proposal_receipt::arrival_declaration("r", "f", "c", "k", "s", "observed_law", 100)
+        );
+        for changed in [
+            proposal_receipt::arrival_declaration("r2", "f", "c", "k", "s", "observed_law", 100),
+            proposal_receipt::arrival_declaration("r", "f2", "c", "k", "s", "observed_law", 100),
+            proposal_receipt::arrival_declaration("r", "f", "c2", "k", "s", "observed_law", 100),
+            proposal_receipt::arrival_declaration("r", "f", "c", "k2", "s", "observed_law", 100),
+            proposal_receipt::arrival_declaration("r", "f", "c", "k", "s2", "observed_law", 100),
+            proposal_receipt::arrival_declaration("r", "f", "c", "k", "s", "catalog_delta", 100),
+            proposal_receipt::arrival_declaration("r", "f", "c", "k", "s", "observed_law", 101),
+        ] {
+            assert_ne!(base, changed);
+        }
+    }
+
+    #[test]
+    fn the_rollout_question_binds_the_bytes_and_the_expectation() {
+        let base = rollout_artifact::consume_question(b"bytes", &("expectation", 1_u32));
+        assert_eq!(base, rollout_artifact::consume_question(b"bytes", &("expectation", 1_u32)));
+        assert_ne!(base, rollout_artifact::consume_question(b"other", &("expectation", 1_u32)));
+        assert_ne!(base, rollout_artifact::consume_question(b"bytes", &("expectation", 2_u32)));
     }
 }

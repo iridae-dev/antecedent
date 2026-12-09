@@ -9,9 +9,10 @@
 //! binds; the proof is unchanged.
 use super::StudyBuilder;
 use super::transport_common::{compile_plans, estimate_err, evaluate_plans};
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration, Digest, Wire, unencodable};
+use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
-use antecedent_core::{ExecutionContext, SearchLimits};
+use antecedent_core::{CanonicalEncode, CanonicalWriter, ExecutionContext, SearchLimits};
 use antecedent_estimate::AdmgConditionalExactPlan;
 use antecedent_expr::{Assignment, ExactDistribution, ExactEvaluationLimits, ExactTransportData};
 use antecedent_graph::SelectionDiagram;
@@ -23,6 +24,97 @@ use antecedent_io::admg_conditional_transport_artifact::{
     AdmgConditionalArtifactInput, AdmgConditionalArtifactWire, AdmgConditionalConsumeLimits,
     AdmgConditionalObstructionWire, admg_conditional_identification_error,
 };
+
+/// The requests of an exact transport route, in order: each assignment's bindings sorted by
+/// variable, every value by its canonical encoding.
+pub(super) struct RequestsIdentity<'a>(pub(super) &'a [Assignment]);
+
+impl Canonical for RequestsIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        out.word(self.0.len() as u64);
+        for request in self.0 {
+            out.word(request.entries().len() as u64);
+            for (variable, value) in request.entries() {
+                CanonicalEncode::encode(variable, out);
+                CanonicalEncode::encode(value, out);
+            }
+        }
+    }
+}
+
+/// The evaluation budget of an exact transport route.
+pub(super) struct LimitsIdentity(pub(super) ExactEvaluationLimits);
+
+impl Canonical for LimitsIdentity {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        out.word(self.0.operations as u64).word(self.0.depth as u64);
+    }
+}
+
+/// An evidence catalog by its canonical encoding.
+pub(super) struct CatalogIdentity<'a>(pub(super) &'a antecedent_core::EvidenceCatalog);
+
+impl Canonical for CatalogIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        CanonicalEncode::encode(self.0, out);
+    }
+}
+
+/// A formula arena by its wire; one that does not encode refuses the compile that reads it.
+pub(super) struct ArenaIdentity<'a>(pub(super) &'a antecedent_expr::CausalExprArena);
+
+impl Canonical for ArenaIdentity<'_> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        match antecedent_io_core::expr_wire::expr_arena_to_wire(self.0) {
+            Ok(wire) => Wire(&wire).encode(out),
+            Err(_) => unencodable(out, "expression arena"),
+        }
+    }
+}
+
+/// Exact transport data: the content identity of every law in order, and the support bound.
+pub(super) fn data_identity(data: &ExactTransportData) -> [u8; 32] {
+    struct Data<'a>(&'a ExactTransportData);
+    impl crate::analysis::supplied_identity::Canonical for Data<'_> {
+        fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+            crate::analysis::supplied_identity::encode_exact_transport_data(out, self.0);
+        }
+    }
+    let mut declaration = Declaration::new("antecedent.transport.exact_data.v2");
+    declaration.field("data", &Data(data));
+    declaration.finish()
+}
+
+/// A catalog-bound conditional functional: its checked derivation record, its query, its bound
+/// joint's arena and root, and its catalog.
+fn functional_identity(functional: &BoundConditionalTransportFunctional) -> [u8; 32] {
+    let derivation = functional.derivation();
+    let mut declaration = Declaration::new("antecedent.transport.admg_conditional_functional.v1");
+    declaration
+        .field("record", &Wire(&derivation.to_record()))
+        .field("query", &Wire(&AdmgConditionalQueryWire::from_query(derivation.query())))
+        .field("arena", &ArenaIdentity(functional.joint().arena()))
+        .field("root", &u64::from(functional.joint().root().raw()))
+        .field("catalog", &CatalogIdentity(functional.catalog()));
+    declaration.finish()
+}
+
+/// The question of one execution: the functional, the data, the requests in order and the
+/// evaluation budget.
+fn conditional_question(
+    functional: [u8; 32],
+    data: [u8; 32],
+    requests: &[Assignment],
+    limits: ExactEvaluationLimits,
+) -> [u8; 32] {
+    let mut declaration = Declaration::new("antecedent.transport.admg_conditional.v2");
+    declaration
+        .field("functional", &Digest(functional))
+        .field("data", &Digest(data))
+        .field("requests", &RequestsIdentity(requests))
+        .field("limits", &LimitsIdentity(limits));
+    declaration.finish()
+}
 
 /// A prepared conditional formula: frozen proof, bound catalog, laws and plans.
 #[derive(Clone, Debug)]
@@ -194,9 +286,11 @@ impl PreparedAdmgConditionalTransport {
             ctx,
             ProgramCell::AdmgConditionalTransport,
             "PreparedAdmgConditionalTransport::estimate",
-            rendered_question(
-                "antecedent.transport.admg_conditional.v1",
-                &[&self.functional, &self.requests, &self.limits, &self.data],
+            conditional_question(
+                functional_identity(&self.functional),
+                data_identity(&self.data),
+                &self.requests,
+                self.limits,
             ),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
@@ -246,5 +340,38 @@ impl PreparedAdmgConditionalTransport {
     #[must_use]
     pub fn plans(&self) -> &[AdmgConditionalExactPlan] {
         &self.plans
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_core::{Value, VariableId};
+
+    fn request(value: f64) -> Assignment {
+        Assignment::from_pairs([(VariableId::from_raw(0), Value::Float64(value))])
+    }
+
+    #[test]
+    fn the_conditional_question_reads_every_input() {
+        let limits = ExactEvaluationLimits { operations: 1_000, depth: 8 };
+        let base = conditional_question([1; 32], [2; 32], &[request(1.0)], limits);
+        assert_eq!(base, conditional_question([1; 32], [2; 32], &[request(1.0)], limits));
+        assert_ne!(base, conditional_question([9; 32], [2; 32], &[request(1.0)], limits));
+        assert_ne!(base, conditional_question([1; 32], [9; 32], &[request(1.0)], limits));
+        assert_ne!(base, conditional_question([1; 32], [2; 32], &[request(1.5)], limits));
+        assert_ne!(
+            base,
+            conditional_question([1; 32], [2; 32], &[request(1.0), request(1.0)], limits)
+        );
+        assert_ne!(
+            base,
+            conditional_question(
+                [1; 32],
+                [2; 32],
+                &[request(1.0)],
+                ExactEvaluationLimits { operations: 1_001, depth: 8 }
+            )
+        );
     }
 }

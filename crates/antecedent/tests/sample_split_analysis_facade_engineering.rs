@@ -418,6 +418,7 @@ fn an_unweighted_analysis_part_reports_no_weight_record() {
         adjustment: vec![],
         levels: (0.0, 1.0),
         clusters: None,
+        level: 0.95,
     };
     let effect = split.estimate_analysis_effect(&request, &ctx()).unwrap();
     assert!(effect.sampling_weights.is_none());

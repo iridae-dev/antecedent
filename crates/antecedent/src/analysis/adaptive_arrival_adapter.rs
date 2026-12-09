@@ -159,6 +159,25 @@ pub struct AlignedArms {
     pub with_contrast: bool,
 }
 
+/// The identity of the question an aligned arrival posterior answers: the participant spec, every
+/// outcome row, and the arms and coordinates the posterior is read for.
+fn aligned_arrival_question(
+    spec_identity: &str,
+    outcomes: &[(usize, u32)],
+    arms: AlignedArms,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::Declaration;
+    let mut d = Declaration::new("antecedent.design.aligned_arrival_posterior.v2");
+    d.field("spec", spec_identity)
+        .field("outcomes", outcomes)
+        .field("active", &arms.active)
+        .field("control", &arms.control)
+        .field("coordinates", &arms.coordinates)
+        .field("with_arm_rates", &arms.with_arm_rates)
+        .field("with_contrast", &arms.with_contrast);
+    d.finish()
+}
+
 /// The finite aligned posterior of the active and control arm rates under the retained
 /// procedure's response-correlation model, entered as one compiled program.
 ///
@@ -175,21 +194,13 @@ pub fn aligned_arrival_posterior(
     arms: AlignedArms,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<AdaptiveArrivalPosterior, AdaptiveReplayError> {
-    use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+    use crate::analysis::supplied_terminal::enter_family;
     const N: usize = 32;
     let publication = enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::AlignedArrivalPosterior,
         "antecedent.analysis.adaptive_arrival_adapter.aligned_arrival_posterior",
-        rendered_question(
-            "antecedent.design.aligned_arrival_posterior.v1",
-            &[
-                &spec.identity(),
-                &outcomes.len(),
-                &(arms.active, arms.control, arms.coordinates),
-                &(arms.with_arm_rates, arms.with_contrast),
-            ],
-        ),
+        aligned_arrival_question(&spec.identity(), outcomes, arms),
     )
     .map(|(_, publication)| publication)
     .map_err(|refusal| AdaptiveReplayError::Artifact(refusal.message().to_string()))?;
@@ -476,5 +487,32 @@ mod tests {
         assert_ne!(changed_cap.identity().unwrap(), changed_arm.identity().unwrap());
         let invalid = AdaptiveArrivalPlan { active_arm: 0, ..changed_arm };
         assert!(invalid.identity().is_err());
+    }
+
+    #[test]
+    fn aligned_arrival_question_is_deterministic_and_binds_every_input() {
+        let arms = AlignedArms {
+            active: 1,
+            control: 0,
+            coordinates: 3,
+            with_arm_rates: true,
+            with_contrast: true,
+        };
+        let base = aligned_arrival_question("spec", &[(0, 1), (1, 2)], arms);
+        assert_eq!(base, aligned_arrival_question("spec", &[(0, 1), (1, 2)], arms));
+        assert_ne!(base, aligned_arrival_question("spec2", &[(0, 1), (1, 2)], arms));
+        assert_ne!(base, aligned_arrival_question("spec", &[(0, 1), (1, 3)], arms));
+        assert_ne!(
+            base,
+            aligned_arrival_question("spec", &[(0, 1), (1, 2)], AlignedArms { active: 2, ..arms })
+        );
+        assert_ne!(
+            base,
+            aligned_arrival_question(
+                "spec",
+                &[(0, 1), (1, 2)],
+                AlignedArms { with_contrast: false, ..arms }
+            )
+        );
     }
 }

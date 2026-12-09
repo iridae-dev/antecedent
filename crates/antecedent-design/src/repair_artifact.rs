@@ -238,7 +238,9 @@ pub enum RepairFamilyRef<'a> {
 }
 
 impl RepairFamilyRef<'_> {
-    fn family(&self) -> &dyn RepairFamily {
+    /// The family as the contract-neutral interface of a repair search.
+    #[must_use]
+    pub fn family(&self) -> &dyn RepairFamily {
         match self {
             Self::Transport(family) => *family,
             Self::Backdoor(family) => *family,

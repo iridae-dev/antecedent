@@ -170,10 +170,7 @@ pub fn tier_diagnostics(
         ctx,
         crate::planner::lowered::ProgramCell::TierDiagnosticsReading,
         "antecedent.tier_diagnostics",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.estimate.tier_diagnostics.v1",
-            &[&result.estimand, &result.estimate],
-        ),
+        tier_question(&tier_reads(result)),
     )
     .map_err(|refusal| TierDiagnosticsError {
         code: refusal.code(),
@@ -181,6 +178,81 @@ pub fn tier_diagnostics(
         message: refusal.message().to_owned(),
     })?;
     publication.finish(read_tier_diagnostics(result, ctx))
+}
+
+/// Everything the tier reading reads of a result: the identities of the program and execution
+/// that produced it, the adjustment it names, the effect and scenario effects, the row count,
+/// whether an overlap report is carried, the E-value fields and the derivation rules.
+struct TierReads<'a> {
+    lowered: Option<antecedent_core::SemanticDigest>,
+    execution: Option<antecedent_core::SemanticDigest>,
+    method: &'a str,
+    adjustment: &'a [VariableId],
+    effect: Option<f64>,
+    scenario_effects: Option<&'a [f64]>,
+    rows: Option<u64>,
+    overlap_carried: bool,
+    evalue: Option<f64>,
+    evalue_threshold: Option<f64>,
+    evalue_method: Option<&'a str>,
+    rules: Vec<&'a str>,
+    scenarios: Vec<(&'a str, Vec<VariableId>)>,
+}
+
+fn tier_reads(result: &StudyResult) -> TierReads<'_> {
+    let effect = result.estimate.as_effect();
+    TierReads {
+        lowered: result.lowered_identity,
+        execution: result.execution_identity,
+        method: &result.estimand.method,
+        adjustment: &result.estimand.adjustment_set,
+        effect: effect.map(|effect| effect.ate),
+        scenario_effects: effect.and_then(|effect| effect.scenarios.effects.as_deref()),
+        rows: effect.and_then(|effect| effect.provenance.n_obs),
+        overlap_carried: effect.is_some_and(|effect| effect.diagnostics.overlap_report.is_some()),
+        evalue: effect.and_then(|effect| effect.diagnostics.evalue),
+        evalue_threshold: effect.and_then(|effect| effect.diagnostics.evalue_threshold),
+        evalue_method: result
+            .diagnostics
+            .iter()
+            .find(|d| d.code.as_ref() == POINT_EVALUE_DIAGNOSTIC)
+            .and_then(|d| d.fields.iter().find(|(key, _)| key.as_ref() == "method"))
+            .map(|(_, method)| method.as_ref()),
+        rules: result
+            .identification
+            .derivation
+            .steps
+            .iter()
+            .map(|step| step.rule.as_ref())
+            .collect(),
+        scenarios: result
+            .identification
+            .estimands
+            .iter()
+            .map(|estimand| (estimand.method.as_ref(), estimand.adjustment_set.to_vec()))
+            .collect(),
+    }
+}
+
+/// The question of one tier reading: every value of the result the reading reads.
+fn tier_question(reads: &TierReads<'_>) -> [u8; 32] {
+    use crate::analysis::supplied_identity::Declaration;
+    let mut declaration = Declaration::new("antecedent.estimate.tier_diagnostics.v2");
+    declaration
+        .field("lowered", &reads.lowered)
+        .field("execution", &reads.execution)
+        .field("method", reads.method)
+        .field("adjustment", reads.adjustment)
+        .field("effect", &reads.effect)
+        .field("scenario_effects", &reads.scenario_effects)
+        .field("rows", &reads.rows)
+        .field("overlap_carried", &reads.overlap_carried)
+        .field("evalue", &reads.evalue)
+        .field("evalue_threshold", &reads.evalue_threshold)
+        .field("evalue_method", &reads.evalue_method)
+        .field("rules", &reads.rules)
+        .field("scenarios", &reads.scenarios);
+    declaration.finish()
 }
 
 fn read_tier_diagnostics(
@@ -293,4 +365,46 @@ fn interval_withheld() -> Unavailable {
          whose own uncertainty is excluded and no coverage record measures the converted \
          endpoint, so only the point E-value is reported",
     )
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    fn reads<'a>(adjustment: &'a [VariableId], effect: Option<f64>) -> TierReads<'a> {
+        TierReads {
+            lowered: None,
+            execution: None,
+            method: "backdoor",
+            adjustment,
+            effect,
+            scenario_effects: None,
+            rows: Some(100),
+            overlap_carried: false,
+            evalue: None,
+            evalue_threshold: None,
+            evalue_method: None,
+            rules: vec!["closure"],
+            scenarios: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn the_tier_question_reads_every_value_the_reading_reads() {
+        let adjustment = [VariableId::from_raw(1)];
+        let base = tier_question(&reads(&adjustment, Some(0.5)));
+        assert_eq!(base, tier_question(&reads(&adjustment, Some(0.5))));
+        assert_ne!(base, tier_question(&reads(&adjustment, Some(0.5000001))));
+        assert_ne!(base, tier_question(&reads(&adjustment, None)));
+        assert_ne!(base, tier_question(&reads(&[VariableId::from_raw(2)], Some(0.5))));
+        let mut other = reads(&adjustment, Some(0.5));
+        other.rows = Some(101);
+        assert_ne!(base, tier_question(&other));
+        let mut other = reads(&adjustment, Some(0.5));
+        other.rules = vec!["unknown"];
+        assert_ne!(base, tier_question(&other));
+        let mut other = reads(&adjustment, Some(0.5));
+        other.scenarios = vec![("linear", vec![VariableId::from_raw(1)])];
+        assert_ne!(base, tier_question(&other));
+    }
 }

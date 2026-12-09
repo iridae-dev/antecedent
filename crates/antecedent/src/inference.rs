@@ -1257,14 +1257,40 @@ fn hydrate_mapped_prior(
 pub fn mapped_posterior_transfer_with(
     bytes: &[u8],
     spec: &MappedTransferSpec<'_>,
+    ctx: &ExecutionContext,
 ) -> Result<PriorSet, CausalError> {
-    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+    if ctx.cancellation.is_cancelled() {
+        return Err(transfer_refusal(
+            "execution_cancelled",
+            antecedent_core::reason_details::mapped_posterior_transfer::CANCELLED,
+            "the execution context is cancelled",
+        ));
+    }
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
+        ctx,
         crate::planner::lowered::ProgramCell::MappedPosteriorTransfer,
         "mapped_posterior_transfer_with",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.inference.mapped_posterior_transfer_with.v1",
-            &[&bytes, spec],
-        ),
+        {
+            use crate::analysis::supplied_identity::{Declaration, Digest, Wire};
+            let mut artifact = antecedent_core::CanonicalWriter::new(
+                "antecedent.inference.mapped_transfer.bytes.v1",
+            );
+            artifact.bytes(bytes);
+            let mut declaration =
+                Declaration::new("antecedent.inference.mapped_posterior_transfer_with.v2");
+            declaration
+                .field("artifact", &Digest(artifact.finish()))
+                .field("source", &Wire(spec.expected_source))
+                .field("source_to_target", &spec.source_to_target.to_vec())
+                .field("targets", &Wire(&spec.target_quantities))
+                .field("snapshot", spec.target_snapshot_id)
+                .field("contract", spec.target_contract_id)
+                .field(
+                    "baseline",
+                    &Wire(&antecedent_io::identity::prior_set_identity(spec.baseline)),
+                );
+            declaration.finish()
+        },
     )?;
     let source = DistributionArtifact::from_bytes(bytes, spec.expected_source)?;
     let sigma2 = check_source_meaning(&source, spec)?;

@@ -454,6 +454,110 @@ impl MeasurementInput {
     }
 }
 
+/// A route's data, every field encoded under a variant tag.
+pub(super) struct InputIdentity<'a>(pub(super) &'a MeasurementInput);
+
+impl crate::analysis::supplied_identity::Canonical for InputIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        use crate::analysis::supplied_identity::{Canonical, Wire};
+        match self.0 {
+            MeasurementInput::ClassicalLinear {
+                outcome,
+                regressor,
+                covariates,
+                covariate_count,
+                replicate_counts,
+            } => {
+                out.text("classical_linear");
+                outcome.encode(out);
+                regressor.encode(out);
+                covariates.encode(out);
+                covariate_count.encode(out);
+                replicate_counts.encode(out);
+            }
+            MeasurementInput::RepeatedLinear {
+                outcome,
+                replicate_values,
+                replicate_counts,
+                covariates,
+                covariate_count,
+            } => {
+                out.text("repeated_linear");
+                outcome.encode(out);
+                replicate_values.encode(out);
+                replicate_counts.encode(out);
+                covariates.encode(out);
+                covariate_count.encode(out);
+            }
+            MeasurementInput::BinaryPrevalence { events, total } => {
+                out.text("binary_prevalence");
+                events.encode(out);
+                total.encode(out);
+            }
+            MeasurementInput::BinaryPrevalenceRows { source } => {
+                out.text("binary_prevalence_rows");
+                Wire(source).encode(out);
+            }
+            MeasurementInput::BinaryRiskDifference { exposed_arm_id, unexposed_arm_id, table } => {
+                out.text("binary_risk_difference");
+                exposed_arm_id.encode(out);
+                unexposed_arm_id.encode(out);
+                table.exposed_events.encode(out);
+                table.exposed_total.encode(out);
+                table.unexposed_events.encode(out);
+                table.unexposed_total.encode(out);
+            }
+            MeasurementInput::Categorical { classes, target } => {
+                out.text("categorical");
+                out.word(classes.len() as u64);
+                for class in classes {
+                    class.count.encode(out);
+                    class.mean.encode(out);
+                    class.variance.encode(out);
+                }
+                match target {
+                    CategoricalTarget::Proportion(level) => {
+                        out.text("proportion");
+                        level.encode(out);
+                    }
+                    CategoricalTarget::OutcomeMean(level) => {
+                        out.text("outcome_mean");
+                        level.encode(out);
+                    }
+                    CategoricalTarget::OutcomeContrast { first, second } => {
+                        out.text("outcome_contrast");
+                        first.encode(out);
+                        second.encode(out);
+                    }
+                }
+            }
+            MeasurementInput::LatentPosterior {
+                outcome,
+                draws,
+                draw_count,
+                covariates,
+                covariate_count,
+            } => {
+                out.text("latent_posterior");
+                outcome.encode(out);
+                draws.encode(out);
+                draw_count.encode(out);
+                covariates.encode(out);
+                covariate_count.encode(out);
+            }
+        }
+    }
+}
+
+/// The identity of one corrected estimate: the route's data.
+fn model_estimate_question(input: &MeasurementInput) -> [u8; 32] {
+    let mut d = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.measurement.model_estimate.v2",
+    );
+    d.field("input", &InputIdentity(input));
+    d.finish()
+}
+
 /// The estimator's own result for one route, kept so a caller can read the
 /// parts the record summarizes (moments, covariance, components).
 #[derive(Clone, Debug)]
@@ -738,10 +842,7 @@ impl PreparedMeasurementModel {
             ctx,
             cell,
             entry,
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.measurement.model_estimate.v1",
-                &[input],
-            ),
+            model_estimate_question(input),
         )
         .map_err(MeasurementModelRefusal::from_support)?;
         publication.finish(self.evaluate_retained(ctx))
@@ -1265,4 +1366,67 @@ pub fn consume_measurement_model_artifact(
         None => None,
     };
     Ok(ConsumedMeasurement { artifact, model, result, replayed })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_estimate_question_is_deterministic_and_binds_every_route_field() {
+        let classical = |regressor: f64| MeasurementInput::ClassicalLinear {
+            outcome: vec![1.0, 2.0],
+            regressor: vec![regressor, 0.5],
+            covariates: vec![],
+            covariate_count: 0,
+            replicate_counts: None,
+        };
+        let base = model_estimate_question(&classical(0.1));
+        assert_eq!(base, model_estimate_question(&classical(0.1)));
+        assert_ne!(base, model_estimate_question(&classical(0.2)));
+
+        let prevalence = |events: u64| MeasurementInput::BinaryPrevalence { events, total: 100 };
+        assert_eq!(
+            model_estimate_question(&prevalence(4)),
+            model_estimate_question(&prevalence(4))
+        );
+        assert_ne!(
+            model_estimate_question(&prevalence(4)),
+            model_estimate_question(&prevalence(5))
+        );
+
+        let difference = |exposed_events: u64| MeasurementInput::BinaryRiskDifference {
+            exposed_arm_id: "treated".into(),
+            unexposed_arm_id: "control".into(),
+            table: TwoByTwoCounts {
+                exposed_events,
+                exposed_total: 50,
+                unexposed_events: 5,
+                unexposed_total: 50,
+            },
+        };
+        assert_ne!(
+            model_estimate_question(&difference(9)),
+            model_estimate_question(&difference(10))
+        );
+
+        let categorical = |mean: f64, target: CategoricalTarget| MeasurementInput::Categorical {
+            classes: vec![ObservedClassSummary { count: 3, mean, variance: 1.0 }],
+            target,
+        };
+        let proportion = categorical(0.5, CategoricalTarget::Proportion("a".into()));
+        assert_eq!(
+            model_estimate_question(&proportion),
+            model_estimate_question(&categorical(0.5, CategoricalTarget::Proportion("a".into())))
+        );
+        assert_ne!(
+            model_estimate_question(&proportion),
+            model_estimate_question(&categorical(0.6, CategoricalTarget::Proportion("a".into())))
+        );
+        assert_ne!(
+            model_estimate_question(&proportion),
+            model_estimate_question(&categorical(0.5, CategoricalTarget::OutcomeMean("a".into())))
+        );
+        assert_ne!(base, model_estimate_question(&prevalence(4)));
+    }
 }

@@ -163,28 +163,35 @@ impl From<MechanismCompositionRefusal> for IoError {
 pub(super) fn publish_mechanism<T>(
     ctx: Option<&ExecutionContext>,
     entry: &'static str,
-    compute: impl FnOnce() -> Result<T, MechanismCompositionRefusal>,
+    question: [u8; 32],
+    compute: impl FnOnce(Option<&ExecutionContext>) -> Result<T, MechanismCompositionRefusal>,
 ) -> Result<T, MechanismCompositionRefusal> {
     publish_mechanism_in(
         ctx,
         crate::planner::lowered::ProgramCell::MechanismCompositionAcyclicJointModel,
         entry,
+        question,
         compute,
     )
 }
 
-/// Publish `compute` through the program family `cell` names.
+/// Publish `compute` through the program family `cell` names. `question` identifies every
+/// input of the call (`mechanism_revision::identity::question`). `compute` runs under the
+/// context scoped to the program when the call has one, and under none otherwise.
 pub(super) fn publish_mechanism_in<T>(
     ctx: Option<&ExecutionContext>,
     cell: crate::planner::lowered::ProgramCell,
     entry: &'static str,
-    compute: impl FnOnce() -> Result<T, MechanismCompositionRefusal>,
+    question: [u8; 32],
+    compute: impl FnOnce(Option<&ExecutionContext>) -> Result<T, MechanismCompositionRefusal>,
 ) -> Result<T, MechanismCompositionRefusal> {
-    let question = crate::analysis::supplied_terminal::rendered_question(entry, &[]);
-    let publication = match ctx {
-        Some(ctx) => crate::analysis::supplied_terminal::enter_family(ctx, cell, entry, question)
-            .map(|(_scoped, publication)| publication),
-        None => crate::analysis::supplied_terminal::enter_family_unscoped(cell, entry, question),
+    let entered = match ctx {
+        Some(ctx) => {
+            crate::analysis::supplied_terminal::enter_family_dispatch(ctx, cell, entry, question)
+                .map(|(scoped, publication)| (Some(scoped), publication))
+        }
+        None => crate::analysis::supplied_terminal::enter_family_unscoped(cell, entry, question)
+            .map(|publication| (None, publication)),
     }
     .map_err(|refusal| {
         MechanismCompositionRefusal::of(
@@ -194,7 +201,8 @@ pub(super) fn publish_mechanism_in<T>(
             refusal.to_string(),
         )
     })?;
-    publication.finish(compute())
+    let (scoped, publication) = entered;
+    publication.finish(compute(scoped.as_ref()))
 }
 
 impl From<MechanismCompositionRefusal> for crate::CausalError {
@@ -564,6 +572,8 @@ impl std::fmt::Debug for PreparedMechanismComposition {
             .finish_non_exhaustive()
     }
 }
+
+use super::mechanism_revision::identity::question;
 
 pub(super) fn check_cancelled(ctx: &ExecutionContext) -> Result<(), MechanismCompositionRefusal> {
     if ctx.cancellation.is_cancelled() {
@@ -936,7 +946,15 @@ impl PreparedMechanismComposition {
         publish_mechanism(
             None,
             "antecedent.mechanism_composition.PreparedMechanismComposition.interval",
-            || {
+            question(
+                "antecedent.mechanism_composition.PreparedMechanismComposition.interval",
+                |d| {
+                    d.field("composition", self);
+                    d.field("contrast", contrast);
+                    d.field("level", &level);
+                },
+            ),
+            |_| {
                 let uncertainty = self.contrast_uncertainty(contrast)?;
                 FirstOrderInterval::wald(uncertainty.point, uncertainty.variance, level)
             },
@@ -987,7 +1005,14 @@ impl PreparedMechanismComposition {
         publish_mechanism(
             None,
             "antecedent.mechanism_composition.PreparedMechanismComposition.intervention_law",
-            || self.gaussian()?.law(interventions).map_err(model_refusal),
+            question(
+                "antecedent.mechanism_composition.PreparedMechanismComposition.intervention_law",
+                |d| {
+                    d.field("composition", self);
+                    d.field("interventions", interventions);
+                },
+            ),
+            |_| self.gaussian()?.law(interventions).map_err(model_refusal),
         )
     }
 
@@ -1003,7 +1028,14 @@ impl PreparedMechanismComposition {
         publish_mechanism(
             None,
             "antecedent.mechanism_composition.PreparedMechanismComposition.mean_contrast",
-            || self.gaussian()?.mean_contrast(contrast).map_err(model_refusal),
+            question(
+                "antecedent.mechanism_composition.PreparedMechanismComposition.mean_contrast",
+                |d| {
+                    d.field("composition", self);
+                    d.field("contrast", contrast);
+                },
+            ),
+            |_| self.gaussian()?.mean_contrast(contrast).map_err(model_refusal),
         )
     }
 
@@ -1023,7 +1055,14 @@ impl PreparedMechanismComposition {
         publish_mechanism(
             None,
             "antecedent.mechanism_composition.PreparedMechanismComposition.mean_contrast_uncertainty",
-            || self.contrast_uncertainty(contrast),
+            question(
+                "antecedent.mechanism_composition.PreparedMechanismComposition.mean_contrast_uncertainty",
+                |d| {
+                    d.field("composition", self);
+                    d.field("contrast", contrast);
+                },
+            ),
+            |_| self.contrast_uncertainty(contrast),
         )
     }
 
@@ -1066,7 +1105,15 @@ impl PreparedMechanismComposition {
         publish_mechanism(
             Some(ctx),
             "antecedent.mechanism_composition.PreparedMechanismComposition.sample",
-            || self.gaussian()?.sample(interventions, n_rows, ctx).map_err(model_refusal),
+            question("antecedent.mechanism_composition.PreparedMechanismComposition.sample", |d| {
+                d.field("composition", self);
+                d.field("interventions", interventions);
+                d.field("rows", &n_rows);
+            }),
+            |scoped| {
+                let ctx = scoped.unwrap_or(ctx);
+                self.gaussian()?.sample(interventions, n_rows, ctx).map_err(model_refusal)
+            },
         )
     }
 
@@ -1085,7 +1132,17 @@ impl PreparedMechanismComposition {
         publish_mechanism(
             Some(ctx),
             "antecedent.mechanism_composition.PreparedMechanismComposition.finite_law",
-            || self.finite()?.law(interventions, ctx).map_err(model_refusal),
+            question(
+                "antecedent.mechanism_composition.PreparedMechanismComposition.finite_law",
+                |d| {
+                    d.field("composition", self);
+                    d.field("interventions", interventions);
+                },
+            ),
+            |scoped| {
+                let ctx = scoped.unwrap_or(ctx);
+                self.finite()?.law(interventions, ctx).map_err(model_refusal)
+            },
         )
     }
 
@@ -1203,7 +1260,12 @@ impl PreparedMechanismComposition {
         publish_mechanism(
             Some(ctx),
             "antecedent.mechanism_composition.PreparedMechanismComposition.export",
-            || {
+            question("antecedent.mechanism_composition.PreparedMechanismComposition.export", |d| {
+                d.field("composition", self);
+                d.field("query", &crate::analysis::supplied_identity::Wire(&query));
+            }),
+            |scoped| {
+                let ctx = scoped.unwrap_or(ctx);
                 let wire = MechanismCompositionArtifactWire::seal(&self.spec, query, ctx)
                     .map_err(artifact_refusal)?;
                 let bytes = wire.export().map_err(artifact_refusal)?;
@@ -1350,5 +1412,20 @@ mod standing_tests {
         }
         assert!(FirstOrderInterval::wald(0.0, f64::NAN, 0.95).is_err());
         assert!(FirstOrderInterval::wald(0.0, 1.0, 1.0).is_err());
+    }
+}
+
+impl crate::analysis::supplied_identity::Canonical for PreparedMechanismComposition {
+    /// The composition: its bound identity and the canonical premises wire of its model, which
+    /// carries every number of it.
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        use crate::analysis::supplied_identity::Canonical as _;
+        out.text(&self.bound_identity_hex());
+        crate::analysis::supplied_identity::Wire(
+            &antecedent_io_core::mechanism_composition_artifact::MechanismCompositionPremisesWire::from_spec(
+                &self.spec,
+            ),
+        )
+        .encode(out);
     }
 }

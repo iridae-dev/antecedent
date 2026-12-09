@@ -329,18 +329,6 @@ macro_rules! compiled_terminal {
 
 pub(crate) use compiled_terminal;
 
-/// The identity of declared inputs that have no canonical encoding of their own: each part's
-/// `Debug` rendering under `tag`. A rendering distinguishes every value and every float bit
-/// pattern but NaN payloads; a part whose rendering is not deterministic must not be passed.
-pub(crate) fn rendered_question(tag: &str, parts: &[&dyn fmt::Debug]) -> [u8; 32] {
-    let mut writer = antecedent_core::CanonicalWriter::new(tag);
-    writer.word(parts.len() as u64);
-    for part in parts {
-        writer.text(&format!("{part:?}"));
-    }
-    writer.finish()
-}
-
 /// Seal the program of one entry over declared inputs that reads no data table of the study:
 /// one source, one point or posterior result, no decision layer.
 ///
@@ -418,6 +406,9 @@ impl FamilyPublication {
 /// entry is one step of the enclosing program and passes its family unit's gate. Returns the
 /// context the entry computes under and its publication.
 ///
+/// The entry computes under the caller's context. An entry whose kernel runs under the
+/// context it is given uses [`enter_family_dispatch`] instead.
+///
 /// # Errors
 /// A release build's refusal of a family whose unit has no current verification pass.
 pub(crate) fn enter_family(
@@ -425,6 +416,33 @@ pub(crate) fn enter_family(
     cell: ProgramCell,
     evaluator: &'static str,
     question: [u8; 32],
+) -> Result<(ExecutionContext, FamilyPublication), antecedent_core::NotSupported> {
+    enter_family_in(ctx, cell, evaluator, question, false)
+}
+
+/// [`enter_family`] for an entry whose kernel runs under the returned context: outside a lowered
+/// dispatch the returned context is scoped to the entry's program, so the kernel runs as the
+/// program's dispatch (a public builder it reaches is refused as a re-entry) and the support
+/// gate is passed under that scope. Inside a lowered dispatch the entry is a step of the
+/// enclosing program and the context is the enclosing program's.
+///
+/// # Errors
+/// A release build's refusal of a family whose unit has no current verification pass.
+pub(crate) fn enter_family_dispatch(
+    ctx: &ExecutionContext,
+    cell: ProgramCell,
+    evaluator: &'static str,
+    question: [u8; 32],
+) -> Result<(ExecutionContext, FamilyPublication), antecedent_core::NotSupported> {
+    enter_family_in(ctx, cell, evaluator, question, true)
+}
+
+fn enter_family_in(
+    ctx: &ExecutionContext,
+    cell: ProgramCell,
+    evaluator: &'static str,
+    question: [u8; 32],
+    scoped: bool,
 ) -> Result<(ExecutionContext, FamilyPublication), antecedent_core::NotSupported> {
     let route = cell.plan_route();
     let nested = |ctx: &ExecutionContext| {
@@ -443,18 +461,31 @@ pub(crate) fn enter_family(
         Reading::Exact,
     );
     match lowered {
-        // The entry computes under the caller's context, as it did before it ran as a program:
-        // a step that prepares a study of its own is not a re-entry into this program.
         Ok(lowered) => {
             let route = lowered.route();
             let decision = crate::support::unit::route_decision(route);
-            crate::analysis::program_handle::gate_with_decision(ctx, route, decision.clone())
-                .map(|publication| (ctx.clone(), FamilyPublication(publication, decision)))
+            // Without a dispatch scope the entry computes under the caller's context, as it did
+            // before it ran as a program: a step that prepares a study of its own is not a
+            // re-entry into this program.
+            let computing =
+                if scoped { ctx.enter_lowered_dispatch(lowered.identity()) } else { ctx.clone() };
+            crate::analysis::program_handle::gate_with_decision(&computing, route, decision.clone())
+                .map(|publication| (computing, FamilyPublication(publication, decision)))
         }
         // The program's operators are constants that always declare; were one to fail, the
         // entry still passes its family unit's gate.
         Err(_) => nested(ctx),
     }
+}
+
+/// Identity of a table an entry reads: its typed contents, validity, mask and weights, and its
+/// schema. For a declared input that must bind the data a result was computed from.
+pub(crate) fn table_identity(data: &antecedent_data::TabularData) -> [u8; 32] {
+    let storage = data.storage();
+    let mut writer = antecedent_core::CanonicalWriter::new("antecedent.supplied_terminal.table.v1");
+    writer.bytes(&storage.content_digest());
+    writer.bytes(&antecedent_data::source::schema_digest(storage.schema()));
+    writer.finish()
 }
 
 /// The unit the program of the family `cell` publishes under: the unit its route names.
@@ -517,4 +548,55 @@ pub(crate) fn nested_family(
             Some(decision),
         )
     })
+}
+
+#[cfg(test)]
+mod family_dispatch_tests {
+    use super::*;
+
+    fn question(tag: &str) -> [u8; 32] {
+        crate::analysis::supplied_identity::Declaration::new(tag).finish()
+    }
+
+    #[test]
+    fn a_dispatch_entry_computes_under_its_program_scope() {
+        let ctx = ExecutionContext::for_tests(7);
+        let cell = ProgramCell::GcmMechanismSelection;
+        let (scoped, publication) =
+            enter_family_dispatch(&ctx, cell, "scoped entry", question("scope"))
+                .expect("a development build passes the family gate");
+        assert!(scoped.lowered_dispatch().is_some(), "the entry runs as its program's dispatch");
+        assert!(ctx.lowered_dispatch().is_none());
+        publication.returned();
+    }
+
+    #[test]
+    fn an_entry_inside_a_dispatch_is_a_step_of_it() {
+        let ctx = ExecutionContext::for_tests(7);
+        let cell = ProgramCell::GcmMechanismSelection;
+        let (outer, _) = enter_family_dispatch(&ctx, cell, "outer entry", question("outer"))
+            .expect("a development build passes the family gate");
+        let (inner, _) = enter_family_dispatch(&outer, cell, "inner entry", question("inner"))
+            .expect("a step passes its family unit's gate");
+        assert_eq!(inner.lowered_dispatch(), outer.lowered_dispatch());
+    }
+
+    #[test]
+    fn the_unscoped_entry_keeps_the_callers_context() {
+        let ctx = ExecutionContext::for_tests(7);
+        let cell = ProgramCell::GcmMechanismSelection;
+        let (kept, _) = enter_family(&ctx, cell, "kept entry", question("kept"))
+            .expect("a development build passes the family gate");
+        assert!(kept.lowered_dispatch().is_none());
+    }
+
+    #[test]
+    fn a_table_identity_follows_the_table() {
+        let data = |values: Vec<f64>| {
+            antecedent_data::TabularData::from_f64_columns([("x", values.as_slice())])
+                .expect("one column")
+        };
+        assert_eq!(table_identity(&data(vec![1.0, 2.0])), table_identity(&data(vec![1.0, 2.0])));
+        assert_ne!(table_identity(&data(vec![1.0, 2.0])), table_identity(&data(vec![1.0, 2.5])));
+    }
 }

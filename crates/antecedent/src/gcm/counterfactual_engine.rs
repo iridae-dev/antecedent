@@ -100,17 +100,14 @@ pub fn counterfactual_contrasts(
     worlds: (&[Intervention], &[Intervention]),
     ctx: &ExecutionContext,
 ) -> Result<ContrastSetResult, CausalError> {
-    use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+    use crate::analysis::supplied_terminal::enter_family;
     use crate::planner::lowered::ProgramCell;
 
     let (_, publication) = enter_family(
         ctx,
         ProgramCell::GcmContrastSet,
         "counterfactual_contrasts",
-        rendered_question(
-            "antecedent.gcm_contrast_set.v1",
-            &[&data.storage().content_digest(), &outcomes, &worlds],
-        ),
+        contrast_set_question(data.storage().content_digest(), outcomes, worlds),
     )?;
     let (active, control) = worlds;
     let request = ContrastRequest { outcomes, active, control, allow_nested: false };
@@ -119,6 +116,58 @@ pub fn counterfactual_contrasts(
     let engine = CounterfactualEngine::new(model);
     let exo = engine.abduct_kernel(data, AbductionMissingPolicy::Error, ctx)?;
     publication.finish(contrasts_from_abduction(&engine, exo, &request, &nodes, ctx))
+}
+
+/// A world's interventions, in the order declared.
+struct WorldIdentity<'a>(&'a [Intervention]);
+
+impl crate::analysis::supplied_identity::Canonical for WorldIdentity<'_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        use antecedent_core::CanonicalEncode as _;
+        out.word(self.0.len() as u64);
+        for intervention in self.0 {
+            intervention.encode(out);
+        }
+    }
+}
+
+/// The question of one contrast set: the rows' content digest, the outcomes and the active and
+/// control worlds.
+fn contrast_set_question(
+    data: [u8; 32],
+    outcomes: &[VariableId],
+    worlds: (&[Intervention], &[Intervention]),
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::{Declaration, Digest};
+    let mut declaration = Declaration::new("antecedent.gcm_contrast_set.v2");
+    declaration.field("data", &Digest(data)).field("outcomes", outcomes);
+    declaration.field("active", &WorldIdentity(worlds.0));
+    declaration.field("control", &WorldIdentity(worlds.1));
+    declaration.finish()
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+    use antecedent_core::Value;
+
+    #[test]
+    fn a_contrast_set_question_binds_the_data_outcomes_and_worlds() {
+        let set = |level: f64| {
+            [Intervention::Set { variable: VariableId::from_raw(0), value: Value::Float64(level) }]
+        };
+        let outcomes = [VariableId::from_raw(1)];
+        let question = |data: u8, level: f64| {
+            contrast_set_question([data; 32], &outcomes, (&set(level), &set(0.0)))
+        };
+        assert_eq!(question(1, 1.0), question(1, 1.0));
+        assert_ne!(question(1, 1.0), question(2, 1.0));
+        assert_ne!(question(1, 1.0), question(1, 2.0));
+        assert_ne!(
+            question(1, 1.0),
+            contrast_set_question([1; 32], &[VariableId::from_raw(2)], (&set(1.0), &set(0.0)))
+        );
+    }
 }
 
 /// What a contrast set replays: the outcomes read and the two worlds, each a set of

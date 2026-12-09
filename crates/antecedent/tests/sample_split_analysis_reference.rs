@@ -140,22 +140,25 @@ fn contract(test: &str) -> StaticDiscoveryContract {
     contract
 }
 
-fn request() -> AnalysisEffectRequest {
+fn request(level: f64) -> AnalysisEffectRequest {
     AnalysisEffectRequest {
         treatment: v(0),
         outcome: v(2),
         adjustment: vec![v(1)],
         levels: (0.0, 1.0),
         clusters: None,
+        level,
     }
 }
 
 fn check_interval(
-    effect: &antecedent::analysis::sample_split_analysis::SplitAnalysisEffect,
+    split: &antecedent::analysis::sample_split_analysis::SplitDiscovery,
+    ctx: &ExecutionContext,
     intervals: &Value,
 ) {
     for interval in intervals.as_array().unwrap() {
-        let got = effect.interval(interval["level"].as_f64().unwrap()).unwrap();
+        let level = interval["level"].as_f64().unwrap();
+        let got = split.estimate_analysis_effect(&request(level), ctx).unwrap().interval();
         assert!((got.degrees_of_freedom - interval["df"].as_f64().unwrap()).abs() < 1e-9);
         assert!(
             rel(got.lower, interval["lower"].as_f64().unwrap()) < 1e-7,
@@ -183,7 +186,7 @@ fn the_weighted_hc3_effect_and_its_effective_size_interval_equal_the_exact_refer
     )
     .unwrap();
     assert_eq!(split.analysis_row_ids(), ids(&doc["split"]["seeded"]["analysis"]).as_slice());
-    let effect = split.estimate_analysis_effect(&request(), &ctx).unwrap();
+    let effect = split.estimate_analysis_effect(&request(0.95), &ctx).unwrap();
     let want = &doc["weighted"];
     assert!(rel(effect.effect, want["point"].as_f64().unwrap()) < 1e-9, "point {}", effect.effect);
     assert!(
@@ -197,7 +200,7 @@ fn the_weighted_hc3_effect_and_its_effective_size_interval_equal_the_exact_refer
     assert!(rel(record.effective_sample_size, want["ess"].as_f64().unwrap()) < 1e-12);
     assert!(rel(record.weight_sum, want["weight_sum"].as_f64().unwrap()) < 1e-12);
     assert_eq!(effect.coefficients, 3);
-    check_interval(&effect, &want["intervals"]);
+    check_interval(&split, &ctx, &want["intervals"]);
 }
 
 #[test]
@@ -218,7 +221,7 @@ fn the_unweighted_hc3_effect_and_its_row_count_interval_equal_the_exact_referenc
     )
     .unwrap();
     assert_eq!(split.analysis_row_ids(), ids(&want["analysis_ids"]).as_slice());
-    let effect = split.estimate_analysis_effect(&request(), &ctx).unwrap();
+    let effect = split.estimate_analysis_effect(&request(0.95), &ctx).unwrap();
     assert!(effect.sampling_weights.is_none());
     assert_eq!(effect.rows, want["rows"].as_u64().unwrap());
     assert!(rel(effect.effect, want["point"].as_f64().unwrap()) < 1e-9, "point {}", effect.effect);
@@ -227,5 +230,5 @@ fn the_unweighted_hc3_effect_and_its_row_count_interval_equal_the_exact_referenc
         "se {}",
         effect.standard_error
     );
-    check_interval(&effect, &want["intervals"]);
+    check_interval(&split, &ctx, &want["intervals"]);
 }

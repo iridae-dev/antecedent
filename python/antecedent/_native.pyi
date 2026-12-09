@@ -5491,6 +5491,8 @@ def mapped_posterior_transfer(
     target_contract_id: str,
     baseline_variance: float,
     known_residual_variance: float,
+    memory_bytes: int | None = None,
+    cancel: CancellationToken | None = None,
 ) -> dict[str, Any]: ...
 def compose_external_priors(
     sources: list[dict[str, Any]],
@@ -7320,6 +7322,8 @@ def msm_sensitivity_run(
     decision_threshold: float | None = None,
     tolerance: float | None = None,
     sampling_composition: str | None = None,
+    memory_bytes: int | None = None,
+    cancel: CancellationToken | None = None,
 ) -> tuple[str | None, str | None]: ...
 def msm_empirical_strata(
     columns: list[NDArray[np.float64]],
@@ -7390,6 +7394,8 @@ def msm_sensitivity_artifact_run(
     actions_json: str,
     causal_contract_id: str,
     artifact_id: str,
+    memory_bytes: int | None = None,
+    cancel: CancellationToken | None = None,
 ) -> tuple[bytes | None, str | None]: ...
 def mechanism_discrepancy_summarize(
     label: str,
@@ -12030,6 +12036,21 @@ class SampleSplitDiscoveryHandle:
     ) -> str | None: ...
     def check_analysis_table(
         self, names: list[str], columns: list[Any], weights: list[float] | None
+    ) -> tuple[str | None, str | None]: ...
+    def analysis_effect(
+        self,
+        treatment: int,
+        outcome: int,
+        adjustment: list[int],
+        control: float,
+        active: float,
+        level: float,
+        clusters: list[int] | None,
+        historical_hc1: bool,
+        seed: int,
+        *,
+        threads: int | None = None,
+        cancel: CancellationToken | None = None,
     ) -> tuple[str | None, str | None]: ...
     def request_unsplit_interval(self) -> str: ...
 

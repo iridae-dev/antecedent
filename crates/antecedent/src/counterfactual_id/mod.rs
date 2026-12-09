@@ -94,6 +94,17 @@ impl Default for CounterfactualIdOptions {
     }
 }
 
+/// The identity of one published evaluation: the derivation's canonical text (the query, its
+/// identified functional and the search accounting) and the law by its data digest, or `None`
+/// for a law outside the contract (the program refuses it when it runs).
+fn published_question(canonical: &str, law_digest: Option<String>) -> [u8; 32] {
+    let mut d = crate::analysis::supplied_identity::Declaration::new(
+        "antecedent.counterfactual_id.evaluate_published.v2",
+    );
+    d.field("derivation", canonical).field("law", &law_digest);
+    d.finish()
+}
+
 /// A reason-coded facade error from an identification refusal. Its text is
 /// `reason=<code>: <namespaced detail>: <message>`, followed by the search
 /// receipt's summary when the refusal is a budget or cancellation stop.
@@ -224,9 +235,9 @@ impl PreparedCounterfactualId {
             ctx,
             crate::planner::lowered::ProgramCell::CounterfactualIdEvaluation,
             "PreparedCounterfactualId::evaluate",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.counterfactual_id.evaluate_published.v1",
-                &[&self.canonical, law],
+            published_question(
+                &self.canonical,
+                law_wire(law).ok().and_then(|wire| counterfactual_id_data_digest(&wire).ok()),
             ),
         )?;
         publication.finish(self.evaluate_retained(law, ctx))
@@ -415,5 +426,22 @@ impl CounterfactualIdEffect {
     #[must_use]
     pub fn names(&self) -> &[String] {
         &self.prepared.names
+    }
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::published_question;
+
+    #[test]
+    fn the_published_question_is_deterministic_and_binds_derivation_and_law() {
+        let ask = |canonical: &str, law: Option<&str>| {
+            published_question(canonical, law.map(str::to_owned))
+        };
+        let base = ask("query-a", Some("law-1"));
+        assert_eq!(base, ask("query-a", Some("law-1")));
+        assert_ne!(base, ask("query-b", Some("law-1")));
+        assert_ne!(base, ask("query-a", Some("law-2")));
+        assert_ne!(base, ask("query-a", None));
     }
 }

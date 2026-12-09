@@ -22,10 +22,73 @@ pub use antecedent_estimate::trajectory_survival::{
     TrajectoryBootstrapIntervals, TrajectoryRows, TrajectorySurvivalContrast,
 };
 
-use crate::analysis::supplied_terminal::{enter_family, enter_family_unscoped, rendered_question};
+use crate::analysis::supplied_identity::{Canonical, Declaration};
+use crate::analysis::supplied_terminal::{enter_family, enter_family_unscoped};
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
 use antecedent_estimate::EstimationError;
+
+/// Trajectory rows, as the identity of a question: the shape, every per-period column and
+/// the positivity floor.
+struct RowsIdentity<'a, 'r>(&'a TrajectoryRows<'r>);
+
+impl Canonical for RowsIdentity<'_, '_> {
+    fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+        let rows = self.0;
+        out.word(rows.subjects as u64).word(rows.periods as u64);
+        rows.treatment.encode(out);
+        rows.event.encode(out);
+        rows.at_risk.encode(out);
+        out.reals(rows.treatment_probability).reals(rows.censoring_weight);
+        out.real(rows.minimum_probability);
+    }
+}
+
+fn trajectory_question(
+    tag: &str,
+    rows: &TrajectoryRows<'_>,
+    active: &[bool],
+    control: &[bool],
+    bootstrap: Option<(u32, u64)>,
+) -> [u8; 32] {
+    let mut declaration = Declaration::new(tag);
+    declaration.field("rows", &RowsIdentity(rows));
+    declaration.field("active", active).field("control", control);
+    declaration.field("bootstrap", &bootstrap);
+    declaration.finish()
+}
+
+#[cfg(test)]
+mod question_tests {
+    use super::*;
+
+    #[test]
+    fn a_trajectory_question_binds_rows_regimes_and_bootstrap_settings() {
+        let treatment = [true, false];
+        let event = [false, true];
+        let at_risk = [true, true];
+        let probability = [0.5, 0.5];
+        let weight = [1.0, 1.0];
+        let rows = |floor: f64| TrajectoryRows {
+            subjects: 1,
+            periods: 2,
+            treatment: &treatment,
+            event: &event,
+            at_risk: &at_risk,
+            treatment_probability: &probability,
+            censoring_weight: &weight,
+            minimum_probability: floor,
+        };
+        let tag = "antecedent.estimate.trajectory_survival_bootstrap.v2";
+        let question = |floor: f64, seed: u64, active: &[bool]| {
+            trajectory_question(tag, &rows(floor), active, &[false, false], Some((199, seed)))
+        };
+        assert_eq!(question(0.1, 1, &[true, true]), question(0.1, 1, &[true, true]));
+        assert_ne!(question(0.1, 1, &[true, true]), question(0.2, 1, &[true, true]));
+        assert_ne!(question(0.1, 1, &[true, true]), question(0.1, 2, &[true, true]));
+        assert_ne!(question(0.1, 1, &[true, true]), question(0.1, 1, &[true, false]));
+    }
+}
 
 fn data_error(message: &str) -> CausalError {
     CausalError::Estimate(EstimationError::data_msg(message.to_owned()))
@@ -44,9 +107,12 @@ pub fn trajectory_survival_contrast(
     let publication = enter_family_unscoped(
         ProgramCell::TrajectorySurvivalBootstrap,
         "posterior_boundaries::trajectory_survival_contrast",
-        rendered_question(
-            "antecedent.estimate.trajectory_survival_contrast.v1",
-            &[&rows, &active, &control],
+        trajectory_question(
+            "antecedent.estimate.trajectory_survival_contrast.v2",
+            &rows,
+            active,
+            control,
+            None,
         ),
     )?;
     publication.finish(
@@ -76,9 +142,12 @@ pub fn trajectory_survival_bootstrap(
         ctx,
         ProgramCell::TrajectorySurvivalBootstrap,
         "posterior_boundaries::trajectory_survival_bootstrap",
-        rendered_question(
-            "antecedent.estimate.trajectory_survival_bootstrap.v1",
-            &[&rows, &active, &control, &replicates, &seed],
+        trajectory_question(
+            "antecedent.estimate.trajectory_survival_bootstrap.v2",
+            &rows,
+            active,
+            control,
+            Some((replicates, seed)),
         ),
     )?;
     let intervals = antecedent_estimate::trajectory_survival::trajectory_survival_bootstrap(

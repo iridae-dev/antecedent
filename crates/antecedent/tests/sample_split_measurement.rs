@@ -111,6 +111,7 @@ fn reference_request() -> AnalysisEffectRequest {
         adjustment: vec![v(1)],
         levels: (0.0, 1.0),
         clusters: None,
+        level: 0.95,
     }
 }
 
@@ -327,6 +328,7 @@ fn sample_split_effect_matches_the_fixture() {
         adjustment: vec![],
         levels: (0.0, 1.0),
         clusters: None,
+        level: 0.95,
     };
     let rows = split.analysis_rows();
     let x = rows.float64_values(v(0)).unwrap();
@@ -415,6 +417,7 @@ fn sample_split_effect_matches_the_fixture() {
                     adjustment: vec![],
                     levels: (0.0, 1.0),
                     clusters: Some(groups),
+                    level: 0.95,
                 },
                 &ctx,
             )
