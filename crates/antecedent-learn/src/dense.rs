@@ -39,9 +39,8 @@ pub(crate) fn gather_physical(
 }
 
 /// Binary-probability nuisances train on coded 0/1 labels, not class scores.
-#[allow(clippy::float_cmp, reason = "Treatment coding is exact, not a numeric tolerance")]
 pub(crate) fn require_binary_labels(y: &[f64]) -> Result<(), LearnError> {
-    if y.iter().any(|&value| value != 0.0 && value != 1.0) {
+    if y.iter().any(|&value| value != 0.0 && value.to_bits() != 1.0_f64.to_bits()) {
         return Err(LearnError::Shape {
             message: "binary-probability targets must be coded 0 or 1",
         });

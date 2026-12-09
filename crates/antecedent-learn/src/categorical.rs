@@ -214,10 +214,6 @@ fn joint_size(cardinalities: &[usize], max_cells: usize) -> Result<usize, LearnE
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::float_cmp,
-    reason = "this unit-test module compares floats that are copied, clamped or hand-set without rounding, so exact equality is intended"
-)]
 mod tests {
     use super::*;
     #[test]

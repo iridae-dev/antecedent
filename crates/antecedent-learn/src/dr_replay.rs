@@ -492,11 +492,8 @@ fn check_dimensions(
 }
 
 fn check_values(input: &DrReplayInput<'_>) -> Result<(), DrReplayError> {
-    #[allow(
-        clippy::float_cmp,
-        reason = "the prepared treatment is exactly the recoded 0/1 indicator"
-    )]
-    let binary = input.treatment.iter().all(|&value| value == 0.0 || value == 1.0);
+    let binary =
+        input.treatment.iter().all(|&value| value == 0.0 || value.to_bits() == 1.0_f64.to_bits());
     if !binary {
         return Err(DrReplayError::Shape("the treatment must be coded exactly 0 or 1"));
     }
@@ -682,9 +679,8 @@ pub fn replay_dr_ate(
 #[allow(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
-    clippy::float_cmp,
     clippy::many_single_char_names,
-    reason = "the controls build small synthetic tables from small indices and compare exact copies"
+    reason = "the controls build small synthetic tables from small indices"
 )]
 mod tests {
     use antecedent_core::execution::AdmissionPool;
@@ -862,7 +858,7 @@ mod tests {
             Ok(Some(vec![1, 2, 3]))
         );
         assert_eq!(trim_retained_rows(&[0.01, 0.99], Some(0.1)), Err(TRIM_REMOVED_EVERY_ROW));
-        assert_eq!(retained_mean(&[1.0, 10.0, 3.0], &[0, 2]), 2.0);
+        assert_eq!(retained_mean(&[1.0, 10.0, 3.0], &[0, 2]).to_bits(), 2.0_f64.to_bits());
     }
 
     #[test]

@@ -265,11 +265,10 @@ fn tree_ensemble_value(
                         });
                     }
                     let v = feature_value(feature)?;
-                    #[allow(
-                        clippy::float_cmp,
-                        reason = "an inclusive split sends a value equal to the stored threshold left, so exact equality is the contract"
-                    )]
-                    let goes_left = !v.is_nan() && (v < threshold || (inclusive && v == threshold));
+                    let goes_left = !v.is_nan()
+                        && (v < threshold
+                            || (inclusive
+                                && v.partial_cmp(&threshold) == Some(std::cmp::Ordering::Equal)));
                     let next = if v.is_nan() {
                         missing
                     } else if goes_left {

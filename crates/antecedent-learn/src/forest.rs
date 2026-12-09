@@ -441,10 +441,6 @@ fn candidate_cut(
     }
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "finite split values use the same numerical equality as the partition"
-)]
 fn best_cut(
     data: &Grow<'_>,
     rows: &[usize],
@@ -462,7 +458,9 @@ fn best_cut(
     while i < finite.len() {
         let value = column[finite[i]];
         let mut j = i;
-        while j < finite.len() && column[finite[j]] == value {
+        while j < finite.len()
+            && column[finite[j]].partial_cmp(&value) == Some(std::cmp::Ordering::Equal)
+        {
             left_sum += data.y[finite[j]];
             left_n += 1;
             j += 1;

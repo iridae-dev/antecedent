@@ -464,10 +464,6 @@ impl LearnerFactory for LassoLogisticLearner {
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::float_cmp,
-    reason = "the tests build small synthetic designs and compare exact zeros of a thresholded fit"
-)]
 mod tests {
     use super::*;
     use crate::PredictionMap;

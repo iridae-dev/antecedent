@@ -97,9 +97,8 @@ pub use transform::{FittedTransformer, Identity, TransformerFactory};
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
-    clippy::float_cmp,
     clippy::many_single_char_names,
-    reason = "the tests build small synthetic designs, casting small indices and comparing floats copied without rounding"
+    reason = "the tests build small synthetic designs, casting small indices"
 )]
 mod tests {
     use super::*;
