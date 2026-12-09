@@ -3,7 +3,7 @@
 
 from _rust_digest import digest as _digest
 from _rust_digest import pin
-from rust_execution_joint_panel import _compact, _free_item, _typed_item
+from rust_execution_joint_panel import _free_item, _typed_item
 
 _ANALYSIS = "crates/antecedent/src/analysis/"
 _ROUTE = _ANALYSIS + "structure_route.rs"

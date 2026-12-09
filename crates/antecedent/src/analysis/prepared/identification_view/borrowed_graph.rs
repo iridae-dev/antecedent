@@ -118,7 +118,7 @@ impl Serialize for TemporalNodes<'_> {
                     seq.serialize_element(&antecedent_io::TemporalNodeKeyWire {
                         variable: variable.raw(),
                         lag: lag.raw(),
-                    })?
+                    })?;
                 }
                 _ => return Err(serde::ser::Error::custom("temporal wire requires Lagged nodes")),
             }

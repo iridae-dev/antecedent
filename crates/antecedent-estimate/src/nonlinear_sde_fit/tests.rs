@@ -321,7 +321,7 @@ fn a_vanishing_transition_variance_is_refused() {
     }];
     match fit_sde_quasi_likelihood(&compiled, &[0], None, None, &extinct, policy(), &ctx(7)) {
         Err(SdeFitError::Unsupported { code, .. }) => {
-            assert_eq!(code, "sde_fit.degenerate_transition")
+            assert_eq!(code, "sde_fit.degenerate_transition");
         }
         other => panic!("{other:?}"),
     }

@@ -106,20 +106,19 @@ pub struct CrossWorldEffect {
 ///
 /// The code travels with the refusal, so a renamed detail string cannot change the error
 /// class; a code that is not a registered runtime refusal is reported as `invalid_argument`.
-fn refusal_error(refusal: CrossWorldRefusal) -> CausalError {
-    let message = refusal.message.clone();
-    refusal_error_with(&refusal, message)
+fn refusal_error(refusal: &CrossWorldRefusal) -> CausalError {
+    refusal_error_with(refusal, &refusal.message)
 }
 
 /// [`refusal_error`] with the variable the refusal names spelled by its column name in `data`.
-fn named_refusal_error(named: NamedCrossWorldRefusal, data: &TabularData) -> CausalError {
+fn named_refusal_error(named: &NamedCrossWorldRefusal, data: &TabularData) -> CausalError {
     let message = named.message_naming(|id| {
         data.schema().variables().get(usize::try_from(id).ok()?).map(|v| v.name.to_string())
     });
-    refusal_error_with(&named.refusal, message)
+    refusal_error_with(&named.refusal, &message)
 }
 
-fn refusal_error_with(refusal: &CrossWorldRefusal, message: String) -> CausalError {
+fn refusal_error_with(refusal: &CrossWorldRefusal, message: &str) -> CausalError {
     let CrossWorldRefusal { code, detail, .. } = refusal;
     let code = if crate::error::is_runtime_refusal_code(code) { *code } else { "invalid_argument" };
     CausalError::Compile {
@@ -136,7 +135,7 @@ fn refusal_error_with(refusal: &CrossWorldRefusal, message: String) -> CausalErr
 /// outside the two-world contract, `route_not_supported` for a graph outside it,
 /// `invalid_argument` for a malformed query.
 pub fn check(graph: &Dag, query: &CrossWorldQuery) -> Result<CrossWorldWitness, CausalError> {
-    check_cross_world(graph, query).map_err(refusal_error)
+    check_cross_world(graph, query).map_err(|refusal| refusal_error(&refusal))
 }
 
 fn float_columns(data: &TabularData) -> Result<(Vec<String>, Vec<Vec<f64>>), CausalError> {
@@ -266,7 +265,7 @@ fn evaluate_effect_on(
             dag.node_count()
         ));
     }
-    let witness = check_cross_world_named(dag, query).map_err(|r| named_refusal_error(r, data))?;
+    let witness = check_cross_world_named(dag, query).map_err(|r| named_refusal_error(&r, data))?;
     let (names, columns) = float_columns(data)?;
     let data_digest = cross_world_data_digest(&names, &columns)?;
     poll(ctx)?;

@@ -503,7 +503,7 @@ impl ExternalFeedbackSystem {
                     SystemEquation::External { intercept, .. },
                 ) => *intercept = value,
                 (ExternalFitParameter::Intercept { .. }, SystemEquation::Builtin { equation }) => {
-                    equation.intercept = value
+                    equation.intercept = value;
                 }
                 (
                     ExternalFitParameter::Parameter { parameter, .. },

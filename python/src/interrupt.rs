@@ -717,7 +717,7 @@ mod tests {
                             let cause =
                                 error.cause(py).expect("ordinary exceptions remain chained");
                             assert!(cause.value(py).is(expected.value(py)));
-                        })
+                        });
                     })
                 })
                 .collect();
@@ -802,7 +802,7 @@ mod tests {
                             // No sys.modules root or globals/function/traceback cycle
                             // should retain this test's original exception afterward.
                             globals.clear();
-                        })
+                        });
                     })
                 })
                 .collect();
@@ -938,7 +938,7 @@ mod tests {
                                 assert!(saw_validator);
                             }
                             globals.clear();
-                        })
+                        });
                     })
                 })
                 .collect();

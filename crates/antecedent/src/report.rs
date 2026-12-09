@@ -803,7 +803,7 @@ fn summary_section(input: &ReportInput<'_>) -> Section {
         ),
         Some(claim) => match claim.kind {
             ClaimKind::Refusal => {
-                readings.push("The analysis refused: it publishes no estimate.".to_owned())
+                readings.push("The analysis refused: it publishes no estimate.".to_owned());
             }
             ClaimKind::Incomplete => readings.push(
                 "The analysis is incomplete: it publishes no estimate while its obligations \

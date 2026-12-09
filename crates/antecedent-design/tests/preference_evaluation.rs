@@ -913,14 +913,20 @@ fn fixed_preferences_decide_as_the_ordinary_contract_on_means() {
             let evaluation = decide_preferences_on_means(&c, &means, None, options());
             match ordinary {
                 Ok(ordinary) => {
-                    assert_same_as_ordinary(&label, &evaluation.unwrap(), &ordinary, &at, criterion)
+                    assert_same_as_ordinary(
+                        &label,
+                        &evaluation.unwrap(),
+                        &ordinary,
+                        &at,
+                        criterion,
+                    );
                 }
                 // A criterion a mean source cannot answer is refused by both, identically.
                 Err(refusal) => {
                     assert_eq!(criterion, DecisionCriterion::ExpectedRegret, "{label}");
                     match evaluation.unwrap_err() {
                         E::Exact(PreferenceDecisionError::Eval(error)) => {
-                            assert_eq!(error, refusal, "{label}")
+                            assert_eq!(error, refusal, "{label}");
                         }
                         other => panic!("{label}: {other:?}"),
                     }
@@ -1200,12 +1206,12 @@ fn assert_certified_agrees(
 ) {
     match ordinary_choice(ordinary) {
         Ok(Some(action)) => {
-            assert_eq!(certified.verdict, CertifiedVerdict::NecessarilyBest(action), "{label}")
+            assert_eq!(certified.verdict, CertifiedVerdict::NecessarilyBest(action), "{label}");
         }
         Ok(None) => assert_eq!(certified.verdict, CertifiedVerdict::NoAdmissibleAction, "{label}"),
         Err(tied) => match &certified.verdict {
             CertifiedVerdict::Undetermined { candidates, .. } => {
-                assert_eq!(candidates, &tied, "{label}")
+                assert_eq!(candidates, &tied, "{label}");
             }
             other => panic!("{label}: {other:?}"),
         },

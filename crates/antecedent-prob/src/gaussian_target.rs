@@ -863,6 +863,7 @@ fn finite_offset(offset: f64) -> Result<f64, ProbError> {
     Ok(offset)
 }
 
+#[cfg(test)]
 fn finish_evidence(kernel: f64, offset: f64) -> Result<f64, ProbError> {
     let logp = kernel + offset;
     if !logp.is_finite() {

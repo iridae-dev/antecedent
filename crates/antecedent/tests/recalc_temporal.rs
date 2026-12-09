@@ -410,10 +410,10 @@ fn temporal_history_source_program_uses_only_reachable_actual_observational_sour
                 ExprNode::Kernel { body, .. } => pending.push(*body),
                 ExprNode::Product(list) => pending.extend(arena.list(*list)),
                 ExprNode::SumOut { expr, .. } | ExprNode::IntegralOut { expr, .. } => {
-                    pending.push(*expr)
+                    pending.push(*expr);
                 }
                 ExprNode::Ratio { numerator, denominator } => {
-                    pending.extend([*numerator, *denominator])
+                    pending.extend([*numerator, *denominator]);
                 }
                 _ => panic!("source proof must execute a joint distribution"),
             }

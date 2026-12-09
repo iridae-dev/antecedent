@@ -358,7 +358,7 @@ fn a_mutated_plan_artifact_fails_consumption_for_the_right_reason() {
     });
     replay_differs(&|w| {
         w.plan.failure.detail =
-            antecedent_core::reason_details::mz_transport::SEARCH_INCOMPLETE.into()
+            antecedent_core::reason_details::mz_transport::SEARCH_INCOMPLETE.into();
     });
     replay_differs(&|w| w.plan.subsets[0].status = "sufficient".into());
     replay_differs(&|w| w.plan.subsets.swap(0, 1));

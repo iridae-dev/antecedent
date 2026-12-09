@@ -9,7 +9,7 @@ from antecedent._operational_callback import (
 
 
 def test_the_marker_name_comes_from_the_native_layer():
-    assert OPERATIONAL_CALLBACK_ATTRIBUTE == _native.operational_callback_attribute()
+    assert _native.operational_callback_attribute() == OPERATIONAL_CALLBACK_ATTRIBUTE
 
 
 def test_a_marked_exception_reads_as_operational():

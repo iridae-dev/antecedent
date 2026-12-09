@@ -66,11 +66,11 @@ pub(crate) fn bind(template: &OdeSystem, parameters: &[OdeParameter], values: &[
     for (&parameter, &value) in parameters.iter().zip(values) {
         match parameter {
             OdeParameter::ExpressionParameter { equation, parameter } => {
-                model.equations[equation].parameters[parameter] = value
+                model.equations[equation].parameters[parameter] = value;
             }
             OdeParameter::Intercept { equation } => model.equations[equation].intercept = value,
             OdeParameter::Weight { equation, parent } => {
-                model.equations[equation].weights[parent] = value
+                model.equations[equation].weights[parent] = value;
             }
             OdeParameter::Decay { equation } => model.decay[equation] = value,
         }

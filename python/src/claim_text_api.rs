@@ -237,7 +237,7 @@ fn result_claim(
     match (answer_kind, value, bounds) {
         (Some("point"), Some(value), _) => bits.push(format!("answer is {}", format_g(value))),
         (Some("bounds"), _, Some((lo, hi))) => {
-            bits.push(format!("answer is the identified set [{}, {}]", format_g(lo), format_g(hi)))
+            bits.push(format!("answer is the identified set [{}, {}]", format_g(lo), format_g(hi)));
         }
         (Some("associational"), _, _) => {
             bits.push(

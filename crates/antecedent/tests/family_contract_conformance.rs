@@ -697,7 +697,7 @@ fn plan_view_findings(rep: &mut Rep) -> Vec<String> {
     // The study-level view is the compiled view, and the prepared view reads the same program.
     match rep.study.plan_view(&context) {
         Ok(direct) => {
-            found.check(direct.identity() == view.identity(), "Study::plan_view identity")
+            found.check(direct.identity() == view.identity(), "Study::plan_view identity");
         }
         Err(error) => found.check(false, format!("Study::plan_view failed: {error}")),
     }
@@ -870,7 +870,7 @@ fn decision_findings(rep: &mut Rep) -> Vec<String> {
                         format!("{name}: the view does not show the decision's evidence port"),
                     ),
                     Err(error) => {
-                        found.check(false, format!("{name}: decision plan has no view: {error}"))
+                        found.check(false, format!("{name}: decision plan has no view: {error}"));
                     }
                 }
                 found.check(
@@ -1030,7 +1030,7 @@ fn artifact_findings(rep: &mut Rep) -> Vec<String> {
         contract.estimator.as_deref(),
     ) {
         Ok(seal) => {
-            found.check(seal == contract.seal, "the consumer's seal differs from the saved one")
+            found.check(seal == contract.seal, "the consumer's seal differs from the saved one");
         }
         Err(error) => found.check(false, format!("seal cannot be re-derived: {error}")),
     }
@@ -1749,7 +1749,7 @@ fn cyclic_findings(found: &mut Findings, obligation: Obligation) {
                             }
                         }
                         other => {
-                            found.check(false, format!("typed worlds expected, got {other:?}"))
+                            found.check(false, format!("typed worlds expected, got {other:?}"));
                         }
                     }
                 }

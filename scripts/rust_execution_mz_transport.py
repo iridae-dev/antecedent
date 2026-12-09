@@ -3,7 +3,7 @@
 
 from _rust_digest import digest as _digest
 from _rust_digest import pin
-from rust_execution_joint_panel import _compact, _free_item, _typed_item
+from rust_execution_joint_panel import _free_item, _typed_item
 
 _SOURCE = "crates/antecedent/src/analysis/mz_transport.rs"
 _EXACT = "crates/antecedent-estimate/src/transport_exact.rs"

@@ -56,7 +56,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
         match &result.fit {
             JointPanelFit::Invariant(fit) => {
-                println!("actual fit diagnostics: {:?}", fit.diagnostics)
+                println!("actual fit diagnostics: {:?}", fit.diagnostics);
             }
             JointPanelFit::Varying(fit) => println!("actual change attempts: {:?}", fit.attempts),
         }

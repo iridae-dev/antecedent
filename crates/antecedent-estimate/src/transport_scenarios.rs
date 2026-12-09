@@ -387,7 +387,7 @@ fn uncovered_regime(
             ExprNode::Product(list) => pending.extend(arena.list(*list).iter().copied()),
             ExprNode::SumOut { expr, .. } => pending.push(*expr),
             ExprNode::Ratio { numerator, denominator } => {
-                pending.extend([*numerator, *denominator])
+                pending.extend([*numerator, *denominator]);
             }
             _ => {}
         }

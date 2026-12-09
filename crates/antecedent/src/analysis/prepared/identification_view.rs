@@ -360,27 +360,27 @@ impl<'a> PreparedIdentificationView<'a> {
                         proof,
                         self.study.population_registry(),
                     )?)
-                    .map_err(serialization)?
+                    .map_err(serialization)?;
             }
             Node::Transport(proof) => {
                 value["transport"] =
                     serde_json::to_value(antecedent_io::transport_identification_to_wire(proof))
-                        .map_err(serialization)?
+                        .map_err(serialization)?;
             }
             Node::Samples(samples) => {
                 value["edge_marginals"] = json!(samples.edge_marginals);
                 value["orientation_marginals"] = json!(samples.orientation_marginals);
             }
             Node::Layer(IdentificationLayer::NonGraphical(proof)) => {
-                value["non_graphical"] = non_graphical(proof)
+                value["non_graphical"] = non_graphical(proof);
             }
             Node::PagCase(case) => {
                 value["graph"] = serde_json::to_value(antecedent_io::pag_to_wire(&case.graph)?)
-                    .map_err(serialization)?
+                    .map_err(serialization)?;
             }
             Node::DagCase(case) => {
                 value["graph"] = serde_json::to_value(antecedent_io::dag_to_wire(&case.graph)?)
-                    .map_err(serialization)?
+                    .map_err(serialization)?;
             }
             Node::TemporalCase(case, _) => {
                 value["fingerprint"] = json!(case.graph.fingerprint());
@@ -390,23 +390,23 @@ impl<'a> PreparedIdentificationView<'a> {
             Node::Selected(_, selected) => value["selected_estimand"] = estimand(selected),
             Node::ClassCase(atom, index) => {
                 value["selected_estimand"] =
-                    atom.cases[index].estimand.as_ref().map_or(Value::Null, estimand)
+                    atom.cases[index].estimand.as_ref().map_or(Value::Null, estimand);
             }
             Node::ClassAtom(atom) => {
-                value["invariant"] = atom.invariant.as_ref().map_or(Value::Null, estimand)
+                value["invariant"] = atom.invariant.as_ref().map_or(Value::Null, estimand);
             }
             Node::TemporalAtom(atom) => {
-                value["invariant"] = atom.invariant.as_ref().map_or(Value::Null, estimand)
+                value["invariant"] = atom.invariant.as_ref().map_or(Value::Null, estimand);
             }
             Node::GraphAtom(atom) => value["selected_estimand"] = estimand(&atom.estimand),
             Node::DbnAtom(atom) => value["selected_estimand"] = estimand(&atom.estimand),
             Node::Cache(IdentificationCache::Static(cache)) => {
-                value["selected_estimand"] = estimand(&cache.estimand)
+                value["selected_estimand"] = estimand(&cache.estimand);
             }
             Node::Pag(envelope) => envelope_details(&mut value, envelope),
             Node::Cpdag(envelope) => envelope_details(&mut value, envelope),
             Node::TemporalEnvelope(envelope) | Node::HorizonEnvelope(_, envelope) => {
-                envelope_details(&mut value, &envelope.envelope)
+                envelope_details(&mut value, &envelope.envelope);
             }
             Node::Cache(IdentificationCache::DbnPosterior(cache)) => {
                 value["demotion"] = demotion(&cache.identify_demotion);

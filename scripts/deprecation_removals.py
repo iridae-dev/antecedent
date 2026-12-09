@@ -104,44 +104,48 @@ def _string(node: ast.expr | None) -> str:
     return "<computed>"
 
 
+def _visit_python_rows(
+    node: ast.AST,
+    name: str,
+    scopes: list[str],
+    seen: dict[str, int],
+    rows: list[dict],
+) -> None:
+    named = isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+    if named:
+        scopes.append(node.name)
+    if isinstance(node, ast.Call):
+        func = node.func
+        helper = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+        if helper in PYTHON_HELPERS:
+            scope = ".".join(scopes) or "<module>"
+            key = f"{name}::{scope}::{_string(node.args[0] if node.args else None)}"
+            seen[key] = seen.get(key, 0) + 1
+            rows.append(
+                {
+                    "file": name,
+                    "kind": "python",
+                    "item": _string(node.args[0] if node.args else None)
+                    + ("" if seen[key] == 1 else f"#{seen[key]}"),
+                    "scope": scope,
+                    "replacement": _string(node.args[1] if len(node.args) > 1 else None),
+                    "since": "3.1.0",
+                    "removed_in": "4.0",
+                }
+            )
+    for child in ast.iter_child_nodes(node):
+        _visit_python_rows(child, name, scopes, seen, rows)
+    if named:
+        scopes.pop()
+
+
 def python_rows() -> list[dict]:
-    rows = []
+    rows: list[dict] = []
     for name in tracked("*.py"):
         if not name.startswith(PYTHON_ROOT) or name.endswith("_deprecation.py"):
             continue
         tree = ast.parse((ROOT / name).read_text(encoding="utf-8"))
-        scopes: list[str] = []
-        seen: dict[str, int] = {}
-
-        def visit(node: ast.AST) -> None:
-            named = isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
-            if named:
-                scopes.append(node.name)
-            if isinstance(node, ast.Call):
-                func = node.func
-                helper = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
-                if helper in PYTHON_HELPERS:
-                    scope = ".".join(scopes) or "<module>"
-                    key = f"{name}::{scope}::{_string(node.args[0] if node.args else None)}"
-                    seen[key] = seen.get(key, 0) + 1
-                    rows.append(
-                        {
-                            "file": name,
-                            "kind": "python",
-                            "item": _string(node.args[0] if node.args else None)
-                            + ("" if seen[key] == 1 else f"#{seen[key]}"),
-                            "scope": scope,
-                            "replacement": _string(node.args[1] if len(node.args) > 1 else None),
-                            "since": "3.1.0",
-                            "removed_in": "4.0",
-                        }
-                    )
-            for child in ast.iter_child_nodes(node):
-                visit(child)
-            if named:
-                scopes.pop()
-
-        visit(tree)
+        _visit_python_rows(tree, name, [], {}, rows)
     return rows
 
 

@@ -1063,7 +1063,7 @@ fn observational_policy_route_publishes_the_recorded_split_reference() {
                 );
             }
             None => {
-                assert!(case["reference"].is_null(), "{name}: a declared reference is reported")
+                assert!(case["reference"].is_null(), "{name}: a declared reference is reported");
             }
         }
     }

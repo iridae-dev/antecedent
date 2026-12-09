@@ -1013,10 +1013,10 @@ fn expression_uses_source_outcome_factor(
             }
             ExprNode::Product(list) => pending.extend(arena.list(*list)),
             ExprNode::SumOut { expr, .. } | ExprNode::IntegralOut { expr, .. } => {
-                pending.push(*expr)
+                pending.push(*expr);
             }
             ExprNode::Ratio { numerator, denominator } => {
-                pending.extend([*numerator, *denominator])
+                pending.extend([*numerator, *denominator]);
             }
             ExprNode::Expectation { distribution, .. } => pending.push(*distribution),
             ExprNode::Contrast { left, right, .. } => pending.extend([*left, *right]),

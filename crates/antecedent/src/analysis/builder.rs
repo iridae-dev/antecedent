@@ -1681,16 +1681,16 @@ impl StudyBuilder {
                 cfg.population_registry.clone_from(&registry);
             }
             Some(EstimatorSpec::LinearAdjustmentAte(cfg)) => {
-                cfg.population_registry.clone_from(&registry)
+                cfg.population_registry.clone_from(&registry);
             }
             Some(EstimatorSpec::GlmAdjustment(cfg)) => {
-                cfg.population_registry.clone_from(&registry)
+                cfg.population_registry.clone_from(&registry);
             }
             Some(EstimatorSpec::PropensityMatching(cfg)) => {
-                cfg.population_registry.clone_from(&registry)
+                cfg.population_registry.clone_from(&registry);
             }
             Some(EstimatorSpec::DistanceMatching(cfg)) => {
-                cfg.population_registry.clone_from(&registry)
+                cfg.population_registry.clone_from(&registry);
             }
             _ => {}
         }

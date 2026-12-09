@@ -1626,7 +1626,7 @@ mod tests {
                 0 => changed.fold_seed = 91,
                 1 => {
                     changed.fold_units =
-                        Some((0..problem.nrows).map(|i| i as u32).collect::<Vec<_>>().into())
+                        Some((0..problem.nrows).map(|i| i as u32).collect::<Vec<_>>().into());
                 }
                 _ => changed.fold_unit_kind = crate::cluster_dml_aipw::IndependenceUnit::Dyad,
             }

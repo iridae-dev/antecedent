@@ -611,7 +611,7 @@ mod tests {
         for input in ["", "selection:\nreason"] {
             match super::invalid(input) {
                 antecedent_design::program_search::ProgramSearchError::Invalid(message) => {
-                    assert_eq!(message, input)
+                    assert_eq!(message, input);
                 }
                 other => panic!("unexpected error: {other:?}"),
             }

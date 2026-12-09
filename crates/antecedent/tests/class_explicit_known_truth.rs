@@ -188,7 +188,7 @@ fn points(value: &ResponseValue) -> Vec<f64> {
 fn assert_validation_ran(label: &str, result: &antecedent::StudyResult, suite: RefuteSuite) {
     match suite {
         RefuteSuite::None => {
-            assert!(result.refutations.is_empty(), "{label}: none emits no refuters")
+            assert!(result.refutations.is_empty(), "{label}: none emits no refuters");
         }
         _ => assert!(!result.refutations.is_empty(), "{label}: refuters must execute"),
     }

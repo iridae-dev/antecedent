@@ -291,7 +291,7 @@ _REQUIRES = {
 
 
 def _verifies_helper(root, source, owner, name, expected) -> bool:
-    from rust_execution_joint_panel import _compact, _free_item, _typed_item
+    from rust_execution_joint_panel import _free_item, _typed_item
 
     path = source if source.startswith("crates/") else _ANALYSIS + source
     helper = _typed_item(root, path, name, owner) if owner else _free_item(root, path, name)

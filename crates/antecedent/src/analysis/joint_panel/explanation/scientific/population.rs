@@ -106,7 +106,7 @@ fn baseline_supported(
             TemporalPolicy::Pulse { at } => intervals.push((*at, *at)),
             TemporalPolicy::Sustained { from, until } => intervals.push((*from, *until)),
             TemporalPolicy::Dynamic { active_at, .. } => {
-                intervals.extend(active_at.iter().map(|at| (*at, *at)))
+                intervals.extend(active_at.iter().map(|at| (*at, *at)));
             }
             _ => return false,
         }

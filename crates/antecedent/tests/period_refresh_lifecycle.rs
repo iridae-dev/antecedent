@@ -598,7 +598,7 @@ fn every_factor_change_invalidates_exactly_the_products_that_read_it_and_the_sta
             &data,
             |second| match case.name {
                 "intervention history" => {
-                    second.intervention_history = vec!["a1=0".into(), "a2=1".into()]
+                    second.intervention_history = vec!["a1=0".into(), "a2=1".into()];
                 }
                 "lag alignment" => second.lag_alignment = vec![("t".into(), 2)],
                 "horizon" => second.horizon = 3,

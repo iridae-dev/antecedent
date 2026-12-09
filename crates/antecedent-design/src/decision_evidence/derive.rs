@@ -716,7 +716,7 @@ pub(super) fn derive_uncalibrated(
                 }
             }
             InputBinding::Missing { what } => {
-                unresolved.push(UnresolvedReason::MissingInput { what: what.clone() })
+                unresolved.push(UnresolvedReason::MissingInput { what: what.clone() });
             }
         }
     }

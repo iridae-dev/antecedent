@@ -600,7 +600,7 @@ fn response_curve_pag_frequentist_pointwise_nominal_coverage() {
         for (j, tally) in tallies.iter_mut().enumerate() {
             match &bands {
                 Some((lower, upper, _)) => {
-                    tally.record(Some((lower[j], upper[j])), 1.0 + 2.0 * PAG_GRID[j])
+                    tally.record(Some((lower[j], upper[j])), 1.0 + 2.0 * PAG_GRID[j]);
                 }
                 None => tally.skip(),
             }
@@ -665,7 +665,7 @@ fn response_curve_pag_frequentist_accepted_pointwise_nominal_coverage() {
             match &bands {
                 Some((lower, upper, _)) => {
                     // per dose a: 1 + 2a (pag_data, E[z] = 0)
-                    tally.record(Some((lower[j], upper[j])), 1.0 + 2.0 * PAG_GRID[j])
+                    tally.record(Some((lower[j], upper[j])), 1.0 + 2.0 * PAG_GRID[j]);
                 }
                 None => tally.skip(),
             }
@@ -706,7 +706,7 @@ fn response_curve_admg_bayesian_pointwise_nominal_coverage() {
         for (j, tally) in tallies.iter_mut().enumerate() {
             match &bands {
                 Some((lower, upper, _)) => {
-                    tally.record(Some((lower[j], upper[j])), ADMG_CURVE_TRUTH[j])
+                    tally.record(Some((lower[j], upper[j])), ADMG_CURVE_TRUTH[j]);
                 }
                 None => tally.skip(),
             }
@@ -747,7 +747,7 @@ fn response_curve_admg_bayesian_accepted_pointwise_nominal_coverage() {
         for (j, tally) in tallies.iter_mut().enumerate() {
             match &bands {
                 Some((lower, upper, _)) => {
-                    tally.record(Some((lower[j], upper[j])), ADMG_CURVE_TRUTH[j])
+                    tally.record(Some((lower[j], upper[j])), ADMG_CURVE_TRUTH[j]);
                 }
                 None => tally.skip(),
             }
@@ -941,7 +941,7 @@ fn admg_rc_freq_coverage(
         for (j, tally) in tallies.iter_mut().enumerate() {
             match &bands {
                 Some((lower, upper, _)) => {
-                    tally.record(Some((lower[j], upper[j])), ADMG_CURVE_TRUTH[j])
+                    tally.record(Some((lower[j], upper[j])), ADMG_CURVE_TRUTH[j]);
                 }
                 None => tally.skip(),
             }

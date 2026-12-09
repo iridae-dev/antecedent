@@ -388,7 +388,7 @@ fn digest_ignores_record_order_and_changes_with_every_field() {
         (
             "mean value",
             Box::new(|s: &mut ChoiceRecordSet| {
-                s.records[0].options[1].belief = means(&[1.0, 0.25])
+                s.records[0].options[1].belief = means(&[1.0, 0.25]);
             }),
         ),
         (
@@ -443,13 +443,13 @@ fn digest_ignores_record_order_and_changes_with_every_field() {
         (
             "observation row",
             Box::new(|s: &mut ChoiceRecordSet| {
-                s.records[0].observation_rows[0] = "visits#9".to_owned()
+                s.records[0].observation_rows[0] = "visits#9".to_owned();
             }),
         ),
         (
             "extra row",
             Box::new(|s: &mut ChoiceRecordSet| {
-                s.records[0].observation_rows.push("visits#9".to_owned())
+                s.records[0].observation_rows.push("visits#9".to_owned());
             }),
         ),
     ];

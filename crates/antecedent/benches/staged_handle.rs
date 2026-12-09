@@ -72,7 +72,7 @@ fn staged_handle(c: &mut Criterion) {
         .unwrap();
     c.bench_function("inspect_n400", |b| b.iter(|| black_box(inspect_study.inspect().unwrap())));
     c.bench_function("capability_n400", |b| {
-        b.iter(|| black_box(inspect_study.capability().unwrap()))
+        b.iter(|| black_box(inspect_study.capability().unwrap()));
     });
     let prepared = inspect_study.clone().prepare(&ctx).unwrap();
     let result = prepared.estimate(&data, &ctx).unwrap();
@@ -81,7 +81,7 @@ fn staged_handle(c: &mut Criterion) {
         b.iter(|| {
             let artifact = antecedent_io::EncodedArtifact::read_from(bytes.as_slice()).unwrap();
             black_box(antecedent_io::decode_analysis_result_contract(&artifact).unwrap())
-        })
+        });
     });
 }
 criterion_group!(benches, staged_handle);

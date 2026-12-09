@@ -352,7 +352,7 @@ impl PredictiveAssessmentSpec {
         }
         match &mut out.design {
             ValidationDesign::RollingOrigin { origins, .. } => {
-                *origins = canonical(origins.as_slice(), order)
+                *origins = canonical(origins.as_slice(), order);
             }
             ValidationDesign::Blocked { blocks } => *blocks = canonical(blocks.as_slice(), order),
             ValidationDesign::HeldOutSplit | ValidationDesign::SimulationStream { .. } => {}
@@ -362,7 +362,7 @@ impl PredictiveAssessmentSpec {
                 *time_index = canonical(time_index.as_slice(), order);
             }
             Some(DependenceDeclaration::Cluster { labels }) => {
-                *labels = canonical(labels.as_slice(), order)
+                *labels = canonical(labels.as_slice(), order);
             }
             Some(DependenceDeclaration::Iid) | None => {}
         }

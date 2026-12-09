@@ -549,7 +549,7 @@ fn referents(program: &LoweredProgram) -> Vec<Referent> {
             }
         }
         ProblemTarget::QueryFunctional { query, .. } => {
-            out.push(Referent { role: "scientific.query", digest: *query, owner: "query_digest" })
+            out.push(Referent { role: "scientific.query", digest: *query, owner: "query_digest" });
         }
     }
     if let Some(digest) = program.scientific().source_digest() {

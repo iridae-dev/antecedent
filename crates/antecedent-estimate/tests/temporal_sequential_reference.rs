@@ -516,7 +516,10 @@ fn temporal_sequential_block_bootstrap_interval_is_the_scaled_replicate_deviatio
                 close(tag, se, raw * fixed_b * block.kernel_bias, 1e-9);
             }
             None => {
-                assert!(effect.se_bootstrap().is_none(), "{tag}: SE published past the failure cap")
+                assert!(
+                    effect.se_bootstrap().is_none(),
+                    "{tag}: SE published past the failure cap"
+                );
             }
         }
         close(tag, block.kernel_bias, entry["kernel_bias"].as_f64().unwrap(), 1e-9);

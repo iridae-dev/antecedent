@@ -563,7 +563,7 @@ impl Evaluation {
                         .and_then(|lag| key.offset.checked_sub(lag))
                         .and_then(|offset| positions.get(&(*variable, offset)).copied());
                     if let Some(position) = position {
-                        positions_for_parents.push(position)
+                        positions_for_parents.push(position);
                     } else {
                         complete = false;
                         break;

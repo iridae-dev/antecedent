@@ -186,7 +186,7 @@ impl TemporalTarget {
             match &mut query {
                 CausalQuery::PathSpecific(path) => path.target_population = population,
                 CausalQuery::Distribution(distribution) => {
-                    distribution.target_population = population
+                    distribution.target_population = population;
                 }
                 _ => {
                     return Err(crate::refusal(

@@ -73,7 +73,7 @@ type Wire = antecedent_design::design_ranking_artifact::DesignRankingArtifactWir
 
 /// Evaluate and seal the ranking of `case` over the declared `prior` through the product's
 /// ranking entry, with every signal naming `prior_id`.
-fn sealed(case: &Value, prior: Value, prior_id: &str) -> Wire {
+fn sealed(case: &Value, prior: &Value, prior_id: &str) -> Wire {
     let intercepts = floats(&case["intercepts"]);
     let names: Vec<String> = (0..intercepts.len()).map(|a| format!("a{a}")).collect();
     let candidates: Vec<Value> = case["ns"]
@@ -144,7 +144,7 @@ fn a_sealed_weighted_prior_replays_to_the_exact_rational_value_of_information() 
             "states": floats(&case["thetas"]),
             "weights": floats(&case["masses"]),
         });
-        let wire = sealed(case, prior, "prior-weighted");
+        let wire = sealed(case, &prior, "prior-weighted");
         assert!(matches!(wire.decision.prior, PriorWire::WeightedDraws { .. }));
         compare(&wire, case, &format!("weighted {index}"));
     }
@@ -182,7 +182,7 @@ fn a_sealed_stacked_belief_replays_to_the_exact_rational_value_of_information() 
             "draws_per_structure": per_structure,
             "states": states,
         });
-        let wire = sealed(case, prior, &identity);
+        let wire = sealed(case, &prior, &identity);
         assert!(matches!(wire.decision.prior, PriorWire::StackedStructures { .. }));
         for row in &wire.candidates {
             assert!(row.assumptions.iter().any(|a| a == PREDICTIVE_STACKING_PRIOR_ASSUMPTION));

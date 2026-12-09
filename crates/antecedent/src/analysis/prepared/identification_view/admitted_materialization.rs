@@ -80,7 +80,7 @@ impl Serialize for Tree<'_> {
                 )?;
             }
             Node::Layer(IdentificationLayer::NonGraphical(proof)) => {
-                object.serialize_entry("non_graphical", &NonGraphical(proof))?
+                object.serialize_entry("non_graphical", &NonGraphical(proof))?;
             }
             Node::PagCase(case) => object.serialize_entry("graph", &PagView(&case.graph))?,
             Node::DagCase(case) => object.serialize_entry("graph", &DagView(&case.graph))?,
@@ -96,34 +96,34 @@ impl Serialize for Tree<'_> {
                 object.serialize_entry("graph", &TemporalCompletion(&case.graph))?;
             }
             Node::Horizon(entry) => {
-                object.serialize_entry("selected_estimand", &Selected(&entry.estimand))?
+                object.serialize_entry("selected_estimand", &Selected(&entry.estimand))?;
             }
             Node::Selected(_, estimand) => {
-                object.serialize_entry("selected_estimand", &Selected(estimand))?
+                object.serialize_entry("selected_estimand", &Selected(estimand))?;
             }
             Node::ClassCase(atom, index) => object.serialize_entry(
                 "selected_estimand",
                 &atom.cases[index].estimand.as_ref().map(Selected),
             )?,
             Node::ClassAtom(atom) => {
-                object.serialize_entry("invariant", &atom.invariant.as_ref().map(Selected))?
+                object.serialize_entry("invariant", &atom.invariant.as_ref().map(Selected))?;
             }
             Node::TemporalAtom(atom) => {
-                object.serialize_entry("invariant", &atom.invariant.as_ref().map(Selected))?
+                object.serialize_entry("invariant", &atom.invariant.as_ref().map(Selected))?;
             }
             Node::GraphAtom(atom) => {
-                object.serialize_entry("selected_estimand", &Selected(&atom.estimand))?
+                object.serialize_entry("selected_estimand", &Selected(&atom.estimand))?;
             }
             Node::DbnAtom(atom) => {
-                object.serialize_entry("selected_estimand", &Selected(&atom.estimand))?
+                object.serialize_entry("selected_estimand", &Selected(&atom.estimand))?;
             }
             Node::Cache(IdentificationCache::Static(cache)) => {
-                object.serialize_entry("selected_estimand", &Selected(&cache.estimand))?
+                object.serialize_entry("selected_estimand", &Selected(&cache.estimand))?;
             }
             Node::Pag(envelope) => envelope_fields(&mut object, envelope)?,
             Node::Cpdag(envelope) => envelope_fields(&mut object, envelope)?,
             Node::TemporalEnvelope(envelope) | Node::HorizonEnvelope(_, envelope) => {
-                envelope_fields(&mut object, &envelope.envelope)?
+                envelope_fields(&mut object, &envelope.envelope)?;
             }
             Node::Cache(IdentificationCache::DbnPosterior(cache)) => {
                 object.serialize_entry("demotion", &Demotion(&cache.identify_demotion))?;

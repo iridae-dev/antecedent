@@ -1556,7 +1556,7 @@ impl StackedHandle {
                             laws.push(PyJointDistributionArtifact {
                                 artifact: *artifact,
                                 source_claim: None,
-                            })
+                            });
                         }
                         _ => {
                             return Err(crate::value_err(

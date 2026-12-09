@@ -450,7 +450,7 @@ fn every_missing_element_is_its_own_typed_refusal() {
     type Strip = fn(&mut AdaptiveDesignDeclaration);
     let cases: [(&str, Strip); 6] = [
         (antecedent_core::reason_details::adaptive_inference::POLICY_HISTORY_MISSING, |d| {
-            d.policy_history = None
+            d.policy_history = None;
         }),
         (
             antecedent_core::reason_details::adaptive_inference::ASSIGNMENT_PROBABILITIES_MISSING,
@@ -459,16 +459,16 @@ fn every_missing_element_is_its_own_typed_refusal() {
             },
         ),
         (antecedent_core::reason_details::adaptive_inference::EXPOSURE_HISTORY_MISSING, |d| {
-            d.exposure = None
+            d.exposure = None;
         }),
         (antecedent_core::reason_details::adaptive_inference::OUTCOME_AVAILABILITY_MISSING, |d| {
-            d.availability = None
+            d.availability = None;
         }),
         (antecedent_core::reason_details::adaptive_inference::INTERIM_ANALYSES_MISSING, |d| {
-            d.interim_analyses = None
+            d.interim_analyses = None;
         }),
         (antecedent_core::reason_details::adaptive_inference::STOPPING_RULE_MISSING, |d| {
-            d.stopping_rule = None
+            d.stopping_rule = None;
         }),
     ];
     for (detail, strip) in &cases {

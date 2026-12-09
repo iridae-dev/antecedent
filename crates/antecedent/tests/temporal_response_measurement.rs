@@ -107,7 +107,7 @@ fn assert_all_at(tallies: &[CoverageTally], measured: &[[Option<f64>; GRID_POINT
     let mut failures = Vec::new();
     for (tally, measured) in tallies.iter().zip(measured) {
         if let Err(panic) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            tally.assert_boundary_at(*measured)
+            tally.assert_boundary_at(*measured);
         })) {
             failures.push(
                 panic

@@ -351,7 +351,7 @@ pub fn grid_identity(wire: &GridWire) -> Result<String, IoError> {
             for point in &mut metadata.points {
                 match point {
                     GridPointWire::Exact(bytes) | GridPointWire::Statistical(bytes) => {
-                        bytes.clear()
+                        bytes.clear();
                     }
                     GridPointWire::Unavailable(_) => {}
                 }

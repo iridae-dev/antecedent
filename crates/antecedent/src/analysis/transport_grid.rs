@@ -1213,7 +1213,7 @@ impl PreparedStudy<TransportGridState> {
             for point in &mut wire.points {
                 match point {
                     GridPointWire::Exact(bytes) | GridPointWire::Statistical(bytes) => {
-                        bytes.clear()
+                        bytes.clear();
                     }
                     GridPointWire::Unavailable(_) => {}
                 }

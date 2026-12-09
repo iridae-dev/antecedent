@@ -193,7 +193,7 @@ impl CheckedBayesianSpecialistOperation {
         };
         match family {
             BayesianSpecialistFamily::IvJointLinear => {
-                check_bayesian_iv_scope(&cache.estimand, config)?
+                check_bayesian_iv_scope(&cache.estimand, config)?;
             }
             BayesianSpecialistFamily::RdLocalLinear(_) => check_bayesian_rd_scope(query, config)?,
             BayesianSpecialistFamily::RandomizedQuantile => {

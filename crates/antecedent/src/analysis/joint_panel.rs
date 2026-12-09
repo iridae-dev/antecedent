@@ -723,7 +723,7 @@ impl PreparedStudy<JointPanelState> {
                     return Err(JointPanelError::Compile("fit cache was poisoned".into()));
                 }
                 Err(std::sync::TryLockError::WouldBlock) => {
-                    std::thread::park_timeout(std::time::Duration::from_millis(10))
+                    std::thread::park_timeout(std::time::Duration::from_millis(10));
                 }
             }
         };

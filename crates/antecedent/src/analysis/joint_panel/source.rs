@@ -129,7 +129,7 @@ fn add_temporal_spec_bytes(
         add(bytes, std::mem::size_of_val(parameter))?;
         match parameter {
             PanelMeanParameter::Channel { id } | PanelMeanParameter::Interaction { id } => {
-                add(bytes, id.len())?
+                add(bytes, id.len())?;
             }
             PanelMeanParameter::Lag { channel, .. }
             | PanelMeanParameter::GeometricDecay { channel }

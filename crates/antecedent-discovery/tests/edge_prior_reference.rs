@@ -210,7 +210,7 @@ fn soft_tier_penalty_is_the_hand_computed_posterior_ratio() {
         match offset {
             None => offset = Some(shifted),
             Some(first) => {
-                assert!((shifted - first).abs() < 1e-9, "atom {k}: {shifted} vs {first}")
+                assert!((shifted - first).abs() < 1e-9, "atom {k}: {shifted} vs {first}");
             }
         }
     }

@@ -312,7 +312,7 @@ pub fn quote_claim_premises<'a>(
                     }
                     match &obligation.source {
                         AssumptionSource::AlgorithmDefault { algorithm } => {
-                            charge(algorithm.len())?
+                            charge(algorithm.len())?;
                         }
                         AssumptionSource::Derived { from } => charge(from.len())?,
                         _ => {}

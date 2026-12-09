@@ -2664,7 +2664,7 @@ mod tests {
         let options = CapacityOptions::new(5, u64::MAX, OutputRetention::SummaryOnly);
         match run_weighted_capacity(CapacityControl::Glm, &mut source, &options) {
             Err(WeightedCapacityError::SourceChanged { first, second }) => {
-                assert_ne!(first, second)
+                assert_ne!(first, second);
             }
             other => panic!("expected a changed-source refusal, got {other:?}"),
         }

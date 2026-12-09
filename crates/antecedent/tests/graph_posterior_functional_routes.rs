@@ -249,7 +249,7 @@ fn the_admg_conditional_mixture_weights_the_atoms_and_states_the_lost_mass() {
         for (key, truth) in [(keys[0], stratified), (keys[1], stratified)] {
             match value_of(&result, key) {
                 Some(ResponseValue::Scalar(value)) => {
-                    assert!((value - truth).abs() < 1e-12, "{value} vs {truth}")
+                    assert!((value - truth).abs() < 1e-12, "{value} vs {truth}");
                 }
                 other => panic!("an identified atom carries its own contrast, got {other:?}"),
             }
@@ -626,7 +626,7 @@ fn a_derivative_mixture_is_the_weighted_sum_of_the_explicit_atoms() {
         assert!((mixture.unidentified_mass - 0.2).abs() < 1e-9);
         match &mixture.conditional_on_identified {
             Some(ResponseValue::Scalar(value)) => {
-                assert!((value - expected).abs() < 1e-9, "{value} vs {expected}")
+                assert!((value - expected).abs() < 1e-9, "{value} vs {expected}");
             }
             other => panic!("expected the conditional mixture, got {other:?}"),
         }

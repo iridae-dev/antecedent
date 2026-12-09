@@ -167,7 +167,7 @@ fn verify_distribution_enumeration(
                     Ok(probability)
                         if probability.is_finite() && (0.0..=1.0).contains(&probability) =>
                     {
-                        row_values.push(probability)
+                        row_values.push(probability);
                     }
                     Ok(_) => return Err(ContractReason::DistributionAtomProbability),
                     Err(

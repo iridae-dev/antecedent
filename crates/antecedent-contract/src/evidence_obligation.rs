@@ -763,7 +763,7 @@ mod tests {
                 s.population = Some(Arc::from("t;vars=[1]"));
             }),
             ("forged family in a slot", |s| {
-                s.required_slots = Arc::from([Arc::from("a;family=x")])
+                s.required_slots = Arc::from([Arc::from("a;family=x")]);
             }),
             ("forged source in the family", |s| s.provenance.family = Arc::from("f;source=x")),
             ("forged quantity in the step", |s| {

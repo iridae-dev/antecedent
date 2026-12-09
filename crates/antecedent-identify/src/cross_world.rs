@@ -394,8 +394,7 @@ pub fn check_cross_world_edges_named(
                 w,
                 "is needed at both worlds by one term while taking a different value in each; \
                  its cross-world joint law is not identified from observational data",
-            )
-            .into());
+            ));
         }
     }
     let nodes: BTreeSet<(u32, u8)> = plus_terms.union(&minus_terms).copied().collect();

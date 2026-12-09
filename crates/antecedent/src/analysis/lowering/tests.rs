@@ -400,7 +400,7 @@ fn a_retained_identification_is_reused_only_by_a_study_with_the_same_identificat
         (
             "class prior",
             edited(&|study| {
-                study.declared.class_prior = Some(ClassPrior::from_ordered(vec![1.0]).unwrap())
+                study.declared.class_prior = Some(ClassPrior::from_ordered(vec![1.0]).unwrap());
             }),
         ),
         (

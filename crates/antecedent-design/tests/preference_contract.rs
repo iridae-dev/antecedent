@@ -457,7 +457,7 @@ fn every_contract_refusal_names_its_cause() {
                 c.actions[2].inputs[1] = ActionInput::Quantity(ScientificQuantity {
                     population_id: "other".into(),
                     ..quantity("cost", "do(a=2)", "usd")
-                })
+                });
             }),
             {
                 let (action, attribute) = named("refer", "cost");
@@ -484,7 +484,7 @@ fn every_contract_refusal_names_its_cause() {
         (
             Box::new(|c| {
                 c.constraints[0].expr =
-                    UtilityExpr::sum(UtilityExpr::Input(0), UtilityExpr::Const(f64::INFINITY))
+                    UtilityExpr::sum(UtilityExpr::Input(0), UtilityExpr::Const(f64::INFINITY));
             }),
             E::ConstraintNonFinite { constraint: "budget".into() },
         ),

@@ -501,7 +501,7 @@ impl OperationGuard {
         let enclosing_model_fit = model_fit && MODEL_FIT_DEPTH.with(|depth| depth.get() == 0);
         if model_fit {
             MODEL_FIT_DEPTH.with(|depth| {
-                depth.set(depth.get().checked_add(1).expect("model fit nesting overflow"))
+                depth.set(depth.get().checked_add(1).expect("model fit nesting overflow"));
             });
         }
         let counters = OBSERVERS.with(|observers| observers.borrow().clone());
@@ -529,7 +529,7 @@ impl Drop for OperationGuard {
     fn drop(&mut self) {
         if self.model_fit {
             MODEL_FIT_DEPTH.with(|depth| {
-                depth.set(depth.get().checked_sub(1).expect("model fit nesting balance"))
+                depth.set(depth.get().checked_sub(1).expect("model fit nesting balance"));
             });
         }
         if !self.completed {
@@ -569,7 +569,7 @@ mod tests {
             std::thread::spawn(move || {
                 token.execute(|| {
                     let _failed = OperationGuard::begin(Operation::LearnerFit);
-                })
+                });
             })
             .join()
             .unwrap();

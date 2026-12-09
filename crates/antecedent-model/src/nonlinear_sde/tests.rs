@@ -205,7 +205,7 @@ fn unbounded_nonlinear_growth_is_refused_with_a_typed_reason() {
     };
     match system.compile() {
         Err(SdeError::Unsupported { code, .. }) => {
-            assert_eq!(code, antecedent_core::reason_details::sde::UNBOUNDED_GROWTH)
+            assert_eq!(code, antecedent_core::reason_details::sde::UNBOUNDED_GROWTH);
         }
         other => panic!("{other:?}"),
     }
@@ -243,7 +243,7 @@ fn milstein_is_refused_when_a_diffusion_depends_on_another_state() {
     policy.scheme = SdeScheme::Milstein;
     match simulate_sde(&compiled, None, &[950.0, 50.0, 0.0], &policy, &[], &[], &ctx()) {
         Err(SdeError::Unsupported { code, .. }) => {
-            assert_eq!(code, antecedent_core::reason_details::sde::MILSTEIN_NONCOMMUTATIVE)
+            assert_eq!(code, antecedent_core::reason_details::sde::MILSTEIN_NONCOMMUTATIVE);
         }
         other => panic!("{other:?}"),
     }
@@ -326,7 +326,7 @@ fn declarations_outside_the_certified_envelope_the_grid_or_the_state_bounds_are_
         match simulate_sde(&compiled, None, &initial, &epidemic_policy(), &[off_grid], &[], &ctx())
         {
             Err(SdeError::Unsupported { code, .. }) => {
-                assert_eq!(code, antecedent_core::reason_details::sde::ACTION_TIME_OFF_GRID)
+                assert_eq!(code, antecedent_core::reason_details::sde::ACTION_TIME_OFF_GRID);
             }
             other => panic!("{other:?}"),
         }

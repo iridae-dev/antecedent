@@ -790,7 +790,7 @@ fn adaptive_replay_contract_retains_assignment_outcomes_priors_decisions() {
         let look = participant / 100;
         match success {
             Some(_) => {
-                assert_eq!(availability.available_at_look[participant], Some(look as u32 + 1))
+                assert_eq!(availability.available_at_look[participant], Some(look as u32 + 1));
             }
             None => assert_eq!(availability.available_at_look[participant], None),
         }

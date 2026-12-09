@@ -1267,10 +1267,10 @@ fn note_functional_response_replay(
                     }
                 }
                 (None, _, _) => {
-                    unresolved.push(ContractReason::ProgramFunctionalEffectResponseGrid)
+                    unresolved.push(ContractReason::ProgramFunctionalEffectResponseGrid);
                 }
                 (_, None, _) => {
-                    unresolved.push(ContractReason::DependenciesFunctionalEffectResponseFactorLaws)
+                    unresolved.push(ContractReason::DependenciesFunctionalEffectResponseFactorLaws);
                 }
                 (_, _, None) => unresolved.push(ContractReason::BodyResponse),
             }

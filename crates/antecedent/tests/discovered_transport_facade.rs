@@ -272,10 +272,10 @@ fn an_identified_pag_class_is_estimated_and_covers_the_enumerated_truth() {
     // A structural range is a labelled statement with no interval; a point has one level value.
     match answer.kind {
         AnswerKind::Point => {
-            assert!(answer.levels.iter().all(|l| (l.high - l.low) < 1e-9))
+            assert!(answer.levels.iter().all(|l| (l.high - l.low) < 1e-9));
         }
         AnswerKind::StructuralRange => {
-            assert_eq!(answer.interval_reason, Some("structural_range_has_no_interval"))
+            assert_eq!(answer.interval_reason, Some("structural_range_has_no_interval"));
         }
     }
 

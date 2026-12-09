@@ -341,20 +341,6 @@ impl FittedCell {
         self.sample_size
     }
 
-    /// Outcome levels in atom order.
-    #[cfg(test)]
-    #[must_use]
-    pub(crate) const fn outcome_levels(&self) -> [i64; 2] {
-        self.outcome_levels
-    }
-
-    /// Active-arm outcome masses in [`Self::outcome_levels`] order.
-    #[cfg(test)]
-    #[must_use]
-    pub(crate) const fn active_probabilities(&self) -> [f64; 2] {
-        self.active_probabilities
-    }
-
     /// Score `demand` from this cell.
     ///
     /// An affine posterior request uses the posterior mean. An affine mean

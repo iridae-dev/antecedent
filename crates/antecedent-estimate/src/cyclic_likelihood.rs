@@ -161,11 +161,11 @@ pub(crate) fn apply_parameters(
     for (&p, &v) in parameters.iter().zip(values) {
         match p {
             CyclicParameter::ExpressionParameter { equation, parameter } => {
-                model.equations[equation].parameters[parameter] = v
+                model.equations[equation].parameters[parameter] = v;
             }
             CyclicParameter::Intercept { equation } => model.equations[equation].intercept = v,
             CyclicParameter::Weight { equation, parent } => {
-                model.equations[equation].weights[parent] = v
+                model.equations[equation].weights[parent] = v;
             }
         }
     }
@@ -462,7 +462,7 @@ pub fn bootstrap_cyclic_fit_with_design(
         let sampled = resample_regime_rows(rows, &groups, &mut rng);
         match fit_cyclic_likelihood(template, parameters, &sampled, options, ctx) {
             Ok(fit) if fit.converged => {
-                result.push(Some(parameter_values(&fit.model, parameters)?))
+                result.push(Some(parameter_values(&fit.model, parameters)?));
             }
             Ok(_)
             | Err(

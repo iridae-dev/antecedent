@@ -167,7 +167,7 @@ fn anderson_rubin_statistic_critical_value_and_set_match_exact_arithmetic() {
             ("whole_line", Some((lo, hi, _)), None)
                 if lo == f64::NEG_INFINITY && hi == f64::INFINITY => {}
             (want, got, why) => {
-                failures.push(format!("{name}: wanted a {want} set, got {got:?} ({why:?})"))
+                failures.push(format!("{name}: wanted a {want} set, got {got:?} ({why:?})"));
             }
         }
     }

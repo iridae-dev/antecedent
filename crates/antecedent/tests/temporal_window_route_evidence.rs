@@ -1282,7 +1282,7 @@ fn assert_brackets(result: &StudyResult, truth: f64, tolerance: f64, label: &str
             );
         }
         None => {
-            assert!((result.effect() - truth).abs() < tolerance, "{label}: {}", result.effect())
+            assert!((result.effect() - truth).abs() < tolerance, "{label}: {}", result.effect());
         }
     }
 }

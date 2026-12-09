@@ -771,7 +771,7 @@ fn every_response_field_reaches_the_encoding() {
                 q.temporal = Some(temporal_spec(&[1, 2]).with_feedback(changed).unwrap());
             },
             &|q| {
-                q.outcome_functional = OutcomeFunctional::Quantile(OrderedFloatBits::from_f64(0.5))
+                q.outcome_functional = OutcomeFunctional::Quantile(OrderedFloatBits::from_f64(0.5));
             },
         ],
     );
@@ -1259,7 +1259,7 @@ fn every_longitudinal_and_survival_field_reaches_the_encoding() {
             },
             &|q| {
                 q.observation_assumption =
-                    ObservationAssumption::IndependentGiven(Arc::from([v(3)]))
+                    ObservationAssumption::IndependentGiven(Arc::from([v(3)]));
             },
             &|q| q.functional = SurvivalFunctional::CumulativeIncidence { target_cause: 1 },
             &|q| q.functional = SurvivalFunctional::CumulativeIncidence { target_cause: 2 },
@@ -1295,7 +1295,7 @@ fn every_longitudinal_and_survival_field_reaches_the_encoding() {
             &|q| q.rule_provenance = Some(Arc::from("rule")),
             &|q| {
                 q.calibration_design =
-                    Some(crate::LongitudinalCalibrationDesign::FixedScheduleFamily)
+                    Some(crate::LongitudinalCalibrationDesign::FixedScheduleFamily);
             },
         ],
     );
@@ -1755,7 +1755,7 @@ fn the_temporal_design_kind_appends_its_tag_and_every_field_reaches_the_bytes() 
                     false_negative: 1,
                     true_negative: 8,
                     false_positive: 2,
-                })
+                });
             },
             &|q| {
                 q.assignment = TemporalAssignment::Interference {

@@ -405,7 +405,7 @@ fn sequential_gcomp_returns_the_modifier_averaged_effect_on_a_fixed_dag() {
                                 }
                             }
                             Err(error) => {
-                                failures.lock().unwrap().push(format!("{label}: REFUSED {error}"))
+                                failures.lock().unwrap().push(format!("{label}: REFUSED {error}"));
                             }
                         }
                     }

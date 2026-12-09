@@ -117,7 +117,7 @@ fn verify_coordinate(coordinate: &str, accepted: bool, bayesian: bool) {
     assert_eq!(contract.inference.as_ref(), if bayesian { "bayesian" } else { "frequentist" });
     match &contract.reasoning.support {
         SlotAvailability::Available(slot) => {
-            assert_eq!(slot.matrix_coordinate.as_deref(), Some(coordinate))
+            assert_eq!(slot.matrix_coordinate.as_deref(), Some(coordinate));
         }
         other => panic!("{coordinate} unavailable support: {other:?}"),
     }

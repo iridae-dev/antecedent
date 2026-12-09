@@ -220,14 +220,14 @@ impl<'a> ser::Serializer for &'a mut Scan {
     fn serialize_f32(self, v: f32) -> Result<(), Self::Error> {
         self.shape(RootShape::Other);
         if !v.is_finite() {
-            self.found.push(self.path.clone())
+            self.found.push(self.path.clone());
         }
         Ok(())
     }
     fn serialize_f64(self, v: f64) -> Result<(), Self::Error> {
         self.shape(RootShape::Other);
         if !v.is_finite() {
-            self.found.push(self.path.clone())
+            self.found.push(self.path.clone());
         }
         Ok(())
     }

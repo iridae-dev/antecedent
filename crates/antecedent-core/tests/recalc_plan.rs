@@ -116,7 +116,7 @@ fn assert_identity_consistency(
         let same = before.get(&entry.stage) == after.get(&entry.stage);
         match &entry.status {
             StageStatus::Reused { .. } => {
-                assert!(same, "{} reused but identity changed", entry.stage)
+                assert!(same, "{} reused but identity changed", entry.stage);
             }
             StageStatus::Recomputed { because } if *because != ChangedDependency::FreshProcess => {
                 assert!(!same, "{} recomputed but identity unchanged", entry.stage);

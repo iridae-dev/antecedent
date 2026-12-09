@@ -8,7 +8,7 @@ admission and scientific truth stay with the independently audited execution.
 from _rust_digest import digest as _digest
 from _rust_digest import pin, sha_hex
 from _rust_source import lex
-from rust_execution_joint_panel import _compact, _free_item, _typed_item
+from rust_execution_joint_panel import _free_item, _typed_item
 
 _FACADE = "crates/antecedent/src/"
 

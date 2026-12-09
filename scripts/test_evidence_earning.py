@@ -1,6 +1,5 @@
 """Production manifest integration using disposable engineering workspaces."""
 import contextlib
-
 import subprocess
 import unittest
 from unittest.mock import patch

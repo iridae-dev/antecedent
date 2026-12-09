@@ -99,9 +99,9 @@ pub fn fit_bayesian_sharp_rd(
             )]
             let on_right = assigned == 1.0;
             if on_right {
-                right += 1
+                right += 1;
             } else {
-                left += 1
+                left += 1;
             }
             rows.push([1.0, assigned, x, assigned * x]);
             y.push(outcome[i]);

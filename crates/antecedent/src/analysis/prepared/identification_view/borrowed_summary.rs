@@ -210,10 +210,10 @@ impl<'a> BorrowedSummary<'a> {
                     IdentificationLayer::Deferred { reason, .. }
                     | IdentificationLayer::PerExecution { reason } => fields.put("reason", *reason),
                     IdentificationLayer::NotClaimed { refusal } => {
-                        fields.put("refusal", refusal.clone())
+                        fields.put("refusal", refusal.clone());
                     }
                     IdentificationLayer::NonGraphical(proof) => {
-                        fields.put("non_graphical", proof.as_str())
+                        fields.put("non_graphical", proof.as_str());
                     }
                     IdentificationLayer::Retained(_) => {}
                 }

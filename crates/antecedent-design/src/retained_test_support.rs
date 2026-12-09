@@ -34,7 +34,7 @@ pub(crate) fn refused_as_not_retained<T, E: std::fmt::Debug>(bound: &Result<T, E
     match bound {
         Ok(_) => panic!("bytes other than the retained artifact were admitted"),
         Err(error) => {
-            assert!(format!("{error:?}").contains(RETAINED_ARTIFACT_REFUSAL), "{error:?}")
+            assert!(format!("{error:?}").contains(RETAINED_ARTIFACT_REFUSAL), "{error:?}");
         }
     }
 }

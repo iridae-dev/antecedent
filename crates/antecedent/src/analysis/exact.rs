@@ -1522,7 +1522,7 @@ mod tests {
                     &ctx
                 )
                 .is_err()
-            )
+            );
         };
         let mut changed = wire.clone();
         changed.proof.proof.steps[0].output = u32::MAX;

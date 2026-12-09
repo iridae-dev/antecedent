@@ -126,7 +126,7 @@ pub fn cyclic_pag_conclusions(
                     target: u32::try_from(b).expect("bounded node"),
                     relation: relation.into(),
                     criterion: criterion.into(),
-                })
+                });
             };
             if reachable(a, b, true, None) {
                 emit("ancestor", "Proposition 4: directed path");
@@ -425,10 +425,10 @@ mod exhaustive_tests {
                         for (at, from, to) in [(edge.at_a, a, b), (edge.at_b, b, a)] {
                             match at {
                                 Endpoint::Arrow => {
-                                    assert!(!ancestor[from][to], "arrow mask {mask}, {from},{to}")
+                                    assert!(!ancestor[from][to], "arrow mask {mask}, {from},{to}");
                                 }
                                 Endpoint::Tail => {
-                                    assert!(ancestor[from][to], "tail mask {mask}, {from},{to}")
+                                    assert!(ancestor[from][to], "tail mask {mask}, {from},{to}");
                                 }
                                 Endpoint::Circle => {}
                                 Endpoint::Conflict => panic!("conflict on exact oracle {mask}"),

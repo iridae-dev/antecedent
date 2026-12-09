@@ -1245,13 +1245,13 @@ fn four_node_branch_conformance_has_no_unchecked_obstructions() {
                             .unwrap()
                             {
                                 ClassicalTransportResult::Identified(proof) => {
-                                    local.extend(proof.rules())
+                                    local.extend(proof.rules());
                                 }
                                 ClassicalTransportResult::ProvenNonTransportable(witness) => {
                                     antecedent_identify::sid::verify_s_hedge(
                                         &diagram, query, &witness, &ctx,
                                     )
-                                    .unwrap()
+                                    .unwrap();
                                 }
                                 ClassicalTransportResult::NotCertified => panic!(
                                     "unchecked obstruction directed={directed} bidirected={bidirected} selections={selections}"

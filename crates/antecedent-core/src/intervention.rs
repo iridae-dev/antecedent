@@ -156,7 +156,7 @@ pub fn admit_temporal_intervention_validation<'a>(
                 .ok_or(TemporalMaterializationError::Limit { dimension: "work" })?;
             match expr {
                 ValueExpr::Neg(a) | ValueExpr::Not(a) | ValueExpr::Indicator(a) => {
-                    self.expression(a, depth + 1)?
+                    self.expression(a, depth + 1)?;
                 }
                 ValueExpr::Arith { lhs, rhs, .. }
                 | ValueExpr::Compare { lhs, rhs, .. }
@@ -223,7 +223,7 @@ pub fn admit_temporal_intervention_validation<'a>(
             match item {
                 Intervention::Set { .. } | Intervention::Shift { .. } => {}
                 Intervention::Soft { mechanism, .. } => {
-                    self.add(mechanism.parameters.len() as u64, 0)?
+                    self.add(mechanism.parameters.len() as u64, 0)?;
                 }
                 Intervention::Stochastic { policy, .. } => {
                     if let StochasticPolicy::Categorical { probs } = policy {

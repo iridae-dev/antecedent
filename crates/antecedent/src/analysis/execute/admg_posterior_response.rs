@@ -235,7 +235,7 @@ impl super::Study {
                             Some(Arc::new(crate::result::StaticPosteriorSourceWitness {
                                 source: Arc::downgrade(gp.atoms()),
                                 _lease: lease,
-                            }))
+                            }));
                     }
                     Err(antecedent_core::execution::AdmissionError::Cancelled) => {
                         return Err(CausalError::Cancelled { stage: "posterior source witness" });

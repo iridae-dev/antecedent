@@ -103,10 +103,10 @@ impl CheckedAttributionOperation {
                 AttributeTarget::DistributionChange { change: c, .. }
                 | AttributeTarget::RootCauses { change: c, .. }
                 | AttributeTarget::StructureChange { change: c, .. } => {
-                    change(&mut c.baseline, &mut c.comparison)?
+                    change(&mut c.baseline, &mut c.comparison)?;
                 }
                 AttributeTarget::MechanismChange { query: c, .. } => {
-                    change(&mut c.baseline, &mut c.comparison)?
+                    change(&mut c.baseline, &mut c.comparison)?;
                 }
                 _ => {}
             },

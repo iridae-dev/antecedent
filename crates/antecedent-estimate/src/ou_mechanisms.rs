@@ -398,10 +398,10 @@ pub(crate) fn bind(
         match *p {
             OuMechanismParameter::Forcing { equation } => model.forcing[equation] = v,
             OuMechanismParameter::Drift { equation, parent } => {
-                model.drift[equation * n + parent] = v
+                model.drift[equation * n + parent] = v;
             }
             OuMechanismParameter::Diffusion { equation, source } => {
-                model.diffusion_factor[equation * n + source] = v
+                model.diffusion_factor[equation * n + source] = v;
             }
         }
     }

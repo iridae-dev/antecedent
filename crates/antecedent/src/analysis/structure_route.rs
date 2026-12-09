@@ -1331,12 +1331,12 @@ pub(crate) use discovery_route::{admit, run_discovery};
 pub(crate) mod model_operations;
 mod model_routes;
 
-pub use model_routes::{RolloutQuantity, attribution_quantities};
 pub(crate) use model_routes::{
     AttributionFit, ChangeReading, attribution_quantities_weighted, change_quantities,
     difference_measure, model_quote, run_attribute_with_fit, run_mechanism_change, run_simulate,
     simulated_path_quantities, simulated_rows, simulation_quantities, structure_comparison_model,
 };
+pub use model_routes::{RolloutQuantity, attribution_quantities};
 
 /// Steps before time zero, most recent first, as one batch per step over every model node.
 fn history_batches(

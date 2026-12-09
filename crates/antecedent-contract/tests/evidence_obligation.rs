@@ -411,7 +411,7 @@ fn scientific_obligations_bind_every_semantic_dimension_and_ignore_display_label
                 q.conditioning = vec![antecedent_contract::QuantityCondition {
                     variable_id: "schema:c".into(),
                     value_id: "high".into(),
-                }]
+                }];
             }
             _ => q.transform_id = "log".into(),
         }

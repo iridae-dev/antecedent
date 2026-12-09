@@ -242,7 +242,7 @@ impl Quote<'_> {
             self.charge(1, std::mem::size_of_val(item).checked_add(32).ok_or("quote overflow")?)?;
             match item {
                 ValueExpr::Neg(x) | ValueExpr::Not(x) | ValueExpr::Indicator(x) => {
-                    push(&mut stack, x, depth, self.limits.max_work)?
+                    push(&mut stack, x, depth, self.limits.max_work)?;
                 }
                 ValueExpr::Arith { lhs, rhs, .. }
                 | ValueExpr::Compare { lhs, rhs, .. }

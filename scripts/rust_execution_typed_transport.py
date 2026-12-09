@@ -3,7 +3,7 @@
 
 from _rust_digest import digest as _digest
 from _rust_digest import pin, sha_hex
-from rust_execution_joint_panel import _compact, _free_item, _typed_item
+from rust_execution_joint_panel import _free_item, _typed_item
 from rust_execution_prepared_families import _checked_body
 
 _FACADE = "crates/antecedent/src/analysis/typed_transported_mechanism.rs"

@@ -425,7 +425,7 @@ impl AdmgConditionalArtifactWire {
     /// The artifact does not encode.
     pub fn expected_evidence_digest(&self) -> Result<String, IoError> {
         crate::evidence_digest::evidence_digest("admg_conditional_evidence_v2", self, |wire| {
-            wire.evidence_digest = String::new()
+            wire.evidence_digest = String::new();
         })
     }
 

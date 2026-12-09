@@ -192,7 +192,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(support.counterfactual, RouteDecision::Supported);
     match &support.identification {
         RouteDecision::Refused { code, .. } => {
-            assert_eq!(code.as_str(), "policy_route_not_supported")
+            assert_eq!(code.as_str(), "policy_route_not_supported");
         }
         other => panic!("a transform has no identification route, got {other:?}"),
     }
@@ -201,7 +201,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let circular = Intervention::assign(PRICE, ValueExpr::var(DEMAND));
     match policy_support(&fitted.model, &[circular]).simulation {
         RouteDecision::Refused { code, .. } => {
-            assert_eq!(code.as_str(), "policy_dependency_circular")
+            assert_eq!(code.as_str(), "policy_dependency_circular");
         }
         other => panic!("a circular read must be refused, got {other:?}"),
     }
