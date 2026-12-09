@@ -175,7 +175,7 @@ impl SampledCounterfactualTransportArtifactError {
         };
         match self {
             Self::LimitsExceeded(what) => (
-                antecedent_core::reason_code!("route_not_supported"),
+                antecedent_core::reason_code!("execution_resource_limit"),
                 format!("{DETAIL_BOUNDS}: limits: {what}"),
             ),
             Self::DerivationMismatch(message) => (

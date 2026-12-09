@@ -859,7 +859,7 @@ fn edits_that_are_not_resealed_identity_versions_and_limits_are_refused() {
         consume_counterfactual_transport_with_limits(&export.bytes, &none, small_search, &ctx())
             .unwrap_err();
     assert_eq!(error, E::LimitsExceeded("search operation limit"));
-    assert_eq!(error.refusal().0, "route_not_supported");
+    assert_eq!(error.refusal().0, "execution_resource_limit");
     let small_evaluation = Limits {
         evaluation: ExactEvaluationLimits { operations: 1, depth: 1 },
         ..Limits::default()
@@ -887,7 +887,7 @@ fn edits_that_are_not_resealed_identity_versions_and_limits_are_refused() {
         consume_counterfactual_transport_artifact(&export.bytes, &none, small_search, &ctx())
             .unwrap_err();
     let (code, message) = refusal(&error);
-    assert_eq!(code, "route_not_supported");
+    assert_eq!(code, "execution_resource_limit");
     assert!(message.starts_with("counterfactual_transport.bounds_exceeded: limits:"), "{message}");
 
     // A cancelled context stops the replay with a coded budget refusal.
