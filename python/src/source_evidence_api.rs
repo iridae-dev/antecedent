@@ -204,12 +204,7 @@ fn source_backed_native_mean(
     crate::catch_ffi(|| {
         use antecedent::analysis::native_claims::NativeDecisionSource;
         use antecedent::design::decision_contract::{SourceRepresentation, SourceRequirement};
-        if declaration.len() > 1024 * 1024 {
-            return Err(invalid(
-                antecedent::reason::reason_details::source_evidence::LIMITS_EXCEEDED,
-                "mean declaration exceeds bound",
-            ));
-        }
+        crate::bridge::check_declared_len(declaration.len(), "mean")?;
         let wire: NativeMeanWire = serde_json::from_str(declaration).map_err(|cause| {
             invalid(
                 antecedent::reason::reason_details::source_evidence::POINT_BINDING_MISMATCH,

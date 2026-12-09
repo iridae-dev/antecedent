@@ -99,7 +99,7 @@ fn learned_rpcmci_run(
     cancel: Option<PyCancellationToken>,
     memory_bytes: Option<u64>,
 ) -> PyResult<Returned<PyLearnedRpcmci>> {
-    if request.len() > 32 * 1024 * 1024 {
+    if request.len() > crate::bridge::artifact_ceiling() {
         return Ok((
             None,
             Some(refused(&RpcmciReplayError::Invalid("source declaration exceeds its byte bound"))),

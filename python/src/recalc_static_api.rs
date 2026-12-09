@@ -35,7 +35,6 @@ use crate::transport_common::{
 use crate::transport_interference_api::parse_catalog;
 use crate::{detach_catch, py_msg};
 
-const MAX_LAW_CELLS: usize = 1_000_000;
 const MZ_PREFIX: &[u8] = b"ANTECEDENT-MZ-TRANSPORT\x01";
 
 #[derive(Deserialize)]
@@ -121,7 +120,7 @@ fn inspect_laws(laws: &Bound<'_, PyAny>, catalog: &Bound<'_, PyAny>) -> PyResult
                 "law size overflow",
             )
         })?;
-        if cells > MAX_LAW_CELLS {
+        if cells > crate::bridge::cell_ceiling() {
             return Err(invalid(
                 antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
                 "law cells exceed1million",
@@ -132,7 +131,7 @@ fn inspect_laws(laws: &Bound<'_, PyAny>, catalog: &Bound<'_, PyAny>) -> PyResult
             && sequence_len(
                 &counts,
                 antecedent::reason::reason_details::recalc::STATIC_INVALID_DATA,
-            )? > MAX_LAW_CELLS
+            )? > crate::bridge::cell_ceiling()
         {
             return Err(invalid(
                 antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
@@ -205,8 +204,9 @@ fn transport_request(
                 parse_law_table(&sequence_item(laws, i)?, &catalog, graph, RegimeCheck::Strict)
             })
             .collect::<PyResult<Vec<_>>>()?;
-    let data = antecedent::estimate::ExactTransportData::try_new(tables, MAX_LAW_CELLS)
-        .map_err(crate::transport_common::error)?;
+    let data =
+        antecedent::estimate::ExactTransportData::try_new(tables, crate::bridge::cell_ceiling())
+            .map_err(crate::transport_common::error)?;
     Ok(MzRecalcRequest {
         graph: graph.aligned_to_names(&graph.names)?,
         variable_names: graph.names.clone(),

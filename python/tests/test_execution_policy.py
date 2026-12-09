@@ -120,3 +120,17 @@ def test_id_work_limit_is_validated_and_follows_the_existing_fields():
         Execution(id_work_limit=-1)
     fields = [f for f in Execution.__dataclass_fields__ if not f.startswith("_")]
     assert fields[-1] == "id_work_limit"
+
+
+def test_a_declared_size_is_admitted_against_the_execution_memory_limit():
+    from antecedent import _native
+
+    rows = "[" + " " * 4096 + "]"
+    tight = Execution(limits=ResourceLimits(memory_bytes=1024))
+    with pytest.raises(ValueError, match="too large") as raised:
+        tight._call(_native.project_winning_design, rows)
+    assert raised.value.reason_code == "execution_resource_limit"
+    # With no memory limit the same declaration is no longer refused for its size.
+    with pytest.raises(ValueError) as parsed:
+        Execution()._call(_native.project_winning_design, rows)
+    assert "too large" not in str(parsed.value)

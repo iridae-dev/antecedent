@@ -37,6 +37,12 @@ pub(crate) fn unset_count_limit_u64() -> u64 {
     crate::execution_api::context(0).memory_limit_bytes().unwrap_or(u64::MAX)
 }
 
+/// The most cells (`f64` values) of one table or rollout the caller's execution context admits:
+/// its memory limit divided by the cell size, or no count ceiling when it sets none.
+pub(crate) fn cell_ceiling() -> usize {
+    unset_count_limit() / std::mem::size_of::<f64>()
+}
+
 /// Admit `len` declared bytes against the memory limit of the caller's execution context.
 ///
 /// No fixed byte ceiling applies: a declaration is refused only when the memory limit of the

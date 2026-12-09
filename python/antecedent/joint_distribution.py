@@ -572,8 +572,8 @@ class JointDistributionArtifact(ScientificResult):
         trust = "external_attested" if parsed is ProviderTrust.EXTERNALLY_ATTESTED else parsed.value
         if not isinstance(draws, np.ndarray) or draws.dtype != np.float64 or draws.ndim != 2:
             raise CausalValueError("draws must be a two-dimensional float64 NumPy array")
-        if draws.shape[0] > 100_000 or draws.shape[1] > 1_024 or draws.size * 8 > 16 * 1024 * 1024:
-            raise CausalValueError("distribution draw array exceeds its bounds")
+        # The native constructor admits the array: the artifact format's own row and column bounds
+        # and the execution's memory limit.
         metadata = {
             "version": 1,
             "identity": identity._wire(),

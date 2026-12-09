@@ -34,7 +34,7 @@ pub(super) fn training(
     node: Option<&str>,
     ctx: &ExecutionContext,
 ) -> Result<NativeFitRows, BundleError> {
-    if training_json.len() > 64 * 1024 * 1024 {
+    if training_json.len() > crate::bridge::artifact_ceiling() {
         return Err(fault(
             BundleStage::Oversized,
             "compact refit training exceeds the JSON bound",

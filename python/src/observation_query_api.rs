@@ -801,12 +801,8 @@ fn count_fitted_observation_build(
     use antecedent::analysis::count_fitted_observation::{
         CountFittedNodeWire, CountFittedObservation,
     };
-    if nodes_json.len() > 4 * 1024 * 1024 || evidence_json.len() > 64 * 1024 {
-        return Err(crate::value_err_code(
-            antecedent::reason::reason_code!("invalid_argument"),
-            antecedent::reason::reason_details::observation_query::COUNT_FITTED_BOUNDS_EXCEEDED,
-        ));
-    }
+    crate::bridge::check_declared_len(nodes_json.len(), "count-fitted nodes")?;
+    crate::bridge::check_declared_len(evidence_json.len(), "count-fitted evidence")?;
     let nodes: Vec<CountFittedNodeWire> = serde_json::from_str(nodes_json).map_err(|e| {
         crate::value_err_code(
             antecedent::reason::reason_code!("invalid_argument"),
