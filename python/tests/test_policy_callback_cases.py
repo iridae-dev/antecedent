@@ -324,3 +324,18 @@ def test_a_retained_program_with_callbacks_decodes_under_an_execution_and_other_
             retained_identity=artifact_identity(b"another artifact"),
             execution=execution,
         )
+
+
+def test_native_callback_program_decode_refuses_a_wrong_identity_on_its_own():
+    from antecedent import _native
+    from antecedent.artifacts import artifact_identity
+
+    data = encode_policy_program(NAMES, [transform("price", maximum(10, 0.85 * generated()))])
+    with pytest.raises(Exception, match="retained"):
+        _native.decode_callback_policy_program(
+            NAMES,
+            bytes(data),
+            [],
+            artifact_identity(b"another artifact"),
+            Execution(seed=3).cancel,
+        )

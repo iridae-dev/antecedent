@@ -169,3 +169,19 @@ def test_native_envelope_opens_under_an_execution_and_other_bytes_are_refused():
         _native.open_provider_result(
             host, retained_identity=artifact_identity(b"another artifact"), cancel=cancel
         )
+
+
+def test_native_verified_envelope_refuses_a_wrong_identity_on_its_own():
+    from antecedent import Execution, _native
+    from antecedent.artifacts import artifact_identity
+
+    digest = "a" * 64
+    with pytest.raises(Exception, match="retained"):
+        _native.open_provider_result(
+            b"not an artifact",
+            verified_spec_digest=digest,
+            verified_request_digest=digest,
+            verified_evidence_digest=digest,
+            retained_identity=artifact_identity(b"another artifact"),
+            cancel=Execution(seed=3).cancel,
+        )

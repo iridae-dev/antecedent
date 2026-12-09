@@ -117,3 +117,20 @@ def test_a_retained_decision_is_consumed_under_an_execution_and_other_bytes_are_
             retained_identity=artifact_identity(b"another artifact"),
             execution=execution,
         )
+
+
+def test_native_transported_consume_refuses_a_wrong_identity_on_its_own(prepared):
+    from antecedent import Execution, _native
+    from antecedent.artifacts import artifact_identity
+
+    data = bytes(decided(prepared).export())
+    wrong = artifact_identity(b"another artifact")
+    try:
+        _, _, refusal = _native.transported_decision_consume(
+            data, None, wrong, Execution(seed=3).cancel
+        )
+    except Exception as error:
+        text = str(error)
+    else:
+        text = str(refusal)
+    assert "retained" in text

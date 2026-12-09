@@ -332,3 +332,18 @@ def test_receipt_loads_under_an_execution_and_other_bytes_are_refused():
             retained_identity=artifact_identity(b"another artifact"),
             execution=execution,
         )
+
+
+def test_native_receipt_load_refuses_a_wrong_identity_on_its_own():
+    from antecedent import Execution, _native
+    from antecedent.artifacts import artifact_identity
+
+    _, receipt = _verified_registry()
+    exported = bytes(receipt.export())
+    with pytest.raises(Exception, match="retained"):
+        _native.ProviderVerificationReceipt.load(
+            exported,
+            receipt.digest,
+            artifact_identity(b"another artifact"),
+            Execution(seed=3).cancel,
+        )

@@ -64,16 +64,12 @@ fn open_provider_result<'py>(
             },
             (Some(spec), Some(request), Some(evidence)) => match &retained {
                 Some(retained) => {
-                    antecedent::io::provider_envelope::open_verified_provider_envelope_expecting(
-                        bytes, spec, request, evidence, retained,
+                    antecedent::io::provider_envelope::open_verified_provider_envelope_expecting_in(
+                        bytes, spec, request, evidence, retained, &ctx,
                     )
                 }
-                #[allow(
-                    deprecated,
-                    reason = "the unbound Python loader warns and stays reachable until 4.0"
-                )]
-                None => antecedent::io::provider_envelope::open_verified_provider_envelope(
-                    bytes, spec, request, evidence,
+                None => antecedent::io::provider_envelope::open_verified_provider_envelope_in(
+                    bytes, spec, request, evidence, &ctx,
                 ),
             },
             _ => {

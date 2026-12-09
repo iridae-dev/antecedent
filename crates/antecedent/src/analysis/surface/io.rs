@@ -687,8 +687,9 @@ pub mod provider_envelope {
     pub use antecedent_io::provider_envelope::{
         ProviderEnvelope, ProviderEnvelopeHeader, inspect_provider_envelope, is_provider_envelope,
         open_provider_envelope_expecting, open_provider_envelope_expecting_in,
-        open_provider_envelope_in, open_verified_provider_envelope,
-        open_verified_provider_envelope_expecting, seal_provider_envelope,
+        open_provider_envelope_in, open_verified_provider_envelope_expecting,
+        open_verified_provider_envelope_expecting_in, open_verified_provider_envelope_in,
+        seal_provider_envelope,
     };
     /// Deprecated: admits the artifact without an identity its consumer retained.
     ///
@@ -706,6 +707,33 @@ pub mod provider_envelope {
         bytes: &[u8],
     ) -> Result<antecedent_io::provider_envelope::ProviderEnvelope, String> {
         antecedent_io::provider_envelope::open_provider_envelope(bytes)
+    }
+
+    /// Deprecated: admits the artifact without an identity its consumer retained.
+    ///
+    /// [`open_verified_provider_envelope_expecting`] admits only the retained artifact. This form
+    /// calls `antecedent_io::provider_envelope::open_verified_provider_envelope` unchanged and is
+    /// removed in 4.0.
+    ///
+    /// # Errors
+    ///
+    /// As `antecedent_io::provider_envelope::open_verified_provider_envelope`.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use open_verified_provider_envelope_expecting with a RetainedArtifactIdentity"
+    )]
+    pub fn open_verified_provider_envelope(
+        bytes: &[u8],
+        expected_spec_digest: &str,
+        expected_request_digest: &str,
+        expected_evidence_digest: &str,
+    ) -> Result<antecedent_io::provider_envelope::ProviderEnvelope, String> {
+        antecedent_io::provider_envelope::open_verified_provider_envelope(
+            bytes,
+            expected_spec_digest,
+            expected_request_digest,
+            expected_evidence_digest,
+        )
     }
 }
 /// Items of `antecedent-io::provider_verification_artifact`.
