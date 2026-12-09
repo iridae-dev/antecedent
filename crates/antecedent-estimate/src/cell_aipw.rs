@@ -943,7 +943,8 @@ fn multinomial_propensity(
 ///
 /// A grid of thresholds, or a mean-column count that is not `2^k` with `k >= 2`.
 pub fn interaction_contrast(table: &ScoreTable) -> Result<LinearContrast, EstimationError> {
-    contrast_named(table, "interaction")
+    let summary = table.summarize(None)?;
+    contrast_for(table, &summary, &CellContrastSpec::Interaction)
 }
 
 /// Requested-cell minus all-zero control, with score-difference influence.
@@ -955,7 +956,36 @@ pub fn cell_minus_control_contrast(
     table: &ScoreTable,
     requested_arm: u32,
 ) -> Result<(LinearContrast, Vec<f64>), EstimationError> {
-    family_cell_contrast(table, requested_arm, "cell_minus_control")
+    family_contrast_for(table, requested_arm, &CellContrastSpec::CellMinusControl)
+}
+
+/// The contrast a cell table is asked for, parsed once from its text form.
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum CellContrastSpec {
+    /// Highest-order interaction of a `2^k` cell table.
+    Interaction,
+    /// Requested cell minus the all-zero control (needs a requested arm).
+    CellMinusControl,
+    /// Raw coefficients, one per mean column.
+    Coefficients(Vec<f64>),
+}
+
+impl CellContrastSpec {
+    /// Parse `interaction`, `cell_minus_control` or a comma-separated coefficient list.
+    ///
+    /// # Errors
+    ///
+    /// Any other text.
+    pub fn parse(spec: &str) -> Result<Self, EstimationError> {
+        match spec {
+            "interaction" => Ok(Self::Interaction),
+            "cell_minus_control" => Ok(Self::CellMinusControl),
+            other => parse_coefficients(other)
+                .map(Self::Coefficients)
+                .ok_or_else(|| EstimationError::unsupported("unknown cell contrast")),
+        }
+    }
 }
 
 /// Named cell contrast and its per-row score-difference influence.
@@ -972,9 +1002,30 @@ pub fn family_cell_contrast(
     spec: &str,
 ) -> Result<(LinearContrast, Vec<f64>), EstimationError> {
     let summary = table.summarize(None)?;
+    let spec = CellContrastSpec::parse(spec)?;
+    family_contrast_with_summary(table, &summary, requested_arm, &spec)
+}
+
+fn family_contrast_for(
+    table: &ScoreTable,
+    requested_arm: u32,
+    spec: &CellContrastSpec,
+) -> Result<(LinearContrast, Vec<f64>), EstimationError> {
+    let summary = table.summarize(None)?;
+    family_contrast_with_summary(table, &summary, requested_arm, spec)
+}
+
+fn family_contrast_with_summary(
+    table: &ScoreTable,
+    summary: &ScoreSummary,
+    requested_arm: u32,
+    spec: &CellContrastSpec,
+) -> Result<(LinearContrast, Vec<f64>), EstimationError> {
     let coeffs = match spec {
-        "cell_minus_control" => cell_minus_control_coefficients(table, requested_arm)?,
-        "interaction" => {
+        CellContrastSpec::CellMinusControl => {
+            cell_minus_control_coefficients(table, requested_arm)?
+        }
+        CellContrastSpec::Interaction => {
             let coeffs = interaction_coefficients(table)?;
             let first = table.columns.first().and_then(|c| c.threshold);
             let n_mean = table.columns.iter().filter(|c| c.threshold == first).count();
@@ -986,11 +1037,11 @@ pub fn family_cell_contrast(
             }
             coeffs
         }
-        _ => {
+        CellContrastSpec::Coefficients(_) => {
             return Err(EstimationError::unsupported("unknown cell contrast"));
         }
     };
-    let contrast = table.linear_contrast(&summary, &coeffs)?;
+    let contrast = table.linear_contrast(summary, &coeffs)?;
     let scores = table.combine_scores(&coeffs)?;
     Ok((contrast, scores))
 }
@@ -1087,28 +1138,36 @@ pub fn contrast_named(table: &ScoreTable, spec: &str) -> Result<LinearContrast, 
     contrast_from_summary(table, &summary, spec)
 }
 
+fn contrast_for(
+    table: &ScoreTable,
+    summary: &ScoreSummary,
+    spec: &CellContrastSpec,
+) -> Result<LinearContrast, EstimationError> {
+    let coeffs = match spec {
+        CellContrastSpec::Interaction => interaction_coefficients(table)?,
+        CellContrastSpec::CellMinusControl => {
+            return Err(EstimationError::unsupported_coded(
+                antecedent_core::reason_code!("required_option_missing"),
+                "cell_minus_control requires a requested arm; use family_cell_contrast",
+            ));
+        }
+        CellContrastSpec::Coefficients(raw) => {
+            if raw.len() != table.n_columns() {
+                return Err(EstimationError::data_msg("contrast length must match score columns"));
+            }
+            raw.clone()
+        }
+    };
+    table.linear_contrast(summary, &coeffs)
+}
+
 /// Evaluate a named contrast against a supplied (possibly weighted) summary.
 pub(crate) fn contrast_from_summary(
     table: &ScoreTable,
     summary: &ScoreSummary,
     spec: &str,
 ) -> Result<LinearContrast, EstimationError> {
-    let coeffs = if spec == "interaction" {
-        interaction_coefficients(table)?
-    } else if spec == "cell_minus_control" {
-        return Err(EstimationError::unsupported_coded(
-            antecedent_core::reason_code!("required_option_missing"),
-            "cell_minus_control requires a requested arm; use family_cell_contrast",
-        ));
-    } else if let Some(raw) = parse_coefficients(spec) {
-        if raw.len() != table.n_columns() {
-            return Err(EstimationError::data_msg("contrast length must match score columns"));
-        }
-        raw
-    } else {
-        return Err(EstimationError::unsupported("unknown cell contrast"));
-    };
-    table.linear_contrast(summary, &coeffs)
+    contrast_for(table, summary, &CellContrastSpec::parse(spec)?)
 }
 
 /// Joint IF summary plus a named contrast.
