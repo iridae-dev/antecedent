@@ -1,21 +1,11 @@
 """Prove compiled policy routing and replay under deliberate bypass mutations."""
 
-import sys as _assurance_sys
-from pathlib import Path as _assurance_path
-
-_assurance_sys.path.extend(
-    str(root / directory)
-    for here in (_assurance_path(__file__).resolve(),)
-    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
-    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
-    if str(root / directory) not in _assurance_sys.path
-)
-
 
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import _paths  # noqa: F401
 import rust_execution_observational_policy as policy
 from gate_compiled_path import Snapshots
 from rust_execution_audit import _method_body

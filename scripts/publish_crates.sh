@@ -12,6 +12,7 @@
 #
 # Env (execute only):
 #   PUBLISH_SLEEP_SECS   seconds after successful uploads (default: 0)
+#   PUBLISH_RETRY_SECS   base back-off seconds before a retry, times the attempt (default: 60)
 #   PUBLISH_MAX_RETRIES  retries on rate-limit / transient errors (default: 8)
 #
 # Idempotent: crates already present at this workspace version are skipped, so
@@ -122,7 +123,7 @@ export CARGO_REGISTRY_TOKEN="${CARGO_REGISTRY_TOKEN:-$CRATES_IO_TOKEN}"
 
 VERSION="$(workspace_version)"
 SLEEP_SECS="${PUBLISH_SLEEP_SECS:-0}"
-RETRY_SECS="${PUBLISH_SLEEP_SECS:-60}"
+RETRY_SECS="${PUBLISH_RETRY_SECS:-60}"
 MAX_RETRIES="${PUBLISH_MAX_RETRIES:-8}"
 published=0
 skipped=0

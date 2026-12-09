@@ -24,6 +24,14 @@ class CriterionMatching(unittest.TestCase):
                 self.assertTrue(any("nonfinite" in p for p in gate.criterion_problems([("id", "group/function/128", 1.0, "us", "")])))
 
 
+class NarrativeNaming(unittest.TestCase):
+    def test_a_name_inside_a_longer_identifier_is_not_named(self):
+        self.assertTrue(gate._names("measured group/function on this machine", "group/function"))
+        self.assertTrue(gate._names("the `function` bench.", "function"))
+        self.assertFalse(gate._names("group/function_large", "group/function"))
+        self.assertFalse(gate._names("outer/function", "function"))
+
+
 class ReestablishMarker(unittest.TestCase):
     def record(self, **extra):
         rec = {

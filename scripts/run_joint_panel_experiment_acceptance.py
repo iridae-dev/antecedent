@@ -4,18 +4,6 @@
 
 from __future__ import annotations
 
-import sys as _assurance_sys
-from pathlib import Path as _assurance_path
-
-_assurance_sys.path.extend(
-    str(root / directory)
-    for here in (_assurance_path(__file__).resolve(),)
-    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
-    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
-    if str(root / directory) not in _assurance_sys.path
-)
-
-
 import argparse
 import hashlib
 import json
@@ -23,6 +11,8 @@ import os
 import subprocess
 import tempfile
 from pathlib import Path
+
+import _paths  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "assurance/verification/conformance/response/joint_panel/experiment_acceptance_report.json"
@@ -176,7 +166,7 @@ def main() -> int:
         help="collect an existing source-bound evidence directory",
     )
     args = parser.parse_args()
-    directory = args.evidence_dir or Path(tempfile.mkdtemp(prefix="antecedent-x05-acceptance-"))
+    directory = args.evidence_dir or Path(tempfile.mkdtemp(prefix="antecedent-joint-panel-acceptance-"))
     directory.mkdir(parents=True, exist_ok=True)
     identity = source_identity()
     env = {

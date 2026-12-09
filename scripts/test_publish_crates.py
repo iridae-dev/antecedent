@@ -100,6 +100,7 @@ class PublishVersionTests(unittest.TestCase):
                 curl.chmod(0o755)
                 env["CARGO_REGISTRY_TOKEN"] = "test-token"
                 env["PUBLISH_SLEEP_SECS"] = "0"
+                env["PUBLISH_RETRY_SECS"] = "0"
             return subprocess.run(
                 [
                     "bash",

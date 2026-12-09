@@ -5,8 +5,8 @@ The Rust acceptance test emits independent expected identity and IEEE-754 bits.
 This uses the existing Python artifact consumer, not a second estimator or a
 claim that loading historical numerical evidence grants current authority.
 
-Set ANTECEDENT_GAUSSIAN_INTERCHANGE_DIR=/private/tmp/antecedent-x-gaussian-interchange
-when running joint_gaussian_posterior_keeps_whole_contrast_draws_aligned_and_changed_data_refits.
+Set ANTECEDENT_GAUSSIAN_INTERCHANGE_DIR to an empty directory (for example one made with
+`mktemp -d`) when running joint_gaussian_posterior_keeps_whole_contrast_draws_aligned_and_changed_data_refits.
 After that producer process exits, run this script with that directory as its
 argument using the worktree's built Python extension. No fixture is skipped or
 synthesized when producer files are missing.

@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import re
-from hashlib import sha256
 
+from _rust_digest import digest as _digest
+from _rust_digest import pin, sha_hex
 from _rust_source import lex
 
 _ANALYSIS = "crates/antecedent/src/analysis/"
@@ -13,187 +14,187 @@ _ANALYSIS = "crates/antecedent/src/analysis/"
 # A changed authority check, alternate success or extra execution owes review.
 _REVIEWED = {
     ('recalc_adjusted.rs', 'AdjustedRequest', 'identities'): (
-        "3792e3d9e60b9a57f2b248d8aaec82037bedd39febeda40ad6bbe367f6ac4038", "prepared",
+        pin("recalculation.1"), "prepared",
         "Derives stage identities from the declared request and seed without executing the stages",
     ),
     ('recalc_adjusted.rs', 'AdjustedSession', 'plan'): (
-        "15f1084856f5591b41e8032277aa5f9f28f89b5c6b668c34296c9a5869ceb34b", "prepared",
+        pin("recalculation.2"), "prepared",
         "Plans against the retained stage identities without executing the plan",
     ),
     ('recalc_adjusted.rs', '', 'execute_adjusted_with_receipt'): (
-        "a17e198ecca724175e5406fb01b43319bd7b2106f5abc4bd50b4d0992a87df10", "computed",
+        pin("recalculation.3"), "computed",
         "Admits the exact recalculation and publishes only after verifying its execution receipt and updating the session",
     ),
     ('recalc_bayesian.rs', 'BayesianRequest', 'identities'): (
-        "206fbf9d436caaac65e3888e035988e9407d4346fc891de5eb9c63b32b626816", "prepared",
+        pin("recalculation.4"), "prepared",
         "Derives stage identities from the declared request and seed without executing the stages",
     ),
     ('recalc_bayesian.rs', 'BayesianSession', 'plan'): (
-        "cf6d4009bf8fbefe8d5f2f750d0ef06fe25aa47954d3ed0b4ddf6a0e723d87a4", "prepared",
+        pin("recalculation.5"), "prepared",
         "Plans against the retained stage identities without executing the plan",
     ),
     ('recalc_bayesian.rs', '', 'execute_bayesian_with_receipt'): (
-        "a320cda561c1b5df4cf3b34baba4fde968ef530aaabb204d1dd582a99ab9c0ec", "computed",
+        pin("recalculation.6"), "computed",
         "Admits the exact recalculation and publishes only after verifying its execution receipt and updating the session",
     ),
     ('recalc_cell.rs', 'CellRequest', 'identities'): (
-        "2f8423da2a4724c0a4554cc4238abe6f432ec59848a3617f7e14b978dd4e1271", "prepared",
+        pin("recalculation.7"), "prepared",
         "Derives stage identities from the declared request and seed without executing the stages",
     ),
     ('recalc_cell.rs', 'CellSession', 'plan'): (
-        "b1aabb507614d5c7f2064a544f334bb81c16ce80b461c6b35c08d363badcdeb1", "prepared",
+        pin("recalculation.8"), "prepared",
         "Plans against the retained stage identities without executing the plan",
     ),
     ('recalc_cell.rs', '', 'execute_cell_with_receipt'): (
-        "89f7fc210172063c953ab1eaddc45f245798d4299e743d9e3e4843380e9bddb6", "computed",
+        pin("recalculation.9"), "computed",
         "Admits the exact recalculation and publishes only after verifying its execution receipt and updating the session",
     ),
     ('recalc_design.rs', 'DesignRequest', 'identities'): (
-        "a54da0d3c9d5f28d8e4c264c1dac656a938b1cc315083518e8b985ab71ef3cb4", "prepared",
+        pin("recalculation.10"), "prepared",
         "Derives stage identities from the declared request and seed without executing the stages",
     ),
     ('recalc_design.rs', 'DesignSession', 'plan'): (
-        "3346af86c4db6530b03948436cc3b3e2efa4af97ecc0b3e49e3338b84de18afa", "prepared",
+        pin("recalculation.11"), "prepared",
         "Plans against the retained stage identities without executing the plan",
     ),
     ('recalc_design.rs', '', 'execute_design_with_receipt'): (
-        "b600d4f9232fe40a937f5808d400ad7fab933d22a55af84aaffc7bca14f9349d", "computed",
+        pin("recalculation.12"), "computed",
         "Admits the exact recalculation and publishes only after verifying its execution receipt and updating the session",
     ),
     ('recalc_receipt.rs', 'RecalcRequest', 'identities'): (
-        "aa8c6790b607ea6e2dd72ee500164fcaa7e2efec014d9b4565f3f18ac570541d", "prepared",
+        pin("recalculation.13"), "prepared",
         "Derives stage identities from the declared request and seed without executing the stages",
     ),
     ('recalc_receipt.rs', 'RecalcSession', 'plan'): (
-        "403715b7a9439b658c42f3f5cab668938cd8c2589a7fe6ec15a21cef75acd8c9", "prepared",
+        pin("recalculation.14"), "prepared",
         "Plans against the retained stage identities without executing the plan",
     ),
     ('recalc_receipt.rs', 'ReceiptRecorder', 'charged_to'): (
-        "5ecf1f24e2c6b1d9d43e2721eaae1f6f484a8dbc02f4911b96274f4af19d304f", "prepared",
+        pin("recalculation.15"), "prepared",
         "Creates an empty work recorder and charges use of the shared nuisance cache to the context",
     ),
     ('recalc_receipt.rs', '', 'execute_with_receipt'): (
-        "22512922d7c01cbb00bb3bd946373dbcfb98ca99186e32f71d481d95fb2633d2", "computed",
+        pin("recalculation.16"), "computed",
         "Admits the exact recalculation and publishes only after verifying its execution receipt and updating the session",
     ),
     ('propagation_chain.rs', 'ChainAuthority', 'apply'): (
-        "c948c89a230aedac12bf73b128a153d9bd5153b8380eb278c51a604fe6b99d38", "forwarded",
+        pin("recalculation.17"), "forwarded",
         "Returns the retained chain or seals all new authority withdrawals together in one producing execution",
     ),
     ('propagation_chain.rs', 'PropagationChain', 'reweight'): (
-        "046f2a7b32e5d34b44481658193d10f7ce5753cac0ff86569ad10e383bca1b1b", "forwarded",
+        pin("recalculation.18"), "forwarded",
         "Compiles and executes the retained chain with exactly the declared reweighting appended",
     ),
     ('propagation_chain.rs', 'PropagationChain', 'seal'): (
-        "6e9f8bdaa88548460bb98d6c77895ffae7bcc8215a68592b322f0698dd29e762", "forwarded",
+        pin("recalculation.19"), "forwarded",
         "Returns the output of the compiled chain's public execution",
     ),
     ('propagation_chain.rs', 'PropagationChain', 'withdraw'): (
-        "97fa76e5d2183368d107e27c91c7ef900bbf24b09a39268fdb3cc69421c7de05", "forwarded",
+        pin("recalculation.20"), "forwarded",
         "Compiles and executes the retained chain with exactly the declared withdrawal appended",
     ),
     ('propagation_chain.rs', '', 'consume_propagation_chain'): (
-        "2a2d9a73aa11bd5cc751a3b4411e6c0dbb632830cea942396c454eb93ae9cc29", "consumer",
+        pin("recalculation.21"), "consumer",
         "Checks replay admission and verifies the caller's expected declaration and the replayed record",
     ),
     ('propagation_chain.rs', 'PropagationChainPlan', 'execute'): (
-        "f9f1bdef9c71bbfe03a4e763a520002e4c20d9527551e00babf0ba74fcd75090", "computed",
+        pin("recalculation.22"), "computed",
         "Gates the retained chain and publishes only the verified declaration it executes",
     ),
     ('propagation_chain.rs', 'PropagationChainPlan', 'execute_bound'): (
-        "fa5edec93f5e836b2c83ecc854805ee77f93ac7fe9e596f2e9aa02054b137a1f", "computed",
+        pin("recalculation.23"), "computed",
         "Binds the declared table under the gated chain and verifies its unchanged template before publication",
     ),
     ('propagation_chain.rs', 'PropagationChainPlan', 'with_change'): (
-        "8e1c36388aaf8e379a7d6eecf6f56340006ef57d336a96a2c75eb4a3ccb16ea4", "prepared",
+        pin("recalculation.24"), "prepared",
         "Appends one change and returns its compiled declaration",
     ),
     ('propagation_chain.rs', '', 'compile_deferred_propagation_chain'): (
-        "955cb02129d2cb1e51def0e799aa76df41f72241974f3ecd9dea7e00f5468605", "prepared",
+        pin("recalculation.25"), "prepared",
         "Retains the checked declaration and the deferred table for execution-time binding",
     ),
     ('propagation_chain.rs', '', 'compile_propagation_chain'): (
-        "4b357b808e75eb9ed66f7c96f6137e31e3c76a7ebc58d088866d119c5dd6642a", "prepared",
+        pin("recalculation.26"), "prepared",
         "Rejects unbound deferred tables and lowers the checked chain declaration",
     ),
     ('recalc_dr.rs', 'DrRequest', 'identities'): (
-        "4857fc0ae762956a181424f175170a9ff16fe199a29c63394889570fece86300", "prepared",
+        pin("recalculation.27"), "prepared",
         "Derives stage identities from the input data, estimator, target, utility and seed",
     ),
     ('recalc_dr.rs', 'DrSession', 'export_predictor_result'): (
-        "b683164948949f3ebfedb0414f434f09b4a78f15fac00a3e590293a3d4df8e12", "consumer",
+        pin("recalculation.28"), "consumer",
         "Encodes the current fitted predictor's retained scientific result",
     ),
     ('recalc_dr.rs', 'DrSession', 'export_predictor_result_with_source'): (
-        "e927414773c59b0a3968d2246315481ab911df5570efa735e7550f6f19d64d0b", "consumer",
+        pin("recalculation.29"), "consumer",
         "Binds the complete source to the current predictor result using its producing context",
     ),
     ('recalc_dr.rs', 'DrSession', 'plan'): (
-        "131051c38a2cbd547837b603662b72446f540f53cc0bd1e1feeb7a2080c9b674", "prepared",
+        pin("recalculation.30"), "prepared",
         "Plans invalidation from the requested and previously retained stage identities",
     ),
     ('recalc_dr.rs', 'DrSession', 'predict'): (
-        "52a11ffedb67b0d0762afcce20d7700db584a85d6f65a7d1dfb291990d914c9a", "computed",
+        pin("recalculation.31"), "computed",
         "Publishes point predictions for validated coordinates from the retained DR model under its own support gate",
     ),
     ('recalc_dr.rs', '', 'execute_dr_with_receipt'): (
-        "9a5a6093106052c07aad8a894d6d517226f8442152eba44f23f4af0a2921b8d6", "computed",
+        pin("recalculation.32"), "computed",
         "Gates the DR unit, computes the law from retained scores, and publishes only the verified recomputation receipt",
     ),
     ('recalc_static.rs', 'MzRecalcSession', 'export_result'): (
-        "e03a40036f0f35eaa6cd06deba7ef419803c5a0116163e09c9963103ff8237d1", "consumer",
+        pin("recalculation.33"), "consumer",
         "Encodes the current retained multi-source result with its named variables and producing context",
     ),
     ('recalc_static.rs', 'MzRecalcSession', 'plan'): (
-        "60877d992c12f5b7c66ae8b7b142fc2baa6de41d3e6213b6c0d0b97da02109ec", "prepared",
+        pin("recalculation.34"), "prepared",
         "Plans static multi-source recalculation against previous identities and the declared boundary",
     ),
     ('recalc_static.rs', 'StaticResponseSession', 'export_result'): (
-        "b938343eccfaa72a1615723aed87ddf12193efdb76af283f8a9fe8715b437b11", "consumer",
+        pin("recalculation.35"), "consumer",
         "Encodes the retained response and producing context under its current contract",
     ),
     ('recalc_static.rs', 'StaticResponseSession', 'plan'): (
-        "60877d992c12f5b7c66ae8b7b142fc2baa6de41d3e6213b6c0d0b97da02109ec", "prepared",
+        pin("recalculation.36"), "prepared",
         "Plans static response recalculation against previous identities and the declared boundary",
     ),
     ('recalc_static.rs', '', 'execute_mz_with_receipt'): (
-        "0d70e6228b544eb936e23a8c4d5b2e6d5203894a52a2dadc2b1fca64a70575ec", "computed",
+        pin("recalculation.37"), "computed",
         "Gates the static response unit and publishes the multi-source estimate only after verifying the recomputation receipt",
     ),
     ('recalc_static.rs', '', 'execute_static_response_with_receipt'): (
-        "b269269ce2451af6f4466a418235b585d09c450aac631f81bdbc9e6384d82cd8", "computed",
+        pin("recalculation.38"), "computed",
         "Gates the static response unit and publishes the selected means only after verifying the recomputation receipt",
     ),
     ('recalc_temporal.rs', 'TemporalSession', 'candidate_interval_internal'): (
-        "5c5b33c1f034dc8d7cb6d82e3770ce66c66fc23b5d1ce3326f88b6e0b6e4581a", "computed",
+        pin("recalculation.39"), "computed",
         "Returns the internal unmeasured candidate computed from the retained source and producing seed",
     ),
     ('recalc_temporal.rs', 'TemporalSession', 'plan'): (
-        "c36e89b90b1125c4cb93256ab0a3f5d184d03be4dc3babd85afb935f7954761a", "prepared",
+        pin("recalculation.40"), "prepared",
         "Plans invalidation for the checked temporal request without constructing a live fit",
     ),
     ('recalc_temporal.rs', '', 'consume_temporal_recalc_artifact'): (
-        "36028a5714a94af87385ea0d34e0535789e840b163f68fdf767c19bccea5fb09", "consumer",
+        pin("recalculation.41"), "consumer",
         "Checks support and the producing seed, rebuilds the source, and compares the retained proof and reports",
     ),
     ('recalc_temporal.rs', '', 'execute_temporal_with_receipt'): (
-        "862412254abedfaea66c7404ea9c20564d08b7d1a306ecdef7106ea6005881ff", "computed",
+        pin("recalculation.42"), "computed",
         "Gates the temporal recalculation unit and publishes the completed source-backed result and receipt",
     ),
     ('recalc_temporal.rs', '', 'temporal_request_identities'): (
-        "83b82d92266f58c083c9fcaac6954761128d1641c6e53188717876019ad4a24d", "prepared",
+        pin("recalculation.43"), "prepared",
         "Derives the stage identities for the graph, histories, target sequence, utility and producing seed",
     ),
     ('recalc_temporal_measured.rs', 'CheckedMeasuredTemporal', 'consume_with_limits'): (
-        "59b2db7e725a8d47919bda393d3f7dc4d81c6677aa596bfceff56d0baac910f2", "consumer",
+        pin("recalculation.44"), "consumer",
         "Checks the retained expectation and permitted encoding, then verifies source and full interval replay",
     ),
     ('recalc_temporal_measured.rs', 'CheckedMeasuredTemporal', 'produce'): (
-        "d0fe4b24cf58fa2babdf4a4f9ad86b9ed2ec7733e93ebec4e2492fd966f910ca", "forwarded",
+        pin("recalculation.45"), "forwarded",
         "Delegates exact checked temporal interval production with the default source byte limits",
     ),
     ('recalc_temporal_measured.rs', 'CheckedMeasuredTemporal', 'produce_with_limits'): (
-        "16d45e17d71e80ecc6282839020faaab91f573d88ba7f9f9a04fefcb24cff393", "computed",
+        pin("recalculation.46"), "computed",
         "Gates the temporal unit and publishes the interval envelope after native reconstruction and original-scope calibration lookup",
     ),
 }
@@ -204,61 +205,61 @@ _MEASURED = "recalc_temporal_measured.rs"
 
 # Check private helpers that distinguish preparation from execution and a
 # consumer from a publisher. Their separate bodies do not have rustdoc spans.
-_CHAIN_GATE = (_CHAIN, "", "gate_chain", "d94ac093395040430f4d0c65d5529f688f2e53935fad12a8746bb1568031b29b")
-_CHAIN_REPLAY = (_CHAIN, "", "gate_chain_consume", "5bf18820623335c0f2117ffcf2dc30ef90e70c9cf0a7b6e5b823045efe5f2b99")
+_CHAIN_GATE = (_CHAIN, "", "gate_chain", pin("recalculation.chain.gate_chain"))
+_CHAIN_REPLAY = (_CHAIN, "", "gate_chain_consume", pin("recalculation.chain.gate_chain_consume"))
 _CHAIN_EXECUTE = (
-    _CHAIN, "PropagationChainPlan", "execute_within_program", "888010317621c7435c9bc7ae2d0d5aad8008afe95ac2ac3a0d2c48c0945fab79",
+    _CHAIN, "PropagationChainPlan", "execute_within_program", pin("recalculation.chain.PropagationChainPlan.execute_within_program"),
 )
 _CHAIN_PREPARE = (
-    (_CHAIN, "", "compile_propagation_chain", "ac7f282dd7d7c3b50de3a1d1204e98f18179a9f036d6467475d401006d32dbc9"),
-    (_CHAIN, "", "require_bound_chain", "08cd6f6b1d27ecc7324a4bcff6f0a6d54ee4035524cd95fab4da9d747ce0cefc"),
-    (_CHAIN, "", "reject_chain_builder_reentry", "c4dcdde0727dd645269c83c76fcd3ebcb28953b17545fb040e6589fe149d1941"),
-    (_CHAIN, "", "compile_chain", "ec4009c8b5e4e164d0d8049e65ad8f774088e206bc798bc08f441d29c5c50c81"),
+    (_CHAIN, "", "compile_propagation_chain", pin("recalculation.chain.compile_propagation_chain")),
+    (_CHAIN, "", "require_bound_chain", pin("recalculation.chain.require_bound_chain")),
+    (_CHAIN, "", "reject_chain_builder_reentry", pin("recalculation.chain.reject_chain_builder_reentry")),
+    (_CHAIN, "", "compile_chain", pin("recalculation.chain.compile_chain")),
 )
-_CHAIN_CHANGE = (_CHAIN, "PropagationChain", "changed", "30b2e7ed9e10c1961ca23d7e9d8f2c38d9ec901a0abb4f8acd21ca7f0d9c2d5e")
-_RECALC_GATE = ("recalc_receipt.rs", "", "begin_recalc_publication", "c7aaa4a8c3751629046ab0b8f370b650aa70fc34b4afae5e30bc560db5fe2aee")
-_DR_RETARGET = ("prepared/retarget.rs", "PreparedStudy", "retarget_retained", "de2fff32f1a011bdfbeb961d5527082ff599bbddeb4dc8cf4a2973a45f604957")
-_TEMPORAL_EXECUTE = (_TEMPORAL, "", "execute_temporal", "bfe0baa9b0b6784b01c916c1d294f0c61265bb0286ae290ef22ec22e48a8b7ec")
+_CHAIN_CHANGE = (_CHAIN, "PropagationChain", "changed", pin("recalculation.chain.PropagationChain.changed"))
+_RECALC_GATE = ("recalc_receipt.rs", "", "begin_recalc_publication", pin("recalculation.recalc_receipt.rs.begin_recalc_publication"))
+_DR_RETARGET = ("prepared/retarget.rs", "PreparedStudy", "retarget_retained", pin("recalculation.retarget.rs.PreparedStudy.retarget_retained"))
+_TEMPORAL_EXECUTE = (_TEMPORAL, "", "execute_temporal", pin("recalculation.temporal.execute_temporal"))
 _TEMPORAL_CANDIDATE = (
-    _TEMPORAL, "TemporalSession", "candidate_interval_replay", "39af24326f288ed703e58dc5d29ab2125b5457054dadc00f28fb302d50a78231",
+    _TEMPORAL, "TemporalSession", "candidate_interval_replay", pin("recalculation.temporal.TemporalSession.candidate_interval_replay"),
 )
 _TEMPORAL_MEASURED = (
-    _MEASURED, "CheckedMeasuredTemporal", "produce_with_wire_status", "1fcde55e881a93da76346818fa6ce0f0c3b8fa258dbcebccfaee9be1034ea862",
+    _MEASURED, "CheckedMeasuredTemporal", "produce_with_wire_status", pin("recalculation.measured.CheckedMeasuredTemporal.produce_with_wire_status"),
 )
-_DR_PLAN = ("recalc_dr.rs", "DrSession", "plan_ids", "19c58f1dde7882b94d1e5ac88b0292a9bc5104ce477db84f0b0795aec8d53c02")
+_DR_PLAN = ("recalc_dr.rs", "DrSession", "plan_ids", pin("recalculation.recalc_dr.rs.DrSession.plan_ids"))
 
 _CORE_PLAN = (
-    ('crates/antecedent-core/src/recalc.rs', 'RecalcPlan', 'plan', '4705c1464679602e62d4611d385a3017a291d91dd37fe6257d09c866a840ee28'),
-    ('crates/antecedent-core/src/recalc.rs', 'RecalcPlan', 'plan_with_rule', '6b322095fd58ff06241e309ab6fb2cdf9666836432c47dadc4cf70b8a2648e3c'),
+    ('crates/antecedent-core/src/recalc.rs', 'RecalcPlan', 'plan', pin("recalculation.recalc.rs.RecalcPlan.plan")),
+    ('crates/antecedent-core/src/recalc.rs', 'RecalcPlan', 'plan_with_rule', pin("recalculation.recalc.rs.RecalcPlan.plan_with_rule")),
 )
 _NATIVE_PLANS = {
     ('recalc_adjusted.rs', "plan"): (
         *_CORE_PLAN,
-        ('recalc_adjusted.rs', 'AdjustedRequest', 'identities', '933d32d668a61ca6542cc50ee124a6083baa9b91feda6082a4134e698e644d82'),
-        ('recalc_adjusted.rs', 'AdjustedRequest', 'support', 'cb79b37ce385be438bdf5a3725b578952bb8175fd4b7cc8e7b49bc5ebc52bab3'),
-        ('recalc_adjusted.rs', 'AdjustedRequest', 'validate', 'e15c890a8f0555f0c98b0c5b812d1406fd278ffe45792d9245ff6af8eefee718'),
+        ('recalc_adjusted.rs', 'AdjustedRequest', 'identities', pin("recalculation.recalc_adjusted.rs.AdjustedRequest.identities")),
+        ('recalc_adjusted.rs', 'AdjustedRequest', 'support', pin("recalculation.recalc_adjusted.rs.AdjustedRequest.support")),
+        ('recalc_adjusted.rs', 'AdjustedRequest', 'validate', pin("recalculation.recalc_adjusted.rs.AdjustedRequest.validate")),
     ),
     ('recalc_adjusted.rs', 'execute_adjusted_with_receipt'): (_RECALC_GATE,),
     ('recalc_bayesian.rs', "plan"): (
         *_CORE_PLAN,
-        ('recalc_bayesian.rs', 'BayesianRequest', 'identities', '8299ff62d6ee782e963ef9cdf78a372f7334bf3cddd8055aba95fcda788f6f04'),
-        ('recalc_bayesian.rs', '', 'bayesian_plan', 'bb53680773ea044c0e3fc43c55b20f59a62046968415e99cf7b32ce8b1bc0b27'),
-        ('recalc_bayesian.rs', 'BayesianRequest', 'validate', '435ef033a35f09e7051782e17ab489e39c1a4a6d0fea78b63944c7a2536b596b'),
+        ('recalc_bayesian.rs', 'BayesianRequest', 'identities', pin("recalculation.recalc_bayesian.rs.BayesianRequest.identities")),
+        ('recalc_bayesian.rs', '', 'bayesian_plan', pin("recalculation.recalc_bayesian.rs.bayesian_plan")),
+        ('recalc_bayesian.rs', 'BayesianRequest', 'validate', pin("recalculation.recalc_bayesian.rs.BayesianRequest.validate")),
     ),
     ('recalc_bayesian.rs', 'execute_bayesian_with_receipt'): (_RECALC_GATE,),
     ('recalc_cell.rs', "plan"): (
         *_CORE_PLAN,
-        ('recalc_cell.rs', 'CellRequest', 'identities', '637cc7a772c57c7a90cf70193edb7d0fa7eaabb436f33414ccc73f39dce2cf02'),
+        ('recalc_cell.rs', 'CellRequest', 'identities', pin("recalculation.recalc_cell.rs.CellRequest.identities")),
     ),
     ('recalc_cell.rs', 'execute_cell_with_receipt'): (_RECALC_GATE,),
     ('recalc_design.rs', "plan"): (
         *_CORE_PLAN,
-        ('recalc_design.rs', 'DesignRequest', 'identities', 'f1f631f056459a52160e74264fa9405082821d39780035602c74410b429f368f'),
+        ('recalc_design.rs', 'DesignRequest', 'identities', pin("recalculation.recalc_design.rs.DesignRequest.identities")),
     ),
     ('recalc_design.rs', 'execute_design_with_receipt'): (_RECALC_GATE,),
     ('recalc_receipt.rs', "plan"): (
         *_CORE_PLAN,
-        ('recalc_receipt.rs', 'RecalcRequest', 'identities', 'da5d0c39c4a0e670245bbb4fb4b875397fad31f15b688a59e7e1770ce4d565f1'),
+        ('recalc_receipt.rs', 'RecalcRequest', 'identities', pin("recalculation.recalc_receipt.rs.RecalcRequest.identities")),
     ),
     ('recalc_receipt.rs', 'execute_with_receipt'): (_RECALC_GATE,),
 }
@@ -294,7 +295,7 @@ def _verifies_helper(root, source, owner, name, expected) -> bool:
 
     path = source if source.startswith("crates/") else _ANALYSIS + source
     helper = _typed_item(root, path, name, owner) if owner else _free_item(root, path, name)
-    return sha256(_compact(helper).encode()).hexdigest() == expected
+    return _digest(helper) == expected
 
 
 def classify_recalculation(root, fn, definition, body: str) -> dict | None:
@@ -313,7 +314,7 @@ def classify_recalculation(root, fn, definition, body: str) -> dict | None:
         start, end = syntax.find("{"), syntax.rfind("}")
         if not body or not 0 <= start < end or syntax[end + 1:].strip():
             return None
-        digest = sha256(measured.kept[start + 1:end].encode()).hexdigest()
+        digest = sha_hex(measured.kept[start + 1:end])
         if digest != expected or not all(
             _verifies_helper(root, *helper) for helper in _REQUIRES.get((relative, fn.name), ())
         ):

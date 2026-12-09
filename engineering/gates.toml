@@ -82,6 +82,11 @@ section = "static"
 command = ["python3", "scripts/gate_compiled_path.py", "--audit-rust"]
 
 [[check]]
+id = "deprecation-removals"
+section = "static"
+command = ["python3", "scripts/deprecation_removals.py"]
+
+[[check]]
 id = "refusal-sites"
 section = "static"
 command = ["python3", "scripts/gate_refusal_sites.py"]

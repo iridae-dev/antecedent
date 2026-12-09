@@ -38,19 +38,28 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 echo "== composition exit: seven Rust stories =="
-cargo test -p antecedent --test composition_exit_gate 2>&1 | tee "$tmp/rust.log" || true
+rust_rc=0
+cargo test -p antecedent --test composition_exit_gate >"$tmp/rust.log" 2>&1 || rust_rc=$?
+cat "$tmp/rust.log"
 
 echo "== composition exit: seven Python stories =="
 if [[ "${COMPOSITION_EXIT_BUILD_PYTHON:-0}" == "1" ]]; then
   (cd python && uv run maturin develop --release)
 fi
-(cd python && uv run pytest -v -p no:cacheprovider tests/test_composition_exit_gate.py 2>&1) | tee "$tmp/python.log" || true
+python_rc=0
+(cd python && uv run pytest -v -p no:cacheprovider tests/test_composition_exit_gate.py) >"$tmp/python.log" 2>&1 || python_rc=$?
+cat "$tmp/python.log"
 
 echo
 status=0
-python3 scripts/composition_exit_report.py --rust "$tmp/rust.log" --python "$tmp/python.log" || status=$?
+python3 scripts/composition_exit_report.py --rust "$tmp/rust.log" --python "$tmp/python.log" \
+  --rust-rc "$rust_rc" --python-rc "$python_rc" || status=$?
 
 echo
 echo "== calibration annotation (informational) =="
-python3 assurance/measurement/measurement_status.py intervals || true
+annotation_rc=0
+python3 assurance/measurement/measurement_status.py intervals || annotation_rc=$?
+if [[ "$annotation_rc" -ne 0 ]]; then
+  echo "(annotation exited $annotation_rc; informational, the verdict above stands)"
+fi
 exit "$status"

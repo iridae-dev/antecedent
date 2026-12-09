@@ -1927,7 +1927,10 @@ IDENTIFY_ENTRY_SOURCES = (
     "crates/antecedent-identify/src",
     "crates/antecedent/src/strategy_table/dispatch.rs",
 )
-IDENTIFY_ENTRY_FAMILIES_EXEMPT = ("transport", "catalog", "identify_meta_")
+# A name is in those families when one of its `_`-separated words is a family word, or it begins
+# with the meta prefix; a word buried inside a longer word does not exempt it.
+IDENTIFY_ENTRY_FAMILY_WORDS = frozenset({"transport", "catalog"})
+IDENTIFY_ENTRY_FAMILY_PREFIXES = ("identify_meta_",)
 # Python binding code reaches identification through a compiled study, under the call's
 # context. The no-context forms build `production_default` and are not a caller's context.
 PYTHON_BINDING_SOURCES = ("python/src",)
@@ -1961,7 +1964,10 @@ def identify_entry_points(root: Path = ROOT) -> set[str]:
     return {
         name
         for name in names
-        if not any(family in name for family in IDENTIFY_ENTRY_FAMILIES_EXEMPT)
+        if not (
+            IDENTIFY_ENTRY_FAMILY_WORDS.intersection(name.split("_"))
+            or name.startswith(IDENTIFY_ENTRY_FAMILY_PREFIXES)
+        )
     }
 
 
@@ -2327,10 +2333,14 @@ def surface_problems(root: Path = ROOT) -> list[str]:
 
     The classification of every scientific computation (`compiled_path_problems`), the raw
     entries that stay behind the compiled path, the lowering record, the partial-lowering,
-    builder re-entry and context-literal scans, and the retained routes.
+    builder re-entry and context-literal scans, the retained routes, and the pinned digest
+    table the source classifiers compare against.
     """
+    from rust_execution_digests import check_problems as digest_table_problems
+
     return (
         compiled_path_problems(root)
+        + digest_table_problems(root)
         + compiler_bypass_problems(root)
         + lowering_record_problems(root)
         + partial_lowering_problems(root)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from _rust_digest import pin
 from rust_execution_shared_publishers import _digest, _entry_contents, _item_contents
 
 
@@ -31,35 +32,35 @@ _CONFLICT = 'crates/antecedent-validate/src/conflict.rs'
 
 _ENTRIES = {
     (_ALPHA, 'antecedent::OutcomePriorSelection', 'resolve'): (
-        '76f62ae952a3f4cd31a336ad2597bd1614d77f8cad4b7c34c372097c7a981bcc',
+        pin("prior_resolution.1"),
         (
             (_UNIT, None, 'begin_publication',
-             'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+             pin("prior_resolution.unit.begin_publication")),
             (_UNIT, 'UnitPublication', 'returned_interval',
-             'ec4296cbb05443a4b6096888d5f7efe220b7f03def0ad9126cd0c1a6a46bd9ed'),
+             pin("prior_resolution.unit.UnitPublication.returned_interval")),
             (_ALPHA, 'OutcomePriorSelection', 'resolve_for_fit',
-             '34e0f775ad511b3fa9de6f1a73591ecaa8a6330936e88ddbe5dc7a28c3fdf1ef'),
+             pin("prior_resolution.alpha.OutcomePriorSelection.resolve_for_fit")),
             (_BUILDER, 'StudyBuilder', 'resolve_outcome_prior_selection',
-             'd86a04cf04625bb1e25ebf8176604fda5136cf5db6ceb2127c1d88e07a93eaa3'),
+             pin("prior_resolution.builder.StudyBuilder.resolve_outcome_prior_selection")),
             (_SELECT, None, 'select_linear_prior',
-             '4f8ffe639fc0921ce77d70e4ae65b5303d5dbb5544e8b023097b66e27bd48750'),
+             pin("prior_resolution.select.select_linear_prior")),
             (_INFERENCE, None, 'outcome_prior_source_from_composed',
-             '61c1fbbdb40e8421ad6cf689e06fbd891aec7b8767f61699933b415be8f23848'),
+             pin("prior_resolution.inference.outcome_prior_source_from_composed")),
         ),
         'computed',
         "Binds the exact selection to the table's complete outcome design, reports its selected interval only after successful composition, and keeps study-builder preparation neutral.",
     ),
     (_INFERENCE, None, 'resolve_bayesian_prior_with_conflict'): (
-        '11b86f4fa0dedbd2faba6e335a32a08c36d26c5ad5ec20a5942d17c25510f51f',
+        pin("prior_resolution.8"),
         (
             (_INFERENCE, None, 'resolve_unscaled_prior',
-             '4903e575550b0f685f0101dba4fd2d2bb5f01e5a536d1033ac8210725d1f76b5'),
+             pin("prior_resolution.inference.resolve_unscaled_prior")),
             (_INFERENCE, None, 'default_hydrate_mapping',
-             '3ecf93583adf04ec1f6ed0e335858497018a71cc1fc4c9351ff7b222418ca188'),
+             pin("prior_resolution.inference.default_hydrate_mapping")),
             (_INFERENCE, None, 'hydrate_prior_from_decoded',
-             '8e14a5806f7c8953031c939acf6ec699964a82a43c91facf71067586c4d4a1b7'),
+             pin("prior_resolution.inference.hydrate_prior_from_decoded")),
             (_CONFLICT, None, 'compose_with_conflict_policy',
-             '9b419a7a609845d2892514d16dfb4bf3596eff632dd9c31d680201eb31caa25d'),
+             pin("prior_resolution.conflict.compose_with_conflict_policy")),
         ),
         'prepared',
         'Resolves the coefficient prior in force, optional pre-fit conflict shrink and configured variance scaling for the bound design. The estimator owns any fitted posterior or published inference.',

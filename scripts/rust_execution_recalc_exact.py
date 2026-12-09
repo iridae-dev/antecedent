@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from _rust_digest import pin
 from rust_execution_shared_publishers import _digest, _entry_contents, _item_contents
 
 
@@ -31,39 +32,39 @@ _ARTIFACT = 'crates/antecedent-io/src/joint_bayesian_transport_artifact.rs'
 
 _ENTRIES = {
     (_JOINT, None, 'execute_joint_bayesian_with_receipt'): (
-        '02a767ac8e0ab473cb6f0b07cc7a761bdc5399e661934bc3fdd0f21b3deadb17',
+        pin("recalc_exact.1"),
         (
             (_TERMINAL, None, 'enter_family',
-             '5bd1a76af8962f46bbfda53fe71b571701e8db55fd8f569d66ab92b33da56518'),
+             pin("recalc_exact.terminal.enter_family")),
             (_TERMINAL, 'FamilyPublication', 'returned',
-             'b64a6594b8953836472086b30fa98459176f02939aeed35a10f3669d7a08dec7'),
+             pin("recalc_exact.terminal.FamilyPublication.returned")),
             (_JOINT, 'JointBayesianRequest', 'validate',
-             'ca8cb509bf148178f5f9123e30d1aef9fec3d8a58a559454844f463559bb134c'),
+             pin("recalc_exact.joint.JointBayesianRequest.validate")),
             (_JOINT, 'JointBayesianRequest', 'identities',
-             '6bb32ca915a085acdd012fec67b5bbc424be253e9447962259387c4d6e20d498'),
+             pin("recalc_exact.joint.JointBayesianRequest.identities")),
             (_ARTIFACT, 'JointBayesianArtifactWire', 'build',
-             '87ab07160616b7c96626c037c7b3304d4a11806b741d4d293d5a13657eb06084'),
+             pin("recalc_exact.artifact.JointBayesianArtifactWire.build")),
             (_BAYES, None, 'summarize_issued_values',
-             '726c39a327e2d1e6378ad8fb7fc400a9b32368863ef69f91f19e76e45d827bd2'),
+             pin("recalc_exact.bayes.summarize_issued_values")),
             (_RECEIPT, 'ReceiptRecorder', 'finish',
-             'd2da1f83e5eb16ec34cd3d0966703674250a0960c405a5867cbf3bfdb857b552'),
+             pin("recalc_exact.receipt.ReceiptRecorder.finish")),
         ),
         'computed',
         'Runs the checked joint transport candidate or its retained law and decision projection under exact candidate admission. A scientific return follows verified work and session commit, without a measured transport claim.',
     ),
     (_EXTERNAL, 'antecedent::analysis::recalc_external::ExternalCallbackSession', 'execute'): (
-        'faea1892db20ea0b0f471c9a1995bdfbf754ac8626dc0c675334520d3b4c94ba',
+        pin("recalc_exact.9"),
         (
             (_EXTERNAL, 'ExternalCallbackRequest', 'validate',
-             'a4e69c98cac720c856130d3ad42660fe534173792dda7a94fdcf65afcae732ea'),
+             pin("recalc_exact.external.ExternalCallbackRequest.validate")),
             (_EXTERNAL, 'ExternalCallbackSession', 'admit_attempt',
-             'a4a53c6764d2b14ed02e11165a7b6c07df8226331c196155445ed475b2adf2c2'),
+             pin("recalc_exact.external.ExternalCallbackSession.admit_attempt")),
             (_EXTERNAL, None, 'invoke_attested_provider',
-             'ad4d8ee4506de444c10b009754282e68162fbbf0eab13c7b991dec0f52a9374e'),
+             pin("recalc_exact.external.invoke_attested_provider")),
             (_EXTERNAL, 'ExternalCallbackSession', 'bind_attested_output',
-             '04f45c17da46f3e9f78fbc034ae63942eb4b4dfea96d39133a9c1348f1ec7b52'),
+             pin("recalc_exact.external.ExternalCallbackSession.bind_attested_output")),
             (_RECEIPT, 'ReceiptRecorder', 'finish',
-             'd2da1f83e5eb16ec34cd3d0966703674250a0960c405a5867cbf3bfdb857b552'),
+             pin("recalc_exact.receipt.ReceiptRecorder.finish#2")),
         ),
         'forwarded',
         "Passes through the provider's finite externally attested means after checking provider identity, response binding and replay compatibility. Its work receipt reports actual invocation or retained reuse.",

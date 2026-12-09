@@ -17,18 +17,6 @@ release gate with synthetic records and the repository's real Rust selectors.
 
 from __future__ import annotations
 
-import sys as _assurance_sys
-from pathlib import Path as _assurance_path
-
-_assurance_sys.path.extend(
-    str(root / directory)
-    for here in (_assurance_path(__file__).resolve(),)
-    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
-    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
-    if str(root / directory) not in _assurance_sys.path
-)
-
-
 import os
 import re
 import shutil
@@ -38,6 +26,7 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
+import _paths  # noqa: F401
 from _repo import REPO_ROOT as ROOT
 
 Mutation = Callable[[str], str]

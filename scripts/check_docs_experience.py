@@ -6,6 +6,7 @@ import re
 import sys
 from pathlib import Path
 
+from _repo import load_toml
 from check_doc_links import PAGES, check_pages
 from docs_hooks import (
     EXAMPLE,
@@ -18,6 +19,12 @@ from generate_example_catalog import entries, expected_page, version
 from generate_notebooks import expected as expected_notebooks
 
 ROOT = Path(__file__).resolve().parents[1]
+# The repository path ("owner/name") examples are linked under, read from the workspace manifest.
+REPOSITORY = re.escape(
+    load_toml(ROOT / "Cargo.toml")["workspace"]["package"]["repository"]
+    .removeprefix("https://github.com/")
+    .strip("/")
+)
 
 
 def check():
@@ -38,7 +45,7 @@ def check():
         except (ValueError, SyntaxError) as error:
             errors.append(f"{uri}: {error}")
         if not uri.startswith("release-notes/"):
-            for ref in re.findall(r"github.com/iridae-dev/antecedent/blob/([^/]+)/examples/", text):
+            for ref in re.findall(rf"github.com/{REPOSITORY}/blob/([^/]+)/examples/", text):
                 if ref != current:
                     errors.append(f"{uri}: example link pins {ref}, expected {current}")
             for target in re.findall(r"\]\(([^)]+)\)", text):
@@ -52,7 +59,7 @@ def check():
                         errors.append(f"{uri}: links excluded publication source {pathpart}")
     for notebook in (ROOT / "examples/notebooks").glob("*.ipynb"):
         for ref in re.findall(
-            r"(?:github\.com|colab\.research\.google\.com/github)/iridae-dev/antecedent/blob/([^/]+)/examples/",
+            rf"(?:github\.com|colab\.research\.google\.com/github)/{REPOSITORY}/blob/([^/]+)/examples/",
             notebook.read_text(encoding="utf-8"),
         ):
             if ref != current:

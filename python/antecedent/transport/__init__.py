@@ -64,11 +64,11 @@ _REMOVED = frozenset({"OverlapDiagnostic", "TransportOverlapReport"})
 def __getattr__(name: str) -> NoReturn:
     if name in _MOVED_TO_ADVANCED:
         raise AttributeError(
-            f"antecedent.transport.{name} moved to antecedent.transport.advanced.{name} in 2.0"
+            f"antecedent.transport.{name} moved to antecedent.transport.advanced.{name}"
         )
     if name in _REMOVED:
         raise AttributeError(
-            f"antecedent.transport.{name} is no longer exported in 2.0; it is the type of "
+            f"antecedent.transport.{name} is no longer exported; it is the type of "
             "TrialTransportEstimate.overlap"
         )
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

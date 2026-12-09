@@ -5,18 +5,6 @@ the selected test binaries and returns their coverage for the runner to verify.
 """
 from __future__ import annotations
 
-import sys as _assurance_sys
-from pathlib import Path as _assurance_path
-
-_assurance_sys.path.extend(
-    str(root / directory)
-    for here in (_assurance_path(__file__).resolve(),)
-    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
-    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
-    if str(root / directory) not in _assurance_sys.path
-)
-
-
 import os
 import subprocess
 import tempfile
@@ -24,6 +12,7 @@ import threading
 import types
 from pathlib import Path
 
+import _paths  # noqa: F401
 import evidence_capture
 from nix_artifact_identity import recheck_artifact, target_binary
 from nix_evidence_source import (

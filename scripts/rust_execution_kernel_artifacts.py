@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from _rust_digest import compact as _compact
 from test_evidence import rust_items
 
 _KERNEL = "crates/antecedent/src/analysis/kernel_programs/"
@@ -14,10 +15,6 @@ _REQUESTS = {
         "CompiledPatientSurrogate", "PatientSurrogateRequest", "StoredPatientSurrogate",
     ),
 }
-
-
-def _compact(text: str) -> str:
-    return re.sub(r"\s+", "", text)
 
 
 def _local_function(root, source: str, name: str) -> str:

@@ -1,15 +1,5 @@
 """Engineering checks that earning refuses unassessed ambient inputs early."""
 
-import sys as _assurance_sys
-from pathlib import Path as _assurance_path
-
-_assurance_sys.path.extend(
-    str(root / directory)
-    for here in (_assurance_path(__file__).resolve(),)
-    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
-    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
-    if str(root / directory) not in _assurance_sys.path
-)
 
 import argparse
 import os
@@ -17,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import _paths  # noqa: F401
 import evidence_earning
 import verification_records
 

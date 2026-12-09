@@ -1,19 +1,10 @@
 """The retained-artifact loader scan accepts bound loaders and rejects each unbound form."""
 
-import sys as _assurance_sys
-from pathlib import Path as _assurance_path
-
-_assurance_sys.path.extend(
-    str(root / directory)
-    for here in (_assurance_path(__file__).resolve(),)
-    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
-    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
-    if str(root / directory) not in _assurance_sys.path
-)
-
 
 import unittest
+from unittest.mock import patch
 
+import _paths  # noqa: F401
 import check_retained_artifact_loaders as scan
 
 GOOD = (
@@ -99,10 +90,10 @@ CASES = [
 ]
 
 
-def problems_of(src: str) -> list[str]:
+def problems_of(src: str, rel: str = "x.rs") -> list[str]:
     forms = scan.bound_forms(src)
     found = []
-    for loader in scan.loaders("x.rs", src):
+    for loader in scan.loaders(rel, src):
         candidates = scan.bound_candidates(loader)
         want = next((name for name in candidates if name in forms), candidates[0])
         if want not in forms or scan.form_problem(loader, forms[want], forms):
@@ -112,9 +103,17 @@ def problems_of(src: str) -> list[str]:
 
 class RetainedLoaderScanTest(unittest.TestCase):
     def test_each_case_is_accepted_or_rejected(self):
-        for name, src, accepted in CASES:
-            with self.subTest(name):
-                self.assertEqual(not problems_of(src), accepted, src)
+        exempt = {("x.rs", "inspect_within"): "header probe", ("x.rs", "inspect"): "header probe"}
+        with patch.dict(scan.EXEMPT, exempt):
+            for name, src, accepted in CASES:
+                with self.subTest(name):
+                    self.assertEqual(not problems_of(src), accepted, src)
+
+    def test_an_exemption_applies_only_to_its_own_file(self):
+        src = "pub fn inspect_within(bytes: &[u8], ctx: &C) -> Result<X, E> { todo!() }\n"
+        with patch.dict(scan.EXEMPT, {("x.rs", "inspect_within"): "header probe"}):
+            self.assertEqual(problems_of(src, "x.rs"), [])
+            self.assertNotEqual(problems_of(src, "y.rs"), [])
 
     def test_a_form_that_already_ends_in_expecting_is_named_retained(self):
         self.assertEqual(scan.bound_name("consume_expecting"), "consume_expecting_retained")

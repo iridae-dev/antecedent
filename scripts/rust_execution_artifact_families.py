@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import re
-from hashlib import sha256
 
+from _rust_digest import pin, sha_hex
 from _rust_source import lex
 from detail_constants import resolve_rust
 from test_evidence import rust_items
@@ -45,7 +45,7 @@ def _digest(declaration: str) -> str:
     end = source.kept_skeleton.rfind("}")
     if not 0 <= start < end or source.kept_skeleton[end + 1:].strip():
         return ""
-    return sha256(source.kept[start + 1:end].encode()).hexdigest()
+    return sha_hex(source.kept[start + 1:end])
 
 
 # Exact function bodies pin operation order, owner ids, admitted output and replay checks.
@@ -144,34 +144,34 @@ _REVIEWS = {
 }
 
 _BODIES = {
-    ('bayesian_posterior_row.rs', 'BayesianPosteriorRow', 'evaluate_observed'): "d19470aa0d443daa25e65ec93b1bf7fe2909ca8e80bdde159e1c9078ab7c4365",
-    ('bayesian_posterior_row.rs', 'BayesianPosteriorRow', 'evaluate_with_context'): "6b645482090d6a52e154a93ca51b6476b3f0670d2bcd448c6a55a14559dfae9e",
-    ('bayesian_posterior_row.rs', 'PreparedStudy<PosteriorRowPreparedState>', 'estimate'): "ce7bb07c5bc362ba17d6196008237c2d3a8b0e0fa3ef101550f0001fe6451473",
-    ('bayesian_posterior_row.rs', 'PreparedStudy<PosteriorRowPreparedState>', 'estimate_observed'): "8b84acbe3a1ea96e55bd22a44192886d8aec354226e4781286530af691383475",
-    ('bayesian_posterior_row.rs', 'Study', 'prepare_posterior_row'): "de100d0d32c1d63b7eaf644c9c5e082e8442cdf0e0731d704592133fa6c8c8c4",
-    ('categorical_posterior_candidate.rs', '', 'consume_source'): "5d97252e13a6eb42e3b040f5d4a87eb52786402ac39081b8f58779ed30726efc",
-    ('categorical_posterior_candidate.rs', '', 'prepare'): "b0335928cb808dfbdcb8a66add6cc99815e7b406e5f3b744d68a2941b4436a3a",
-    ('categorical_posterior_candidate.rs', '', 'replay'): "d2cebee5e52f336a471f36aa95d051f5a0a6ec0efb214457466b9256ae7a3b9e",
-    ('categorical_treatment.rs', 'CategoricalTreatment', 'evaluate_declared'): "cbe2035147be7183a8525775bebaafa5c95e6afef8fe9e5b4116f2121b7266d4",
-    ('categorical_treatment.rs', 'CategoricalTreatment', 'evaluate_with'): "b9dfa3d98e8a391260a3f2ee418d8ab18d75a6adc6931ae7fcf7ee2c2db66161",
-    ('compiled_dose_grid_bias_aware.rs', 'CompiledDoseGridBiasAware', 'evaluate'): "58946b577b2beb6e74c1b716782c32af3cbdb5d37a4ad2c91a4f978cdb128c41",
-    ('compiled_dose_grid_bias_aware.rs', 'CompiledDoseGridBiasAware', 'execute'): "475df70094a85c6c36299fd74f7f70a09c19d396381200356160124dba6ae86f",
-    ('compiled_dose_grid_bias_aware.rs', 'Study', 'seal_dose_grid_bias_aware'): "e48274abb5b8851c28e698dad9a82170fa8ad5e33bb9d97a86e2ca6bde45ae17",
-    ('dose_grid_functional.rs', 'DoseGridFunctional', 'evaluate_with_context'): "151c291b297b5fb9401ac7c926b71e4e148698283e340dc82a04617c26e386e4",
-    ('exact.rs', 'PreparedStudy<ExactPreparedState>', 'mechanism_sensitivity'): "3201f797ca5999c467f78d9410cf6fab0b4b1549dd8bb77c620e93478141e6e6",
-    ('exact.rs', 'PreparedStudy<ExactPreparedState>', 'mechanism_sensitivity_at_treatment_level'): "ae86c3f47e44deba43bd0fd4f60d1149c9839be846c95641301b658dd3927a32",
-    ('exact.rs', 'PreparedStudy<ExactPreparedState>', 'mechanism_sensitivity_conditional_mechanism'): "0040897cca86db375fce9f48eeb97796af87084e985a685f4341c7eba56cd2a9",
-    ('exact.rs', 'PreparedStudy<ExactPreparedState>', 'mechanism_sensitivity_root_mechanism'): "41773b670c601af5c758ca0673c956d9eff0180b3f20526fcf52f61b77576b5a",
-    ('latent_class_effects.rs', 'LatentClassEffects', 'fit_with'): "6751b986301440badbd0d146f65aa6b766c3d66e8edbd9c61700dc4842b1293d",
-    ('nonlinear_mediation.rs', 'NonlinearMediation', 'estimate_with'): "4d20c1373f1f796f497de4ee4f1b0a7a6c4484a3616bfc63cacea05c9c4b3cf7",
-    ('sequential_policy_reliability.rs', '', 'compile_sequential_policy_reliability_as'): "fd232eaa8985d4b5478befc920dcef4f4ef96d680517d808cc0360d4cc795424",
-    ('sequential_policy_reliability.rs', '', 'consume_sequential_policy_reliability'): "cf8a5689137ba0656a1ca4db51b4df22fed1b0884fbc7dfd7ef2f9d63f64c898",
-    ('sequential_policy_reliability.rs', '', 'report_digest'): "b1c6d30bfcad5747b09ffe64d77fac93cd0c64a221db727e253187448e4edcde",
-    ('sequential_policy_reliability.rs', 'SequentialPolicyReliabilityPlan', 'evaluate_within_program'): "50e3aeba9e7c7eb0735ff15cdd99b085dfbd4cf829e3b1da7d515c25f2f13b2f",
-    ('sequential_policy_reliability.rs', 'SequentialPolicyReliabilityPlan', 'export'): "a8c3ae51a49f965520aff501af5dc96c0ffb6a2c5ac52af9677e4237b7a7ba6f",
-    ('sequential_policy_reliability.rs', 'SequentialPolicyReliabilityPlan', 'recompute'): "085fe7c9725401d5d79f32b13aad836100ebd01852782f05bd453380b1b28114",
-    ('temporal_counterfactual.rs', 'TemporalCounterfactual', 'evaluate'): "aaab69f67074fbece8fdafffcd0056e70db122ea6d02df70226d129c60aac491",
-    ('vector_treatment.rs', 'VectorTreatment', 'evaluate_with'): "61e3516555c722c98450db5d5fcae1214b530b221cbf62178bcc652232ed6452",
+    ('bayesian_posterior_row.rs', 'BayesianPosteriorRow', 'evaluate_observed'): pin("artifact_families.bayesian_posterior_row.rs.BayesianPosteriorRow.evaluate_observed"),
+    ('bayesian_posterior_row.rs', 'BayesianPosteriorRow', 'evaluate_with_context'): pin("artifact_families.bayesian_posterior_row.rs.BayesianPosteriorRow.evaluate_with_context"),
+    ('bayesian_posterior_row.rs', 'PreparedStudy<PosteriorRowPreparedState>', 'estimate'): pin("artifact_families.bayesian_posterior_row.rs.PreparedStudy<PosteriorRowPreparedState>.estimate"),
+    ('bayesian_posterior_row.rs', 'PreparedStudy<PosteriorRowPreparedState>', 'estimate_observed'): pin("artifact_families.bayesian_posterior_row.rs.PreparedStudy<PosteriorRowPreparedState>.estimate_observed"),
+    ('bayesian_posterior_row.rs', 'Study', 'prepare_posterior_row'): pin("artifact_families.bayesian_posterior_row.rs.Study.prepare_posterior_row"),
+    ('categorical_posterior_candidate.rs', '', 'consume_source'): pin("artifact_families.categorical_posterior_candidate.rs.consume_source"),
+    ('categorical_posterior_candidate.rs', '', 'prepare'): pin("artifact_families.categorical_posterior_candidate.rs.prepare"),
+    ('categorical_posterior_candidate.rs', '', 'replay'): pin("artifact_families.categorical_posterior_candidate.rs.replay"),
+    ('categorical_treatment.rs', 'CategoricalTreatment', 'evaluate_declared'): pin("artifact_families.categorical_treatment.rs.CategoricalTreatment.evaluate_declared"),
+    ('categorical_treatment.rs', 'CategoricalTreatment', 'evaluate_with'): pin("artifact_families.categorical_treatment.rs.CategoricalTreatment.evaluate_with"),
+    ('compiled_dose_grid_bias_aware.rs', 'CompiledDoseGridBiasAware', 'evaluate'): pin("artifact_families.compiled_dose_grid_bias_aware.rs.CompiledDoseGridBiasAware.evaluate"),
+    ('compiled_dose_grid_bias_aware.rs', 'CompiledDoseGridBiasAware', 'execute'): pin("artifact_families.compiled_dose_grid_bias_aware.rs.CompiledDoseGridBiasAware.execute"),
+    ('compiled_dose_grid_bias_aware.rs', 'Study', 'seal_dose_grid_bias_aware'): pin("artifact_families.compiled_dose_grid_bias_aware.rs.Study.seal_dose_grid_bias_aware"),
+    ('dose_grid_functional.rs', 'DoseGridFunctional', 'evaluate_with_context'): pin("artifact_families.dose_grid_functional.rs.DoseGridFunctional.evaluate_with_context"),
+    ('exact.rs', 'PreparedStudy<ExactPreparedState>', 'mechanism_sensitivity'): pin("artifact_families.exact.rs.PreparedStudy<ExactPreparedState>.mechanism_sensitivity"),
+    ('exact.rs', 'PreparedStudy<ExactPreparedState>', 'mechanism_sensitivity_at_treatment_level'): pin("artifact_families.exact.rs.PreparedStudy<ExactPreparedState>.mechanism_sensitivity_at_treatment_level"),
+    ('exact.rs', 'PreparedStudy<ExactPreparedState>', 'mechanism_sensitivity_conditional_mechanism'): pin("artifact_families.exact.rs.PreparedStudy<ExactPreparedState>.mechanism_sensitivity_conditional_mechanism"),
+    ('exact.rs', 'PreparedStudy<ExactPreparedState>', 'mechanism_sensitivity_root_mechanism'): pin("artifact_families.exact.rs.PreparedStudy<ExactPreparedState>.mechanism_sensitivity_root_mechanism"),
+    ('latent_class_effects.rs', 'LatentClassEffects', 'fit_with'): pin("artifact_families.latent_class_effects.rs.LatentClassEffects.fit_with"),
+    ('nonlinear_mediation.rs', 'NonlinearMediation', 'estimate_with'): pin("artifact_families.nonlinear_mediation.rs.NonlinearMediation.estimate_with"),
+    ('sequential_policy_reliability.rs', '', 'compile_sequential_policy_reliability_as'): pin("artifact_families.sequential_policy_reliability.rs.compile_sequential_policy_reliability_as"),
+    ('sequential_policy_reliability.rs', '', 'consume_sequential_policy_reliability'): pin("artifact_families.sequential_policy_reliability.rs.consume_sequential_policy_reliability"),
+    ('sequential_policy_reliability.rs', '', 'report_digest'): pin("artifact_families.sequential_policy_reliability.rs.report_digest"),
+    ('sequential_policy_reliability.rs', 'SequentialPolicyReliabilityPlan', 'evaluate_within_program'): pin("artifact_families.sequential_policy_reliability.rs.SequentialPolicyReliabilityPlan.evaluate_within_program"),
+    ('sequential_policy_reliability.rs', 'SequentialPolicyReliabilityPlan', 'export'): pin("artifact_families.sequential_policy_reliability.rs.SequentialPolicyReliabilityPlan.export"),
+    ('sequential_policy_reliability.rs', 'SequentialPolicyReliabilityPlan', 'recompute'): pin("artifact_families.sequential_policy_reliability.rs.SequentialPolicyReliabilityPlan.recompute"),
+    ('temporal_counterfactual.rs', 'TemporalCounterfactual', 'evaluate'): pin("artifact_families.temporal_counterfactual.rs.TemporalCounterfactual.evaluate"),
+    ('vector_treatment.rs', 'VectorTreatment', 'evaluate_with'): pin("artifact_families.vector_treatment.rs.VectorTreatment.evaluate_with"),
 }
 
 

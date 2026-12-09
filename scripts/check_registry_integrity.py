@@ -7,16 +7,6 @@ been put back. It does not read measurement records: their shape is
 `assurance/measurement/measurement_status.py --check`.
 """
 
-import sys as _assurance_sys
-from pathlib import Path as _assurance_path
-
-_assurance_sys.path.extend(
-    str(root / directory)
-    for here in (_assurance_path(__file__).resolve(),)
-    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
-    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
-    if str(root / directory) not in _assurance_sys.path
-)
 
 import json
 import re
@@ -25,6 +15,7 @@ import sys
 import tomllib
 from pathlib import Path
 
+import _paths  # noqa: F401
 from _repo import ensure_scripts_on_path, load_toml
 from parity_rows import (
     raw_reason_emissions,

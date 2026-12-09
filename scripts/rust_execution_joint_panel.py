@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 
+from _rust_digest import compact as _compact
 from rust_execution_joint_panel_reviews import PREFERENCE_DESIGN, classify_reviewed_panel
 from test_evidence import _match_bracket, rust_items
 
@@ -24,10 +25,6 @@ _PUBLIC_SCOPES = {
 _HANDLE = r"self\.program\.enter\(ctx,?\)"
 _PREPARED = "PreparedStudy<JointPanelState>"
 _TYPED_GATE = r"\.enter_publication\(" + _ENTRY + r",ctx,?\)"
-
-
-def _compact(body: str) -> str:
-    return re.sub(r"\s+", "", body)
 
 
 def _typed_item(root, source: str, name: str, owner: str):

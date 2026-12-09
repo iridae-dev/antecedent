@@ -409,7 +409,7 @@ except ImportError:  # pragma: no cover - extension not built
         __version__ = "unknown"
 
 
-# --- Migration signpost for retired 0.4.0 names ------------------------------------
+# --- Migration signpost for retired names ------------------------------------
 #
 # Retired names have no deprecated aliases and no shims. This hook keeps that:
 # every branch below ends in a raise, never a returned value, so a retired name
@@ -674,30 +674,30 @@ def __getattr__(name: str) -> _ModuleType:
 def _raise_missing_attribute(name: str) -> _NoReturn:
     if name in _RETIRED_MODULES:
         raise AttributeError(
-            f"antecedent.{name} was renamed to antecedent.{_RETIRED_MODULES[name]} in 0.4.0"
+            f"antecedent.{name} was renamed to antecedent.{_RETIRED_MODULES[name]}"
         )
     if name.startswith(_RETIRED_DISCOVER_PREFIX):
         raise AttributeError(
-            f"antecedent.{name}(...) was removed in 0.4.0; the 16 free discover_* "
+            f"antecedent.{name}(...) was removed; the free discover_* "
             "functions were replaced by methods on the discovery config dataclasses "
             "in antecedent.discovery (e.g. antecedent.discovery.PC(...).run(data) "
             "/ .accept(data))"
         )
     if name.startswith(_RETIRED_DAG_PREFIXES):
         raise AttributeError(
-            f"antecedent.{name}(...) was removed in 0.4.0; the 10 free dag_from_*/"
+            f"antecedent.{name}(...) was removed; the free dag_from_*/"
             "dag_to_* helpers were replaced by class methods -- Dag.from_dot / "
             ".to_dot() and the JSON/GML/NetworkX peers, likewise on Cpdag/Pag/Admg"
         )
     if name.startswith(_RETIRED_TARGET_PREFIX):
         raise AttributeError(
-            f"antecedent.{name}(...) was removed in 0.4.0; the target_* population "
+            f"antecedent.{name}(...) was removed; the target_* population "
             "builders moved to antecedent.population "
             "(e.g. antecedent.population.target_all())"
         )
     if name == "TransportQuery":
         raise AttributeError(
-            "antecedent.TransportQuery was removed from the root in 2.0; the trial-IPW "
+            "antecedent.TransportQuery was removed from the root; the trial-IPW "
             "query is antecedent.transport.advanced.TransportQuery, and the ordinary "
             "question wrapper is antecedent.transport.Transport"
         )

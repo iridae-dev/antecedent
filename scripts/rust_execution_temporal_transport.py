@@ -2,22 +2,12 @@
 
 from __future__ import annotations
 
-import sys as _assurance_sys
-from pathlib import Path as _assurance_path
-
-_assurance_sys.path.extend(
-    str(root / directory)
-    for here in (_assurance_path(__file__).resolve(),)
-    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
-    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
-    if str(root / directory) not in _assurance_sys.path
-)
-
-
 import re
 from functools import lru_cache
-from hashlib import sha256
 
+import _paths  # noqa: F401
+from _rust_digest import digest as _digest
+from _rust_digest import pin
 from rust_execution_kernel_artifacts import _compact
 from rust_execution_kernel_preparation import _module_functions
 
@@ -26,47 +16,47 @@ _CELLS = {
     "TemporalPathTransport": (
         "temporal_path_transport",
         "lower",
-        "f7a870bfa5c27eada6522b2633b39e183c99a71fbf5a543ea1ef08e6615ac451",
-        "d9c4dbf28ee57f284e38e1aaaf7164799537076cbe748c66c89378599e76e2bd",
-        "bdbc444f8e3c76a8c63f2a5e02c2f227eca5b3eeb38c705a67543bf9e5f60352",
-        "1bf0fc1b518f9e24f67e7be0b186d0f130e5448160a06c39cb3e3c99af4530d3",
+        pin("temporal_transport.temporal_path_transport.lower"),
+        pin("temporal_transport.temporal_path_transport.lower#2"),
+        pin("temporal_transport.temporal_path_transport.lower#3"),
+        pin("temporal_transport.temporal_path_transport.lower#4"),
         None,
     ),
     "SampledTemporalPathTransport": (
         "sampled_temporal_path_transport",
         "lower_sampled",
-        "de0e8c3b9c82be22ceb46b0e967f2b60c08c8f4e4201c2de23749e3c7792311e",
-        "afff7ccc3fa85fb1292c7f0ce9679866224ff776c9f72ff4eb50d771202e3304",
-        "4ffd1ddcf1f466872e2679102f0dda66d5cab2051e2c4ad8c9f2b253c517e813",
-        "f5fcb9b4b4d0739d5bea03ae1115c0358cee20d38e7e44e76f70121c27b77d99",
-        "a98bc7e9a52257541e906d45a01939043a28a8dd1723cd3a5b2c6d22d5f9648e",
+        pin("temporal_transport.sampled_temporal_path_transport.lower_sampled"),
+        pin("temporal_transport.sampled_temporal_path_transport.lower_sampled#2"),
+        pin("temporal_transport.sampled_temporal_path_transport.lower_sampled#3"),
+        pin("temporal_transport.sampled_temporal_path_transport.lower_sampled#4"),
+        pin("temporal_transport.sampled_temporal_path_transport.lower_sampled#5"),
     ),
     "ContinuousChainTransport": (
         "continuous_chain_transport",
         "compile_continuous_chain_transport",
-        "d1b58414ea256fb8239148bfc9f4a58f31e32214836b6549da52c6768761d552",
-        "56c94488131b6c628f975a2ccb1483a032b1c8a51cb2bfdbd1750d69479e103b",
-        "1950f50f67e8b5ce2b9c741b78dd222ca107dffcfe8e9c7fcc8473b9c361f9d5",
-        "c79391f3bc9a7d85a02c842194c5d52db6abbfce0a9ad6e51ba093b539ea5480",
-        "16286b1e6ef8ab5c8ef141b6a4da12b1e61ee4ba30dfd28e07aa6b850451a5dc",
+        pin("temporal_transport.continuous_chain_transport.compile_continuous_chain_transport"),
+        pin("temporal_transport.continuous_chain_transport.compile_continuous_chain_transport#2"),
+        pin("temporal_transport.continuous_chain_transport.compile_continuous_chain_transport#3"),
+        pin("temporal_transport.continuous_chain_transport.compile_continuous_chain_transport#4"),
+        pin("temporal_transport.continuous_chain_transport.compile_continuous_chain_transport#5"),
     ),
 }
 _RETAINED_HELPERS = {
-    "lower": "fac1786d1aac91bcaa9bda650b2783ffde948cb9cce049d68079a565fcb8f13a",
-    "lower_sampled": "1055d3c4559845a6859c134da58ed3f652433357279b14724fbcb5f312ce9406",
+    "lower": pin("temporal_transport.lower"),
+    "lower_sampled": pin("temporal_transport.lower_sampled"),
     "compile_sampled_temporal_path_transport_as":
-        "1132b9d3db2cfbfb7120eb0b64afe1211cc1d4b382c0808f5fd7775b1bb75b67",
+        pin("temporal_transport.compile_sampled_temporal_path_transport_as"),
     "matches_continuous_chain_archive":
-        "64b22befb70b83db26ad0f519c6a3576c1ad6d308f5c9cd0c63b3979c213965e",
+        pin("temporal_transport.matches_continuous_chain_archive"),
     "continuous_chain_fingerprint":
-        "e51e82b51d3eb7b53c6bd5540194f968364d513b3ca9c23f6cf5b80a3ce8d138",
+        pin("temporal_transport.continuous_chain_fingerprint"),
     "continuous_chain_fingerprint_with_status":
-        "1a138ced383c7cae9d1d25c9aff3d1b515de8227c5c53dc2c066765c3f6bf1ca",
+        pin("temporal_transport.continuous_chain_fingerprint_with_status"),
 }
 
 
 def _fingerprint(body: str) -> str:
-    return sha256(_compact(body).encode()).hexdigest()
+    return _digest(body)
 
 
 @lru_cache(maxsize=4)

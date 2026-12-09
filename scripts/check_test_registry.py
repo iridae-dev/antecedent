@@ -22,24 +22,13 @@ script. named consumes a compiled cargo test, so the source file is its evidence
 
 from __future__ import annotations
 
-import sys as _assurance_sys
-from pathlib import Path as _assurance_path
-
-_assurance_sys.path.extend(
-    str(root / directory)
-    for here in (_assurance_path(__file__).resolve(),)
-    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
-    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
-    if str(root / directory) not in _assurance_sys.path
-)
-
-
 import re
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
 
+import _paths  # noqa: F401
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 from test_evidence import (
@@ -61,15 +50,9 @@ KNOWN_GATES = (
     "decision",
     "named",
 )
-# These gates already refuse a citation that does not name a real path.
-EVIDENCE_REQUIRED = {
-    "checked_execution",
-    "support",
-    "evidence",
-    "composition",
-    "transport",
-    "decision",
-}
+# Every gate except the inventory and the named-test gate already refuses a citation that does
+# not name a real path, so a row for one of them needs evidence.
+EVIDENCE_REQUIRED = frozenset(KNOWN_GATES) - {"inventory", "named"}
 SHA = re.compile(r"[0-9a-f]{40}")
 REVISION = re.compile(r'(?m)^revision\s*=\s*"(.*)"\s*$')
 STAMP = re.compile(r"(?m)^#\s*test-evidence\s*$")
@@ -78,7 +61,8 @@ TEST_ATTR = re.compile(r"#\[(?:\w+::)?test\b|proptest!\s*\{|#\[rstest\]|#\[test_
 IGNORED = re.compile(r"#\[ignore\b")
 PY_TEST = re.compile(r"(?m)^\s*(?:async\s+)?def test_|^class Test")
 # Directories whose top-level test files must each have a registry row when the
-# registry declares ``complete = true``.
+# registry declares ``complete = true``. The list is written out: a recursive glob would also
+# claim test files of directories that are not test suites of this repository (fixtures, proofs).
 COMPLETE_GLOBS = (
     "crates/*/tests/*.rs",
     "crates/*/src/**/*.rs",

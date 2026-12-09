@@ -1,5 +1,6 @@
 """Verify the supported subject-bootstrap boundary through its Rust facade."""
 
+from _rust_digest import pin
 from rust_execution_shared_publishers import (
     _FAMILY_ENTER,
     _FAMILY_FINISH,
@@ -13,25 +14,25 @@ _SOURCE = "crates/antecedent/src/analysis/posterior_boundaries.rs"
 _ESTIMATE = "crates/antecedent-estimate/src/trajectory_survival.rs"
 _TERMINAL = "crates/antecedent/src/analysis/supplied_terminal.rs"
 _FAMILY_UNSCOPED = (_TERMINAL, None, "enter_family_unscoped",
-                    "fcf49ad5c819c1562faf018f8b6d9d3b3afba2c6540ce2bcdff96cd5e991ad95")
+                    pin("posterior_boundaries.terminal.enter_family_unscoped"))
 _CONTRAST = (_ESTIMATE, None, "trajectory_survival_contrast",
-             "e5b06ca2a52a5b7b59d760223ecf431180715acc1b66588d7a1e6ebbf0d88e40")
+             pin("posterior_boundaries.estimate.trajectory_survival_contrast"))
 _ENTRIES = {
     "trajectory_survival_contrast": (
-        "fc2f9e23bdb6eba7bbdfab2294c9ee640c2036a0010819abf4ae709e0b1c9fdd",
+        pin("posterior_boundaries.3"),
         (_FAMILY_UNSCOPED, _FAMILY_FINISH),
         "Admits and publishes the supplied-weight product-limit regime contrast",
     ),
     "trajectory_survival_bootstrap": (
-        "29caf84126c0919b00ab2d8f8b118f7208d7002cf21f39d627788da58ea347eb",
+        pin("posterior_boundaries.4"),
         (
             _FAMILY_ENTER,
             (_TERMINAL, "FamilyPublication", "returned_interval",
-             "d4bcacf40585320d46ac8245818c0f11c4feb4c05864d9f962d7da8a2bae03ec"),
+             pin("posterior_boundaries.terminal.FamilyPublication.returned_interval")),
             (_ESTIMATE, None, "trajectory_survival_bootstrap",
-             "a602ea8e8abbcaeb980ce6ceb712e96339134daa22273d994905d746cd03fec2"),
+             pin("posterior_boundaries.estimate.trajectory_survival_bootstrap")),
             (_ESTIMATE, None, "trajectory_work_bytes",
-             "0cbe494e8974bba6b4a25e0bd8717fce08a53852c7c7952e99cf8e313f83084d"),
+             pin("posterior_boundaries.estimate.trajectory_work_bytes")),
         ),
         "Admits the trajectory contrast and publishes its completed subject-bootstrap interval",
     ),
