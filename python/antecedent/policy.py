@@ -22,9 +22,12 @@ import numpy as np
 from . import _deprecation, _direct_evidence, _direct_status
 from ._columns import coerce_fields, hold_unresolved, resolved, resolved_opt, scalar_or_values
 from ._data import as_columns
+from ._native import argmax_available_actions as _argmax_available_actions
+from ._native import descending_score_bins as _descending_score_bins
 from ._native import evaluate_binary_policy as _evaluate_binary_policy
 from ._native import evaluate_binary_policy_doubly_robust as _evaluate_binary_policy_doubly_robust
 from ._native import evaluate_multi_action_policy as _evaluate_multi_action_policy
+from ._native import top_k_actions as _top_k_actions
 from ._native import uplift_by_score as _uplift_by_score
 from .errors import CausalTypeError, CausalValueError
 
@@ -88,22 +91,18 @@ class BinaryPolicy:
     ) -> BinaryPolicy:
         """Choose the top ``k`` score rows, breaking ties by input order."""
         values = np.asarray(scores, dtype=np.float64)
-        if values.ndim != 1 or values.size == 0 or not np.isfinite(values).all():
+        if values.ndim != 1:
             raise CausalValueError("scores must be a non-empty finite one-dimensional sequence")
-        if isinstance(k, bool) or not isinstance(k, Integral) or not 0 <= k <= values.size:
+        if isinstance(k, bool) or not isinstance(k, Integral) or k < 0:
             raise CausalValueError("k must be an integer between zero and the number of scores")
-        can_treat = [True] * values.size if available is None else list(available)
-        if len(can_treat) != values.size or any(
+        can_treat = None if available is None else list(available)
+        if can_treat is not None and any(
             not isinstance(value, (bool, np.bool_)) for value in can_treat
         ):
             raise CausalValueError("available must contain one bool per score")
-        eligible = [i for i, can in enumerate(can_treat) if can]
-        if k > len(eligible):
-            raise CausalValueError("k exceeds the number of available treatment actions")
-        ranked = sorted(eligible, key=lambda i: (-values[i], i))
-        actions = [False] * values.size
-        for index in ranked[: int(k)]:
-            actions[index] = True
+        actions = _top_k_actions(
+            values, int(k), None if can_treat is None else [bool(v) for v in can_treat]
+        )
         return cls(actions, capacity=int(k), budget=budget, costs=costs)
 
 
@@ -168,24 +167,17 @@ class MultiActionPolicy:
         """Choose the highest-score available action per row, ties by label order."""
         matrix = np.asarray(scores, dtype=np.float64)
         labels = tuple(action_labels)
-        if matrix.ndim != 2 or matrix.shape[0] == 0 or matrix.shape[1] != len(labels):
+        if matrix.ndim != 2 or matrix.shape[1] != len(labels):
             raise CausalValueError("scores must be a non-empty row-by-action matrix")
-        if not np.isfinite(matrix).all():
-            raise CausalValueError("scores must be finite")
-        if available is None:
-            mask = np.ones(matrix.shape, dtype=bool)
-        else:
+        mask: list[list[bool]] | None = None
+        if available is not None:
             raw_mask = np.asarray(available, dtype=object)
             if raw_mask.shape != matrix.shape or any(
                 not isinstance(value, (bool, np.bool_)) for value in raw_mask.flat
             ):
                 raise CausalValueError("available must have one bool per score and action")
-            mask = raw_mask.astype(bool)
-        if mask.shape != matrix.shape or (~mask).all(axis=1).any():
-            raise CausalValueError("each row must have at least one available action")
-        # First maximum wins, matching a per-row argmax. Unavailable actions are
-        # below every finite score.
-        chosen = np.argmax(np.where(mask, matrix, -np.inf), axis=1)
+            mask = [[bool(value) for value in row] for row in raw_mask]
+        chosen = _argmax_available_actions(matrix, mask)
         picks = [labels[int(index)] for index in chosen]
         return cls(labels, picks, costs, capacities, budget)
 
@@ -828,10 +820,7 @@ def _uplift_by_score_direct(
         raise CausalValueError("assignment must contain one bool per evaluation row")
     if bins > len(values):
         raise CausalValueError("bins must be between one and the number of evaluation rows")
-    order = np.argsort(-score_values, kind="stable")
-    bin_ids = np.empty(len(values), dtype=np.uint64)
-    for rank, row in enumerate(order):
-        bin_ids[row] = min(bins - 1, rank * bins // len(values))
+    bin_ids = np.asarray(_descending_score_bins(score_values, int(bins)), dtype=np.uint64)
     propensity_values = [float(propensity)] if np.isscalar(propensity) else list(propensity)
     raw = _uplift_by_score(
         values,

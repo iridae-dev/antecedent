@@ -1107,3 +1107,33 @@ fn finite_class_candidate_values_are_unbiased_and_regret_is_their_oracle_gap() {
         "E[regret] {regret_mean} below the gap {oracle_gap}"
     );
 }
+
+#[test]
+fn descending_score_bins_rank_rows_with_ties_by_input_order() {
+    let bins = descending_score_bins(&[0.1, 0.9, 0.5, 0.9], 2).unwrap();
+    assert_eq!(bins, vec![1, 0, 1, 0]);
+    assert!(descending_score_bins(&[1.0, 2.0], 3).is_err());
+    assert!(descending_score_bins(&[1.0, f64::NAN], 1).is_err());
+}
+
+#[test]
+fn top_k_actions_take_the_highest_available_scores() {
+    let scores = [3.0, 5.0, 5.0, 1.0];
+    assert_eq!(top_k_actions(&scores, 2, None).unwrap(), vec![false, true, true, false]);
+    let available = [true, false, true, true];
+    assert_eq!(
+        top_k_actions(&scores, 2, Some(&available)).unwrap(),
+        vec![true, false, true, false]
+    );
+    assert!(top_k_actions(&scores, 4, Some(&available)).is_err());
+}
+
+#[test]
+fn argmax_available_actions_take_the_first_maximum_of_the_available() {
+    let scores = [1.0, 3.0, 3.0, 2.0, 2.0, 9.0];
+    assert_eq!(argmax_available_actions(&scores, None, 3).unwrap(), vec![1, 2]);
+    let available = [true, false, true, true, true, false];
+    assert_eq!(argmax_available_actions(&scores, Some(&available), 3).unwrap(), vec![2, 1]);
+    let none = [false, false, false, true, true, true];
+    assert!(argmax_available_actions(&scores, Some(&none), 3).is_err());
+}

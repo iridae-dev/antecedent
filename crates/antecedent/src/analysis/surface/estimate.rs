@@ -16,6 +16,9 @@ pub use antecedent_estimate::{
     TemporalMediationUncertainty, TransportEffectEstimate, TransportOverlapDiagnostic,
     TransportOverlapReport, TransportResponseGridEstimate, own_treatment_level,
 };
+/// Observed exposure-level support of an interference contrast, for the Python binding.
+#[doc(hidden)]
+pub use antecedent_estimate::{ObservedExposureSupport, observed_exposure_support};
 
 pub use crate::strategy_table::{
     DEFAULT_ADMG_ESTIMATOR_ID, DEFAULT_ADMG_IDENTIFIER_ID, DEFAULT_CONDITIONAL_ESTIMATOR_ID,
@@ -1743,6 +1746,13 @@ pub mod policy_value {
     pub use antecedent_estimate::policy_value::{
         BinaryIpwDesign, BinaryPolicyDesign, BinaryPolicyLimits, MultiActionIpwDesign,
         MultiActionLimits,
+    };
+
+    /// Descending-score rank bins, top-k selection and per-row argmax for the policy
+    /// constructors of the Python binding.
+    #[doc(hidden)]
+    pub use antecedent_estimate::policy_value::{
+        argmax_available_actions, descending_score_bins, top_k_actions,
     };
 
     /// Horvitz–Thompson uplift within caller-supplied score bins.
