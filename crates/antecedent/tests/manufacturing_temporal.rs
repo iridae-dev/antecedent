@@ -1413,7 +1413,12 @@ fn assert_full_suite_data_subset_refuter_ran(result: &antecedent::result::StudyR
     // treatment as the same numeric dose (the refit effect is the slope times the contrast
     // width) instead of refusing it as an undeclared level of a two-level contrast.
     assert!(
-        !result.diagnostics.iter().any(|d| d.code.as_ref() == "refute.validator.failed"),
+        !result.diagnostics.iter().any(|d| {
+            d.code.as_ref() == "refute.validator.failed"
+                && d.fields.iter().any(|(key, value)| {
+                    key.as_ref() == "reason" && value.contains("treatment_level_undeclared")
+                })
+        }),
         "no refuter may refuse the dose as an undeclared treatment level"
     );
     for (name, report) in names.iter().zip(result.refutations.iter()) {

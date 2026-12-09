@@ -239,5 +239,10 @@ fn a_cancelled_context_refuses_the_transfer_with_the_cancellation_code() {
         &ctx,
     )
     .unwrap_err();
-    assert_eq!(error.reason_code(), Some("execution_cancelled"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::mapped_posterior_transfer::CANCELLED),
+        "{error}"
+    );
+    assert_eq!(error.reason_code(), Some("execution_cancelled"));
 }

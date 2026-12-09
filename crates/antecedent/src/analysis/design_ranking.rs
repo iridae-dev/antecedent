@@ -484,6 +484,9 @@ pub enum DesignRankingError {
     /// The declaration is malformed.
     #[error("design_ranking.invalid_request: {0}")]
     InvalidRequest(String),
+    /// A candidate signal does not identify the belief the ranking declares.
+    #[error("design_ranking.signal_belief_mismatch: {0}")]
+    SignalBeliefMismatch(String),
     /// The EVSI evaluation refused.
     #[error(transparent)]
     Evsi(#[from] EvsiError),
@@ -520,6 +523,14 @@ impl DesignRankingError {
                     antecedent_core::reason_code!("invalid_argument"),
                     "declare",
                     antecedent_core::reason_details::design_ranking::INVALID_REQUEST,
+                )
+            }),
+            Self::SignalBeliefMismatch(message) => Some(ExternalRefusal {
+                offending: Some(message.clone()),
+                ..ExternalRefusal::new(
+                    antecedent_core::reason_code!("invalid_argument"),
+                    "declare",
+                    antecedent_core::reason_details::design_ranking::SIGNAL_BELIEF_MISMATCH,
                 )
             }),
             Self::Evsi(
@@ -994,7 +1005,9 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
         if let Some(identity) = &belief_identity
             && candidates.iter().any(|c| c.signal_request.prior_id != *identity)
         {
-            return Err(invalid("candidate signal does not identify the declared belief"));
+            return Err(DesignRankingError::SignalBeliefMismatch(
+                "candidate signal does not identify the declared belief".into(),
+            ));
         }
         if let Some(state) = &state_quantity {
             require_signal_states_match(state, &candidates)?;

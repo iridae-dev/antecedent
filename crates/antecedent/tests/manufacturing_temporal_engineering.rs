@@ -606,7 +606,12 @@ fn manufacturing_dbn_posterior_frequentist_mediation_refuses_multi_horizon() {
         .unwrap()
         .run(&ExecutionContext::for_tests(43))
         .unwrap_err();
-    assert!(matches!(err, antecedent::CausalError::Unsupported { .. }), "{err:?}");
+    assert_eq!(err.reason_code(), Some("route_not_supported"), "{err:?}");
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::mediation_posterior::FREQUENTIST_MULTI_HORIZON),
+        "{err:?}"
+    );
 }
 
 #[test]

@@ -185,10 +185,12 @@ pub(super) fn ensure_prepared_supported(analysis: &Study) -> Result<(), CausalEr
                 if matches!(analysis.settings.inference, InferenceMode::Frequentist)
                     && query.horizons.len() != 1 =>
             {
-                return Err(CausalError::Unsupported {
-                    message: "Frequentist DBN-posterior mediation is supported for one horizon; \
-                              multi-horizon grids need their own joint uncertainty contract",
-                });
+                return Err(crate::unsupported_reason!(
+                    "route_not_supported",
+                    detail = antecedent_core::reason_details::mediation_posterior::FREQUENTIST_MULTI_HORIZON,
+                    "Frequentist DBN-posterior mediation is supported for one horizon; \
+                     multi-horizon grids need their own joint uncertainty contract"
+                ));
             }
             (DataInput::Temporal(_) | DataInput::Event(_), CausalQuery::Response(query)) => {
                 crate::analysis::execute::dbn_posterior_response_supported(query)?;

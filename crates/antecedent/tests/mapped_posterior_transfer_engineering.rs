@@ -16,10 +16,7 @@ use antecedent_prob::{
 
 fn assert_refused<T>(result: Result<T, antecedent::error::CausalError>, expected: &str) {
     let error = result.err().expect("the request must be refused");
-    let codes = antecedent_core::reason_details::codes_of(expected)
-        .unwrap_or_else(|| panic!("{expected} is not a registered detail"));
-    let code = error.reason_code().unwrap_or_else(|| panic!("{expected}: uncoded {error:?}"));
-    assert!(codes.contains(&code), "expected {expected} under {codes:?}, got {code}");
+    assert_eq!(error.detail(), Some(expected), "{error:?}");
 }
 
 fn quantity(id: &str, functional: &str) -> ScientificQuantity {
@@ -230,7 +227,7 @@ fn incompatible_sources_and_mapping_refuse() {
             "fixed-gaussian-contract",
             &baseline(1.0),
         ),
-        "mapped transfer reuses a coefficient identity",
+        antecedent_core::reason_details::mapped_posterior_transfer::COEFFICIENT_REUSE,
     );
     let partial = [("source:x".into(), "target:x".into())];
     assert_refused(
@@ -243,7 +240,7 @@ fn incompatible_sources_and_mapping_refuse() {
             "fixed-gaussian-contract",
             &baseline(1.0),
         ),
-        "requires a complete coefficient bijection",
+        antecedent_core::reason_details::mapped_posterior_transfer::COEFFICIENT_BIJECTION,
     );
     assert_refused(
         transfer(
@@ -255,7 +252,7 @@ fn incompatible_sources_and_mapping_refuse() {
             "fixed-gaussian-contract",
             &baseline(1.0),
         ),
-        "requires target snapshot and causal contract IDs",
+        antecedent_core::reason_details::mapped_posterior_transfer::TARGET_IDENTITY_REQUIRED,
     );
     let mut changed_target = targets();
     changed_target[0].units = "meters".into();
@@ -269,7 +266,7 @@ fn incompatible_sources_and_mapping_refuse() {
             "fixed-gaussian-contract",
             &baseline(1.0),
         ),
-        "mapped transfer coefficient coordinates differ",
+        antecedent_core::reason_details::mapped_posterior_transfer::COORDINATES_DIFFER,
     );
 }
 

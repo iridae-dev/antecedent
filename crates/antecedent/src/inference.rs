@@ -1027,12 +1027,8 @@ fn transfer_refusal(code: &'static str, detail: &str, message: &str) -> CausalEr
     crate::error::io_refused(code, detail, message).into()
 }
 
-fn map_refuse(message: &str) -> CausalError {
-    transfer_refusal(
-        antecedent_core::reason_code!("quantity_semantics_mismatch"),
-        antecedent_core::reason_details::mapped_posterior_transfer::COEFFICIENT_MAP,
-        message,
-    )
+fn map_refuse(detail: &str, message: &str) -> CausalError {
+    transfer_refusal(antecedent_core::reason_code!("quantity_semantics_mismatch"), detail, message)
 }
 
 fn meaning_refuse(message: &str) -> CausalError {
@@ -1067,7 +1063,10 @@ fn check_source_meaning(
     spec: &MappedTransferSpec<'_>,
 ) -> Result<f64, CausalError> {
     if spec.target_snapshot_id.trim().is_empty() || spec.target_contract_id.trim().is_empty() {
-        return Err(map_refuse("mapped transfer requires target snapshot and causal contract IDs"));
+        return Err(map_refuse(
+            antecedent_core::reason_details::mapped_posterior_transfer::TARGET_IDENTITY_REQUIRED,
+            "mapped transfer requires target snapshot and causal contract IDs",
+        ));
     }
     if source.semantic() != DistributionMeaningWire::ParameterPosterior
         || source.metadata().identity.alignment != DrawAlignment::Joint
@@ -1105,14 +1104,20 @@ fn build_coefficient_map(
             .is_none_or(|prior| prior.len() != target_quantities.len())
         || target_quantities.is_empty()
     {
-        return Err(map_refuse("mapped transfer requires a complete coefficient bijection"));
+        return Err(map_refuse(
+            antecedent_core::reason_details::mapped_posterior_transfer::COEFFICIENT_BIJECTION,
+            "mapped transfer requires a complete coefficient bijection",
+        ));
     }
     let mut used_source = std::collections::HashSet::new();
     let mut used_target = std::collections::HashSet::new();
     let mut columns = Vec::with_capacity(target_quantities.len());
     for (source_id, target_id) in spec.source_to_target {
         if !used_source.insert(source_id) || !used_target.insert(target_id) {
-            return Err(map_refuse("mapped transfer reuses a coefficient identity"));
+            return Err(map_refuse(
+                antecedent_core::reason_details::mapped_posterior_transfer::COEFFICIENT_REUSE,
+                "mapped transfer reuses a coefficient identity",
+            ));
         }
         let source_matches: Vec<_> = source
             .quantities()
@@ -1126,7 +1131,10 @@ fn build_coefficient_map(
             .filter(|(_, q)| q.variable_id == *target_id && q.functional_id == "coefficient")
             .collect();
         if source_matches.len() != 1 || target_matches.len() != 1 {
-            return Err(map_refuse("mapped transfer needs unique stable coefficient IDs"));
+            return Err(map_refuse(
+                antecedent_core::reason_details::mapped_posterior_transfer::COEFFICIENT_MAP,
+                "mapped transfer needs unique stable coefficient IDs",
+            ));
         }
         let (source_col, source_q) = source_matches[0];
         let (target_col, target_q) = target_matches[0];
@@ -1138,7 +1146,10 @@ fn build_coefficient_map(
             || source_q.transform_id != target_q.transform_id
             || source_q.role != target_q.role
         {
-            return Err(map_refuse("mapped transfer coefficient coordinates differ"));
+            return Err(map_refuse(
+                antecedent_core::reason_details::mapped_posterior_transfer::COORDINATES_DIFFER,
+                "mapped transfer coefficient coordinates differ",
+            ));
         }
         columns.push(MappedCoefficient {
             source_col,

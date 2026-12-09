@@ -1049,16 +1049,12 @@ mod value_of_information {
         let prior = belief(&stacked);
         let wire = rank_wire(&prior, 0.0, &gaussian(), 4, "another-belief");
         let refusal = evaluate(wire, &ctx()).unwrap_err();
-        assert!(
-            matches!(
-                &refusal,
-                antecedent::analysis::design_ranking::DesignRankingError::InvalidRequest(_)
-            ),
-            "{refusal:?}"
-        );
         assert_eq!(
             refusal.refusal().map(|refusal| refusal.detail),
-            Some(antecedent_core::reason_details::design_ranking::INVALID_REQUEST.to_owned())
+            Some(
+                antecedent_core::reason_details::design_ranking::SIGNAL_BELIEF_MISMATCH.to_owned()
+            ),
+            "{refusal:?}"
         );
     }
 

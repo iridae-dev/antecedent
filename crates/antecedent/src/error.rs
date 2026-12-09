@@ -1223,9 +1223,23 @@ impl CausalError {
             Self::Estimate(error) | Self::Validate(ValidationError::Estimation(error)) => {
                 return error.coded_refusal().and_then(|(_, message)| message.detail());
             }
-            Self::Compile { message } => message.as_str(),
+            Self::Compile { message } | Self::Resource { message } => message.as_str(),
+            // A retention or refresh refusal leads its text with the registered detail id.
+            Self::State(StateError::InvalidEvent(message)) => message.as_str(),
             Self::Rejected(failure) => failure.message(),
-            Self::Unsupported { message } | Self::Support { message, .. } => message,
+            Self::Support { message, .. } => {
+                return crate::support::recipe_detail_of_text(message)
+                    .or_else(|| registered_detail_in(message));
+            }
+            Self::Unsupported { message } => message,
+            // A serialization refusal leads its text with the registered detail id.
+            Self::Serialization(IoError::Refused { message, .. }) => {
+                let head = message.split(": ").next()?;
+                return antecedent_core::reason_details::REASON_DETAILS
+                    .iter()
+                    .copied()
+                    .find(|known| *known == head);
+            }
             _ => return None,
         };
         registered_detail_in(message)
