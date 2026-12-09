@@ -22,7 +22,7 @@ use antecedent_stats::adaptive_inference::{
     FutilityRule, HistoricalPrior, LookDecision, LookReading, ParticipantDeclaration,
     ParticipantHistory, ParticipantSimulationRequest, StopReason,
 };
-use antecedent_test_support::{assert_bits_eq, bits_eq};
+use antecedent_test_support::{assert_bits_eq, bits_eq, within};
 
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(3)
@@ -413,7 +413,8 @@ fn all_four_capabilities(shape: &Shape, seed: u64) {
     match last.decision {
         LookDecision::Stop { reason: StopReason::ExpectedLoss, arm } => {
             assert!(least(last) < LOSS_THRESHOLD);
-            assert_bits_eq(last.posterior.expected_loss[arm], least(last));
+            // The least of the losses is one of them: equal under IEEE, whatever a zero's sign.
+            assert!(within(last.posterior.expected_loss[arm], least(last), 0.0));
         }
         LookDecision::Stop { reason: StopReason::Horizon, .. } => {
             assert_eq!(readings.len(), shape.looks());

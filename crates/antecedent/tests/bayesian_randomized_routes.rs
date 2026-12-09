@@ -651,7 +651,14 @@ fn the_retained_artifact_carries_the_posterior_and_an_independent_loader_recompu
     let refused =
         antecedent_io::encode_analysis_result_artifact(&corrupted, header.variable_names, "c")
             .unwrap_err();
-    assert!(format!("{refused:?}").starts_with("Io("), "{refused:?}");
+    assert!(
+        matches!(
+            &refused,
+            antecedent_io::IoError::Io(failure)
+                if failure.kind() == std::io::ErrorKind::UnexpectedEof
+        ),
+        "{refused:?}"
+    );
 }
 
 #[test]
@@ -660,6 +667,11 @@ fn the_boundaries_are_refused_with_their_next_attempt() {
     let (data, query) = trial();
     let error = run(&data, query, bayes(None), None).expect_err("refused");
     assert_eq!(error.reason_code(), Some("required_option_missing"));
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::bayesian_randomized_arms::DESIGN_MODEL_MISSING),
+        "{error}"
+    );
 
     // Unit-varying propensity.
     let (data, mut query) = trial();
@@ -688,6 +700,11 @@ fn the_boundaries_are_refused_with_their_next_attempt() {
     query.design = RandomizationDesign::Cluster { treated_clusters: 4 };
     let error = run(&data, query, bayes(Some(uniform_arms())), None).expect_err("refused");
     assert_eq!(error.reason_code(), Some("route_not_supported"));
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::bayesian_randomized_arms::DESIGN_NOT_READ),
+        "{error}"
+    );
 
     // The design-based estimator does not run under Bayesian inference.
     let (data, query) = trial();
@@ -805,6 +822,11 @@ fn unrestricted_carryover_and_an_unspecified_dependence_are_typed_refusals() {
     )
     .expect_err("refused");
     assert_eq!(error.reason_code(), Some("not_supported"));
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::switchback_posterior::CARRYOVER_UNRESTRICTED),
+        "{error}"
+    );
 
     let (data, query) = switchback();
     let error = run(
@@ -815,6 +837,11 @@ fn unrestricted_carryover_and_an_unspecified_dependence_are_typed_refusals() {
     )
     .expect_err("refused");
     assert_eq!(error.reason_code(), Some("not_supported"));
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::switchback_posterior::DEPENDENCE_UNDECLARED),
+        "{error}"
+    );
 
     // No declaration at all.
     let (data, query) = switchback();
@@ -875,13 +902,10 @@ fn the_complier_posterior_recovers_the_known_effect_and_is_unsupported() {
 fn a_first_stage_that_reaches_zero_is_refused_not_published_as_a_ratio() {
     let (data, query) = encouragement(200, true);
     let error = run(&data, query, bayes(None), None).unwrap_err();
-    assert!(
-        matches!(
-            error.peeled(),
-            antecedent::CausalError::Estimate(
-                antecedent_estimate::EstimationError::Unsupported { .. }
-            )
-        ),
+    assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::complier_posterior::WEAK_FIRST_STAGE),
         "{error}"
     );
 }
@@ -897,6 +921,13 @@ fn the_complier_posterior_refuses_an_arm_contrast_estimator() {
     )
     .unwrap_err();
     assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(
+            antecedent_core::reason_details::bayesian_randomized_arms::RECEIPT_ADJUSTMENT_NOT_READ
+        ),
+        "{error}"
+    );
 }
 
 // ---------------------------------------------------------------- missing outcomes, weighted
@@ -1103,6 +1134,11 @@ fn weighted_bayesian_boundaries_are_typed_refusals() {
         run_weighted(&data, query, bayes(Some(gaussian_arms())), None, inverse_probability(&[]))
             .expect_err("refused");
     assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::bayesian_randomized_arms::WEIGHTED_FINITE_POPULATION),
+        "{error}"
+    );
 
     // Beta-Bernoulli arms cannot take a weighted outcome.
     let (data, query) = ipw_trial(RandomizationDesign::Bernoulli);
@@ -1115,6 +1151,11 @@ fn weighted_bayesian_boundaries_are_typed_refusals() {
     )
     .expect_err("refused");
     assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::bayesian_randomized_arms::WEIGHTED_BETA_ARMS),
+        "{error}"
+    );
 }
 
 #[test]

@@ -44,17 +44,40 @@ fn exported(
     (header.variable_names, body)
 }
 
-/// Whether the artifact check refuses `forged` for a support row its section does not meet.
+/// Whether the artifact check refuses `forged` for a support row its section does not meet: the
+/// stated row is not the section's, or the section contradicts itself or its query.
 fn refused(names: &[String], forged: &AnalysisResultWire) -> bool {
+    use antecedent_core::reason_details as detail;
     antecedent_io::encode_analysis_result_artifact(forged, names.to_vec(), "forged-support")
-        .is_err_and(|error| matches!(error, antecedent_io::IoError::Convert(_)))
+        .is_err_and(|error| {
+            matches!(
+                error,
+                antecedent_io::IoError::Convert(_) | antecedent_io::IoError::Refused { .. }
+            ) && [
+                detail::analysis_result::SUPPORT_ROW_UNMET,
+                detail::association_artifact::SECTION_INCONSISTENT,
+                detail::iv_bounds_artifact::SECTION_INCONSISTENT,
+            ]
+            .iter()
+            .any(|expected| error.reason_detail() == Some(expected))
+        })
 }
 
 /// Whether the artifact check refuses `forged` for the section's own `supported` flag, which
 /// no producer sets.
 fn refused_flag(names: &[String], forged: &AnalysisResultWire) -> bool {
     antecedent_io::encode_analysis_result_artifact(forged, names.to_vec(), "forged-flag")
-        .is_err_and(|error| matches!(error, antecedent_io::IoError::Convert(_)))
+        .is_err_and(|error| {
+            matches!(
+                error,
+                antecedent_io::IoError::Convert(_) | antecedent_io::IoError::Refused { .. }
+            ) && [
+                antecedent_core::reason_details::association_artifact::SECTION_CLAIMS_SUPPORT,
+                antecedent_core::reason_details::iv_bounds_artifact::SECTION_CLAIMS_SUPPORT,
+            ]
+            .iter()
+            .any(|expected| error.reason_detail() == Some(expected))
+        })
 }
 
 /// Whether the exported body states the support row `code` names.

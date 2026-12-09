@@ -295,6 +295,11 @@ fn derivative_refuter_state_is_supported_and_checks_the_finite_difference() {
         .run(&ExecutionContext::for_tests(9))
         .unwrap_err();
     assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::bayesian_derivative::BACKEND_NOT_READ),
+        "{error}"
+    );
 }
 
 #[test]

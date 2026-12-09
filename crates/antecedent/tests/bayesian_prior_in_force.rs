@@ -273,7 +273,14 @@ fn multi_step_isotropic_prior_is_the_prior_in_force() {
         .unwrap()
         .run(&ExecutionContext::for_tests(5))
         .unwrap_err();
-    assert!(matches!(err.peeled(), antecedent::CausalError::Unsupported { .. }), "{err}");
+    assert_eq!(err.reason_code(), Some("prior_transfer_not_hydrated"), "{err}");
+    assert_eq!(
+        err.detail(),
+        Some(
+            antecedent_core::reason_details::bayesian_prior_transfer::MULTI_STEP_REQUIRES_ISOTROPIC
+        ),
+        "{err}"
+    );
 }
 
 fn static_fixture() -> (TabularData, Dag, AverageEffectQuery) {
@@ -331,7 +338,14 @@ fn static_default_predictive_checks_pass_on_a_correct_gaussian_model() {
         .expect("prior PPC");
     assert_eq!(prior_check.noise, antecedent::validate::PredictiveNoise::MeanOnlyImproperScale);
     let prior = verdict("prior_predictive");
-    assert!(prior.passed || prior.failure_condition.is_some(), "{prior:?}");
+    // A failure is the dispersion axis alone, the prior spread exceeding the observed spread.
+    assert!(
+        prior.passed
+            || (prior_check.p_value >= 0.05
+                && prior_check.dispersion_p_value < 0.05
+                && prior_check.dispersion_tails[0] <= prior_check.dispersion_tails[1]),
+        "{prior:?} {prior_check:?}"
+    );
 }
 
 #[test]
@@ -399,6 +413,8 @@ fn full_posterior_ppc_flags_serial_dependence_and_pins_a_value() {
         .expect("posterior predictive refutation");
     assert!(!report.passed);
     assert!(report.failure_condition.is_some(), "{:?}", report.failure_condition);
+    // The serial axis alone fails: the mean and dispersion axes clear the threshold.
+    assert!(ppc.p_value >= 0.05 && ppc.dispersion_p_value >= 0.05, "{ppc:?}");
     // The failure is the dependence the tempering already widened the interval for,
     // and the verdict says so rather than presenting it as a refutation.
     assert!(serial.tempering_kappa.is_some_and(|k| k > 1.0), "{serial:?}");

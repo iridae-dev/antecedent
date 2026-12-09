@@ -75,8 +75,14 @@ fn build(data: TabularData, graph: Dag, setup: impl Into<Setup>) -> Result<Study
     builder.build()
 }
 
-fn refusal(result: Result<Study, CausalError>) -> Option<String> {
-    result.expect_err("the study is refused").reason_code().map(str::to_owned)
+/// The reason code and the registered detail of a refused study.
+fn refusal(result: Result<Study, CausalError>) -> (Option<String>, Option<String>) {
+    let error = result.expect_err("the study is refused");
+    (error.reason_code().map(str::to_owned), error.detail().map(str::to_owned))
+}
+
+fn below_supported(detail: &str) -> (Option<String>, Option<String>) {
+    (Some("posterior_draws_below_supported".to_owned()), Some(detail.to_owned()))
 }
 
 fn effect_draws(result: &StudyResult) -> Vec<f64> {
@@ -109,14 +115,20 @@ fn a_draw_count_below_the_supported_minimum_is_refused_naming_it() {
                 linear_dag(),
                 controlled(config.clone().n_draws(draws)),
             ));
-            assert_eq!(message.as_deref(), Some("posterior_draws_below_supported"));
+            assert_eq!(
+                message,
+                below_supported(antecedent_core::reason_details::draw_controls::BELOW_MINIMUM)
+            );
         }
         assert!(
             build(data.clone(), linear_dag(), controlled(config.clone().n_draws(2000))).is_ok()
         );
         // A default draw count is below the minimum too: the minimum is asked for, not assumed.
         let message = refusal(build(data.clone(), linear_dag(), controlled(config)));
-        assert_eq!(message.as_deref(), Some("posterior_draws_below_supported"));
+        assert_eq!(
+            message,
+            below_supported(antecedent_core::reason_details::draw_controls::BELOW_MINIMUM)
+        );
     }
 
     // HMC needs the draw floor its chain diagnostics need, and says so.
@@ -126,7 +138,10 @@ fn a_draw_count_below_the_supported_minimum_is_refused_naming_it() {
             linear_dag(),
             controlled(BayesianConfig::hmc().n_draws(draws)),
         ));
-        assert_eq!(message.as_deref(), Some("posterior_draws_below_supported"));
+        assert_eq!(
+            message,
+            below_supported(antecedent_core::reason_details::draw_controls::BELOW_HMC_MINIMUM)
+        );
     }
     assert!(
         build(data.clone(), linear_dag(), controlled(BayesianConfig::hmc().n_draws(3000))).is_ok()

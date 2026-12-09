@@ -3,7 +3,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_test_support::assert_bits_eq;
+use antecedent_test_support::within;
 use std::sync::Arc;
 
 use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study};
@@ -193,7 +193,13 @@ fn distribution_bayesian_known_truth() {
             assert!(posterior.effect_column().is_none());
             assert_eq!(posterior.draws.n_quantities(), dist.atoms.len());
             for (i, atom) in dist.atoms.iter().enumerate() {
-                assert_bits_eq(atom.probability, posterior.summaries.mean[i]);
+                // Two computed values of one atom: equal under IEEE, whatever the sign of a zero.
+                assert!(
+                    within(atom.probability, posterior.summaries.mean[i], 0.0),
+                    "{} differs from {}",
+                    atom.probability,
+                    posterior.summaries.mean[i]
+                );
                 let group: Vec<_> = dist
                     .atoms
                     .iter()
@@ -436,7 +442,10 @@ fn transfer_without_mapping_fails_closed() {
         .unwrap()
         .run(&ctx)
         .unwrap_err();
-    assert!(matches!(err.peeled(), antecedent::CausalError::Unsupported { .. }), "{err}");
+    assert_transfer_refused(
+        &err,
+        antecedent_core::reason_details::bayesian_prior_transfer::MEDIATION_MAPPING_REQUIRED,
+    );
 
     let cf = CounterfactualQuery::new(
         VariableId::from_raw(2),
@@ -452,7 +461,10 @@ fn transfer_without_mapping_fails_closed() {
         .unwrap()
         .run(&ctx)
         .unwrap_err();
-    assert!(matches!(err.peeled(), antecedent::CausalError::Unsupported { .. }), "{err}");
+    assert_transfer_refused(
+        &err,
+        antecedent_core::reason_details::bayesian_prior_transfer::COUNTERFACTUAL_MAPPING_REQUIRED,
+    );
 
     let mapped = BayesianConfig::conjugate().n_draws(8).prior_from_artifact(
         junk.to_vec(),
@@ -467,7 +479,10 @@ fn transfer_without_mapping_fails_closed() {
         .unwrap()
         .run(&ctx)
         .unwrap_err();
-    assert!(matches!(err.peeled(), antecedent::CausalError::Unsupported { .. }), "{err}");
+    assert_transfer_refused(
+        &err,
+        antecedent_core::reason_details::bayesian_prior_transfer::COUNTERFACTUAL_MAPPING_REQUIRED,
+    );
 }
 
 #[test]
@@ -647,7 +662,13 @@ fn static_mediation_named_prior_hydrates_only_the_outcome_treatment_slope() {
         &ctx,
     )
     .unwrap_err();
-    assert!(matches!(err, antecedent_estimate::EstimationError::Stats(_)), "{err}");
+    let (code, message) = err.coded_refusal().expect("a coded refusal");
+    assert_eq!(code, "invalid_argument", "{err}");
+    assert_eq!(
+        message.detail(),
+        Some(antecedent_core::reason_details::static_mediation_prior::TARGET_UNBOUND),
+        "{err}"
+    );
 }
 
 #[test]
@@ -916,7 +937,10 @@ fn static_effect_and_response_prior_transfer() {
         .unwrap()
         .run(&ctx)
         .unwrap_err();
-    assert!(matches!(err.peeled(), antecedent::CausalError::Unsupported { .. }), "{err}");
+    assert_transfer_refused(
+        &err,
+        antecedent_core::reason_details::bayesian_prior_transfer::RESPONSE_MAPPING_REQUIRED,
+    );
 }
 
 #[test]
@@ -989,7 +1013,8 @@ fn class_envelope_prior_transfer_is_per_completion() {
         .unwrap()
         .run(&ctx);
     assert_eq!(status, "PartiallyIdentified");
-    assert_eq!(mass.map(f64::to_bits), Some(0.0_f64.to_bits()));
+    // A zero mass: the sign of a computed zero is not part of the claim.
+    assert_eq!(mass.map(|m| m.abs().to_bits()), Some(0));
     // The source posterior has three coefficients (adjusting for the confounder) while the
     // CPDAG completion without that adjustment has two: the mapping is refused with the typed
     // dimension reason rather than silently hydrating a subset or changing identification.
@@ -1035,8 +1060,11 @@ fn static_mediation_small_draw_requests_have_finite_uncertainty() {
             &ctx,
         )
         .unwrap_err();
-        assert!(
-            matches!(err, antecedent_estimate::EstimationError::Stats(_)),
+        let (code, message) = err.coded_refusal().expect("a coded refusal");
+        assert_eq!(code, "invalid_argument", "n_draws={n_draws}: {err}");
+        assert_eq!(
+            message.detail(),
+            Some(antecedent_core::reason_details::bayesian_draws::BELOW_TWO),
             "n_draws={n_draws} must refuse silent rewrite: {err}"
         );
     }
@@ -1142,6 +1170,11 @@ fn bayesian_derivative_refuses_unread_backend_and_likelihood() {
         .unwrap();
     let error = study.prepare(&ctx).unwrap().estimate(&data, &ctx).unwrap_err();
     assert_eq!(error.reason_code(), Some("option_not_applicable"));
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::bayesian_derivative::BACKEND_NOT_READ),
+        "{error}"
+    );
 
     let error = Study::tabular(data)
         .graph(graph)
@@ -1199,7 +1232,10 @@ fn graph_posterior_response_refuses_a_transferred_prior_without_a_mapping() {
         Err(error) => error,
         Ok(study) => study.run(&ctx).expect_err("an unmapped transfer must not run"),
     };
-    assert!(matches!(error.peeled(), antecedent::CausalError::Unsupported { .. }), "{error}");
+    assert_transfer_refused(
+        &error,
+        antecedent_core::reason_details::bayesian_prior_transfer::RESPONSE_MAPPING_REQUIRED,
+    );
 }
 
 /// The same refusal holds for the sealed static derivative response.
@@ -1240,7 +1276,17 @@ fn derivative_response_refuses_a_transferred_prior_without_a_mapping() {
         Err(error) => error,
         Ok(study) => study.run(&ctx).expect_err("an unmapped transfer must not run"),
     };
-    assert!(matches!(error.peeled(), antecedent::CausalError::Unsupported { .. }), "{error}");
+    assert_transfer_refused(
+        &error,
+        antecedent_core::reason_details::bayesian_prior_transfer::RESPONSE_MAPPING_REQUIRED,
+    );
+}
+
+/// A transferred prior the route does not read without its declared mapping is refused under the
+/// registered transfer code and the `detail` of that route.
+fn assert_transfer_refused(error: &antecedent::CausalError, detail: &str) {
+    assert_eq!(error.reason_code(), Some("prior_transfer_not_hydrated"), "{error}");
+    assert_eq!(error.detail(), Some(detail), "{error}");
 }
 
 /// Solve `a x = b` for a small dense system by Gaussian elimination with partial pivoting.

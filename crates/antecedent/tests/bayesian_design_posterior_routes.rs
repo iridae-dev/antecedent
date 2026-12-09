@@ -34,21 +34,10 @@ fn close(left: f64, right: f64, tolerance: f64) {
     assert!((left - right).abs() <= tolerance, "{left} != {right}");
 }
 
-/// The artifact encoder refuses a forged wire with this convert error naming `reason`.
-fn assert_refused<T>(outcome: Result<T, impl std::fmt::Debug>, what: &str) {
-    let error = outcome.err().unwrap_or_else(|| panic!("{what}: the forged wire was encoded"));
-    let text = format!("{error:?}");
-    assert!(text.starts_with("Convert("), "{what}: {text}");
-}
-
-/// The stable detail identifier an estimation refusal carries.
-fn refusal_detail(error: &antecedent::CausalError) -> Option<&str> {
-    match error.peeled() {
-        antecedent::CausalError::Estimate(inner) => {
-            inner.coded_refusal().and_then(|(_, message)| message.detail())
-        }
-        _ => None,
-    }
+/// The artifact encoder refuses a forged wire with the registered `detail`.
+fn assert_refused<T>(outcome: Result<T, antecedent_io::IoError>, detail: &str, what: &str) {
+    let Err(error) = outcome else { panic!("{what}: the forged wire was encoded") };
+    assert_eq!(error.reason_detail(), Some(detail), "{what}: {error:?}");
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -218,23 +207,47 @@ fn survival_posterior_artifact_round_trips_and_refuses_forgeries() {
     };
     let mut supported = body.clone();
     supported.posterior_row.as_mut().unwrap().supported = true;
-    assert_refused(encode(&supported), "supported");
+    assert_refused(
+        encode(&supported),
+        antecedent_core::reason_details::analysis_result::POSTERIOR_ROW_INVALID,
+        "supported",
+    );
     let mut calibrated = body.clone();
     calibrated.posterior_row.as_mut().unwrap().calibration = "measured".into();
-    assert_refused(encode(&calibrated), "calibrated");
+    assert_refused(
+        encode(&calibrated),
+        antecedent_core::reason_details::analysis_result::POSTERIOR_ROW_INVALID,
+        "calibrated",
+    );
     let mut misaligned = body.clone();
     misaligned.posterior_row.as_mut().unwrap().covariance = Some(vec![0.0; 3]);
-    assert_refused(encode(&misaligned), "misaligned");
+    assert_refused(
+        encode(&misaligned),
+        antecedent_core::reason_details::analysis_result::POSTERIOR_ROW_INVALID,
+        "misaligned",
+    );
     let mut inverted = body.clone();
     let row = inverted.posterior_row.as_mut().unwrap();
     std::mem::swap(&mut row.lower, &mut row.upper);
-    assert_refused(encode(&inverted), "inverted");
+    assert_refused(
+        encode(&inverted),
+        antecedent_core::reason_details::analysis_result::POSTERIOR_ROW_INVALID,
+        "inverted",
+    );
     let mut without_posterior = body.clone();
     without_posterior.posterior_artifact = None;
-    assert_refused(encode(&without_posterior), "without posterior artifact");
+    assert_refused(
+        encode(&without_posterior),
+        antecedent_core::reason_details::analysis_result::POSTERIOR_ROW_UNATTACHED,
+        "without posterior artifact",
+    );
     let mut beside_frequentist = body;
     beside_frequentist.survival = Some(frequentist_section());
-    assert_refused(encode(&beside_frequentist), "beside frequentist section");
+    assert_refused(
+        encode(&beside_frequentist),
+        antecedent_core::reason_details::analysis_result::POSTERIOR_ROW_UNATTACHED,
+        "beside frequentist section",
+    );
 }
 
 /// A minimal frequentist section, to prove a posterior row never rides beside one.
@@ -268,7 +281,7 @@ fn survival_posterior_refusals_are_typed_and_name_the_next_attempt() {
     let query = |functional| CausalQuery::Survival(survival_query(3.0, functional));
     let model = || bayesian(1_000, hazards(&[1.0, 2.0, 3.0], 1.0, 1.0));
     let refusal = |error: antecedent::CausalError| {
-        (error.reason_code().map(str::to_owned), refusal_detail(&error).map(str::to_owned))
+        (error.reason_code().map(str::to_owned), error.detail().map(str::to_owned))
     };
 
     // Competing causes in the data.
@@ -277,7 +290,10 @@ fn survival_posterior_refusals_are_typed_and_name_the_next_attempt() {
     let (code, text) =
         refusal(run(&data, query(SurvivalFunctional::SurvivalAndRmst), model(), 1).unwrap_err());
     assert_eq!(code.as_deref(), Some("route_not_supported"));
-    assert_eq!(text.as_deref(), Some("survival_posterior.competing_causes_unsupported"));
+    assert_eq!(
+        text.as_deref(),
+        Some(antecedent_core::reason_details::survival_posterior::COMPETING_CAUSES_UNSUPPORTED)
+    );
 
     // A cumulative-incidence query is a competing-risk functional.
     let (_, event, _) = small_survival();
@@ -286,18 +302,27 @@ fn survival_posterior_refusals_are_typed_and_name_the_next_attempt() {
         run(&data, query(SurvivalFunctional::CumulativeIncidence { target_cause: 1 }), model(), 1)
             .unwrap_err(),
     );
-    assert_eq!(text.as_deref(), Some("survival_posterior.competing_causes_unsupported"));
+    assert_eq!(
+        text.as_deref(),
+        Some(antecedent_core::reason_details::survival_posterior::COMPETING_CAUSES_UNSUPPORTED)
+    );
 
     // The partition and prior are declared, and end at the query's horizon.
     let undeclared = InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(1_000));
     let (code, text) =
         refusal(run(&data, query(SurvivalFunctional::SurvivalAndRmst), undeclared, 1).unwrap_err());
     assert_eq!(code.as_deref(), Some("option_not_applicable"));
-    assert_eq!(text.as_deref(), Some("survival_posterior.model_not_declared"));
+    assert_eq!(
+        text.as_deref(),
+        Some(antecedent_core::reason_details::survival_posterior::MODEL_NOT_DECLARED)
+    );
     let short = bayesian(1_000, hazards(&[1.0, 2.0], 1.0, 1.0));
     let (_, text) =
         refusal(run(&data, query(SurvivalFunctional::SurvivalAndRmst), short, 1).unwrap_err());
-    assert_eq!(text.as_deref(), Some("survival_posterior.horizon_mismatch"));
+    assert_eq!(
+        text.as_deref(),
+        Some(antecedent_core::reason_details::survival_posterior::HORIZON_MISMATCH)
+    );
 
     // A backend other than the conjugate built-in model is not read by this posterior.
     let laplace = InferenceMode::Bayesian(
@@ -466,12 +491,14 @@ fn dose_policy_artifact_round_trips_and_refuses_forgeries() {
     forged.posterior_row.as_mut().unwrap().supported = true;
     assert_refused(
         antecedent_io::encode_analysis_result_artifact(&forged, header.variable_names.clone(), "x"),
+        antecedent_core::reason_details::analysis_result::POSTERIOR_ROW_INVALID,
         "supported",
     );
     let mut missing = body;
     missing.posterior_row = None;
     assert_refused(
         antecedent_io::encode_analysis_result_artifact(&missing, header.variable_names, "y"),
+        antecedent_core::reason_details::analysis_result::DOSE_SECTION_MISMATCH,
         "missing posterior row",
     );
 }
@@ -489,7 +516,7 @@ fn dose_policy_refusals_are_typed_and_name_the_next_attempt() {
         )
     };
     let refusal = |error: antecedent::CausalError| {
-        (error.reason_code().map(str::to_owned), refusal_detail(&error).map(str::to_owned))
+        (error.reason_code().map(str::to_owned), error.detail().map(str::to_owned))
     };
 
     let undeclared = InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(1_000));
@@ -497,13 +524,19 @@ fn dose_policy_refusals_are_typed_and_name_the_next_attempt() {
         run(&data, CausalQuery::ContinuousDoseResponse(query()), undeclared, 1).unwrap_err(),
     );
     assert_eq!(code.as_deref(), Some("option_not_applicable"));
-    assert_eq!(text.as_deref(), Some("continuous_dose_policy.model_not_declared"));
+    assert_eq!(
+        text.as_deref(),
+        Some(antecedent_core::reason_details::continuous_dose_policy::MODEL_NOT_DECLARED)
+    );
 
     let mut grid = query();
     grid.target_doses = Arc::from([1.0]);
     let (_, text) =
         refusal(run(&data, CausalQuery::ContinuousDoseResponse(grid), model(), 1).unwrap_err());
-    assert_eq!(text.as_deref(), Some("continuous_dose_policy.grid_not_read"));
+    assert_eq!(
+        text.as_deref(),
+        Some(antecedent_core::reason_details::continuous_dose_policy::GRID_NOT_READ)
+    );
 
     let mut grid_only = query();
     grid_only.fixed_policy = None;
@@ -512,13 +545,21 @@ fn dose_policy_refusals_are_typed_and_name_the_next_attempt() {
         run(&data, CausalQuery::ContinuousDoseResponse(grid_only), model(), 1).unwrap_err(),
     );
     assert_eq!(code.as_deref(), Some("route_not_supported"));
-    assert_eq!(text.as_deref(), Some("continuous_dose_policy.policy_required"));
+    assert_eq!(
+        text.as_deref(),
+        Some(antecedent_core::reason_details::continuous_dose_policy::POLICY_REQUIRED)
+    );
 
     // A window that leaves the declared support is the estimator's own refusal.
     let mut wide = query();
     wide.bandwidth = 2.0;
     let window = run(&data, CausalQuery::ContinuousDoseResponse(wide), model(), 1).unwrap_err();
-    assert!(matches!(window.peeled(), antecedent::CausalError::Estimate(_)), "{window}");
+    assert_eq!(window.reason_code(), Some("transport_support_failure"), "{window}");
+    assert_eq!(
+        window.detail(),
+        Some(antecedent_core::reason_details::dose_response::GRID_OUTSIDE_DOSE_SUPPORT),
+        "{window}"
+    );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -646,10 +687,18 @@ fn quantile_posterior_artifact_round_trips_and_refuses_forgeries() {
     };
     let mut supported = body.clone();
     supported.posterior_row.as_mut().unwrap().supported = true;
-    assert_refused(encode(&supported), "supported");
+    assert_refused(
+        encode(&supported),
+        antecedent_core::reason_details::analysis_result::POSTERIOR_ROW_INVALID,
+        "supported",
+    );
     let mut foreign = body.clone();
     foreign.posterior_row.as_mut().unwrap().estimator = "bayesian.piecewise_survival".into();
-    assert_refused(encode(&foreign), "foreign estimator");
+    assert_refused(
+        encode(&foreign),
+        antecedent_core::reason_details::analysis_result::POSTERIOR_ROW_UNATTACHED,
+        "foreign estimator",
+    );
     let consumed = antecedent_io::replay_analysis_result(&bytes).unwrap();
     assert!(
         consumed.acceptance.unresolved.iter().any(|reason| {
@@ -662,17 +711,23 @@ fn quantile_posterior_artifact_round_trips_and_refuses_forgeries() {
 fn quantile_posterior_refusals_are_typed_and_name_the_next_attempt() {
     let data = quantile_table();
     let text = |error: antecedent::CausalError| {
-        (error.reason_code().map(str::to_owned), refusal_detail(&error).map(str::to_owned))
+        (error.reason_code().map(str::to_owned), error.detail().map(str::to_owned))
     };
 
     let (code, message) = text(run_quantile(&data, quantile_query(0.5), None, 1).unwrap_err());
     assert_eq!(code.as_deref(), Some("option_not_applicable"));
-    assert_eq!(message.as_deref(), Some("quantile_posterior.model_not_declared"));
+    assert_eq!(
+        message.as_deref(),
+        Some(antecedent_core::reason_details::quantile_posterior::MODEL_NOT_DECLARED)
+    );
 
     // A level the grid cannot bracket in more than one percent of the draws.
     let (_, message) =
         text(run_quantile(&data, quantile_query(0.999), Some(quantile_grid(0.5)), 1).unwrap_err());
-    assert_eq!(message.as_deref(), Some("quantile_posterior.unresolved_draws"));
+    assert_eq!(
+        message.as_deref(),
+        Some(antecedent_core::reason_details::quantile_posterior::UNRESOLVED_DRAWS)
+    );
 
     // A confounded treatment: the Dirichlet arm law carries no covariates.
     let z: Vec<f64> = (0..24).map(|i| f64::from(i % 3)).collect();
@@ -700,5 +755,8 @@ fn quantile_posterior_refusals_are_typed_and_name_the_next_attempt() {
         .build()
         .unwrap();
     let refused = study.prepare(&ctx).and_then(|p| p.estimate(&confounded, &ctx)).unwrap_err();
-    assert_eq!(refusal_detail(&refused), Some("quantile_posterior.adjustment_not_supported"));
+    assert_eq!(
+        refused.detail(),
+        Some(antecedent_core::reason_details::quantile_posterior::ADJUSTMENT_NOT_SUPPORTED)
+    );
 }

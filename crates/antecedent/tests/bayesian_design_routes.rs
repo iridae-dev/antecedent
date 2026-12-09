@@ -155,11 +155,11 @@ fn panel_did_refuses_shared_clusters_and_foreign_backends_with_next_attempts() {
     shared.clusters = clusters.into();
     let error = run(&data, shared, bayes(2_000), 3).unwrap_err();
     assert_eq!(error.reason_code(), Some("sampling_dependence_unknown"), "{error}");
-    let antecedent::CausalError::Estimate(inner) = error.peeled() else {
-        panic!("an estimation refusal: {error}");
-    };
-    let detail = inner.coded_refusal().and_then(|(_, message)| message.detail());
-    assert_eq!(detail, Some("bayesian_did_dependent_units"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::bayesian_panel_did::DEPENDENT_UNITS),
+        "{error}"
+    );
 
     let laplace = InferenceMode::Bayesian(BayesianConfig::laplace());
     let error = run(&data, query.clone(), laplace, 3).unwrap_err();

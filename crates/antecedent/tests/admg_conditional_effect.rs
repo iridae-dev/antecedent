@@ -326,7 +326,12 @@ fn a_post_treatment_modifier_is_refused_and_names_the_distribution_query() {
         .build()
         .and_then(|study| study.run(&ctx))
         .expect_err("a mediator is not a pre-treatment modifier");
-    assert!(matches!(error.peeled(), antecedent::CausalError::Compile { .. }), "{error}");
+    assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::admg_conditional::POST_TREATMENT_MODIFIER),
+        "{error}"
+    );
 }
 
 /// Tabular rows carry no time index, so a `ConditionalEffect` on a `TemporalAdmg` is the conditional

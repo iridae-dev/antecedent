@@ -405,6 +405,11 @@ fn mechanism_change_detection_has_no_posterior_and_says_why() {
             .build()
             .expect_err("a test has no posterior over the mechanisms");
         assert_eq!(refused.reason_code(), Some("option_not_applicable"), "{refused}");
+        assert_eq!(
+            refused.detail(),
+            Some(antecedent_core::reason_details::mechanism_change::TEST_HAS_NO_POSTERIOR),
+            "{refused}"
+        );
         // The Frequentist test runs as it always did.
         let run =
             CompiledExecution::run(&target_study(target, InferenceMode::Frequentist, 0), &ctx())
@@ -543,8 +548,10 @@ fn standalone_temporal_queries_say_what_runs_and_what_does_not() {
             .unwrap()
             .estimate_series(&shifted_series(), &ctx)
             .unwrap_err();
-        assert!(
-            matches!(no_history.peeled(), antecedent::CausalError::Compile { .. }),
+        assert_eq!(no_history.reason_code(), Some("invalid_argument"), "{no_history}");
+        assert_eq!(
+            no_history.detail(),
+            Some(antecedent_core::reason_details::unit_change::ROW_WITHOUT_HISTORY),
             "{no_history}"
         );
         // A mechanism-change test on one dependent series draws its null law by block

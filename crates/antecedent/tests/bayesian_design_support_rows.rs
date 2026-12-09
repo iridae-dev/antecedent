@@ -150,8 +150,9 @@ fn assert_supported_row(
             .unwrap_or_else(|| panic!("{label}: field {name}"));
         (*value).clone_into(&mut slot.1);
         let error = refused(&wire);
-        assert!(
-            format!("{error:?}").starts_with("Convert("),
+        assert_eq!(
+            error.reason_detail(),
+            Some(antecedent_core::reason_details::analysis_result::POSTERIOR_ROW_UNADMITTED),
             "{label}: forged {name}={value}: {error:?}"
         );
     }

@@ -116,6 +116,11 @@ fn a_matching_estimator_under_bayesian_inference_keeps_its_typed_boundary() {
         .build()
         .expect_err("matching has no posterior");
     assert_eq!(error.reason_code(), Some("route_not_supported"));
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::matching_posterior::STATIC_SETTING),
+        "{error}"
+    );
 }
 
 /// Three calendar periods of 60 units; the effect `1 + 2 * score` grows with the history mean,
@@ -212,11 +217,21 @@ fn the_history_matching_posterior_is_refused_and_names_the_outcome_model_estimat
     // No estimator: the matching contrast has no posterior.
     let error = history_study(&data, None).build().expect_err("matching has no posterior");
     assert_eq!(error.reason_code(), Some("route_not_supported"));
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::matching_posterior::HISTORY_SETTING),
+        "{error}"
+    );
     // The matching estimator selected under Bayesian inference is refused the same way.
     let error = history_study(&data, Some(EstimatorId::PeriodHistoryMatching))
         .build()
         .expect_err("matching has no posterior");
     assert_eq!(error.reason_code(), Some("route_not_supported"));
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::matching_posterior::HISTORY_SETTING),
+        "{error}"
+    );
     // The outcome-model estimator is Bayesian only.
     let error = Study::tabular(data)
         .query(CausalQuery::HistoryMatch(history_query()))
@@ -234,4 +249,9 @@ fn the_history_outcome_model_refuses_unequal_sampling_weights_naming_the_next_at
         .and_then(|study| study.run(&ExecutionContext::for_tests(23)))
         .expect_err("sampling weights are not precisions");
     assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::history_outcome_model::UNEQUAL_SAMPLING_WEIGHTS),
+        "{error}"
+    );
 }

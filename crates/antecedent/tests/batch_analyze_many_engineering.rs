@@ -217,6 +217,11 @@ fn prepare_cells_refuses_queries_outside_discrete_joint_cells_naming_analyze() {
             .prepare_cells(&[joint.clone(), query], &ctx)
             .expect_err(what);
         assert_eq!(err.reason_code(), Some("route_not_supported"), "{what}: {err}");
+        assert_eq!(
+            err.detail(),
+            Some(antecedent_core::reason_details::batch_cells::QUERY_OUTSIDE_JOINT_CELLS),
+            "{what}: {err}"
+        );
     }
     // The covered family still prepares.
     BatchStudy::new(data, graph)
@@ -777,7 +782,11 @@ fn batch_stage_observers_refuse_unsupported_members_before_any_statistical_work(
     assert_no_batch_statistical_work(&unsupported.report);
     assert_eq!(unsupported.result.unwrap_err().reason_code(), Some("stage_stream_unavailable"));
     let wrong_count = prepared.with_stage_sinks(Vec::new()).unwrap_err();
-    assert!(matches!(wrong_count, antecedent::CausalError::Compile { .. }));
+    assert_eq!(wrong_count.reason_code(), Some("invalid_argument"));
+    assert_eq!(
+        wrong_count.detail(),
+        Some(antecedent_core::reason_details::batch_stage_sinks::COUNT_MISMATCH)
+    );
     assert_eq!(prepared.materialized_plan_count(), 0);
 }
 
