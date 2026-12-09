@@ -276,8 +276,8 @@ impl MechanismAssignment {
                 ..
             } => Some(format!(
                 "gaussian_process_inducing_points: {n_train} inducing points stand in for \
-                 {} rows because the exact grid search exceeds the execution's fit work or \
-                 memory budget",
+                 {} rows because the exact grid search exceeds the execution's exact-fit work, fit \
+                 work or memory budget",
                 self.provenance.n_rows
             )),
             _ => None,
@@ -1246,6 +1246,10 @@ mod tests {
         // A small work or memory budget moves the same size to the approximation.
         assert!(!fits(200, Some(&default.with_fit_work_limit(1_000))));
         assert!(!fits(200, Some(&default.with_memory_limit(Some(1_000)))));
+        // Raising the exact-solve limit keeps a larger fit exact; the fit work limit still caps it.
+        let raised = default.with_exact_fit_work_limit(u64::MAX);
+        assert!(fits(2_000, Some(&raised)));
+        assert!(!fits(2_000, Some(&raised.with_fit_work_limit(1_000_000))));
     }
 
     #[test]

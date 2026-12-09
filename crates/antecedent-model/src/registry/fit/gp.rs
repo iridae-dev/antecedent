@@ -13,8 +13,8 @@ use antecedent_stats::{chol_log_det, chol_solve, cholesky_spd};
 
 /// Retired fixed row threshold of the exact fit, no longer read. Whether a fit is exact or
 /// inducing-point is decided from the execution's budget (see `exact_fit_fits_budget`): the
-/// exact grid search runs while its `25 * n^3 / 3` flops fit the fit work limit and its
-/// `n^2` Gram matrices fit the memory limit, and the inducing-point approximation of
+/// exact grid search runs while its `25 * n^3 / 3` flops fit the exact-solve and fit work limits
+/// and its `n^2` Gram matrices fit the memory limit, and the inducing-point approximation of
 /// [`GP_INDUCING_POINTS`] points otherwise.
 #[cfg(feature = "gaussian-process")]
 #[deprecated(note = "no longer read: the exact or sparse fit is decided from the execution budget")]
@@ -28,19 +28,12 @@ pub const GP_INDUCING_POINTS: usize = 256;
 #[cfg(feature = "gaussian-process")]
 const INDUCING_JITTER: f64 = 1e-6;
 
-/// Flops of the exact grid search at 1 000 rows (`25 * n^3 / 3`), the largest sample the exact
-/// fit served before its route was decided from the budget. The exact search is refit on every
-/// scoring fold, so past this cost the inducing-point fit is the reasonable candidate even when
-/// the budget would admit more; a smaller budget lowers the threshold further.
-#[cfg(feature = "gaussian-process")]
-const GP_EXACT_WORK_CEILING: f64 = 25.0 * 1.0e9 / 3.0;
-
 /// Whether the exact grid search is used: its `25 * n^3 / 3` flops (25 grid cells of an
-/// `n x n` Cholesky) must fit both the fit work limit and the exact-search ceiling, and the Gram
-/// matrix plus its factor (`2 n^2` floats) the memory limit. A fit with no execution context
-/// uses the default work limit and no memory limit. The route is a function of the row count and
-/// the budget alone, and an approximate fit is stated on its assignment
-/// ([`super::super::MechanismAssignment::fit_statement`]).
+/// `n x n` Cholesky) must fit both the exact-solve work limit and the fit work limit, and the
+/// Gram matrix plus its factor (`2 n^2` floats) the memory limit. A fit with no execution
+/// context uses the defaults and no memory limit. The route is a function of the row count and
+/// the budget alone, and an approximate fit is recorded on its slot and stated on its
+/// assignment ([`super::super::MechanismAssignment::fit_statement`]).
 #[cfg(feature = "gaussian-process")]
 fn exact_fit_fits_budget(n: usize, ctx: Option<&antecedent_core::ExecutionContext>) -> bool {
     let n = n as f64;
@@ -49,11 +42,15 @@ fn exact_fit_fits_budget(n: usize, ctx: Option<&antecedent_core::ExecutionContex
         antecedent_core::ExecutionContext::DEFAULT_FIT_WORK_LIMIT,
         antecedent_core::ExecutionContext::fit_work_limit,
     ) as f64;
+    let exact_limit = ctx.map_or(
+        antecedent_core::ExecutionContext::DEFAULT_EXACT_FIT_WORK_LIMIT,
+        antecedent_core::ExecutionContext::exact_fit_work_limit,
+    ) as f64;
     let bytes = 16.0 * n * n;
     let memory_ok = ctx
         .and_then(antecedent_core::ExecutionContext::memory_limit_bytes)
         .is_none_or(|limit| bytes <= limit as f64);
-    work <= work_limit.min(GP_EXACT_WORK_CEILING) && memory_ok
+    work <= work_limit.min(exact_limit) && memory_ok
 }
 
 #[cfg(all(test, feature = "gaussian-process"))]

@@ -77,6 +77,9 @@ pub struct ExecutionContext {
     /// Explicit logical-operation ceiling for a composition route.
     pub(super) composition_work_limit: Option<u64>,
     pub(super) fit_work_limit: Option<u64>,
+    /// Explicit ceiling on the logical operations of an exact cubic-cost solve that has an
+    /// approximate counterpart.
+    pub(super) exact_fit_work_limit: Option<u64>,
     /// Explicit ceiling on the recursive calls of one general-ID identification.
     pub(super) id_work_limit: Option<u64>,
     pub(super) temporal_materialization_limits: Option<crate::TemporalMaterializationLimits>,
@@ -256,6 +259,28 @@ impl ExecutionContext {
         self.fit_work_limit.unwrap_or(Self::DEFAULT_FIT_WORK_LIMIT)
     }
 
+    /// Default ceiling on the logical operations of an exact cubic-cost solve that has an
+    /// approximate counterpart (the exact Gaussian-process grid search against its
+    /// inducing-point fit). The exact route is refit on every scoring fold, so the default keeps
+    /// it to the cost of a 1 000-row fit (`25 * 1000^3 / 3`); raise it to fit larger samples
+    /// exactly.
+    pub const DEFAULT_EXACT_FIT_WORK_LIMIT: u64 = 8_333_333_334;
+
+    /// Set the exact-solve work ceiling for an execution. A fit above it uses its approximate
+    /// route and says so; a larger value keeps larger fits exact, within the fit work limit.
+    #[must_use]
+    pub fn with_exact_fit_work_limit(&self, limit: u64) -> Self {
+        let mut scoped = self.clone();
+        scoped.exact_fit_work_limit = Some(limit);
+        scoped
+    }
+
+    /// Exact-solve work ceiling for this execution.
+    #[must_use]
+    pub fn exact_fit_work_limit(&self) -> u64 {
+        self.exact_fit_work_limit.unwrap_or(Self::DEFAULT_EXACT_FIT_WORK_LIMIT)
+    }
+
     /// Default ceiling on the recursive calls (memo hits included) of one general-ID
     /// identification call.
     pub const DEFAULT_ID_WORK_LIMIT: u64 = 1 << 20;
@@ -346,6 +371,7 @@ impl ExecutionContext {
             hmc_work_limit: None,
             composition_work_limit: None,
             fit_work_limit: None,
+            exact_fit_work_limit: None,
             id_work_limit: None,
             temporal_materialization_limits: None,
             randomization_test_limits: None,
@@ -410,6 +436,7 @@ impl ExecutionContext {
             hmc_work_limit: None,
             composition_work_limit: None,
             fit_work_limit: None,
+            exact_fit_work_limit: None,
             id_work_limit: None,
             temporal_materialization_limits: None,
             randomization_test_limits: None,
@@ -621,6 +648,7 @@ impl core::fmt::Debug for ExecutionContext {
             .field("hmc_work_limit", &self.hmc_work_limit)
             .field("composition_work_limit", &self.composition_work_limit)
             .field("fit_work_limit", &self.fit_work_limit)
+            .field("exact_fit_work_limit", &self.exact_fit_work_limit)
             .field("id_work_limit", &self.id_work_limit)
             .field("temporal_materialization_limits", &self.temporal_materialization_limits)
             .field("randomization_test_limits", &self.randomization_test_limits)
