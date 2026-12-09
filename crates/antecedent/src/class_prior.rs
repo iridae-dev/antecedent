@@ -295,15 +295,15 @@ impl ClassPrior {
             }
             ClassPriorInner::Ordered(masses) => {
                 if masses.len() != cases.len() {
-                    return Err(CausalError::Compile {
-                        message: format!(
-                            "class prior has {} masses but the temporal class envelope has {} \
-                             completions; refuse missing or extra keys rather than filling uniform \
-                             enumeration weights",
-                            masses.len(),
-                            cases.len()
-                        ),
-                    });
+                    return Err(crate::compile_reason!(
+                        "invalid_argument",
+                        "{}: class prior has {} masses but the temporal class envelope has {} \
+                         completions; refuse missing or extra keys rather than filling uniform \
+                         enumeration weights",
+                        antecedent_core::reason_details::class_prior::COMPLETION_KEYS_MISMATCH,
+                        masses.len(),
+                        cases.len()
+                    ));
                 }
                 normalized(masses.to_vec())
             }
@@ -313,24 +313,24 @@ impl ClassPrior {
                 for case in cases {
                     let key = case.graph.fingerprint();
                     let Some(mass) = by_key.remove(&key) else {
-                        return Err(CausalError::Compile {
-                            message: format!(
-                                "class prior is missing completion key {key}; refuse filling \
-                                 enumeration weights"
-                            ),
-                        });
+                        return Err(crate::compile_reason!(
+                            "invalid_argument",
+                            "{}: class prior is missing completion key {key}; refuse filling \
+                             enumeration weights",
+                            antecedent_core::reason_details::class_prior::COMPLETION_KEYS_MISMATCH
+                        ));
                     };
                     out.push(mass);
                 }
                 if !by_key.is_empty() {
                     let mut extra: Vec<u64> = by_key.keys().copied().collect();
                     extra.sort_unstable();
-                    return Err(CausalError::Compile {
-                        message: format!(
-                            "class prior has extra completion keys {extra:?} that are not in the \
-                             identified envelope"
-                        ),
-                    });
+                    return Err(crate::compile_reason!(
+                        "invalid_argument",
+                        "{}: class prior has extra completion keys {extra:?} that are not in the \
+                         identified envelope",
+                        antecedent_core::reason_details::class_prior::COMPLETION_KEYS_MISMATCH
+                    ));
                 }
                 normalized(out)
             }
@@ -384,25 +384,27 @@ impl ClassPriorBinding {
     ) -> Result<Vec<f64>, CausalError> {
         let cases = &envelope.envelope.cases;
         if cases.len() != self.by_fingerprint.len() {
-            return Err(CausalError::Compile {
-                message: format!(
-                    "class prior was bound to {} completions but this horizon enumerated {}; \
-                     class membership differs across horizons, so one class prior cannot be \
-                     applied to every horizon",
-                    self.by_fingerprint.len(),
-                    cases.len()
-                ),
-            });
+            return Err(crate::compile_reason!(
+                "invalid_argument",
+                "{}: class prior was bound to {} completions but this horizon enumerated {}; \
+                 class membership differs across horizons, so one class prior cannot be \
+                 applied to every horizon",
+                antecedent_core::reason_details::class_prior::COMPLETION_KEYS_MISMATCH,
+                self.by_fingerprint.len(),
+                cases.len()
+            ));
         }
         cases
             .iter()
             .map(|case| {
                 let key = case.graph.fingerprint();
-                self.by_fingerprint.get(&key).copied().ok_or_else(|| CausalError::Compile {
-                    message: format!(
-                        "class prior has no mass for completion {key} enumerated at this \
-                         horizon; class membership differs across horizons"
-                    ),
+                self.by_fingerprint.get(&key).copied().ok_or_else(|| {
+                    crate::compile_reason!(
+                        "invalid_argument",
+                        "{}: class prior has no mass for completion {key} enumerated at this \
+                         horizon; class membership differs across horizons",
+                        antecedent_core::reason_details::class_prior::COMPLETION_KEYS_MISMATCH
+                    )
                 })
             })
             .collect()

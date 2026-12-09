@@ -803,9 +803,12 @@ impl super::super::Study {
             super::super::response_path::response_primary_pair(&query.functional)?;
         let bayes = if let InferenceMode::Bayesian(cfg) = &self.settings.inference {
             if cfg.has_transfer() {
-                return Err(CausalError::Unsupported {
-                    message: "multi-step Sequence transfer stays refused on incomplete classes",
-                });
+                return Err(crate::unsupported_reason!(
+                    "route_not_supported",
+                    detail =
+                        antecedent_core::reason_details::temporal_class::SEQUENCE_TRANSFER_REFUSED,
+                    "multi-step Sequence transfer stays refused on incomplete classes"
+                ));
             }
             Some(bayesian_gcomp(cfg, ctx))
         } else {
@@ -859,11 +862,12 @@ impl super::super::Study {
                 )?;
             }
             if horizon_values.is_empty() {
-                return Err(CausalError::Compile {
-                    message: format!(
-                        "class-aware Sequence has no evaluable directed completion at horizon {horizon}"
-                    ),
-                });
+                return Err(crate::compile_reason!(
+                    "route_not_supported",
+                    "{}: class-aware Sequence has no evaluable directed completion at horizon \
+                     {horizon}",
+                    antecedent_core::reason_details::temporal_class::NO_EVALUABLE_COMPLETION
+                ));
             }
             run.lower.push(horizon_values.iter().copied().fold(f64::INFINITY, f64::min));
             run.upper.push(horizon_values.iter().copied().fold(f64::NEG_INFINITY, f64::max));

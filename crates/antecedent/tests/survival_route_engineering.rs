@@ -492,6 +492,11 @@ fn delayed_entry_incidence_refuses_out_of_range_event_codes() {
     let rebound = prepared.rebind_data(data.clone(), &ctx).unwrap();
     let error = rebound.estimate(&data, &ctx).unwrap_err();
     assert!(matches!(error.peeled(), antecedent::CausalError::Unsupported { .. }), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::survival::EVENT_CODES_INVALID),
+        "{error}"
+    );
 }
 
 #[test]

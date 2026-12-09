@@ -188,7 +188,7 @@ fn temporal_class_bayesian_pulse_without_prior_is_identified_set() {
 fn temporal_class_prior_missing_key_refuses() {
     let pin = pin();
     let data = series_from_law(usize::try_from(pin["n"].as_u64().unwrap()).unwrap(), false);
-    let _err = Study::series(data)
+    let err = Study::series(data)
         .graph(cpdag())
         .query(pulse_query())
         .inference(bayes())
@@ -199,6 +199,11 @@ fn temporal_class_prior_missing_key_refuses() {
         .unwrap()
         .run(&ExecutionContext::for_tests(1))
         .unwrap_err();
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::class_prior::COMPLETION_KEYS_MISMATCH),
+        "{err}"
+    );
 }
 
 #[test]
@@ -469,7 +474,7 @@ fn temporal_class_sequence_refuses_prior_transfer() {
             TemporalResponseSpec::new(vec![1u32], TemporalPolicy::sustained(-2, -1), None).unwrap(),
         ),
     );
-    let _err = Study::series(series_from_law(n, true))
+    let err = Study::series(series_from_law(n, true))
         .graph(two_lag_cpdag())
         .query(query)
         .inference(InferenceMode::Bayesian(
@@ -481,6 +486,11 @@ fn temporal_class_sequence_refuses_prior_transfer() {
         .unwrap()
         .run(&ExecutionContext::for_tests(seed))
         .unwrap_err();
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::temporal_class::SEQUENCE_TRANSFER_REFUSED),
+        "{err}"
+    );
 }
 
 #[test]
@@ -810,7 +820,7 @@ fn bidirected_completion_does_not_inherit_the_pulse_witness_for_a_schedule() {
             d.code.as_ref() == "identify.temporal_class.bidirected_completion_uncertified"
         }));
     }
-    let _err = Study::series(mixed_pag_series(400))
+    let err = Study::series(mixed_pag_series(400))
         .graph(mixed_pag())
         .query(single_step_sequence_query())
         .inference(bayes())
@@ -820,6 +830,11 @@ fn bidirected_completion_does_not_inherit_the_pulse_witness_for_a_schedule() {
         .unwrap()
         .run(&ExecutionContext::for_tests(23))
         .unwrap_err();
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::temporal_class::NO_EVALUABLE_COMPLETION),
+        "{err}"
+    );
 }
 
 #[test]
@@ -1244,7 +1259,7 @@ fn capped_audit_cannot_claim_class_wide_identification() {
     let uncapped = identify(&antecedent::AcceptedGraph::from(cpdag()), &pulse_query()).unwrap();
     assert!(uncapped.completion_keys().len() >= 2, "fixture must have two completions");
 
-    let _mismatched = Study::series(data.clone())
+    let mismatched = Study::series(data.clone())
         .graph(cpdag())
         .query(pulse_query())
         .inference(bayes())
@@ -1256,6 +1271,11 @@ fn capped_audit_cannot_claim_class_wide_identification() {
         .unwrap()
         .run(&ExecutionContext::for_tests(7))
         .unwrap_err();
+    assert_eq!(
+        mismatched.detail(),
+        Some(antecedent_core::reason_details::class_prior::COMPLETION_KEYS_MISMATCH),
+        "{mismatched}"
+    );
 
     let bayes_capped = Study::series(data.clone())
         .graph(cpdag())

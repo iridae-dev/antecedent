@@ -793,8 +793,12 @@ type CensoringGrid<'a> = (&'a [f64], Vec<f64>, f64);
 
 fn event_codes(data: &TabularData, id: VariableId) -> Result<Vec<i64>, CausalError> {
     use antecedent_data::ColumnView;
-    let invalid_code = || CausalError::Unsupported {
-        message: "survival event codes must be finite nonnegative integers within the signed 64-bit range",
+    let invalid_code = || {
+        crate::unsupported_reason!(
+            "invalid_argument",
+            detail = antecedent_core::reason_details::survival::EVENT_CODES_INVALID,
+            "survival event codes must be finite nonnegative integers within the signed 64-bit range"
+        )
     };
     match data.column(id).map_err(CausalError::from)? {
         ColumnView::Float64(col) if col.validity.is_all_valid() => col
