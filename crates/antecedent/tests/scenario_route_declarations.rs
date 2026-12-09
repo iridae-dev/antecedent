@@ -677,7 +677,12 @@ fn a_randomized_survival_contrast_refuses_a_three_level_treatment_instead_of_rea
         .build()
         .and_then(|study| study.run(&ctx()))
         .expect_err("a three-level treatment was read as a binary arm");
-    assert!(matches!(error.peeled(), CausalError::Unsupported { .. }), "{error:?}");
+    assert_eq!(error.reason_code(), Some("invalid_argument"), "{error:?}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::survival_effect::TREATMENT_NOT_BINARY),
+        "{error:?}"
+    );
 }
 
 // ---------------------------------------------------------------------------------------------

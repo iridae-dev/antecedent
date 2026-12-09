@@ -193,8 +193,10 @@ fn reports_and_policies_render_as_json() {
             .replace(",\"identity\"", ",\"ignored_identity\""),
     );
     let unknown = round.unwrap_err();
-    assert!(
-        matches!(unknown, CausalError::Compile { .. }),
+    assert_eq!(unknown.reason_code(), Some("invalid_argument"), "{unknown:?}");
+    assert_eq!(
+        unknown.detail(),
+        Some(antecedent_core::reason_details::staleness::POLICY_UNKNOWN_FIELD),
         "an unknown policy field is refused: {unknown:?}"
     );
     let mut object = staleness_policy_json(&policy());

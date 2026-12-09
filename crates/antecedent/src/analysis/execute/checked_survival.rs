@@ -328,9 +328,11 @@ impl CheckedSurvivalOperation {
             .map(|&v| match v {
                 0.0 => Ok(false),
                 1.0 => Ok(true),
-                _ => Err(CausalError::Unsupported {
-                    message: "randomized survival treatment must be binary zero or one",
-                }),
+                _ => Err(crate::unsupported_reason!(
+                    "invalid_argument",
+                    detail = antecedent_core::reason_details::survival_effect::TREATMENT_NOT_BINARY,
+                    "randomized survival treatment must be binary zero or one"
+                )),
             })
             .collect::<Result<Vec<_>, _>>()?;
         Ok(SurvivalColumns { duration, event, treated, entry })

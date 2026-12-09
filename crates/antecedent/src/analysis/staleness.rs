@@ -390,9 +390,11 @@ pub fn staleness_policy_from_json(text: &str) -> Result<StalenessPolicy, CausalE
         return Err(CausalError::Compile { message: "staleness policy must be an object".into() });
     };
     if let Some(unknown) = object.keys().find(|key| !FIELDS.contains(&key.as_str())) {
-        return Err(CausalError::Compile {
-            message: format!("staleness policy has no field {unknown}"),
-        });
+        return Err(crate::compile_reason!(
+            "invalid_argument",
+            "{}: staleness policy has no field {unknown}",
+            antecedent_core::reason_details::staleness::POLICY_UNKNOWN_FIELD
+        ));
     }
     let mut policy = StalenessPolicy::default();
     for (key, slot) in [

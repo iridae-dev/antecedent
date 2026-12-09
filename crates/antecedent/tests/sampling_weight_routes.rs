@@ -34,9 +34,6 @@ use antecedent_data::{DataError, TabularData, TimeSeriesData};
 use antecedent_graph::{TemporalCpdag, TemporalDag, ensure_lagged};
 use antecedent_kernels::{kish_ess, sigmoid, standard_normal};
 
-#[path = "fixtures_common/typed_refusal.rs"]
-mod typed_refusal;
-
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(77)
 }
@@ -488,7 +485,7 @@ fn a_subject_whose_two_rows_carry_different_weights_is_refused() {
     let error = prepared.estimate(&data, &ctx()).unwrap_err();
     assert_eq!(error.reason_code(), Some("sampling_weights_invalid"), "{error}");
     assert_eq!(
-        typed_refusal::detail_id(&error).as_deref(),
+        error.detail(),
         Some(antecedent_core::reason_details::sampling_weights::INVALID),
         "{error}"
     );
