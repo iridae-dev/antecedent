@@ -9,6 +9,7 @@ import pytest
 from antecedent import _native
 from antecedent import adaptive_policy as ap
 from antecedent.errors import CausalResourceError
+from antecedent.execution import Execution, ResourceLimits
 
 from test_adaptive_policy import TreatmentSource
 
@@ -134,5 +135,8 @@ def test_rows_over_bound_refused():
         held_out_rows=10,
         initial_state={"demand": 30.0},
     )
+    # The rollout is admitted against the execution's memory limit; a trillion simulated rows
+    # do not fit in it.
+    bounded = Execution(limits=ResourceLimits(memory_bytes=1 << 30))
     with pytest.raises(CausalResourceError):
-        ap.search_model(fitted, [family], model, max_evaluations=10)
+        ap.search_model(fitted, [family], model, max_evaluations=10, execution=bounded)
