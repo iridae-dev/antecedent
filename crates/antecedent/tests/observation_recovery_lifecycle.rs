@@ -1,6 +1,5 @@
 //! Prepared lifecycle, export and independent consumption of exact
 //! binary observation recovery, with the artifact mutation set.
-#![allow(clippy::float_cmp, reason = "the mutation needs two cells with different masses")]
 
 #[path = "../../antecedent-estimate/tests/support/recovery_scm.rs"]
 mod recovery_scm;
@@ -414,7 +413,9 @@ fn a_mutated_artifact_fails_independent_consumption() {
     let cells = &swapped.observed_law.probabilities;
     let (i, j) = (0..cells.len())
         .flat_map(|i| (0..cells.len()).map(move |j| (i, j)))
-        .find(|(i, j)| cells[*i] > 0.0 && cells[*j] > 0.0 && cells[*i] != cells[*j])
+        .find(|(i, j)| {
+            cells[*i] > 0.0 && cells[*j] > 0.0 && cells[*i].to_bits() != cells[*j].to_bits()
+        })
         .unwrap();
     swapped.observed_law.probabilities.swap(i, j);
     assert_eq!(consume(&swapped).unwrap_err(), RecoveryArtifactError::DataIdentityMismatch);

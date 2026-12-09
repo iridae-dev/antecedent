@@ -137,10 +137,6 @@ fn policy_se_matches_the_scores() {
     tally.assert_performance("closed_form_policy_value_within_z975_published_standard_errors");
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
-)]
 #[doc = "antecedent-measurement-group 2037 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.observational_policy estimate.observational_policy_value.point.1 cov.observational_policy.not_applicable.frequentist.none.l95.threshold_sits_within_four_errors.v2_validation_not_applicable.closed_form"]
 #[test]
@@ -162,8 +158,8 @@ fn threshold_sits_within_four_errors() {
     let (never, always) = (&report.action_values[0], &report.action_values[1]);
     let returned = vec![report.value, report.se, never.value, never.se, always.value, always.se];
     let matched = report.evaluation_rows == 6000
-        && never.level == 0.0
-        && always.level == 1.0
+        && never.level.to_bits() == 0.0_f64.to_bits()
+        && always.level.to_bits() == 1.0_f64.to_bits()
         && within(report.value, report.se, optimum)
         && within(never.value, never.se, 1.0)
         && within(always.value, always.se, 1.0);

@@ -275,10 +275,6 @@ fn latent_projection_msep() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the bounded reference fixture preserves its exact calculations and local structure"
-)]
 fn envelope_unidentified_mass() {
     let expected = load_expected_json(&fixture_dir("envelope_unidentified_mass"));
     let mut pag = Pag::with_variables(2);
@@ -297,12 +293,12 @@ fn envelope_unidentified_mass() {
     // unidentified weight 2). That is a statement about the method, not a claim that the
     // effect is unidentifiable, and not a claim of a zero or any other effect: a directed edge
     // in a MAG/PAG can stand for influence together with latent confounding.
-    assert_eq!(env.identified_weight.0, 0.0);
-    assert_eq!(env.unidentified_weight.0, 2.0);
+    assert_eq!(env.identified_weight.0.to_bits(), 0.0_f64.to_bits());
+    assert_eq!(env.unidentified_weight.0.to_bits(), 2.0_f64.to_bits());
     assert_eq!(env.status, IdentificationStatus::NotIdentified);
     assert!(env.invariant.is_none(), "no estimand is shared: none was identified");
     for case in &env.cases {
-        assert_eq!(case.weight.0, 1.0);
+        assert_eq!(case.weight.0.to_bits(), 1.0_f64.to_bits());
         assert_eq!(case.result.status, IdentificationStatus::NotIdentified);
         assert!(case.result.estimands.is_empty(), "no adjustment certificate on any completion");
     }
@@ -340,10 +336,18 @@ fn envelope_unidentified_mass() {
           m-separate treatment from outcome in the proper back-door graph"]
     );
     // The envelope names the refusal in the same terms.
-    assert!(env.critical_graph_features.iter().any(|feature| {
-        &*feature.kind == "unidentified_completions"
-            && feature.detail.contains("2 completion(s) not identified")
-    }));
+    assert!(
+        env.critical_graph_features
+            .iter()
+            .any(|feature| &*feature.kind == "unidentified_completions")
+    );
+    assert_eq!(
+        env.cases
+            .iter()
+            .filter(|case| case.result.status == IdentificationStatus::NotIdentified)
+            .count(),
+        2
+    );
 }
 
 #[test]

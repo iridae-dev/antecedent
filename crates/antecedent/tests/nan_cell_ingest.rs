@@ -121,7 +121,9 @@ fn pulse_dag() -> TemporalDag {
     g
 }
 
-fn pulse(series: TimeSeriesData) -> Result<f64, String> {
+/// The pulse effect of `series`, or the variable of the incomplete-series refusal that stopped
+/// it (`None` when the refusal names no variable). Any other failure aborts the test.
+fn pulse(series: TimeSeriesData) -> Result<f64, Option<VariableId>> {
     let query = TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(1), 1.0)
         .with_policy(TemporalPolicy::pulse(-1))
         .with_horizon_steps(1);
@@ -135,7 +137,13 @@ fn pulse(series: TimeSeriesData) -> Result<f64, String> {
         .unwrap()
         .run(&ExecutionContext::for_tests(50))
         .map(|result| result.estimate().as_effect().unwrap().ate)
-        .map_err(|e| format!("{e:?}"))
+        .map_err(|error| match error.peeled() {
+            antecedent::CausalError::Data(antecedent_data::DataError::IncompleteSeries {
+                id,
+                ..
+            }) => *id,
+            other => panic!("not an incomplete-series refusal: {other}"),
+        })
 }
 
 fn assert_close(a: f64, b: f64, what: &str) {
@@ -194,9 +202,10 @@ fn nan_cell_matches_invalid_bit_for_temporal_pulse() {
             TimeIndex { regularity: SamplingRegularity::Regular { interval_ns: 1 }, length: N };
         let with_bit = pulse(TimeSeriesData::try_new(with_invalid_bit(&cols, col), index).unwrap());
         let err = with_nan.expect_err("a NaN cell must not yield an effect");
-        assert!(
-            err.contains("IncompleteSeries") && err.contains(&format!("VariableId({col})")),
-            "Pulse, NaN in column {col}: {err}"
+        assert_eq!(
+            err,
+            Some(VariableId::from_raw(u32::try_from(col).unwrap())),
+            "Pulse, NaN in column {col}"
         );
         assert_eq!(Err(err), with_bit, "Pulse, NaN vs invalid bit in column {col}");
     }
