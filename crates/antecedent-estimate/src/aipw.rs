@@ -1042,7 +1042,7 @@ impl AipwAte {
                     interval.level,
                 ))
             }
-            other => Err(crate::interval_construction::not_formed_by(other, "aipw")),
+            _ => Err(crate::interval_construction::not_formed_by()),
         }
     }
 

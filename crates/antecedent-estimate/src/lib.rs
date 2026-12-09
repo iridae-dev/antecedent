@@ -382,7 +382,9 @@ pub use interference_saturation::{
 pub use interference_small_arm::{
     CLUSTER_DIRICHLET_MIN_ARM_CLUSTERS, estimate_cluster_interference_small_arm_posterior,
 };
-pub use interval_construction::{DECLARED_INTERVAL_LEVEL, DeclaredInterval, IntervalConstruction};
+pub use interval_construction::{
+    DECLARED_INTERVAL_LEVEL, DeclaredInterval, IntervalConstruction, IntervalEstimator,
+};
 pub use iv::{
     CheckedIvLowering, CheckedIvPreparation, CheckedIvProcedure, PreparedIvProblem,
     TwoStageLeastSquares, TwoStageLeastSquaresWorkspace, WaldIv,

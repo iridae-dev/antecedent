@@ -10,6 +10,41 @@
 /// Level of the interval a declared construction publishes.
 pub const DECLARED_INTERVAL_LEVEL: f64 = 0.95;
 
+/// The estimators that can declare an interval construction.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+#[non_exhaustive]
+pub enum IntervalEstimator {
+    /// Cross-fitted augmented inverse-probability weighting (`aipw`).
+    Aipw,
+    /// Double machine learning (`dml`).
+    Dml,
+    /// The DR-learner (`dr.learner`).
+    DrLearner,
+    /// Balanced propensity weighting (`propensity.weighting`).
+    PropensityWeighting,
+}
+
+impl IntervalEstimator {
+    /// Stable estimator name.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Aipw => "aipw",
+            Self::Dml => "dml",
+            Self::DrLearner => "dr.learner",
+            Self::PropensityWeighting => "propensity.weighting",
+        }
+    }
+
+    /// The estimator a stable name denotes.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        [Self::Aipw, Self::Dml, Self::DrLearner, Self::PropensityWeighting]
+            .into_iter()
+            .find(|estimator| estimator.name() == name)
+    }
+}
+
 /// The interval construction a static average-effect estimator is declared to publish.
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
 #[non_exhaustive]
@@ -56,18 +91,34 @@ impl IntervalConstruction {
         .find(|construction| construction.name() == name)
     }
 
-    /// Whether the estimator named `estimator` (`aipw`, `dml`, `dr.learner` or
-    /// `propensity.weighting`) forms this construction. `Default` is formed by every estimator;
+    /// Whether `estimator` forms this construction. `Default` is formed by every estimator;
     /// a fit under a construction its estimator does not form refuses.
     #[must_use]
-    pub fn is_formed_by(self, estimator: &str) -> bool {
+    pub const fn is_formed_by_estimator(self, estimator: IntervalEstimator) -> bool {
         match self {
             Self::Default => true,
-            Self::PopulationLinear => matches!(estimator, "aipw" | "dml" | "dr.learner"),
-            Self::PopulationLinearAtc => estimator == "aipw",
+            Self::PopulationLinear => matches!(
+                estimator,
+                IntervalEstimator::Aipw | IntervalEstimator::Dml | IntervalEstimator::DrLearner
+            ),
+            Self::PopulationLinearAtc => matches!(estimator, IntervalEstimator::Aipw),
             Self::PopulationScore | Self::PopulationLinearScore => {
-                estimator == "propensity.weighting"
+                matches!(estimator, IntervalEstimator::PropensityWeighting)
             }
+        }
+    }
+
+    /// Whether the estimator named `estimator` forms this construction; an unknown name forms
+    /// only `Default`.
+    #[must_use]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use `is_formed_by_estimator` with `IntervalEstimator`; removed in 4.0"
+    )]
+    pub fn is_formed_by(self, estimator: &str) -> bool {
+        match IntervalEstimator::from_name(estimator) {
+            Some(estimator) => self.is_formed_by_estimator(estimator),
+            None => matches!(self, Self::Default),
         }
     }
 
@@ -124,11 +175,7 @@ pub(crate) fn published(
 }
 
 /// The refusal of a construction the estimator does not form.
-pub(crate) fn not_formed_by(
-    construction: IntervalConstruction,
-    estimator: &'static str,
-) -> crate::EstimationError {
-    let _ = (construction, estimator);
+pub(crate) const fn not_formed_by() -> crate::EstimationError {
     crate::EstimationError::unsupported_coded(
         antecedent_core::reason_code!("route_not_supported"),
         "the declared interval construction is not formed by this estimator",

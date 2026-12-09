@@ -296,11 +296,8 @@ impl PropensityWeighting {
                     level,
                 )?,
             ),
-            other => {
-                return Err(crate::interval_construction::not_formed_by(
-                    other,
-                    "propensity.weighting",
-                ));
+            _ => {
+                return Err(crate::interval_construction::not_formed_by());
             }
         };
         Ok(crate::interval_construction::published(
