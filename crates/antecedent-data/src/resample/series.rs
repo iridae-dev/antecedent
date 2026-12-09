@@ -4,8 +4,7 @@
 
 use super::{
     Arc, CausalRng, DataError, GlobalId, OwnedColumnarStorage, ResamplingPlan, TableView,
-    TemporalRandomPolicy, TimeSeriesData, fill_resample_indexes_grouped, fill_resample_weights,
-    row_pos,
+    TimeSeriesData, fill_resample_indexes_grouped, fill_resample_weights, row_pos,
 };
 
 /// Apply a resampling plan to produce a new float64 time series.
@@ -16,8 +15,7 @@ use super::{
 ///
 /// Serially dependent data must use a block plan: the IID row bootstrap and the
 /// Bayesian bootstrap (IID Dirichlet weights) ignore autocorrelation and understate
-/// uncertainty, so they are refused here. [`resample_timeseries_with_policy`] is the
-/// explicit opt-in.
+/// uncertainty, so they are refused here.
 ///
 /// # Errors
 ///
@@ -49,39 +47,11 @@ pub(crate) fn resample_timeseries_grouped(
     rng: &mut CausalRng,
     index_scratch: &mut Vec<GlobalId>,
 ) -> Result<TimeSeriesData, DataError> {
-    resample_timeseries_with_policy(
-        data,
-        plan,
-        cluster_ids,
-        rng,
-        index_scratch,
-        TemporalRandomPolicy::Refuse,
-    )
-}
-
-/// [`resample_timeseries_grouped`] with an explicit [`TemporalRandomPolicy`].
-///
-/// [`TemporalRandomPolicy::Allow`] admits [`ResamplingPlan::IidBootstrap`] and
-/// [`ResamplingPlan::BayesianBootstrap`], whose replicates carry no serial dependence.
-///
-/// # Errors
-///
-/// As [`resample_timeseries_grouped`]; an IID plan under [`TemporalRandomPolicy::Refuse`].
-pub(crate) fn resample_timeseries_with_policy(
-    data: &TimeSeriesData,
-    plan: ResamplingPlan,
-    cluster_ids: Option<&[u32]>,
-    rng: &mut CausalRng,
-    index_scratch: &mut Vec<GlobalId>,
-    policy: TemporalRandomPolicy,
-) -> Result<TimeSeriesData, DataError> {
     if matches!(plan, ResamplingPlan::IidBootstrap | ResamplingPlan::BayesianBootstrap) {
-        crate::split::ensure_random_allowed_on_temporal(policy).map_err(|_| {
-            DataError::unsupported(
-                "IID bootstrap of time-series data",
-                "it ignores serial dependence; use a block plan or pass TemporalRandomPolicy::Allow",
-            )
-        })?;
+        return Err(DataError::unsupported(
+            "IID bootstrap of time-series data",
+            "it ignores serial dependence; use a block plan",
+        ));
     }
     let n = data.row_count();
     if plan.is_weight_plan() {
