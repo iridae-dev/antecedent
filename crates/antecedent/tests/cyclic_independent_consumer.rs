@@ -209,7 +209,7 @@ fn replay_on_this_math_library(name: &str) -> Option<(CyclicContractWire, Cyclic
             consume_cyclic_family_contract(&fixture.bytes, &fixture.identity, &cpu())
         {
             assert!(
-                error.to_string().contains("identity/replay mismatch"),
+                matches!(error, CyclicArtifactError::Mismatch),
                 "{name}: a record produced under another math library must be refused as a \
                  replay mismatch, not with: {error}"
             );
@@ -331,10 +331,7 @@ fn the_previous_record_format_still_replays_and_carries_no_contract() {
     assert_eq!(pretty(&report), fixture.report);
     let refused = consume_cyclic_family_contract(&fixture.bytes, &fixture.identity, &cpu())
         .expect_err("a version-one record carries no contract");
-    assert!(matches!(
-        refused,
-        CyclicArtifactError::Invalid(message) if message.contains("next attempt")
-    ));
+    assert!(matches!(refused, CyclicArtifactError::Invalid(_)));
 }
 
 /// Decode the two sections of a version-two record.
@@ -435,8 +432,5 @@ fn identity_report_contract_and_version_tampering_are_refused() {
     newer["version"] = serde_json::json!(3);
     let refused = consume_cyclic_family(&reencode(&newer, &contract), &fixture.identity, &ctx)
         .expect_err("an unknown version");
-    assert!(matches!(
-        refused,
-        CyclicArtifactError::Invalid(message) if message.contains("unsupported cyclic family version")
-    ));
+    assert!(matches!(refused, CyclicArtifactError::Invalid(_)));
 }

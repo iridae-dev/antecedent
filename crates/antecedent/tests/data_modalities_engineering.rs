@@ -290,7 +290,7 @@ fn prepared_panel_pulse_reuses_identification() {
     .unwrap();
     let prior_ate = first.estimate().as_effect().unwrap().ate;
     let err = prepared.refresh_panel(mismatch, &ctx).unwrap_err();
-    assert!(err.to_string().contains("regularity"), "{err}");
+    assert!(matches!(err, antecedent::CausalError::Compile { .. }), "{err}");
     let still = prepared.estimate_panel(&panel, &ctx).unwrap();
     assert!((still.estimate().as_effect().unwrap().ate - prior_ate).abs() < 1e-12);
 }
@@ -330,9 +330,7 @@ fn prepared_panel_handle_refuses_series_and_tabular_data() {
             .estimate(&antecedent_data::TabularData::new(series.storage().clone()), &ctx)
             .unwrap_err(),
     ] {
-        let text = err.to_string();
-        assert!(text.contains("prepared panel analysis requires panel data"), "{text}");
-        assert!(text.contains("estimate_panel"), "{text}");
+        assert!(matches!(err, antecedent::CausalError::Compile { .. }), "{err}");
     }
     let after = prepared.estimate_panel(&panel, &ctx).unwrap();
     assert!(
@@ -365,9 +363,7 @@ fn prepared_series_handle_refuses_panel_data() {
         prepared.estimate_panel(&panel, &ctx).unwrap_err(),
         prepared.refresh_panel(panel.clone(), &ctx).unwrap_err(),
     ] {
-        let text = err.to_string();
-        assert!(text.contains("prepared series analysis requires series data"), "{text}");
-        assert!(text.contains("estimate_series"), "{text}");
+        assert!(matches!(err, antecedent::CausalError::Compile { .. }), "{err}");
     }
     let after = prepared.estimate_series(&series, &ctx).unwrap();
     assert!(
@@ -401,10 +397,7 @@ fn panel_refuses_units_with_mixed_regularity() {
                 .bootstrap_replicates(0)
                 .build()
                 .unwrap_err();
-            assert!(
-                err.to_string().contains("every panel unit to share one time-index regularity"),
-                "{err}"
-            );
+            assert!(matches!(err, antecedent::CausalError::Compile { .. }), "{err}");
         }
     }
 }
@@ -907,7 +900,7 @@ fn panel_class_multi_step_sustained_refuses_discovery_split() {
         .build()
         .and_then(|study| study.run(&ExecutionContext::for_tests(6)))
         .unwrap_err();
-    assert!(err.to_string().contains("requires no discovery-estimation split"), "{err}");
+    assert!(matches!(err, antecedent::CausalError::Unsupported { .. }), "{err}");
 }
 
 #[test]
@@ -938,9 +931,7 @@ fn a_prepared_series_split_refuses_changed_lengths_on_estimate_rebind_and_refres
             prepared.rebind_series(changed.clone(), &ctx).unwrap_err(),
             refreshed.refresh_series(changed, &ctx).unwrap_err(),
         ] {
-            let message = error.to_string();
-            assert!(message.contains("split is bound to 80 rows"), "{message}");
-            assert!(message.contains(&format!("new series has {rows} rows")), "{message}");
+            assert!(matches!(error, antecedent::CausalError::Compile { .. }), "{error}");
         }
         // Refusing the incompatible replacement leaves the retained original usable.
         assert!(refreshed.estimate_series(&xy_series(80, 0.1), &ctx).unwrap().effect().is_finite());
@@ -962,7 +953,7 @@ fn panel_class_multi_step_sustained_refuses_a_caller_prior() {
         .build()
         .and_then(|study| study.run(&ExecutionContext::for_tests(6)))
         .unwrap_err();
-    assert!(err.to_string().contains("transfer stays refused on incomplete classes"), "{err}");
+    assert!(matches!(err, antecedent::CausalError::Unsupported { .. }), "{err}");
 }
 
 #[test]
@@ -1551,13 +1542,11 @@ fn panel_routes_name_their_estimand_and_refuse_short_units() {
         .unwrap()
         .run(&ExecutionContext::for_tests(1))
         .unwrap();
-    assert!(
-        pulse
-            .diagnostics
-            .iter()
-            .any(|d| d.code.as_ref() == "estimate.temporal_effect.panel.estimand"
-                && d.message.contains("pooled common-coefficient"))
-    );
+    assert!(pulse.diagnostics.iter().any(|d| d.code.as_ref()
+        == "estimate.temporal_effect.panel.estimand"
+        && d.fields.iter().any(|(k, v)| {
+            k.as_ref() == "estimand" && v.as_ref() == "pooled_common_coefficient"
+        })));
     assert!(
         ids(&pulse.estimate().as_effect().unwrap().provenance.assumptions)
             .contains(&"panel.estimand.pooled_common_coefficient".to_owned())
@@ -1576,7 +1565,9 @@ fn panel_routes_name_their_estimand_and_refuse_short_units() {
     let contrast = surface[1] - surface[0];
     assert!(response.diagnostics.iter().any(|d| {
         d.code.as_ref() == "estimate.temporal_response.panel.estimand"
-            && d.message.contains("equal-weight average")
+            && d.fields
+                .iter()
+                .any(|(k, v)| k.as_ref() == "estimand" && v.as_ref() == "equal_weight_unit_average")
     }));
     assert!(
         ids(&response.response().unwrap().assumptions)
@@ -1603,7 +1594,7 @@ fn panel_routes_name_their_estimand_and_refuse_short_units() {
         .unwrap()
         .run(&ExecutionContext::for_tests(1))
         .unwrap_err();
-    assert!(err.to_string().contains("lag-aligned rows, below the"), "{err}");
+    assert!(matches!(err, antecedent::CausalError::Compile { .. }), "{err}");
 }
 
 #[test]

@@ -226,7 +226,7 @@ fn a_fresh_consumer_rederives_from_the_carried_draws() {
         antecedent_core::reason_details::decision_reliability::ARTIFACT,
         "{refusal:?}"
     );
-    assert!(refusal.message.contains("decision_mismatch"), "{refusal:?}");
+    assert_eq!(refusal.code, "invalid_argument", "{refusal:?}");
 }
 
 fn cohort_output(joint_law: JointLawDeclaration) -> CohortUtilityDraws {

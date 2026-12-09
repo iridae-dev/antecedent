@@ -19,12 +19,11 @@
 
 #![allow(
     clippy::too_many_lines,
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
     clippy::type_complexity,
-    reason = "end-to-end stories: one test per package, exact replays compare bits"
+    reason = "end-to-end stories: one test per package"
 )]
 #![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 
@@ -1101,10 +1100,11 @@ fn story_confounded_admg_ett_matches_the_latent_model_and_refuses_outside_the_ce
         CounterfactualIdOptions::default(),
         &ctx,
     )
-    .unwrap_err()
-    .to_string();
-    assert!(
-        text.contains("reason=route_not_supported: counterfactual_id.conflicting_subscripts"),
+    .unwrap_err();
+    assert_eq!(text.reason_code(), Some("route_not_supported"), "{text}");
+    assert_eq!(
+        text.reason_detail().as_deref(),
+        Some(antecedent_core::reason_details::counterfactual_id::CONFLICTING_SUBSCRIPTS),
         "{text}"
     );
     // Uncertainty is refused: the cell is point-only.
@@ -1116,10 +1116,11 @@ fn story_confounded_admg_ett_matches_the_latent_model_and_refuses_outside_the_ce
         CounterfactualIdOptions { interval_requested: true, ..CounterfactualIdOptions::default() },
         &ctx,
     )
-    .unwrap_err()
-    .to_string();
-    assert!(
-        text.contains("reason=estimator_inference_mismatch: counterfactual_id.interval_requested"),
+    .unwrap_err();
+    assert_eq!(text.reason_code(), Some("estimator_inference_mismatch"), "{text}");
+    assert_eq!(
+        text.reason_detail().as_deref(),
+        Some(antecedent_core::reason_details::counterfactual_id::INTERVAL_REQUESTED),
         "{text}"
     );
 }
@@ -1182,7 +1183,11 @@ fn story_binary_m_graph_recovers_the_joint_law_and_feeds_downstream_identificati
         assert!(law.iter().zip(model.truth()).all(|(a, b)| (a - b).abs() < 1e-12));
         // ...and feeds the downstream backdoor effect equal to the interventional truth.
         for (point, level) in result.effects().iter().zip([0usize, 1]) {
-            let one = point.atoms.iter().position(|a| a[0].as_f64() == Some(1.0)).unwrap();
+            let one = point
+                .atoms
+                .iter()
+                .position(|a| a[0].as_f64().is_some_and(|x| x.to_bits() == 1.0_f64.to_bits()))
+                .unwrap();
             assert!((point.probabilities[one] - model.interventional(1, 0, level)).abs() < 1e-12);
         }
         // A counted law is a sampled provider: refused as not supported.

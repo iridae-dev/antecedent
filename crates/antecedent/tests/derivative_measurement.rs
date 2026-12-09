@@ -42,10 +42,6 @@
     clippy::doc_markdown,
     reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
 )]
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
 
 mod common;
 
@@ -535,9 +531,11 @@ fn ade_skewed_heteroskedastic_treatment_probe() {
     let response = run(&skewed_data(N_POINT, 1), &graph, ade_query(), None, None, 1).unwrap();
     assert!(
         response.assumptions.entries.iter().any(|record| {
-            let text = format!("{:?}", record.assumption);
-            text.contains("response.riesz_ade.gaussian_score")
-                && text.contains("homoskedastic Gaussian treatment")
+            matches!(
+                &record.assumption,
+                antecedent_core::Assumption::ParametricRestriction(restriction)
+                    if restriction.id.as_ref() == "response.riesz_ade.gaussian_score"
+            )
         }),
         "ADE must state its Gaussian treatment-score assumption"
     );
@@ -743,7 +741,7 @@ fn run_elasticity_frequentist(
     accepted: bool,
     seed: u64,
     level: f64,
-) -> Result<(Study, StudyResult), String> {
+) -> Result<(Study, StudyResult), antecedent::CausalError> {
     let dag = point_graph();
     let base = Study::tabular(data.clone());
     let builder = if accepted { base.graph(AcceptedGraph::from(dag)) } else { base.graph(dag) }
@@ -756,11 +754,11 @@ fn run_elasticity_frequentist(
         .refute(RefuteSuite::None)
         .inference(InferenceMode::Frequentist)
         .bootstrap_replicates(0);
-    let study = builder.build().map_err(|e| e.to_string())?;
+    let study = builder.build()?;
     let ctx = ExecutionContext::for_tests(seed);
-    let result = study.run(&ctx).map_err(|e| e.to_string())?;
+    let result = study.run(&ctx)?;
     if result.response().is_none() {
-        return Err("no response".to_owned());
+        return Err(antecedent::CausalError::Compile { message: "no response".to_owned() });
     }
     Ok((study, result))
 }
@@ -890,7 +888,15 @@ fn elasticity_weak_positive_level_fieller_probe() {
         let (_, result) = match run {
             Ok(value) => value,
             Err(error) => {
-                assert!(error.contains("positive fitted response"), "unexpected refusal: {error}");
+                assert!(
+                    matches!(
+                        error.peeled(),
+                        antecedent::CausalError::Estimate(
+                            antecedent_estimate::EstimationError::Unsupported { .. }
+                        )
+                    ),
+                    "unexpected refusal: {error}"
+                );
                 nonpositive_fit += 1;
                 tally.skip();
                 continue;

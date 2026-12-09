@@ -337,7 +337,9 @@ fn refused_refuters(result: &antecedent::StudyResult) -> String {
         .diagnostics
         .iter()
         .filter(|d| d.code.as_ref() == "refute.functional.refuter_refused")
-        .map(|d| d.message.to_string())
+        .flat_map(|d| d.fields.iter())
+        .filter(|(key, _)| key.as_ref() == "refuter")
+        .map(|(_, value)| value.to_string())
         .collect::<Vec<_>>()
         .join(" | ")
 }
