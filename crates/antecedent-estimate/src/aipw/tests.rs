@@ -26,6 +26,17 @@ use super::*;
 use crate::overlap::OverlapPolicy;
 use antecedent_kernels::standard_normal;
 
+/// The problem carrying the context's seed, so a resample can be compared with the original
+/// (production fits pass the seed into the score table directly).
+fn crossfit_problem(
+    problem: &PreparedPropensityProblem,
+    ctx: &ExecutionContext,
+) -> PreparedPropensityProblem {
+    let mut seeded = problem.clone();
+    seeded.fold_seed = ctx.rng.master_seed();
+    seeded
+}
+
 #[test]
 fn external_factory_aipw_matches_the_builtin_score_and_refuses_bootstrap() {
     use antecedent_learn::{LearnerSpec, LinearSpec, LogisticSpec, PredictionTask, resolve_for};
@@ -838,8 +849,7 @@ fn the_identity_resample_is_the_original_problem() {
     let (data, estimand) = confounded_scm(300, 71);
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let est = ridge_estimator(&[0.5, 5.0], 3);
-    let original =
-        AipwAte::crossfit_problem(&est.prepare(&data, &estimand, &query).unwrap(), &ctx());
+    let original = crossfit_problem(&est.prepare(&data, &estimand, &query).unwrap(), &ctx());
     let idx: Vec<usize> = (0..original.nrows).collect();
     let same = resampled_problem(&original, &idx, None);
     let (a, fit_a) = est.crossfit_table(&original, false, &ctx(), None).unwrap();
@@ -973,8 +983,7 @@ fn a_bootstrap_replicate_selects_its_penalty_on_the_resample_only() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let tuning = crate::propensity::RidgeTuning::new(&[0.1, 1.0, 10.0, 100.0], 3).unwrap();
     let est = ridge_estimator(&[0.1, 1.0, 10.0, 100.0], 3);
-    let original =
-        AipwAte::crossfit_problem(&est.prepare(&data, &estimand, &query).unwrap(), &ctx());
+    let original = crossfit_problem(&est.prepare(&data, &estimand, &query).unwrap(), &ctx());
     let n = original.nrows;
     let idx: Vec<usize> = (0..n).map(|k| (k * 7) % (n / 2)).collect();
     let replicate = resampled_problem(&original, &idx, None);

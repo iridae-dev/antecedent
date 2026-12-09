@@ -65,6 +65,7 @@ pub mod cyclic_gaussian_functional;
 pub mod cyclic_gradient;
 pub mod cyclic_likelihood;
 mod cyclic_optim;
+#[cfg(test)]
 mod design_compile;
 pub mod design_width;
 pub mod dml;

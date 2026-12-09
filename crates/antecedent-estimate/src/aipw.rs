@@ -1673,20 +1673,6 @@ impl AipwAte {
         }
     }
 
-    /// The recorded cross-fit seed must govern the fold plan, not only the learners.
-    ///
-    /// Production fits pass that seed into the score table. The tests still build the
-    /// seeded problem so a resample can be compared with the original.
-    #[cfg(test)]
-    fn crossfit_problem(
-        problem: &PreparedPropensityProblem,
-        ctx: &ExecutionContext,
-    ) -> PreparedPropensityProblem {
-        let mut seeded = problem.clone();
-        seeded.fold_seed = ctx.rng.master_seed();
-        seeded
-    }
-
     /// `share`: whether a batch's shared nuisance cache may serve this table (the
     /// point fit) or not (bootstrap replicates).
     /// A penalized propensity's per-fold selections, and any fallback that ran, come back
