@@ -25,8 +25,8 @@ use super::{invalid, refused};
 use crate::IoError;
 use antecedent_core::IdentityDomain;
 use antecedent_estimate::count_fitted_posterior::{
-    CountFittedModel, CountNode, FUNCTIONAL_ID, INTERVAL_METHOD, MAX_DRAWS, NodeTable,
-    PosteriorInterval, PosteriorQuery, calibration_basis,
+    CountFittedModel, CountNode, FUNCTIONAL_ID, INTERVAL_METHOD, NodeTable, PosteriorInterval,
+    PosteriorQuery, calibration_basis,
 };
 use serde::{Deserialize, Serialize};
 
@@ -201,11 +201,11 @@ impl CountFittedIntervalArtifactWire {
     /// refuses an interval whose endpoints have not converged.
     ///
     /// # Errors
-    /// No draws, or a count above the estimator's draw bound.
+    /// No draws. The draw buffer is admitted against the execution context's memory limit.
     pub fn check_draws(&self) -> Result<(), IoError> {
-        if self.draws == 0 || self.draws as usize > MAX_DRAWS {
+        if self.draws == 0 {
             return Err(protocol(&format!(
-                "posterior draws must lie in 1..={MAX_DRAWS}, got {}",
+                "posterior draws must be at least 1, got {}",
                 self.draws
             )));
         }
@@ -465,14 +465,13 @@ mod tests {
     }
 
     #[test]
-    fn zero_draws_or_draws_above_the_bound_are_refused() {
-        for draws in [0, u32::try_from(MAX_DRAWS).unwrap() + 1] {
-            let error = wire(draws).replay(MAX_ENDPOINT_MCSE_FRACTION).unwrap_err();
-            let message = detail(&error);
-            assert!(message.contains("invalid_source"), "{draws}: {message}");
-            assert!(message.contains(&format!("got {draws}")), "{message}");
-        }
-        assert!(wire(u32::try_from(MAX_DRAWS).unwrap()).replay(1.0).is_ok());
+    fn zero_draws_are_refused() {
+        let draws = 0;
+        let error = wire(draws).replay(MAX_ENDPOINT_MCSE_FRACTION).unwrap_err();
+        let message = detail(&error);
+        assert!(message.contains("invalid_source"), "{draws}: {message}");
+        assert!(message.contains(&format!("got {draws}")), "{message}");
+        assert!(wire(100_001).replay(1.0).is_ok());
     }
 
     #[test]

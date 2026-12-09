@@ -1379,6 +1379,7 @@ fn attribute_distribution_change_robust(
             seed,
             ..antecedent::gcm::RobustChangeOptions::default()
         };
+        #[allow(deprecated, reason = "the retired row cap is still carried by the estimator selector")]
         let target = AttributeTarget::DistributionChange {
             change: query,
             estimator: ChangeEstimator::Robust {

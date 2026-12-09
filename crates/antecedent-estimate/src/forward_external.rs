@@ -13,6 +13,7 @@ use crate::learn_nuisance::{aipw_scores, guarded_propensity};
 /// A point estimate and its iid standard error.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
+#[doc(hidden)]
 pub struct ForwardEffect {
     /// Mean score.
     pub point: f64,
@@ -65,7 +66,10 @@ pub fn forward_aipw_effect(
         treated_mean.len(),
         propensity.len(),
     ])?;
-    let clipped = guarded_propensity(propensity, Some(crate::overlap::DEFAULT_PROPENSITY_CLIP))?;
+    let clip = clip.unwrap_or(crate::overlap::DEFAULT_PROPENSITY_CLIP);
+    crate::overlap::OverlapPolicy::RequireDiagnostics { clip: Some(clip), trim: None }
+        .validate()?;
+    let clipped = guarded_propensity(propensity, Some(clip))?;
     let scores = aipw_scores(treatment, outcome, &clipped, control_mean, treated_mean);
     effect_of(&scores)
 }
@@ -109,6 +113,7 @@ pub fn forward_partially_linear_effect(
 /// One forward origin: the rows observed up to it and the rows it is scored on.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
+#[doc(hidden)]
 pub struct OriginWindow {
     /// The origin time.
     pub origin: i64,
@@ -206,6 +211,7 @@ pub fn check_origin_fit(
 /// (the origin then scores no row of an AIPW effect).
 #[doc(hidden)]
 #[must_use]
+#[allow(clippy::float_cmp, reason = "treatment is coded exactly 0 or 1")]
 pub fn arm_histories(treatment: &[f64], history: &[usize]) -> Option<(Vec<usize>, Vec<usize>)> {
     let control: Vec<usize> = history.iter().copied().filter(|&r| treatment[r] == 0.0).collect();
     let treated: Vec<usize> = history.iter().copied().filter(|&r| treatment[r] == 1.0).collect();
@@ -234,13 +240,15 @@ pub fn series_frame(
     let rows = columns.first().map_or(0, Vec::len);
     let clock = names.iter().position(|n| n == "time");
     let times = match clock {
-        None => (0..rows as i64).collect(),
+        None => (0..i64::try_from(rows).unwrap_or(i64::MAX)).collect(),
         Some(index) => columns[index]
             .iter()
             .map(|&value| {
                 #[allow(clippy::cast_possible_truncation, reason = "checked whole just below")]
                 let whole = value as i64;
-                if value.is_finite() && value == whole as f64 {
+                #[allow(clippy::float_cmp, reason = "whole-number check on a cast round trip")]
+                let is_whole = value.is_finite() && value == whole as f64;
+                if is_whole {
                     Ok(whole)
                 } else {
                     Err(EstimationError::data_msg("time must be whole numbers"))
@@ -272,6 +280,21 @@ mod tests {
         // Row scores are 1, 1, 3 and 3.
         assert!((effect.point - 2.0).abs() < 1e-12);
         assert!(effect.standard_error > 0.0);
+    }
+
+    #[test]
+    fn an_explicit_clip_changes_the_estimate_and_must_lie_inside_zero_to_one_half() {
+        let t = [1.0, 0.0, 1.0, 0.0, 1.0, 0.0];
+        let y = [2.0, 1.0, 3.0, 0.0, 1.0, 2.0];
+        let m0 = [1.0; 6];
+        let m1 = [2.0; 6];
+        let e = [0.02, 0.98, 0.5, 0.5, 0.3, 0.7];
+        let default = forward_aipw_effect(&t, &y, &m0, &m1, &e, None).unwrap();
+        let clipped = forward_aipw_effect(&t, &y, &m0, &m1, &e, Some(0.2)).unwrap();
+        assert!((default.point - clipped.point).abs() > 1e-6, "{default:?} {clipped:?}");
+        for bad in [0.0, 0.5, 0.7, -0.1, f64::NAN] {
+            assert!(forward_aipw_effect(&t, &y, &m0, &m1, &e, Some(bad)).is_err(), "{bad}");
+        }
     }
 
     #[test]

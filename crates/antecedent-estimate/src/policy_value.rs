@@ -272,7 +272,7 @@ pub fn argmax_available_actions(
     available: Option<&[bool]>,
     actions: usize,
 ) -> Result<Vec<usize>, &'static str> {
-    if actions == 0 || scores.is_empty() || scores.len() % actions != 0 {
+    if actions == 0 || scores.is_empty() || !scores.len().is_multiple_of(actions) {
         return Err("scores must be a non-empty row-by-action matrix");
     }
     if scores.iter().any(|score| !score.is_finite()) {

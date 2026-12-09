@@ -756,6 +756,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[allow(clippy::float_cmp, reason = "indicators are exactly 0 or 1")]
     fn an_unknown_outcome_is_not_a_known_non_event() {
         let events = exceedance_indicator(&[0.5, f64::NAN, 2.0], 1.0);
         assert_eq!(events[0], 0.0);

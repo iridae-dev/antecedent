@@ -424,12 +424,12 @@ def _quantity(variable: str, regime: str) -> ScientificQuantity:
 COLUMNS = (_quantity("a", "do(a=1)"), _quantity("b", "do(a=0)"))
 
 
-def _law(a: float, b: float) -> JointDistributionArtifact:
+def _law(a: float, b: float, candidate: str = "structure") -> JointDistributionArtifact:
     identity = DistributionIdentity(
         semantic="interventional_predictive",
         quantities=COLUMNS,
         alignment="joint",
-        source_id="structure",
+        source_id=candidate,
         provider_id="exact-law",
         rng_id="deterministic_exact",
         snapshot_id="enumeration",
@@ -460,7 +460,10 @@ def test_the_stacking_weights_are_the_probabilities_of_a_decision_over_the_struc
         candidates, ROWS, memberships=memberships(evidence), ledger=evidence.ledger, replicates=0
     )
     w = stacked.weights.weights[0]
-    result = require_success(stacked.decide(_contract(), [_law(5.0, 3.0), _law(1.0, 4.0)]))
+    first, second = stacked.candidate_identities
+    result = require_success(
+        stacked.decide(_contract(), [_law(5.0, 3.0, first), _law(1.0, 4.0, second)])
+    )
     by_action = {a["id"]: a for a in result.actions}
     assert by_action["A"]["weighted_value"] == pytest.approx(5.0 * w + 1.0 * (1.0 - w), abs=TOL)
     assert by_action["B"]["weighted_value"] == pytest.approx(3.0 * w + 4.0 * (1.0 - w), abs=TOL)
@@ -468,7 +471,9 @@ def test_the_stacking_weights_are_the_probabilities_of_a_decision_over_the_struc
     assert result.verdict["kind"] == "bayes_choice" and result.verdict["action"] == "A"
 
     with pytest.raises(CausalValueError):
-        require_success(stacked.decide(_contract(), [_law(5.0, 3.0)]))  # one entry per candidate
+        require_success(
+            stacked.decide(_contract(), [_law(5.0, 3.0, first)])
+        )  # one entry per candidate
 
 
 def test_a_stack_seals_into_an_artifact_that_replays_to_the_same_weights():
@@ -1037,9 +1042,7 @@ def test_a_declared_class_measure_splits_the_weight_of_indistinguishable_candida
     # The belief over a decision state takes the declaration too, and its identity covers it.
     state = mr.DecisionState.mean_contrast(AT_ONE)
     belief = require_success(
-        stacked.decision_prior(
-            state, class_prior=keyed.with_assumption("positive slope favoured")
-        )
+        stacked.decision_prior(state, class_prior=keyed.with_assumption("positive slope favoured"))
     )
     assert belief.weights == pytest.approx((0.75, 0.25), abs=TOL)
 
@@ -1066,9 +1069,9 @@ def test_every_structural_weight_basis_the_library_names_is_typed():
 
 
 def test_a_stacks_declared_structure_is_read_by_an_events_question():
-    from test_events import _question
-
     from antecedent import events
+
+    from test_events import _question
 
     evidence = Evidence()
 
@@ -1109,9 +1112,7 @@ def test_a_stacks_declared_structure_is_read_by_an_events_question():
             mr.StackCandidate("positive", session.composition(), current),
             mr.StackCandidate("negative", session.composition_with([alternative]), alternative),
         ],
-        mr.StackValidation.gaussian(
-            {"release": [1.0, 1.0, 1.0], "activity": [1.0, -1.0, 1.0]}
-        ),
+        mr.StackValidation.gaussian({"release": [1.0, 1.0, 1.0], "activity": [1.0, -1.0, 1.0]}),
         memberships=memberships(evidence),
         ledger=evidence.ledger,
         replicates=0,

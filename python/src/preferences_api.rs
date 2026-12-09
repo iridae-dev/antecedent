@@ -966,12 +966,15 @@ fn table_content_identity(names: Vec<String>, columns: Vec<Bound<'_, PyAny>>) ->
 /// `increasing`, `decreasing`, `diminishing` or `accelerating`; the semantics (which slopes
 /// each relation restricts, and that a pair sharing one parameter gives none) are the
 /// curve's own.
+/// One shape relation on the wire: id, weighted terms, relation and bound.
+type ShapeRelationWire = (String, Vec<(usize, f64)>, String, f64);
+
 #[pyfunction]
 fn preference_curve_shape_relations(
     slopes: Vec<usize>,
     rule: &str,
     id_prefix: &str,
-) -> PyResult<Vec<(String, Vec<(usize, f64)>, String, f64)>> {
+) -> PyResult<Vec<ShapeRelationWire>> {
     let breakpoints = (0..=slopes.len()).map(|i| i as f64).collect::<Vec<_>>();
     let curve =
         antecedent::analysis::preference_decision::Curve { attribute: 0, breakpoints, slopes };

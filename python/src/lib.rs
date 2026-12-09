@@ -93,7 +93,6 @@ mod decision_claims;
 mod decision_compile_api;
 mod decision_evidence_api;
 mod decision_reliability_api;
-#[cfg(test)]
 mod defaults;
 mod dependent_policy_api;
 mod derived_treatment_api;

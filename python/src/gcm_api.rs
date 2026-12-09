@@ -1074,6 +1074,7 @@ impl PyFittedGcm {
                 ..RobustChangeOptions::default()
             };
             let ctx = Self::ctx(seed, threads);
+            #[allow(deprecated, reason = "the retired row cap is still carried by the estimator selector")]
             let target = AttributeTarget::DistributionChange {
                 change: query,
                 estimator: ChangeEstimator::Robust {

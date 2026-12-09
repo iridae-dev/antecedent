@@ -438,6 +438,7 @@ impl RawContrast {
     /// The contrast of two arm summaries: the difference of the means and the Welch standard
     /// error, or the typed reason an arm is too small. Re-deriving a stored contrast from its
     /// arm sufficient statistics goes through here, as does building one from rows.
+    #[doc(hidden)]
     #[must_use]
     pub fn from_arms(active: ArmSummary, control: ArmSummary) -> Self {
         let se = match (active.variance_of_mean(), control.variance_of_mean()) {
@@ -754,7 +755,6 @@ mod tests {
         let one = ArmSummary { n: 1, mean: 2.0, m2: 0.0 };
         assert!(RawContrast::from_arms(one, rows.control).se.available().is_none());
     }
-
 
     fn mean(values: &[f64]) -> f64 {
         values.iter().copied().sum::<f64>() / values.len() as f64

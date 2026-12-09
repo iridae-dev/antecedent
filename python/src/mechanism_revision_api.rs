@@ -17,15 +17,16 @@ use antecedent::PreparedMechanismComposition;
 use antecedent::analysis::evidence_ledger::SourceId;
 use antecedent::analysis::inverse_query::{AtomEvidence, DecisionContract};
 use antecedent::analysis::mechanism_revision::{
-    CandidateDependence, ConsumedRevisionPayload, ContinuityHandling, DecisionArm, DiscoveredEdge,
-    DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView, EvidenceMembership, EvidenceRole,
-    FiniteValidationRows, JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec,
-    MechanismPoolingRequest, MechanismRevisionReport, MechanismRevisionSession, MechanismVersionId,
-    ModelExchangeability, PooledMechanismSet, PoolingMemberSpec, PoolingTarget, ProposalReport,
-    RetainedDerivation, RevisionContext, RevisionOptions, RevisionVerification, SampleTable,
-    StackCandidate, StackValidation, StackedDecisionPrior, StackedDecisionState,
-    StackedMechanismComposition, StackedPriorConfig, StackedQueryWire, StackedWeightBasis,
-    StackingConfig, StateUncertainty, TauTreatment, consume_mechanism_revision_artifact,
+    CandidateDependence, ClassVerdict, ConsumedRevisionPayload, ContinuityHandling, DecisionArm,
+    DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView,
+    EvidenceMembership, EvidenceRole, FiniteValidationRows, JointBetweenSpec, JointMemberSpec,
+    JointPoolingSpec, JointWithinSpec, MechanismPoolingRequest, MechanismRevisionReport,
+    MechanismRevisionSession, MechanismVersionId, ModelExchangeability, PooledMechanismSet,
+    PoolingMemberSpec, PoolingTarget, ProposalReport, RetainedDerivation, RevisionContext,
+    RevisionOptions, RevisionVerification, SampleTable, StackCandidate, StackValidation,
+    StackedDecisionPrior, StackedDecisionState, StackedMechanismComposition, StackedPriorConfig,
+    StackedQueryWire, StackedWeightBasis, StackingConfig, StateUncertainty, TauTreatment,
+    consume_mechanism_revision_artifact,
 };
 use antecedent::contract::ExternalRefusal;
 use antecedent::design::decision_artifact::contract_from_json_refusal;
@@ -53,6 +54,9 @@ use crate::mechanism_composition_api::{
     parse_refit, parse_terms, refusal_json, source_json, term_json,
 };
 use crate::transport_common::execution_context;
+
+/// One structure's evidence on the wire: id, status, joint law and unevaluated reason.
+type ScenarioWire = (String, String, Option<PyJointDistributionArtifact>, Option<String>);
 
 type Refused<T> = (Option<T>, Option<String>);
 
@@ -1033,7 +1037,7 @@ fn proposals_json(report: &ProposalReport) -> Json {
                 "sources": proposal.sources().iter().map(SourceId::to_hex).collect::<Vec<_>>(),
                 "prior_discovery_passes": proposal.prior_discovery_passes(),
                 "equivalent": proposal.equivalent().iter().map(antecedent::RevisionProposalId::to_hex).collect::<Vec<_>>(),
-                "class_verdict": proposal.class_verdict().map(|verdict| verdict.as_str()),
+                "class_verdict": proposal.class_verdict().map(ClassVerdict::as_str),
                 "obligations": proposal.obligations().iter().map(|o| json!({
                     "kind": o.as_str(),
                     "variable": o.variable_id(),
@@ -1641,8 +1645,7 @@ impl StackedHandle {
     fn structural_scenarios(
         &self,
         evidence: Vec<(String, Option<PyRef<'_, PyJointDistributionArtifact>>, Option<String>)>,
-    ) -> PyResult<Refused<Vec<(String, String, Option<PyJointDistributionArtifact>, Option<String>)>>>
-    {
+    ) -> PyResult<Refused<Vec<ScenarioWire>>> {
         let atoms = atom_evidence(evidence)?;
         Ok(match self.inner.structural_scenarios(atoms) {
             Ok(scenarios) => {
@@ -1661,7 +1664,9 @@ impl StackedHandle {
                         AtomEvidence::Unevaluated(reason) => {
                             (atom.id, "unevaluated".to_owned(), None, Some(reason))
                         }
-                        _ => (atom.id, "unidentified".to_owned(), None, None),
+                        AtomEvidence::Unidentified => {
+                            (atom.id, "unidentified".to_owned(), None, None)
+                        }
                     })
                     .collect();
                 (Some(wire), None)

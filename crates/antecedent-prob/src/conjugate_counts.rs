@@ -531,6 +531,7 @@ impl GammaPoissonPosterior {
     /// predictive mean plus eight predictive standard deviations plus ten. The negative
     /// binomial predictive has a geometric upper tail, so the mass beyond this bound is
     /// negligible for a table; a caller that needs the tail exactly reads the cdf instead.
+    #[doc(hidden)]
     #[must_use]
     pub fn predictive_table_bound(&self, exposure: f64) -> u64 {
         let mean = self.predictive_mean(exposure);

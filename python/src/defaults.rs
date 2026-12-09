@@ -11,12 +11,24 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 /// Discovery and estimation significance level (`alpha=0.05`).
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "read by the tests that tie the signatures to this table")
+)]
 pub(crate) const ALPHA: f64 = 0.05;
 
 /// Seed of the discovery-style entry points (`seed=1`).
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "read by the tests that tie the signatures to this table")
+)]
 pub(crate) const SEED: u64 = 1;
 
 /// Seed of the entry points that already default to zero (`seed=0`).
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "read by the tests that tie the signatures to this table")
+)]
 pub(crate) const SEED_ZERO: u64 = 0;
 
 /// Smallest fitted action probability a sequential contrast or trajectory contrast accepts

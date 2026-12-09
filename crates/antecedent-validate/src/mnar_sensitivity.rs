@@ -181,6 +181,7 @@ impl MnarEstimator {
 
     /// The estimator a declaration without one reads: the augmented estimator on a declared
     /// covariate set, the difference of arm means on none.
+    #[doc(hidden)]
     #[must_use]
     pub const fn default_for(covariate_count: usize) -> Self {
         if covariate_count == 0 {

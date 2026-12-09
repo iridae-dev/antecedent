@@ -370,8 +370,8 @@ impl ObservationRecoveryStage {
             .collect::<PyResult<Vec<_>>>()?;
         let remap = |bits: u8, order: &[usize]| {
             order.iter().enumerate().fold(0u8, |v, (dst, src)| {
-                v | ((bits.checked_shr(*src as u32).unwrap_or(0) & 1)
-                    .checked_shl(dst as u32)
+                v | ((bits.checked_shr(u32::try_from(*src).unwrap_or(u32::MAX)).unwrap_or(0) & 1)
+                    .checked_shl(u32::try_from(dst).unwrap_or(u32::MAX))
                     .unwrap_or(0))
             })
         };

@@ -142,15 +142,18 @@ fn measurement_exposure_misclassification(declaration_json: &str) -> PyResult<Ou
         let columns = object(columns, "columns")?;
         let recorded = flags(columns, "recorded")?;
         let outcome = reals(columns, "outcome")?;
-        if recorded.len() != outcome.len() || outcome.iter().any(|y| *y != 0.0 && *y != 1.0) {
+        if recorded.len() != outcome.len() || outcome.iter().any(|y| !is_zero_or_one(*y)) {
             return Err(crate::value_err(
                 "exposure misclassification by outcome needs a 0/1 outcome aligned with the \
                  recorded exposure",
             ));
         }
         let count = |keep: &dyn Fn(bool, bool) -> bool| {
-            recorded.iter().zip(&outcome).filter(|(exposed, y)| keep(**exposed, **y == 1.0)).count()
-                as u64
+            recorded
+                .iter()
+                .zip(&outcome)
+                .filter(|(exposed, y)| keep(**exposed, is_one(**y)))
+                .count() as u64
         };
         ExposureOutcomeCounts {
             exposed_cases: count(&|exposed, case| exposed && case),
@@ -522,4 +525,14 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(measurement_detection_dependent, module)?)?;
     module.add_function(wrap_pyfunction!(measurement_repeat_codings, module)?)?;
     Ok(())
+}
+
+#[allow(clippy::float_cmp, reason = "a 0/1 outcome is coded exactly")]
+fn is_one(value: f64) -> bool {
+    value == 1.0
+}
+
+#[allow(clippy::float_cmp, reason = "a 0/1 outcome is coded exactly")]
+fn is_zero_or_one(value: f64) -> bool {
+    value == 0.0 || value == 1.0
 }

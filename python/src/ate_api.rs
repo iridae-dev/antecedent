@@ -428,7 +428,7 @@ pub(crate) fn ate_result_from_analysis(
         statement_units: result
             .statement_units()
             .iter()
-            .map(|unit| unit.unit().to_owned())
+            .map(antecedent::support::UnitRef::record_id)
             .collect(),
         structural_weight_basis,
         structural_identified_mass,

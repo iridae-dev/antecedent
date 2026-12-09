@@ -5,6 +5,9 @@
 
 pub use antecedent_data::{NetworkData, NetworkEdge};
 
+/// Forward-origin scoring of external nuisance predictions, for the Python binding.
+#[doc(hidden)]
+pub use antecedent_estimate::forward_external;
 /// Rust accumulators shared by the compiled DiD route and its native binding.
 #[doc(hidden)]
 pub use antecedent_estimate::four_cell_did::{CategoricalDidGroups, FourCellDid};
@@ -19,6 +22,10 @@ pub use antecedent_estimate::{
 /// Observed exposure-level support of an interference contrast, for the Python binding.
 #[doc(hidden)]
 pub use antecedent_estimate::{ObservedExposureSupport, observed_exposure_support};
+/// Exceedance indicator and sample moments shared by the descriptive and observation routes of
+/// the Python binding.
+#[doc(hidden)]
+pub use antecedent_estimate::{exceedance_indicator, mean_and_sample_variance};
 
 pub use crate::strategy_table::{
     DEFAULT_ADMG_ESTIMATOR_ID, DEFAULT_ADMG_IDENTIFIER_ID, DEFAULT_CONDITIONAL_ESTIMATOR_ID,
