@@ -68,7 +68,13 @@ pub struct SourceWitnessLimits {
 
 impl Default for SourceWitnessLimits {
     fn default() -> Self {
-        Self { max_bytes: 256 * 1024 * 1024, max_rows: 50_000_000, max_columns: 4096 }
+        // The byte bound governs the table; columns are indexed by `u32`, which is the one
+        // representation bound that remains.
+        Self {
+            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient() as u64,
+            max_rows: u64::MAX,
+            max_columns: u64::from(u32::MAX),
+        }
     }
 }
 

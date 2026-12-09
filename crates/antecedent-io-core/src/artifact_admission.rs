@@ -22,12 +22,20 @@ pub fn artifact_byte_ceiling(ctx: &ExecutionContext) -> usize {
         .map_or(usize::MAX, |limit| usize::try_from(limit).unwrap_or(usize::MAX))
 }
 
+/// The ceiling a reader with no workflow memory limit applies to untrusted bytes: the largest
+/// of the former per-format defaults. Run inside a workflow whose memory limit is larger to
+/// read bigger artifacts.
+pub const DEFAULT_UNTRUSTED_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
+
 /// [`artifact_byte_ceiling`] for a caller with no context in hand: the active workflow's memory
-/// limit, or no ceiling outside one.
+/// limit, or [`DEFAULT_UNTRUSTED_ARTIFACT_BYTES`] when no workflow is active or it sets none.
+/// Exporters and format sniffers use the same ceiling.
 #[must_use]
 pub fn artifact_byte_ceiling_ambient() -> usize {
     antecedent_core::numerical_admission::memory_limit_bytes()
-        .map_or(usize::MAX, |limit| usize::try_from(limit).unwrap_or(usize::MAX))
+        .map_or(DEFAULT_UNTRUSTED_ARTIFACT_BYTES, |limit| {
+            usize::try_from(limit).unwrap_or(usize::MAX)
+        })
 }
 
 /// Admit `len` artifact bytes (and their decoded form, estimated at four times the encoded
@@ -50,6 +58,16 @@ mod tests {
         assert_eq!(artifact_byte_ceiling(&ctx), 1024);
         assert!(admit_artifact_bytes(&ctx, 16).is_ok());
         assert!(matches!(admit_artifact_bytes(&ctx, 4096), Err(IoError::Admission(_))));
+    }
+
+    #[test]
+    fn outside_a_workflow_the_ambient_ceiling_is_the_untrusted_default_and_a_workflow_limit_replaces_it()
+     {
+        assert_eq!(artifact_byte_ceiling_ambient(), DEFAULT_UNTRUSTED_ARTIFACT_BYTES);
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1 << 30));
+        let inside =
+            antecedent_core::numerical_admission::with_context(&ctx, artifact_byte_ceiling_ambient);
+        assert_eq!(inside, 1 << 30);
     }
 
     #[test]

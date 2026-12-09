@@ -718,7 +718,7 @@ impl InterfaceContractArtifact {
     /// Consume an artifact: rebuild and validate the contract and recompute
     /// both identities.
     ///
-    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one) for bytes read without an execution context;
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one) for bytes read without an execution context;
     /// a caller with a context reads through [`Self::from_bytes_within`], which takes its
     /// ceiling from the limits it is given.
     ///

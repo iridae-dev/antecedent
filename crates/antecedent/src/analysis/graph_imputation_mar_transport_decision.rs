@@ -38,7 +38,6 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 const FEATURE: &str = "graph_imputation_mar_transport_decision_v2";
-const MAX_BYTES: usize = 80 * 1024 * 1024;
 
 /// Refusal of the MAR target, upstream producer, utility or replay.
 #[derive(Debug, thiserror::Error)]
@@ -409,7 +408,7 @@ impl CompiledMarTransportDecision {
             calibration: antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS.into(),
             bootstrap: self.bootstrap,
         })?;
-        if bytes.len() > MAX_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(MarTransportError::Invalid("artifact exceeds byte limit"));
         }
         Ok(bytes)
@@ -429,7 +428,7 @@ pub fn consume_graph_imputation_mar_transport_decision(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<MarTransportResult, MarTransportError> {
-    if bytes.len() > MAX_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(MarTransportError::Invalid("artifact exceeds byte limit"));
     }
     let wire: Wire = antecedent_io::from_cbor(bytes)?;

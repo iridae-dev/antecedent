@@ -76,7 +76,7 @@ pub struct ExportLimits {
 impl Default for ExportLimits {
     fn default() -> Self {
         Self {
-            max_bytes: 4 * 1024 * 1024,
+            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
             max_terms: 256,
             max_inputs: 64,
             max_mask_regions: 256,

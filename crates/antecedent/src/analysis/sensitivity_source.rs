@@ -11,7 +11,9 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 const MAGIC: &[u8] = b"ANTE-SENSITIVITY-SOURCE-1\0";
-/// Largest complete source-backed sensitivity envelope under [`SourceLimits::default`].
+/// The former fixed envelope ceiling; [`SourceLimits::default`] now follows the ambient memory
+/// limit.
+#[deprecated(since = "3.1.0", note = "the default follows the memory limit; removed in 4.0")]
 pub const MAX_BYTES: usize = 16 * 1024 * 1024;
 
 /// Byte bound of a source-backed sensitivity envelope, checked before decoding it.
@@ -23,7 +25,7 @@ pub struct SourceLimits {
 
 impl Default for SourceLimits {
     fn default() -> Self {
-        Self { max_bytes: MAX_BYTES }
+        Self { max_bytes: antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient() }
     }
 }
 

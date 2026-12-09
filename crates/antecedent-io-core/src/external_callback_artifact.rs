@@ -100,7 +100,7 @@ impl ExternalCallbackArtifact {
     /// # Errors
     /// Bounds, format, or original external claim refusal.
     ///
-    /// The byte ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for bytes read
+    /// The byte ceiling is the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one), the default for bytes read
     /// without a context; a caller with an execution context reads through [`Self::consume_in`],
     /// which raises the ceiling to the context's memory limit.
     pub fn consume(bytes: &[u8], request: &[u8; 32], provider: &[u8; 32]) -> Result<Self, IoError> {

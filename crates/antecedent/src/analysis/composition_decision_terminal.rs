@@ -42,7 +42,6 @@ use crate::support::unit::{SupportKey, require_program, require_program_unscoped
 
 const FEATURE: &str = "decision_bundle_recomputation_portable_v1";
 const POSTERIOR_FEATURE: &str = "posterior_decision_bundle_recomputation_portable_v1";
-const MAX_BYTES: usize = 32 * 1024 * 1024;
 
 // The decision-terminal entry points run under the capability unit of their bundle route: a
 // predictive terminal under the generic bundle route, a posterior terminal under the posterior
@@ -467,7 +466,7 @@ impl CompiledDecisionBundleRecomputation {
             source_digest: self.source_digest.clone(),
             receipt: receipt.clone(),
         })?;
-        if bytes.len() > MAX_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(DecisionBundleRecomputeError::Invalid(
                 "portable decision bundle exceeds its byte bound",
             ));
@@ -518,7 +517,7 @@ fn consume_portable_decision_bundle(
     ctx: &ExecutionContext,
     posterior: bool,
 ) -> Result<DecisionBundleRecomputationReceipt, DecisionBundleRecomputeError> {
-    if bytes.len() > MAX_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(DecisionBundleRecomputeError::Invalid(
             "portable decision bundle exceeds its byte bound",
         ));

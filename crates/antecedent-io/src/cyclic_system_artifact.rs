@@ -650,7 +650,7 @@ pub fn cyclic_decode_admission(
         return Err(invalid("cyclic container byte limit or framing"));
     }
     let manifest_len = u32::from_le_bytes(bytes[12..16].try_into().map_err(invalid)?) as usize;
-    if manifest_len > 16 * 1024 * 1024 || manifest_len > bytes.len() - 16 {
+    if manifest_len > bytes.len() - 16 {
         return Err(invalid("cyclic manifest byte limit"));
     }
     let metadata = ctx

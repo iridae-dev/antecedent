@@ -487,7 +487,7 @@ impl SequentialPolicyReliabilityPlan {
             draws_digest: replay.draws.digest_hex(),
             report_digest,
         })?;
-        if bytes.len() > 80 * 1024 * 1024 {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(SequentialReliabilityError::Invalid("artifact too large"));
         }
         Ok(bytes)
@@ -508,7 +508,7 @@ pub fn consume_sequential_policy_reliability(
     expected: Option<SemanticDigest>,
     ctx: &ExecutionContext,
 ) -> Result<SequentialPolicyReliabilityResult, SequentialReliabilityError> {
-    if bytes.len() > 80 * 1024 * 1024 {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(SequentialReliabilityError::Invalid("artifact too large"));
     }
     let artifact: Artifact = antecedent_io::from_cbor(bytes)?;

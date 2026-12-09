@@ -29,7 +29,9 @@ use crate::planner::{PlanStage, PlanView};
 use crate::support::unit::{SupportKey, UnitId, require_program};
 
 const ARTIFACT_FEATURE: &str = "chain_robust_decision_v1";
-/// Maximum encoded bytes before the independent consumer decodes an artifact.
+/// The former fixed ceiling on encoded robust-decision bytes; readers now use the context or
+/// ambient memory limit.
+#[deprecated(since = "3.1.0", note = "readers follow the memory limit; removed in 4.0")]
 pub const MAX_CHAIN_ROBUST_DECISION_BYTES: usize = 80 * 1024 * 1024;
 
 #[derive(Clone, Copy, Debug)]
@@ -451,7 +453,7 @@ impl ChainRobustDecisionPlan {
             lowered_program_identity: *self.lowered.identity().as_bytes(),
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
-        if bytes.len() > MAX_CHAIN_ROBUST_DECISION_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient() {
             return Err(ChainDecisionError::Coordinate(
                 "robust decision artifact exceeds its byte limit",
             ));
@@ -531,7 +533,7 @@ fn replay_chain_robust_decision(
         &ExecutionContext,
     ) -> Result<ChainRobustDecisionPlan, ChainDecisionError>,
 ) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
-    if bytes.len() > MAX_CHAIN_ROBUST_DECISION_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(ChainDecisionError::Coordinate(
             "robust decision artifact exceeds its byte limit",
         ));

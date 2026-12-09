@@ -7,8 +7,9 @@ use super::{
     SemanticDigest, VariableId, invalid,
 };
 use serde::{Deserialize, Serialize};
-/// Largest reference-decomposition or population-reference artifact under
-/// [`ReferenceArtifactLimits::default`].
+/// The former fixed artifact ceiling; [`ReferenceArtifactLimits::default`] now follows the
+/// ambient memory limit.
+#[deprecated(since = "3.1.0", note = "the default follows the memory limit; removed in 4.0")]
 pub const MAX_BYTES: usize = 24 * 1024 * 1024;
 
 /// Byte bound of a reference-decomposition or population-reference artifact, checked before
@@ -21,7 +22,7 @@ pub struct ReferenceArtifactLimits {
 
 impl Default for ReferenceArtifactLimits {
     fn default() -> Self {
-        Self { max_bytes: MAX_BYTES }
+        Self { max_bytes: antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient() }
     }
 }
 

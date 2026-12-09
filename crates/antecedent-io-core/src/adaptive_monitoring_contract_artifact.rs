@@ -1522,7 +1522,7 @@ impl AdaptiveMonitoringContractArtifact {
     /// element, a paradigm the cell is not supported for, a stored derived value
     /// that does not replay, or an identity that does not match.
     ///
-    /// The size ceiling is the ambient memory limit (the active workflow's, or none outside one), the default for
+    /// The size ceiling is the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one), the default for
     /// bytes read without a context; a caller with an execution context reads through
     /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(bytes: &[u8], expected_identity: Option<&str>) -> Result<Self, Error> {

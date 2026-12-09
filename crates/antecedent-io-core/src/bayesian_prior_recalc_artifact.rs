@@ -76,7 +76,7 @@ impl BoundBayesianPriorWire {
         ciborium::into_writer(self, &mut bytes).map_err(|e| IoError::Convert(e.to_string()))?;
         Ok(bytes)
     }
-    /// Decode under the ambient memory limit (the active workflow's, or none outside one), the default ceiling for bytes read without
+    /// Decode under the ambient memory limit (the active workflow's, or the untrusted-bytes default outside one), the default ceiling for bytes read without
     /// a context; no scientific authority is granted by decoding. A caller with an execution
     /// context reads through [`Self::decode_in`], which raises the ceiling to the context's memory
     /// limit.

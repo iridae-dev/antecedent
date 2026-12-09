@@ -31,9 +31,7 @@ fn export_rollout(
     check_binding_size(binding_json)?;
     check_declared_len(source.len(), "rollout source")?;
     check_declared_len(ranking.len(), "rollout ranking")?;
-    if source_evidence.is_some_and(|bytes| {
-        bytes.len() > antecedent::analysis::source_evidence::MAX_SOURCE_EVIDENCE_BYTES
-    }) {
+    if source_evidence.is_some_and(|bytes| bytes.len() > crate::bridge::artifact_ceiling()) {
         return Err(with_reason_code(
             value_err(antecedent::reason::reason_details::rollout::SOURCE_EVIDENCE_MISMATCH),
             antecedent::reason::reason_code!("invalid_argument"),

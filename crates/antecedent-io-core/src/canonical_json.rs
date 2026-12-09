@@ -12,15 +12,16 @@ use serde_json::Value;
 
 use crate::error::IoError;
 
-/// Default largest JSON document hashed, in bytes, when no execution context is in hand. A caller
-/// with a context hashes through [`canonical_json_digest_in`], where the context's memory limit is
-/// the ceiling.
+/// The former fixed ceiling on a hashed JSON document. [`CanonicalJsonLimits::default`] now
+/// follows the ambient memory limit; a caller with a context hashes through
+/// [`canonical_json_digest_in`], where the context's memory limit is the ceiling.
+#[deprecated(since = "3.1.0", note = "the ceiling follows the memory limit; removed in 4.0")]
 pub const MAX_CANONICAL_JSON_BYTES: usize = 16 * 1024 * 1024;
 /// Default deepest nesting hashed.
 pub const MAX_CANONICAL_JSON_DEPTH: usize = 64;
 
-/// Bounds on a document handed to the canonical digest. Both stay refusals; the defaults are
-/// [`MAX_CANONICAL_JSON_BYTES`] and [`MAX_CANONICAL_JSON_DEPTH`]. Documents parsed from text
+/// Bounds on a document handed to the canonical digest. Both stay refusals; the byte default is
+/// the ambient memory limit and the depth default is [`MAX_CANONICAL_JSON_DEPTH`]. Documents parsed from text
 /// are additionally subject to the JSON parser's own recursion limit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CanonicalJsonLimits {
@@ -32,7 +33,10 @@ pub struct CanonicalJsonLimits {
 
 impl Default for CanonicalJsonLimits {
     fn default() -> Self {
-        Self { max_bytes: MAX_CANONICAL_JSON_BYTES, max_depth: MAX_CANONICAL_JSON_DEPTH }
+        Self {
+            max_bytes: crate::artifact_admission::artifact_byte_ceiling_ambient(),
+            max_depth: MAX_CANONICAL_JSON_DEPTH,
+        }
     }
 }
 
