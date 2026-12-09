@@ -576,6 +576,14 @@ def report(found: list[str], what: str) -> int:
 
 
 def main(argv: list[str]) -> int:
+    from _source_cache import frozen_sources
+
+    # Every check only reads the tree: one stat snapshot serves every cached reader.
+    with frozen_sources():
+        return _run(argv)
+
+
+def _run(argv: list[str]) -> int:
     if argv == ["--open"]:
         return report_open(False)
     if argv == ["--require-zero"]:

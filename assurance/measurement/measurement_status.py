@@ -96,7 +96,7 @@ from _repo import REPO_ROOT as ROOT
 from _repo import read_text
 from evidence_fingerprint import Fingerprinter, coverage_fingerprint
 from _repo import parse_toml
-from _source_cache import run_memo
+from _source_cache import frozen_sources, run_memo
 
 RECORDS = ROOT / "assurance" / "measurement" / "records.toml"
 
@@ -621,6 +621,12 @@ def ledger_items(rows: list[dict], records: list[dict]) -> list[dict]:
 
 
 def current_owed() -> tuple[list[dict], dict[str, Status], dict[str, int]]:
+    # Reading the tree is all this does: one stat snapshot serves every cached reader.
+    with frozen_sources():
+        return _current_owed()
+
+
+def _current_owed() -> tuple[list[dict], dict[str, Status], dict[str, int]]:
     import measurement_groups as runner
 
     records = active_records()

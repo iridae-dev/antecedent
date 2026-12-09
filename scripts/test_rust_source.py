@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ast
+import unittest
 from pathlib import Path
 
 import _py_closure
@@ -215,3 +216,12 @@ if __name__ == "__main__":
     test_forwarded_ignored_test_macros_bind_only_actual_arguments()
     test_macro_cycles_and_uninvoked_definitions_emit_no_tests()
     print("rust source lexer: ok")
+
+
+class SpacesTests(unittest.TestCase):
+    def test_blanking_keeps_newlines_and_length(self):
+        text = "ab\r\ncd\n\nef"
+        for a in range(len(text) + 1):
+            for b in range(a, len(text) + 2):
+                expected = "".join("\n" if c == "\n" else " " for c in text[a:b])
+                self.assertEqual(rust._spaces(text, a, b), expected)
