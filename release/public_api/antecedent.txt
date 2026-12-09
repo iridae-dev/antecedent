@@ -312,6 +312,7 @@
 #[deprecated(since = "3.1.0")] pub fn antecedent::io::policy_program_artifact::decode_policy_program(bytes: &[u8]) -> core::result::Result<alloc::vec::Vec<antecedent_core::intervention::Intervention>, antecedent_io_core::error::IoError>
 #[deprecated(since = "3.1.0")] pub fn antecedent::io::policy_program_artifact::decode_policy_program_with(bytes: &[u8], supply: &dyn core::ops::function::Fn(&antecedent_core::callback::RecoveryRecord) -> core::option::Option<alloc::sync::Arc<dyn antecedent_core::callback::BatchCallback>>) -> core::result::Result<alloc::vec::Vec<antecedent_core::intervention::Intervention>, antecedent_io_core::error::IoError>
 #[deprecated(since = "3.1.0")] pub fn antecedent::io::provider_envelope::open_provider_envelope(bytes: &[u8]) -> core::result::Result<antecedent_io_core::provider_envelope::ProviderEnvelope, alloc::string::String>
+#[deprecated(since = "3.1.0")] pub fn antecedent::io::provider_envelope::open_verified_provider_envelope(bytes: &[u8], expected_spec_digest: &str, expected_request_digest: &str, expected_evidence_digest: &str) -> core::result::Result<antecedent_io_core::provider_envelope::ProviderEnvelope, alloc::string::String>
 #[deprecated(since = "3.1.0")] pub fn antecedent::io::release_migration::consume_previous_release_artifact(bytes: &[u8], target: &antecedent_core::scientific_target::identity::ScientificTarget) -> core::result::Result<antecedent_io::release_migration::AdoptedRelease, antecedent_io::release_migration::PreviousReleaseError>
 #[deprecated(since = "3.1.0")] pub fn antecedent::io::release_migration::consume_previous_route_records(bytes: &[u8], current: &[antecedent_io::release_migration::CurrentMethod]) -> core::result::Result<alloc::vec::Vec<antecedent_io::release_migration::RouteRecordMigration>, antecedent_io::release_migration::PreviousReleaseError>
 #[deprecated(since = "3.1.0")] pub fn antecedent::io::replay_analysis_result(bytes: &[u8]) -> core::result::Result<antecedent_io_core::contract_section::AnalysisResultConsumption, antecedent_io_core::error::IoError>
@@ -26671,6 +26672,7 @@ pub fn antecedent::analysis::input_decision_programs::compile_transported_decisi
 pub fn antecedent::analysis::inspect_callback_result(bytes: &[u8]) -> core::result::Result<antecedent_io_core::callback_result_artifact::CallbackResultMeta, antecedent_io_core::callback_result_artifact::CallbackResultArtifactError>
 pub fn antecedent::analysis::inspect_interface_contract_artifact(bytes: &[u8]) -> core::result::Result<antecedent_io_core::interface_contract_artifact::InterfaceContractMeta, antecedent::analysis::InterfaceContractRefusal>
 pub fn antecedent::analysis::inverse_query::consume(bytes: &[u8], expected: core::option::Option<&antecedent_design::inverse_query_artifact::InverseQueryIdentity>) -> core::result::Result<antecedent_design::inverse_query_artifact::InverseQueryArtifact, antecedent_io_core::error::IoError>
+pub fn antecedent::analysis::inverse_query::consume_expecting_within(bytes: &[u8], expected: core::option::Option<&antecedent_design::inverse_query_artifact::InverseQueryIdentity>, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::inverse_query_artifact::InverseQueryArtifact, antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::inverse_query::consume_within(bytes: &[u8], expected: core::option::Option<&antecedent_design::inverse_query_artifact::InverseQueryIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::inverse_query_artifact::InverseQueryArtifact, antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::inverse_query::export(artifact: &antecedent_design::inverse_query_artifact::InverseQueryArtifact, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::inverse_query::seal(query: antecedent_design::inverse_query::InverseQuery, evidence: antecedent_design::inverse_query::ForwardEvidence) -> core::result::Result<antecedent_design::inverse_query_artifact::InverseQueryArtifact, antecedent_design::inverse_query::InverseQueryError>
@@ -32872,6 +32874,8 @@ pub use antecedent::design::source_projection_artifact::SourceProjectionArtifact
 pub use antecedent::design::structure_identification::GraphIdentFlag = antecedent_design::structure_identification::GraphIdentFlag
 pub use antecedent::design::transported_decision_artifact::ConsumedTransportedDecision = antecedent_design::transported_decision_artifact::ConsumedTransportedDecision
 pub use antecedent::design::transported_decision_artifact::consume_transported_decision_expecting = antecedent_design::transported_decision_artifact::consume_transported_decision_expecting
+pub use antecedent::design::transported_decision_artifact::consume_transported_decision_expecting_within = antecedent_design::transported_decision_artifact::consume_transported_decision_expecting_within
+pub use antecedent::design::transported_decision_artifact::consume_transported_decision_within = antecedent_design::transported_decision_artifact::consume_transported_decision_within
 pub use antecedent::design::transported_decision_artifact::export_transported_decision = antecedent_design::transported_decision_artifact::export_transported_decision
 pub use antecedent::design::verified_unlocks = antecedent_design::verified_unlocks
 pub use antecedent::design_posterior_model::DesignPosteriorModel = antecedent::DesignPosteriorModel
@@ -34126,7 +34130,11 @@ pub use antecedent::io::policy_program_artifact::POLICY_PROGRAM_RECOVERABLE_VERS
 pub use antecedent::io::policy_program_artifact::POLICY_PROGRAM_SUPPORTED_VERSIONS = antecedent_io::policy_program_artifact::POLICY_PROGRAM_SUPPORTED_VERSIONS
 pub use antecedent::io::policy_program_artifact::POLICY_PROGRAM_VERSION = antecedent_io::policy_program_artifact::POLICY_PROGRAM_VERSION
 pub use antecedent::io::policy_program_artifact::decode_policy_program_expecting = antecedent_io::policy_program_artifact::decode_policy_program_expecting
+pub use antecedent::io::policy_program_artifact::decode_policy_program_expecting_within = antecedent_io::policy_program_artifact::decode_policy_program_expecting_within
 pub use antecedent::io::policy_program_artifact::decode_policy_program_with_expecting = antecedent_io::policy_program_artifact::decode_policy_program_with_expecting
+pub use antecedent::io::policy_program_artifact::decode_policy_program_with_expecting_within = antecedent_io::policy_program_artifact::decode_policy_program_with_expecting_within
+pub use antecedent::io::policy_program_artifact::decode_policy_program_with_within = antecedent_io::policy_program_artifact::decode_policy_program_with_within
+pub use antecedent::io::policy_program_artifact::decode_policy_program_within = antecedent_io::policy_program_artifact::decode_policy_program_within
 pub use antecedent::io::policy_program_artifact::encode_policy_program = antecedent_io::policy_program_artifact::encode_policy_program
 pub use antecedent::io::policy_program_artifact::interventions_from_named_json = antecedent_io::policy_program_artifact::interventions_from_named_json
 pub use antecedent::io::policy_program_artifact::named_json_from_interventions = antecedent_io::policy_program_artifact::named_json_from_interventions
@@ -34139,14 +34147,19 @@ pub use antecedent::io::provider_envelope::ProviderEnvelopeHeader = antecedent_i
 pub use antecedent::io::provider_envelope::inspect_provider_envelope = antecedent_io::provider_envelope::inspect_provider_envelope
 pub use antecedent::io::provider_envelope::is_provider_envelope = antecedent_io::provider_envelope::is_provider_envelope
 pub use antecedent::io::provider_envelope::open_provider_envelope_expecting = antecedent_io::provider_envelope::open_provider_envelope_expecting
-pub use antecedent::io::provider_envelope::open_verified_provider_envelope = antecedent_io::provider_envelope::open_verified_provider_envelope
+pub use antecedent::io::provider_envelope::open_provider_envelope_expecting_in = antecedent_io::provider_envelope::open_provider_envelope_expecting_in
+pub use antecedent::io::provider_envelope::open_provider_envelope_in = antecedent_io::provider_envelope::open_provider_envelope_in
 pub use antecedent::io::provider_envelope::open_verified_provider_envelope_expecting = antecedent_io::provider_envelope::open_verified_provider_envelope_expecting
+pub use antecedent::io::provider_envelope::open_verified_provider_envelope_expecting_in = antecedent_io::provider_envelope::open_verified_provider_envelope_expecting_in
+pub use antecedent::io::provider_envelope::open_verified_provider_envelope_in = antecedent_io::provider_envelope::open_verified_provider_envelope_in
 pub use antecedent::io::provider_envelope::seal_provider_envelope = antecedent_io::provider_envelope::seal_provider_envelope
 pub use antecedent::io::provider_verification_artifact::ExecutionVerificationWire = antecedent_io::provider_verification_artifact::ExecutionVerificationWire
 pub use antecedent::io::provider_verification_artifact::MAX_PROVIDER_VERIFICATION_ARTIFACT_BYTES = antecedent_io::provider_verification_artifact::MAX_PROVIDER_VERIFICATION_ARTIFACT_BYTES
 pub use antecedent::io::provider_verification_artifact::ProviderVerificationReceiptWire = antecedent_io::provider_verification_artifact::ProviderVerificationReceiptWire
 pub use antecedent::io::provider_verification_artifact::receipt_from_bytes = antecedent_io::provider_verification_artifact::receipt_from_bytes
 pub use antecedent::io::provider_verification_artifact::receipt_from_bytes_expecting = antecedent_io::provider_verification_artifact::receipt_from_bytes_expecting
+pub use antecedent::io::provider_verification_artifact::receipt_from_bytes_expecting_in = antecedent_io::provider_verification_artifact::receipt_from_bytes_expecting_in
+pub use antecedent::io::provider_verification_artifact::receipt_from_bytes_in = antecedent_io::provider_verification_artifact::receipt_from_bytes_in
 pub use antecedent::io::provider_verification_artifact::receipt_to_bytes = antecedent_io::provider_verification_artifact::receipt_to_bytes
 pub use antecedent::io::provider_verification_artifact::verify_execution_requests = antecedent_io::provider_verification_artifact::verify_execution_requests
 pub use antecedent::io::quantity_wire::DistributionMeaningWire = antecedent_io::quantity_wire::DistributionMeaningWire

@@ -6151,6 +6151,12 @@ status = "bound"
 python = "native:python/src/provider_api.rs"
 
 [[entry]]
+rust = "antecedent::io::provider_envelope::open_verified_provider_envelope"
+kind = "fn"
+status = "internal"
+reason = "Deprecated direct facade path, kept for Rust callers until its removal in 4.0. Python reaches the capability through the compiled replacement (bound:antecedent::io::provider_envelope::open_provider_envelope), never through this path."
+
+[[entry]]
 rust = "antecedent::io::release_migration::consume_previous_release_artifact"
 kind = "fn"
 status = "bound"
@@ -6911,6 +6917,12 @@ rust = "antecedent::analysis::horizon_composition::horizon_composition_interval_
 kind = "fn"
 status = "internal"
 reason = "the execution-context form of the horizon composition interval; Python passes execution"
+
+[[entry]]
+rust = "antecedent::analysis::inverse_query::consume_expecting_within"
+kind = "fn"
+status = "internal"
+reason = "the retained-identity form of the memory-limited inverse query consumer; Python passes execution and the retained identity"
 
 [[entry]]
 rust = "antecedent::analysis::inverse_query::consume_within"
