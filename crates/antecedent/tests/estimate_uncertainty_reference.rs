@@ -6,7 +6,10 @@
 //! an Anderson-Rubin set, valid and invalid sets) and decides the published outcome by the stated
 //! rule, and computes the two-sided 0.95 critical value (normal, or Student-t at the declared
 //! reference degrees of freedom) and the interval by root finding on the exact distribution
-//! functions. The product selector and interval must match.
+//! functions. The product selector and interval must match. A second enumeration adds a declared
+//! interval (a finite pair at its own level, or a pair with a nonfinite endpoint) to every
+//! combination: a finite pair is published verbatim at its level ahead of every other rule, and a
+//! nonfinite endpoint leaves the rule to decide.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -14,7 +17,7 @@ use antecedent::PublishedScalarUncertainty;
 use antecedent_core::AssumptionSet;
 use antecedent_core::IntervalMethod;
 use antecedent_estimate::FirstStageDiagnostics;
-use antecedent_estimate::{EffectEstimate, OverlapPolicy};
+use antecedent_estimate::{DeclaredInterval, EffectEstimate, IntervalConstruction, OverlapPolicy};
 use serde_json::Value;
 
 fn fixture() -> Value {
@@ -136,4 +139,67 @@ fn a_bootstrap_interval_ignores_declared_reference_degrees_of_freedom() {
     assert_eq!(published.method, IntervalMethod::BootstrapSe);
     let z = fixture()["z"].as_f64().unwrap();
     assert!((published.critical_value(&est) - z).abs() < 1e-12);
+}
+
+#[test]
+#[allow(
+    clippy::float_cmp,
+    reason = "a declared interval is passed through, so its endpoints must be bit-identical"
+)]
+fn a_declared_interval_is_published_verbatim_ahead_of_every_other_rule() {
+    let fixture = fixture();
+    let cases = fixture["declared"].as_array().unwrap();
+    assert_eq!(cases.len(), 5 * 5 * 4 * 3);
+    for case in cases {
+        let name = case["name"].as_str().unwrap();
+        let bootstrap = (!case["bootstrap"].is_null()).then(|| num(&case["bootstrap"]));
+        let mut est = estimate(1.0, num(&case["analytic"]), bootstrap);
+        if !case["first_stage"].is_null() {
+            let ar =
+                case["first_stage"]["ar"].as_array().map(|a| (num(&a[0]), num(&a[1]), num(&a[2])));
+            est = est.with_first_stage_diagnostics(Some(FirstStageDiagnostics {
+                f_statistic: 5.0,
+                df1: 1,
+                df2: 98,
+                partial_r2: 0.05,
+                anderson_rubin: ar,
+                uncertainty_withheld: None,
+            }));
+        }
+        if let Some(d) = case["declared_interval"].as_array() {
+            est.uncertainty.declared_interval = Some(DeclaredInterval {
+                construction: IntervalConstruction::PopulationLinear,
+                lower: num(&d[0]),
+                upper: num(&d[1]),
+                level: num(&d[2]),
+            });
+        }
+        let got = PublishedScalarUncertainty::select(&est);
+        let want = &case["expected"];
+        assert_eq!(method_tag(got.method), want["method"].as_str().unwrap(), "{name} method");
+        match want["se"].as_f64() {
+            Some(se) => assert_eq!(got.standard_error, Some(se), "{name} se"),
+            None => assert!(got.standard_error.is_none(), "{name} se"),
+        }
+        assert_eq!(got.withheld_reason.is_some(), want["withheld"].as_bool().unwrap(), "{name}");
+        assert_eq!(got.construction.is_some(), want["declared"].as_bool().unwrap(), "{name}");
+        match want["method"].as_str().unwrap() {
+            "none" => assert!(got.level.is_nan(), "{name} level"),
+            _ => assert!((got.level - want["level"].as_f64().unwrap()).abs() < 1e-15, "{name}"),
+        }
+        match (&want["lower"], got.lower) {
+            (Value::Null, lower) => assert!(lower.is_none(), "{name} lower"),
+            (w, Some(lower)) => assert_eq!(lower, num(w), "{name} lower"),
+            (_, None) => panic!("{name}: missing lower"),
+        }
+        match (&want["upper"], got.upper) {
+            (Value::Null, upper) => assert!(upper.is_none(), "{name} upper"),
+            (w, Some(upper)) => assert_eq!(upper, num(w), "{name} upper"),
+            (_, None) => panic!("{name}: missing upper"),
+        }
+        if want["declared"].as_bool().unwrap() {
+            let (lower, upper) = got.interval(&est).expect("a declared interval");
+            assert_eq!((lower, upper), (num(&want["lower"]), num(&want["upper"])), "{name}");
+        }
+    }
 }

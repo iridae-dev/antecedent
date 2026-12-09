@@ -7,7 +7,9 @@
 //! influence standard error, the ordinary-least-squares final stage on the retained
 //! (common-support) rows, the fitted CATE at every row and its HC0 sandwich standard error.
 //! Cases cover a trim, a clip that binds, both together, an outcome offset of 1e7, a covariate
-//! offset of 1e3 at scale 250, nearly collinear covariates and a small sample. A separate test
+//! offset of 1e3 at scale 250, nearly collinear covariates and a small sample. The pointwise
+//! intervals of the exact-support profiles are compared at levels 0.9, 0.95 and 0.99 against the
+//! 60-digit normal quantile. A separate test
 //! checks that a declared integer sampling weight equals row replication for the point estimates,
 //! so the declaration is neither ignored nor mis-scaled.
 //!
@@ -215,6 +217,31 @@ fn exact_support_profiles_report_the_hc0_estimate_of_the_matching_row() {
         close(result.estimate, want_cate[row], 1e-6, "profile estimate");
         close(result.standard_error, want_se[row], 1e-4, "profile hc0 standard error");
         assert!(result.control_count > 0 && result.treated_count > 0);
+    }
+    // The published interval of every profile is estimate -/+ z_level * se at the declared level
+    // (the 95 percent fields are those of level 0.95), against the 60-digit quantile.
+    for (key, level) in [("0.9", 0.9), ("0.95", 0.95), ("0.99", 0.99)] {
+        let estimator = learner(case).with_interval_level(level);
+        let (_, results) = estimator
+            .fit_pointwise_profiles(
+                &problem,
+                &profiles,
+                &ExecutionContext::for_tests(3),
+                AssumptionSet::new(),
+            )
+            .unwrap();
+        let want = &case["intervals"][key];
+        let (want_lower, want_upper) = (floats(&want["lower"]), floats(&want["upper"]));
+        for (profile, result) in profiles.iter().zip(results.iter()) {
+            let row = x.iter().position(|r| r[0] == profile.values[0]).unwrap();
+            assert!((result.level - level).abs() < 1e-15, "level {key}");
+            close(result.lower, want_lower[row], 1e-6, &format!("lower at level {key}"));
+            close(result.upper, want_upper[row], 1e-6, &format!("upper at level {key}"));
+            if key == "0.95" {
+                close(result.lower_95, want_lower[row], 1e-6, "lower_95");
+                close(result.upper_95, want_upper[row], 1e-6, "upper_95");
+            }
+        }
     }
     // A profile off the observed support is refused rather than extrapolated.
     let off = [CateProfile { values: Arc::from([0.5]) }];
