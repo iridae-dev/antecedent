@@ -1500,7 +1500,7 @@ mod status_tests {
         let observed = GraphlessAssignmentSupport {
             assignment_unit: "unit",
             interval_95_published: true,
-            rows: 350,
+            rows: 500,
             reported_intervals: 1,
             min_probability: 0.5,
             disjoint_nuisance_training: true,

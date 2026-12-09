@@ -9,6 +9,7 @@ import antecedent as ant
 import numpy as np
 import pytest
 from antecedent.execution import CachePolicy, Execution, ResourceLimits
+from antecedent.outcomes import require_success
 
 
 def _prepare(execution=None):
@@ -119,7 +120,7 @@ def test_id_work_limit_is_validated_and_follows_the_existing_fields():
     with pytest.raises(CausalValueError):
         Execution(id_work_limit=-1)
     fields = [f for f in Execution.__dataclass_fields__ if not f.startswith("_")]
-    assert fields[-3] == "id_work_limit"
+    assert fields[-4] == "id_work_limit"
 
 
 def test_evsi_limits_are_validated_and_follow_the_existing_fields():
@@ -135,7 +136,7 @@ def test_evsi_limits_are_validated_and_follow_the_existing_fields():
         with pytest.raises(CausalValueError):
             Execution(**{name: -1})
     fields = [f for f in Execution.__dataclass_fields__ if not f.startswith("_")]
-    assert fields[-2:] == ["evsi_exact_compositions", "evsi_monte_carlo_draws"]
+    assert fields[-3:-1] == ["evsi_exact_compositions", "evsi_monte_carlo_draws"]
 
 
 def test_a_declared_size_is_admitted_against_the_execution_memory_limit():
@@ -169,8 +170,8 @@ def test_device_selects_cpu_only_and_is_validated():
     t = rng.binomial(1, 0.5, size=160).astype(float)
     data = {"z": z, "t": t, "y": 2.0 * t + z + rng.normal(size=160) * 0.3}
 
-    def run():
-        return ant.analyze(
+    result = require_success(
+        ant.analyze(
             data,
             graph=[("z", "t"), ("z", "y"), ("t", "y")],
             query=ant.AverageEffect(treatment="t", outcome="y"),
@@ -179,11 +180,10 @@ def test_device_selects_cpu_only_and_is_validated():
                 treatment=Logistic(),
                 folds=2,
             ),
-            bootstrap=0,
+            inference=ant.Frequentist(bootstrap=0),
             refute=False,
-            seed=3,
+            execution=Execution(seed=3, device="cpu"),
         )
-
-    result = Execution(device="cpu")._call(run)
+    )
     labels = {i for spec, i, _ in result.estimate.learner_provenance if spec == "neural_net"}
     assert labels and all("wgpu" not in label for label in labels)
