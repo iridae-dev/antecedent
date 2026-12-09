@@ -306,12 +306,12 @@ fn unknown_version_band_marker_and_shape_are_refused() {
 #[test]
 fn consumer_limits_bound_the_stored_table_and_grid() {
     let bytes = seal("level", 0.1).export().unwrap();
-    let rows = DoseGridConsumeLimits { max_rows: 10, max_grid: 1_024 };
+    let rows = DoseGridConsumeLimits { max_rows: Some(10), max_grid: Some(1_024) };
     assert_eq!(
         DoseGridArtifactWire::consume_typed(&bytes, rows).unwrap_err(),
         DoseGridArtifactError::LimitsExceeded("rows")
     );
-    let grid = DoseGridConsumeLimits { max_rows: 100_000, max_grid: 2 };
+    let grid = DoseGridConsumeLimits { max_rows: Some(100_000), max_grid: Some(2) };
     assert_eq!(
         DoseGridArtifactWire::consume_typed(&bytes, grid).unwrap_err(),
         DoseGridArtifactError::LimitsExceeded("grid doses")

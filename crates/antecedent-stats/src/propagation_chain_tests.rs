@@ -458,8 +458,8 @@ fn canonical_tags_are_distinct_per_operator_and_the_expression_tags_are_appended
 
 #[test]
 fn an_independent_product_table_holds_every_combination_once() {
-    let table =
-        independent_product_table(&[vec![1.0, 2.0], vec![10.0, 20.0, 30.0]], 100).expect("table");
+    let table = independent_product_table(&[vec![1.0, 2.0], vec![10.0, 20.0, 30.0]], Some(100))
+        .expect("table");
     assert_eq!(table[0], vec![1.0, 1.0, 1.0, 2.0, 2.0, 2.0]);
     assert_eq!(table[1], vec![10.0, 20.0, 30.0, 10.0, 20.0, 30.0]);
     // The columns are uncorrelated by construction, whatever the draws.
@@ -470,7 +470,7 @@ fn an_independent_product_table_holds_every_combination_once() {
     near(cross, 0.0, 1e-12);
     // A product larger than the budget is refused rather than truncated.
     assert!(matches!(
-        independent_product_table(&[vec![1.0; 10], vec![1.0; 10]], 50),
+        independent_product_table(&[vec![1.0; 10], vec![1.0; 10]], Some(50)),
         Err(ChainError::Budget(_))
     ));
 }
@@ -478,7 +478,8 @@ fn an_independent_product_table_holds_every_combination_once() {
 #[test]
 fn a_product_table_feeds_a_nonlinear_stage_the_joint_law_of_independent_draws() {
     // X in {0, 2} and Y in {0, 2}, each with probability 1/2, independent: E[XY] = 1.
-    let table = independent_product_table(&[vec![0.0, 2.0], vec![0.0, 2.0]], 100).expect("table");
+    let table =
+        independent_product_table(&[vec![0.0, 2.0], vec![0.0, 2.0]], Some(100)).expect("table");
     let stages = vec![StageSpec { inputs: vec![0, 1], op: StageOp::Binary(Combine::Product) }];
     let evaluated = evaluate_columns(&table, &stages, &token()).expect("evaluates");
     let product = summarize(evaluated.columns[0].as_ref().expect("column"), None).expect("summary");
@@ -541,7 +542,7 @@ fn an_expression_adds_an_independent_residual_to_a_line() {
             vec![0.5],
             normal_grid(20, 0.0, 0.4),
         ],
-        100_000,
+        Some(100_000),
     )
     .expect("table");
     // x * slope + intercept + residual.

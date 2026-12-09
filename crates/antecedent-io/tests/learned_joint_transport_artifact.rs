@@ -511,11 +511,17 @@ fn learned_joint_artifact_refuses_stored_sizes_above_the_consumer_limits() {
     let (wire, _) = built();
     let bytes = wire.export().expect("export");
     let tight = [
-        LearnedJointConsumeLimits { max_draws: 100, ..LearnedJointConsumeLimits::default() },
-        LearnedJointConsumeLimits { max_source_rows: 10, ..LearnedJointConsumeLimits::default() },
-        LearnedJointConsumeLimits { max_draw_cells: 100, ..LearnedJointConsumeLimits::default() },
-        LearnedJointConsumeLimits { max_sources: 1, ..LearnedJointConsumeLimits::default() },
-        LearnedJointConsumeLimits { max_features: 0, ..LearnedJointConsumeLimits::default() },
+        LearnedJointConsumeLimits { max_draws: Some(100), ..LearnedJointConsumeLimits::default() },
+        LearnedJointConsumeLimits {
+            max_source_rows: Some(10),
+            ..LearnedJointConsumeLimits::default()
+        },
+        LearnedJointConsumeLimits {
+            max_draw_cells: Some(100),
+            ..LearnedJointConsumeLimits::default()
+        },
+        LearnedJointConsumeLimits { max_sources: Some(1), ..LearnedJointConsumeLimits::default() },
+        LearnedJointConsumeLimits { max_features: Some(0), ..LearnedJointConsumeLimits::default() },
     ];
     for limits in tight {
         let message = LearnedJointArtifactWire::consume_with_limits(&bytes, limits, &ctx())

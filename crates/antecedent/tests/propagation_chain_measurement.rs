@@ -34,7 +34,7 @@ fn execute(draft: PropagationChainRecordWire, ctx: &ExecutionContext) -> Propaga
 }
 
 fn product_mean(ctx: &ExecutionContext) -> f64 {
-    let table = independent_product_table(&[vec![0.0, 2.0], vec![0.0, 2.0]], 16).unwrap();
+    let table = independent_product_table(&[vec![0.0, 2.0], vec![0.0, 2.0]], Some(16)).unwrap();
     let chain = execute(
         PropagationChain::draft(
             TableConstruction::IndependentProduct,

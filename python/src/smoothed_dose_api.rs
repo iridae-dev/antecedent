@@ -359,8 +359,8 @@ fn consume_smoothed_dose_posterior(
     let (names, bytes) =
         unframe_named_artifact(POSTERIOR_PREFIX, artifact, "smoothed dose posterior")?;
     let limits = antecedent::analysis::bayesian_posterior_row::PosteriorRowConsumeLimits {
-        max_rows: max_rows.unwrap_or_else(crate::bridge::unset_count_limit),
-        max_points: max_points.unwrap_or_else(crate::bridge::unset_count_limit),
+        max_rows,
+        max_points,
     };
     let ctx = execution_context(0, max_memory_bytes, cancel);
     crate::detach_catch(py, move || {

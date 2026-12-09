@@ -460,11 +460,26 @@ fn joint_posterior_artifact_refuses_stored_sizes_above_the_consumer_limits() {
     let (wire, _) = built();
     let bytes = wire.export().expect("export");
     let tight = [
-        JointBayesianConsumeLimits { max_draws: 100, ..JointBayesianConsumeLimits::default() },
-        JointBayesianConsumeLimits { max_source_rows: 10, ..JointBayesianConsumeLimits::default() },
-        JointBayesianConsumeLimits { max_draw_cells: 100, ..JointBayesianConsumeLimits::default() },
-        JointBayesianConsumeLimits { max_sources: 1, ..JointBayesianConsumeLimits::default() },
-        JointBayesianConsumeLimits { max_features: 0, ..JointBayesianConsumeLimits::default() },
+        JointBayesianConsumeLimits {
+            max_draws: Some(100),
+            ..JointBayesianConsumeLimits::default()
+        },
+        JointBayesianConsumeLimits {
+            max_source_rows: Some(10),
+            ..JointBayesianConsumeLimits::default()
+        },
+        JointBayesianConsumeLimits {
+            max_draw_cells: Some(100),
+            ..JointBayesianConsumeLimits::default()
+        },
+        JointBayesianConsumeLimits {
+            max_sources: Some(1),
+            ..JointBayesianConsumeLimits::default()
+        },
+        JointBayesianConsumeLimits {
+            max_features: Some(0),
+            ..JointBayesianConsumeLimits::default()
+        },
     ];
     for limits in tight {
         let message = JointBayesianArtifactWire::consume_with_limits(&bytes, limits, &ctx())

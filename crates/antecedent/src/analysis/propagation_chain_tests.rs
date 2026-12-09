@@ -220,7 +220,8 @@ fn a_sampling_law_cannot_be_updated_or_read_as_a_posterior() {
 
 #[test]
 fn independent_sources_are_joined_by_their_product_not_by_index() {
-    let table = independent_product_table(&[vec![0.0, 2.0], vec![0.0, 2.0]], 16).expect("table");
+    let table =
+        independent_product_table(&[vec![0.0, 2.0], vec![0.0, 2.0]], Some(16)).expect("table");
     let chain = PropagationChain::seal(
         PropagationChain::draft(
             TableConstruction::IndependentProduct,
@@ -243,7 +244,7 @@ fn independent_sources_are_joined_by_their_product_not_by_index() {
     // Independent: E[XY] = 1. Paired by index the same marginals would give 2.
     let mean = chain.answer().expect("answer").value("mean").expect("mean");
     assert!((mean - 1.0).abs() < 1e-12);
-    assert!(independent_product_table(&[vec![1.0; 10], vec![1.0; 10]], 50).is_err());
+    assert!(independent_product_table(&[vec![1.0; 10], vec![1.0; 10]], Some(50)).is_err());
 }
 
 #[test]

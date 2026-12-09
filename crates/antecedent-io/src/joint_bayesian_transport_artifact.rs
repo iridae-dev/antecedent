@@ -104,35 +104,36 @@ pub(crate) fn engine_refusal(refusal: &JointTransportRefusal) -> IoError {
     crate::refusal::refused(refusal.code, refusal.detail, &refusal.message)
 }
 
-/// Bounds a consumer imposes. Nothing the artifact stores raises them.
+/// Bounds a consumer imposes. Nothing the artifact stores raises them. A `None` limit leaves
+/// that count to the execution's memory limit.
 #[derive(Clone, Copy, Debug)]
 pub struct JointBayesianConsumeLimits {
     /// Most sources.
-    pub max_sources: usize,
+    pub max_sources: Option<usize>,
     /// Most source units over all sources.
-    pub max_source_rows: usize,
+    pub max_source_rows: Option<usize>,
     /// Most target units.
-    pub max_target_rows: usize,
+    pub max_target_rows: Option<usize>,
     /// Most covariates.
-    pub max_features: usize,
+    pub max_features: Option<usize>,
     /// Most posterior draws.
-    pub max_draws: usize,
+    pub max_draws: Option<usize>,
     /// Most stored draw values (`draws * coordinates`).
-    pub max_draw_cells: usize,
+    pub max_draw_cells: Option<usize>,
     /// Most stored datum ids over all identities.
-    pub max_datum_ids: usize,
+    pub max_datum_ids: Option<usize>,
 }
 
 impl Default for JointBayesianConsumeLimits {
     fn default() -> Self {
         Self {
-            max_sources: 64,
-            max_source_rows: 200_000,
-            max_target_rows: 200_000,
-            max_features: 32,
-            max_draws: JOINT_TRANSPORT_MAX_DRAWS,
-            max_draw_cells: 4_000_000,
-            max_datum_ids: 400_000,
+            max_sources: Some(64),
+            max_source_rows: Some(200_000),
+            max_target_rows: Some(200_000),
+            max_features: Some(32),
+            max_draws: Some(JOINT_TRANSPORT_MAX_DRAWS),
+            max_draw_cells: Some(4_000_000),
+            max_datum_ids: Some(400_000),
         }
     }
 }
@@ -744,28 +745,29 @@ impl JointBayesianArtifactWire {
             .sum();
         let prior_cells = JOINT_TRANSPORT_MAX_PARAMETERS * JOINT_TRANSPORT_MAX_PARAMETERS;
         let priors = [&self.model.invariant_prior, &self.model.varying_prior];
-        if self.sources.len() > limits.max_sources {
+        if limits.max_sources.is_some_and(|max| self.sources.len() > max) {
             return Err(exceeded("source count"));
         }
-        if rows > limits.max_source_rows {
+        if limits.max_source_rows.is_some_and(|max| rows > max) {
             return Err(exceeded("source rows"));
         }
-        if self.target.rows > limits.max_target_rows {
+        if limits.max_target_rows.is_some_and(|max| self.target.rows > max) {
             return Err(exceeded("target rows"));
         }
-        if self.model.features.len() > limits.max_features {
+        if limits.max_features.is_some_and(|max| self.model.features.len() > max) {
             return Err(exceeded("feature count"));
         }
-        if self.options.draws > limits.max_draws
+        if limits
+            .max_draws
+            .is_some_and(|max| self.options.draws > max || self.result.draws.n_draws > max)
             || self.options.draws > JOINT_TRANSPORT_MAX_DRAWS
-            || self.result.draws.n_draws > limits.max_draws
         {
             return Err(exceeded("draw count"));
         }
-        if self.result.draws.values.len() > limits.max_draw_cells {
+        if limits.max_draw_cells.is_some_and(|max| self.result.draws.values.len() > max) {
             return Err(exceeded("draw values"));
         }
-        if ids > limits.max_datum_ids {
+        if limits.max_datum_ids.is_some_and(|max| ids > max) {
             return Err(exceeded("datum ids"));
         }
         if priors.iter().any(|p| {

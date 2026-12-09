@@ -55,6 +55,7 @@ Changes since 3.0.0. The [release notes](docs/release-notes/v3.1.0.md) say what 
 **Execution policy reaches more of Python.**
 
 - **`Execution(id_work_limit=...)`, `fit_route` and `execution=`.** `Execution` takes `id_work_limit`, the recursion ceiling of general identification, which the direct PAG routes use when `steps` is not given. `DoSample`, `ModelEvaluation`, `AttributionUncertainty` and `Rollout` carry `fit_route`, stated only when an approximate route stood in for an exact mechanism fit. `evaluate_with_support`, `evaluate_functional`, `sensitivity_decision.decide`, the measurement and exposure routes, `ForwardSource.evaluate`, `seal` and `seal_per_action`, `observational_scenarios`, `evaluate_transported` and `adapt_prior_to_signal` take `execution=`. An explicit per-call memory limit now replaces the policy's admission instead of being overwritten by it, and work and memory limits raise `CausalResourceError` with `execution_resource_limit`.
+- **Consumer limits are optional.** The count fields of `JointBayesianConsumeLimits` (also `LearnedJointConsumeLimits`), `ScenarioCovarianceConsumeLimits`, `DoseGridConsumeLimits` and `PosteriorRowConsumeLimits` are now `Option`, and `independent_product_table` takes `Option<usize>` for `max_rows`. `None` leaves the count to the execution's memory limit and budget; `Default` still sets the former finite values. Wrap a limit you set in `Some(..)`.
 
 **One evidence surface on every result.**
 

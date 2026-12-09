@@ -376,15 +376,14 @@ mod enabled {
         max_datum_ids: Option<usize>,
     ) -> PyResult<String> {
         // A limit the caller leaves unset is governed by the execution context.
-        let unset = crate::bridge::unset_count_limit();
         let limits = JointBayesianConsumeLimits {
-            max_sources: max_sources.unwrap_or(unset),
-            max_source_rows: max_source_rows.unwrap_or(unset),
-            max_target_rows: max_target_rows.unwrap_or(unset),
-            max_features: max_features.unwrap_or(unset),
-            max_draws: max_draws.unwrap_or(unset),
-            max_draw_cells: max_draw_cells.unwrap_or(unset),
-            max_datum_ids: max_datum_ids.unwrap_or(unset),
+            max_sources,
+            max_source_rows,
+            max_target_rows,
+            max_features,
+            max_draws,
+            max_draw_cells,
+            max_datum_ids,
         };
         check_declared_len(data.len(), "joint transport artifact")?;
         check_declared_size(expectation_json, "joint transport expectation")?;

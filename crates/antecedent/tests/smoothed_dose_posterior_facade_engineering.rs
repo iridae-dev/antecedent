@@ -195,7 +195,7 @@ fn artifact_round_trips_through_an_independent_loader_and_refuses_forgeries() {
     ));
 
     // The consumer's own bound applies to the stored rows.
-    let tight = PosteriorRowConsumeLimits { max_rows: 100, max_points: 1_024 };
+    let tight = PosteriorRowConsumeLimits { max_rows: Some(100), max_points: Some(1_024) };
     assert!(matches!(
         SmoothedDosePosteriorArtifactWire::consume_typed(&bytes, tight),
         Err(PosteriorRowArtifactError::LimitsExceeded("rows"))
