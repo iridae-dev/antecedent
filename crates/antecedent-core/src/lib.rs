@@ -263,7 +263,10 @@ pub use scratch_admission::{ScratchLease, ScratchRefusal};
 pub use support_gate::{BUILD_FLAVOR, NotSupported, WouldRefuse, require_supported};
 pub use temporal::{TemporalIndexError, TemporalIndexer, TemporalNodeKey};
 pub use text::is_blank;
-pub use tolerance::ToleranceClass;
+pub use tolerance::{
+    EQUAL_WEIGHT_RELATIVE_SPREAD, GRID_MATCH_TOLERANCE, SURVIVAL_TIME_GRID_TOLERANCE,
+    ToleranceClass, grid_point_matches, survival_time_is_tau, weights_are_equal,
+};
 pub use value::{Value, same_intervention_level};
 pub use value_expr::{
     ArithOp, CompareOp, ExprNumber, ExprType, ExpressionFault, LogicOp, MAX_EXPR_DEPTH,

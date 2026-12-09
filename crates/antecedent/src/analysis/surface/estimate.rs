@@ -5,6 +5,13 @@
 
 pub use antecedent_data::{NetworkData, NetworkEdge};
 
+/// The grid, equal-weight and survival time-grid tolerances the engine owns, for the Python
+/// binding.
+#[doc(hidden)]
+pub use antecedent_core::{
+    EQUAL_WEIGHT_RELATIVE_SPREAD, GRID_MATCH_TOLERANCE, SURVIVAL_TIME_GRID_TOLERANCE,
+    grid_point_matches, survival_time_is_tau, weights_are_equal,
+};
 /// The assignment-probability tolerances query validation uses, for the Python binding.
 #[doc(hidden)]
 pub use antecedent_core::{assignment_probabilities_agree, assignment_row_totals_one};

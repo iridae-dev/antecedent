@@ -290,7 +290,7 @@ fn randomized_survival_ipcw(
     if times.len() < 2
         || times.len() != g.ncols()
         || times[0] != 0.0
-        || (times[times.len() - 1] - tau).abs() > 1e-10
+        || !antecedent::estimate::survival_time_is_tau(times[times.len() - 1], tau)
         || times.iter().any(|time| !time.is_finite())
         || times.windows(2).any(|pair| pair[1] <= pair[0])
     {
@@ -413,7 +413,7 @@ fn randomized_cumulative_incidence_ipcw(
     if times.len() < 2
         || times.len() != g.ncols()
         || times[0] != 0.0
-        || (times[times.len() - 1] - tau).abs() > 1e-10
+        || !antecedent::estimate::survival_time_is_tau(times[times.len() - 1], tau)
         || times.iter().any(|t| !t.is_finite())
         || times.windows(2).any(|w| w[1] <= w[0])
     {

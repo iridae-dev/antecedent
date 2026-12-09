@@ -1442,9 +1442,9 @@ def _request_wire(
     prior_observations: Sequence[str],
     source_digests: Sequence[str],
     rng_seed: int,
-    mc_error_tolerance: float,
-    tie_tolerance: float,
-    max_candidates: int,
+    mc_error_tolerance: float | None,
+    tie_tolerance: float | None,
+    max_candidates: int | None,
     monte_carlo: MonteCarlo | None,
 ) -> dict[str, Any]:
     wires = []
@@ -1464,7 +1464,7 @@ def _request_wire(
                 "reused_observation_ids": list(candidate.reused_observations),
             }
         )
-    return {
+    request: dict[str, Any] = {
         "decision": decision._wire(),
         "candidates": wires,
         "cost_map": cost_map._wire() if cost_map is not None else None,
@@ -1472,11 +1472,16 @@ def _request_wire(
         "prior_observation_ids": list(prior_observations),
         "source_digests": list(source_digests),
         "rng_seed": int(rng_seed),
-        "mc_error_tolerance": float(mc_error_tolerance),
-        "tie_tolerance": float(tie_tolerance),
-        "max_candidates": int(max_candidates),
         "monte_carlo": monte_carlo._wire() if monte_carlo is not None else None,
     }
+    # The engine owns the defaults of these three; an undeclared one is left out of the request.
+    if mc_error_tolerance is not None:
+        request["mc_error_tolerance"] = float(mc_error_tolerance)
+    if tie_tolerance is not None:
+        request["tie_tolerance"] = float(tie_tolerance)
+    if max_candidates is not None:
+        request["max_candidates"] = int(max_candidates)
+    return request
 
 
 __all__ = [

@@ -57,6 +57,13 @@ pub enum UpdateGlmFamily {
     Poisson,
 }
 
+/// Draws a reweighted GLM state retains when the request declares none.
+pub const DEFAULT_REWEIGHTED_DRAWS: usize = 2000;
+
+/// Smallest effective sample size, as a fraction of the draws, a reweighted GLM update may leave
+/// when the request declares none.
+pub const DEFAULT_REWEIGHTED_MIN_ESS_FRACTION: f64 = 0.1;
+
 /// Declared model assumptions of the retained state.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UpdateModel {

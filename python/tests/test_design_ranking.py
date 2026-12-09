@@ -757,3 +757,32 @@ def test_identification_gate_reports_and_excludes_unidentifiable_candidates() ->
         dr.rank_designs(
             [_guess_candidate("c", 0.75)], decision=GUESS, prior=structure, signal=_signal()
         )
+
+
+def test_an_undeclared_tolerance_and_candidate_bound_are_left_to_the_engine():
+    from antecedent.design._declarations import _request_wire
+
+    class _Decision:
+        @staticmethod
+        def _wire():
+            return {}
+
+    base = {
+        "signal": None,
+        "cost_map": None,
+        "require_net_value": False,
+        "prior_observations": (),
+        "source_digests": (),
+        "rng_seed": 0,
+        "monte_carlo": None,
+    }
+    bare = _request_wire(
+        _Decision(), [], mc_error_tolerance=None, tie_tolerance=None, max_candidates=None, **base
+    )
+    assert not {"mc_error_tolerance", "tie_tolerance", "max_candidates"} & set(bare)
+    declared = _request_wire(
+        _Decision(), [], mc_error_tolerance=0.01, tie_tolerance=1e-9, max_candidates=8, **base
+    )
+    assert declared["mc_error_tolerance"] == 0.01
+    assert declared["tie_tolerance"] == 1e-9
+    assert declared["max_candidates"] == 8

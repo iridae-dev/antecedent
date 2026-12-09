@@ -86,25 +86,31 @@ class ReweightedGlm:
 
     Independent normal priors ``N(prior_mean[j], prior_variance[j])`` on the coefficients; the
     design rows include the intercept. ``target`` is the coefficient the law summarizes.
+    ``n_draws`` and ``min_ess_fraction`` are sent only when set; the engine supplies its own
+    values otherwise.
     """
 
     family: Literal["logistic", "poisson"]
     prior_mean: Sequence[float]
     prior_variance: Sequence[float]
-    n_draws: int = 2000
-    min_ess_fraction: float = 0.1
+    n_draws: int | None = None
+    min_ess_fraction: float | None = None
     target: int = 0
 
     def _wire(self) -> dict[str, Any]:
-        return {
+        wire: dict[str, Any] = {
             "family": "reweighted_glm",
             "glm_family": self.family,
             "prior_mean": [float(v) for v in self.prior_mean],
             "prior_variance": [float(v) for v in self.prior_variance],
-            "n_draws": int(self.n_draws),
-            "min_ess_fraction": float(self.min_ess_fraction),
             "coefficient_target": int(self.target),
         }
+        # The engine owns the defaults; a value the caller did not set is left out of the request.
+        if self.n_draws is not None:
+            wire["n_draws"] = int(self.n_draws)
+        if self.min_ess_fraction is not None:
+            wire["min_ess_fraction"] = float(self.min_ess_fraction)
+        return wire
 
 
 @dataclass(frozen=True, slots=True)

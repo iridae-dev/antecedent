@@ -33,6 +33,7 @@ from ._columns import coerce_fields
 from ._data import as_columns
 from ._native import randomized_cumulative_incidence_ipcw as _randomized_cumulative_incidence_ipcw
 from ._native import randomized_survival_ipcw as _randomized_survival_ipcw
+from ._native import survival_time_grid_tolerance as _survival_time_grid_tolerance
 from .errors import CausalValueError
 from .observation import IndependentGiven
 
@@ -259,7 +260,7 @@ class SurvivalOutcome:
                 raise CausalValueError(
                     "known censoring requires an explicit IndependentGiven observation assumption"
                 )
-            if abs(self.known_censoring.times[-1] - self.tau) > 1e-10:
+            if abs(self.known_censoring.times[-1] - self.tau) > _survival_time_grid_tolerance():
                 raise CausalValueError("known censoring time grid must end at tau")
         if self.delayed_entry in {self.duration, self.event_observed, self.treatment}:
             raise CausalValueError("delayed_entry must name a distinct column")
@@ -534,7 +535,7 @@ class CompetingRisksOutcome:
                 raise CausalValueError(
                     "known censoring requires an explicit IndependentGiven observation assumption"
                 )
-            if abs(self.known_censoring.times[-1] - self.tau) > 1e-10:
+            if abs(self.known_censoring.times[-1] - self.tau) > _survival_time_grid_tolerance():
                 raise CausalValueError("known censoring time grid must end at tau")
         if self.delayed_entry in {self.duration, self.event_cause, self.treatment}:
             raise CausalValueError("delayed_entry must name a distinct column")
@@ -593,7 +594,7 @@ class CumulativeIncidenceEstimate:
 def difference_at_tau(
     times: Sequence[float], treated: Sequence[float], control: Sequence[float], tau: float
 ) -> float:
-    """``treated - control`` at the grid point equal to ``tau`` (within ``1e-10``).
+    """``treated - control`` at the grid point equal to ``tau`` (within the engine's tolerance).
 
     ``times``, ``treated`` and ``control`` are aligned sequences, such as the fields of a
     :class:`SurvivalEstimate`.
@@ -604,7 +605,7 @@ def difference_at_tau(
     if not len(times) == len(treated) == len(control):
         raise CausalValueError("times and arm curves must have equal lengths")
     for index, time in enumerate(times):
-        if abs(time - tau) <= 1e-10:
+        if abs(time - tau) <= _survival_time_grid_tolerance():
             return float(treated[index] - control[index])
     raise CausalValueError(f"tau={tau} is not a point of the returned time grid")
 

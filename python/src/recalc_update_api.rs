@@ -5,8 +5,9 @@ use crate::recalc_family_api::{caps, payload, resume, run_error};
 use antecedent::analysis::recalc_bayesian::PosteriorSummarySpec;
 use antecedent::analysis::recalc_receipt::UtilitySpec;
 use antecedent::analysis::recalc_update::{
-    UpdateGlmFamily, UpdateLaw, UpdateModel, UpdateObservations, UpdateRequest, UpdateSession,
-    UpdateStep, execute_update_with_receipt,
+    DEFAULT_REWEIGHTED_DRAWS, DEFAULT_REWEIGHTED_MIN_ESS_FRACTION, UpdateGlmFamily, UpdateLaw,
+    UpdateModel, UpdateObservations, UpdateRequest, UpdateSession, UpdateStep,
+    execute_update_with_receipt,
 };
 use antecedent::io::recalc_receipt_artifact::{CapabilitiesWire, identities_to_wire};
 use pyo3::prelude::*;
@@ -96,10 +97,10 @@ fn request(specification: &str) -> PyResult<UpdateRequest> {
                     family,
                     prior_mean: wire.prior_mean.ok_or_else(|| missing("prior_mean"))?,
                     prior_variance: wire.prior_variance.ok_or_else(|| missing("prior_variance"))?,
-                    n_draws: wire.n_draws.ok_or_else(|| missing("n_draws"))?,
+                    n_draws: wire.n_draws.unwrap_or(DEFAULT_REWEIGHTED_DRAWS),
                     min_ess_fraction: wire
                         .min_ess_fraction
-                        .ok_or_else(|| missing("min_ess_fraction"))?,
+                        .unwrap_or(DEFAULT_REWEIGHTED_MIN_ESS_FRACTION),
                     target: wire.coefficient_target.ok_or_else(|| missing("coefficient_target"))?,
                 },
                 UpdateObservations::Glm {
