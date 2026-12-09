@@ -394,6 +394,17 @@ fn admit_bytes(
     }
 }
 
+/// Bytes a copy of `strata` holds: the stratum records and both outcome laws' atoms.
+fn strata_copy_bytes(strata: &[MsmStratum]) -> Option<u64> {
+    let atoms = strata.iter().try_fold(0usize, |total, stratum| {
+        let law = |law: &MsmOutcomeLaw| law.values.len().checked_add(law.probabilities.len());
+        total.checked_add(law(&stratum.treated)?)?.checked_add(law(&stratum.control)?)
+    })?;
+    let records = strata.len().checked_mul(size_of::<MsmStratum>())?;
+    let bytes = atoms.checked_mul(size_of::<f64>())?.checked_add(records)?;
+    u64::try_from(bytes).ok()
+}
+
 fn prepare_arm(law: &MsmOutcomeLaw, hidden: f64) -> Result<Arm, MsmSensitivityError> {
     let n = law.values.len();
     if n == 0 || law.probabilities.len() != n {
@@ -685,6 +696,8 @@ pub fn msm_ate_sensitivity(
         .checked_mul(size_of::<f64>() + size_of::<MsmPoint>())
         .and_then(|b| u64::try_from(b).ok());
     let _grid_lease = admit_bytes(grid_bytes, "the lambda grid")?;
+    // The result keeps a copy of the laws; pay for it before it is made.
+    let _laws_lease = admit_bytes(strata_copy_bytes(strata), "the retained outcome laws")?;
     let (identified, _) = ate_bounds(&prepared, 1.0);
     let lambdas = grid_of(spec)?;
     let mut grid = Vec::new();
@@ -733,6 +746,16 @@ pub fn msm_dirichlet_posterior(
     request: antecedent_estimate::posterior_mean::PosteriorRequest,
 ) -> Result<f64, antecedent_estimate::EstimationError> {
     use antecedent_estimate::posterior_mean::{DirichletNamespace, dirichlet_supported_mean};
+    // The updated copy of the strata and the posterior-mean vectors live until the result is
+    // read: lease them before they are allocated.
+    let _updated_lease = admit_bytes(
+        strata_copy_bytes(strata)
+            .and_then(|bytes| bytes.checked_add((strata.len() * size_of::<f64>()) as u64)),
+        "the posterior strata",
+    )
+    .map_err(|error| {
+        antecedent_estimate::EstimationError::refused(error.code, error.to_string())
+    })?;
     let masses: Vec<f64> = strata.iter().map(|stratum| stratum.mass).collect();
     let masses = dirichlet_supported_mean(&masses, request, DirichletNamespace::Msm)?;
     let mut updated = strata.to_vec();
@@ -759,4 +782,40 @@ pub fn msm_dirichlet_posterior(
     msm_ate_sensitivity(&updated, &spec).map(|result| result.identified).map_err(|error| {
         antecedent_estimate::EstimationError::refused(error.code, error.to_string())
     })
+}
+
+#[cfg(test)]
+mod lease_tests {
+    use super::*;
+
+    fn law() -> MsmOutcomeLaw {
+        MsmOutcomeLaw { values: vec![0.0, 1.0], probabilities: vec![0.5, 0.5] }
+    }
+
+    fn strata() -> Vec<MsmStratum> {
+        vec![MsmStratum { mass: 1.0, propensity: 0.5, treated: law(), control: law() }]
+    }
+
+    #[test]
+    fn a_copy_of_the_strata_is_charged_at_its_real_size() {
+        let bytes = strata_copy_bytes(&strata()).unwrap();
+        // Eight atoms of eight bytes and the stratum record.
+        assert_eq!(bytes, (8 * size_of::<f64>() + size_of::<MsmStratum>()) as u64);
+    }
+
+    #[test]
+    fn the_retained_laws_are_leased_and_refused_past_the_memory_limit() {
+        let bytes = strata_copy_bytes(&strata()).unwrap();
+        let tight =
+            antecedent_core::ExecutionContext::for_tests(1).with_memory_limit(Some(bytes - 1));
+        let refused = antecedent_core::numerical_admission::with_context(&tight, || {
+            admit_bytes(Some(bytes), "the retained outcome laws").map(|lease| lease.is_some())
+        });
+        assert!(refused.is_err());
+        let roomy = antecedent_core::ExecutionContext::for_tests(1).with_memory_limit(Some(bytes));
+        let held = antecedent_core::numerical_admission::with_context(&roomy, || {
+            admit_bytes(Some(bytes), "the retained outcome laws").map(|lease| lease.is_some())
+        });
+        assert_eq!(held.unwrap(), true);
+    }
 }
