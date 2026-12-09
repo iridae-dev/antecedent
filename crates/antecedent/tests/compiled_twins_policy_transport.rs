@@ -8,7 +8,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(clippy::too_many_lines, reason = "each test is one copied fixture")]
-#![allow(clippy::float_cmp, reason = "the bits are compared exactly")]
 
 use antecedent::Study;
 use antecedent::planner::PlanView;

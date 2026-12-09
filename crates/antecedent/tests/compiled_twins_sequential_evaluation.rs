@@ -12,7 +12,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(deprecated, reason = "the twin compares the direct kernel call with the compiled execute")]
-#![allow(clippy::float_cmp, reason = "the bits are compared exactly, including the hand values")]
 
 use antecedent::Study;
 use antecedent::planner::PlanView;
@@ -239,7 +238,7 @@ fn compiled_g_formula_matches_evaluate_policy() {
                 .unwrap();
         assert_bound(&compiled.plan_view());
         let compiled = compiled.evaluate(&compiled_ctx).unwrap();
-        assert_eq!(direct.value, hand);
+        antecedent_test_support::assert_bits_eq(direct.value, hand);
         assert_eq!(direct, compiled);
     }
     // The indices are the design tree's, so an unused action is still part of the fixture.
@@ -273,7 +272,7 @@ fn compiled_off_policy_matches_evaluate_off_policy() {
     assert_bound(&compiled.plan_view());
     let mut compiled_ledger = EvidenceLedger::new();
     let compiled = compiled.evaluate(&mut compiled_ledger, &compiled_ctx).unwrap();
-    assert_eq!(direct.ordinary, 0.0);
+    antecedent_test_support::assert_bits_eq(direct.ordinary, 0.0);
     assert_eq!(direct, compiled);
 }
 
@@ -416,8 +415,8 @@ fn compiled_comparison_matches_compare_policies() {
             .unwrap();
     assert_bound(&compiled.plan_view());
     let compiled = compiled.evaluate(&compiled_ctx).unwrap();
-    assert_eq!(direct.rows[0].value, 0.0);
-    assert_eq!(direct.rows[1].value, 1.0);
+    antecedent_test_support::assert_bits_eq(direct.rows[0].value, 0.0);
+    antecedent_test_support::assert_bits_eq(direct.rows[1].value, 1.0);
     assert_eq!(direct.best, 1);
     assert_eq!(direct, compiled);
 }
@@ -434,8 +433,8 @@ fn compiled_value_of_evidence_matches_the_kernel() {
         Study::compile_value_of_collecting_evidence(model, request, limits, &compiled_ctx).unwrap();
     assert_bound(&compiled.plan_view());
     let compiled = compiled.evaluate(&compiled_ctx).unwrap();
-    assert_eq!(direct.expected_value_of_sample_information, 0.75);
-    assert_eq!(direct.enumerated_policy_value, 1.5);
+    antecedent_test_support::assert_bits_eq(direct.expected_value_of_sample_information, 0.75);
+    antecedent_test_support::assert_bits_eq(direct.enumerated_policy_value, 1.5);
     assert_eq!(direct, compiled);
 }
 

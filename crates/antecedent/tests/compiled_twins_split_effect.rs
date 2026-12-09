@@ -13,7 +13,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits are compared exactly")]
 #![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 
 use antecedent::Study;
@@ -141,7 +140,7 @@ fn a_malformed_split_effect_source_is_refused_alike() {
     padded.push(0);
     let direct = measure_source(&padded, &ctx()).unwrap_err();
     let compiled = Study::compile_split_effect_source(&padded, &ctx()).unwrap();
-    assert_eq!(compiled.measure(&ctx()).unwrap_err().to_string(), direct.to_string());
+    assert_eq!(compiled.measure(&ctx()).unwrap_err(), direct);
 }
 
 #[test]

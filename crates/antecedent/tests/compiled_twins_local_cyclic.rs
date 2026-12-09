@@ -16,7 +16,6 @@
     deprecated,
     reason = "the test calls the direct solve the compiled program is compared with"
 )]
-#![allow(clippy::float_cmp, reason = "bit-identical equality is the property under test")]
 
 use std::sync::Arc;
 

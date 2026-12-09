@@ -30,9 +30,8 @@
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
-    clippy::float_cmp,
     clippy::cast_precision_loss,
-    reason = "test file: fixtures unwrap and bits are compared exactly"
+    reason = "test file: fixtures unwrap"
 )]
 
 #[path = "../../../examples/rust/joint_panel_fixture.rs"]

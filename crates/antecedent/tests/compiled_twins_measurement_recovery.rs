@@ -19,10 +19,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
-    reason = "the bits are compared exactly; fixture counts and indices are small"
+    reason = "fixture counts and indices are small"
 )]
 
 #[path = "../../antecedent-estimate/tests/support/recovery_scm.rs"]
@@ -726,7 +725,7 @@ fn compiled_imputation_and_pooling_equal_the_direct_draws_and_pooled_effect() {
     let recorded: Vec<bool> =
         p.x.iter()
             .zip(&p.uniform)
-            .map(|(&x, &u)| if x == 1.0 { u < se } else { u >= sp })
+            .map(|(&x, &u)| if antecedent_test_support::bits_eq(x, 1.0) { u < se } else { u >= sp })
             .collect();
     let probability: Vec<f64> =
         p.x.iter().zip(&p.uniform).map(|(&x, &u)| 0.1 + 0.6 * x + 0.2 * u).collect();

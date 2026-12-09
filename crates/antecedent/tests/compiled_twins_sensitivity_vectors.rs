@@ -20,12 +20,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::many_single_char_names,
     clippy::too_many_lines,
     clippy::cast_possible_truncation,
-    reason = "bits are compared exactly; the fixtures are small and use model notation"
+    reason = "the fixtures are small and use model notation"
 )]
 
 use std::sync::Arc;
@@ -518,7 +517,7 @@ fn compiled_posterior_evalue_and_ovb_read_the_studys_own_draws() {
             panic!("a posterior E-value outcome");
         };
         let expected: Vec<f64> = effect.iter().zip(&variance).map(|(e, v)| e / v.sqrt()).collect();
-        assert_eq!(draws, expected);
+        antecedent_test_support::assert_all_bits_eq(&draws, &expected);
         let (direct_summary, direct_range) = evalue_posterior_range(
             target.clone(),
             std::slice::from_ref(&expected),
@@ -542,7 +541,7 @@ fn compiled_posterior_evalue_and_ovb_read_the_studys_own_draws() {
         else {
             panic!("a posterior omitted-variable-bias outcome");
         };
-        assert_eq!(coefficients, effect);
+        antecedent_test_support::assert_all_bits_eq(&coefficients, &effect);
         // Independent: sd(T | z) on the linear-adjustment degrees of freedom, by hand.
         let n = fixture.t.len();
         let ones = vec![1.0; n];
@@ -712,10 +711,10 @@ impl Regime {
         for _ in 0..n {
             let first = s.normal();
             let p1 = if first > 0.0 { 0.7 } else { 0.3 };
-            let a1 = s.bernoulli(p1) == 1.0;
+            let a1 = antecedent_test_support::bits_eq(s.bernoulli(p1), 1.0);
             let second = 0.5 * f64::from(a1) + s.normal();
             let p2 = if second > 0.0 { 0.65 } else { 0.35 };
-            let a2 = s.bernoulli(p2) == 1.0;
+            let a2 = antecedent_test_support::bits_eq(s.bernoulli(p2), 1.0);
             y.push(1.0 + 2.0 * f64::from(a1) + 1.5 * f64::from(a2) + 0.8 * first + s.normal());
             l1.push(first);
             l2.push(second);

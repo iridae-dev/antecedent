@@ -9,10 +9,9 @@
 //! against the kernel interval functions applied to the direct summary.
 #![allow(deprecated, reason = "the deprecated facade evaluators are the paths under comparison")]
 #![allow(
-    clippy::float_cmp,
     clippy::cast_lossless,
     clippy::cast_possible_truncation,
-    reason = "bit-identical equality is the property under test; fixtures widen small integers"
+    reason = "fixtures widen small integers"
 )]
 
 use std::sync::Arc;

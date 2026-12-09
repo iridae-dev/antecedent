@@ -19,7 +19,6 @@
     clippy::type_complexity,
     reason = "the direct facade kernels are the paths under comparison and become deprecated wrappers; each broken limit is a labelled mutation of the fixture"
 )]
-#![allow(clippy::float_cmp, reason = "bit-identical equality is the property under test")]
 use std::sync::Arc;
 
 use antecedent::analysis::binary_policy_constraints::BinaryPolicyConstraints;
