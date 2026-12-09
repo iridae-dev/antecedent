@@ -18,10 +18,7 @@ macro_rules! refused {
 struct Reading {
     source: crate::mnar_candidate_source::ReconstructedMnarSource,
     point: f64,
-    #[cfg_attr(
-        not(any(test, feature = "measurement-internal")),
-        allow(dead_code, reason = "used by the calibration harness")
-    )]
+    #[cfg(any(test, feature = "measurement-internal"))]
     standard_error: f64,
     lower: f64,
     upper: f64,
@@ -104,7 +101,15 @@ fn execute_source(bytes: &[u8], ctx: &ExecutionContext) -> Result<Reading, IoErr
         0.0,
     )
     .with_validation("not_applicable");
-    Ok(Reading { source, point, standard_error, lower, upper, basis })
+    Ok(Reading {
+        source,
+        point,
+        #[cfg(any(test, feature = "measurement-internal"))]
+        standard_error,
+        lower,
+        upper,
+        basis,
+    })
 }
 
 /// Source-bound, independently replayed declared-shift measurement.
