@@ -194,7 +194,11 @@ fn chain_recovery(r: &mut Reader) {
             [cell(6), cell(7)],
             neither,
         ) {
-            let _ = evaluate_chain_recovery(&plan, &law);
+            // The same plan and law give the same verdict.
+            assert_eq!(
+                evaluate_chain_recovery(&plan, &law).is_ok(),
+                evaluate_chain_recovery(&plan, &law).is_ok()
+            );
         }
     }
 }
@@ -242,7 +246,10 @@ fn decision_problem(r: &mut Reader) {
     let outcomes: Vec<u8> = (0..=r.count(15)).map(|i| i as u8).collect();
     let problem =
         DecisionProblem::new(actions, Arc::new(ZeroUtility), vec![Arc::new(AlwaysSatisfied)]);
-    let _ = evaluate_decision(&problem, &outcomes);
+    assert_eq!(
+        evaluate_decision(&problem, &outcomes).is_ok(),
+        evaluate_decision(&problem, &outcomes).is_ok()
+    );
 }
 
 fn binary_policy_design(r: &mut Reader) {
@@ -264,14 +271,20 @@ fn binary_policy_design(r: &mut Reader) {
         costs: &costs,
         reference_costs: &reference_costs,
     };
-    let _ = evaluate_policy_value_scores(&outcome, &design, &mu0, &mu1);
+    assert_eq!(
+        evaluate_policy_value_scores(&outcome, &design, &mu0, &mu1).is_ok(),
+        evaluate_policy_value_scores(&outcome, &design, &mu0, &mu1).is_ok()
+    );
 }
 
 fn schedule_target_cohort(r: &mut Reader) {
     let _ = serde_json::from_slice::<ScheduleTargetCohort>(r.rest());
     let n = r.count(48);
     let baseline = r.flags(n);
-    let _ = ScheduleTargetCohort::fit(&baseline);
+    assert_eq!(
+        ScheduleTargetCohort::fit(&baseline).is_ok(),
+        ScheduleTargetCohort::fit(&baseline).is_ok()
+    );
 }
 
 fn exposure_measurement(r: &mut Reader) {

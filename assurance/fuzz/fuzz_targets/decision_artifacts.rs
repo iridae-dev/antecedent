@@ -69,7 +69,14 @@ fuzz_target!(|data: &[u8]| {
     if let Ok(artifact) = DecisionContractArtifact::from_bytes(body, &identity) {
         assert_eq!(artifact.identity(), identity);
     }
-    let _ = DecisionResultArtifact::from_bytes(body, &identity, &zero);
-    let _ = RobustResultArtifact::from_bytes(body, &identity, &[]);
-    let _ = StructuralResultArtifact::from_bytes(body, &identity, &[]);
+    // A result loads only under the source digest and atom digests the consumer retained.
+    if let Ok(artifact) = DecisionResultArtifact::from_bytes(body, &identity, &zero) {
+        assert_eq!(artifact.source_digest(), zero);
+    }
+    if let Ok(artifact) = RobustResultArtifact::from_bytes(body, &identity, &[]) {
+        assert!(artifact.atom_digests().is_empty());
+    }
+    if let Ok(artifact) = StructuralResultArtifact::from_bytes(body, &identity, &[]) {
+        assert!(artifact.atom_digests().is_empty());
+    }
 });
