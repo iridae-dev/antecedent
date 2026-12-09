@@ -528,3 +528,23 @@ def test_joint_sensitivity_full_source_export_replays_the_actual_retained_laws()
     assert require_success(sd.decide(restored.contract(), restored)).outcome == (
         require_success(sd.decide(artifact.contract(), artifact)).outcome
     )
+
+
+def test_decide_runs_under_the_supplied_execution(monkeypatch):
+    from antecedent import _native
+    from antecedent.execution import Execution
+
+    calls = []
+    original = Execution._call
+
+    def spy(self, operation, /, *args, **kwargs):
+        calls.append(operation)
+        return original(self, operation, *args, **kwargs)
+
+    monkeypatch.setattr(Execution, "_call", spy)
+    artifact = _frozen()
+    result = require_success(sd.decide(artifact.contract(), artifact, execution=Execution(seed=3)))
+    assert result.kind == "assumption_dependent"
+    assert _native.sensitivity_decide in calls
+    with pytest.raises(CausalTypeError):
+        sd.decide(artifact.contract(), artifact, execution="fast")

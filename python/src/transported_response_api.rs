@@ -271,7 +271,7 @@ fn transported_decision_evaluate(
             Ok(bound) => bound,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };
-        let ctx = antecedent::prelude::ExecutionContext::production_default(0);
+        let ctx = crate::execution_api::context(0);
         let program =
             compile_bound_transported_decision(bound, response.inner.clone(), demand, policy, &ctx)
                 .map_err(crate::py_err)?;
@@ -477,7 +477,7 @@ fn transport_sensitivity_build(
         };
         // The kernel ignores the context. The native has no seed; this context only compiles
         // and passes the support gate.
-        let ctx = antecedent::prelude::ExecutionContext::production_default(0);
+        let ctx = crate::execution_api::context(0);
         let program = match compile_transport_assumption_range(spec, &ctx) {
             Ok(program) => program,
             Err(error) => return Err(crate::py_err(error)),

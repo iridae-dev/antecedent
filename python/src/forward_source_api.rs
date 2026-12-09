@@ -268,7 +268,7 @@ fn on_route<T>(
         TerminalError<antecedent::analysis::inverse_sources::ForwardSourceRefusal>,
     >,
 ) -> PyResult<Result<T, antecedent::analysis::inverse_sources::ForwardSourceRefusal>> {
-    let ctx = antecedent::prelude::ExecutionContext::production_default(0);
+    let ctx = crate::execution_api::context(0);
     let program =
         compile_inverse_on_source(query, source.clone(), demand, &ctx).map_err(crate::py_err)?;
     match answer(&program, &ctx) {
@@ -516,8 +516,9 @@ fn observational_scenarios_evaluate(
 ) -> PyResult<Refused<ObservationalScenarioHandle>> {
     let query = scenario_query_of(query_json)?;
     let inner = law.inner();
+    // The caller's execution policy is thread-local: build the context before detaching.
+    let ctx = crate::execution_api::context(0);
     let outcome = py.detach(|| {
-        let ctx = antecedent::prelude::ExecutionContext::production_default(0);
         let program = compile_observational_scenarios(query.clone(), inner.clone(), &ctx)?;
         Ok::<_, antecedent::CausalError>(program.execute(&ctx))
     });

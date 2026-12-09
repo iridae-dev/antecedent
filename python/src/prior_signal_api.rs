@@ -312,7 +312,7 @@ pub(crate) fn adapt_prior_signal(
             candidate_observation_ids: wire.candidate_observation_ids,
             resolution: wire.resolution,
         };
-        let ctx = antecedent::prelude::ExecutionContext::production_default(0);
+        let ctx = crate::execution_api::context(0);
         let program = compile_prior_signal_adaptation(
             PriorCatalog::from_sources(refs),
             target,

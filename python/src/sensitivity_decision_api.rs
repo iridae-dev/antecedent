@@ -602,7 +602,7 @@ fn compiled_decide(
     artifact: &SensitivityArtifact,
     spec: SensitivityDecisionSpec,
 ) -> PyResult<Result<SensitivityDecisionResult, SensitivityDecisionError>> {
-    let ctx = antecedent::prelude::ExecutionContext::production_default(0);
+    let ctx = crate::execution_api::context(0);
     let program = compile_sensitivity_decision(contract, artifact.clone(), spec, &ctx)
         .map_err(crate::py_err)?;
     match program.execute(&ctx) {

@@ -1088,7 +1088,7 @@ fn evaluate_decision_py(
     }
     let util = Arc::new(callbacks::PyUtility::new(utility.unbind()));
     let problem = DecisionProblem::new(actions, util, Vec::new());
-    let ctx = antecedent::prelude::ExecutionContext::production_default(0);
+    let ctx = crate::execution_api::context(0);
     let program = antecedent::analysis::input_decision_programs::compile_finite_action_decision(
         problem, outcomes, &ctx,
     )
@@ -1386,7 +1386,10 @@ fn attribute_distribution_change_robust(
             seed,
             ..antecedent::gcm::RobustChangeOptions::default()
         };
-        #[allow(deprecated, reason = "the retired row cap is still carried by the estimator selector")]
+        #[allow(
+            deprecated,
+            reason = "the retired row cap is still carried by the estimator selector"
+        )]
         let target = AttributeTarget::DistributionChange {
             change: query,
             estimator: ChangeEstimator::Robust {

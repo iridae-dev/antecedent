@@ -484,7 +484,7 @@ fn inverse_query_baseline(
             .into_iter()
             .map(|p| EnumeratedForwardValue { id: p.id, value: p.value, supported: p.supported })
             .collect();
-        let ctx = antecedent::prelude::ExecutionContext::production_default(0);
+        let ctx = crate::execution_api::context(0);
         let program =
             compile_finite_enumeration_baseline(points, target, comparison, tolerance, &ctx)
                 .map_err(crate::py_err)?;

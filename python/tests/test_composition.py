@@ -812,3 +812,29 @@ def test_means_length_mismatch_is_typed_error():
             native_side._evidence(comp.TrustEvidence.attested("lab")),
             "unrestricted",
         )
+
+
+def test_support_and_functional_evaluation_run_under_the_supplied_execution(monkeypatch) -> None:
+    from antecedent import _native
+    from antecedent.execution import Execution
+
+    calls: list[Any] = []
+    original = Execution._call
+
+    def spy(self, operation, /, *args, **kwargs):
+        calls.append(operation)
+        return original(self, operation, *args, **kwargs)
+
+    monkeypatch.setattr(Execution, "_call", spy)
+    grid = mean_input("grid", "snap-x", [("do(a=0)", 1.0), ("do(a=1)", 3.0)])
+    policy = Execution(seed=7)
+    require_success(comp.evaluate_with_support(mean_contract(), [grid], execution=policy))
+    require_success(
+        comp.evaluate_functional(
+            mean_contract(), "treat", comp.Functional.expectation(), grid, execution=policy
+        )
+    )
+    assert _native.composition_evaluate in calls
+    assert _native.composition_functional in calls
+    with pytest.raises(CausalTypeError):
+        comp.evaluate_with_support(mean_contract(), [grid], execution="fast")
