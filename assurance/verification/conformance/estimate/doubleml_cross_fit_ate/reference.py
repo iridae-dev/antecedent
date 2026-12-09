@@ -19,10 +19,10 @@ divides the same sum by n - 1 (its standard errors are therefore larger by sqrt(
 the fixture records n so that the comparison applies that factor explicitly.
 
   uv run --frozen --script reference.py --check [--self-test]
-  uv run --frozen --script reference.py --write      # authoring only: records expected.json
+  uv run --frozen --script reference.py --write --inputs TABLE.json   # authoring only
 
 `--write` takes the case inputs (data, folds, clip) from the repository's frozen hand-reference
-inputs and records every DoubleML output once; `--check` reads the inputs back from expected.json
+table named by --inputs and records every DoubleML output once; `--check` reads the inputs back from expected.json
 and compares a fresh run with the recorded outputs.  No product code is imported or run.
 SPDX-License-Identifier: MIT OR Apache-2.0
 """
@@ -41,8 +41,6 @@ import numpy as np
 from sklearn.linear_model import LinearRegression, LogisticRegression
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[4]
-INPUTS = ROOT / "crates/antecedent-estimate/tests/oracle_data/dml_reference.json"
 CASES = ("five_folds_two_covariates", "two_folds", "clip_binds", "small_sample_three_folds")
 LEVELS = (0.95, 0.9)
 RTOL = 1e-9
@@ -105,10 +103,10 @@ def run(case: dict) -> dict:
     return out
 
 
-def write() -> int:
+def write(inputs: Path) -> int:
     if (HERE / "expected.json").exists():
         raise SystemExit("expected.json is recorded once; remove it to author a new recording")
-    source = json.loads(INPUTS.read_text(encoding="utf-8"))
+    source = json.loads(inputs.read_text(encoding="utf-8"))
     cases = []
     for name in CASES:
         case = next(c for c in source["cases"] if c["name"] == name)
@@ -195,9 +193,12 @@ def main() -> int:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--inputs", type=Path, help="frozen hand-reference table read by --write")
     args = parser.parse_args()
     if args.write:
-        return write()
+        if args.inputs is None:
+            parser.error("--write needs --inputs")
+        return write(args.inputs)
     return check(args.self_test)
 
 

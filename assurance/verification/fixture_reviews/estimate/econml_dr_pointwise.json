@@ -14,7 +14,7 @@
     {
       "role": "generator",
       "path": "assurance/verification/conformance/estimate/econml_dr_pointwise/reference.py",
-      "sha256": "fb065cb7a027ed26b272d916f3a0c4efbe49a0baa0bb76330b0f499ccb76dcd6"
+      "sha256": "a4c1c73cd275073552c88988a323a6225ba8ea555c6637ac7b2c0ec37f3e3777"
     },
     {
       "role": "environment_lock",

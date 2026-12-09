@@ -15,7 +15,7 @@
     {
       "role": "generator",
       "path": "assurance/verification/conformance/estimate/doubleml_cross_fit_ate/reference.py",
-      "sha256": "e8ce8538ee8870b8017f405faf0a4e046b49c367645ac778adf0419fd11fd37d"
+      "sha256": "2e5d841a5df99644f9f9aad284328e3170caaef5e02db26b36f36e23f5af0170"
     },
     {
       "role": "environment_lock",
