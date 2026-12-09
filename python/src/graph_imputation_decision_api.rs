@@ -64,7 +64,7 @@ use antecedent::analysis::graph_imputation_transport_decision::{
     consume_graph_imputation_transport_decision,
 };
 use antecedent::analysis::inverse_query::DecisionContract;
-use antecedent::design::decision_artifact::contract_from_json_refusal;
+use antecedent::design::decision_artifact::contract_from_json_refusal_within;
 use antecedent::io::IoError;
 use antecedent::prelude::ExecutionContext;
 use antecedent::reason::reason_code;
@@ -1012,7 +1012,10 @@ fn graph_imputation_decision_compile(
     seed: u64,
 ) -> PyResult<Refused<PyGraphImputationDecision>> {
     check_declared_size(contract_json, "decision contract")?;
-    let contract = match contract_from_json_refusal(contract_json) {
+    let contract = match contract_from_json_refusal_within(
+        contract_json,
+        &crate::transport_common::execution_context(0, None, None),
+    ) {
         Ok(contract) => contract,
         Err(refused) => return Ok((None, Some(external_refusal_json(&refused)))),
     };

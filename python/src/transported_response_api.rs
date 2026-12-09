@@ -23,7 +23,7 @@ use antecedent::analysis::{
     BoundDecisionContract, SupportPolicy, TransportedDemand, TransportedRefusal,
 };
 use antecedent::design::composition_boundary::UnsupportedActionPolicy;
-use antecedent::design::decision_robust_artifact::admissible_contract_from_json_refusal;
+use antecedent::design::decision_robust_artifact::admissible_contract_from_json_refusal_within;
 use antecedent::design::transported_decision_artifact::export_transported_decision;
 use antecedent::io::IoError;
 use antecedent::io::quantity_wire::ScientificQuantityWire;
@@ -259,7 +259,10 @@ fn transported_decision_evaluate(
                 crate::value_err(format!("unknown support status {weakest_support:?}"))
             })?,
         };
-        let admissible = match admissible_contract_from_json_refusal(declaration_json) {
+        let admissible = match admissible_contract_from_json_refusal_within(
+            declaration_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
             Ok(contract) => contract,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };
@@ -349,7 +352,10 @@ fn transported_decision_export(
     crate::catch_ffi(|| {
         check_size(declaration_json, "decision declaration")?;
         let policy = support_policy_of(unsupported, weakest_support)?;
-        let admissible = match admissible_contract_from_json_refusal(declaration_json) {
+        let admissible = match admissible_contract_from_json_refusal_within(
+            declaration_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
             Ok(contract) => contract,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };

@@ -295,8 +295,11 @@ fn checked_proposal_arrival_decision(
     admit_bytes(&[contract_json.len(), active.len(), control.len()], seed)?;
     let a = RetainedArtifactIdentity::from_hex(active_id).map_err(|e| value_err(e.to_string()))?;
     let c = RetainedArtifactIdentity::from_hex(control_id).map_err(|e| value_err(e.to_string()))?;
-    let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
-        .map_err(failure)?;
+    let contract = antecedent::design::decision_artifact::contract_from_json_within(
+        contract_json,
+        &crate::transport_common::execution_context(0, None, None),
+    )
+    .map_err(failure)?;
     let active = active.to_vec();
     let control = control.to_vec();
     let proposal = proposal.to_owned();
@@ -392,8 +395,11 @@ fn checked_longitudinal_proposal_arrival_decision(
         .map_err(|e| value_err(e.to_string()))?;
     crate::repair_api::check_schema_names(&stored, &names)?;
     let delivery: Delivery = serde_json::from_str(delivery_json).map_err(invalid)?;
-    let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
-        .map_err(failure)?;
+    let contract = antecedent::design::decision_artifact::contract_from_json_within(
+        contract_json,
+        &crate::transport_common::execution_context(0, None, None),
+    )
+    .map_err(failure)?;
     let request = LongitudinalArrivalRequest {
         repair_artifact,
         ranking_artifact: ranking.to_vec(),
@@ -410,7 +416,9 @@ fn checked_longitudinal_proposal_arrival_decision(
                 request, &proposal, contract, &ctx,
             )
             .map_err(checked_failure)?;
-        let (_, evidence) = receipt.replayed_inputs().map_err(checked_failure)?;
+        let (_, evidence) = receipt
+            .replayed_inputs_within(&crate::transport_common::execution_context(0, None, None))
+            .map_err(checked_failure)?;
         Ok((
             checked_result(&result, &source)?,
             receipt.to_bytes().map_err(checked_failure)?,
@@ -482,8 +490,11 @@ fn checked_adaptive_proposal_arrival_decision(
         .map_err(|error| value_err(error.to_string()))?;
     crate::repair_api::check_schema_names(&stored, &names)?;
     let delivery: Delivery = serde_json::from_str(delivery_json).map_err(invalid)?;
-    let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
-        .map_err(failure)?;
+    let contract = antecedent::design::decision_artifact::contract_from_json_within(
+        contract_json,
+        &crate::transport_common::execution_context(0, None, None),
+    )
+    .map_err(failure)?;
     let request = AdaptiveArrivalRequest {
         repair_artifact,
         ranking_artifact: ranking.to_vec(),
@@ -501,7 +512,9 @@ fn checked_adaptive_proposal_arrival_decision(
             request, &proposal, contract, &ctx,
         )
         .map_err(checked_failure)?;
-        let (_, evidence) = receipt.replayed_inputs().map_err(checked_failure)?;
+        let (_, evidence) = receipt
+            .replayed_inputs_within(&crate::transport_common::execution_context(0, None, None))
+            .map_err(checked_failure)?;
         Ok((
             checked_result(&result, &source)?,
             receipt.to_bytes().map_err(checked_failure)?,
@@ -562,8 +575,11 @@ fn checked_adaptive_choice_proposal_arrival_decision(
         .map_err(|error| value_err(error.to_string()))?;
     crate::repair_api::check_schema_names(&stored, &names)?;
     let delivery: Delivery = serde_json::from_str(delivery_json).map_err(invalid)?;
-    let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
-        .map_err(failure)?;
+    let contract = antecedent::design::decision_artifact::contract_from_json_within(
+        contract_json,
+        &crate::transport_common::execution_context(0, None, None),
+    )
+    .map_err(failure)?;
     let request = AdaptiveChoiceArrivalRequest {
         repair_artifact,
         ranking_artifact: ranking.to_vec(),
@@ -580,7 +596,9 @@ fn checked_adaptive_choice_proposal_arrival_decision(
                 request, &proposal, contract, &ctx,
             )
             .map_err(checked_failure)?;
-        let (_, evidence) = receipt.replayed_inputs().map_err(checked_failure)?;
+        let (_, evidence) = receipt
+            .replayed_inputs_within(&crate::transport_common::execution_context(0, None, None))
+            .map_err(checked_failure)?;
         Ok((
             checked_result(&result, &source)?,
             receipt.to_bytes().map_err(checked_failure)?,
@@ -609,7 +627,9 @@ fn consume_checked_proposal_arrival_decision(
         let (receipt, result, source) =
             CheckedArrivalDecisionReceipt::consume_expecting(&bytes, &id, &proposal, &ctx)
                 .map_err(checked_failure)?;
-        let (contract, evidence) = receipt.replayed_inputs().map_err(checked_failure)?;
+        let (contract, evidence) = receipt
+            .replayed_inputs_within(&crate::transport_common::execution_context(0, None, None))
+            .map_err(checked_failure)?;
         let metadata = replay_metadata(&source, evidence, receipt.observation_ids())?;
         let contract = antecedent::design::decision_artifact::contract_to_json(&contract)
             .map_err(|e| crate::serialization_err(e.to_string()))?;

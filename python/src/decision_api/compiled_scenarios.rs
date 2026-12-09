@@ -2,8 +2,9 @@
 use super::{
     Bound, IoError, Prepared, PyAnyMethods, PyBytes, PyDictMethods, PyErr,
     PyJointDistributionArtifact, PyModule, PyModuleMethods, PyRef, PyResult, Python,
-    admissible_contract_from_json_refusal, check_size, external_refusal_json, prepare_claims,
-    pyclass, pyfunction, pymethods, serialization, structural_json, wrap_pyfunction,
+    admissible_contract_from_json_refusal_within, check_size, external_refusal_json,
+    prepare_claims, pyclass, pyfunction, pymethods, serialization, structural_json,
+    wrap_pyfunction,
 };
 use crate::prepared_api::PyPreparedAnalysis;
 use antecedent::execution::SearchStop;
@@ -331,7 +332,10 @@ fn compile_robust_for_study(
     let admission = ctx
         .acquire_admission_product(0, declaration_json.len() as u64, 8)
         .map_err(|e| io_error(IoError::Admission(e)))?;
-    let contract = match admissible_contract_from_json_refusal(declaration_json) {
+    let contract = match admissible_contract_from_json_refusal_within(
+        declaration_json,
+        &crate::transport_common::execution_context(0, None, None),
+    ) {
         Ok(c) => c,
         Err(r) => return Ok((None, Some(external_refusal_json(&r)))),
     };

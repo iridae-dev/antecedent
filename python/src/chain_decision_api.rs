@@ -14,7 +14,7 @@ use antecedent::analysis::{
     compile_chain_robust_decision, compile_transported_law_chain_decision, consume_chain_decision,
     consume_chain_robust_decision,
 };
-use antecedent::design::decision_artifact::contract_from_json_refusal;
+use antecedent::design::decision_artifact::contract_from_json_refusal_within;
 use antecedent::design::decision_eval::{DecisionResult, Verdict};
 use antecedent::io::IoError;
 use antecedent::reason::reason_code;
@@ -306,7 +306,10 @@ fn chain_decision_compile(
             Ok(draft) => draft,
             Err(refusal) => return Ok((None, Some(refusal))),
         };
-        let contract = match contract_from_json_refusal(contract_json) {
+        let contract = match contract_from_json_refusal_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
             Ok(contract) => contract,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };
@@ -337,7 +340,10 @@ fn chain_decision_compile_transported(
 ) -> PyResult<Refused<PyChainDecisionPlan>> {
     crate::catch_ffi(|| {
         let policy = support_policy_of(unsupported, weakest_support)?;
-        let contract = match contract_from_json_refusal(contract_json) {
+        let contract = match contract_from_json_refusal_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
             Ok(contract) => contract,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };
@@ -482,7 +488,10 @@ fn chain_robust_decision_compile(
             Ok(draft) => draft,
             Err(refusal) => return Ok((None, Some(refusal))),
         };
-        let contract = match contract_from_json_refusal(contract_json) {
+        let contract = match contract_from_json_refusal_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
             Ok(contract) => contract,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };

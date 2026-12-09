@@ -44,7 +44,7 @@ use antecedent::analysis::propagation_chain::{
     PropagationChainRecordWire, compile_propagation_chain,
 };
 use antecedent::contract::evidence_ledger::ResultId;
-use antecedent::design::decision_artifact::contract_from_json_refusal;
+use antecedent::design::decision_artifact::contract_from_json_refusal_within;
 use antecedent::io::quantity_wire::ScientificQuantityWire;
 use antecedent::prelude::ExecutionContext;
 use antecedent::reason::reason_code;
@@ -499,7 +499,10 @@ fn decision_bundle_recomputation_compile(
     posterior: bool,
 ) -> PyResult<Refused<PyBundleRecomputationPlan>> {
     crate::catch_ffi(|| {
-        let contract = match contract_from_json_refusal(contract_json) {
+        let contract = match contract_from_json_refusal_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
             Ok(contract) => contract,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };
@@ -542,7 +545,10 @@ fn composition_cohort_decision<'py>(
     source_identity: &str,
     artifact_id: &str,
 ) -> PyResult<(Option<Bound<'py, PyBytes>>, Option<String>)> {
-    let contract = match contract_from_json_refusal(contract_json) {
+    let contract = match contract_from_json_refusal_within(
+        contract_json,
+        &crate::transport_common::execution_context(0, None, None),
+    ) {
         Ok(contract) => contract,
         Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
     };
@@ -678,7 +684,10 @@ fn composition_ledger_pooled_decision<'py>(
     artifact_id: &str,
 ) -> PyResult<(Option<Bound<'py, PyBytes>>, Option<String>)> {
     crate::catch_ffi(|| {
-        let contract = match contract_from_json_refusal(contract_json) {
+        let contract = match contract_from_json_refusal_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
             Ok(contract) => contract,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };

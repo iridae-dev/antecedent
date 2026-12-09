@@ -77,8 +77,11 @@ fn dependent_policy_produce(
     }
     let request: Request = serde_json::from_str(request_json)
         .map_err(|e| crate::value_err(format!("invalid dependent policy declaration: {e}")))?;
-    let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
-        .map_err(|e| crate::serialization_err(e.to_string()))?;
+    let contract = antecedent::design::decision_artifact::contract_from_json_within(
+        contract_json,
+        &crate::transport_common::execution_context(0, None, None),
+    )
+    .map_err(|e| crate::serialization_err(e.to_string()))?;
     crate::detach_catch(py, move || {
         let (receipt, result, evaluation) =
             DecisionReceipt::produce(request, contract.clone(), &ctx)

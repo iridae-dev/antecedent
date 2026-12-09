@@ -269,8 +269,11 @@ impl PyPanelExperiment {
         contract_json: &str,
         ledger: PyRef<'_, EvidenceLedgerHandle>,
     ) -> PyResult<String> {
-        let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
-            .map_err(|e| crate::value_err(e.to_string()))?;
+        let contract = antecedent::design::decision_artifact::contract_from_json_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        )
+        .map_err(|e| crate::value_err(e.to_string()))?;
         let ledger = ledger.ledger().clone();
         crate::detach_catch(py, || {
             let result = self.inner.decide(&contract, &ledger).map_err(panel_error)?;
@@ -559,8 +562,11 @@ impl PyDesignExperiment {
         contract_json: &str,
         ledger: PyRef<'_, EvidenceLedgerHandle>,
     ) -> PyResult<String> {
-        let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
-            .map_err(|e| crate::value_err(e.to_string()))?;
+        let contract = antecedent::design::decision_artifact::contract_from_json_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        )
+        .map_err(|e| crate::value_err(e.to_string()))?;
         let ledger = ledger.ledger().clone();
         crate::detach_catch(py, || {
             let result = self.inner.decide(&contract, &ledger).map_err(panel_error)?;
@@ -745,8 +751,11 @@ impl PyNativeExperiment {
         contract_json: &str,
         ledger: PyRef<'_, EvidenceLedgerHandle>,
     ) -> PyResult<String> {
-        let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
-            .map_err(|e| crate::value_err(e.to_string()))?;
+        let contract = antecedent::design::decision_artifact::contract_from_json_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        )
+        .map_err(|e| crate::value_err(e.to_string()))?;
         let ledger = ledger.ledger().clone();
         crate::detach_catch(py, || {
             let result = self.inner.decide(&contract, &ledger).map_err(panel_error)?;

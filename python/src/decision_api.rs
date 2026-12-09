@@ -16,15 +16,15 @@ use antecedent::design::decision_adapters::{
     AdaptedClaims, AdaptedDecision, IdentifiedSetDecision, IdentifiedUtility, IdentifiedVerdict,
 };
 use antecedent::design::decision_artifact::{
-    DecisionContractArtifact, DecisionResultArtifact, MAX_DECISION_ARTIFACT_BYTES,
-    contract_from_json, contract_from_json_refusal, contract_to_json, mean_result_to_json,
+    DecisionContractArtifact, DecisionResultArtifact, contract_from_json_refusal_within,
+    contract_from_json_within, contract_to_json, decision_read_limit, mean_result_to_json,
     result_to_json, source_digest,
 };
 use antecedent::design::decision_contract::AdmissibleDecisionContract;
 use antecedent::design::decision_eval::{DecisionEvalError, DecisionResult, MeanEstimate};
 use antecedent::design::decision_robust_artifact::{
     AdmissibleContractArtifact, ExternalCallbackReceipt, ExternalTrustLimit, RobustResultArtifact,
-    admissible_contract_from_json, admissible_contract_from_json_refusal,
+    admissible_contract_from_json_refusal_within, admissible_contract_from_json_within,
     admissible_contract_to_json, atom_digests_of,
 };
 use antecedent::design::decision_robustness::AtomSupport;
@@ -110,7 +110,10 @@ pub(crate) fn with_outcome(json: &str, outcome: &DecisionResult) -> PyResult<Str
 fn decision_contract_normalize(contract_json: &str) -> PyResult<(Option<String>, Option<String>)> {
     crate::catch_ffi(|| {
         check_size(contract_json)?;
-        match contract_from_json_refusal(contract_json) {
+        match contract_from_json_refusal_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
             Ok(contract) => Ok((Some(contract_to_json(&contract).map_err(serialization)?), None)),
             Err(refusal) => Ok((None, Some(external_refusal_json(&refusal)))),
         }
@@ -125,7 +128,10 @@ fn evaluate_decision(
 ) -> PyResult<(Option<String>, Option<String>)> {
     crate::catch_ffi(|| {
         check_size(contract_json)?;
-        let contract = match contract_from_json_refusal(contract_json) {
+        let contract = match contract_from_json_refusal_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
             Ok(contract) => contract,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };
@@ -161,7 +167,10 @@ fn evaluate_decision_means(
     crate::catch_ffi(|| {
         check_size(contract_json)?;
         check_size(coordinates_json)?;
-        let contract = match contract_from_json_refusal(contract_json) {
+        let contract = match contract_from_json_refusal_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
             Ok(contract) => contract,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };
@@ -251,7 +260,11 @@ fn export_decision_contract<'py>(
 ) -> PyResult<Bound<'py, PyBytes>> {
     crate::catch_ffi(|| {
         check_size(contract_json)?;
-        let contract = contract_from_json(contract_json).map_err(serialization)?;
+        let contract = contract_from_json_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        )
+        .map_err(serialization)?;
         let artifact = DecisionContractArtifact::new(contract).map_err(serialization)?;
         Ok(PyBytes::new(py, &artifact.to_bytes(artifact_id).map_err(serialization)?))
     })
@@ -277,7 +290,11 @@ fn export_decision_result<'py>(
 ) -> PyResult<Bound<'py, PyBytes>> {
     crate::catch_ffi(|| {
         check_size(contract_json)?;
-        let contract = contract_from_json(contract_json).map_err(serialization)?;
+        let contract = contract_from_json_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        )
+        .map_err(serialization)?;
         let result = evaluate_compiled_contract(
             contract,
             ContractSource::Law(source.inner().clone()),
@@ -303,7 +320,10 @@ fn replay_decision_result(
 ) -> PyResult<(Option<String>, Option<String>)> {
     crate::catch_ffi(|| {
         check_size(contract_json)?;
-        let contract = match contract_from_json_refusal(contract_json) {
+        let contract = match contract_from_json_refusal_within(
+            contract_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
             Ok(contract) => contract,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };
@@ -367,7 +387,10 @@ fn admissible_contract_normalize(
 ) -> PyResult<(Option<String>, Option<String>)> {
     crate::catch_ffi(|| {
         check_size(declaration_json)?;
-        match admissible_contract_from_json_refusal(declaration_json) {
+        match admissible_contract_from_json_refusal_within(
+            declaration_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
             Ok(contract) => {
                 Ok((Some(admissible_contract_to_json(&contract).map_err(serialization)?), None))
             }
@@ -385,7 +408,11 @@ fn export_admissible_contract<'py>(
 ) -> PyResult<Bound<'py, PyBytes>> {
     crate::catch_ffi(|| {
         check_size(declaration_json)?;
-        let contract = admissible_contract_from_json(declaration_json).map_err(serialization)?;
+        let contract = admissible_contract_from_json_within(
+            declaration_json,
+            &crate::transport_common::execution_context(0, None, None),
+        )
+        .map_err(serialization)?;
         let artifact = AdmissibleContractArtifact::new(contract).map_err(serialization)?;
         Ok(PyBytes::new(py, &artifact.to_bytes(artifact_id).map_err(serialization)?))
     })
@@ -457,8 +484,11 @@ fn parse_claims(
     claims_json: &str,
     sources: &[Option<PyRef<'_, PyJointDistributionArtifact>>],
 ) -> Result<(AdmissibleDecisionContract, SuppliedClaimSet), String> {
-    let contract = admissible_contract_from_json_refusal(declaration_json)
-        .map_err(|refusal| external_refusal_json(&refusal))?;
+    let contract = admissible_contract_from_json_refusal_within(
+        declaration_json,
+        &crate::transport_common::execution_context(0, None, None),
+    )
+    .map_err(|refusal| external_refusal_json(&refusal))?;
     Ok((contract, supplied_claims(kind, claims_json, sources, "claims")?))
 }
 
@@ -814,8 +844,11 @@ fn evaluate_identified_set_decision(
         check_size(declaration_json)?;
         check_size(utilities_json)?;
         let parse = || -> Result<(AdmissibleDecisionContract, Vec<IdentifiedUtility>), String> {
-            let contract = admissible_contract_from_json_refusal(declaration_json)
-                .map_err(|refusal| external_refusal_json(&refusal))?;
+            let contract = admissible_contract_from_json_refusal_within(
+                declaration_json,
+                &crate::transport_common::execution_context(0, None, None),
+            )
+            .map_err(|refusal| external_refusal_json(&refusal))?;
             let wires: Vec<UtilityWire> = serde_json::from_str(utilities_json).map_err(|e| {
                 invalid_json(
                     antecedent::reason::reason_details::decision_adapters::INVALID_UTILITIES,
@@ -872,7 +905,10 @@ fn identified_utility_interval(
 ) -> PyResult<IntervalOrRefusal> {
     crate::catch_ffi(|| {
         check_size(declaration_json)?;
-        let contract = match admissible_contract_from_json_refusal(declaration_json) {
+        let contract = match admissible_contract_from_json_refusal_within(
+            declaration_json,
+            &crate::transport_common::execution_context(0, None, None),
+        ) {
             Ok(contract) => contract,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };

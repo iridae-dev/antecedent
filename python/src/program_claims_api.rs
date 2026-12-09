@@ -15,7 +15,7 @@ use antecedent::analysis::native_claims::{
 use antecedent::contract::{
     ExternalProgramClaim, ExternalRefusal, ProgramBinding, check_external_against_program,
 };
-use antecedent::design::decision_artifact::contract_from_json_refusal;
+use antecedent::design::decision_artifact::contract_from_json_refusal_within;
 use antecedent::design::decision_contract::{SourceRepresentation, SourceRequirement};
 use antecedent::io::distribution_artifact::DistributionCalibration;
 use antecedent::io::external_binding_wire::{
@@ -443,7 +443,10 @@ fn contract_requirement(
     contract_json: &str,
     remedy: &'static str,
 ) -> PyResult<Result<SourceRequirement, String>> {
-    let contract = match contract_from_json_refusal(contract_json) {
+    let contract = match contract_from_json_refusal_within(
+        contract_json,
+        &crate::transport_common::execution_context(0, None, None),
+    ) {
         Ok(contract) => contract,
         Err(refusal) => return Ok(Err(refusal_json(refusal)?)),
     };

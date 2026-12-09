@@ -18,7 +18,7 @@ use antecedent::analysis::sensitivity_decision::{
     SensitivityIdentity, SensitivityParts, SensitivityProvenance, SurfaceQuantity,
     UncertaintyRelationship, contract_from_artifact,
 };
-use antecedent::design::decision_artifact::{contract_from_json_refusal, contract_to_json};
+use antecedent::design::decision_artifact::{contract_from_json_refusal_within, contract_to_json};
 use antecedent::design::decision_eval::Verdict;
 use antecedent::design::decision_structural::{AtomStatus, StructuralVerdict};
 use antecedent::io::IoError;
@@ -565,7 +565,10 @@ fn sensitivity_decide(
 ) -> PyResult<(Option<String>, Option<String>)> {
     check_size(contract_json)?;
     check_size(spec_json)?;
-    let contract = match contract_from_json_refusal(contract_json) {
+    let contract = match contract_from_json_refusal_within(
+        contract_json,
+        &crate::transport_common::execution_context(0, None, None),
+    ) {
         Ok(contract) => contract,
         Err(refusal) => {
             return Ok((

@@ -40,7 +40,7 @@ use antecedent::analysis::{ChainDecisionError, ChainDecisionResult, ChainRobustD
 use antecedent::contract::bridge::{
     BridgeContract, BridgeScope, TransportabilityPremise, TrialEffectPair, TrialLevelValidation,
 };
-use antecedent::design::decision_artifact::contract_from_json_refusal;
+use antecedent::design::decision_artifact::contract_from_json_refusal_within;
 use antecedent::design::decision_eval::{DecisionResult, Verdict};
 use antecedent::io::IoError;
 use antecedent::prelude::ExecutionContext;
@@ -280,7 +280,11 @@ fn context(
 
 fn decision_contract(text: &str, what: &str) -> PyResult<Result<DecisionContract, String>> {
     check_declared_size(text, what)?;
-    Ok(contract_from_json_refusal(text).map_err(|refusal| external_refusal_json(&refusal)))
+    Ok(contract_from_json_refusal_within(
+        text,
+        &crate::transport_common::execution_context(0, None, None),
+    )
+    .map_err(|refusal| external_refusal_json(&refusal)))
 }
 
 fn bridge_contract(text: &str) -> PyResult<BridgeContract> {

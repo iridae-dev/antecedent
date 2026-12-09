@@ -945,8 +945,11 @@ fn finite_joint_decision_produce(
             ));
         }
     };
-    let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
-        .map_err(|e| crate::serialization_err(e.to_string()))?;
+    let contract = antecedent::design::decision_artifact::contract_from_json_within(
+        contract_json,
+        &crate::transport_common::execution_context(0, None, None),
+    )
+    .map_err(|e| crate::serialization_err(e.to_string()))?;
     crate::detach_catch(py, move || {
         let _preflight = preflight;
         let (receipt, result, law) =
@@ -1085,8 +1088,11 @@ fn joint_participant_decision_produce(
     let request: antecedent::analysis::joint_participant_inference::Request =
         serde_json::from_str(request_json)
             .map_err(|e| crate::value_err(format!("invalid joint participant declaration: {e}")))?;
-    let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
-        .map_err(|e| crate::serialization_err(e.to_string()))?;
+    let contract = antecedent::design::decision_artifact::contract_from_json_within(
+        contract_json,
+        &crate::transport_common::execution_context(0, None, None),
+    )
+    .map_err(|e| crate::serialization_err(e.to_string()))?;
     crate::detach_catch(py, move || {
         let _preflight = preflight;
         let (receipt, result, law, composition) =

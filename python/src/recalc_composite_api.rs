@@ -5,7 +5,7 @@ use crate::recalc_bounds::{sequence_item, sequence_len};
 use antecedent::analysis::recalc_composite::{CompositeError, CompositeRequest, CompositeSession};
 use antecedent::analysis::recalc_external::ExternalMeanProvider;
 use antecedent::design::composition_boundary::{SupportPolicy, UnsupportedActionPolicy};
-use antecedent::design::decision_artifact::contract_from_json;
+use antecedent::design::decision_artifact::contract_from_json_within;
 use antecedent::execution::recalc::Branch;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyString};
@@ -135,7 +135,11 @@ fn request(
             "contract exceeds byte bound",
         ));
     }
-    let decision_contract = contract_from_json(&contract).map_err(crate::py_msg)?;
+    let decision_contract = contract_from_json_within(
+        &contract,
+        &crate::transport_common::execution_context(0, None, None),
+    )
+    .map_err(crate::py_msg)?;
     let policy = match bounded_text(payload, "policy")?.as_str() {
         "compare_supported" => UnsupportedActionPolicy::CompareSupported,
         "require_all" => UnsupportedActionPolicy::RequireAllActions,

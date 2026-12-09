@@ -24,7 +24,7 @@ use antecedent::analysis::inverse_sources::{
     inspect_observational, inspect_origin, transported_source, verify_observational,
 };
 use antecedent::analysis::mechanism_composition::CompositionQueryWire;
-use antecedent::design::decision_artifact::contract_from_json_refusal;
+use antecedent::design::decision_artifact::contract_from_json_refusal_within;
 use antecedent::io::quantity_wire::ScientificQuantityWire;
 use antecedent::reason::reason_code;
 use pyo3::prelude::*;
@@ -235,7 +235,10 @@ fn query_of(
 ) -> PyResult<Result<antecedent::analysis::inverse_query::InverseQuery, String>> {
     check_size(contract_json, "inverse query contract")?;
     check_size(query_json, "inverse query")?;
-    let contract = match contract_from_json_refusal(contract_json) {
+    let contract = match contract_from_json_refusal_within(
+        contract_json,
+        &crate::transport_common::execution_context(0, None, None),
+    ) {
         Ok(contract) => contract,
         Err(refusal) => return Ok(Err(external_refusal_json(&refusal))),
     };
