@@ -86,7 +86,7 @@ const CYCLIC_POSTERIOR_DRAWS: usize = 1000;
 const CYCLIC_POSTERIOR_PROPOSAL_SCALE: f64 = 0.05;
 /// Smallest Youden index (sensitivity plus specificity minus one) a binary misclassification
 /// model may carry.
-pub(crate) const MIN_YOUDEN: f64 = 0.1;
+pub(crate) const MIN_YOUDEN: f64 = crate::measured_exposure_api::DEFAULT_MIN_YOUDEN;
 /// Smallest reliability a continuous or replicated measurement model may carry.
 const MIN_RELIABILITY: f64 = 0.1;
 /// Smallest net detection of a binary exposure detection.

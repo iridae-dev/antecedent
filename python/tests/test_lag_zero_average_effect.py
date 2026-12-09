@@ -100,3 +100,19 @@ def test_another_functional_is_refused_with_the_next_attempt() -> None:
     )
     with pytest.raises(CausalUnsupportedError, match="Next attempt"):
         _run(_cpdag(), exceedance)
+
+
+def test_another_functional_is_refused_with_the_route_code() -> None:
+    exceedance = antecedent.AverageEffect(
+        "x", "y", outcome_functional={"kind": "exceedance", "threshold": 1.0}
+    )
+    with pytest.raises(CausalUnsupportedError) as refused:
+        _run(_dag(), exceedance)
+    assert refused.value.reason_code == "route_not_supported"
+
+
+def test_a_target_population_is_refused_with_the_route_code() -> None:
+    query = antecedent.AverageEffect("x", "y", target_population="target")
+    with pytest.raises(CausalUnsupportedError, match="omit target_population") as refused:
+        _run(_dag(), query)
+    assert refused.value.reason_code == "route_not_supported"

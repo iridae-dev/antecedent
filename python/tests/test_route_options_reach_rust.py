@@ -234,5 +234,7 @@ def test_intervention_response_identifier_reaches_the_plan() -> None:
     # The named identifier is recorded in the compiled program; the strategy is the same.
     assert named.program_id != omitted.program_id
     assert named.answer == omitted.answer
-    with pytest.raises(ValueError, match="requires identifier='response.backdoor'"):
+    with pytest.raises(ant.errors.CausalError) as refused:
         run("generalized.adjustment")
+    assert refused.value.reason_code == "strategy_incompatible"
+    assert "response.backdoor" in str(refused.value)

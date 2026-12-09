@@ -205,6 +205,100 @@ pub fn evaluate_fixed_candidate_regret(
     })
 }
 
+/// Assign each row to a descending-score rank bin: rows sorted by score descending
+/// (ties by input order), rank `r` of `n` rows falls in bin `min(bins - 1, r * bins / n)`.
+///
+/// # Errors
+///
+/// A static message when the scores are empty or non-finite, or `bins` is zero or exceeds
+/// the number of rows.
+pub fn descending_score_bins(scores: &[f64], bins: usize) -> Result<Vec<usize>, &'static str> {
+    let n = scores.len();
+    if n == 0 || bins == 0 || bins > n || scores.iter().any(|score| !score.is_finite()) {
+        return Err("bins must be between one and the number of finite evaluation scores");
+    }
+    let mut order = (0..n).collect::<Vec<_>>();
+    order.sort_by(|&a, &b| scores[b].total_cmp(&scores[a]).then(a.cmp(&b)));
+    let mut out = vec![0_usize; n];
+    for (rank, row) in order.into_iter().enumerate() {
+        out[row] = (bins - 1).min(rank * bins / n);
+    }
+    Ok(out)
+}
+
+/// Choose the `k` highest-score available rows, ties broken by input order.
+///
+/// # Errors
+///
+/// A static message when the scores are empty or non-finite, `available` is not one flag
+/// per score, `k` exceeds the number of scores, or `k` exceeds the available rows.
+pub fn top_k_actions(
+    scores: &[f64],
+    k: usize,
+    available: Option<&[bool]>,
+) -> Result<Vec<bool>, &'static str> {
+    let n = scores.len();
+    if n == 0 || scores.iter().any(|score| !score.is_finite()) {
+        return Err("scores must be a non-empty finite one-dimensional sequence");
+    }
+    if k > n {
+        return Err("k must be an integer between zero and the number of scores");
+    }
+    if available.is_some_and(|flags| flags.len() != n) {
+        return Err("available must contain one bool per score");
+    }
+    let can = |i: usize| available.is_none_or(|flags| flags[i]);
+    let mut eligible = (0..n).filter(|&i| can(i)).collect::<Vec<_>>();
+    if k > eligible.len() {
+        return Err("k exceeds the number of available treatment actions");
+    }
+    eligible.sort_by(|&a, &b| scores[b].total_cmp(&scores[a]).then(a.cmp(&b)));
+    let mut actions = vec![false; n];
+    for &row in eligible.iter().take(k) {
+        actions[row] = true;
+    }
+    Ok(actions)
+}
+
+/// Choose, per row, the available action with the highest score; the first maximum wins.
+/// `scores` and `available` are row-major with `actions` columns.
+///
+/// # Errors
+///
+/// A static message when the matrix is empty, misaligned, non-finite, or a row has no
+/// available action.
+pub fn argmax_available_actions(
+    scores: &[f64],
+    available: Option<&[bool]>,
+    actions: usize,
+) -> Result<Vec<usize>, &'static str> {
+    if actions == 0 || scores.is_empty() || scores.len() % actions != 0 {
+        return Err("scores must be a non-empty row-by-action matrix");
+    }
+    if scores.iter().any(|score| !score.is_finite()) {
+        return Err("scores must be finite");
+    }
+    if available.is_some_and(|flags| flags.len() != scores.len()) {
+        return Err("available must have one bool per score and action");
+    }
+    scores
+        .chunks(actions)
+        .enumerate()
+        .map(|(row, values)| {
+            let mut best: Option<usize> = None;
+            for (column, value) in values.iter().enumerate() {
+                if !available.is_none_or(|flags| flags[row * actions + column]) {
+                    continue;
+                }
+                if best.is_none_or(|b| *value > values[b]) {
+                    best = Some(column);
+                }
+            }
+            best.ok_or("each row must have at least one available action")
+        })
+        .collect()
+}
+
 /// Held-out inverse-probability uplift for one descending score bin.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct UpliftBinScore {

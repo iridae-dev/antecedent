@@ -624,22 +624,9 @@ def estimate(
             raise CausalValueError(
                 "partial-interference assumption violated: network edge crosses cluster boundary"
             )
-    observed_levels = _observed_exposure(assignment, edge_values, query.exposure)
-    from_rows = [
-        i for i, level in enumerate(observed_levels) if _same_level(level, query.functional.from_)
-    ]
-    to_rows = [
-        i for i, level in enumerate(observed_levels) if _same_level(level, query.functional.to)
-    ]
     cluster_labels = partial_clusters
     if cluster_labels is None and isinstance(query.assignment, ClusterRandomization):
         cluster_labels = list(query.assignment.clusters)
-    from_cluster_count = (
-        len({cluster_labels[i] for i in from_rows}) if cluster_labels is not None else None
-    )
-    to_cluster_count = (
-        len({cluster_labels[i] for i in to_rows}) if cluster_labels is not None else None
-    )
     execution = Execution() if execution is None else execution
     raw = execution._call(
         _estimate_network_interference,
@@ -651,6 +638,7 @@ def estimate(
         to_level=(query.functional.to.own, query.functional.to.neighbors),
         probability_draws=query.probability_draws,
         work_limit=work_limit,
+        support_clusters=None if cluster_labels is None else [int(c) for c in cluster_labels],
         **native_controls(execution, seed="seed", cancel="cancel"),
         **_assignment_args(query.assignment),
     )
@@ -664,10 +652,10 @@ def estimate(
         raw.to_probability_method,
         raw.minimum_exposure_probability,
         InterferenceSupport(
-            len(from_rows),
-            len(to_rows),
-            from_cluster_count,
-            to_cluster_count,
+            raw.from_rows,
+            raw.to_rows,
+            raw.from_clusters,
+            raw.to_clusters,
             raw.minimum_exposure_probability,
             partial_clusters is not None,
         ),
@@ -917,46 +905,6 @@ def _partition(labels: Sequence[int]) -> frozenset[frozenset[int]]:
     for row, label in enumerate(labels):
         groups.setdefault(int(label), set()).add(row)
     return frozenset(frozenset(rows) for rows in groups.values())
-
-
-def _same_level(left: tuple[float, float], right: ExposureLevel) -> bool:
-    return abs(left[0] - right.own) <= 1e-12 and abs(left[1] - right.neighbors) <= 1e-12
-
-
-def _observed_exposure(
-    assignment: Sequence[bool],
-    edges: Sequence[tuple[int, int, float]],
-    exposure: object,
-) -> list[tuple[float, float]]:
-    incoming: list[list[tuple[int, float]]] = [[] for _ in assignment]
-    for source, target, weight in edges:
-        if source < 0 or target < 0 or source >= len(assignment) or target >= len(assignment):
-            raise CausalValueError("network edge index is outside data rows")
-        incoming[target].append((source, weight))
-    levels = []
-    for row, sources in enumerate(incoming):
-        own = float(assignment[row])
-        if isinstance(exposure, OwnTreatment):
-            neighbors = 0.0
-        elif isinstance(exposure, NeighborCount):
-            neighbors = float(sum(assignment[source] for source, _ in sources))
-        elif isinstance(exposure, NeighborFraction):
-            neighbors = (
-                float(sum(assignment[source] for source, _ in sources) / len(sources))
-                if sources
-                else 0.0
-            )
-        elif isinstance(exposure, WeightedNeighborExposure):
-            total = sum(weight for _, weight in sources)
-            neighbors = (
-                sum(weight * assignment[source] for source, weight in sources) / total
-                if total
-                else 0.0
-            )
-        else:
-            raise CausalTypeError("unsupported exposure mapping")
-        levels.append((own, neighbors))
-    return levels
 
 
 @dataclass(frozen=True, slots=True)

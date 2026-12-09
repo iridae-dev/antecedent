@@ -83,7 +83,7 @@ from .measurement_exposure import (
     MonotoneDetection,
     TableDetection,
     ValidationCounts,
-    correct_exposure_misclassification,
+    correct_exposure_misclassification_rows,
     detection_dependent_prevalence,
 )
 from .measurement_models import (
@@ -397,7 +397,7 @@ class MisclassifiedExposure(ExposureMeasurement):
     variable: str
     error: ExposureError
     covariates: tuple[str, ...] | None = None
-    min_youden: float = METHOD["measurement_model"]["min_youden"]
+    min_youden: float = _native.default_exposure_min_youden()
     kind: str = field(default="misclassified_exposure", init=False)
 
     def __post_init__(self) -> None:
@@ -426,16 +426,9 @@ class MisclassifiedExposure(ExposureMeasurement):
 
     def core(self, data: Any, *, outcome: str) -> Any:
         columns = _table_columns(data)
-        y = _numeric(columns, outcome)
-        if not np.all((y == 0.0) | (y == 1.0)):
-            return None
-        w = np.asarray(_binary(columns, self.variable))
-        case = y == 1.0
-        return correct_exposure_misclassification(
-            exposed_cases=int(w[case].sum()),
-            cases=int(case.sum()),
-            exposed_controls=int(w[~case].sum()),
-            controls=int((~case).sum()),
+        return correct_exposure_misclassification_rows(
+            _binary(columns, self.variable),
+            _numeric(columns, outcome),
             error=self.error,
             min_youden=self.min_youden,
         )

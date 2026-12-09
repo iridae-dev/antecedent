@@ -413,6 +413,14 @@ struct InterferenceAnalysisResult {
     to_probability_method: String,
     #[pyo3(get)]
     minimum_exposure_probability: f64,
+    #[pyo3(get)]
+    from_rows: usize,
+    #[pyo3(get)]
+    to_rows: usize,
+    #[pyo3(get)]
+    from_clusters: Option<usize>,
+    #[pyo3(get)]
+    to_clusters: Option<usize>,
 }
 
 /// Trial-to-target transport estimate of one execution, with its two overlap diagnostics.
@@ -1372,7 +1380,7 @@ fn estimate_trial_weighted_target<'py>(
 #[pyo3(signature = (
     outcome, assignment, edges, assignment_kind, assignment_probabilities, treated,
     clusters, treated_clusters, exposure, from_level, to_level, *, probability_draws=10_000,
-    seed=1, work_limit=None, cancel=None
+    seed=1, work_limit=None, cancel=None, support_clusters=None
 ))]
 #[allow(clippy::too_many_arguments)]
 #[allow(
@@ -1396,6 +1404,7 @@ fn estimate_network_interference(
     seed: u64,
     work_limit: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
+    support_clusters: Option<Vec<i64>>,
 ) -> PyResult<InterferenceAnalysisResult> {
     // PyO3 has already extracted the supplied vectors; admit the new native
     // batch and declaration storage before converting a possibly strided array.
@@ -1495,10 +1504,18 @@ fn estimate_network_interference(
             ) => crate::CausalResourceError::new_err(error.to_string()),
             other => py_err(other),
         }))?;
+        let support = antecedent::estimate::observed_exposure_support(
+            &query,
+            &network,
+            &assignment,
+            support_clusters.as_deref(),
+        )
+        .map_err(py_err)?;
         // The lease covers the whole computation above.
         drop(input_lease);
-        Ok(result)
+        Ok((result, support))
     })?;
+    let (returned, support) = returned;
     let result = crate::direct_publication::capture(returned);
     Ok(InterferenceAnalysisResult {
         horvitz_thompson: result.contrast.horvitz_thompson,
@@ -1507,6 +1524,10 @@ fn estimate_network_interference(
         from_probability_method: probability_method(result.from_probability_method),
         to_probability_method: probability_method(result.to_probability_method),
         minimum_exposure_probability: result.minimum_exposure_probability,
+        from_rows: support.from_rows,
+        to_rows: support.to_rows,
+        from_clusters: support.from_clusters,
+        to_clusters: support.to_clusters,
     })
 }
 

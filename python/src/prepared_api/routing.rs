@@ -18,6 +18,66 @@ use crate::prepared_options::PrepareOptions;
 use crate::temporal_api::TemporalClassGraph;
 use crate::{graphs, py_err, py_msg, require_named_graph_order};
 
+/// Refuse an identifier or estimator the structure's class does not route.
+///
+/// `identifier` and `estimator` are what the caller declared (`None` takes the compiler's
+/// default for the class); `expected_estimators` lists the estimators the route runs.
+pub(super) fn require_class_strategy(
+    route: &str,
+    expected_identifier: &str,
+    expected_estimators: &[&str],
+    identifier: Option<&str>,
+    estimator: Option<&str>,
+) -> PyResult<()> {
+    let identifier_ok = identifier.is_none_or(|id| id == expected_identifier);
+    let estimator_ok = estimator.is_none_or(|est| expected_estimators.contains(&est));
+    if identifier_ok && estimator_ok {
+        return Ok(());
+    }
+    // The compiler's own identifier and estimator mismatch is a compile error with this code
+    // (`CausalCompileError`, not a `ValueError`); this refusal is the same class.
+    Err(crate::with_reason_code(
+        crate::CausalCompileError::new_err(format!(
+            "{route} requires identifier {expected_identifier:?} and an estimator in \
+             {expected_estimators:?}; got identifier {identifier:?} and estimator {estimator:?}"
+        )),
+        antecedent::reason::reason_code!("strategy_incompatible"),
+    ))
+}
+
+/// Refuse an identifier or estimator the response or derivative `kind` does not run.
+///
+/// A response on a Cpdag, Pag or ADMG (`class_graph`) is identified by one generalized
+/// adjustment set, otherwise by response backdoor adjustment. Each kind has one estimator; an
+/// intervention response also runs the Bayesian estimator under Bayesian inference, and the
+/// cell-AIPW estimator under frequentist inference.
+pub(super) fn require_response_strategy(
+    kind: &str,
+    class_graph: bool,
+    bayesian: bool,
+    identifier: Option<&str>,
+    estimator: Option<&str>,
+) -> PyResult<()> {
+    let expected_identifier =
+        if class_graph { "generalized.adjustment" } else { "response.backdoor" };
+    let expected = match kind {
+        "response_curve" | "point_derivative" | "elasticity" | "semi_elasticity" => {
+            "response.kennedy_dr"
+        }
+        "average_derivative" => "response.riesz_ade",
+        "directional_derivative" | "response_jacobian" => "response.gam_derivative",
+        "intervention_response" => "response.intervention_gcomp",
+        other => {
+            return Err(crate::value_err(format!("unknown response kind {other:?}")));
+        }
+    };
+    let mut allowed = vec![expected];
+    if kind == "intervention_response" {
+        allowed.push(if bayesian { "response.bayesian" } else { "cell.aipw" });
+    }
+    require_class_strategy(kind, expected_identifier, &allowed, identifier, estimator)
+}
+
 pub(super) fn parse_identifier(identifier: Option<String>) -> PyResult<Option<IdentifierId>> {
     identifier.map(|id| id.parse::<IdentifierId>().map_err(unknown_strategy_err)).transpose()
 }

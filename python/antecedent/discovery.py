@@ -128,6 +128,12 @@ from ._native import (
 from ._native import (
     discover_structure_mcmc as _discover_structure_mcmc,
 )
+from ._native import (
+    discovery_method_defaults as _discovery_method_defaults,
+)
+from ._native import (
+    soft_tier_log_penalty as _soft_tier_log_penalty,
+)
 from ._validate import count as _count
 from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from .execution import Execution, native_controls
@@ -140,6 +146,9 @@ if TYPE_CHECKING:
     from .accepted_graph import AcceptedGraph
     from .graph import Dag
     from .rpcmci_portable import LearnedRpcmciArtifact
+
+#: Keyword defaults of the discovery methods, read from the engine.
+_DEFAULTS = _discovery_method_defaults()
 
 CiSpec = str | Callable[..., Sequence[tuple[float, float]]]
 
@@ -372,10 +381,10 @@ class PC:
     Use :meth:`accept` (or :func:`discover`) for a reviewed :class:`~antecedent.AcceptedGraph`.
     """
 
-    alpha: float = 0.05
+    alpha: float = _DEFAULTS["alpha"]
     fdr: bool = True
     ci: CiSpec = "parcorr"
-    max_cond_size: int = 2
+    max_cond_size: int = _DEFAULTS["max_cond_size"]
     knowledge: BackgroundKnowledge | None = None
     kind: Literal["pc"] = "pc"
 
@@ -457,11 +466,11 @@ class PCMCI:
       parent limit; a statement the algorithm cannot honour is refused. Default ``None``.
     """
 
-    max_lag: int = 1
-    alpha: float = 0.05
+    max_lag: int = _DEFAULTS["max_lag"]
+    alpha: float = _DEFAULTS["alpha"]
     fdr: bool = True
     ci: CiSpec = "parcorr"
-    max_cond_size: int = 2
+    max_cond_size: int = _DEFAULTS["max_cond_size"]
     knowledge: BackgroundKnowledge | None = None
     kind: Literal["pcmci"] = "pcmci"
 
@@ -554,11 +563,11 @@ class PCMCIPlus:
       parent limit; a statement the algorithm cannot honour is refused. Default ``None``.
     """
 
-    max_lag: int = 1
-    alpha: float = 0.05
+    max_lag: int = _DEFAULTS["max_lag"]
+    alpha: float = _DEFAULTS["alpha"]
     fdr: bool = True
     ci: CiSpec = "parcorr"
-    max_cond_size: int = 2
+    max_cond_size: int = _DEFAULTS["max_cond_size"]
     knowledge: BackgroundKnowledge | None = None
     kind: Literal["pcmci_plus"] = "pcmci_plus"
 
@@ -653,11 +662,11 @@ class LPCMCI:
     * ``max_cond_size`` -- the largest conditioning set a test uses. Default ``2``.
     """
 
-    max_lag: int = 1
-    alpha: float = 0.05
+    max_lag: int = _DEFAULTS["max_lag"]
+    alpha: float = _DEFAULTS["alpha"]
     fdr: bool = False
     ci: CiSpec = "parcorr"
-    max_cond_size: int = 2
+    max_cond_size: int = _DEFAULTS["max_cond_size"]
     kind: Literal["lpcmci"] = "lpcmci"
 
     algorithm_id: ClassVar[str] = "lpcmci"
@@ -754,8 +763,8 @@ class JPCMCIPlus:
     sequence of environment tables to :meth:`accept`.
     """
 
-    max_lag: int = 1
-    alpha: float = 0.05
+    max_lag: int = _DEFAULTS["max_lag"]
+    alpha: float = _DEFAULTS["alpha"]
     fdr: bool = True
     ci: CiSpec = "parcorr"
     context_names: tuple[str, ...] = ()
@@ -764,7 +773,7 @@ class JPCMCIPlus:
     space_dummy_ci: Literal["scalar", "multivariate"] = "scalar"
     time_dummy_encoding: Literal["integer", "one_hot"] = "integer"
     time_dummy_ci: Literal["scalar", "multivariate"] = "scalar"
-    max_cond_size: int = 2
+    max_cond_size: int = _DEFAULTS["max_cond_size"]
     kind: Literal["jpcmci_plus"] = "jpcmci_plus"
 
     algorithm_id: ClassVar[str] = "jpcmci_plus"
@@ -850,18 +859,18 @@ class RPCMCI:
     switches. Its stability scores compare successful initializations on the same data.
     """
 
-    max_lag: int = 1
-    alpha: float = 0.05
+    max_lag: int = _DEFAULTS["max_lag"]
+    alpha: float = _DEFAULTS["alpha"]
     fdr: bool = True
     ci: CiSpec = "parcorr"
-    max_cond_size: int = 2
+    max_cond_size: int = _DEFAULTS["max_cond_size"]
     kind: Literal["rpcmci"] = "rpcmci"
     n_regimes: int | None = None
     max_regimes: int | None = None
     min_regime_len: int | None = None
-    starts: int = 6
-    max_iterations: int = 12
-    switch_penalty: float = 12.0
+    starts: int = _DEFAULTS["starts"]
+    max_iterations: int = _DEFAULTS["max_iterations"]
+    switch_penalty: float = _DEFAULTS["switch_penalty"]
 
     algorithm_id: ClassVar[str] = "rpcmci"
 
@@ -1016,10 +1025,10 @@ class GES:
       parent limit; a statement the algorithm cannot honour is refused. Default ``None``.
     """
 
-    alpha: float = 0.05
+    alpha: float = _DEFAULTS["alpha"]
     fdr: bool = True
     ci: CiSpec = "parcorr"
-    max_cond_size: int = 2
+    max_cond_size: int = _DEFAULTS["max_cond_size"]
     screen_pc: bool = False
     max_subset: int | None = None
     knowledge: BackgroundKnowledge | None = None
@@ -1099,8 +1108,8 @@ class LiNGAM:
       parent limit; a statement the algorithm cannot honour is refused. Default ``None``.
     """
 
-    prune_threshold: float = 0.05
-    max_cond_size: int = 8
+    prune_threshold: float = _DEFAULTS["prune_threshold"]
+    max_cond_size: int = _DEFAULTS["screened_max_cond_size"]
     knowledge: BackgroundKnowledge | None = None
     kind: Literal["lingam"] = "lingam"
 
@@ -1175,10 +1184,10 @@ class NOTEARS:
     parent limit; a statement the algorithm cannot honour is refused. Default ``None``.
     """
 
-    l1: float = 0.1
-    threshold: float = 0.3
+    l1: float = _DEFAULTS["l1"]
+    threshold: float = _DEFAULTS["threshold"]
     standardize: bool = True
-    max_cond_size: int = 8
+    max_cond_size: int = _DEFAULTS["screened_max_cond_size"]
     missing: Literal["error", "complete_case", "pairwise_available"] | None = None
     knowledge: BackgroundKnowledge | None = None
     kind: Literal["notears"] = "notears"
@@ -1272,10 +1281,10 @@ class FCI:
       parent limit; a statement the algorithm cannot honour is refused. Default ``None``.
     """
 
-    alpha: float = 0.05
+    alpha: float = _DEFAULTS["alpha"]
     fdr: bool = True
     ci: CiSpec = "parcorr"
-    max_cond_size: int = 2
+    max_cond_size: int = _DEFAULTS["max_cond_size"]
     knowledge: BackgroundKnowledge | None = None
     kind: Literal["fci"] = "fci"
 
@@ -1356,10 +1365,10 @@ class RFCI:
       parent limit; a statement the algorithm cannot honour is refused. Default ``None``.
     """
 
-    alpha: float = 0.05
+    alpha: float = _DEFAULTS["alpha"]
     fdr: bool = True
     ci: CiSpec = "parcorr"
-    max_cond_size: int = 2
+    max_cond_size: int = _DEFAULTS["max_cond_size"]
     knowledge: BackgroundKnowledge | None = None
     kind: Literal["rfci"] = "rfci"
 
@@ -1522,11 +1531,10 @@ class StructurePrior:
             out["edge_prior_default"] = self.default_edge_probability
         if self.soft_tiers:
             out["soft_tiers"] = [list(tier) for tier in self.soft_tiers]
-            out["soft_tier_penalty"] = (
-                self.soft_tier_log_penalty
-                if self.soft_tier_log_penalty is not None
-                else -math.log(float(self.soft_tier_odds_factor or 1.0))
-            )
+            if self.soft_tier_log_penalty is not None:
+                out["soft_tier_penalty"] = self.soft_tier_log_penalty
+            elif self.soft_tier_odds_factor is not None:
+                out["soft_tier_penalty"] = _soft_tier_log_penalty(self.soft_tier_odds_factor)
         return out
 
     def _wire(self) -> dict[str, Any]:
@@ -2116,10 +2124,10 @@ class CiScreenedPosterior:
       ``300``, ``600`` and ``1``.
     """
 
-    alpha: float = 0.05
+    alpha: float = _DEFAULTS["alpha"]
     fdr: bool = True
     ci: str = "parcorr"
-    max_cond_size: int = 2
+    max_cond_size: int = _DEFAULTS["max_cond_size"]
     soft_weight: Literal["none", "bayes_factor", "posterior_dependence"] = "none"
     n_chains: int = 2
     n_warmup: int = 300
@@ -2218,7 +2226,7 @@ class DbnPosterior:
     contemporaneous edge and at every lag.
     """
 
-    max_lag: int = 1
+    max_lag: int = _DEFAULTS["max_lag"]
     force_mcmc: bool = False
     n_chains: int = 2
     n_warmup: int = 200
@@ -2308,10 +2316,10 @@ class ScreenedExactMarginals:
     max_variables: int = 12
     in_probability: float = 0.5
     out_probability: float = 0.02
-    alpha: float = 0.05
+    alpha: float = _DEFAULTS["alpha"]
     fdr: bool = True
     ci: str = "parcorr"
-    max_cond_size: int = 2
+    max_cond_size: int = _DEFAULTS["max_cond_size"]
     prior: StructurePrior | None = None
     kind: Literal["screened_exact_marginals"] = "screened_exact_marginals"
 

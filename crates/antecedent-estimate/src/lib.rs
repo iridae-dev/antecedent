@@ -364,11 +364,12 @@ pub use identified_set::{
 pub use inference::InferenceSpec;
 pub use interference::{
     BayesianInterferenceEstimate, ClusterTotalInterval, InterferenceEstimate,
-    InterferenceExposureProbabilities, estimate_cluster_interference_bayesian_bootstrap,
-    estimate_cluster_interference_total, estimate_cluster_interference_total_with_inference,
-    estimate_interference, estimate_interference_bayesian, estimate_interference_with_context,
+    InterferenceExposureProbabilities, ObservedExposureSupport,
+    estimate_cluster_interference_bayesian_bootstrap, estimate_cluster_interference_total,
+    estimate_cluster_interference_total_with_inference, estimate_interference,
+    estimate_interference_bayesian, estimate_interference_with_context,
     estimate_interference_with_probabilities, interference_exposure_probabilities,
-    own_treatment_level,
+    observed_exposure_support, own_treatment_level,
 };
 pub use interference_observational::{
     ObservationalExposureEstimate, ObservationalExposureSpec, estimate_observational_exposure,

@@ -64,7 +64,17 @@ fn rate_pair(map: &Map<String, Json>) -> PyResult<Result<RatePair, MeasurementEr
     ))
 }
 
-fn flags(map: &Map<String, Json>, key: &str) -> PyResult<Vec<bool>> {
+/// Smallest Youden index (`sensitivity + specificity - 1`) a misclassified exposure may have
+/// in each outcome level before it is refused as not identified.
+pub(crate) const DEFAULT_MIN_YOUDEN: f64 = 0.1;
+
+/// The default `min_youden` of a misclassified-exposure declaration.
+#[pyfunction]
+pub(crate) fn default_exposure_min_youden() -> f64 {
+    DEFAULT_MIN_YOUDEN
+}
+
+pub(crate) fn flags(map: &Map<String, Json>, key: &str) -> PyResult<Vec<bool>> {
     list(map, key)?
         .iter()
         .map(|v| match v {
@@ -89,7 +99,7 @@ fn declaration_of(
             let min_youden = if present(map, "min_youden").is_some() {
                 real(map, "min_youden")?
             } else {
-                crate::method_defaults::MIN_YOUDEN
+                DEFAULT_MIN_YOUDEN
             };
             let error = object(member(map, "error")?, "error")?;
             let structure = match text(error, "kind")?.as_str() {
@@ -284,6 +294,7 @@ fn measured_exposure_consume(
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_function(wrap_pyfunction!(default_exposure_min_youden, module)?)?;
     module.add_function(wrap_pyfunction!(measured_exposure_impute, module)?)?;
     module.add_function(wrap_pyfunction!(measured_exposure_pool, module)?)?;
     module.add_function(wrap_pyfunction!(measured_exposure_export, module)?)?;

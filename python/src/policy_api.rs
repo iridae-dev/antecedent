@@ -480,6 +480,42 @@ fn uplift_by_score(
     Ok(bins.into_iter().map(|bin| (bin.index, bin.effect, bin.standard_error, bin.rows)).collect())
 }
 
+/// Descending-score rank bin of every row, ties by input order.
+#[pyfunction]
+fn descending_score_bins(scores: PyReadonlyArray1<'_, f64>, bins: usize) -> PyResult<Vec<usize>> {
+    let scores = scores.as_array().iter().copied().collect::<Vec<_>>();
+    antecedent::estimate::policy_value::descending_score_bins(&scores, bins)
+        .map_err(crate::value_err)
+}
+
+/// Top-`k` available rows by score, ties by input order.
+#[pyfunction]
+#[pyo3(signature = (scores, k, available=None))]
+fn top_k_actions(
+    scores: PyReadonlyArray1<'_, f64>,
+    k: usize,
+    available: Option<Vec<bool>>,
+) -> PyResult<Vec<bool>> {
+    let scores = scores.as_array().iter().copied().collect::<Vec<_>>();
+    antecedent::estimate::policy_value::top_k_actions(&scores, k, available.as_deref())
+        .map_err(crate::value_err)
+}
+
+/// Per-row highest-score available action index; the first maximum wins.
+#[pyfunction]
+#[pyo3(signature = (scores, available=None))]
+fn argmax_available_actions(
+    scores: PyReadonlyArray2<'_, f64>,
+    available: Option<Vec<Vec<bool>>>,
+) -> PyResult<Vec<usize>> {
+    let view = scores.as_array();
+    let actions = view.ncols();
+    let flat = view.iter().copied().collect::<Vec<_>>();
+    let mask = available.map(|rows| rows.into_iter().flatten().collect::<Vec<_>>());
+    antecedent::estimate::policy_value::argmax_available_actions(&flat, mask.as_deref(), actions)
+        .map_err(crate::value_err)
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PolicyValueSection>()?;
     module.add_class::<ContinuousDoseResponseSection>()?;
@@ -488,5 +524,8 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(evaluate_binary_policy_doubly_robust, module)?)?;
     module.add_function(wrap_pyfunction!(evaluate_multi_action_policy, module)?)?;
     module.add_function(wrap_pyfunction!(uplift_by_score, module)?)?;
+    module.add_function(wrap_pyfunction!(descending_score_bins, module)?)?;
+    module.add_function(wrap_pyfunction!(top_k_actions, module)?)?;
+    module.add_function(wrap_pyfunction!(argmax_available_actions, module)?)?;
     Ok(())
 }

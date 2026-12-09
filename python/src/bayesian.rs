@@ -792,6 +792,17 @@ impl PriorArgs {
     }
 }
 
+/// The log-penalty of a soft-tier odds factor in `(0, 1)`: `-ln factor`.
+#[pyfunction]
+fn soft_tier_log_penalty(odds_factor: f64) -> PyResult<f64> {
+    SoftTiers::with_odds_factor(
+        Vec::<std::sync::Arc<[antecedent::prelude::VariableId]>>::new(),
+        odds_factor,
+    )
+    .map(|tiers| tiers.log_penalty)
+    .map_err(crate::value_err_display)
+}
+
 /// The local score a posterior search runs under: Gaussian noise (the default, invariant
 /// within a Markov equivalence class) or Laplace noise (which orients what non-Gaussian noise
 /// orients).
@@ -1797,6 +1808,7 @@ fn discover_dbn_posterior(
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyGraphPosterior>()?;
     m.add_function(wrap_pyfunction!(discover_exact_dag_posterior, m)?)?;
+    m.add_function(wrap_pyfunction!(soft_tier_log_penalty, m)?)?;
     m.add_function(wrap_pyfunction!(discover_pooled_exact_dag_posterior, m)?)?;
     m.add_function(wrap_pyfunction!(discover_pooled_exact_dag_marginals, m)?)?;
     m.add_function(wrap_pyfunction!(discover_pooled_posterior, m)?)?;

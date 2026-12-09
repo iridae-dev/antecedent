@@ -255,7 +255,7 @@ def correct_exposure_misclassification(
     exposed_controls: int,
     controls: int,
     error: ExposureError,
-    min_youden: float = 0.1,
+    min_youden: float = _native.default_exposure_min_youden(),
     level: float = 0.95,
 ) -> ExposureCorrection:
     """Correct a misclassified binary exposure, including error that differs by outcome.
@@ -265,8 +265,7 @@ def correct_exposure_misclassification(
     Youden index ``sensitivity + specificity - 1`` is at or below ``min_youden`` in either outcome
     level, and when a corrected exposure share falls outside ``(0, 1)``.
     """
-    wire = _call(
-        _native.measurement_exposure_misclassification,
+    return _exposure_correction(
         {
             "counts": {
                 "exposed_cases": _count(exposed_cases, "exposed_cases"),
@@ -277,8 +276,38 @@ def correct_exposure_misclassification(
             "structure": error.to_wire(),
             "min_youden": _number(min_youden, "min_youden"),
             "level": _level(level),
-        },
+        }
     )
+
+
+def correct_exposure_misclassification_rows(
+    recorded: Sequence[bool],
+    outcome: Sequence[float],
+    *,
+    error: ExposureError,
+    min_youden: float | None = None,
+    level: float = 0.95,
+) -> ExposureCorrection:
+    """Correct a misclassified binary exposure from row-level recorded exposure and outcome.
+
+    Rust forms the case and control counts (cases are the rows with outcome 1) and refuses an
+    outcome that is not 0/1. Omitted ``min_youden`` takes the Rust default.
+    """
+    payload: dict[str, Any] = {
+        "columns": {
+            "recorded": [bool(value) for value in recorded],
+            "outcome": [float(value) for value in outcome],
+        },
+        "structure": error.to_wire(),
+        "level": _level(level),
+    }
+    if min_youden is not None:
+        payload["min_youden"] = _number(min_youden, "min_youden")
+    return _exposure_correction(payload)
+
+
+def _exposure_correction(payload: dict[str, Any]) -> ExposureCorrection:
+    wire = _call(_native.measurement_exposure_misclassification, payload)
     _, se, interval, components = _estimate(wire["estimate"])
     return ExposureCorrection(
         prevalence_cases=wire["prevalence_cases"],

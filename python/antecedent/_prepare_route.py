@@ -14,13 +14,13 @@ from typing import Any, Literal, cast
 
 import numpy as np
 
-from . import _reason_details as reason_details
 from ._columns import resolved, resolved_opt, resolved_scalar, scalar_or_values
 from ._native import PreparedAnalysis as _NativePreparedAnalysis
+from ._native import descending_score_bins as _descending_score_bins
 from ._temporal_design import TEMPORAL_DESIGN_QUERIES, temporal_design_keywords
 from .descriptive import Association
 from .discovery import DbnPosterior, ExactDagPosterior, GraphPosterior
-from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError, StructuredRefusal
+from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from .estimation import _RESPONSE_FAMILY, _not_applicable, _static_edges
 from .experiment import (
     BernoulliAssignment,
@@ -138,16 +138,6 @@ _DERIVATIVE_QUERIES = (
     DirectionalDerivative,
     ResponseJacobian,
 )
-_RESPONSE_ESTIMATORS = {
-    "response_curve": "response.kennedy_dr",
-    "point_derivative": "response.kennedy_dr",
-    "elasticity": "response.kennedy_dr",
-    "semi_elasticity": "response.kennedy_dr",
-    "average_derivative": "response.riesz_ade",
-    "directional_derivative": "response.gam_derivative",
-    "response_jacobian": "response.gam_derivative",
-    "intervention_response": "response.intervention_gcomp",
-}
 
 
 def _structure_prior_option(discovery: Any) -> dict[str, Any]:
@@ -162,43 +152,6 @@ def _structure_prior_option(discovery: Any) -> dict[str, Any]:
     if isinstance(discovery, ExactDagPosterior):
         options.update({f"exact_{key}": value for key, value in discovery._score_options().items()})
     return options
-
-
-def _check_response_strategy(
-    query: Any,
-    *,
-    graph: Any,
-    identifier: str | None,
-    estimator: str | None,
-    inference: Frequentist | Bayesian | None,
-) -> None:
-    if (
-        isinstance(query, InterventionResponse)
-        and estimator == "cell.aipw"
-        and not isinstance(inference, Bayesian)
-    ):
-        # A Dag cell-AIPW response identifies by response backdoor adjustment
-        # (the Rust response strategy table); a tiered background routes earlier.
-        if identifier not in (None, "response.backdoor"):
-            raise ValueError(
-                f"{query.kind} requires identifier='response.backdoor'; got {identifier!r}"
-            )
-        return
-    # A derivative on a class structure, ADMG or temporal ADMG is identified by one adjustment
-    # set valid in every member (a curve or level on a Cpdag, Pag or Admg routes earlier).
-    expected_identifier = (
-        "generalized.adjustment" if isinstance(graph, _STATIC_CLASS_GRAPHS) else "response.backdoor"
-    )
-    if identifier not in (None, expected_identifier):
-        raise ValueError(
-            f"{query.kind} requires identifier={expected_identifier!r}; got {identifier!r}"
-        )
-    expected = _RESPONSE_ESTIMATORS[query.kind]
-    allowed: tuple[str | None, ...] = (None, expected)
-    if isinstance(query, InterventionResponse) and isinstance(inference, Bayesian):
-        allowed = (None, expected, "response.bayesian")
-    if estimator not in allowed:
-        raise ValueError(f"{query.kind} requires estimator={expected!r}; got {estimator!r}")
 
 
 def _parse_response_estimator_config(
@@ -1177,18 +1130,6 @@ class _PrepareRoute:
         AverageEffect support cell; the result carries ``estimate.temporal_class.lag_zero_average_effect``.
         """
         query, graph = self.query, self.graph
-        if functional is not None:
-            raise CausalUnsupportedError(
-                "a lag-0 AverageEffect on a temporal graph is the mean contrast. Next attempt: "
-                "a temporal ResponseCurve for another functional",
-                reason_code="route_not_supported",
-            )
-        if getattr(query, "target_population", None) is not None:
-            raise CausalUnsupportedError(
-                "a lag-0 AverageEffect on a temporal graph is the contrast over all observed "
-                "periods; omit target_population",
-                reason_code="route_not_supported",
-            )
         try:
             control, active = float(query.control_level), float(query.active_level)
         except (TypeError, ValueError) as error:
@@ -1213,6 +1154,8 @@ class _PrepareRoute:
             accepted=self.accepted,
             class_graph=class_graph,
             as_average_effect=True,
+            average_functional=functional is not None,
+            average_target_population=getattr(query, "target_population", None) is not None,
             **_class_prior_kwargs(self.class_prior),
             **_max_completions_kwargs(self.max_completions),
             **self._common(),
@@ -1421,15 +1364,9 @@ class _PrepareRoute:
         reference_costs = scalar_or_values(reference.costs)
         uplift_bin_ids: list[int] = []
         if query.uplift_scores is not None:
-            uplift_bin_ids = [0] * len(query.policy.actions)
-            ranked_rows = np.argsort(
-                -np.asarray(query.uplift_scores, dtype=np.float64), kind="stable"
+            uplift_bin_ids = _descending_score_bins(
+                np.asarray(query.uplift_scores, dtype=np.float64), query.uplift_bin_count
             )
-            for rank, row in enumerate(ranked_rows):
-                uplift_bin_ids[int(row)] = min(
-                    query.uplift_bin_count - 1,
-                    rank * query.uplift_bin_count // len(query.policy.actions),
-                )
         native = _NativePreparedAnalysis.prepare_policy_value(
             self.names,
             self.columns,
@@ -1609,6 +1546,7 @@ class _PrepareRoute:
         treated_per_row: list[int] = []
         treated_units: int | None = None
         treated_clusters: int | None = None
+        probabilities: Any
         if isinstance(assignment, BernoulliAssignment):
             design_kind = "bernoulli"
             probabilities = assignment.probabilities
@@ -1621,7 +1559,7 @@ class _PrepareRoute:
         elif isinstance(assignment, CompleteRandomization):
             design_kind = "complete"
             treated_units = assignment.treated
-            probabilities = [treated_units / n] * n
+            probabilities = None
             if query.design.blocks is not None:
                 raise CausalUnsupportedError(
                     "complete design does not use block metadata; choose StratifiedRandomization",
@@ -1630,8 +1568,7 @@ class _PrepareRoute:
         elif isinstance(assignment, ClusterRandomization):
             design_kind = "cluster"
             treated_clusters = assignment.treated_clusters
-            cluster_count = len(set(query.design.assignment_units))
-            probabilities = [treated_clusters / cluster_count] * n
+            probabilities = None
             if query.design.blocks is not None:
                 raise CausalUnsupportedError(
                     "cluster randomization does not combine with block metadata on this route",
@@ -1639,22 +1576,19 @@ class _PrepareRoute:
                 )
         elif isinstance(assignment, FactorialRandomization):
             design_kind = "factorial_2x2"
-            probabilities = [(assignment.cell_counts[1] + assignment.cell_counts[3]) / n] * n
+            probabilities = None
         else:
             design_kind = "stratified"
             assert isinstance(assignment, StratifiedRandomization)
             blocks = list(query.design.blocks or ())
             treated_per_row = [assignment.treated_per_block[block] for block in blocks]
-            block_sizes = {block: blocks.count(block) for block in set(blocks)}
-            probabilities = [
-                assignment.treated_per_block[block] / block_sizes[block] for block in blocks
-            ]
+            probabilities = None
         native = _NativePreparedAnalysis.prepare_randomized_effect(
             self.names,
             self.columns,
             query.outcome,
             list(resolved(query.design.realized_assignment)),
-            [float(value) for value in probabilities],
+            None if probabilities is None else [float(value) for value in probabilities],
             list(query.design.assignment_units),
             list(query.design.outcome_units),
             query.design.treatment_arms,
@@ -2115,45 +2049,12 @@ class _PrepareRoute:
                 "Bayesian piecewise-exponential posterior (Bayesian(design_model=PiecewiseHazards))",
                 reason_code="option_not_applicable",
             )
-        if not query.randomized:
-            raise CausalUnsupportedError(
-                "randomized survival requires randomized=True for individual assignment",
-                reason_code="route_not_supported",
-            )
         assumption = query.observation_assumption
         learner = query.stratified_censoring
-        if not isinstance(assumption, IndependentGiven) or (
-            query.known_censoring is None and learner is None and tuple(assumption.variables)
-        ):
-            raise CausalUnsupportedError(
-                "survival requires IndependentGiven; conditional censoring also requires known censoring survival",
-                reason_code="route_not_supported",
-            )
         known = query.known_censoring
-        if learner is not None:
-            missing = [
-                name
-                for name in (learner.entry_stratum, learner.censoring_stratum)
-                if name not in self.names
-            ]
-            if missing:
-                raise StructuredRefusal(
-                    {
-                        "code": "route_not_supported",
-                        "detail": reason_details.survival.CONDITIONAL_OBSERVATION_IDENTIFICATION_INPUTS,
-                        "stage": "prepare",
-                        "message": f"conditional survival identification columns are missing: {missing}",
-                    }
-                )
-        if known is not None:
-            missing = [
-                name for name in (*known.columns, *assumption.variables) if name not in self.names
-            ]
-            if missing:
-                raise CausalUnsupportedError(
-                    f"known censoring or conditioning columns are missing: {missing}",
-                    reason_code="route_not_supported",
-                )
+        # The randomized-design, observation-assumption and column-presence refusals are the
+        # prepare call's own (reason code ``route_not_supported``).
+        independent = isinstance(assumption, IndependentGiven)
         event = (
             query.event_cause if isinstance(query, CompetingRisksOutcome) else query.event_observed
         )
@@ -2167,7 +2068,9 @@ class _PrepareRoute:
             float(query.tau),
             target_cause,
             query.delayed_entry,
-            independent_given=list(assumption.variables),
+            independent_given=list(assumption.variables) if independent else [],
+            randomized=bool(query.randomized),
+            independent_given_declared=independent,
             censoring_times=list(known.times) if known is not None else [],
             censoring_columns=list(known.columns) if known is not None else [],
             censoring_probability_floor=known.minimum_probability if known is not None else None,
@@ -2362,31 +2265,7 @@ class _PrepareRoute:
         self._refuse_estimator_config("ConditionalEffect (fixed conditional estimator)")
         mixed_graph = isinstance(graph, Admg)
         class_graph = isinstance(graph, (Pag, Cpdag)) or mixed_graph
-        if mixed_graph:
-            # A bidirected structure is read by IDC: the modifier-conditioned contrast.
-            expected_identifier = "general.id"
-            expected_estimator = "functional.effect"
-        else:
-            expected_identifier = "generalized.adjustment" if class_graph else "backdoor.adjustment"
-            expected_estimator = (
-                "conditional.bayesian"
-                if isinstance(self.inference, Bayesian)
-                else "conditional.linear.adjustment"
-            )
-        if self.identifier not in (None, expected_identifier) or self.estimator not in (
-            None,
-            expected_estimator,
-        ):
-            prefix = (
-                "Admg ConditionalEffect"
-                if mixed_graph
-                else "Cpdag/Pag ConditionalEffect"
-                if class_graph
-                else "ConditionalEffect"
-            )
-            raise CausalUnsupportedError(
-                f"{prefix} requires {expected_identifier} and {expected_estimator}"
-            )
+        # The identifier and estimator the structure routes are checked by the prepare call.
         native = _NativePreparedAnalysis.prepare_conditional(
             self.names,
             self.columns,
@@ -2752,13 +2631,6 @@ class _PrepareRoute:
             return self._class_response(response_options)
         if isinstance(query, InterventionResponse) and isinstance(graph, TieredBackground):
             return self._tiered_response()
-        _check_response_strategy(
-            query,
-            graph=graph,
-            identifier=self.identifier,
-            estimator=self.estimator,
-            inference=self.inference,
-        )
         if derivative and isinstance(graph, _STATIC_CLASS_GRAPHS):
             # Each completion of a class (or the ADMG itself) is identified by one adjustment
             # set; the class executor publishes a point or the completions' identified set.
@@ -2772,12 +2644,6 @@ class _PrepareRoute:
 
     def _admg_response(self, response_options: Mapping[str, Any]) -> tuple[Any, Any]:
         query, graph = self.query, self.graph
-        if self.identifier not in (None, "general.id"):
-            raise CausalUnsupportedError("Admg response requires identifier='general.id'")
-        if self.estimator not in (None, "functional.effect"):
-            raise CausalUnsupportedError(
-                f"Admg response requires estimator='functional.effect'; got {self.estimator!r}"
-            )
         if isinstance(query, ResponseCurve):
             native = _NativePreparedAnalysis.prepare_class_response(
                 self.names,
@@ -2787,8 +2653,8 @@ class _PrepareRoute:
                 [query.treatment],
                 [query.outcome],
                 grid=list(query.grid),
-                identifier=self.identifier or "general.id",
-                estimator=self.estimator or "functional.effect",
+                identifier=self.identifier,
+                estimator=self.estimator,
                 response_options=_response_options_wire(response_options, self.seed)
                 if response_options
                 else None,
@@ -2810,8 +2676,8 @@ class _PrepareRoute:
             [query.outcome],
             intervention_kinds=kinds,
             intervention_parameters=parameters,
-            identifier=self.identifier or "general.id",
-            estimator=self.estimator or "functional.effect",
+            identifier=self.identifier,
+            estimator=self.estimator,
             accepted=self.accepted,
             **self._common(),
         )
@@ -2819,20 +2685,6 @@ class _PrepareRoute:
 
     def _class_response(self, response_options: Mapping[str, Any]) -> tuple[Any, Any]:
         query, graph = self.query, self.graph
-        if self.identifier not in (None, "generalized.adjustment"):
-            raise CausalUnsupportedError(
-                "Cpdag/Pag response requires identifier='generalized.adjustment'"
-            )
-        if isinstance(self.inference, Bayesian):
-            expected = "response.bayesian"
-        elif isinstance(query, ResponseCurve):
-            expected = "response.kennedy_dr"
-        else:
-            expected = "response.intervention_gcomp"
-        if self.estimator not in (None, expected):
-            raise CausalUnsupportedError(
-                f"Cpdag/Pag response requires estimator={expected!r}; got {self.estimator!r}"
-            )
         observation = getattr(query, "observation", None)
         if observation is not None:
             from .observation import Complete
@@ -3036,6 +2888,8 @@ class _PrepareRoute:
             **target,
             response_options=dict(response_options),
             graph=class_graph,
+            identifier=self.identifier,
+            estimator=self.estimator,
             accepted=self.accepted,
             **self._common(),
         )

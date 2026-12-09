@@ -325,8 +325,8 @@ impl PyPreparedAnalysis {
         grid: Option<Vec<f64>>,
         intervention_kinds: Option<Vec<String>>,
         intervention_parameters: Option<Vec<Vec<f64>>>,
-        identifier: Option<String>,
-        estimator: Option<String>,
+        mut identifier: Option<String>,
+        mut estimator: Option<String>,
         response_options: Option<Bound<'_, PyDict>>,
         accepted: bool,
         seed: u64,
@@ -338,6 +338,36 @@ impl PyPreparedAnalysis {
             req.refuse_prior("a Cpdag/Pag response envelope")?;
             let response_options = parse_response_options(response_options.as_ref())?;
             let graph = StaticClassGraph::extract(&graph, &req.names)?;
+            // An ADMG is identified by the general ID algorithm and read by the functional
+            // plug-in; a Cpdag or Pag by one generalized adjustment set.
+            if matches!(graph, StaticClassGraph::Admg(_)) {
+                super::routing::require_class_strategy(
+                    "Admg response",
+                    "general.id",
+                    &["functional.effect"],
+                    identifier.as_deref(),
+                    estimator.as_deref(),
+                )?;
+                // Declare the route's own strategy when none was named, as the caller did
+                // before this check moved here.
+                identifier.get_or_insert_with(|| "general.id".to_owned());
+                estimator.get_or_insert_with(|| "functional.effect".to_owned());
+            } else {
+                let expected = if req.opts.inference.is_bayesian() {
+                    "response.bayesian"
+                } else if kind == "intervention_response" {
+                    "response.intervention_gcomp"
+                } else {
+                    "response.kennedy_dr"
+                };
+                super::routing::require_class_strategy(
+                    "Cpdag/Pag response",
+                    "generalized.adjustment",
+                    &[expected],
+                    identifier.as_deref(),
+                    estimator.as_deref(),
+                )?;
+            }
             let data = req.load_columns(py, columns)?;
             req.off_gil(py, move |req| {
                 let treatment_ids = crate::response_api::resolve_names(data.schema(), &treatments)?;
@@ -548,7 +578,7 @@ impl PyPreparedAnalysis {
     #[staticmethod]
     #[pyo3(signature = (names, columns, edges, kind, treatments, outcomes, *, at=None,
         direction=None, order=1, scale="identity", weighting="observed", response_options=None,
-        graph=None, accepted=false, seed=1, threads=None, options=None))]
+        graph=None, identifier=None, estimator=None, accepted=false, seed=1, threads=None, options=None))]
     #[allow(clippy::too_many_arguments)]
     fn prepare_derivative(
         py: Python<'_>,
@@ -565,6 +595,8 @@ impl PyPreparedAnalysis {
         weighting: &str,
         response_options: Option<Bound<'_, PyDict>>,
         graph: Option<Bound<'_, PyAny>>,
+        identifier: Option<String>,
+        estimator: Option<String>,
         accepted: bool,
         seed: u64,
         threads: Option<u32>,
@@ -575,6 +607,13 @@ impl PyPreparedAnalysis {
             req.refuse_prior("a response derivative")?;
             let response_options = parse_response_options(response_options.as_ref())?;
             let class = graph.map(|g| StaticClassGraph::extract(&g, &req.names)).transpose()?;
+            super::routing::require_response_strategy(
+                &kind,
+                class.is_some(),
+                req.opts.inference.is_bayesian(),
+                identifier.as_deref(),
+                estimator.as_deref(),
+            )?;
             let data = req.load_columns(py, columns)?;
             let scale = crate::response_api::parse_scale(scale)?;
             let weighting = crate::response_api::parse_weighting(weighting)?;

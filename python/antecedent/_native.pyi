@@ -645,6 +645,10 @@ class InterferenceAnalysisResult:
     from_probability_method: str
     to_probability_method: str
     minimum_exposure_probability: float
+    from_rows: int
+    to_rows: int
+    from_clusters: int | None
+    to_clusters: int | None
 
 class TransportSection:
     ipw: float
@@ -2128,6 +2132,8 @@ class PreparedAnalysis:
         weighting: str = "observed",
         response_options: dict[str, Any] | None = None,
         graph: Any = None,
+        identifier: str | None = None,
+        estimator: str | None = None,
         accepted: bool = False,
         seed: int = 1,
         threads: int | None = None,
@@ -2213,7 +2219,7 @@ class PreparedAnalysis:
         columns: Sequence[Any],
         outcome: str,
         realized_assignment: list[bool],
-        assignment_probabilities: list[float],
+        assignment_probabilities: list[float] | None,
         assignment_units: list[str],
         outcome_units: list[str],
         treatment_arms: tuple[str, str],
@@ -2436,6 +2442,8 @@ class PreparedAnalysis:
         censoring_columns: list[str] = [],
         censoring_probability_floor: float | None = None,
         stratified_censoring: tuple[str, str, tuple[float, float], float] | None = None,
+        randomized: bool = True,
+        independent_given_declared: bool = True,
         accepted: bool = False,
         seed: int = 1,
         threads: int | None = None,
@@ -2887,6 +2895,8 @@ class PreparedAnalysis:
         threads: int | None = None,
         options: dict[str, Any] | None = None,
         as_average_effect: bool = False,
+        average_functional: bool = False,
+        average_target_population: bool = False,
     ) -> PreparedAnalysis: ...
     @staticmethod
     def prepare_temporal_mediation(
@@ -3963,6 +3973,7 @@ def estimate_network_interference(
     seed: int = 1,
     work_limit: int | None = None,
     cancel: CancellationToken | None = None,
+    support_clusters: list[int] | None = None,
 ) -> InterferenceAnalysisResult: ...
 def observation_adjusted_outcome(
     names: list[str],
@@ -4840,6 +4851,22 @@ def uplift_by_score(
     bin_count: int,
 ) -> list[tuple[int, float, float, int]]: ...
 
+def default_exposure_min_youden() -> float: ...
+def default_sequential_min_probability() -> float: ...
+def discovery_method_defaults() -> dict[str, Any]: ...
+def preference_curve_shape_relations(
+    slopes: list[int], rule: str, id_prefix: str
+) -> list[tuple[str, list[tuple[int, float]], str, float]]: ...
+def preference_relation_terms(expression_json: str) -> tuple[list[tuple[int, float]], float]: ...
+def soft_tier_log_penalty(odds_factor: float) -> float: ...
+def descending_score_bins(scores: NDArray[np.float64], bins: int) -> list[int]: ...
+def top_k_actions(
+    scores: NDArray[np.float64], k: int, available: list[bool] | None = None
+) -> list[bool]: ...
+def argmax_available_actions(
+    scores: NDArray[np.float64], available: list[list[bool]] | None = None
+) -> list[int]: ...
+
 class _DidLevelPairs:
     def pair(self, level: int) -> tuple[list[int], list[bool]]: ...
 
@@ -5013,6 +5040,9 @@ class Cpdag:
         """Edges as ``(a, b, kind)`` with ``kind`` one of ``"directed"``, ``"undirected"``, ``"conflict"`` or ``"other"``."""
     def parents(self, name: str) -> list[str]: ...
     def children(self, name: str) -> list[str]: ...
+    def orient(self, orientations: list[tuple[str, str]]) -> Cpdag:
+        """Orient pending undirected edges ``from -> to`` in order; refuses an orientation that closes a directed cycle."""
+
     def undirected_neighbors(self, name: str) -> list[str]:
         """Nodes joined to ``name`` by an undirected edge."""
     def try_into_dag(self) -> Dag:

@@ -469,6 +469,26 @@ impl Cpdag {
         self.cpdag.undirected_neighbors(id).into_iter().map(|n| id_name(&self.names, n)).collect()
     }
 
+    /// Orient pending undirected edges as `(from, to)` pairs, in order. The class itself
+    /// refuses an orientation of an edge that is not undirected and one that would close a
+    /// directed cycle.
+    fn orient(&self, orientations: Vec<(String, String)>) -> PyResult<Self> {
+        crate::catch_ffi(|| {
+            let mut graph = self.cpdag.clone();
+            for (from, to) in &orientations {
+                let f = resolve_name_index(&self.names, from)?;
+                let t = resolve_name_index(&self.names, to)?;
+                graph.orient_undirected(f, t).map_err(|error| match error {
+                    antecedent::graph::GraphError::Cycle { .. } => crate::value_err(format!(
+                        "orienting {from:?}->{to:?} would create a directed cycle"
+                    )),
+                    other => py_err(other),
+                })?;
+            }
+            Ok(Self { cpdag: graph, names: self.names.clone() })
+        })
+    }
+
     fn try_into_dag(&self) -> PyResult<Dag> {
         let dag = self.cpdag.try_into_dag().map_err(py_err)?;
         Dag::from_rust(dag, self.names.clone())
