@@ -199,19 +199,7 @@ pub(crate) fn gate_named_program(
     gate_with_decision(ctx, route, route_decision(route))
 }
 
-/// [`gate_with_decision`] for a program entered without an [`ExecutionContext`]: a development
-/// build records what a release build refuses in the calling thread's log.
-///
-/// # Errors
-/// A release build's refusal of a route whose unit is not supported.
-pub(crate) fn gate_with_decision_unscoped(
-    route: &'static str,
-    decision: Option<UnitDecision>,
-) -> Result<ProgramPublication, NotSupported> {
-    gate_entry_with_decision_unscoped(route, route, decision)
-}
-
-/// [`gate_with_decision_unscoped`] for an entry point whose refusal names `entry` while the
+/// [`gate_with_decision`] for a program entered without an [`ExecutionContext`], for an entry point whose refusal names `entry` while the
 /// publication is recorded under `route`.
 ///
 /// # Errors

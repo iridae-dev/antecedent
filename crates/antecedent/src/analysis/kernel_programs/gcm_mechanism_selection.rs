@@ -115,14 +115,11 @@ fn canonical(
         }
     }
     match options.splits {
-        ValidationSplits::Shuffled => {
+        ValidationSplits::Shuffled | ValidationSplits::Clustered => {
             writer.text(options.splits.id());
         }
         ValidationSplits::TimeOrdered { purge } => {
             writer.text(options.splits.id()).word(purge as u64);
-        }
-        ValidationSplits::Clustered => {
-            writer.text(options.splits.id());
         }
     }
     writer.finish().to_vec()
