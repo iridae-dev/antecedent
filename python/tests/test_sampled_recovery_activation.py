@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from antecedent import _native
+from antecedent import Admg, _native
 from antecedent import _reason_details as reason_details
 from antecedent.errors import (
     CausalError,
@@ -233,7 +233,9 @@ def test_row_volume_beyond_the_engine_bound_is_refused_by_the_engine():
     assert caught.value.reason_code == "invalid_argument"
 
 
-@pytest.mark.parametrize("change", ["duplicate_ids", "invalid_proxy", "oversized_id", "boolean_id"])
+@pytest.mark.parametrize(
+    "change", ["duplicate_ids", "invalid_proxy", "stray_full_bit", "oversized_id", "boolean_id"]
+)
 def test_malformed_rows_refuse_before_original_candidate_execution(change):
     sample = rows()
     row_id, responses, proxies, fully = sample[0]
@@ -241,6 +243,8 @@ def test_malformed_rows_refuse_before_original_candidate_execution(change):
         row_id = sample[1][0]
     elif change == "invalid_proxy":
         proxies |= 4
+    elif change == "stray_full_bit":
+        fully |= 2
     elif change == "oversized_id":
         row_id = 2**64
     else:
@@ -453,4 +457,82 @@ print(r.interval)
     with pytest.raises(CausalValueError, match="at least 2"):
         _sampled_observation_recovery_candidate(
             stage=stage, query=query(), rows=sample, snapshot="snap-1", replicates=1
+        )
+
+
+def _without_full_roles():
+    """Two item-missing variables and no fully observed role (m = 0)."""
+    names = ["t", "y", "rt", "ry", "t_obs", "y_obs"]
+    graph = Admg.from_edges(
+        names,
+        [
+            ("t", "y"),
+            ("t", "ry"),
+            ("t", "t_obs"),
+            ("rt", "t_obs"),
+            ("y", "y_obs"),
+            ("ry", "y_obs"),
+        ],
+        [],
+    )
+    catalog = transport.EvidenceCatalog(
+        environments=(
+            transport.Environment(
+                "clinic",
+                tuple(
+                    transport.VariableCoordinate(name, "categorical", cardinality=3)
+                    if name.endswith("_obs")
+                    else transport.VariableCoordinate(name, "binary")
+                    for name in names
+                ),
+            ),
+        ),
+        regimes=(
+            transport.EvidenceRegime(
+                "observed",
+                "clinic",
+                measured=["rt", "ry", "t_obs", "y_obs"],
+                distribution="joint",
+            ),
+        ),
+        bindings=(transport.RegimeBinding("observed", "snap-1", sampling="independent"),),
+    )
+    declared = transport.ObservationRecoveryQuery(
+        population="clinic",
+        observed_regime="observed",
+        partially_observed=[
+            transport.PartiallyObservedVariable("t", "rt", "t_obs"),
+            transport.PartiallyObservedVariable("y", "ry", "y_obs"),
+        ],
+        fully_observed=[],
+    )
+    stage = transport.identify_observation_recovery(
+        graph=graph,
+        query=declared,
+        catalog=catalog,
+        effect_outcomes=["y"],
+        effect_treatments=["t"],
+    )
+    return stage, declared
+
+
+def test_a_stray_bit_in_the_full_column_is_refused_when_no_role_is_fully_observed():
+    stage, declared = _without_full_roles()
+    patterns = [
+        (responses, proxies & responses)
+        for responses in range(4)
+        for proxies in range(4)
+        if proxies & ~responses == 0
+    ]
+    sample = [(i, r, p, 0) for i, (r, p) in enumerate(patterns * 40)]
+    sample[0] = (sample[0][0], sample[0][1], sample[0][2], 1)
+    with pytest.raises(CausalValueError, match="sampled_recovery.invalid_input"):
+        _sampled_observation_recovery_candidate(
+            stage=stage,
+            query=declared,
+            rows=sample,
+            snapshot="snap-1",
+            replicates=20,
+            interval_method="bootstrap_bca",
+            seed=7,
         )

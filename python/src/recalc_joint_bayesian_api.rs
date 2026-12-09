@@ -15,7 +15,7 @@ use antecedent::estimate::joint_bayesian_transport::{
 };
 use antecedent::graph::{Admg, DenseNodeId, SelectionDiagram};
 use antecedent::io::joint_bayesian_transport_artifact::{
-    DataIdentityWire, GaussianPriorWire, JointBayesianConsumeLimits, PriorProvenanceWire,
+    DataIdentityWire, GaussianPriorWire, PriorProvenanceWire,
 };
 use antecedent::io::recalc_receipt_artifact::{CapabilitiesWire, identities_to_wire};
 use antecedent::prelude::VariableId;
@@ -159,29 +159,6 @@ fn request(specification: &str) -> PyResult<JointBayesianRequest> {
         "unknown" => SourceDependence::Unknown,
         _ => return Err(bad("unknown source dependence")),
     };
-    // The same consumer bounds the sealed artifact is read under, checked before any work.
-    let limits = JointBayesianConsumeLimits::default();
-    let source_rows = wire.sources.iter().fold(0usize, |n, s| n.saturating_add(s.outcome.len()));
-    let basis = features.len();
-    let varying_dim = if varying == VaryingBlock::Intercept { 1 } else { 1 + basis };
-    let invariant_dim = if varying == VaryingBlock::Intercept { 1 + 2 * basis } else { 1 + basis };
-    let blocks = if sharing == SourceSharing::SharedVaryingBlock { 1 } else { wire.sources.len() };
-    let width = invariant_dim
-        .saturating_add(varying_dim.saturating_mul(blocks))
-        .saturating_add(wire.sources.len())
-        .saturating_add(1);
-    if wire.sources.len() > limits.max_sources
-        || source_rows > limits.max_source_rows
-        || wire.target.rows > limits.max_target_rows
-        || features.len() > limits.max_features
-        || wire.draws > limits.max_draws
-        || wire.draws.saturating_mul(width) > limits.max_draw_cells
-    {
-        return Err(invalid(
-            antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-            "joint transport exceeds consumer bounds",
-        ));
-    }
     let sources = wire
         .sources
         .into_iter()

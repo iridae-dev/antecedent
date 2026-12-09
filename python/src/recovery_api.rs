@@ -334,7 +334,7 @@ impl ObservationRecoveryStage {
             ));
         }
         let (k, m) = (partial.len(), fully.len());
-        let mask = |n: usize| u8::MAX >> (8 - n.min(8));
+        let mask = role_mask;
         if rows.iter().any(|(_, r, p, f)| r & !mask(k) != 0 || p & !r != 0 || f & !mask(m) != 0) {
             return Err(crate::value_err(
                 "sampled_recovery.invalid_input: bits outside declared observation roles",
@@ -422,6 +422,11 @@ impl ObservationRecoveryStage {
             Ok((summary, bytes))
         })
     }
+}
+
+/// The bits a row may set for `n` declared observation roles (a row holds at most eight).
+fn role_mask(n: usize) -> u8 {
+    if n >= 8 { u8::MAX } else { (1u8 << n) - 1 }
 }
 
 #[pymethods]
@@ -1008,4 +1013,18 @@ fn consume_sampled_recovery_candidate(
         .map_err(|e| sampled_candidate_io_error(&e))?;
         Ok(sampled_candidate_json(&consumed.wire, consumed.result.interval.calibration))
     })
+}
+
+#[cfg(test)]
+mod role_mask_tests {
+    use super::role_mask;
+
+    #[test]
+    fn no_roles_admit_no_bits() {
+        assert_eq!(role_mask(0), 0);
+        assert_eq!(role_mask(1), 1);
+        assert_eq!(role_mask(7), 0x7f);
+        assert_eq!(role_mask(8), u8::MAX);
+        assert_eq!(role_mask(9), u8::MAX);
+    }
 }
