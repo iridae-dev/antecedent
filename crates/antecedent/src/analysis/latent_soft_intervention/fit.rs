@@ -8,9 +8,18 @@ use antecedent_stats::gram::{accumulate_xtx_xty_row, chol_solve, cholesky_spd, s
 use super::{LatentSoftInterventionRequest, LatentTargetHypothesis, cancelled, invalid};
 use crate::error::CausalError;
 
+/// Ridge precision on the gate coefficients, equivalent to a zero-mean normal prior of variance
+/// 100 on each. A fixed design choice; no record measures it.
 const RIDGE: f64 = 0.01;
+/// Most expectation-maximization iterations before the fit is refused as not converged; the
+/// relative likelihood change that ends the loop is `1e-7`. A fixed design choice.
 const ITERATIONS: usize = 80;
+/// Smallest share of the rows either latent class may hold, else the fit is refused. A fixed
+/// design choice; no record measures it.
 const MIN_WEIGHT: f64 = 0.05;
+/// Relative drop of the penalized likelihood tolerated between iterations as rounding; a larger
+/// drop refuses the fit. A fixed numerical tolerance.
+const MONOTONE_TOLERANCE: f64 = 1e-8;
 
 #[derive(Clone)]
 pub(super) struct Equation {
@@ -396,7 +405,7 @@ fn fit_pair(
             return Ok(None);
         }
         likelihood -= 0.5 * RIDGE * dot(&fit.gate, &fit.gate);
-        if likelihood < previous - 1e-8 * (1.0 + previous.abs()) {
+        if likelihood < previous - MONOTONE_TOLERANCE * (1.0 + previous.abs()) {
             return Ok(None);
         }
         if (likelihood - previous).abs() <= 1e-7 * (1.0 + likelihood.abs()) {

@@ -892,9 +892,12 @@ graphless_routes! {
         key: "longitudinal_regime" / "known_sequential_randomized_two_period"
             / "subject_excluded_q_sequential_dr_scores"
             / "conditional_q_pointwise_95_normal_interval",
-        min_rows: 300,
+        min_rows: 500,
+        min_observed_subjects: 200,
+        min_matching_subjects: 50,
         min_reported_intervals: 1,
         min_probability: 0.4,
+        min_censoring_probability: 0.85,
         requires_disjoint_nuisance_training: true,
     }
     SequentialDrThreePeriod in LongitudinalRegime per "unit" {
@@ -902,8 +905,11 @@ graphless_routes! {
             / "subject_excluded_q_sequential_dr_scores"
             / "conditional_q_pointwise_95_normal_interval",
         min_rows: 800,
+        min_observed_subjects: 600,
+        min_matching_subjects: 60,
         min_reported_intervals: 1,
         min_probability: 0.5,
+        min_censoring_probability: 0.95,
         requires_disjoint_nuisance_training: true,
     }
     FixedKnownQGFormula in LongitudinalRegime per "unit" {
@@ -919,6 +925,7 @@ graphless_routes! {
             / "stabilized_ipw_cr1_scores"
             / "intercept_and_period_effects_pointwise_95_normal_intervals",
         min_rows: 300,
+        min_observed_subjects: 200,
         min_reported_intervals: 3,
         min_effective_sample_size: 150.0,
         min_probability: 0.4,
@@ -938,8 +945,11 @@ graphless_routes! {
             / "subject_excluded_q_sequential_dr_scores"
             / "conditional_q_pointwise_95_normal_interval",
         min_rows: 2_400,
+        min_observed_subjects: 1_800,
+        min_matching_subjects: 75,
         min_reported_intervals: 1,
         min_probability: 0.45,
+        min_censoring_probability: 0.95,
         requires_disjoint_nuisance_training: true,
     }
     FittedQInternalCrossfit in LongitudinalRegime per "unit" {
@@ -995,6 +1005,7 @@ graphless_routes! {
             / "retention_weighted_sequential_ipw_scores"
             / "pointwise_95_normal_interval",
         min_rows: 500,
+        min_matching_subjects: 50,
         min_reported_intervals: 1,
         min_effective_sample_size: 50.0,
     }

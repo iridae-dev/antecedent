@@ -46,9 +46,11 @@ use antecedent_validate::RefutationReport;
 const CHEAP_REPLICATES: u32 = 24;
 /// Replicates per perturbation under `full` when the study requested none.
 const FULL_REPLICATES: u32 = 48;
-/// Fewest finite replicates a perturbation needs for a verdict.
+/// Fewest finite replicates a perturbation needs for a verdict. A fixed design choice; no
+/// record measures it.
 const MIN_REPLICATES: usize = 8;
-/// Largest share of failed refits a verdict tolerates.
+/// Largest share of failed refits a verdict tolerates: one in five. A fixed design choice; no
+/// record measures it.
 const MAX_FAILED_SHARE: f64 = 0.2;
 /// Share of rows the data-subset check keeps.
 pub(super) const SUBSET_FRACTION: f64 = 0.8;

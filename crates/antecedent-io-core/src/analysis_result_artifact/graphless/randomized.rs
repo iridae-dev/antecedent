@@ -5,8 +5,9 @@
 use super::{
     AnalysisResultWire, GraphlessAssignmentSupport, GraphlessSupportKey, INTERVAL_BOUND_RELATIVE,
     IoError, MIN_EXPECTED_ARM_UNITS, MIN_SMALL_ARM_ROWS, MIN_SMALL_ARM_UNITS, REPLAY_ABSOLUTE,
-    REPLAY_ABSOLUTE_LOOSE, REPLAY_ABSOLUTE_TIGHT, combination_count, graphless_admits,
-    graphless_status_ok, interval_bound_replay, late_ratio_matches, sampling_weighted_uncertainty,
+    REPLAY_ABSOLUTE_LOOSE, REPLAY_ABSOLUTE_TIGHT, StatusAdmission, combination_count,
+    graphless_admits, graphless_status_ok, interval_bound_replay, late_ratio_matches,
+    sampling_weighted_uncertainty,
 };
 
 /// Point-only and interval uncertainty labels of the same-sample (estimated-slope) CUPED
@@ -136,7 +137,7 @@ fn randomized_interval_supported(
 )]
 pub(in crate::analysis_result_artifact) fn validate_randomized_graphless(
     result: &AnalysisResultWire,
-    allow_legacy_graphless_missing: bool,
+    status_admission: StatusAdmission,
 ) -> Result<(), IoError> {
     let Some(randomized) = &result.randomized_effect else {
         return Ok(());
@@ -153,7 +154,7 @@ pub(in crate::analysis_result_artifact) fn validate_randomized_graphless(
             result,
             randomized,
             query,
-            allow_legacy_graphless_missing,
+            status_admission,
         );
     }
     // Same-sample CUPED is a method the study declares, not a facet of its query: the query is
@@ -562,7 +563,7 @@ pub(in crate::analysis_result_artifact) fn validate_randomized_graphless(
     // Old point-only artifacts retain their original label and numeric variance on
     // decode only. The old quantity is not reinterpreted as the corrected bound;
     // current exports must carry the new conservative-estimator label.
-    let legacy_bernoulli_point = allow_legacy_graphless_missing
+    let legacy_bernoulli_point = status_admission == StatusAdmission::LegacyMissingStatus
         && !has_interval
         && expected_uncertainty == "bernoulli_ht_conservative_variance_no_interval"
         && randomized.uncertainty == "bernoulli_ht_design_variance_no_interval";
@@ -678,7 +679,7 @@ pub(in crate::analysis_result_artifact) fn validate_randomized_graphless(
         || !graphless_status_ok(
             randomized.graphless_support_status.as_deref(),
             graphless_supported,
-            allow_legacy_graphless_missing,
+            status_admission,
         )
         || (randomized.uncertainty != expected_uncertainty
             && !legacy_bernoulli_point
@@ -857,7 +858,11 @@ pub(in crate::analysis_result_artifact) fn validate_ratio_graphless(
         || fit.n_left < 3
         || fit.n_right < 3
         || (!legacy_point_only && fit.uncertainty != "rbc_hc0_delta_normal_fixed_bandwidth")
-        || !graphless_status_ok(fit.graphless_support_status.as_deref(), ratio_supported, true)
+        || !graphless_status_ok(
+            fit.graphless_support_status.as_deref(),
+            ratio_supported,
+            StatusAdmission::LegacyMissingStatus,
+        )
     {
         return Err(IoError::Convert("invalid local ratio support or fabricated interval".into()));
     }

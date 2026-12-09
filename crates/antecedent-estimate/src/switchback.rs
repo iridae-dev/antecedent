@@ -217,10 +217,19 @@ mod history_tests {
     }
 }
 
-/// Minimum independent assignment sequences for the pointwise interval.
-pub(crate) const MIN_SEQUENCES_FOR_INTERVAL: usize = 30;
-/// Minimum known marginal assignment probability for either arm.
-pub(crate) const MIN_ARM_PROBABILITY_FOR_INTERVAL: f64 = 0.2;
+/// Minimum independent assignment sequences for the pointwise interval. A fixed design choice
+/// with no coverage record in this crate: the variance treats whole sequences as the
+/// independent units and the Student reference carries `sequences − 1` degrees of freedom. The
+/// route table restates it as the `min_blocks` of the switchback route, and a facade test pins
+/// the equality.
+#[doc(hidden)]
+pub const MIN_SEQUENCES_FOR_INTERVAL: usize = 30;
+/// Minimum known marginal assignment probability for either arm: a fixed design choice with no
+/// coverage record in this crate; it bounds the inverse probability weights of a unit-period by
+/// its reciprocal (5). The route table restates it as the `min_probability` of the switchback
+/// route, and a facade test pins the equality.
+#[doc(hidden)]
+pub const MIN_ARM_PROBABILITY_FOR_INTERVAL: f64 = 0.2;
 
 /// Unit-period Horvitz–Thompson ITT with sequence-level uncertainty.
 #[derive(Clone, Copy, Debug, PartialEq)]

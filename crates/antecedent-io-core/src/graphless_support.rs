@@ -92,6 +92,46 @@ pub fn longitudinal_schedule_key(design: &str) -> Option<GraphlessSupportKey<'st
     Some(GraphlessSupportKey { family: "longitudinal_regime", design, method, inference_claim })
 }
 
+/// Graphless key of the inverse-probability regime value under declared action and retention
+/// probabilities.
+#[doc(hidden)]
+pub const LONGITUDINAL_IPW_KEY: GraphlessSupportKey<'static> = GraphlessSupportKey {
+    family: "longitudinal_regime",
+    design: "known_sequential_randomized_declared_retention",
+    method: "retention_weighted_sequential_ipw_scores",
+    inference_claim: "pointwise_95_normal_interval",
+};
+
+/// Graphless key of the additive marginal structural model under known sequential
+/// randomization.
+#[doc(hidden)]
+pub const LONGITUDINAL_MSM_KEY: GraphlessSupportKey<'static> = GraphlessSupportKey {
+    family: "longitudinal_regime",
+    design: "known_sequential_randomized_additive_msm",
+    method: "stabilized_ipw_cr1_scores",
+    inference_claim: "intercept_and_period_effects_pointwise_95_normal_intervals",
+};
+
+/// Graphless key of the two-period g-formula value under fixed, known outcome predictions.
+#[doc(hidden)]
+pub const FIXED_Q_G_FORMULA_KEY: GraphlessSupportKey<'static> = GraphlessSupportKey {
+    family: "longitudinal_regime",
+    design: "known_sequential_randomized_two_period",
+    method: "fixed_known_q_g_formula_scores",
+    inference_claim: "conditional_q_pointwise_95_normal_interval",
+};
+
+/// Fewest completed refits from which a stored fitted-Q percentile interval is read at all. A
+/// fixed design choice; the route's own `min_interval_resamples` is the stricter count that
+/// admits the interval.
+#[doc(hidden)]
+pub const FITTED_Q_MIN_COMPLETED_REFITS: usize = 99;
+
+/// A fitted-Q interval is read only when at most one refit in this many requested was lost
+/// (a loss share of 5%). A fixed design choice.
+#[doc(hidden)]
+pub const FITTED_Q_REFIT_LOSS_DIVISOR: usize = 20;
+
 /// Observed design and inference support for an exact graphless support.
 #[allow(
     clippy::struct_excessive_bools,
@@ -166,6 +206,7 @@ pub struct GraphlessAssignmentSupport {
     clippy::struct_excessive_bools,
     reason = "each requirement is an independent gate of the route, not a state enum"
 )]
+#[doc(hidden)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GraphlessThresholds {
     /// `unit`, `cluster`, or independent `sequence`: the unit the route's assignment is over.
@@ -200,6 +241,10 @@ pub struct GraphlessThresholds {
     pub min_local_rows: usize,
     /// Fewest bootstrap replicates or posterior draws behind the published interval.
     pub min_interval_resamples: usize,
+    /// Fewest subjects whose outcome is observed.
+    pub min_observed_subjects: usize,
+    /// Fewest subjects whose observed history follows the evaluated regime.
+    pub min_matching_subjects: usize,
     /// Smallest effective sample size across the fixed dose-policy windows.
     pub min_effective_sample_size: f64,
     /// Smallest observed-dose density across the fixed dose-policy windows.
@@ -214,6 +259,9 @@ pub struct GraphlessThresholds {
     pub max_covariates: usize,
     /// Smallest declared probability across every action and row.
     pub min_probability: f64,
+    /// Smallest declared probability of remaining under observation across every subject and
+    /// period.
+    pub min_censoring_probability: f64,
     /// Every contrast the query names has an interval.
     pub all_reported_intervals: bool,
     /// Global action constraints do not couple subject recommendations.
@@ -271,6 +319,8 @@ impl GraphlessThresholds {
         min_group_arm_rows: 0,
         min_local_rows: 0,
         min_interval_resamples: 0,
+        min_observed_subjects: 0,
+        min_matching_subjects: 0,
         min_effective_sample_size: 0.0,
         min_dose_density: 0.0,
         min_expected_arm_units: 0.0,
@@ -278,6 +328,7 @@ impl GraphlessThresholds {
         max_normalized_weight: 0.0,
         max_covariates: 0,
         min_probability: 0.0,
+        min_censoring_probability: 0.0,
         all_reported_intervals: false,
         requires_uncoupled_constraints: false,
         requires_disjoint_nuisance_training: false,
@@ -290,7 +341,7 @@ impl GraphlessThresholds {
     /// write them.
     #[doc(hidden)]
     #[must_use]
-    pub const fn entries(&self) -> [(&'static str, ThresholdValue); 28] {
+    pub const fn entries(&self) -> [(&'static str, ThresholdValue); 31] {
         use ThresholdValue::{Count, Flag, Real};
         [
             ("min_rows", Count(self.min_rows)),
@@ -308,6 +359,8 @@ impl GraphlessThresholds {
             ("min_group_arm_rows", Count(self.min_group_arm_rows)),
             ("min_local_rows", Count(self.min_local_rows)),
             ("min_interval_resamples", Count(self.min_interval_resamples)),
+            ("min_observed_subjects", Count(self.min_observed_subjects)),
+            ("min_matching_subjects", Count(self.min_matching_subjects)),
             ("min_effective_sample_size", Real(self.min_effective_sample_size)),
             ("min_dose_density", Real(self.min_dose_density)),
             ("min_expected_arm_units", Real(self.min_expected_arm_units)),
@@ -315,6 +368,7 @@ impl GraphlessThresholds {
             ("max_normalized_weight", Real(self.max_normalized_weight)),
             ("max_covariates", Count(self.max_covariates)),
             ("min_probability", Real(self.min_probability)),
+            ("min_censoring_probability", Real(self.min_censoring_probability)),
             ("all_reported_intervals", Flag(self.all_reported_intervals)),
             ("requires_uncoupled_constraints", Flag(self.requires_uncoupled_constraints)),
             ("requires_disjoint_nuisance_training", Flag(self.requires_disjoint_nuisance_training)),
@@ -370,6 +424,7 @@ impl GraphlessThresholds {
 
 /// One graphless route the compiler lowers: the route cell that lowers it, its key and its
 /// run-time thresholds. Generated from the compiler's routes.
+#[doc(hidden)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GraphlessRouteRow {
     /// Name of the route cell that lowers the route (`PlanRoute::as_str`).
@@ -420,6 +475,14 @@ pub fn graphless_route(key: GraphlessSupportKey<'_>) -> Option<&'static Graphles
     let sought = (key.family, key.design, key.method, key.inference_claim);
     let index = GRAPHLESS_ROUTES.binary_search_by(|row| row.key.cmp(&sought)).ok()?;
     GRAPHLESS_ROUTES.get(index)
+}
+
+/// The run-time thresholds of the graphless route whose key is `key`, whatever the standing of
+/// its records.
+#[doc(hidden)]
+#[must_use]
+pub fn graphless_route_thresholds(key: GraphlessSupportKey<'_>) -> Option<GraphlessThresholds> {
+    graphless_route(key).map(|route| route.thresholds)
 }
 
 /// The graphless route an artifact names by its id ([`GraphlessRouteRow::id`]).
@@ -785,6 +848,11 @@ pub const FACTORIAL_BERNOULLI_DESIGN: &str = "factorial_2x2_bernoulli";
 #[doc(hidden)]
 pub const INCIDENCE_MIN_EVENT_RISK_SET: usize = 25;
 
+/// Fewest valid draws behind a published survival or incidence scalar interval. A fixed design
+/// choice: the registered designs run 299 arm-stratified draws.
+#[doc(hidden)]
+pub const SURVIVAL_SCALAR_MIN_DRAWS: u32 = 299;
+
 /// Minimum observed subjects per arm for a delayed-entry incidence interval.
 #[doc(hidden)]
 #[must_use]
@@ -811,7 +879,7 @@ pub fn delayed_entry_incidence_support_profile(
         && requested.is_some_and(|requested| {
             requested < antecedent_stats::survival::SURVIVAL_BAND_MIN_REPLICATES
         })
-        && completed.is_some_and(|completed| completed >= 299)
+        && completed.is_some_and(|completed| completed >= SURVIVAL_SCALAR_MIN_DRAWS)
 }
 
 /// Calibration target for the audited delayed-entry incidence study.

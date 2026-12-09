@@ -4,12 +4,133 @@
 
 use super::{
     AnalysisResultWire, GraphlessAssignmentSupport, GraphlessSupportKey, INTERVAL_BOUND_RELATIVE,
-    IoError, REPLAY_ABSOLUTE, REPLAY_ABSOLUTE_LOOSE, REPLAY_PAIR, graphless_admits,
-    graphless_status_ok, interval_bound_replay,
+    IoError, REPLAY_ABSOLUTE, REPLAY_ABSOLUTE_LOOSE, REPLAY_PAIR, StatusAdmission,
+    graphless_admits, graphless_status_ok, interval_bound_replay,
 };
-use antecedent_stats::longitudinal_regime::{
-    common_regime_schedule, four_period_sequential_dr_support,
+use crate::graphless_support::{
+    FITTED_Q_MIN_COMPLETED_REFITS, FITTED_Q_REFIT_LOSS_DIVISOR, FIXED_Q_G_FORMULA_KEY,
+    GraphlessThresholds, LONGITUDINAL_IPW_KEY, LONGITUDINAL_MSM_KEY, graphless_route_thresholds,
+    sequential_dr_key,
 };
+use antecedent_stats::longitudinal_regime::{SequentialDrSupportBounds, common_regime_schedule};
+
+/// The estimator a longitudinal regime result names.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum RegimeMethod {
+    Ipw,
+    MarginalStructuralModel,
+    SequentialDr,
+    GFormula,
+    FittedGFormula,
+    CompareSchedules,
+    LearnSchedule,
+    /// A method no longitudinal regime route runs.
+    Other,
+}
+
+impl RegimeMethod {
+    fn of(wire: &str) -> Self {
+        match wire {
+            "ipw" => Self::Ipw,
+            "marginal_structural_model" => Self::MarginalStructuralModel,
+            "sequential_dr" => Self::SequentialDr,
+            "g_formula" => Self::GFormula,
+            "fitted_g_formula" => Self::FittedGFormula,
+            "compare_schedules" => Self::CompareSchedules,
+            "learn_schedule" => Self::LearnSchedule,
+            _ => Self::Other,
+        }
+    }
+}
+
+/// How the uncertainty of a longitudinal regime result is stated.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum RegimeUncertainty {
+    SubjectClusteredCr1,
+    SubjectClusteredCr1NoInterval,
+    ExcludedFoldQ,
+    FixedKnownQ,
+    WholeSubjectRefitPercentile,
+    FixedScheduleContrasts,
+    LearnedScheduleSelection,
+    SubjectScore,
+    PointOnly,
+    BayesianBootstrapNoInterval,
+}
+
+impl RegimeUncertainty {
+    /// The label a result stores.
+    const fn wire(self) -> &'static str {
+        match self {
+            Self::SubjectClusteredCr1 => "pointwise_subject_clustered_cr1_95",
+            Self::SubjectClusteredCr1NoInterval => "pointwise_subject_clustered_cr1_no_interval",
+            Self::ExcludedFoldQ => "pointwise_subject_score_conditional_excluded_fold_q_95",
+            Self::FixedKnownQ => "pointwise_subject_score_conditional_fixed_known_q_95",
+            Self::WholeSubjectRefitPercentile => "pointwise_whole_subject_refit_percentile_95",
+            Self::FixedScheduleContrasts => "simultaneous_fixed_schedule_contrasts_95",
+            Self::LearnedScheduleSelection => {
+                "held_out_schedule_value_95_and_simultaneous_optimum_set"
+            }
+            Self::SubjectScore => "pointwise_subject_score_95",
+            Self::PointOnly => "point_only_no_interval",
+            Self::BayesianBootstrapNoInterval => {
+                "bayesian_bootstrap_posterior_known_sequential_randomization_no_interval"
+            }
+        }
+    }
+}
+
+/// What a longitudinal regime result observed, as its route thresholds read it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct RegimeSupport {
+    subjects: usize,
+    observed_subjects: usize,
+    matching_subjects: f64,
+    matching_count: usize,
+    effective_sample_size: f64,
+    minimum_action_probability: f64,
+    minimum_censoring_probability: f64,
+}
+
+/// The inverse-probability value's support: the thresholds of its route.
+fn ipw_eligible(thresholds: &GraphlessThresholds, support: &RegimeSupport) -> bool {
+    support.subjects >= thresholds.min_rows
+        && support.matching_subjects >= thresholds.min_matching_subjects as f64
+        && support.effective_sample_size >= thresholds.min_effective_sample_size
+}
+
+/// The marginal structural model's support: the thresholds of its route.
+fn msm_eligible(thresholds: &GraphlessThresholds, support: &RegimeSupport) -> bool {
+    support.subjects >= thresholds.min_rows
+        && support.observed_subjects >= thresholds.min_observed_subjects
+        && support.effective_sample_size >= thresholds.min_effective_sample_size
+}
+
+/// The sequential doubly robust value's support at its horizon: the shared predicate the
+/// executor publishes the interval under, with the horizon's route row as its bounds.
+fn dr_eligible(thresholds: &GraphlessThresholds, support: &RegimeSupport) -> bool {
+    SequentialDrSupportBounds {
+        min_subjects: thresholds.min_rows,
+        min_observed_subjects: thresholds.min_observed_subjects,
+        min_matching_subjects: thresholds.min_matching_subjects,
+        min_action_probability: thresholds.min_probability,
+        min_censoring_probability: thresholds.min_censoring_probability,
+    }
+    .met(
+        support.subjects,
+        support.observed_subjects,
+        support.matching_count,
+        support.minimum_action_probability,
+        support.minimum_censoring_probability,
+    )
+}
+
+/// Whether `completed` of `requested` fitted-Q refits are enough to read the stored interval.
+fn fitted_q_refits_complete(completed: usize, requested: usize) -> bool {
+    completed >= FITTED_Q_MIN_COMPLETED_REFITS
+        && completed <= requested
+        && (requested - completed) * FITTED_Q_REFIT_LOSS_DIVISOR <= requested
+}
 
 // allow(too_many_lines): one family's full artifact validation is a single contract read top to bottom.
 #[allow(
@@ -18,7 +139,7 @@ use antecedent_stats::longitudinal_regime::{
 )]
 pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
     result: &AnalysisResultWire,
-    allow_legacy_graphless_missing: bool,
+    status_admission: StatusAdmission,
 ) -> Result<(), IoError> {
     let Some(regime) = &result.longitudinal_regime else {
         return Ok(());
@@ -28,20 +149,7 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
             "longitudinal regime result is attached to a different query".into(),
         ));
     };
-    let eligible_ipw = query.method == "ipw"
-        && query.probabilities_known_by_design
-        && query.subject_ids.len() >= 500
-        && regime.matched_observed_fraction * query.subject_ids.len() as f64 >= 50.0
-        && regime.effective_sample_size >= 50.0
-        && regime.value_standard_error.is_some_and(|se| se.is_finite() && se > 0.0);
-    let eligible_msm = query.method == "marginal_structural_model"
-        && query.probabilities_known_by_design
-        && query.subject_ids.len() >= 300
-        && regime.observed_subjects >= 200
-        && regime.effective_sample_size >= 150.0
-        && regime.value_standard_error.is_some_and(|se| se.is_finite() && se > 0.0)
-        && regime.standard_errors.len() == query.periods
-        && regime.standard_errors.iter().all(|se| se.is_finite() && *se > 0.0);
+    let method = RegimeMethod::of(&query.method);
     let n = query.subject_ids.len();
     let dr_cells = n.checked_mul(query.periods);
     let dr_matching_subjects = if matches!(query.periods, 2..=4)
@@ -70,37 +178,72 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
         .fold(1.0_f64, f64::min);
     let dr_min_censor = query.censoring_probabilities.iter().copied().fold(1.0_f64, f64::min);
     let dr_observed_subjects = query.outcome_observed.iter().filter(|&&observed| observed).count();
-    let eligible_dr = query.method == "sequential_dr"
+    let value_se_positive =
+        regime.value_standard_error.is_some_and(|se| se.is_finite() && se > 0.0);
+    let eligible_ipw = method == RegimeMethod::Ipw
+        && query.probabilities_known_by_design
+        && graphless_route_thresholds(LONGITUDINAL_IPW_KEY).is_some_and(|thresholds| {
+            ipw_eligible(
+                &thresholds,
+                &RegimeSupport {
+                    subjects: n,
+                    observed_subjects: 0,
+                    matching_subjects: regime.matched_observed_fraction * n as f64,
+                    matching_count: 0,
+                    effective_sample_size: regime.effective_sample_size,
+                    minimum_action_probability: 0.0,
+                    minimum_censoring_probability: 0.0,
+                },
+            )
+        })
+        && value_se_positive;
+    let eligible_msm = method == RegimeMethod::MarginalStructuralModel
+        && query.probabilities_known_by_design
+        && graphless_route_thresholds(LONGITUDINAL_MSM_KEY).is_some_and(|thresholds| {
+            msm_eligible(
+                &thresholds,
+                &RegimeSupport {
+                    subjects: n,
+                    observed_subjects: regime.observed_subjects,
+                    matching_subjects: 0.0,
+                    matching_count: 0,
+                    effective_sample_size: regime.effective_sample_size,
+                    minimum_action_probability: 0.0,
+                    minimum_censoring_probability: 0.0,
+                },
+            )
+        })
+        && value_se_positive
+        && regime.standard_errors.len() == query.periods
+        && regime.standard_errors.iter().all(|se| se.is_finite() && *se > 0.0);
+    let eligible_dr = method == RegimeMethod::SequentialDr
         && query.probabilities_known_by_design
         && query.excluded_fold_predictions
         && query.prediction_fold_ids == query.fold_ids
-        && (query.periods == 2
-            && n >= 300
-            && dr_observed_subjects >= 200
-            && dr_matching_subjects >= 50
-            && dr_min_action >= 0.4
-            && dr_min_censor >= 0.85
-            || query.periods == 3
-                && n >= 800
-                && dr_observed_subjects >= 600
-                && dr_matching_subjects >= 60
-                && dr_min_action >= 0.5
-                && dr_min_censor >= 0.9
-            || query.periods == 4
-                && query.rule_id.is_none()
-                && common_regime_schedule(&query.regime_actions, query.periods)
-                && four_period_sequential_dr_support(
-                    n,
-                    dr_observed_subjects,
-                    dr_matching_subjects,
-                    dr_min_action,
-                    dr_min_censor,
+        && sequential_dr_key(query.periods).and_then(graphless_route_thresholds).is_some_and(
+            |thresholds| {
+                dr_eligible(
+                    &thresholds,
+                    &RegimeSupport {
+                        subjects: n,
+                        observed_subjects: dr_observed_subjects,
+                        matching_subjects: 0.0,
+                        matching_count: dr_matching_subjects,
+                        effective_sample_size: 0.0,
+                        minimum_action_probability: dr_min_action,
+                        minimum_censoring_probability: dr_min_censor,
+                    },
                 )
+            },
+        )
+        && (query.periods != 4
+            || (query.rule_id.is_none()
+                && common_regime_schedule(&query.regime_actions, query.periods)
                 && REPLAY_ABSOLUTE.close(regime.minimum_action_probability, dr_min_action)
-                && REPLAY_ABSOLUTE.close(regime.minimum_censoring_probability, dr_min_censor))
+                && REPLAY_ABSOLUTE.close(regime.minimum_censoring_probability, dr_min_censor)))
         && dr_cells.is_some_and(|cells| query.q_predictions.len() == cells)
-        && regime.value_standard_error.is_some_and(|se| se.is_finite() && se > 0.0);
-    let g_formula_expected = if query.method == "g_formula"
+        && value_se_positive;
+    let g_formula_expected = if method == RegimeMethod::GFormula
         && query.known_fixed_outcome_predictions
         && query.probabilities_known_by_design
     {
@@ -126,66 +269,68 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
     } else {
         None
     };
-    let fitted_q = query.fitted_q.filter(|_| query.method == "fitted_g_formula");
+    let fitted_q = query.fitted_q.filter(|_| method == RegimeMethod::FittedGFormula);
     let eligible_fitted_q = fitted_q.is_some_and(|fit| {
         let requested = fit.bootstrap_replicates as usize;
-        regime.fitted_q_bootstrap_replicates_ok.is_some_and(|completed| {
-            completed >= 99 && completed <= requested && (requested - completed) * 20 <= requested
-        }) && regime.value_standard_error.is_some_and(|se| se.is_finite() && se >= 0.0)
+        regime
+            .fitted_q_bootstrap_replicates_ok
+            .is_some_and(|completed| fitted_q_refits_complete(completed, requested))
+            && regime.value_standard_error.is_some_and(|se| se.is_finite() && se >= 0.0)
     });
     let eligible_schedule = validate_schedule_family(query, regime);
-    let eligible_learned = query.method == "learn_schedule" && eligible_schedule;
-    let expected_reason = match query.method.as_str() {
-        "ipw" if regime.value_interval_95.is_none() => {
+    let eligible_learned = method == RegimeMethod::LearnSchedule && eligible_schedule;
+    let expected_reason = match method {
+        RegimeMethod::Ipw if regime.value_interval_95.is_none() => {
             Some("insufficient_independent_subject_support_or_degenerate_score")
         }
-        "g_formula" if !query.known_fixed_outcome_predictions => {
+        RegimeMethod::GFormula if !query.known_fixed_outcome_predictions => {
             Some("prediction_model_uncertainty_not_accounted")
         }
-        "g_formula" if !query.probabilities_known_by_design => {
+        RegimeMethod::GFormula if !query.probabilities_known_by_design => {
             Some("known_sequential_randomization_required_for_fixed_q_interval")
         }
-        "g_formula" if g_formula_expected.is_none() => {
+        RegimeMethod::GFormula if g_formula_expected.is_none() => {
             Some("insufficient_two_period_subject_support_or_degenerate_fixed_q_score")
         }
-        "sequential_dr" if regime.value_interval_95.is_none() => {
+        RegimeMethod::SequentialDr if regime.value_interval_95.is_none() => {
             Some("insufficient_calibrated_horizon_or_trajectory_support_for_sequential_dr_interval")
         }
-        "marginal_structural_model" if regime.value_interval_95.is_none() => {
+        RegimeMethod::MarginalStructuralModel if regime.value_interval_95.is_none() => {
             Some("insufficient_independent_subject_support_for_msm_intervals")
         }
         _ => None,
     };
-    let expected_uncertainty = if query.method == "marginal_structural_model" {
+    let expected_uncertainty = if method == RegimeMethod::MarginalStructuralModel {
         if regime.value_interval_95.is_some() {
-            "pointwise_subject_clustered_cr1_95"
+            RegimeUncertainty::SubjectClusteredCr1
         } else {
-            "pointwise_subject_clustered_cr1_no_interval"
+            RegimeUncertainty::SubjectClusteredCr1NoInterval
         }
-    } else if query.method == "sequential_dr" && regime.value_interval_95.is_some() {
-        "pointwise_subject_score_conditional_excluded_fold_q_95"
-    } else if query.method == "g_formula" && regime.value_interval_95.is_some() {
-        "pointwise_subject_score_conditional_fixed_known_q_95"
+    } else if method == RegimeMethod::SequentialDr && regime.value_interval_95.is_some() {
+        RegimeUncertainty::ExcludedFoldQ
+    } else if method == RegimeMethod::GFormula && regime.value_interval_95.is_some() {
+        RegimeUncertainty::FixedKnownQ
     } else if fitted_q.is_some() {
-        "pointwise_whole_subject_refit_percentile_95"
-    } else if query.method == "compare_schedules" {
-        "simultaneous_fixed_schedule_contrasts_95"
-    } else if query.method == "learn_schedule" {
-        "held_out_schedule_value_95_and_simultaneous_optimum_set"
+        RegimeUncertainty::WholeSubjectRefitPercentile
+    } else if method == RegimeMethod::CompareSchedules {
+        RegimeUncertainty::FixedScheduleContrasts
+    } else if method == RegimeMethod::LearnSchedule {
+        RegimeUncertainty::LearnedScheduleSelection
     } else if regime.value_interval_95.is_some() {
-        "pointwise_subject_score_95"
+        RegimeUncertainty::SubjectScore
     } else {
-        "point_only_no_interval"
+        RegimeUncertainty::PointOnly
     };
     // The Bayesian sequential regime result carries its posterior and reports no interval.
-    let bayesian_regime = result.posterior_artifact.is_some() && query.method == "sequential_dr";
+    let bayesian_regime =
+        result.posterior_artifact.is_some() && method == RegimeMethod::SequentialDr;
     let expected_reason = if bayesian_regime {
         Some("bayesian_posterior_reports_no_interval")
     } else {
         expected_reason
     };
     let expected_uncertainty = if bayesian_regime {
-        "bayesian_bootstrap_posterior_known_sequential_randomization_no_interval"
+        RegimeUncertainty::BayesianBootstrapNoInterval
     } else {
         expected_uncertainty
     };
@@ -216,10 +361,10 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
                 && tolerance.close(bounds[0], regime.value - span)
                 && tolerance.close(bounds[1], regime.value + span)
         }
-        None => fitted_q.is_none() && query.method != "learn_schedule",
+        None => fitted_q.is_none() && method != RegimeMethod::LearnSchedule,
     };
     let period_intervals_valid = if regime.period_intervals_95.is_empty() {
-        regime.value_interval_95.is_none() || query.method != "marginal_structural_model"
+        regime.value_interval_95.is_none() || method != RegimeMethod::MarginalStructuralModel
     } else {
         eligible_msm
             && regime.value_interval_95.is_some()
@@ -250,43 +395,29 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
             && query.prediction_fold_ids == query.fold_ids,
         ..GraphlessAssignmentSupport::default()
     };
-    let has_support =
-        |design: &str, method: &str, claim: &str, support: GraphlessAssignmentSupport| {
-            graphless_admits(
-                GraphlessSupportKey {
-                    family: "longitudinal_regime",
-                    design,
-                    method,
-                    inference_claim: claim,
-                },
-                support,
-            )
-        };
-    let graphless_dr_supported = query.method == "sequential_dr"
+    let graphless_dr_supported = method == RegimeMethod::SequentialDr
         && eligible_dr
         && regime.value_interval_95.is_some()
-        && crate::graphless_support::sequential_dr_key(query.periods)
+        && sequential_dr_key(query.periods)
             .is_some_and(|key| graphless_admits(key, regime_support));
     // Two-period fixed-known-Q g-formula: io recomputes the calibrated
     // interval in `g_formula_expected`, so the support requires that exact
     // interval to be published against the two-period fixed-Q row.
-    let graphless_g_formula_supported = query.method == "g_formula"
+    let graphless_g_formula_supported = method == RegimeMethod::GFormula
         && query.periods == 2
         && g_formula_expected.is_some()
         && regime.value_interval_95.is_some()
-        && has_support(
-            "known_sequential_randomized_two_period",
-            "fixed_known_q_g_formula_scores",
-            "conditional_q_pointwise_95_normal_interval",
-            regime_support,
-        );
+        && graphless_admits(FIXED_Q_G_FORMULA_KEY, regime_support);
     let graphless_fitted_q_supported = eligible_fitted_q
-        && regime.fitted_q_bootstrap_replicates_ok == Some(199)
         && regime.value_interval_95.is_some()
         && query
             .fitted_q_calibration_design()
             .and_then(crate::graphless_support::fitted_q_key)
-            .is_some_and(|key| graphless_admits(key, regime_support));
+            .is_some_and(|key| {
+                regime.fitted_q_bootstrap_replicates_ok
+                    == graphless_route_thresholds(key).map(|route| route.min_interval_resamples)
+                    && graphless_admits(key, regime_support)
+            });
     let graphless_schedule_supported = eligible_schedule
         && regime.schedule_family.as_ref().is_some_and(|family| {
             let learned = family.learning.is_some();
@@ -312,14 +443,12 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
     // Additive MSM: io establishes support through `eligible_msm` and the
     // published intercept and per-period coefficient intervals, matched to
     // the additive-MSM row for the intercept-and-period-effects claim.
-    let graphless_msm_supported = query.method == "marginal_structural_model"
+    let graphless_msm_supported = method == RegimeMethod::MarginalStructuralModel
         && eligible_msm
         && regime.value_interval_95.is_some()
         && regime.period_intervals_95.len() == query.periods
-        && has_support(
-            "known_sequential_randomized_additive_msm",
-            "stabilized_ipw_cr1_scores",
-            "intercept_and_period_effects_pointwise_95_normal_intervals",
+        && graphless_admits(
+            LONGITUDINAL_MSM_KEY,
             GraphlessAssignmentSupport {
                 reported_intervals: regime.period_intervals_95.len() + 1,
                 all_reported_intervals: regime.period_intervals_95.len() == query.periods,
@@ -330,13 +459,11 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
     // Inverse-probability value under declared action and retention probabilities: io
     // establishes support through `eligible_ipw` and the published pointwise interval,
     // matched to the declared-retention row.
-    let graphless_ipw_supported = query.method == "ipw"
+    let graphless_ipw_supported = method == RegimeMethod::Ipw
         && eligible_ipw
         && regime.value_interval_95.is_some()
-        && has_support(
-            "known_sequential_randomized_declared_retention",
-            "retention_weighted_sequential_ipw_scores",
-            "pointwise_95_normal_interval",
+        && graphless_admits(
+            LONGITUDINAL_IPW_KEY,
             GraphlessAssignmentSupport {
                 min_effective_sample_size: regime.effective_sample_size,
                 ..regime_support
@@ -351,7 +478,7 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
     if !graphless_status_ok(
         regime.graphless_support_status.as_deref(),
         graphless_supported,
-        allow_legacy_graphless_missing,
+        status_admission,
     ) {
         return Err(IoError::Convert(
             "longitudinal regime graphless support does not match evidenced support".into(),
@@ -369,17 +496,18 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
         || regime.value_standard_error.is_some_and(|se| {
             !se.is_finite()
                 || se < 0.0
-                || !(matches!(query.method.as_str(), "ipw" | "marginal_structural_model")
-                    || query.method == "g_formula" && g_formula_expected.is_some()
+                || !(matches!(method, RegimeMethod::Ipw | RegimeMethod::MarginalStructuralModel)
+                    || method == RegimeMethod::GFormula && g_formula_expected.is_some()
                     || eligible_fitted_q
                     || eligible_learned
-                    || query.method == "sequential_dr" && regime.value_interval_95.is_some())
+                    || method == RegimeMethod::SequentialDr && regime.value_interval_95.is_some())
         })
         || !interval_valid
         || !eligible_schedule
         || regime.fitted_q_bootstrap_replicates_ok.is_some() != fitted_q.is_some()
         || !period_intervals_valid
-        || query.method == "sequential_dr" && regime.interval_reason.as_deref() != expected_reason
+        || method == RegimeMethod::SequentialDr
+            && regime.interval_reason.as_deref() != expected_reason
         || regime.interval_reason.as_deref().is_some_and(|reason| Some(reason) != expected_reason)
         || regime.value_interval_95.is_some() && regime.interval_reason.is_some()
         || !regime.effective_sample_size.is_finite()
@@ -393,7 +521,7 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
         || regime.minimum_action_probability < query.minimum_probability
         || !regime.minimum_censoring_probability.is_finite()
         || regime.minimum_censoring_probability < query.minimum_probability
-        || regime.uncertainty != expected_uncertainty
+        || regime.uncertainty != expected_uncertainty.wire()
         || regime.probability_ownership
             != if query.probabilities_known_by_design {
                 "known_sequential_randomization"
@@ -405,7 +533,7 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
             "invalid longitudinal regime payload or fabricated interval".into(),
         ));
     }
-    if query.method == "marginal_structural_model" {
+    if method == RegimeMethod::MarginalStructuralModel {
         if regime.period_effects.len() != query.periods
             || regime.standard_errors.len() != query.periods
             || regime.stabilizing_numerator_probabilities
@@ -504,7 +632,7 @@ fn validate_schedule_family(
 )]
 pub(in crate::analysis_result_artifact) fn validate_continuous_dose_graphless(
     result: &AnalysisResultWire,
-    allow_legacy_graphless_missing: bool,
+    status_admission: StatusAdmission,
 ) -> Result<(), IoError> {
     let Some(fit) = &result.continuous_dose_response else {
         return Ok(());
@@ -574,13 +702,7 @@ pub(in crate::analysis_result_artifact) fn validate_continuous_dose_graphless(
             ));
         }
     }
-    validate_fixed_dose_policy(
-        fit,
-        query,
-        &groups,
-        policy_interval,
-        allow_legacy_graphless_missing,
-    )?;
+    validate_fixed_dose_policy(fit, query, &groups, policy_interval, status_admission)?;
     Ok(())
 }
 
@@ -590,7 +712,7 @@ fn validate_fixed_dose_policy(
     query: &crate::query_wire::ContinuousDoseResponseQueryWire,
     groups: &std::collections::BTreeSet<&str>,
     policy_interval: bool,
-    allow_legacy_graphless_missing: bool,
+    status_admission: StatusAdmission,
 ) -> Result<(), IoError> {
     if let Some(value) = &fit.fixed_policy {
         let Some((policy_doses, reference_doses)) = &query.fixed_policy else {
@@ -655,7 +777,7 @@ fn validate_fixed_dose_policy(
             || !graphless_status_ok(
                 fit.graphless_support_status.as_deref(),
                 supported,
-                allow_legacy_graphless_missing,
+                status_admission,
             )
             || intervals.iter().any(|interval| interval.is_some() != policy_interval)
             || intervals.iter().zip(centers).zip(variances).any(|((interval, center), variance)| {
@@ -1128,11 +1250,251 @@ pub(in crate::analysis_result_artifact) fn validate_policy_graphless(
             ..GraphlessAssignmentSupport::default()
         },
     );
-    if !graphless_status_ok(policy.graphless_support_status.as_deref(), supported, true) {
+    if !graphless_status_ok(
+        policy.graphless_support_status.as_deref(),
+        supported,
+        StatusAdmission::LegacyMissingStatus,
+    ) {
         return Err(IoError::Convert(
             "policy graphless support status does not match exact design and interval evidence"
                 .into(),
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod admission_tests {
+    use super::{RegimeSupport, dr_eligible, fitted_q_refits_complete, ipw_eligible, msm_eligible};
+    use crate::graphless_support::{
+        LONGITUDINAL_IPW_KEY, LONGITUDINAL_MSM_KEY, graphless_route_thresholds, sequential_dr_key,
+    };
+    use antecedent_stats::longitudinal_regime::four_period_sequential_dr_support;
+
+    type Step = fn(&mut RegimeSupport);
+
+    const NONE: RegimeSupport = RegimeSupport {
+        subjects: 0,
+        observed_subjects: 0,
+        matching_subjects: 0.0,
+        matching_count: 0,
+        effective_sample_size: 0.0,
+        minimum_action_probability: 0.0,
+        minimum_censoring_probability: 0.0,
+    };
+
+    // The rules as they were stated inline in the validator before they moved into the rows.
+    fn inline_ipw(s: &RegimeSupport) -> bool {
+        s.subjects >= 500 && s.matching_subjects >= 50.0 && s.effective_sample_size >= 50.0
+    }
+
+    fn inline_msm(s: &RegimeSupport) -> bool {
+        s.subjects >= 300 && s.observed_subjects >= 200 && s.effective_sample_size >= 150.0
+    }
+
+    // The sequential doubly robust bounds as the estimator states them for each horizon.
+    fn inline_dr(periods: usize, s: &RegimeSupport) -> bool {
+        let (subjects, observed, matching, action, censoring) = match periods {
+            2 => (500, 200, 50, 0.4, 0.85),
+            3 => (800, 600, 60, 0.5, 0.95),
+            4 => (2_400, 1_800, 75, 0.45, 0.95),
+            _ => return false,
+        };
+        s.subjects >= subjects
+            && s.observed_subjects >= observed
+            && s.matching_count >= matching
+            && s.minimum_action_probability >= action
+            && s.minimum_censoring_probability >= censoring
+    }
+
+    /// `base` passes; each step moves one coordinate to just below, at and just above its bound.
+    fn assert_both_sides(
+        base: RegimeSupport,
+        below: &[Step],
+        above: &[Step],
+        row: impl Fn(&RegimeSupport) -> bool,
+        inline: impl Fn(&RegimeSupport) -> bool,
+    ) {
+        assert!(row(&base) && inline(&base));
+        for step in below {
+            let mut moved = base;
+            step(&mut moved);
+            assert!(!row(&moved), "{moved:?}");
+            assert_eq!(row(&moved), inline(&moved), "{moved:?}");
+        }
+        for step in above {
+            let mut moved = base;
+            step(&mut moved);
+            assert!(row(&moved), "{moved:?}");
+            assert_eq!(row(&moved), inline(&moved), "{moved:?}");
+        }
+    }
+
+    #[test]
+    fn inverse_probability_support_decides_as_before_on_both_sides_of_each_threshold() {
+        let thresholds = graphless_route_thresholds(LONGITUDINAL_IPW_KEY).unwrap();
+        let base = RegimeSupport {
+            subjects: 500,
+            matching_subjects: 50.0,
+            effective_sample_size: 50.0,
+            ..NONE
+        };
+        assert_both_sides(
+            base,
+            &[
+                |s| s.subjects = 499,
+                |s| s.matching_subjects = 49.999,
+                |s| s.effective_sample_size = 49.999,
+            ],
+            &[
+                |s| s.subjects = 501,
+                |s| s.matching_subjects = 50.001,
+                |s| s.effective_sample_size = 50.001,
+            ],
+            |s| ipw_eligible(&thresholds, s),
+            inline_ipw,
+        );
+    }
+
+    #[test]
+    fn marginal_structural_support_decides_as_before_on_both_sides_of_each_threshold() {
+        let thresholds = graphless_route_thresholds(LONGITUDINAL_MSM_KEY).unwrap();
+        let base = RegimeSupport {
+            subjects: 300,
+            observed_subjects: 200,
+            effective_sample_size: 150.0,
+            ..NONE
+        };
+        assert_both_sides(
+            base,
+            &[
+                |s| s.subjects = 299,
+                |s| s.observed_subjects = 199,
+                |s| s.effective_sample_size = 149.999,
+            ],
+            &[
+                |s| s.subjects = 301,
+                |s| s.observed_subjects = 201,
+                |s| s.effective_sample_size = 150.001,
+            ],
+            |s| msm_eligible(&thresholds, s),
+            inline_msm,
+        );
+    }
+
+    #[test]
+    fn sequential_dr_support_decides_as_before_on_both_sides_of_each_threshold() {
+        let two = RegimeSupport {
+            subjects: 500,
+            observed_subjects: 200,
+            matching_count: 50,
+            minimum_action_probability: 0.4,
+            minimum_censoring_probability: 0.85,
+            ..NONE
+        };
+        let three = RegimeSupport {
+            subjects: 800,
+            observed_subjects: 600,
+            matching_count: 60,
+            minimum_action_probability: 0.5,
+            minimum_censoring_probability: 0.95,
+            ..NONE
+        };
+        let four = RegimeSupport {
+            subjects: 2_400,
+            observed_subjects: 1_800,
+            matching_count: 75,
+            minimum_action_probability: 0.45,
+            minimum_censoring_probability: 0.95,
+            ..NONE
+        };
+        for (periods, base) in [(2, two), (3, three), (4, four)] {
+            let thresholds =
+                graphless_route_thresholds(sequential_dr_key(periods).unwrap()).unwrap();
+            let below: [Step; 5] = [
+                |s| s.subjects -= 1,
+                |s| s.observed_subjects -= 1,
+                |s| s.matching_count -= 1,
+                |s| s.minimum_action_probability -= 1e-9,
+                |s| s.minimum_censoring_probability -= 1e-9,
+            ];
+            let above: [Step; 5] = [
+                |s| s.subjects += 1,
+                |s| s.observed_subjects += 1,
+                |s| s.matching_count += 1,
+                |s| s.minimum_action_probability += 1e-9,
+                |s| s.minimum_censoring_probability += 1e-9,
+            ];
+            assert_both_sides(
+                base,
+                &below,
+                &above,
+                |s| dr_eligible(&thresholds, s),
+                |s| inline_dr(periods, s),
+            );
+        }
+    }
+
+    #[test]
+    fn fitted_q_refit_completion_decides_as_before() {
+        let inline = |completed: usize, requested: usize| {
+            completed >= 99 && completed <= requested && (requested - completed) * 20 <= requested
+        };
+        for (completed, requested) in [
+            (98, 99),
+            (99, 99),
+            (99, 100),
+            (190, 199),
+            (189, 199),
+            (199, 199),
+            (200, 199),
+            (179, 199),
+            (180, 200),
+            (179, 200),
+            (0, 0),
+        ] {
+            assert_eq!(
+                fitted_q_refits_complete(completed, requested),
+                inline(completed, requested),
+                "{completed} of {requested}"
+            );
+        }
+    }
+
+    /// The shared four-period rule of the statistics crate states the same thresholds as the
+    /// route row.
+    #[test]
+    fn four_period_row_matches_the_shared_rule() {
+        let thresholds = graphless_route_thresholds(sequential_dr_key(4).unwrap()).unwrap();
+        let row = |subjects, observed, matching: usize, action, censoring| {
+            dr_eligible(
+                &thresholds,
+                &RegimeSupport {
+                    subjects,
+                    observed_subjects: observed,
+                    matching_subjects: 0.0,
+                    matching_count: matching,
+                    effective_sample_size: 0.0,
+                    minimum_action_probability: action,
+                    minimum_censoring_probability: censoring,
+                },
+            )
+        };
+        for case in [
+            (2_400, 1_800, 75, 0.45, 0.95),
+            (2_399, 1_800, 75, 0.45, 0.95),
+            (2_400, 1_799, 75, 0.45, 0.95),
+            (2_400, 1_800, 74, 0.45, 0.95),
+            (2_400, 1_800, 75, 0.449_999, 0.95),
+            (2_400, 1_800, 75, 0.45, 0.949_999),
+            (2_401, 1_801, 76, 0.451, 0.951),
+        ] {
+            let (subjects, observed, matching, action, censoring) = case;
+            assert_eq!(
+                row(subjects, observed, matching, action, censoring),
+                four_period_sequential_dr_support(subjects, observed, matching, action, censoring),
+                "{case:?}"
+            );
+        }
+    }
 }

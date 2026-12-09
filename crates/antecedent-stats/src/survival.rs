@@ -131,6 +131,20 @@ pub struct SurvivalDifferenceBand {
 pub const DELAYED_ENTRY_BAND_MIN_RISK_SET: usize = 25;
 /// Minimum requested draws that enter a whole-grid survival band design.
 pub const SURVIVAL_BAND_MIN_REPLICATES: u32 = 399;
+/// Fewest valid draws from which a subject-stratified pointwise bootstrap interval is
+/// published. A fixed design choice: 199 draws leave about five in each tail of a 95%
+/// percentile interval. No coverage record in this crate measures the count.
+pub const SURVIVAL_POINTWISE_MIN_REPLICATES: u32 = 199;
+/// A survival bootstrap loses at most one requested draw in this many to lost support (a loss
+/// share of 10%) before its interval is refused. A fixed design choice, not a measured one.
+pub const SURVIVAL_BOOTSTRAP_LOSS_DIVISOR: u32 = 10;
+
+/// Whether `ok` valid draws of `requested` keep the survival bootstrap's loss share within its
+/// bound.
+#[must_use]
+pub const fn survival_bootstrap_loss_ok(ok: u32, requested: u32) -> bool {
+    ok >= requested.saturating_sub(requested / SURVIVAL_BOOTSTRAP_LOSS_DIVISOR)
+}
 
 /// Smallest observed arm risk set at the horizon under strict delayed entry.
 ///
@@ -444,7 +458,7 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
     cancelled: impl Fn() -> bool,
 ) -> Result<SurvivalBootstrapIntervals, &'static str> {
     let SurvivalRows { duration, event_code, treated, delayed_entry } = *rows;
-    if replicates < 199 {
+    if replicates < SURVIVAL_POINTWISE_MIN_REPLICATES {
         return Err("survival pointwise bootstrap requires at least 199 replicates");
     }
     if duration.len() != event_code.len()
@@ -528,7 +542,7 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
     let ok = bootstrap_support_count(
         draws_tau.len(),
         replicates,
-        199,
+        SURVIVAL_POINTWISE_MIN_REPLICATES,
         "too many survival bootstrap draws",
         "survival bootstrap lost more than 10% of subject draws to support failures",
     )?;
@@ -564,7 +578,7 @@ pub fn bootstrap_support_count(
     support_error: &'static str,
 ) -> Result<u32, &'static str> {
     let ok = u32::try_from(draws).map_err(|_| overflow_error)?;
-    if ok < minimum || ok < requested.saturating_sub(requested / 10) {
+    if ok < minimum || !survival_bootstrap_loss_ok(ok, requested) {
         return Err(support_error);
     }
     Ok(ok)

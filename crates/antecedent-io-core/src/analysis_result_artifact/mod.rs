@@ -8,6 +8,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use graphless::StatusAdmission;
+
 use crate::{
     ArtifactKind, ArtifactManifest, AssumptionRecordWire, CausalQueryWire, CausalResponseWire,
     CompressPolicy, DiagnosticWire, EncodedArtifact, IdentificationResultWire, IoError,
@@ -1604,7 +1606,7 @@ fn check_encoding_inputs(
             .into());
         }
     }
-    validate::validate_result(result, variable_names, false)?;
+    validate::validate_result(result, variable_names, StatusAdmission::Current)?;
     if let Some(contract) = contract {
         crate::validate_contract_section(contract)?;
         let header = AnalysisResultHeader { variable_names: variable_names.to_vec() };
@@ -1787,7 +1789,11 @@ pub fn decode_analysis_result_artifact(
             "withheld mediation points require analysis result format 0.6".into(),
         ));
     }
-    validate::validate_result(&decoded_body, &decoded_header.variable_names, true)?;
+    validate::validate_result(
+        &decoded_body,
+        &decoded_header.variable_names,
+        StatusAdmission::LegacyMissingStatus,
+    )?;
     Ok((artifact, decoded_header, decoded_body))
 }
 
