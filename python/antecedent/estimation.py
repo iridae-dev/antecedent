@@ -80,6 +80,7 @@ from ._data import (
     table_column_names,
     try_as_arrow_c_columns,
 )
+from ._defaults import METHOD
 from ._estimate_helpers import (
     _not_applicable,
     _unwrap_estimator,
@@ -2878,13 +2879,13 @@ class _PreparedEngine(Generic[ResultT]):
         data: Mapping[str, Any] | Any,
         *,
         suite: Literal["cheap", "placebo", "full"] = "full",
-        replicates: int = 30,
+        replicates: int = METHOD["refute_target"]["replicates"],
         alpha: float = 0.05,
-        subset_fraction: float = 0.8,
+        subset_fraction: float = METHOD["refute_target"]["subset_fraction"],
         negative_control_exposure: str | None = None,
         negative_control_outcome: str | None = None,
         mediator: str | None = None,
-        mediation_rho_bar: float = 0.1,
+        mediation_rho_bar: float = METHOD["refute_target"]["mediation_rho_bar"],
         common_cause_strength: float = 0.0,
         prior_scale_factors: Sequence[float] | None = None,
         derivative_step: float | None = None,

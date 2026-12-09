@@ -1011,7 +1011,6 @@ def _prediction_ownership(
 
 @_direct_evidence.producer(
     native=("evaluate_binary_policy_doubly_robust",),
-    calibration_reason="no_interval_reported",
 )
 def _evaluate_policy_doubly_robust_direct(
     evaluation_data: Any,

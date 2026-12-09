@@ -73,6 +73,7 @@ import numpy as np
 
 from . import _native, _reason_details, _retained
 from ._artifact_protocol import container_bytes
+from ._defaults import METHOD
 from ._refusal import raise_refusal
 from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from .execution import Execution
@@ -396,7 +397,7 @@ class MisclassifiedExposure(ExposureMeasurement):
     variable: str
     error: ExposureError
     covariates: tuple[str, ...] | None = None
-    min_youden: float = 0.1
+    min_youden: float = METHOD["measurement_model"]["min_youden"]
     kind: str = field(default="misclassified_exposure", init=False)
 
     def __post_init__(self) -> None:
@@ -484,7 +485,7 @@ class DetectedExposure(ExposureMeasurement):
     detection: LogisticDetection | TableDetection
     false_positive_rate: float = 0.0
     false_positive_variance: float = 0.0
-    min_net_detection: float = 0.1
+    min_net_detection: float = METHOD["measurement_model"]["min_net_detection"]
     covariates: tuple[str, ...] | None = None
     kind: str = field(default="detected_exposure", init=False)
 

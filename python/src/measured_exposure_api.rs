@@ -86,8 +86,11 @@ fn declaration_of(
     match kind.as_str() {
         "misclassified" => {
             let recorded = flags(map, "recorded")?;
-            let min_youden =
-                if present(map, "min_youden").is_some() { real(map, "min_youden")? } else { 0.1 };
+            let min_youden = if present(map, "min_youden").is_some() {
+                real(map, "min_youden")?
+            } else {
+                crate::method_defaults::MIN_YOUDEN
+            };
             let error = object(member(map, "error")?, "error")?;
             let structure = match text(error, "kind")?.as_str() {
                 "shared" => rate_pair(object(member(error, "rates")?, "rates")?)?

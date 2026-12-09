@@ -36,6 +36,7 @@ from functools import partial
 from typing import Any, Literal
 
 from . import _native
+from ._defaults import METHOD
 from ._validate import real
 from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from .execution import Execution, native_controls, resolve_execution
@@ -464,7 +465,7 @@ def inverse_outcome(
     query: InverseQuery,
     actions: Sequence[Action],
     budget: float | None = None,
-    tolerance: float = 1e-9,
+    tolerance: float = METHOD["inverse_outcome"]["tolerance"],
     study_options: Any = None,
     sensitivity: Mapping[str, Any] | None = None,
     execution: Execution | None = None,

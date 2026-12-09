@@ -19,6 +19,7 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Literal, TypedDict
 
+from . import _native
 from ._claim import identification_statement
 from ._freeze import thaw
 from ._prepared_identification import PreparedIdentification
@@ -242,12 +243,9 @@ class Identification:
             payload.get("graph_class") in ("randomized_trial", "RandomizedTrial")
             or type(query).__name__ == "InterferenceQuery"
         )
-        import re
-
-        from ._verdict import VERDICTS
-
-        statuses = {re.sub(r"(?<!^)(?=[A-Z])", "_", key).lower(): key for key in VERDICTS}
-        status = statuses.get(str(payload.get("status")), payload.get("status"))
+        status = _native.identification_status_from_wire(str(payload.get("status"))) or payload.get(
+            "status"
+        )
         method = payload.get("method") or (estimands[0].get("method") if estimands else None)
         return cls(
             status=status or ("DesignBased" if design else "NotIdentified"),

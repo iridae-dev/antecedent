@@ -856,7 +856,6 @@ class MarginalStructuralModelResult:
 
 @_direct_evidence.producer(
     native=("evaluate_longitudinal_regime_value",),
-    calibration_reason="no_interval_reported",
 )
 def _evaluate_regime_value_direct(
     outcomes: ArrayLike,
@@ -956,7 +955,6 @@ def _evaluate_regime_value_direct(
 
 @_direct_evidence.producer(
     native=("evaluate_sequential_gformula",),
-    calibration_reason="no_interval_reported",
 )
 def _evaluate_sequential_gformula_direct(
     period_outcome_predictions: ArrayLike,
@@ -1098,7 +1096,6 @@ def _evaluate_sequential_gformula_direct(
 
 @_direct_evidence.producer(
     native=("evaluate_sequential_doubly_robust",),
-    calibration_reason="no_interval_reported",
 )
 def _evaluate_sequential_doubly_robust_direct(
     outcomes: ArrayLike,

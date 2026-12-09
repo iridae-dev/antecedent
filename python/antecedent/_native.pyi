@@ -5686,6 +5686,53 @@ def capture_direct_publication(
 def default_user_threads() -> int:
     """Default product `threads` (`available_parallelism`, capped)."""
 
+def identification_label(
+    status: str,
+) -> tuple[str, str | None, Literal["identified", "caution", "not_identified", "noncausal"], str] | None:
+    """`(verdict, qualifier, tone, description)` of a status string, or `None` when unrecognized."""
+
+def identification_label_statuses() -> list[str]:
+    """Every status string a label exists for."""
+
+def identification_status_from_wire(name: str) -> str | None:
+    """The facade spelling of a `snake_case` wire status."""
+
+def query_phrase(
+    name: str,
+    treatment: str | None = None,
+    outcome: str | None = None,
+    mediators: list[str] = ...,
+    given: list[str] = ...,
+) -> str: ...
+def transport_phrase(question: str, target: str) -> str: ...
+def identification_statement(
+    query: str,
+    status: str,
+    method: str | None = None,
+    adjustment_set: list[str] = ...,
+) -> str: ...
+def result_claim(
+    query: str,
+    status: str,
+    method: str | None = None,
+    adjustment_set: list[str] = ...,
+    answer_kind: str | None = None,
+    value: float | None = None,
+    bounds: tuple[float, float] | None = None,
+    detail: str | None = None,
+    calibration: str | None = None,
+) -> str: ...
+def unpublished_direct_standing() -> tuple[
+    str, Literal["current", "flagged", "owed", "not_applicable", "assay_specific"], list[str]
+]:
+    """Interval calibration, performance standing and missing evidence of an unstamped result."""
+
+def retarget_support_standing(members: list[str]) -> tuple[str, bool]:
+    """Family support standing and whether any member was assessed, from member standings."""
+
+def method_defaults() -> dict[str, dict[str, Any]]:
+    """Keyword defaults of the native methods, read from the Rust method configurations."""
+
 def identification_status_names() -> list[str]:
     """Every native identification status string, exhaustively (the verdict table's key set)."""
 

@@ -1228,7 +1228,6 @@ def estimate_did(
 
 @_direct_evidence.producer(
     native=("difference_in_differences",),
-    calibration_reason="no_interval_reported",
 )
 def _estimate_did_direct(
     data: Any,
@@ -1309,7 +1308,6 @@ def estimate_group_time_att(
 
 @_direct_evidence.producer(
     native=("group_time_att",),
-    calibration_reason="no_interval_reported",
 )
 def _estimate_group_time_att_direct(
     data: Any, query: StaggeredAdoption, *, cluster: str | None = None
@@ -1552,7 +1550,6 @@ def _level_key(value: Any) -> Any:
 
 @_direct_evidence.producer(
     native=("categorical_did_groups",),
-    calibration_reason="no_interval_reported",
 )
 def estimate_categorical_did(
     data: Any,

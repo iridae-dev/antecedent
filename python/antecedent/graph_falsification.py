@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from ._data import as_columns
+from ._defaults import METHOD
 from ._deprecation import direct_path_deprecated
 from ._native import evaluate_graph as _evaluate_graph
 from .errors import CausalTypeError
@@ -80,12 +81,12 @@ def evaluate_graph(
     *,
     ci_test: str = "parcorr",
     alpha: float = 0.05,
-    significance: float = 0.05,
-    n_permutations: int = 200,
-    min_permutations: int = 20,
+    significance: float = METHOD["graph_falsification"]["significance"],
+    n_permutations: int = METHOD["graph_falsification"]["n_permutations"],
+    min_permutations: int = METHOD["graph_falsification"]["min_permutations"],
     max_equivalent_share: float | None = None,
     max_ci_tests: int | None = None,
-    ci_replicates: int = 199,
+    ci_replicates: int = METHOD["graph_falsification"]["ci_replicates"],
     permutation_seed: int | None = None,
     execution: Execution | None = None,
 ) -> GraphFalsification:
@@ -142,12 +143,12 @@ def falsify_study_graph(
     *,
     ci_test: str = "parcorr",
     alpha: float = 0.05,
-    significance: float = 0.05,
-    n_permutations: int = 200,
-    min_permutations: int = 20,
+    significance: float = METHOD["graph_falsification"]["significance"],
+    n_permutations: int = METHOD["graph_falsification"]["n_permutations"],
+    min_permutations: int = METHOD["graph_falsification"]["min_permutations"],
     max_equivalent_share: float | None = None,
     max_ci_tests: int | None = None,
-    ci_replicates: int = 199,
+    ci_replicates: int = METHOD["graph_falsification"]["ci_replicates"],
     permutation_seed: int | None = None,
     execution: Execution | None = None,
 ) -> GraphFalsification:

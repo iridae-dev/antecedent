@@ -2,7 +2,9 @@
 
 Every human-readable identification label — ``Identification.verdict`` /
 ``statement``, ``IdentificationView`` / ``AnalysisResult`` reprs, and the
-notebook HTML banner — comes from this module. There is no second table.
+notebook HTML banner — comes from the Rust support model through
+``antecedent._native.identification_label``. This module holds no verdict
+table: it reads the label and warns on a status the native model does not know.
 """
 
 from __future__ import annotations
@@ -10,70 +12,43 @@ from __future__ import annotations
 import warnings
 from typing import Literal
 
-#: Four-value verdict per exact native status string.
-VERDICTS: dict[str, str] = {
-    "DesignBased": "identified",
-    "NonparametricallyIdentified": "identified",
-    "IdentifiedUnderParametricRestrictions": "identified",
-    "IdentifiedUnderPriorRestrictions": "identified",
-    "PartiallyIdentified": "partially identified",
-    "GraphDependent": "graph-dependent",
-    "NotIdentified": "not identified",
-    # A noncausal association states no identification: it is neither identified nor a
-    # failed identification, and is never read as the effect of an intervention.
-    "NotClaimed": "not claimed",
-}
-
-#: Restriction that an identified verdict holds under. Priors never upgrade
-#: identification and a parametric restriction is part of the claim, so an
-#: identified label never drops it.
-QUALIFIERS: dict[str, str] = {
-    "IdentifiedUnderParametricRestrictions": "under parametric restrictions",
-    "IdentifiedUnderPriorRestrictions": "under prior restrictions",
-}
+from . import _native
 
 Tone = Literal["identified", "caution", "not_identified", "noncausal"]
-
-_TONES: dict[str, Tone] = {
-    "identified": "identified",
-    "partially identified": "caution",
-    "graph-dependent": "caution",
-    "not identified": "not_identified",
-    "not claimed": "noncausal",
-}
 
 
 def _warn_unknown(status: str) -> None:
     warnings.warn(
         f"unrecognized identification status {status!r}; treating as not identified",
         RuntimeWarning,
-        stacklevel=3,
+        stacklevel=4,
     )
+
+
+def _label(status: str) -> tuple[str, str | None, Tone, str]:
+    label = _native.identification_label(status)
+    if label is None:
+        _warn_unknown(status)
+        label = _native.identification_label("NotIdentified")
+        assert label is not None
+    return label
+
+
+def known_statuses() -> tuple[str, ...]:
+    """Every status string the native support model labels."""
+    return tuple(_native.identification_label_statuses())
 
 
 def verdict_for(status: str) -> str:
     """Exact lookup. Unknown statuses warn and close as not identified."""
-    verdict = VERDICTS.get(status)
-    if verdict is not None:
-        return verdict
-    _warn_unknown(status)
-    return "not identified"
+    return _label(status)[0]
 
 
 def describe_status(status: str) -> str:
     """Verdict plus its restriction qualifier, e.g. ``identified under parametric restrictions``."""
-    verdict = VERDICTS.get(status)
-    if verdict is None:
-        _warn_unknown(status)
-        return "not identified"
-    qualifier = QUALIFIERS.get(status)
-    return f"{verdict} {qualifier}" if qualifier else verdict
+    return _label(status)[3]
 
 
 def verdict_tone(status: str) -> Tone:
     """Display tone: identified, caution (partial / graph-dependent), or not identified."""
-    verdict = VERDICTS.get(status)
-    if verdict is None:
-        _warn_unknown(status)
-        return "not_identified"
-    return _TONES[verdict]
+    return _label(status)[2]

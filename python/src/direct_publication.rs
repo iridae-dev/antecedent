@@ -110,7 +110,15 @@ fn capture_direct_publication<'py>(
     Ok((result, guard.publisher()))
 }
 
+/// `(interval calibration, performance standing, missing evidence)` of a direct result that
+/// no native product published evidence for.
+#[pyfunction]
+fn unpublished_direct_standing() -> (&'static str, &'static str, Vec<&'static str>) {
+    RawNativeEvidence::unpublished_standing()
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_function(wrap_pyfunction!(unpublished_direct_standing, module)?)?;
     module.add_function(wrap_pyfunction!(capture_direct_publication, module)?)
 }
 

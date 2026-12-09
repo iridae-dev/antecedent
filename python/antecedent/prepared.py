@@ -37,6 +37,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Generic, Literal, TypeVar, cast, overload
 
+from ._defaults import METHOD
 from ._freeze import freeze
 from ._prepared_inspection import InspectionPage
 from ._study_lifecycle import guard_design, replay_declaration, retain
@@ -308,9 +309,9 @@ class PreparedAnalysis(Generic[T]):
     def treatment_score_posterior(
         self,
         *,
-        prior_sd: float = 2.0,
-        draws: int = 4000,
-        clip: float = 0.05,
+        prior_sd: float = METHOD["treatment_score"]["prior_sd"],
+        draws: int = METHOD["treatment_score"]["draws"],
+        clip: float = METHOD["treatment_score"]["clip"],
         summary_rows: Sequence[int] = (),
         execution: Execution | None = None,
     ) -> Outcome[Any]:
@@ -345,9 +346,9 @@ class PreparedAnalysis(Generic[T]):
         histories: Any,
         *,
         penalty: Any = None,
-        intercept_sd: float = 1.0,
-        slope_sd: float = 1.0,
-        draws: int = 4000,
+        intercept_sd: float = METHOD["temporal_score"]["intercept_sd"],
+        slope_sd: float = METHOD["temporal_score"]["slope_sd"],
+        draws: int = METHOD["temporal_score"]["draws"],
         execution: Execution | None = None,
     ) -> Outcome[Any]:
         """Fit treatment scores on one row per subject of a retained panel of trajectories.

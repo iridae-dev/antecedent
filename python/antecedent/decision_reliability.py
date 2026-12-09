@@ -94,6 +94,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._defaults import METHOD
 from ._freeze import freeze, thaw
 from ._refusal import StructuredRefusal, raise_refusal
 from ._reliability_records import (
@@ -919,7 +920,7 @@ class IntervalRequest:
     component is always simultaneous over the candidate set.
     """
 
-    level: float = 0.95
+    level: float = METHOD["decision_reliability"]["level"]
     multiplicity: str = "marginal"
 
     def to_wire(self) -> dict[str, Any]:

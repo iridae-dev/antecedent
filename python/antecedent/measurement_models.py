@@ -104,6 +104,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._defaults import METHOD
 from ._mean_binding import bind_mean_reading
 from ._refusal import StructuredRefusal, raise_refusal
 from ._scientific import ScientificResult
@@ -347,7 +348,7 @@ class ClassicalErrorParameters:
 
     error_variance: float
     error_variance_standard_error: float = 0.0
-    min_reliability: float = 0.1
+    min_reliability: float = METHOD["measurement_model"]["min_reliability"]
 
     def to_wire(self) -> dict[str, Any]:
         """The declaration the native layer reads."""
@@ -387,7 +388,7 @@ class BinaryParameters:
     """Binary misclassification: one shared entry, or one per arm when differential by arm."""
 
     rates: tuple[BinaryRates, ...]
-    min_youden: float = 0.1
+    min_youden: float = METHOD["measurement_model"]["min_youden"]
 
     def to_wire(self) -> dict[str, Any]:
         """The declaration the native layer reads."""
@@ -403,7 +404,7 @@ class RepeatedParameters:
     """Replicated measurements: the error variance is estimated from the analysis sample."""
 
     min_replicated_units: int
-    min_reliability: float = 0.1
+    min_reliability: float = METHOD["measurement_model"]["min_reliability"]
 
     def to_wire(self) -> dict[str, Any]:
         """The declaration the native layer reads."""
@@ -2002,7 +2003,7 @@ def transport_pooled_differential(
     observed_total: int,
     *,
     target_validation: PopulationValidationCounts | None = None,
-    draws: int = 4000,
+    draws: int = METHOD["pooled_measurement"]["draws"],
     execution: Execution | None = None,
 ) -> PooledDifferentialCorrection:
     """Correct the target's recorded prevalence with error rates that differ by population.
@@ -2097,7 +2098,7 @@ def compile_pooled_differential_transport(
     observed_total: int,
     *,
     target_validation: PopulationValidationCounts | None = None,
-    draws: int = 4000,
+    draws: int = METHOD["pooled_measurement"]["draws"],
 ) -> CompiledPooledDifferentialTransport:
     """Compile the correction of the target's recorded prevalence with population-differential error.
 

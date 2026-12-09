@@ -62,6 +62,7 @@ from ._artifact_protocol import (
     container_bytes,
 )
 from ._columns import coerce_fields
+from ._defaults import METHOD
 from ._native import consume_nonlinear_mediation_artifact as _consume
 from ._native import evaluate_nonlinear_mediation as _evaluate
 from ._refusal import raise_refusal
@@ -89,7 +90,7 @@ __all__ = [
 ]
 
 #: Default bootstrap seed (the Rust estimator's).
-DEFAULT_SEED = 0x4234_4D45_4449_4154
+DEFAULT_SEED = METHOD["nonlinear_mediation"]["seed"]
 _MAX_COUNT = 2**32 - 1
 
 
@@ -518,7 +519,7 @@ def mediation_effects(
     integration_tolerance: float = 1e-6,
     min_arm_count: int = 10,
     max_support_violation: float = 0.25,
-    bootstrap_replicates: int = 200,
+    bootstrap_replicates: int = METHOD["nonlinear_mediation"]["bootstrap_replicates"],
     seed: int = DEFAULT_SEED,
     data_binding: Literal["embedded", "digest"] = "embedded",
 ) -> MediationEffects:

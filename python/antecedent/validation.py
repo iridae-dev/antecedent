@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from . import _deprecation, _native
 from ._callback_signature import check_signature
 from ._data import as_columns, as_multi_env_columns
+from ._defaults import METHOD
 from ._scientific import ScientificResult
 from ._validate import name as _name
 from .errors import CausalTypeError, CausalValueError, StructuredRefusal
@@ -632,14 +633,14 @@ class TargetRefutationSpec:
     """
 
     suite: Literal["cheap", "placebo", "full"] = "full"
-    replicates: int = 30
+    replicates: int = METHOD["refute_target"]["replicates"]
     alpha: float = 0.05
-    subset_fraction: float = 0.8
+    subset_fraction: float = METHOD["refute_target"]["subset_fraction"]
     pre_trend_lead: int = 1
     negative_control_exposure: str | None = None
     negative_control_outcome: str | None = None
     mediator: str | None = None
-    mediation_rho_bar: float = 0.1
+    mediation_rho_bar: float = METHOD["refute_target"]["mediation_rho_bar"]
     common_cause_strength: float = 0.0
     prior_scale_factors: tuple[float, ...] = (0.25, 4.0)
     prior_shift_tolerance: float = 0.5

@@ -28,6 +28,39 @@ fn retarget_error(error: BatchRetargetError) -> PyErr {
     )
 }
 
+/// Standing of a member that produced no point: a support refusal is `not_supported`; any
+/// other failure leaves support undecided.
+fn failure_support_status(failure: &MemberFailure) -> &'static str {
+    if failure.support_refused { "not_supported" } else { NOT_ASSESSED }
+}
+
+/// Support was not decided: the verdict of a member that failed for a reason other than a
+/// support refusal.
+const NOT_ASSESSED: &str = "not_assessed";
+
+/// Family standing rolled up from the members' own standings: `supported` when there are
+/// members and every one is supported, `partial` when some are, `not_supported` when any is
+/// refused, else `not_assessed`; and whether any member's support was decided.
+#[pyfunction]
+fn retarget_support_standing(members: Vec<String>) -> (&'static str, bool) {
+    let supported = members.iter().filter(|m| m.as_str() == "supported").count();
+    let assessed = members.iter().any(|m| m != NOT_ASSESSED);
+    let standing = if !members.is_empty() && supported == members.len() {
+        "supported"
+    } else if supported > 0 {
+        "partial"
+    } else if members.iter().any(|m| m == "not_supported") {
+        "not_supported"
+    } else {
+        NOT_ASSESSED
+    };
+    (standing, assessed)
+}
+
+pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_function(wrap_pyfunction!(retarget_support_standing, module)?)
+}
+
 fn failure_json(failure: &MemberFailure) -> serde_json::Value {
     serde_json::json!({
         "reason_code": failure.reason_code,
@@ -111,6 +144,7 @@ fn report_json(report: &BatchRetargetReport, simultaneous: serde_json::Value) ->
                 "query_index": claim.query_index,
                 "estimand": claim.estimand,
                 "status": "failed",
+                "support_status": failure_support_status(failure),
                 "failure": failure_json(failure),
             }),
         })
@@ -133,6 +167,7 @@ fn report_json(report: &BatchRetargetReport, simultaneous: serde_json::Value) ->
                 "name": contrast.name,
                 "terms": contrast.terms,
                 "status": "failed",
+                "support_status": failure_support_status(failure),
                 "failure": failure_json(failure),
             }),
         })

@@ -58,6 +58,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._defaults import METHOD
 from ._native import consume_latent_class_artifact as _consume
 from ._native import evaluate_latent_class_effects as _evaluate
 from ._refusal import raise_refusal
@@ -425,13 +426,13 @@ def latent_class_effects(
     classes: int,
     within_class_randomization: bool = False,
     seed: int = 0,
-    restarts: int = 10,
-    max_iterations: int = 500,
-    tolerance: float = 1e-10,
-    min_class_weight: float = 0.05,
-    min_separation: float = 0.7,
-    variance_floor: float = 1e-8,
-    bootstrap_replicates: int = 200,
+    restarts: int = METHOD["latent_class"]["restarts"],
+    max_iterations: int = METHOD["latent_class"]["max_iterations"],
+    tolerance: float = METHOD["latent_class"]["tolerance"],
+    min_class_weight: float = METHOD["latent_class"]["min_class_weight"],
+    min_separation: float = METHOD["latent_class"]["min_separation"],
+    variance_floor: float = METHOD["latent_class"]["variance_floor"],
+    bootstrap_replicates: int = METHOD["latent_class"]["bootstrap_replicates"],
     initial_labels: Sequence[int] | None = None,
     data_binding: Literal["embedded", "digest"] = "embedded",
     execution: Execution | None = None,

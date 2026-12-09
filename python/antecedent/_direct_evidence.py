@@ -33,7 +33,6 @@ class DirectEvidence:
 def producer(
     *,
     native: tuple[str, ...],
-    calibration_reason: str,
 ) -> Callable[[Callable[_P, _R]], Callable[_P, _R]]:
     """Display the concrete Rust product returned by a deprecated utility."""
 
@@ -57,13 +56,14 @@ def producer(
                     records[0] if records else {},
                 )
             else:
+                calibration, performance, missing = _native.unpublished_direct_standing()
                 evidence = DirectEvidence(
                     None,
                     "not_supported",
-                    calibration_reason,
-                    ("independent_known_truth",),
+                    calibration,
+                    tuple(missing),
                     native,
-                    "owed",
+                    performance,
                 )
             fields: dict[str, object] = {"direct_evidence": evidence}
             if (
