@@ -34,12 +34,14 @@ pub(super) fn require_class_strategy(
     if identifier_ok && estimator_ok {
         return Ok(());
     }
-    Err(crate::refusal(
-        antecedent::reason::reason_code!("strategy_incompatible"),
-        format!(
+    // The compiler's own identifier and estimator mismatch is a compile error with this code
+    // (`CausalCompileError`, not a `ValueError`); this refusal is the same class.
+    Err(crate::with_reason_code(
+        crate::CausalCompileError::new_err(format!(
             "{route} requires identifier {expected_identifier:?} and an estimator in \
              {expected_estimators:?}; got identifier {identifier:?} and estimator {estimator:?}"
-        ),
+        )),
+        antecedent::reason::reason_code!("strategy_incompatible"),
     ))
 }
 

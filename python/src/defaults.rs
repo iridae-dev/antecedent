@@ -107,18 +107,24 @@ mod tests {
                         *seen.entry(name).or_default() += 1;
                     }
                 }
-                // The conditioning cap is the engine default, or the screened searches' cap.
-                let caps = [
-                    antecedent::discovery_defaults::DEFAULT_MAX_COND_SIZE.to_string(),
-                    super::SCREENED_MAX_COND_SIZE.to_string(),
-                ];
+                // LiNGAM (`prune_threshold`) and NOTEARS (`l1`) screen with a sparse first stage
+                // and take the screened cap; every other search takes the engine default.
+                let screened = attribute.contains("prune_threshold=") || attribute.contains("l1=");
+                let cap = if screened {
+                    super::SCREENED_MAX_COND_SIZE.to_string()
+                } else {
+                    antecedent::discovery_defaults::DEFAULT_MAX_COND_SIZE.to_string()
+                };
                 for literal in keyword_literals(&attribute, "max_cond_size") {
-                    assert!(
-                        caps.contains(&literal),
-                        "{} has a max_cond_size default {literal} outside {caps:?}",
+                    assert_eq!(
+                        literal,
+                        cap,
+                        "{} has a max_cond_size default other than {cap}",
                         entry.display()
                     );
-                    *seen.entry("max_cond_size").or_default() += 1;
+                    *seen
+                        .entry(if screened { "screened_max_cond_size" } else { "max_cond_size" })
+                        .or_default() += 1;
                 }
                 // NOTEARS is the one search that declares both an L1 penalty and a threshold.
                 if attribute.contains("l1=") {
@@ -128,7 +134,11 @@ mod tests {
                 }
             }
         }
-        for name in expected.iter().map(|(name, _)| *name).chain(["max_cond_size"]) {
+        for name in expected
+            .iter()
+            .map(|(name, _)| *name)
+            .chain(["max_cond_size", "screened_max_cond_size"])
+        {
             assert!(seen.contains_key(name), "expected {name} literals in a signature");
         }
     }
