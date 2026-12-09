@@ -414,6 +414,12 @@ impl PyCompiledGraphImputation {
     fn interval(&self) -> PyResult<crate::measured_inference_api::NativeMeasuredInference> {
         self.measured_interval()
     }
+
+    fn measurement_json(&self) -> PyResult<String> {
+        let point =
+            self.point.as_ref().ok_or_else(|| compiled_py_error("execute before measurement"))?;
+        Ok(crate::measurement_api::measurement_json(&point.measurement()))
+    }
 }
 
 fn measured_of(
@@ -440,6 +446,10 @@ impl PyConsumedGraphImputation {
 
     fn interval(&self) -> PyResult<crate::measured_inference_api::NativeMeasuredInference> {
         self.measured_interval()
+    }
+
+    fn measurement_json(&self) -> String {
+        crate::measurement_api::measurement_json(&self.point.measurement())
     }
 }
 
