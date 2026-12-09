@@ -97,9 +97,10 @@ pub(crate) fn admit_work(work: Option<usize>) -> Result<(), MeasurementErrorErro
     let limit = antecedent_core::numerical_admission::fit_work_limit();
     match work.and_then(|work| u64::try_from(work).ok()) {
         Some(work) if work <= limit => Ok(()),
-        _ => Err(MeasurementErrorError::Shape(
-            "the correction's logical work exceeds the execution context's work limit",
-        )),
+        required => Err(MeasurementErrorError::WorkLimit {
+            required_work: required.map_or(u64::MAX, |work| work),
+            limit_work: limit,
+        }),
     }
 }
 
@@ -113,6 +114,18 @@ pub enum MeasurementErrorError {
     /// A non-finite value where a finite one is required.
     #[error("non-finite input: {0}")]
     NonFinite(&'static str),
+    /// The correction's logical work exceeds the execution context's fit work limit. The limit
+    /// to raise is `ExecutionContext::with_fit_work_limit`.
+    #[error(
+        "work limit: the correction needs {required_work} operations, fit work limit \
+         {limit_work}; raise the fit work limit or reduce the design"
+    )]
+    WorkLimit {
+        /// Logical operations the correction needs (saturated when the count overflowed).
+        required_work: u64,
+        /// The execution context's fit work limit.
+        limit_work: u64,
+    },
     /// A declared parameter is outside its range.
     #[error("invalid parameter: {0}")]
     InvalidParameter(&'static str),

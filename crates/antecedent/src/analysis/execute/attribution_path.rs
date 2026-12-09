@@ -215,6 +215,26 @@ fn mechanism_audit(assignments: &[crate::gcm::MechanismAssignment]) -> String {
         .join(" | ")
 }
 
+/// One diagnostic per fitted mechanism whose fitting route was an approximation, so an
+/// inducing-point Gaussian process is reported wherever the fit's results are.
+pub(crate) fn mechanism_fit_diagnostics(
+    assignments: &[crate::gcm::MechanismAssignment],
+) -> Vec<Diagnostic> {
+    assignments
+        .iter()
+        .filter_map(|assignment| {
+            assignment.fit_statement().map(|statement| {
+                Diagnostic::new(
+                    "gcm.mechanism.fit_route",
+                    DiagnosticKind::Scientific,
+                    DiagnosticSeverity::Info,
+                    format!("variable={}; {statement}", assignment.variable.raw()),
+                )
+            })
+        })
+        .collect()
+}
+
 fn mechanism_typing_label(typing: antecedent_model::MechanismTyping) -> &'static str {
     match typing {
         antecedent_model::MechanismTyping::DeclaredDiscrete => "declared_discrete",
@@ -325,6 +345,7 @@ fn execute_checked_counterfactual_plan(
         });
     }
     diagnostics.extend(bootstrap_note);
+    diagnostics.extend(mechanism_fit_diagnostics(&mechanism_assignments));
     homogeneity_diagnostics(data, outcome, ite.mean_ite, &verdict, &mut diagnostics);
     Ok(finish_identified_execute_with_context(
         &plan.result_context,
@@ -744,7 +765,7 @@ impl super::Study {
                 outcome,
                 estimate: nan_effect(),
                 slot: GcmSlot::Anomaly(published),
-                diagnostics: Vec::new(),
+                diagnostics: mechanism_fit_diagnostics(&fitted.assignments),
                 identify_cached,
             },
         );
@@ -943,7 +964,7 @@ impl super::Study {
                 outcome: query.outcome,
                 estimate,
                 slot: GcmSlot::Change(point_result),
-                diagnostics: Vec::new(),
+                diagnostics: mechanism_fit_diagnostics(&fitted.assignments),
                 identify_cached,
             },
         );
@@ -1066,7 +1087,7 @@ impl super::Study {
                 outcome,
                 estimate: nan_effect(),
                 slot: GcmSlot::Mechanism(detections),
-                diagnostics: Vec::new(),
+                diagnostics: mechanism_fit_diagnostics(&fitted.assignments),
                 identify_cached: false,
             },
         );
@@ -1101,7 +1122,7 @@ impl super::Study {
                 outcome: query.outcome,
                 estimate: nan_effect(),
                 slot: GcmSlot::Unit(result),
-                diagnostics: Vec::new(),
+                diagnostics: mechanism_fit_diagnostics(&fitted.assignments),
                 identify_cached: false,
             },
         );
@@ -1516,6 +1537,32 @@ mod tests {
     ) -> Vec<crate::gcm::MechanismAssignment> {
         let compiled = CompiledCausalModel::compile(graph.clone()).unwrap();
         registry.assign_and_fit(&compiled, data, SelectionPolicy::BestScore).unwrap().1
+    }
+
+    /// An inducing-point Gaussian-process fit is reported as a diagnostic, and an exact fit,
+    /// or any other family, adds none.
+    #[test]
+    fn an_inducing_point_fit_is_reported_as_a_diagnostic() {
+        let (data, graph) = exp_modifier_table(200, 5);
+        let mut fitted = assignments(&MechanismRegistry::standard(), &data, &graph);
+        assert!(mechanism_fit_diagnostics(&fitted).is_empty());
+        let slot = |fit| antecedent_model::MechanismSlot::GaussianProcess {
+            length_scale: 1.0,
+            variance: 1.0,
+            noise_std: 0.1,
+            mean: 0.0,
+            x_train: std::sync::Arc::from(vec![0.0; 2]),
+            n_train: 2,
+            n_parents: 1,
+            alpha: std::sync::Arc::from(vec![0.0; 2]),
+            fit,
+        };
+        fitted[2].fitted = slot(antecedent_model::GaussianProcessFit::Exact);
+        assert!(mechanism_fit_diagnostics(&fitted).is_empty());
+        fitted[2].fitted = slot(antecedent_model::GaussianProcessFit::InducingPoints);
+        let reported = mechanism_fit_diagnostics(&fitted);
+        assert_eq!(reported.len(), 1);
+        assert_eq!(reported[0].code.as_ref(), "gcm.mechanism.fit_route");
     }
 
     /// With only additive-linear families available the constant contrast is a

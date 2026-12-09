@@ -17,7 +17,7 @@ use super::{
     IdentifiedExecuteFinish, IdentifierId, Instant, OverlapPolicy, Strategy, StreamDomain,
     StudyResult, TableView, TabularData, UnitSupport, VariableId, counterfactual_posterior_columns,
     counterfactual_uncertainty_diagnostic, elapsed_ns, finish_identified_execute_with_context,
-    homogeneity_diagnostics, homogeneity_verdict_over, map_mechanism_fit, mechanism_audit,
+    homogeneity_diagnostics, homogeneity_verdict_over, map_mechanism_fit, mechanism_audit, mechanism_fit_diagnostics,
     noise_inference_label, observed_range, path_assignments_over, provenance_ids,
     unit_effect_posterior_summary,
 };
@@ -164,6 +164,7 @@ pub(super) fn execute_contrast_set_plan(
         });
     }
     diagnostics.extend(estimates.notes);
+    diagnostics.extend(mechanism_fit_diagnostics(&fitted.assignments));
     for ((&outcome, verdict), mean) in target.outcomes.iter().zip(&verdicts).zip(&estimates.means) {
         homogeneity_diagnostics(data, outcome, *mean, verdict, &mut diagnostics);
     }

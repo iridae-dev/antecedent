@@ -958,6 +958,7 @@ impl CheckedAttributionOperation {
         let (estimate, posterior, mut extra_diagnostics) =
             publish_lag_aligned(self.lag_aligned.is_some(), estimate, posterior);
         extra_diagnostics.extend(bootstrap_diagnostic);
+        extra_diagnostics.extend(super::mechanism_fit_diagnostics(&fitted.assignments));
         // Scored rows are positions in the retained table; publish the submitted positions.
         let row_lease = if submitted_rows.is_some() && self.temporal_input.is_some() {
             let count = scores.iter().try_fold(0_usize, |n, score| {
@@ -1090,6 +1091,7 @@ impl CheckedAttributionOperation {
         let (estimate, posterior, mut extra_diagnostics) =
             publish_lag_aligned(self.lag_aligned.is_some(), estimate, posterior);
         extra_diagnostics.extend(bootstrap_diagnostic);
+        extra_diagnostics.extend(super::mechanism_fit_diagnostics(&fitted.assignments));
         if posterior.is_some() {
             extra_diagnostics.push(bayesian_attribution_diagnostic("Each population has one Dirichlet(1,…,1) row-weight vector per draw shared across mechanisms; total and Shapley components use the same weighted attribution."));
         }

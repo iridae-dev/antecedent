@@ -108,6 +108,13 @@ impl CompiledModelOperation {
         &self.mechanisms
     }
 
+    /// The `gcm.mechanism.fit_route` diagnostics of the fit the operation ran on: one per
+    /// mechanism fitted by an approximate route, empty when every fit was exact.
+    #[must_use]
+    pub fn fit_diagnostics(&self) -> Vec<antecedent_core::Diagnostic> {
+        super::execute::mechanism_fit_diagnostics(&self.mechanisms)
+    }
+
     /// The program the operation ran.
     #[must_use]
     pub fn lowered(&self) -> &LoweredProgram {

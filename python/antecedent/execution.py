@@ -226,6 +226,11 @@ class Execution:
       kernel: dependent-interval and band resampling, evidence synthesis, boosted-tree and
       Gaussian-process fits, and the measurement-error and trajectory fits. ``None`` selects the
       engine default (2**48), which admits every size the former fixed caps admitted.
+    * ``exact_fit_work_limit`` -- bound on the logical operations of an exact cubic-cost solve
+      that has an approximate counterpart: a Gaussian-process mechanism is fit exactly while its
+      grid search fits this bound (and ``fit_work_limit`` and the memory limit) and by the
+      inducing-point approximation otherwise, which the result reports. ``None`` selects the
+      engine default (about 8.3 billion, the cost of a 1000-row exact fit).
     * ``temporal_materialization`` -- a :class:`TemporalMaterializationLimits`; ``None`` selects
       the engine defaults.
     * ``randomization_test`` -- a :class:`RandomizationTestLimits`; ``None`` selects the engine
@@ -256,10 +261,11 @@ class Execution:
     pulse_extrapolation_ranges: float | None = None
     exposure_probability_work_limit: int | None = None
     hmc_work_limit: int | None = None
-    composition_work_limit: int | None = None
-    fit_work_limit: int | None = None
     temporal_materialization: TemporalMaterializationLimits | None = None
     randomization_test: RandomizationTestLimits | None = None
+    composition_work_limit: int | None = None
+    fit_work_limit: int | None = None
+    exact_fit_work_limit: int | None = None
     _handle: Any = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -269,6 +275,7 @@ class Execution:
         _integer(self.hmc_work_limit, "hmc_work_limit")
         _integer(self.composition_work_limit, "composition_work_limit")
         _integer(self.fit_work_limit, "fit_work_limit")
+        _integer(self.exact_fit_work_limit, "exact_fit_work_limit")
         if self.callback_failure_capacity is None:
             raise CausalTypeError("callback_failure_capacity must be an integer")
         _integer(self.callback_failure_capacity, "callback_failure_capacity")
@@ -317,6 +324,7 @@ class Execution:
                 hmc_work_limit=self.hmc_work_limit,
                 composition_work_limit=self.composition_work_limit,
                 fit_work_limit=self.fit_work_limit,
+                exact_fit_work_limit=self.exact_fit_work_limit,
                 randomization_test_max_row_visits=(
                     None
                     if self.randomization_test is None

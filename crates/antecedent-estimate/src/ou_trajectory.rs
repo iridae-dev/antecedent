@@ -26,7 +26,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// Charge `count` propagation steps of an `n`-state model, each costing about `(n + width)^3`
-/// logical operations and repeated `repeats` times, against the context's composition work
+/// logical operations and repeated `repeats` times, against the context's fit work
 /// limit. The context, not a fixed constant, decides how large a design may be.
 fn charge_work(
     ctx: &ExecutionContext,

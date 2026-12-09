@@ -82,6 +82,27 @@ pub enum SynthesisError {
         /// Largest eigenvalue found.
         max_eigenvalue: f64,
     },
+    /// The synthesis needs more logical operations than the execution's fit work limit allows;
+    /// raise it with `ExecutionContext::with_fit_work_limit`.
+    #[error(
+        "synthesis work limit: {required_work} operations needed, fit work limit {limit_work}; \
+         raise the fit work limit or synthesize fewer studies"
+    )]
+    WorkLimit {
+        /// Logical operations the synthesis needs.
+        required_work: u128,
+        /// The execution's fit work limit.
+        limit_work: u64,
+    },
+    /// The synthesis's `k x k` working matrices are not admitted by the execution's memory
+    /// limit; raise the memory limit or synthesize fewer studies.
+    #[error("synthesis memory limit: {needed_bytes} bytes needed for {studies} studies")]
+    MemoryLimit {
+        /// Bytes the working matrices need.
+        needed_bytes: u64,
+        /// Studies being synthesized.
+        studies: usize,
+    },
     /// The declared correlation range is not a valid open-interval sub-range.
     #[error("invalid correlation range: {0}")]
     InvalidCorrelationRange(&'static str),
@@ -181,13 +202,33 @@ pub struct CovarianceCheck {
     pub has_cross_covariance: bool,
 }
 
-/// Refuse a synthesis whose logical work exceeds the active workflow's fit work limit
-/// (the finite default outside a workflow).
+/// Refuse a synthesis whose logical work exceeds the active workflow's fit work limit (the
+/// finite default outside a workflow).
 fn charge_synthesis_work(work: u128) -> Result<(), SynthesisError> {
-    if work > u128::from(antecedent_core::numerical_admission::fit_work_limit()) {
-        return Err(SynthesisError::Shape("synthesis work exceeds the fit work limit"));
+    let limit = antecedent_core::numerical_admission::fit_work_limit();
+    if work > u128::from(limit) {
+        return Err(SynthesisError::WorkLimit { required_work: work, limit_work: limit });
     }
     Ok(())
+}
+
+/// Admit `copies` dense `k x k` matrices against the active workflow's memory pool, held for as
+/// long as the returned lease lives; outside a workflow nothing is charged.
+fn admit_study_matrices(
+    k: usize,
+    copies: usize,
+) -> Result<Option<antecedent_core::execution::AdmissionLease>, SynthesisError> {
+    let needed = k
+        .checked_mul(k)
+        .and_then(|cells| cells.checked_mul(copies))
+        .and_then(|cells| cells.checked_mul(size_of::<f64>()))
+        .and_then(|bytes| u64::try_from(bytes).ok())
+        .unwrap_or(u64::MAX);
+    match antecedent_core::numerical_admission::acquire(needed) {
+        None => Ok(None),
+        Some(Ok(lease)) => Ok(Some(lease)),
+        Some(Err(_)) => Err(SynthesisError::MemoryLimit { needed_bytes: needed, studies: k }),
+    }
 }
 
 fn check_summaries(estimates: &[f64], variances: &[f64]) -> Result<usize, SynthesisError> {
@@ -277,6 +318,8 @@ pub fn check_covariance(covariance: &[f64], k: usize) -> Result<CovarianceCheck,
     if covariance.len() != k * k {
         return Err(SynthesisError::Shape("covariance is not k x k"));
     }
+    // The correlation scaling, the symmetrized copy and the eigen workspace: three `k x k`.
+    let _matrices = admit_study_matrices(k, 3)?;
     if covariance.iter().any(|v| !v.is_finite()) {
         return Err(SynthesisError::NonFinite("covariance"));
     }
@@ -353,6 +396,8 @@ pub fn fixed_effect_gls(
     if estimates.iter().any(|v| !v.is_finite()) {
         return Err(SynthesisError::NonFinite("estimate"));
     }
+    // The symmetrized copy and its Cholesky factor: two `k x k` held through the solve.
+    let _matrices = admit_study_matrices(k, 2)?;
     let check = check_covariance(covariance, k)?;
     let mut symmetric = covariance.to_vec();
     for i in 0..k {
@@ -1070,6 +1115,29 @@ mod equal_study_tests {
         let transformed = equal_study_gaussian(&ys.map(|y| 3.0 - 2.0 * y)).unwrap();
         assert!((transformed.estimate - (3.0 - 2.0 * fit.estimate)).abs() < 1e-14);
         assert!((transformed.variance - 4.0 * fit.variance).abs() < 1e-14);
+    }
+
+    #[test]
+    fn study_work_and_matrices_are_bounded_by_the_execution_budget() {
+        let k = 8;
+        let mut covariance = vec![0.0; k * k];
+        for i in 0..k {
+            covariance[i * k + i] = 1.0;
+        }
+        let work = antecedent_core::ExecutionContext::for_tests(1).with_fit_work_limit(100);
+        let refused = antecedent_core::numerical_admission::with_context(&work, || {
+            check_covariance(&covariance, k)
+        });
+        assert!(matches!(refused, Err(SynthesisError::WorkLimit { limit_work: 100, .. })));
+        let memory = antecedent_core::ExecutionContext::for_tests(1).with_memory_limit(Some(64));
+        let refused = antecedent_core::numerical_admission::with_context(&memory, || {
+            check_covariance(&covariance, k)
+        });
+        assert!(
+            matches!(refused, Err(SynthesisError::MemoryLimit { studies: 8, .. })),
+            "{refused:?}"
+        );
+        assert!(check_covariance(&covariance, k).is_ok());
     }
 
     #[test]

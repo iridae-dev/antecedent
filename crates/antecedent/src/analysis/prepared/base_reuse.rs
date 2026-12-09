@@ -238,6 +238,7 @@ impl FitKey {
             .debug("hmc_work_limit", &ctx.hmc_work_limit())
             .debug("composition_work_limit", &ctx.composition_work_limit())
             .debug("fit_work_limit", &ctx.fit_work_limit())
+            .debug("exact_fit_work_limit", &ctx.exact_fit_work_limit())
             .debug("id_work_limit", &ctx.id_work_limit())
             .debug("temporal_materialization_limits", &ctx.temporal_materialization_limits())
             .debug("randomization_test_limits", &ctx.randomization_test_limits())

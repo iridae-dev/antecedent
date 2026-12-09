@@ -115,6 +115,26 @@ pub struct LinearOlsSuffStats {
     pub(crate) retention: RetentionPolicy,
     /// Set when a weight or mask change has cleared this summary.
     invalidated: bool,
+    /// The memory the block holds against the workflow's pool, kept for the block's lifetime
+    /// (clones share it, so it is released when the last copy drops).
+    admitted: AdmittedBlock,
+}
+
+/// A held memory admission. Equality ignores it: two blocks with equal moments are equal
+/// whatever pool funded them.
+#[derive(Clone, Default)]
+struct AdmittedBlock(Option<std::sync::Arc<antecedent_core::execution::AdmissionLease>>);
+
+impl std::fmt::Debug for AdmittedBlock {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(if self.0.is_some() { "admitted" } else { "unadmitted" })
+    }
+}
+
+impl PartialEq for AdmittedBlock {
+    fn eq(&self, _other: &Self) -> bool {
+        true
+    }
 }
 
 /// Retired width cap, no longer read: the Gram matrix is quadratic in the width and is checked
@@ -127,8 +147,132 @@ impl LinearOlsSuffStats {
     ///
     /// # Errors
     ///
-    /// The Gram matrix and joint scatter (quadratic in `ncols`) are not admitted by the
-    /// workflow's memory limit, or `ncols²` or `(ncols + 1)²` does not fit in `usize`.
+    /// [`StateError::CacheBudget`] when the Gram matrix and joint scatter (quadratic in
+    /// `ncols`) are not admitted by the workflow's memory limit (the memory limit is the
+    /// budget to raise; outside a workflow nothing is charged), or `ncols²` or `(ncols + 1)²`
+    /// does not fit in `usize`. The admission is held for the block's lifetime.
+    pub fn new(ncols: usize) -> Result<Self, StateError> {
+        let bytes = Self::block_bytes(ncols)?;
+        let lease = match antecedent_core::numerical_admission::acquire(bytes) {
+            Some(Ok(lease)) => Some(lease),
+            Some(Err(error)) => return Err(Self::refused(bytes, &error)),
+            None => None,
+        };
+        Self::allocate(ncols, lease)
+    }
+
+    /// Empty stats for `ncols` predictors, admitted against `ctx`'s memory limit.
+    ///
+    /// The Gram matrix and joint scatter are held against the context's pool for as long as the
+    /// block (or a clone of it) lives, so concurrent blocks draw on one budget.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::new`], with the context's pool in place of the ambient workflow's.
+    pub fn new_in(ncols: usize, ctx: &antecedent_core::ExecutionContext) -> Result<Self, StateError> {
+        let bytes = Self::block_bytes(ncols)?;
+        let lease =
+            ctx.acquire_admission(0, bytes).map_err(|error| Self::refused(bytes, &error))?;
+        Self::allocate(ncols, Some(lease))
+    }
+
+    /// Bytes of the Gram, the joint scatter and `Xᵀy`.
+    fn block_bytes(ncols: usize) -> Result<u64, StateError> {
+        let gram = square_len(ncols, "ols gram dimension overflow")?;
+        let joint_dim = ncols
+            .checked_add(1)
+            .ok_or_else(|| StateError::Shape("ols joint dimension overflow".into()))?;
+        gram.checked_add(square_len(joint_dim, "ols joint dimension overflow")?)
+            .and_then(|cells| cells.checked_add(ncols))
+            .and_then(|cells| cells.checked_mul(size_of::<f64>()))
+            .and_then(|bytes| u64::try_from(bytes).ok())
+            .ok_or_else(|| StateError::Shape("ols block size overflow".into()))
+    }
+
+    /// The typed budget refusal of a block the pool cannot fund.
+    fn refused(bytes: u64, error: &antecedent_core::execution::AdmissionError) -> StateError {
+        let remaining = match error {
+            antecedent_core::execution::AdmissionError::ExceedsRemainder {
+                remaining_bytes, ..
+            } => *remaining_bytes,
+            _ => 0,
+        };
+        StateError::CacheBudget { need: bytes, remaining }
+    }
+
+    fn allocate(
+        ncols: usize,
+        lease: Option<antecedent_core::execution::AdmissionLease>,
+    ) -> Result<Self, StateError> {
+        let gram = square_len(ncols, "ols gram dimension overflow")?;
+        let joint_dim = ncols
+            .checked_add(1)
+            .ok_or_else(|| StateError::Shape("ols joint dimension overflow".into()))?;
+        Ok(Self {
+            ncols,
+            xtx: vec![0.0; gram],
+            xty: vec![0.0; ncols],
+            n: 0,
+            yty: 0.0,
+            joint: StreamingCovariance::new(joint_dim)?,
+            retention: RetentionPolicy::SufficientStatisticsOnly,
+            invalidated: false,
+            admitted: AdmittedBlock(lease.map(std::sync::Arc::new)),
+        })
+    }
+
+    /// Number of columns `p`.
+    ncols: usize,
+    /// Row-major `p×p` Gram.
+    xtx: Vec<f64>,
+    /// `Xᵀy` length `p`.
+    xty: Vec<f64>,
+    /// Sample count.
+    n: u64,
+    /// Sum of squared responses (for residual variance).
+    yty: f64,
+    /// Welford scatter of `[x | y]` for a translation-stable residual scale.
+    joint: StreamingCovariance,
+    /// Retention declaration.
+    pub(crate) retention: RetentionPolicy,
+    /// Set when a weight or mask change has cleared this summary.
+    invalidated: bool,
+    /// The memory the block holds against the workflow's pool, kept for the block's lifetime
+    /// (clones share it, so it is released when the last copy drops).
+    admitted: AdmittedBlock,
+}
+
+/// A held memory admission. Equality ignores it: two blocks with equal moments are equal
+/// whatever pool funded them.
+#[derive(Clone, Default)]
+struct AdmittedBlock(Option<std::sync::Arc<antecedent_core::execution::AdmissionLease>>);
+
+impl std::fmt::Debug for AdmittedBlock {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(if self.0.is_some() { "admitted" } else { "unadmitted" })
+    }
+}
+
+impl PartialEq for AdmittedBlock {
+    fn eq(&self, _other: &Self) -> bool {
+        true
+    }
+}
+
+/// Retired width cap, no longer read: the Gram matrix is quadratic in the width and is checked
+/// against the workflow's memory limit instead (see [`LinearOlsSuffStats::new`]).
+#[deprecated(note = "no longer enforced: the block is admitted against the memory limit")]
+pub const MAX_OLS_COLUMNS: usize = 4096;
+
+impl LinearOlsSuffStats {
+    /// Empty stats for `ncols` predictors.
+    ///
+    /// # Errors
+    ///
+    /// [`StateError::CacheBudget`] when the Gram matrix and joint scatter (quadratic in
+    /// `ncols`) are not admitted by the workflow's memory limit (the memory limit is the
+    /// budget to raise; outside a workflow nothing is charged), or `ncols²` or `(ncols + 1)²`
+    /// does not fit in `usize`. The admission is held for the block's lifetime.
     pub fn new(ncols: usize) -> Result<Self, StateError> {
         let gram = square_len(ncols, "ols gram dimension overflow")?;
         let joint_dim = ncols
@@ -1138,6 +1282,22 @@ pub struct LagIndexCacheEntry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_block_is_admitted_for_its_lifetime_and_refused_when_the_pool_is_short() {
+        let ctx = antecedent_core::ExecutionContext::for_tests(1)
+            .with_admission(antecedent_core::execution::AdmissionPool::fixed(1, 10_000));
+        // 3 columns: Gram 9 + joint 16 + Xty 3 = 28 cells = 224 bytes.
+        let block = LinearOlsSuffStats::new_in(3, &ctx).unwrap();
+        assert_eq!(ctx.admission().available().bytes(), 10_000 - 224);
+        let twin = block.clone();
+        drop(block);
+        assert_eq!(ctx.admission().available().bytes(), 10_000 - 224, "a clone keeps the hold");
+        drop(twin);
+        assert_eq!(ctx.admission().available().bytes(), 10_000, "the last drop releases it");
+        let error = LinearOlsSuffStats::new_in(64, &ctx).unwrap_err();
+        assert!(matches!(error, StateError::CacheBudget { need, remaining: 10_000 } if need > 10_000));
+    }
 
     fn ols(ncols: usize) -> LinearOlsSuffStats {
         LinearOlsSuffStats::new(ncols).expect("dimension")

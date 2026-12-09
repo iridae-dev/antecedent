@@ -364,6 +364,41 @@ fn distribution_change_robust_equals_the_compiled_robust_change_route() {
     });
 }
 
+/// A robust change attribution whose refits exceed the execution's fit work refuses with the
+/// typed size-limit finding that names the limit, and runs under the default.
+#[test]
+fn a_small_fit_work_limit_refuses_the_compiled_robust_change_route() {
+    on_large_stack(|| {
+        let (data, graph) = two_period();
+        let study = Study::tabular(data)
+            .graph(graph)
+            .query(CausalQuery::Attribute(AttributeQuery::new(
+                AttributeTarget::DistributionChange {
+                    change: change(),
+                    estimator: ChangeEstimator::Robust { max_rows: 1000, n_samples: 200, seed: 5 },
+                },
+            )))
+            .inference(InferenceMode::Frequentist)
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap();
+        assert!(CompiledExecution::run(&study, &ctx()).is_ok());
+        let error = CompiledExecution::run(&study, &ctx().with_fit_work_limit(10))
+            .err()
+            .expect("a fit work limit below the refits refuses");
+        assert!(
+            matches!(
+                &error,
+                antecedent::CausalError::Attribution(
+                    antecedent_attribution::AttributionError::SizeLimit { kind, max: 10, .. }
+                ) if kind.contains("fit_work_limit")
+            ),
+            "{error:?}"
+        );
+    });
+}
+
 #[test]
 fn root_cause_rank_equals_the_compiled_root_causes_route() {
     on_large_stack(|| {

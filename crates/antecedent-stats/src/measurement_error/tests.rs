@@ -472,6 +472,10 @@ fn wide_confusion_matrices_are_bounded_by_the_work_limit_not_a_category_constant
         ConfusionMatrix::new(levels, matrix, None)
     });
     assert!(
-        matches!(refused, Err(MeasurementErrorError::Shape(reason)) if reason.contains("work limit"))
+        matches!(
+            refused,
+            Err(MeasurementErrorError::WorkLimit { required_work: 8000, limit_work: 100 })
+        ),
+        "{refused:?}"
     );
 }
