@@ -279,6 +279,25 @@ mod tests {
     }
 
     #[test]
+    fn caller_sized_work_is_charged_to_the_execution_work_and_memory_limits() {
+        use crate::bridge::{check_mcmc_schedule, check_paths, check_work};
+        let mut scoped = policy(1024);
+        let inner = Arc::get_mut(&mut scoped).unwrap();
+        inner.context = inner.context.with_fit_work_limit(1_000);
+        let _scope = enter(Some(scoped));
+        pyo3::Python::initialize();
+        assert!(check_work("replicates", 100, 8).is_ok());
+        // 200 replicates of 8 bytes exceed the 1024-byte memory limit.
+        assert!(check_work("replicates", 200, 8).is_err());
+        // 2000 operations exceed the 1000-operation fit limit.
+        assert!(check_work("replicates", 2_000, 0).is_err());
+        assert!(check_paths(100, 4).is_ok());
+        assert!(check_paths(2_000, 4).is_err());
+        assert!(check_mcmc_schedule(1, 100, 50, 1).is_ok());
+        assert!(check_mcmc_schedule(100, 100, 100, 1).is_err());
+    }
+
+    #[test]
     fn the_policy_identification_limit_reaches_every_applied_context() {
         let mut outer = policy(128);
         let scoped = Arc::get_mut(&mut outer).unwrap();

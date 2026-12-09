@@ -269,11 +269,7 @@ fn apply_constraints(
                 replicates: {
                     let replicates = opt_u32(sig, "replicates")?
                         .ok_or_else(|| input_err("block_shuffle needs `replicates`"))?;
-                    crate::bridge::check_count(
-                        "replicates",
-                        u64::from(replicates),
-                        crate::bridge::MAX_RESAMPLES,
-                    )?;
+                    crate::bridge::check_work("replicates", u64::from(replicates), 8)?;
                     replicates
                 },
                 block_size: opt_usize(sig, "block_size")?

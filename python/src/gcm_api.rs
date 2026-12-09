@@ -870,7 +870,7 @@ impl PyFittedGcm {
         threads: Option<u32>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<String> {
-        crate::bridge::check_count("replicates", replicates as u64, crate::bridge::MAX_RESAMPLES)?;
+        crate::bridge::check_work("replicates", replicates as u64, 8)?;
         let allocation = crate::intrinsic_influence_api::allocation_of(allocation, n_permutations)?;
         let source = self.source();
         let names = Arc::clone(&self.names);
@@ -1080,7 +1080,10 @@ impl PyFittedGcm {
                 ..RobustChangeOptions::default()
             };
             let ctx = Self::ctx(seed, threads);
-            #[allow(deprecated, reason = "the retired row cap is still carried by the estimator selector")]
+            #[allow(
+                deprecated,
+                reason = "the retired row cap is still carried by the estimator selector"
+            )]
             let target = AttributeTarget::DistributionChange {
                 change: query,
                 estimator: ChangeEstimator::Robust {

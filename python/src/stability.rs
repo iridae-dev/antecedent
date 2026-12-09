@@ -146,7 +146,7 @@ fn validate_pcmci_block_bootstrap(
     seed: u64,
     threads: Option<u32>,
 ) -> PyResult<Py<PyDict>> {
-    crate::bridge::check_count("replicates", u64::from(replicates), crate::bridge::MAX_RESAMPLES)?;
+    crate::bridge::check_work("replicates", u64::from(replicates), 8)?;
     let check = DiscoveryCheck::BlockBootstrap { replicates, block_size };
     series_check_dict(py, names, columns, check, None, max_lag, alpha, fdr, ci, seed, threads)
 }
@@ -170,7 +170,7 @@ fn validate_pcmci_false_positive(
     seed: u64,
     threads: Option<u32>,
 ) -> PyResult<Py<PyDict>> {
-    crate::bridge::check_count("replicates", u64::from(replicates), crate::bridge::MAX_RESAMPLES)?;
+    crate::bridge::check_work("replicates", u64::from(replicates), 8)?;
     let check = DiscoveryCheck::FalsePositive { transform: null_transform(transform)?, replicates };
     series_check_dict(py, names, columns, check, None, max_lag, alpha, fdr, ci, seed, threads)
 }
@@ -259,7 +259,7 @@ fn validate_pcmci_plus_orientation(
     seed: u64,
     threads: Option<u32>,
 ) -> PyResult<Py<PyDict>> {
-    crate::bridge::check_count("replicates", u64::from(replicates), crate::bridge::MAX_RESAMPLES)?;
+    crate::bridge::check_work("replicates", u64::from(replicates), 8)?;
     let check = DiscoveryCheck::Orientation { replicates, block_size };
     series_check_dict(py, names, columns, check, None, max_lag, alpha, fdr, ci, seed, threads)
 }
@@ -404,7 +404,7 @@ fn validate_regime_stability(
     seed: u64,
     threads: Option<u32>,
 ) -> PyResult<Py<PyDict>> {
-    crate::bridge::check_count("replicates", u64::from(replicates), crate::bridge::MAX_RESAMPLES)?;
+    crate::bridge::check_work("replicates", u64::from(replicates), 8)?;
     let check = DiscoveryCheck::RegimeStability { replicates, block_size };
     series_check_dict(
         py,
@@ -654,7 +654,7 @@ fn discovery_validation_run(
     seed: u64,
     threads: Option<u32>,
 ) -> PyResult<Py<PyDict>> {
-    crate::bridge::check_count("replicates", u64::from(replicates), crate::bridge::MAX_RESAMPLES)?;
+    crate::bridge::check_work("replicates", u64::from(replicates), 8)?;
     let check = check_of(
         &check.to_ascii_lowercase(),
         replicates,

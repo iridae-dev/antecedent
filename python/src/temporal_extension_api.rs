@@ -365,7 +365,7 @@ fn temporal_dependent_interval_scope(
     min_units: usize,
     max_failed_fraction: f64,
 ) -> PyResult<Option<String>> {
-    crate::bridge::check_count("replicates", replicates as u64, crate::bridge::MAX_RESAMPLES)?;
+    crate::bridge::check_work("replicates", replicates as u64, 8)?;
     let method = match method {
         "studentized" => IntervalMethod::Studentized,
         other => {
@@ -450,7 +450,7 @@ fn temporal_dependent_interval_candidate(
     min_units: usize,
     max_failed_fraction: f64,
 ) -> Outcome<NativeTemporalIntervalCandidate> {
-    crate::bridge::check_count("replicates", replicates as u64, crate::bridge::MAX_RESAMPLES)?;
+    crate::bridge::check_work("replicates", replicates as u64, 8)?;
     // Preserve the released entry's complete argument validation and refusals.
     let refusal = temporal_dependent_interval_scope(
         snapshot_id,
@@ -523,7 +523,7 @@ fn temporal_dependent_interval_measured(
     memory_limit_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> Outcome<crate::measured_inference_api::NativeMeasuredInference> {
-    crate::bridge::check_count("replicates", replicates as u64, crate::bridge::MAX_RESAMPLES)?;
+    crate::bridge::check_work("replicates", replicates as u64, 8)?;
     let numerical_bytes = units
         .as_ref()
         .map_or(0, |u| u.iter().fold(0_usize, |total, (_, h)| total.saturating_add(h.len())))

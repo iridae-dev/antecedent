@@ -52,19 +52,14 @@ pub(crate) fn check_declared_size(text: &str, what: &str) -> PyResult<()> {
     check_declared_len(text.len(), &format!("{what} declaration"))
 }
 
-/// Chains one MCMC search may run.
-pub(crate) const MAX_MCMC_CHAINS: u64 = 1024;
-/// Steps one MCMC chain may take (warm-up, or retained draws times thinning).
-pub(crate) const MAX_MCMC_STEPS: u64 = 100_000_000;
-/// Replicates, resamples or Monte-Carlo draws one call may request.
-pub(crate) const MAX_RESAMPLES: u64 = 10_000_000;
-/// Paths one enumeration may return.
-pub(crate) const MAX_PATHS: u64 = 10_000_000;
-/// Edges on one enumerated path.
+/// Edges on one enumerated path. A representation bound: it guards the recursion depth of the
+/// enumeration, which runs on the caller's thread stack, not a work budget.
 pub(crate) const MAX_PATH_LEN: u64 = 65_536;
-/// Time steps a forecast or effect horizon may span.
+/// Time steps a forecast or effect horizon may span. A representation bound: the horizon is
+/// indexed by `u32` offsets in the temporal tables.
 pub(crate) const MAX_HORIZON_STEPS: u64 = 1_000_000;
-/// Variables in one conditioning set, or one node's parents.
+/// Variables in one conditioning set, or one node's parents. A representation bound: the
+/// conditioning set is enumerated as a bitmask of subsets.
 pub(crate) const MAX_CONDITIONING: u64 = 4096;
 
 /// A caller-chosen count limit (`max_rows`, `max_depth`, ...) read from Python.
@@ -102,7 +97,8 @@ where
 
 /// Refuse a caller-chosen count above `limit`, as an invalid argument.
 ///
-/// The limits refuse the absurd; execution memory and cancellation bound the rest.
+/// For a bound the representation dictates (path length, horizon, conditioning size); counts
+/// that are work (chains, steps, replicates, paths) go through [`check_work`] instead.
 pub(crate) fn check_count(what: &str, value: u64, limit: u64) -> PyResult<()> {
     if value > limit {
         return Err(crate::with_reason_code(
@@ -113,22 +109,54 @@ pub(crate) fn check_count(what: &str, value: u64, limit: u64) -> PyResult<()> {
     Ok(())
 }
 
-/// Bound a path enumeration: how many paths, and how long each may be.
+/// Refuse a caller-chosen amount of work the caller's execution cannot pay for.
+///
+/// `work` logical operations are charged to the execution's fit work limit and the `work` units
+/// of `bytes_each` retained bytes to its memory limit (no memory limit means none applies). The
+/// refusal is a resource refusal naming the limit and the value.
+pub(crate) fn check_work(what: &str, work: u64, bytes_each: u64) -> PyResult<()> {
+    let ctx = crate::execution_api::context(0);
+    let limit = ctx.fit_work_limit();
+    if work > limit {
+        return Err(crate::with_reason_code(
+            crate::CausalResourceError::new_err(format!(
+                "{what} asks for {work} operations; the execution's fit work limit is {limit}"
+            )),
+            antecedent::reason::reason_code!("execution_resource_limit"),
+        ));
+    }
+    let bytes = work.saturating_mul(bytes_each);
+    if let Some(memory) = ctx.memory_limit_bytes().filter(|memory| bytes > *memory) {
+        return Err(crate::with_reason_code(
+            crate::CausalResourceError::new_err(format!(
+                "{what} would retain {bytes} bytes; the execution memory limit is {memory} bytes"
+            )),
+            antecedent::reason::reason_code!("execution_resource_limit"),
+        ));
+    }
+    Ok(())
+}
+
+/// Bound a path enumeration: how many paths (charged to the execution's work and memory), and
+/// how long each may be (a representation bound).
 pub(crate) fn check_paths(max_paths: usize, max_len: usize) -> PyResult<()> {
-    check_count("max_paths", max_paths as u64, MAX_PATHS)?;
+    check_work("max_paths", max_paths as u64, 8)?;
     check_count("max_len", max_len as u64, MAX_PATH_LEN)
 }
 
-/// Bound a graph-MCMC schedule: the chains, and the steps each chain takes.
+/// Bound a graph-MCMC schedule: the steps of every chain are work charged to the execution, and
+/// the retained draws of every chain are memory charged to it.
 pub(crate) fn check_mcmc_schedule(
     n_chains: u32,
     n_warmup: u32,
     n_draws: u32,
     thin: u32,
 ) -> PyResult<()> {
-    check_count("n_chains", u64::from(n_chains), MAX_MCMC_CHAINS)?;
-    check_count("n_warmup", u64::from(n_warmup), MAX_MCMC_STEPS)?;
-    check_count("n_draws times thin", u64::from(n_draws) * u64::from(thin), MAX_MCMC_STEPS)
+    let chains = u64::from(n_chains);
+    let steps =
+        u64::from(n_warmup).saturating_add(u64::from(n_draws).saturating_mul(u64::from(thin)));
+    check_work("n_chains times steps", chains.saturating_mul(steps), 0)?;
+    check_work("n_chains times n_draws", chains.saturating_mul(u64::from(n_draws)), 8)
 }
 
 /// A failure that can only mean the bytes do not describe what they claim.
@@ -381,7 +409,8 @@ mod tests {
     }
 
     use super::{
-        MAX_RESAMPLES, check_count, check_mcmc_schedule, check_paths, external_refusal_json,
+        MAX_PATH_LEN, check_count, check_mcmc_schedule, check_paths, check_work,
+        external_refusal_json,
     };
     use antecedent::contract::{ExternalCapability, ExternalRefusal};
 
@@ -490,10 +519,12 @@ mod tests {
     #[test]
     fn caller_sized_counts_are_refused_past_their_limit() {
         pyo3::Python::initialize();
-        assert!(check_count("replicates", MAX_RESAMPLES, MAX_RESAMPLES).is_ok());
-        assert!(check_count("replicates", MAX_RESAMPLES + 1, MAX_RESAMPLES).is_err());
+        assert!(check_count("path length", MAX_PATH_LEN, MAX_PATH_LEN).is_ok());
+        assert!(check_count("path length", MAX_PATH_LEN + 1, MAX_PATH_LEN).is_err());
+        // Work counts that once exceeded the fixed caps now run at the default work limit.
+        assert!(check_work("replicates", 20_000_000, 8).is_ok());
         assert!(check_mcmc_schedule(4, 500, 1000, 1).is_ok());
-        assert!(check_mcmc_schedule(100_000, 500, 1000, 1).is_err());
+        assert!(check_mcmc_schedule(100_000, 500, 1000, 1).is_ok());
         assert!(check_mcmc_schedule(4, 500, u32::MAX, u32::MAX).is_err());
         assert!(check_paths(64, 16).is_ok());
         assert!(check_paths(usize::MAX, 16).is_err());
