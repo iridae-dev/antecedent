@@ -51,11 +51,11 @@ const ALGORITHM: &str = crate::pipeline::StaticAlgorithm::Fci.as_str();
 /// Static FCI discovery result (`Pag` evidence + review).
 pub type StaticPagDiscoveryResult = DiscoveryResult<Pag, PagReview>;
 
-/// Default Possible-D-Sep BFS expansion budget (nodes expanded). The default is a floor, not a
-/// ceiling: the search expands each ordered adjacent pair at most once, so on `n` variables it
-/// ends within `n^2` expansions and the default budget is raised to that bound (see
+/// Smallest Possible-D-Sep BFS expansion budget when none is declared. The search expands each
+/// ordered adjacent pair at most once, so on `n` variables it ends within `n^2` expansions;
+/// the derived budget is the larger of that bound and this floor (see
 /// [`Fci::pds_expansion_limit`]).
-const DEFAULT_PDS_MAX_NODES: usize = 10_000;
+pub(crate) const DEFAULT_PDS_MAX_NODES: usize = 10_000;
 
 /// Classic FCI algorithm over tabular (non-temporal) data.
 #[derive(Clone)]
@@ -67,10 +67,10 @@ pub struct Fci {
     /// Multiple-testing adjustment (`None` = off). Configured adjustments are refused until
     /// the complete multi-phase CI family can be adjusted coherently.
     pub fdr: Option<FdrAdjustment>,
-    /// Possible-D-Sep BFS expansion budget. The default admits every graph (the search is
-    /// finite, at most `n^2` expansions on `n` variables); a different value is an explicit
-    /// tightening that refuses searches over it.
-    pub pds_max_nodes: usize,
+    /// Possible-D-Sep BFS expansion budget. `None` derives the bound from the graph (the search
+    /// is finite, at most `n^2` expansions on `n` variables), so every graph is admitted;
+    /// `Some` is an explicit tightening that refuses searches over it.
+    pub pds_max_nodes: Option<usize>,
     /// Per-edge bounds of the discriminating-path (R4) search.
     pub discriminating_path_budget: DiscriminatingPathBudget,
 }
@@ -94,11 +94,7 @@ impl Default for Fci {
 impl Fci {
     /// Expansion allowance of one Possible-D-Sep search over `n` variables.
     fn pds_expansion_limit(&self, n: usize) -> usize {
-        if self.pds_max_nodes == DEFAULT_PDS_MAX_NODES {
-            n.saturating_mul(n).max(DEFAULT_PDS_MAX_NODES)
-        } else {
-            self.pds_max_nodes
-        }
+        self.pds_max_nodes.unwrap_or_else(|| n.saturating_mul(n).max(DEFAULT_PDS_MAX_NODES))
     }
 
     /// Default FCI with `ParCorr` and no incomplete multi-phase FDR adjustment.
@@ -114,7 +110,7 @@ impl Fci {
             },
             ci: Arc::new(PartialCorrelation),
             fdr: None,
-            pds_max_nodes: DEFAULT_PDS_MAX_NODES,
+            pds_max_nodes: None,
             discriminating_path_budget: DiscriminatingPathBudget::default(),
         }
     }
@@ -414,7 +410,7 @@ impl Fci {
                     alpha,
                     max_cond,
                     self.fdr.is_some(),
-                    self.pds_max_nodes,
+                    self.pds_max_nodes.map_or_else(|| "derived".to_owned(), |n| n.to_string()),
                     self.constraints.knowledge_config()
                 ),
             ),
@@ -521,7 +517,7 @@ mod tests {
         let fci = Fci::new();
         assert_eq!(fci.pds_expansion_limit(10), DEFAULT_PDS_MAX_NODES);
         assert_eq!(fci.pds_expansion_limit(500), 250_000);
-        let tight = Fci { pds_max_nodes: 7, ..Fci::new() };
+        let tight = Fci { pds_max_nodes: Some(7), ..Fci::new() };
         assert_eq!(tight.pds_expansion_limit(500), 7);
     }
 

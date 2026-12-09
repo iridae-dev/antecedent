@@ -358,7 +358,7 @@ pub(crate) fn static_contract(
     apply_constraints(&mut contract.constraints, map)?;
     contract.fdr = fdr_of(map, contract.fdr)?;
     if let Some(nodes) = opt_usize(map, "possible_d_sep_max_nodes")? {
-        contract.possible_d_sep_max_nodes = nodes;
+        contract.possible_d_sep_max_nodes = Some(nodes);
     }
     if let Some(budget) = field(map, "discriminating_paths").and_then(Json::as_object) {
         if let Some(n) = opt_usize(budget, "max_paths_per_edge")? {

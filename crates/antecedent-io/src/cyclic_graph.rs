@@ -213,8 +213,9 @@ pub enum CyclicGraphRequest {
         alpha: f64,
         /// Conditioning-set search bound.
         max_cond_size: usize,
-        /// Possible-D-Sep expansion bound.
-        pds_max_nodes: usize,
+        /// Possible-D-Sep expansion bound; `None` derives it from the graph.
+        #[serde(default)]
+        pds_max_nodes: Option<usize>,
         /// Explicit simple-SCM premise.
         simple_scm: bool,
         /// Explicit sigma-faithfulness premise.
@@ -377,7 +378,6 @@ impl CyclicGraphRequest {
             || *alpha <= 0.0
             || *alpha >= 1.0
             || *max_cond_size > n
-            || *pds_max_nodes > 100_000
             || ci.len() > 64
             || columns
                 .iter()
@@ -720,7 +720,7 @@ mod tests {
             ci: "fisher_z".into(),
             alpha: 0.05,
             max_cond_size: 0,
-            pds_max_nodes: 10,
+            pds_max_nodes: Some(10),
             simple_scm: true,
             sigma_faithful: true,
             independent_equilibrium_replicates: true,
@@ -755,7 +755,7 @@ mod tests {
                     ci: "fisher_z".into(),
                     alpha: 0.05,
                     max_cond_size: 0,
-                    pds_max_nodes: 10,
+                    pds_max_nodes: Some(10),
                     simple_scm: true,
                     sigma_faithful: true,
                     independent_equilibrium_replicates: true,
