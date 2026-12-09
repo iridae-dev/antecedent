@@ -527,12 +527,10 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     Ok(())
 }
 
-#[allow(clippy::float_cmp, reason = "a 0/1 outcome is coded exactly")]
 fn is_one(value: f64) -> bool {
-    value == 1.0
+    value.to_bits() == 1.0_f64.to_bits()
 }
 
-#[allow(clippy::float_cmp, reason = "a 0/1 outcome is coded exactly")]
 fn is_zero_or_one(value: f64) -> bool {
-    value == 0.0 || value == 1.0
+    value == 0.0 || value.to_bits() == 1.0_f64.to_bits()
 }

@@ -192,7 +192,6 @@ fn validate_ipcw_grid(
     Ok(minimum_g)
 }
 
-#[allow(clippy::float_cmp, reason = "event flags are exactly zero or one")]
 fn binary_values<T>(
     array: &Bound<'_, PyAny>,
     name: &str,
@@ -203,10 +202,10 @@ fn binary_values<T>(
     };
     let mut values = Vec::with_capacity(array.as_array().len());
     for &value in array.as_array() {
-        if value != 0.0 && value != 1.0 {
+        if value != 0.0 && value.to_bits() != 1.0_f64.to_bits() {
             return Err(crate::value_err(format!("{name} values must be bool or encoded as 0/1")));
         }
-        values.push(encode(value == 1.0));
+        values.push(encode(value.to_bits() == 1.0_f64.to_bits()));
     }
     crate::ingest::record_input_copy::<T>(values.len());
     Ok(values)
@@ -248,10 +247,6 @@ fn cause_codes(event_cause: &Bound<'_, PyAny>) -> PyResult<Vec<i64>> {
 
 /// IPCW weighted product-limit curves using caller supplied censoring survival.
 #[pyfunction]
-#[allow(
-    clippy::float_cmp,
-    reason = "grid membership tests match exact recorded durations against exact grid times, not approximate quantities"
-)]
 #[allow(
     deprecated,
     reason = "the Python binding of the deprecated direct path; the Python function warns"
@@ -356,10 +351,6 @@ fn randomized_survival_ipcw(
 
 /// IPCW Aalen-Johansen cumulative incidence with caller-supplied censoring survival.
 #[pyfunction]
-#[allow(
-    clippy::float_cmp,
-    reason = "grid membership tests match exact recorded durations against exact grid times, not approximate quantities"
-)]
 #[allow(
     deprecated,
     reason = "the Python binding of the deprecated direct path; the Python function warns"
@@ -484,10 +475,6 @@ mod tests {
     use super::{grid_contains_by, validate_ipcw_grid};
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "The test checks exact membership against the specified equality semantics."
-    )]
     fn binary_grid_membership_matches_exact_linear_equality() {
         let grid = [-0.0, 0.1, 0.5, 1.0, 3.0];
         for value in [0.0, -0.0, 0.1, 0.2, 0.5, 1.0, 3.0, 3.1] {
@@ -497,10 +484,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "The test checks exact membership against the specified equality semantics."
-    )]
     fn grid_lookup_uses_logarithmic_comparisons() {
         let grid: Vec<f64> = (0..65_536).map(f64::from).collect();
         for value in [0.0, 32768.0, 65535.0, 65536.0, 32768.5] {

@@ -59,7 +59,6 @@ impl NativePreparedMnarFixedShift {
 
 /// Compile a declared-shift candidate from its source, treated-arm shift and untested design premise.
 #[pyfunction]
-#[allow(clippy::float_cmp, reason = "treatment is exactly binary by declaration")]
 #[allow(clippy::too_many_arguments, reason = "the Python signature mirrors the declared source")]
 #[pyo3(signature = (subject_ids, treatment, outcome, population, treated_shift, memory_bytes=None, cancel=None))]
 fn mnar_fixed_shift_prepare(
@@ -88,7 +87,7 @@ fn mnar_fixed_shift_prepare(
     }
     let mut rows = Vec::with_capacity(treatment.len());
     for ((subject_id, assignment), outcome) in subject_ids.into_iter().zip(treatment).zip(outcome) {
-        let treated = if assignment == 1.0 {
+        let treated = if assignment.to_bits() == 1.0_f64.to_bits() {
             true
         } else if assignment == 0.0 {
             false

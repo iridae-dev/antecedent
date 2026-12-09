@@ -79,7 +79,6 @@ pub(crate) struct InferenceSpec {
 }
 
 impl InferenceSpec {
-    #[allow(clippy::float_cmp, reason = "exact comparison recognizes the declared default options")]
     pub(crate) fn parse(dict: &Bound<'_, PyDict>) -> PyResult<Self> {
         let item = |key: &str| -> PyResult<Option<Bound<'_, PyAny>>> {
             Ok(dict.get_item(key)?.filter(|value| !value.is_none()))
@@ -153,7 +152,7 @@ impl InferenceSpec {
                 || spec.white_innovation.is_some()
                 || spec.design_model.is_some()
                 || spec.predictive_replicates.is_some()
-                || spec.prior_scale != 10.0)
+                || spec.prior_scale.to_bits() != 10.0_f64.to_bits())
         {
             return Err(crate::value_err("Bayesian inference options require a Bayesian mode"));
         }

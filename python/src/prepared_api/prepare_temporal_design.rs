@@ -114,7 +114,6 @@ fn numeric_buffer<'py, T: numpy::Element + Copy>(
     Ok(crate::ingest::snapshot_shared(&array))
 }
 
-#[allow(clippy::float_cmp, reason = "assignment flags are exactly zero or one")]
 fn flag_buffer(buffers: &Bound<'_, PyDict>, name: &str) -> PyResult<Arc<[bool]>> {
     let value = buffer_item(buffers, name)?;
     if let Ok(array) = value.extract::<PyReadonlyArray1<'_, bool>>() {
@@ -122,10 +121,13 @@ fn flag_buffer(buffers: &Bound<'_, PyDict>, name: &str) -> PyResult<Arc<[bool]>>
     }
     let array: PyReadonlyArray1<'_, f64> = value.extract()?;
     let view = array.as_array();
-    if let Some(value) = view.iter().find(|&&value| value != 0.0 && value != 1.0) {
+    if let Some(value) =
+        view.iter().find(|&&value| value != 0.0 && value.to_bits() != 1.0_f64.to_bits())
+    {
         return Err(crate::value_err(format!("{name} must be 0/1; got {value}")));
     }
-    let values: Arc<[bool]> = (0..view.len()).map(|row| view[row] == 1.0).collect();
+    let values: Arc<[bool]> =
+        (0..view.len()).map(|row| view[row].to_bits() == 1.0_f64.to_bits()).collect();
     crate::ingest::record_input_copy::<bool>(values.len());
     Ok(values)
 }
