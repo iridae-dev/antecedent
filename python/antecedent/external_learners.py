@@ -781,6 +781,8 @@ class OriginScopedLearners:
 
     outcome: OriginScopedLearner
     treatment: OriginScopedLearner
+    #: Overlap clip of the temporal AIPW propensity; ``None`` is the library default.
+    propensity_clip: float | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.outcome, OriginScopedLearner) or not isinstance(
@@ -1022,40 +1024,19 @@ def _static_result(spec: Mapping[str, Any]) -> Any:
 
 def _series_frame(
     data: Mapping[str, Any], query: Any
-) -> tuple[Any, list[int], NDArray[np.float64], tuple[str, ...]]:
+) -> tuple[list[NDArray[np.float64]], list[int], NDArray[np.float64], tuple[str, ...]]:
+    from . import _native
+
     names, columns, n = _columns(data)
-    if query.treatment not in names or query.outcome not in names:
-        raise CausalValueError("treatment and outcome must be columns of the learner study")
-    time_name = "time" if "time" in names else None
-    if time_name is None:
-        times = list(range(n))
-    else:
-        times = []
-        for value in columns[names.index(time_name)]:
-            whole = int(value)
-            if value != whole:
-                raise CausalValueError("time must be whole numbers")
-            times.append(whole)
-    skip = {query.treatment, query.outcome}
-    if time_name is not None:
-        skip.add(time_name)
-    kept = tuple(name for name in names if name not in skip)
+    times, covariates = _native.forward_series_frame(
+        names, columns, query.treatment, query.outcome
+    )
+    kept = tuple(names[index] for index in covariates)
     if kept:
-        matrix = np.column_stack([columns[names.index(name)] for name in kept])
+        matrix = np.column_stack([columns[index] for index in covariates])
     else:
         matrix = np.ones((n, 1), dtype=np.float64)
     return columns, times, matrix, kept
-
-
-def _forward_origins(times: Sequence[int]) -> list[tuple[int, list[int], list[int]]]:
-    ordered = sorted(set(times))
-    windows = []
-    for origin, nxt in zip(ordered, ordered[1:], strict=False):
-        history = [index for index, time in enumerate(times) if time <= origin]
-        predict = [index for index, time in enumerate(times) if time == nxt]
-        if history and predict:
-            windows.append((origin, history, predict))
-    return windows
 
 
 def _temporal_result(spec: Mapping[str, Any]) -> Any:
@@ -1077,7 +1058,7 @@ def _temporal_result(spec: Mapping[str, Any]) -> Any:
     names = list(spec["data"])
     treatment = columns[names.index(query.treatment)]
     outcome = columns[names.index(query.outcome)]
-    windows = _forward_origins(times)
+    windows = _native.forward_origin_windows(times)
     groups: list[OriginNuisance] = []
     scored: list[int] = []
     keys = (
@@ -1088,10 +1069,10 @@ def _temporal_result(spec: Mapping[str, Any]) -> Any:
     arrays: dict[str, list[float]] = {key: [] for key in keys}
     for origin, history, predict in windows:
         if method == "aipw":
-            hist0 = [index for index in history if treatment[index] == 0]
-            hist1 = [index for index in history if treatment[index] == 1]
-            if not hist0 or not hist1:
+            arms = _native.forward_arm_histories([float(v) for v in treatment], history)
+            if arms is None:
                 continue
+            hist0, hist1 = arms
             fits = tuple(
                 fit_origin(
                     learner,
@@ -1140,6 +1121,7 @@ def _temporal_result(spec: Mapping[str, Any]) -> Any:
         np.asarray([treatment[row] for row in scored], dtype=np.float64),
         np.asarray([outcome[row] for row in scored], dtype=np.float64),
         **{key: np.asarray(values, dtype=np.float64) for key, values in arrays.items()},
+        propensity_clip=learners.propensity_clip,
         **native_controls(
             execution,
             seed="seed",

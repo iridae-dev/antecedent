@@ -571,7 +571,7 @@ def test_empirical_msm_result_handoff_keeps_sample_bounds_distinct() -> None:
 def test_empirical_msm_refuses_missing_arm_and_changed_adjustment() -> None:
     data = {"a": np.array([0.0, 0.0, 1.0, 1.0]), "y": np.array([0.0, 1.0, 1.0, 1.0])}
     result = _analysis(data, query=AverageEffect("a", "y"), graph=[("a", "y")])
-    with pytest.raises(CausalValueError, match="both treatment arms"):
+    with pytest.raises(CausalUnsupportedError, match="both treatment arms"):
         result.msm_sensitivity(data={"a": [0.0, 0.0], "y": [0.0, 1.0]}, lambda_max=2.0)
     with pytest.raises(CausalValueError, match="checked adjustment"):
         result.msm_sensitivity(data=data, lambda_max=2.0, adjustment=["y"])
@@ -588,7 +588,7 @@ def test_empirical_msm_adjustment_errors_are_domain_errors(adjustment) -> None:
 def test_empirical_msm_support_limit_rejects_new_distinct_outcome() -> None:
     data = {"a": np.tile([0.0, 1.0], 300), "y": np.repeat(np.arange(300, dtype=float), 2)}
     result = _analysis(data, query=AverageEffect("a", "y"), graph=[("a", "y")])
-    with pytest.raises(CausalValueError, match="256 distinct outcomes"):
+    with pytest.raises(CausalUnsupportedError, match="256 distinct outcomes"):
         result.msm_sensitivity(data=data, lambda_max=2.0)
 
 

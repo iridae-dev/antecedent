@@ -47,8 +47,8 @@ fn effect_of(scores: &[f64]) -> Result<ForwardEffect, EstimationError> {
 ///
 /// # Errors
 ///
-/// Mismatched lengths, no rows, fewer than two finite scores, or a propensity that stays at 0
-/// or 1 after the clip.
+/// Mismatched lengths, no rows, fewer than two finite scores, a clip outside `(0, 0.5)`, or a
+/// propensity that stays at 0 or 1 after the clip.
 #[doc(hidden)]
 pub fn forward_aipw_effect(
     treatment: &[f64],
@@ -56,6 +56,7 @@ pub fn forward_aipw_effect(
     control_mean: &[f64],
     treated_mean: &[f64],
     propensity: &[f64],
+    clip: Option<f64>,
 ) -> Result<ForwardEffect, EstimationError> {
     same_length(&[
         treatment.len(),
@@ -105,6 +106,157 @@ pub fn forward_partially_linear_effect(
     Ok(ForwardEffect { point, standard_error })
 }
 
+/// One forward origin: the rows observed up to it and the rows it is scored on.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct OriginWindow {
+    /// The origin time.
+    pub origin: i64,
+    /// Rows at or before the origin.
+    pub history: Vec<usize>,
+    /// Rows the origin predicts.
+    pub predict: Vec<usize>,
+}
+
+fn rows_where(times: &[i64], keep: impl Fn(i64) -> bool) -> Vec<usize> {
+    times.iter().enumerate().filter(|&(_, &time)| keep(time)).map(|(row, _)| row).collect()
+}
+
+/// The forward plan of a series: each distinct time is an origin whose history is every row up
+/// to it and whose scored rows are those at the next distinct time.
+#[doc(hidden)]
+#[must_use]
+pub fn forward_origin_windows(times: &[i64]) -> Vec<OriginWindow> {
+    let mut ordered = times.to_vec();
+    ordered.sort_unstable();
+    ordered.dedup();
+    ordered
+        .windows(2)
+        .filter_map(|pair| {
+            let history = rows_where(times, |time| time <= pair[0]);
+            let predict = rows_where(times, |time| time == pair[1]);
+            (!history.is_empty() && !predict.is_empty()).then(|| OriginWindow {
+                origin: pair[0],
+                history,
+                predict,
+            })
+        })
+        .collect()
+}
+
+/// One window per declared origin, each predicting every row strictly after it.
+///
+/// # Errors
+///
+/// Origins that are not strictly increasing.
+#[doc(hidden)]
+pub fn origin_windows_after(
+    times: &[i64],
+    origins: &[i64],
+) -> Result<Vec<OriginWindow>, EstimationError> {
+    if origins.windows(2).any(|pair| pair[0] >= pair[1]) {
+        return Err(EstimationError::data_msg("origins must be strictly increasing"));
+    }
+    Ok(origins
+        .iter()
+        .map(|&origin| OriginWindow {
+            origin,
+            history: rows_where(times, |time| time <= origin),
+            predict: rows_where(times, |time| time > origin),
+        })
+        .collect())
+}
+
+/// Check one origin fit: history is non-empty and ends at the origin, and the predicted rows
+/// are non-empty and strictly after it.
+///
+/// # Errors
+///
+/// A violated condition, or a row index outside the series.
+#[doc(hidden)]
+pub fn check_origin_fit(
+    times: &[i64],
+    origin: i64,
+    history: &[usize],
+    predict: &[usize],
+) -> Result<(), EstimationError> {
+    if history.is_empty() || predict.is_empty() {
+        return Err(EstimationError::data_msg("an origin needs history and a row after it"));
+    }
+    let time_of = |row: usize| {
+        times
+            .get(row)
+            .copied()
+            .ok_or_else(|| EstimationError::data_msg("a row is outside the series"))
+    };
+    for &row in history {
+        if time_of(row)? > origin {
+            return Err(EstimationError::data_msg("history must end at the origin"));
+        }
+    }
+    for &row in predict {
+        if time_of(row)? <= origin {
+            return Err(EstimationError::data_msg("predictions are only after the origin"));
+        }
+    }
+    Ok(())
+}
+
+/// The history rows of each treatment arm of an origin, or `None` when an arm has no history
+/// (the origin then scores no row of an AIPW effect).
+#[doc(hidden)]
+#[must_use]
+pub fn arm_histories(treatment: &[f64], history: &[usize]) -> Option<(Vec<usize>, Vec<usize>)> {
+    let control: Vec<usize> = history.iter().copied().filter(|&r| treatment[r] == 0.0).collect();
+    let treated: Vec<usize> = history.iter().copied().filter(|&r| treatment[r] == 1.0).collect();
+    (!control.is_empty() && !treated.is_empty()).then_some((control, treated))
+}
+
+/// The series frame of a learner study: the integer clock (the `time` column when present,
+/// else the row index) and the covariate columns (every column that is not the treatment, the
+/// outcome or the clock).
+///
+/// # Errors
+///
+/// A missing treatment or outcome column, or a `time` that is not whole numbers.
+#[doc(hidden)]
+pub fn series_frame(
+    names: &[String],
+    columns: &[Vec<f64>],
+    treatment: &str,
+    outcome: &str,
+) -> Result<(Vec<i64>, Vec<usize>), EstimationError> {
+    if !names.iter().any(|n| n == treatment) || !names.iter().any(|n| n == outcome) {
+        return Err(EstimationError::data_msg(
+            "treatment and outcome must be columns of the learner study",
+        ));
+    }
+    let rows = columns.first().map_or(0, Vec::len);
+    let clock = names.iter().position(|n| n == "time");
+    let times = match clock {
+        None => (0..rows as i64).collect(),
+        Some(index) => columns[index]
+            .iter()
+            .map(|&value| {
+                #[allow(clippy::cast_possible_truncation, reason = "checked whole just below")]
+                let whole = value as i64;
+                if value.is_finite() && value == whole as f64 {
+                    Ok(whole)
+                } else {
+                    Err(EstimationError::data_msg("time must be whole numbers"))
+                }
+            })
+            .collect::<Result<Vec<_>, _>>()?,
+    };
+    let covariates = names
+        .iter()
+        .enumerate()
+        .filter(|&(i, n)| n != treatment && n != outcome && Some(i) != clock)
+        .map(|(i, _)| i)
+        .collect();
+    Ok((times, covariates))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -116,7 +268,7 @@ mod tests {
         let m0 = [1.0, 1.0, 1.0, 1.0];
         let m1 = [2.0, 2.0, 2.0, 2.0];
         let e = [0.5, 0.5, 0.5, 0.5];
-        let effect = forward_aipw_effect(&t, &y, &m0, &m1, &e).unwrap();
+        let effect = forward_aipw_effect(&t, &y, &m0, &m1, &e, None).unwrap();
         // Row scores are 1, 1, 3 and 3.
         assert!((effect.point - 2.0).abs() < 1e-12);
         assert!(effect.standard_error > 0.0);
@@ -130,6 +282,7 @@ mod tests {
             &[0.0, 0.0, 0.0],
             &[1.0, 1.0, 1.0],
             &[0.0, 1.0, 0.5],
+            None,
         )
         .unwrap();
         assert!(effect.point.is_finite());
@@ -142,6 +295,31 @@ mod tests {
         let effect = forward_partially_linear_effect(&t, &y, &[0.0; 4], &[0.0; 4]).unwrap();
         assert!((effect.point - 3.0).abs() < 1e-12);
         assert!(effect.standard_error.abs() < 1e-12);
+    }
+
+    #[test]
+    fn forward_windows_score_the_next_time_from_the_history() {
+        let windows = forward_origin_windows(&[2, 0, 1, 1]);
+        assert_eq!(windows.len(), 2);
+        assert_eq!(windows[0].origin, 0);
+        assert_eq!(windows[0].history, vec![1]);
+        assert_eq!(windows[0].predict, vec![2, 3]);
+        assert_eq!(windows[1].history, vec![1, 2, 3]);
+        assert_eq!(windows[1].predict, vec![0]);
+    }
+
+    #[test]
+    fn origins_must_increase_and_fits_must_end_at_the_origin() {
+        assert!(origin_windows_after(&[0, 1, 2], &[1, 1]).is_err());
+        assert!(check_origin_fit(&[0, 1, 2], 1, &[0, 2], &[2]).is_err());
+        assert!(check_origin_fit(&[0, 1, 2], 1, &[0, 1], &[2]).is_ok());
+    }
+
+    #[test]
+    fn a_fractional_clock_is_refused() {
+        let names = ["t".to_string(), "y".to_string(), "time".to_string()];
+        let cols = [vec![0.0], vec![1.0], vec![0.5]];
+        assert!(series_frame(&names, &cols, "t", "y").is_err());
     }
 
     #[test]

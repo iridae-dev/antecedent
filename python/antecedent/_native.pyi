@@ -124,6 +124,19 @@ def declared_learner_ate(
     list[float] | None,
     tuple[str, str, int, int],
 ]: ...
+def forward_origin_windows(times: list[int]) -> list[tuple[int, list[int], list[int]]]: ...
+def origin_windows_after(
+    times: list[int], origins: list[int]
+) -> list[tuple[int, list[int], list[int]]]: ...
+def check_origin_fit(
+    times: list[int], origin: int, history: list[int], predict: list[int]
+) -> None: ...
+def forward_arm_histories(
+    treatment: list[float], history: list[int]
+) -> tuple[list[int], list[int]] | None: ...
+def forward_series_frame(
+    names: list[str], columns: Sequence[NDArray[np.float64]], treatment: str, outcome: str
+) -> tuple[list[int], list[int]]: ...
 def forward_external_effect(
     names: Sequence[str],
     columns: Sequence[NDArray[np.float64]],
@@ -139,6 +152,7 @@ def forward_external_effect(
     propensity: NDArray[np.float64] | None = None,
     treatment_hat: NDArray[np.float64] | None = None,
     outcome_hat: NDArray[np.float64] | None = None,
+    propensity_clip: float | None = None,
     seed: int = 1,
     cancel: Any | None = None,
     memory_limit_bytes: int | None = None,

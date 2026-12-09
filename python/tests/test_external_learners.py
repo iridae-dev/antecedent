@@ -689,3 +689,10 @@ def test_portable_learners_are_admitted_only_on_artifact_routes():
         estimator="aipw",
     )
     assert outcome.answer.value == pytest.approx(2.0)
+
+
+def test_an_omitted_fold_count_is_the_library_default_and_an_explicit_one_is_named():
+    from antecedent.external_learners import _study_replacement
+
+    assert "folds=" not in _study_replacement("aipw")
+    assert "folds=3" in _study_replacement("aipw", folds=3)

@@ -293,7 +293,7 @@ pub(super) fn declared_learner_ate(
 /// `estimator` is `"aipw"` (arm outcome means and propensity) or `"dml"` (treatment and outcome
 /// predictions). Returns `(point, standard_error, adjustment names, identification)`.
 #[pyfunction]
-#[pyo3(signature = (names, columns, edges, treatment_name, outcome_name, estimator, treatment, outcome, *, control_mean=None, treated_mean=None, propensity=None, treatment_hat=None, outcome_hat=None, seed=1, cancel=None, memory_limit_bytes=None))]
+#[pyo3(signature = (names, columns, edges, treatment_name, outcome_name, estimator, treatment, outcome, *, control_mean=None, treated_mean=None, propensity=None, treatment_hat=None, outcome_hat=None, propensity_clip=None, seed=1, cancel=None, memory_limit_bytes=None))]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn forward_external_effect(
     names: Vec<String>,
@@ -309,6 +309,7 @@ pub(super) fn forward_external_effect(
     propensity: Option<numpy::PyReadonlyArray1<'_, f64>>,
     treatment_hat: Option<numpy::PyReadonlyArray1<'_, f64>>,
     outcome_hat: Option<numpy::PyReadonlyArray1<'_, f64>>,
+    propensity_clip: Option<f64>,
     seed: u64,
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<u64>,
@@ -335,6 +336,7 @@ pub(super) fn forward_external_effect(
             &required(&control_mean, "the control-arm outcome predictions")?,
             &required(&treated_mean, "the treated-arm outcome predictions")?,
             &required(&propensity, "the propensity predictions")?,
+            propensity_clip,
         ),
         "dml" => forward_partially_linear_effect(
             &t,
@@ -383,4 +385,64 @@ pub(super) fn forward_external_effect(
             result.derivation.steps.len(),
         ),
     ))
+}
+
+type Window = (i64, Vec<usize>, Vec<usize>);
+
+fn windows_of(windows: Vec<antecedent::estimate::forward_external::OriginWindow>) -> Vec<Window> {
+    windows.into_iter().map(|w| (w.origin, w.history, w.predict)).collect()
+}
+
+/// The forward plan of a series as `(origin, history rows, scored rows)`.
+#[pyfunction]
+#[allow(clippy::needless_pass_by_value)]
+pub(super) fn forward_origin_windows(times: Vec<i64>) -> Vec<Window> {
+    windows_of(antecedent::estimate::forward_external::forward_origin_windows(&times))
+}
+
+/// One `(origin, history rows, rows after it)` window per declared origin.
+#[pyfunction]
+#[allow(clippy::needless_pass_by_value)]
+pub(super) fn origin_windows_after(times: Vec<i64>, origins: Vec<i64>) -> PyResult<Vec<Window>> {
+    antecedent::estimate::forward_external::origin_windows_after(&times, &origins)
+        .map(windows_of)
+        .map_err(crate::py_err)
+}
+
+/// Refuse an origin fit whose history does not end at the origin or whose predictions are not
+/// strictly after it.
+#[pyfunction]
+#[allow(clippy::needless_pass_by_value)]
+pub(super) fn check_origin_fit(
+    times: Vec<i64>,
+    origin: i64,
+    history: Vec<usize>,
+    predict: Vec<usize>,
+) -> PyResult<()> {
+    antecedent::estimate::forward_external::check_origin_fit(&times, origin, &history, &predict)
+        .map_err(crate::py_err)
+}
+
+/// The history rows of each treatment arm (control, treated), or `None` when an arm is empty.
+#[pyfunction]
+#[allow(clippy::needless_pass_by_value)]
+pub(super) fn forward_arm_histories(
+    treatment: Vec<f64>,
+    history: Vec<usize>,
+) -> Option<(Vec<usize>, Vec<usize>)> {
+    antecedent::estimate::forward_external::arm_histories(&treatment, &history)
+}
+
+/// The clock and covariate column positions of a learner study's series.
+#[pyfunction]
+#[allow(clippy::needless_pass_by_value)]
+pub(super) fn forward_series_frame(
+    names: Vec<String>,
+    columns: Vec<numpy::PyReadonlyArray1<'_, f64>>,
+    treatment: &str,
+    outcome: &str,
+) -> PyResult<(Vec<i64>, Vec<usize>)> {
+    let columns: Vec<Vec<f64>> = columns.iter().map(super::copy_numeric_array).collect();
+    antecedent::estimate::forward_external::series_frame(&names, &columns, treatment, outcome)
+        .map_err(crate::py_err)
 }

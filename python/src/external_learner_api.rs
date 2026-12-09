@@ -329,6 +329,11 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(external_aipw_crossfit, module)?)?;
     module.add_function(wrap_pyfunction!(declared::declared_learner_ate, module)?)?;
     module.add_function(wrap_pyfunction!(declared::forward_external_effect, module)?)?;
+    module.add_function(wrap_pyfunction!(declared::forward_origin_windows, module)?)?;
+    module.add_function(wrap_pyfunction!(declared::origin_windows_after, module)?)?;
+    module.add_function(wrap_pyfunction!(declared::check_origin_fit, module)?)?;
+    module.add_function(wrap_pyfunction!(declared::forward_arm_histories, module)?)?;
+    module.add_function(wrap_pyfunction!(declared::forward_series_frame, module)?)?;
     module
         .add_function(wrap_pyfunction!(smoothed_dose::smoothed_dose_learner_transport, module)?)?;
     module.add_function(wrap_pyfunction!(trial_aipw::trial_aipw_learner_transport, module)?)?;
