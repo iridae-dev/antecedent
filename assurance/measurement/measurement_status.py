@@ -168,6 +168,7 @@ def tree_fingerprints(records: list[dict], root: Path = ROOT) -> dict[str, str |
     decided = run_memo("measurement_tree_fingerprints")
     for rec in records:
         now = None
+        judgment = None
         if python_measurement(rec):
             out[str(rec.get("id"))] = None
             continue
@@ -200,7 +201,19 @@ def tree_fingerprints(records: list[dict], root: Path = ROOT) -> dict[str, str |
                 except judgments.REVIEW_ERRORS:
                     pass
         out[str(rec.get("id"))] = decided[memo_key] = now
+        _release(checker, rec, attestations_by_id.get(rec.get("id"), []), judgment)
     return out
+
+
+def _release(checker, rec: dict, probes: list[dict], judgment: dict | None) -> None:
+    """Drop what a decided record's manifests hold: each is read for its own record only, and a
+    later reader loads it again."""
+    refs = [rec.get("dependency_manifest"), *(row.get("dependency_manifest") for row in probes),
+            *((judgment or {}).get(field) for field in ("measurement_receipt", "probe_receipt"))]
+    for ref in refs:
+        manifest = checker.manifests.pop(ref, None) if isinstance(ref, str) else None
+        if manifest is not None:
+            checker.items.cache.pop(("selected", id(manifest["inputs"])), None)
 
 
 def _same_platform(root: Path, rec: dict, row: dict) -> bool:

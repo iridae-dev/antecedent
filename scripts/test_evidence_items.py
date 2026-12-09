@@ -377,6 +377,16 @@ class SelectedFullTests(unittest.TestCase):
         self.assertFalse(checker._drops(results, {"a.rs": {"h"}, "b.rs": {"f"}}))
         self.assertEqual(ei.drop_selected(results, {"a.rs": {"g"}})[0][0][1], [["a.rs", "f"]])
 
+    def test_the_kept_digest_is_the_digest_of_the_dropped_rows(self):
+        results = [[[["m", "T", "."], [["a.rs", "f"], ["a.rs", "g"]]], [["n", "*", "."], []]],
+                   [[["Tr", ["T"], False], [["b.rs", "é"]]]],
+                   [["mac", [["a.rs", "m", "d"], ["b.rs", "file", "x"]]]]]
+        checker = ei.ItemChecker.__new__(ei.ItemChecker)
+        checker.cache = {}
+        for selected in ({"a.rs": {"g"}}, {"a.rs": {"f", "m"}, "b.rs": {"é", "file"}}):
+            self.assertEqual(checker._kept_digest(results, selected),
+                             ei.sha(ei.canonical(ei.drop_selected(results, selected))))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1046,6 +1046,26 @@ class ItemChecker:
             held = self.cache[("row locators", id(results))] = results, rows
         return any(not locators.isdisjoint(selected.get(rel, ())) for rel, locators in held[1].items())
 
+    def _kept_digest(self, results: list, selected: Mapping) -> str:
+        """`sha(canonical(drop_selected(results, selected)))`, assembled from the encoding of each
+        row, which is kept per `results`: the rows are lists of strings, so the encoding of the
+        whole is the join of its parts."""
+        held = self.cache.get(("row encodings", id(results)))
+        if held is None or held[0] is not results:
+            def encode(value) -> str:
+                return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
+            sections = [[(encode(key), [(row[0], row[1], encode(row)) for row in rows]) for key, rows in section]
+                        for section in results]
+            held = self.cache[("row encodings", id(results))] = results, sections
+        parts = []
+        for section in held[1]:
+            groups = []
+            for key, rows in section:
+                kept = ",".join(text for rel, locator, text in rows if locator not in selected.get(rel, ()))
+                groups.append(f"[{key},[{kept}]]")
+            parts.append("[" + ",".join(groups) + "]")
+        return sha(("[" + ",".join(parts) + "]").encode())
+
     def _spec_key(self, spec: dict) -> str:
         """`canonical(spec)`, once per spec object (a manifest's specs are loaded once)."""
         held = self.cache.setdefault(("spec keys",), {})
@@ -1070,8 +1090,10 @@ class ItemChecker:
         results, whole = self.cache[key]
         if own is not LEGACY:
             chosen = selected() if callable(selected) else selected
-            if chosen and (not isinstance(chosen, Mapping) or self._drops(results, chosen)):
+            if chosen and not isinstance(chosen, Mapping):
                 kept = drop_selected(results, chosen)
                 if kept is not results:
                     return sha(canonical(kept))
+            elif chosen and self._drops(results, chosen):
+                return self._kept_digest(results, chosen)
         return whole
