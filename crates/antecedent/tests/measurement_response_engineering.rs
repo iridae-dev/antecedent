@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     reason = "test scaffolding compares exact constants and indexes with small literals"
 )]
@@ -354,7 +353,10 @@ fn static_response_coordinates_publish_the_scored_interval() {
     let seed = 7;
     let (_, gp) = run_graph_posterior(response_data(300, seed), RefuteSuite::None, seed)
         .expect("graph-posterior run");
-    assert!(response_scalar(&gp).is_some_and(|(_, _, level, _)| level == REPORTED_LEVEL));
+    assert!(
+        response_scalar(&gp)
+            .is_some_and(|(_, _, level, _)| level.to_bits() == REPORTED_LEVEL.to_bits())
+    );
     // The published interval is the point estimate plus or minus the two-sided normal 0.975
     // quantile (1.959964) times the reported standard error. Whether the aggregate lands on the
     // population value of the frozen-weight aggregate is measured by
@@ -377,7 +379,8 @@ fn static_response_coordinates_publish_the_scored_interval() {
             run_class(&data, &(case.graph)(), level_query(1.0), bayes(), DEFAULT_RUN, seed)
                 .expect("class-aware level run");
         assert!(
-            response_scalar(&result).is_some_and(|(_, _, level, _)| level == REPORTED_LEVEL),
+            response_scalar(&result)
+                .is_some_and(|(_, _, level, _)| level.to_bits() == REPORTED_LEVEL.to_bits()),
             "{}: agreeing completions publish the shared posterior interval",
             case.cell.graph_class
         );

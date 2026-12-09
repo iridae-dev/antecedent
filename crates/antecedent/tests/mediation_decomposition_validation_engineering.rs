@@ -69,15 +69,13 @@ fn table_of(cells: &Cells) -> TabularData {
         .unwrap()
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "the bounded reference fixture preserves its exact calculations and local structure"
-)]
 fn count(cells: &Cells, t: Option<f64>, m: Option<f64>, y: Option<f64>) -> f64 {
     cells
         .iter()
         .filter(|(tv, mv, yv, _)| {
-            t.is_none_or(|v| v == *tv) && m.is_none_or(|v| v == *mv) && y.is_none_or(|v| v == *yv)
+            t.is_none_or(|v| v.to_bits() == tv.to_bits())
+                && m.is_none_or(|v| v.to_bits() == mv.to_bits())
+                && y.is_none_or(|v| v.to_bits() == yv.to_bits())
         })
         .map(|(_, _, _, n)| *n as f64)
         .sum()
@@ -120,15 +118,17 @@ struct Sensitivity {
 }
 
 impl Sensitivity {
-    #[allow(
-        clippy::float_cmp,
-        reason = "the bounded reference fixture preserves its exact calculations and local structure"
-    )]
     fn of(cells: &Cells) -> Self {
         let n: f64 = cells.iter().map(|c| c.3 as f64).sum();
         let mean = |t: f64, pick: fn(&(f64, f64, f64, usize)) -> f64| -> f64 {
-            let rows: f64 = cells.iter().filter(|c| c.0 == t).map(|c| c.3 as f64).sum();
-            cells.iter().filter(|c| c.0 == t).map(|c| pick(c) * c.3 as f64).sum::<f64>() / rows
+            let rows: f64 =
+                cells.iter().filter(|c| c.0.to_bits() == t.to_bits()).map(|c| c.3 as f64).sum();
+            cells
+                .iter()
+                .filter(|c| c.0.to_bits() == t.to_bits())
+                .map(|c| pick(c) * c.3 as f64)
+                .sum::<f64>()
+                / rows
         };
         let (m_mean, y_mean) =
             ([mean(0.0, |c| c.1), mean(1.0, |c| c.1)], [mean(0.0, |c| c.2), mean(1.0, |c| c.2)]);

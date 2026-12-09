@@ -52,10 +52,6 @@ fn constant_column() -> TabularData {
     )
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
-)]
 #[doc = "antecedent-measurement-group 2024 once"]
 #[doc = "antecedent-measurement-assay capability:structural.gcm_mechanism_selection gcm.model.mechanism_selection.selection_record cov.mechanism_selection.not_applicable.frequentist.none.l95.constant_tie_matches_the_fixture.v2_validation_not_applicable.exact_tie"]
 #[test]
@@ -113,7 +109,7 @@ fn constant_tie_matches_the_fixture() {
     }) {
         let expected = [1.0, 0.0, 0.0, 1.0, 1.0];
         let matched = returned.len() == expected.len()
-            && returned.iter().zip(expected).all(|(got, want)| got == &want);
+            && returned.iter().zip(expected).all(|(got, want)| got.to_bits() == want.to_bits());
         assert!(matched, "exact tie: {returned:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
         tally.record_exact_fixture(&returned, matched);

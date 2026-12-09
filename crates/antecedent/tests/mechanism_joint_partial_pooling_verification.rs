@@ -658,7 +658,17 @@ fn design_ranking_values_the_pooled_joint_law_as_its_belief() {
         let mut foreign = ranking_request(&over, &provider, 1);
         foreign.candidates[0].signal.prior_id = "another-belief".into();
         let refused = evaluate(foreign, &ctx()).expect_err("refused");
-        assert!(format!("{refused:?}").contains("retained aligned prior"), "{refused:?}");
+        assert!(
+            matches!(
+                &refused,
+                antecedent::analysis::design_ranking::DesignRankingError::InvalidRequest(_)
+            ),
+            "{refused:?}"
+        );
+        assert_eq!(
+            refused.refusal().map(|refusal| refusal.detail),
+            Some(antecedent_core::reason_details::design_ranking::INVALID_REQUEST.to_owned())
+        );
         evsi.push(row.evsi);
     }
     assert!((evsi[0] - evsi[1]).abs() > 1e-3, "{evsi:?}");
