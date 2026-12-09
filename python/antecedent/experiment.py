@@ -281,7 +281,6 @@ class SwitchbackEffect:
 
     @_direct_evidence.producer(
         native=("estimate_switchback_effect",),
-        calibration_reason="no_interval_reported",
     )
     def estimate(self, data: object) -> SwitchbackEstimate:
         """Estimate marginal period ITT with sequence-clustered uncertainty."""
@@ -1130,7 +1129,6 @@ class CUPEDEstimate:
 
 @_direct_evidence.producer(
     native=("estimate_cuped_effect",),
-    calibration_reason="no_interval_reported",
 )
 def estimate_cuped_effect(
     outcomes: Sequence[float],
@@ -1187,7 +1185,6 @@ class ANCOVAEstimate:
 
 @_direct_evidence.producer(
     native=("estimate_ancova_effect",),
-    calibration_reason="no_interval_reported",
 )
 def estimate_ancova_effect(
     data: object,
@@ -1286,7 +1283,6 @@ class RandomizationTest:
 
 @_direct_evidence.producer(
     native=("exact_randomization_test",),
-    calibration_reason="no_interval_reported",
 )
 def exact_randomization_test(
     outcomes: Sequence[float], assignment: Sequence[bool], propensity: float | Sequence[float]

@@ -7,7 +7,7 @@ from pathlib import Path
 import antecedent as ant
 import numpy as np
 from antecedent._native import identification_status_names
-from antecedent._verdict import VERDICTS, verdict_for
+from antecedent._verdict import describe_status, known_statuses, verdict_for, verdict_tone
 from antecedent.outcomes import require_success
 
 from _repo_text import REPO_ROOT, load_json
@@ -24,10 +24,21 @@ def _assert_schema(instance: dict) -> None:
         assert key in instance, key
 
 
-def test_verdict_table_is_exhaustive():
+def test_every_native_status_has_a_rust_authored_label():
     # DesignBased is a facade status; NotClaimed is the host's domain status for a noncausal
     # association. Neither is a native IdentificationStatus, so both are listed by name.
-    assert set(VERDICTS) == set(identification_status_names()) | {"DesignBased", "NotClaimed"}
+    assert set(known_statuses()) == set(identification_status_names()) | {
+        "DesignBased",
+        "NotClaimed",
+    }
+    assert describe_status("IdentifiedUnderParametricRestrictions") == (
+        "identified under parametric restrictions"
+    )
+    assert describe_status("IdentifiedUnderPriorRestrictions") == (
+        "identified under prior restrictions"
+    )
+    assert verdict_tone("GraphDependent") == "caution"
+    assert verdict_tone("NotClaimed") == "noncausal"
 
 
 def test_an_identified_backdoor_effect_renders_its_verdict_and_statement():
@@ -146,3 +157,21 @@ def test_certificate_matches_schema():
     assert len(certificate["cases"]) == pin["identification"]["completion_count"]
     assert certificate["identified_weight"] == pin["identification"]["identified_mass"]
     assert certificate["unidentified_weight"] == pin["identification"]["unidentified_mass"]
+
+
+def test_claim_sentences_are_authored_natively():
+    from antecedent import _native
+    from antecedent._claim import result_claim
+    from antecedent.outcomes import Answer
+
+    assert _native.identification_statement("Q", "NotIdentified") == "Q is not identified."
+    sentence = result_claim(
+        query="effect",
+        status="NonparametricallyIdentified",
+        method="backdoor.adjustment",
+        adjustment_set=("z",),
+        answer=Answer("point", value=1234567.0),
+        calibration=None,
+    )
+    assert sentence.endswith("answer is 1.23457e+06.")
+    assert _native.method_defaults()["joint_cells"]["folds"] == 5

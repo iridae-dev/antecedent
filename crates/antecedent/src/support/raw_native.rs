@@ -119,6 +119,17 @@ pub struct RawNativeEvidence {
 }
 
 impl RawNativeEvidence {
+    /// Standing of a direct result whose native producer stamped no evidence: no interval
+    /// reported, the performance assay owed, and the independent known truth missing.
+    #[must_use]
+    pub fn unpublished_standing() -> (&'static str, &'static str, Vec<&'static str>) {
+        (
+            antecedent_io_core::calibration::NO_INTERVAL_REPORTED,
+            PerformanceEvidence::Owed.as_str(),
+            vec!["independent_known_truth"],
+        )
+    }
+
     /// Standing of the point or decision assay.
     #[must_use]
     pub fn performance(&self) -> PerformanceEvidence {

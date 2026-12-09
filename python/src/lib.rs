@@ -68,6 +68,7 @@ mod categorical_treatment_api;
 mod chain_decision_api;
 mod checked_claim_api;
 mod choice_inference_api;
+mod claim_text_api;
 mod cohort_decision_api;
 mod cohort_pushdown_api;
 mod compact_export_api;
@@ -168,6 +169,7 @@ mod measurement_model_api;
 mod mechanism_composition_api;
 mod mechanism_discrepancy_api;
 mod mechanism_revision_api;
+mod method_defaults;
 mod method_provenance_api;
 mod missing_report;
 mod mixed_decision_api;
@@ -1965,6 +1967,9 @@ fn default_user_threads() -> u32 {
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(build_flavor, m)?)?;
     direct_publication::register(m)?;
+    claim_text_api::register(m)?;
+    batch_retarget_api::register(m)?;
+    method_defaults::register(m)?;
     data_diagnostics_api::register(m)?;
     data_snapshot::register(m)?;
     temporal_panel_api::register(m)?;

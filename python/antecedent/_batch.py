@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
-from . import _direct_status
+from . import _direct_status, _native
 from ._api import describe_refusal
 from ._coerce import coerce_refute
 from ._columns import refuse_named_identifiers
@@ -541,20 +541,10 @@ class BatchRetarget:
             }
             for claim in self.claims
         )
-        assessed = any(claim.support_status != "not_assessed" for claim in self.claims)
-        supported = bool(self.claims) and all(
-            claim.support_status == "supported" for claim in self.claims
+        support_standing, assessed = _native.retarget_support_standing(
+            [claim.support_status for claim in self.claims]
         )
-        refused = any(claim.support_status == "not_supported" for claim in self.claims)
-        support_standing = (
-            "supported"
-            if supported
-            else "partial"
-            if any(claim.support_status == "supported" for claim in self.claims)
-            else "not_supported"
-            if refused
-            else "not_assessed"
-        )
+        supported = support_standing == "supported"
         # Keep the producer's point-only inference claim separate from the covariance
         # and nominal-band availability; neither establishes measured calibration.
         band = {key: value for key, value in self._closed.items() if key != "members"}
@@ -679,11 +669,7 @@ def _retarget_member(raw: Mapping[str, Any], kind: str) -> RetargetMember:
         uncertainty_kind=raw.get("uncertainty_kind", "none"),
         query_index=raw.get("query_index"),
         n_eff=raw.get("n_eff"),
-        support_status=(
-            "not_supported"
-            if failure.get("support_refused")
-            else raw.get("support_status", _direct_status.NOT_ASSESSED)
-        ),
+        support_status=raw.get("support_status", _direct_status.NOT_ASSESSED),
         refusal_code=failure.get("reason_code"),
         refusal_detail=failure.get("detail"),
         refusal_message=failure.get("message"),

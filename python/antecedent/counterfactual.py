@@ -15,6 +15,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from . import _native
+from ._defaults import METHOD
 from ._deprecation import direct_path_deprecated
 from ._native import GcmIteResult
 from .errors import CausalTypeError
@@ -148,14 +149,14 @@ class FittedGcm:
         independent_noise: bool = False,
         bidirected_edges: list[tuple[str, str]] | None = None,
         allocation: str = "auto",
-        n_permutations: int = 200,
-        outer_draws: int = 200,
-        inner_draws: int = 40,
-        replicates: int = 4,
+        n_permutations: int = METHOD["intrinsic_influence"]["n_permutations"],
+        outer_draws: int = METHOD["intrinsic_influence"]["outer_draws"],
+        inner_draws: int = METHOD["intrinsic_influence"]["inner_draws"],
+        replicates: int = METHOD["intrinsic_influence"]["replicates"],
         fit_bootstrap: int = 0,
         posterior_draws: int = 0,
-        level: float = 0.95,
-        max_sources: int = 64,
+        level: float = METHOD["intrinsic_influence"]["level"],
+        max_sources: int = METHOD["intrinsic_influence"]["max_sources"],
         execution: Execution | None = None,
     ) -> str:
         ctl = native_controls(execution, seed="seed", threads="threads", cancel="cancel")
@@ -341,7 +342,7 @@ class FittedGcm:
         self,
         *,
         alpha: float = 0.05,
-        n_permutations: int = 20,
+        n_permutations: int = METHOD["model_evaluation"]["n_permutations"],
         execution: Execution | None = None,
     ) -> Any:
         """The fitted model's falsification evaluation on its own rows.

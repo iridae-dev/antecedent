@@ -637,7 +637,6 @@ def estimate_survival_ipcw(
 
 @_direct_evidence.producer(
     native=("randomized_survival_ipcw",),
-    calibration_reason="no_interval_reported",
 )
 def _estimate_survival_ipcw_direct(
     data: Any,
@@ -799,7 +798,6 @@ def estimate_cumulative_incidence_ipcw(
 
 @_direct_evidence.producer(
     native=("randomized_cumulative_incidence_ipcw",),
-    calibration_reason="no_interval_reported",
 )
 def _estimate_cumulative_incidence_ipcw_direct(
     data: Any,

@@ -512,3 +512,16 @@ def test_member_reads_the_rust_verdict_even_when_the_computation_succeeds():
             member = _retarget_member({**point, "support_status": standing}, kind)
             assert member.value == 3.0
             assert member.support_status == standing
+
+
+def test_family_support_standing_is_rolled_up_by_the_native_model():
+    from antecedent import _native
+
+    assert _native.retarget_support_standing([]) == ("not_assessed", False)
+    assert _native.retarget_support_standing(["supported", "supported"]) == ("supported", True)
+    assert _native.retarget_support_standing(["supported", "not_supported"]) == ("partial", True)
+    assert _native.retarget_support_standing(["not_assessed", "not_supported"]) == (
+        "not_supported",
+        True,
+    )
+    assert _native.retarget_support_standing(["not_assessed"]) == ("not_assessed", False)

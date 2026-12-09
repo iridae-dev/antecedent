@@ -11,13 +11,17 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._native import default_user_threads, omitted_defaults
+from ._native import default_user_threads, method_defaults, omitted_defaults
 
 #: ``bootstrap`` (on routes that resample), ``refute`` (before any cell
 #: downgrade), ``latency`` (never injected), the Bayesian draw budgets, the
 #: default propensity ``overlap`` clip/trim, and the transport query inference
 #: settings. Every Python-side default of these is read from here.
 OMITTED: dict[str, Any] = omitted_defaults()
+
+#: Keyword defaults of the native methods that carry their own engine configuration or binding
+#: constant, grouped by method. Python signatures read their numbers from here.
+METHOD: dict[str, dict[str, Any]] = method_defaults()
 
 TEMPORAL_QUERY_KINDS = frozenset({"pulse", "sustained", "temporal_mediation"})
 

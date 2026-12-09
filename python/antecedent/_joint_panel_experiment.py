@@ -17,6 +17,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._defaults import METHOD
 from ._panel_execution import run_panel
 from ._unit_support import read_unit_support
 from .errors import CausalTypeError, CausalValueError
@@ -262,7 +263,7 @@ class PanelJointExperiment:
         actions: Sequence[Mapping[str, Any]],
         candidates: Sequence[Mapping[str, Any]],
         ledger: Any,
-        replicates: int = 199,
+        replicates: int = METHOD["joint_panel_experiment"]["replicates"],
         execution: Execution | None = None,
     ) -> dict[str, Any]:
         """Rank independent future samples of one component, as ``PanelExperiment`` does."""
@@ -435,7 +436,7 @@ class PanelExperiment:
         actions: Sequence[Mapping[str, Any]],
         candidates: Sequence[Mapping[str, Any]],
         ledger: Any,
-        replicates: int = 199,
+        replicates: int = METHOD["joint_panel_experiment"]["replicates"],
         execution: Execution | None = None,
     ) -> dict[str, Any]:
         """Rank Gaussian future samples using affine utilities over whole response rows.
@@ -461,7 +462,7 @@ class PanelExperiment:
         actions: Sequence[Mapping[str, Any]],
         studies: Sequence[PanelFutureStudy],
         ledger: Any,
-        replicates: int = 199,
+        replicates: int = METHOD["joint_panel_experiment"]["replicates"],
         execution: Execution | None = None,
     ) -> dict[str, Any]:
         """Rank candidate studies, each possibly in a regime other than the observed one.

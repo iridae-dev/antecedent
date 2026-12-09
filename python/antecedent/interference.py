@@ -525,7 +525,6 @@ def _edge_values(
 
 @_direct_evidence.producer(
     native=("estimate_network_interference",),
-    calibration_reason="no_interval_reported",
 )
 def estimate(
     data: Any,
@@ -677,7 +676,6 @@ def estimate(
 
 @_direct_evidence.producer(
     native=("estimate_saturation_interference",),
-    calibration_reason="no_interval_reported",
 )
 def estimate_saturation_effects(
     data: Any,
@@ -788,7 +786,6 @@ def estimate_saturation_effects(
 
 @_direct_evidence.producer(
     native=("estimate_observational_network_exposure",),
-    calibration_reason="no_interval_reported",
 )
 def estimate_observational_network_exposure(
     data: Any,

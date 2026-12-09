@@ -54,6 +54,7 @@ from typing import Any
 
 from . import _native
 from ._data import ingest_columns
+from ._defaults import METHOD
 from ._penalty import bounded_penalty_list
 from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, native_controls
@@ -397,12 +398,12 @@ def factorized_joint_cells(
     all_orderings: bool = True,
     nuisance: str = "ridge_logistic",
     penalties: Sequence[float] | None = None,
-    inner_folds: int = 5,
-    folds: int = 5,
-    clip: float = 0.01,
-    min_cell_ess: float = 10.0,
-    normalization_tolerance: float = 1e-9,
-    ordering_tolerance_sd: float = 0.05,
+    inner_folds: int = METHOD["joint_cells"]["inner_folds"],
+    folds: int = METHOD["joint_cells"]["folds"],
+    clip: float = METHOD["joint_cells"]["clip"],
+    min_cell_ess: float = METHOD["joint_cells"]["min_cell_ess"],
+    normalization_tolerance: float = METHOD["joint_cells"]["normalization_tolerance"],
+    ordering_tolerance_sd: float = METHOD["joint_cells"]["ordering_tolerance_sd"],
     contrasts: Sequence[str] = (),
     level: float | None = None,
     execution: Execution | None = None,
@@ -488,8 +489,8 @@ def estimate_joint_cell_cost(
     all_orderings: bool = True,
     nuisance: str = "ridge_logistic",
     penalties: Sequence[float] | None = None,
-    inner_folds: int = 5,
-    folds: int = 5,
+    inner_folds: int = METHOD["joint_cells"]["inner_folds"],
+    folds: int = METHOD["joint_cells"]["folds"],
     rows: int | None = None,
 ) -> JointCellCost:
     """Count the fits of a factorized joint-cell estimate before running it.

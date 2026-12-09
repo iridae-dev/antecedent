@@ -104,6 +104,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._defaults import METHOD
 from ._mean_binding import bind_mean_reading
 from ._refusal import StructuredRefusal, raise_refusal
 from ._scientific import ScientificResult
@@ -2002,7 +2003,7 @@ def transport_pooled_differential(
     observed_total: int,
     *,
     target_validation: PopulationValidationCounts | None = None,
-    draws: int = 4000,
+    draws: int = METHOD["pooled_measurement"]["draws"],
     execution: Execution | None = None,
 ) -> PooledDifferentialCorrection:
     """Correct the target's recorded prevalence with error rates that differ by population.
@@ -2097,7 +2098,7 @@ def compile_pooled_differential_transport(
     observed_total: int,
     *,
     target_validation: PopulationValidationCounts | None = None,
-    draws: int = 4000,
+    draws: int = METHOD["pooled_measurement"]["draws"],
 ) -> CompiledPooledDifferentialTransport:
     """Compile the correction of the target's recorded prevalence with population-differential error.
 

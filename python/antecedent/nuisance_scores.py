@@ -37,6 +37,7 @@ from ._artifact_protocol import (
     artifact_export,
     container_bytes,
 )
+from ._defaults import METHOD
 from ._deprecation import accessor_deprecated
 from ._freeze import freeze, thaw
 from ._native import _ArrayFit as _NativeArrayFit
@@ -94,9 +95,9 @@ def _context(study: PreparedAnalysis[Any], execution: Execution | None) -> tuple
 def treatment_score_posterior(
     study: PreparedAnalysis[Any],
     *,
-    prior_sd: float = 2.0,
-    draws: int = 4000,
-    clip: float = 0.05,
+    prior_sd: float = METHOD["treatment_score"]["prior_sd"],
+    draws: int = METHOD["treatment_score"]["draws"],
+    clip: float = METHOD["treatment_score"]["clip"],
     summary_rows: Sequence[int] = (),
     execution: Execution | None = None,
 ) -> Outcome[NuisanceScoreProduct]:
@@ -153,9 +154,9 @@ def temporal_treatment_score(
     histories: Sequence[Sequence[float]],
     *,
     penalty: float | None = None,
-    intercept_sd: float = 1.0,
-    slope_sd: float = 1.0,
-    draws: int = 4000,
+    intercept_sd: float = METHOD["temporal_score"]["intercept_sd"],
+    slope_sd: float = METHOD["temporal_score"]["slope_sd"],
+    draws: int = METHOD["temporal_score"]["draws"],
     execution: Execution | None = None,
 ) -> Outcome[NuisanceScoreProduct]:
     """Fit scores on one independent-subject row per retained panel trajectory.

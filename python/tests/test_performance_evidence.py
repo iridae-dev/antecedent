@@ -54,7 +54,6 @@ def test_point_evidence_stays_separate_from_interval_and_support(monkeypatch) ->
 
     @producer(
         native=("example",),
-        calibration_reason="no_interval_reported",
     )
     def estimate() -> Point:
         return Point()
