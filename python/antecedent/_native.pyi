@@ -6799,6 +6799,7 @@ def open_compiled_study(
     resolved_uris: Sequence[str] | None = None,
     resolved_bodies: Sequence[bytes] | None = None,
     caller_supplied: bool = False,
+    retained_container_identity: str | None = None,
 ) -> tuple[str, bytes, list[str], list[bytes]]: ...
 def replay_study_plan(
     artifact: bytes,

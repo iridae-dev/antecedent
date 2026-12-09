@@ -62,7 +62,7 @@ fn write_compiled_study(
 /// placements. A missing URI leaves that required body unresolved. Returns
 /// `(status_json, invariant, roles, bodies)`.
 #[pyfunction]
-#[pyo3(signature = (data, expected_identity, resolved_uris=None, resolved_bodies=None, caller_supplied=false))]
+#[pyo3(signature = (data, expected_identity, resolved_uris=None, resolved_bodies=None, caller_supplied=false, retained_container_identity=None))]
 #[allow(
     clippy::type_complexity,
     reason = "the tuple is the documented Python shape of the opened study"
@@ -74,6 +74,7 @@ fn open_compiled_study(
     resolved_uris: Option<Vec<String>>,
     resolved_bodies: Option<Vec<Vec<u8>>>,
     caller_supplied: bool,
+    retained_container_identity: Option<String>,
 ) -> PyResult<(String, Py<PyBytes>, Vec<String>, Vec<Py<PyBytes>>)> {
     let resolved = match (resolved_uris, resolved_bodies) {
         (None, None) => Vec::new(),
@@ -86,18 +87,28 @@ fn open_compiled_study(
             ));
         }
     };
+    let container = retained_container_identity
+        .as_deref()
+        .map(antecedent::io::RetainedArtifactIdentity::from_hex)
+        .transpose()
+        .map_err(crate::value_err_display)?;
+    let invariant_identity = container
+        .as_ref()
+        .map(|_| antecedent::io::RetainedArtifactIdentity::from_hex(expected_identity))
+        .transpose()
+        .map_err(crate::value_err_display)?;
     let opened = crate::detach_catch(py, || {
-        compiled_study::open(
-            data,
-            expected_identity,
-            &|uri| {
-                resolved
-                    .iter()
-                    .find(|(candidate, _)| candidate == uri)
-                    .map(|(_, body)| body.clone())
-            },
-            caller_supplied,
-        )
+        let resolve = |uri: &str| {
+            resolved.iter().find(|(candidate, _)| candidate == uri).map(|(_, body)| body.clone())
+        };
+        // A container identity the consumer retained is checked against the bytes before the
+        // invariant is read; without one, the invariant identity alone binds the study.
+        match (&container, &invariant_identity) {
+            (Some(container), Some(invariant)) => {
+                compiled_study::open_retained(data, container, invariant, &resolve, caller_supplied)
+            }
+            _ => compiled_study::open(data, expected_identity, &resolve, caller_supplied),
+        }
         .map_err(crate::value_err_display)
     })?;
     let status = json!({

@@ -19,7 +19,7 @@ import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from . import _checkpoint
+from . import _checkpoint, _retained
 from ._checkpoint import Checkpoint
 from ._native import open_compiled_study, write_compiled_study
 from .errors import CausalTypeError
@@ -93,6 +93,7 @@ def open_study(
     *,
     resolved: Mapping[str, bytes] | None = None,
     caller_supplied: bool = False,
+    retained_identity: str | None = None,
 ) -> OpenedStudy:
     """Open ``data`` under ``expected_identity``.
 
@@ -101,6 +102,10 @@ def open_study(
     with all required bodies re-executes its estimator. Read ``resumable``
     and ``unresolved`` before using ``estimate``.
     ``caller_supplied`` declares whether the caller has provided a live callback.
+    ``retained_identity`` is the container identity the caller kept when the study was stored
+    (``antecedent.artifacts.artifact_identity`` of the original bytes): the container is checked
+    against it before the invariant is read, apart from ``expected_identity``, which binds the
+    invariant alone.
     """
     uris = []
     payloads = []
@@ -113,6 +118,7 @@ def open_study(
         uris,
         payloads,
         caller_supplied,
+        _retained.native(retained_identity),
     )
     loaded = json.loads(status)
     return OpenedStudy(
