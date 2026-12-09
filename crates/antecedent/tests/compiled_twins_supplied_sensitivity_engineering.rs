@@ -4,13 +4,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::too_many_lines,
     clippy::cast_possible_wrap,
     clippy::manual_midpoint,
-    reason = "bits are compared exactly; the fixtures are small; the oracle enumerates at most a few dozen pairs and writes the mid-rank as the textbook does"
+    reason = "the fixtures are small; the oracle enumerates at most a few dozen pairs and writes the mid-rank as the textbook does"
 )]
 
 use antecedent::analysis::supplied_sensitivity_programs::{
@@ -168,7 +167,7 @@ fn a_kernel_refusal_is_the_same_refusal_on_both_paths() {
         panic!("the kernel refuses all-zero differences");
     };
     let direct = rosenbaum_range(scalar_target(), &zeros, &[1.0], 0.05, None).unwrap_err();
-    assert_eq!(compiled.to_string(), direct.to_string());
+    assert_eq!(compiled, direct);
 
     let program = compile_matched_design_sensitivity(
         MatchedDesign::Sets {
@@ -184,7 +183,7 @@ fn a_kernel_refusal_is_the_same_refusal_on_both_paths() {
         panic!("the kernel refuses Gamma below one");
     };
     let direct = matched_sets_upper_p(&sets(), MatchedSetScore::Outcomes, 0.5).unwrap_err();
-    assert_eq!(compiled.to_string(), direct.to_string());
+    assert_eq!(compiled, direct);
 
     // Inside another program's lowered dispatch the compiler refuses with the family's detail.
     let scoped = ctx().enter_lowered_dispatch(SemanticDigest::from_bytes([3_u8; 32]));
@@ -198,9 +197,8 @@ fn a_kernel_refusal_is_the_same_refusal_on_both_paths() {
         &scoped,
     )
     .unwrap_err();
-    let text = refusal.to_string();
-    assert!(text.contains("public_builder_reentry"), "{text}");
-    assert!(text.contains(MATCHED_REENTRY_DETAIL), "{text}");
+    assert_eq!(refusal.reason_code(), Some("public_builder_reentry"), "{refusal}");
+    assert_eq!(refusal.reason_detail().as_deref(), Some(MATCHED_REENTRY_DETAIL), "{refusal}");
 }
 
 #[test]
@@ -378,7 +376,7 @@ fn a_supplied_estimate_refusal_is_the_kernels() {
         panic!("the kernel refuses a non-positive ratio");
     };
     let direct = evalue_range(scalar_target(), interval, EffectScale::RiskRatio).unwrap_err();
-    assert_eq!(compiled.to_string(), direct.to_string());
+    assert_eq!(compiled, direct);
     // Two coordinates against a one-label target.
     let program = compile_supplied_estimate_evalue(
         SuppliedEstimate::Vector {
@@ -402,7 +400,7 @@ fn a_supplied_estimate_refusal_is_the_kernels() {
         &scoped,
     )
     .unwrap_err();
-    assert!(refusal.to_string().contains("public_builder_reentry"));
+    assert_eq!(refusal.reason_code(), Some("public_builder_reentry"), "{refusal}");
 }
 
 #[test]

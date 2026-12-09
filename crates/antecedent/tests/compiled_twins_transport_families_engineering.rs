@@ -3,7 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits of both paths are compared exactly")]
 #![allow(
     deprecated,
     reason = "the twins call the direct facade entries the compiled routes replace"
@@ -209,7 +208,7 @@ fn the_prepared_stage_estimate_through_the_program_is_the_prepared_estimate() {
     cancelled.cancellation.cancel();
     let compiled_refusal = compiled.estimate(&cancelled).unwrap_err();
     let direct_refusal = prepared.estimate(&cancelled).unwrap_err();
-    assert_eq!(compiled_refusal.to_string(), direct_refusal.to_string());
+    assert_eq!(compiled_refusal, direct_refusal);
 }
 
 // ---- measurement transport (fixture of tests/transported_measurement_facade.rs) --------------

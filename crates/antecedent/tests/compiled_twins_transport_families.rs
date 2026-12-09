@@ -16,7 +16,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits of both paths are compared exactly")]
 #![allow(
     deprecated,
     reason = "the twins call the direct facade entries the compiled routes replace"

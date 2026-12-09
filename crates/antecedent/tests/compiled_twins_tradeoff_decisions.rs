@@ -19,8 +19,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits are compared exactly")]
-
 use antecedent::analysis::claim_decision_programs::{ContractSource, SuppliedClaimSet};
 use antecedent::analysis::preference_learning_programs::{
     TerminalError as LearningError, compile_choice_model, compile_choice_model_relearn,
@@ -891,10 +889,8 @@ fn exactly_tied_actions_are_decided_as_a_tie_without_subdividing() {
         result.regions[0].status,
         RegionStatus::Undecided { candidates: vec!["A".into(), "B".into()] }
     );
-    assert_eq!(
-        (result.regions[0].lower.as_slice(), result.regions[0].upper.as_slice()),
-        ([0.0].as_slice(), [1.0].as_slice())
-    );
+    antecedent_test_support::assert_all_bits_eq(result.regions[0].lower.as_slice(), &[0.0]);
+    antecedent_test_support::assert_all_bits_eq(result.regions[0].upper.as_slice(), &[1.0]);
     for action in &result.actions {
         let (lo, hi) = action.worst_case_regret_bounds.unwrap();
         assert!(lo == 0.0 && (0.0..1e-300).contains(&hi), "{}: ({lo}, {hi})", action.id);

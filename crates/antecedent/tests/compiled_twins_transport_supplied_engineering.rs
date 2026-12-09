@@ -3,7 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits of both paths are compared exactly")]
 #![allow(
     deprecated,
     reason = "the twins call the direct facade entries the compiled route replaces"
@@ -288,7 +287,7 @@ fn supplied_regressions_refuse_where_the_route_would_ignore_them() {
             .unwrap()
             .run(&ctx)
             .expect_err("a Bayesian study does not read supplied regressions");
-        assert!(bayesian.to_string().contains("option_not_applicable"), "{bayesian}");
+        assert_eq!(bayesian.reason_code(), Some("option_not_applicable"), "{bayesian}");
     });
 }
 
@@ -373,7 +372,12 @@ fn a_response_grid_with_a_column_count_off_the_grid_refuses_at_compile() {
         vec![VariableId::from_raw(7)],
     );
     let error = Study::compile_transport_response_grid(request, &ctx).expect_err("refused");
-    assert!(error.to_string().contains("grid points"), "{error}");
+    assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
+    assert_eq!(
+        error.reason_detail().as_deref(),
+        Some(antecedent_core::reason_details::transport_response_grid::GRID_COLUMNS_MISMATCH),
+        "{error}"
+    );
 }
 
 #[test]

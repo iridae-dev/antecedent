@@ -3,8 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits are compared exactly")]
-
 use std::sync::Arc;
 
 use antecedent::Study;
@@ -408,7 +406,10 @@ mod joint_cells {
             &*propensity_factory,
         )
         .unwrap_err();
-        assert!(direct.to_string().contains("caller factories cannot be combined"), "{direct}");
+        assert!(
+            matches!(direct, antecedent_estimate::EstimationError::Unsupported { .. }),
+            "{direct}"
+        );
         // The compiled route refuses it at compile, before anything is bound or fitted.
         let error = Study::compile_joint_cells_learners(JointCellsLearnersRequest::new(
             data,
@@ -421,8 +422,11 @@ mod joint_cells {
         ))
         .unwrap_err();
         assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
-        assert!(
-            error.to_string().contains(antecedent_core::reason_details::joint_cells_caller_learners::BUILT_IN_LEARNER_DECLARED),
+        assert_eq!(
+            error.reason_detail().as_deref(),
+            Some(
+                antecedent_core::reason_details::joint_cells_caller_learners::BUILT_IN_LEARNER_DECLARED
+            ),
             "{error}"
         );
     }

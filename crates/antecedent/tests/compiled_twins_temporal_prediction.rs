@@ -10,11 +10,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    clippy::cast_precision_loss,
-    reason = "the bits are compared exactly and the mean divides by a row count"
-)]
+#![allow(clippy::cast_precision_loss, reason = "the mean divides by a row count")]
 
 use std::sync::Arc;
 
@@ -163,7 +159,7 @@ fn a_kernel_refusal_is_the_same_refusal_on_both_paths() {
     let TemporalPredictionError::Estimation(compiled) = compiled else {
         panic!("the kernel's own error: {compiled:?}");
     };
-    assert_eq!(direct.to_string(), compiled.to_string());
+    assert_eq!(direct, compiled);
 }
 
 #[test]

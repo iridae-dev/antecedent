@@ -134,9 +134,12 @@ fn offered_to_other_consumers(claim: &PropagationClaim) {
         refusal.detail,
         antecedent_core::reason_details::decision_reliability::ARTIFACT_KIND_MISMATCH
     );
-    assert!(refusal.message.contains("expected decision_reliability_v1"));
-    assert!(refusal.message.contains("supplied joint_law_propagation_v1"));
-    assert!(refusal.remedy.is_some_and(|r| r.contains("joint-law propagation consumer")));
+    assert_eq!(
+        refusal.remedy,
+        Some(antecedent_design::inverse_query_artifact::artifact_kind_remedy(
+            "joint_law_propagation_v1"
+        ))
+    );
 
     let refusal = consume_mechanism_composition_artifact(&bytes, None, &ctx())
         .expect_err("a spread is not a mechanism composition");
@@ -148,7 +151,12 @@ fn offered_to_other_consumers(claim: &PropagationClaim) {
     let first = &refusal.refusals[0];
     assert_eq!(first.supplied.as_deref(), Some("joint_law_propagation_v1"));
     assert_eq!(first.expected.as_deref(), Some("mechanism_composition_v1"));
-    assert!(first.remedy.is_some_and(|r| r.contains("joint-law propagation consumer")));
+    assert_eq!(
+        first.remedy,
+        Some(antecedent_design::inverse_query_artifact::artifact_kind_remedy(
+            "joint_law_propagation_v1"
+        ))
+    );
 
     let error = inverse_query::consume(&bytes, None)
         .expect_err("a spread is not an inverse-query artifact");
@@ -161,7 +169,12 @@ fn offered_to_other_consumers(claim: &PropagationClaim) {
     );
     assert_eq!(refusal.expected.as_deref(), Some("inverse_functional_query_v1"));
     assert_eq!(refusal.supplied.as_deref(), Some("joint_law_propagation_v1"));
-    assert!(refusal.remedy.is_some_and(|r| r.contains("joint-law propagation consumer")));
+    assert_eq!(
+        refusal.remedy,
+        Some(antecedent_design::inverse_query_artifact::artifact_kind_remedy(
+            "joint_law_propagation_v1"
+        ))
+    );
 }
 
 #[test]

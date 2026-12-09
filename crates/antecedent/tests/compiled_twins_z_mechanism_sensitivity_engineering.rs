@@ -3,8 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits are compared exactly")]
-
 use std::sync::Arc;
 
 use antecedent::analysis::z_transport_sensitivity_program::{
@@ -209,7 +207,7 @@ fn the_compiled_range_equals_the_direct_kernel_call() {
         &scoped,
     )
     .unwrap_err();
-    assert!(refusal.to_string().contains("public_builder_reentry"));
+    assert_eq!(refusal.reason_code(), Some("public_builder_reentry"), "{refusal}");
 }
 
 #[test]
