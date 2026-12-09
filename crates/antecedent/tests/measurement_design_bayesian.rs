@@ -24,7 +24,6 @@
 )]
 #![allow(
     clippy::cast_possible_truncation,
-    clippy::float_cmp,
     reason = "test scaffolding compares exact constants and indexes with small literals"
 )]
 

@@ -12,7 +12,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     reason = "integration test with planted truths and a hand-written reference"
 )]

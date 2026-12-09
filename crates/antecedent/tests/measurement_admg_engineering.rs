@@ -3,11 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 mod common;
 
 use antecedent::discovery::{GraphPosterior, SamplingSummary};
@@ -47,9 +42,9 @@ fn counted_frontdoor(cols: &(Vec<f64>, Vec<f64>, Vec<f64>), t_level: f64) -> f64
     let count = |tv: Option<f64>, mv: Option<f64>, yv: Option<f64>| -> f64 {
         (0..t.len())
             .filter(|&i| {
-                tv.is_none_or(|v| t[i] == v)
-                    && mv.is_none_or(|v| m[i] == v)
-                    && yv.is_none_or(|v| y[i] == v)
+                tv.is_none_or(|v| t[i].to_bits() == v.to_bits())
+                    && mv.is_none_or(|v| m[i].to_bits() == v.to_bits())
+                    && yv.is_none_or(|v| y[i].to_bits() == v.to_bits())
             })
             .count() as f64
     };

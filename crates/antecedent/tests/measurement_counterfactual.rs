@@ -45,7 +45,6 @@
     reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
 )]
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     reason = "test scaffolding compares exact constants and indexes with small literals"
 )]
@@ -148,22 +147,17 @@ fn run(
     Some((study, result))
 }
 
-/// The outcome family the counterfactual path selected, from its audit diagnostic.
+/// The outcome family the counterfactual path selected, from its audit diagnostic's typed
+/// `selected.<variable>` field.
 fn selected_outcome_family(result: &StudyResult, outcome: u32) -> String {
-    let text = result
+    let key = format!("selected.{outcome}");
+    result
         .diagnostics
         .iter()
         .find(|d| d.code.as_ref() == "gcm.counterfactual.mechanisms")
-        .map(|d| d.message.to_string())
-        .unwrap_or_default();
-    let marker = format!("variable={outcome};");
-    text.split(" | ")
-        .find(|chunk| chunk.contains(&marker))
-        .and_then(|chunk| chunk.split("selected=").nth(1))
-        .and_then(|rest| rest.split(';').next())
-        .unwrap_or("")
-        .trim()
-        .to_string()
+        .and_then(|d| d.fields.iter().find(|(name, _)| name.as_ref() == key))
+        .map(|(_, family)| family.to_string())
+        .unwrap_or_default()
 }
 
 // ---------------------------------------------------------------- emission
@@ -190,7 +184,8 @@ fn unit_intervals(result: &StudyResult) -> (usize, Vec<(f64, f64)>) {
     let cf = result.counterfactual().expect("counterfactual slot");
     let intervals = cf.unit_effect_intervals.as_ref().expect("Bayesian unit_effect_intervals");
     assert_eq!(
-        intervals.level, REPORTED_LEVEL,
+        intervals.level.to_bits(),
+        REPORTED_LEVEL.to_bits(),
         "per-unit intervals are published at the reported level"
     );
     assert_eq!(intervals.method, UNIT_INTERVAL);
@@ -347,7 +342,7 @@ fn counterfactual_interaction_bayesian_unit_and_mean_ite_coverage() {
             let b = column(data, "b");
             [
                 b.iter().position(|v| *v == 0.0).expect("a b = 0 unit"),
-                b.iter().position(|v| *v == 1.0).expect("a b = 1 unit"),
+                b.iter().position(|v| v.to_bits() == 1.0_f64.to_bits()).expect("a b = 1 unit"),
             ]
         },
         &["linear_interactions", "linear_spline"],

@@ -6,7 +6,6 @@
     not(feature = "development"),
     allow(dead_code, unused_imports, reason = "the helpers serve the tests this feature compiles")
 )]
-#![allow(clippy::float_cmp, reason = "fixture values and categorical codes are compared exactly")]
 #![allow(
     clippy::cast_possible_truncation,
     reason = "test scaffolding compares exact constants and indexes with small literals"
@@ -484,10 +483,16 @@ fn frontdoor_saturated_effect(data: &TabularData) -> f64 {
     let (t, y, m) = (column(0), column(1), column(2));
     let n = t.len() as f64;
     let count = |tv: f64, mv: Option<f64>| {
-        (0..t.len()).filter(|&i| t[i] == tv && mv.is_none_or(|v| m[i] == v)).count() as f64
+        (0..t.len())
+            .filter(|&i| {
+                t[i].to_bits() == tv.to_bits() && mv.is_none_or(|v| m[i].to_bits() == v.to_bits())
+            })
+            .count() as f64
     };
     let mean_y = |tv: f64, mv: f64| {
-        let rows: Vec<usize> = (0..t.len()).filter(|&i| t[i] == tv && m[i] == mv).collect();
+        let rows: Vec<usize> = (0..t.len())
+            .filter(|&i| t[i].to_bits() == tv.to_bits() && m[i].to_bits() == mv.to_bits())
+            .collect();
         rows.iter().map(|&i| y[i]).sum::<f64>() / rows.len() as f64
     };
     let value = |arm: f64| -> f64 {
