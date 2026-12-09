@@ -473,6 +473,23 @@ pub fn inspect_program_schedule_bundle_within(
     inspect_bounded(bytes, expected_identity, &BundleLimits::within(ctx), read_max(ctx))
 }
 
+/// [`inspect_program_schedule_bundle_within`], admitting only the artifact the consumer retained: the bytes bind to
+/// `retained` before they are read.
+///
+/// # Errors
+/// As [`inspect_program_schedule_bundle_within`], and `external_binding_mismatch` when the bytes are not the retained
+/// artifact.
+pub fn inspect_program_schedule_bundle_expecting_within(
+    bytes: &[u8],
+    expected_identity: &str,
+    retained: &RetainedArtifactIdentity,
+    ctx: &ExecutionContext,
+) -> Result<ScheduleReplayInputs, ScheduleBundleError> {
+    load_expecting(bytes, retained, |bytes| {
+        inspect_program_schedule_bundle_within(bytes, expected_identity, ctx)
+    })
+}
+
 fn inspect_bounded(
     bytes: &[u8],
     expected_identity: &str,
@@ -718,5 +735,22 @@ impl NodeVerifier for DecisionVerifier {
             ));
         }
         verified_terminal(&terminal).map_err(|error| failure(BundleStage::TamperedQuantity, &error))
+    }
+}
+
+#[cfg(test)]
+mod retained_context_tests {
+    use super::inspect_program_schedule_bundle_expecting_within;
+    use crate::retained_test_support::{other_artifact, refused_as_not_retained};
+
+    #[test]
+    fn schedule_bundle_inspection_within_refuses_other_bytes() {
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        refused_as_not_retained(&inspect_program_schedule_bundle_expecting_within(
+            b"not an artifact",
+            "bundle",
+            &other_artifact(),
+            &ctx,
+        ));
     }
 }

@@ -279,6 +279,22 @@ impl DecisionReliabilityArtifact {
         Self::read(bytes, crate::error::read_budget(ctx))
     }
 
+    /// [`Self::from_bytes_within`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes_within`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn from_bytes_expecting_within(
+        bytes: &[u8],
+        retained: &antecedent_io_core::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+            Self::from_bytes_within(bytes, ctx)
+        })
+    }
+
     fn read(bytes: &[u8], max_bytes: usize) -> Result<Self, IoError> {
         let parts = antecedent_io_core::decode_container(
             DECISION_RELIABILITY_KIND,
@@ -386,5 +402,20 @@ mod retained_tests {
             &consume_expecting(&bytes, &expected, &ctx, &retained),
         );
         refused_as_not_retained(&consume_expecting(&bytes, &expected, &ctx, &other_artifact()));
+    }
+
+    #[test]
+    fn decision_reliability_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes()
+    {
+        let bytes = b"not an artifact".to_vec();
+        let _retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let _expected = DecisionReliabilityExpectation::default();
+        let ctx = ExecutionContext::for_tests(1);
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        refused_as_not_retained(&DecisionReliabilityArtifact::from_bytes_expecting_within(
+            &bytes,
+            &other_artifact(),
+            &ctx,
+        ));
     }
 }

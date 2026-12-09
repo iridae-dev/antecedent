@@ -300,3 +300,42 @@ def test_a_saved_policy_replays_identically_in_three_fresh_processes(tmp_path):
     assert replayed_identity == identity, "the replay identity is the one recorded at save"
     assert replayed_draws == expected
     assert decode_policy_program(NAMES, saved) == tuple(programs)
+
+
+def test_a_retained_program_with_callbacks_decodes_under_an_execution_and_other_bytes_are_refused():
+    from antecedent.artifacts import artifact_identity
+
+    programs = [transform("price", maximum(10, 0.85 * generated()))]
+    data = encode_policy_program(NAMES, programs)
+    execution = Execution(seed=3)
+    decoded = decode_programs(
+        NAMES,
+        data,
+        [],
+        retained_identity=artifact_identity(data),
+        execution=execution,
+    )
+    assert decoded == tuple(programs)
+    with pytest.raises(CausalError, match="external_binding_mismatch"):
+        decode_programs(
+            NAMES,
+            data,
+            [],
+            retained_identity=artifact_identity(b"another artifact"),
+            execution=execution,
+        )
+
+
+def test_native_callback_program_decode_refuses_a_wrong_identity_on_its_own():
+    from antecedent import _native
+    from antecedent.artifacts import artifact_identity
+
+    data = encode_policy_program(NAMES, [transform("price", maximum(10, 0.85 * generated()))])
+    with pytest.raises(Exception, match="retained"):
+        _native.decode_callback_policy_program(
+            NAMES,
+            bytes(data),
+            [],
+            artifact_identity(b"another artifact"),
+            Execution(seed=3).cancel,
+        )

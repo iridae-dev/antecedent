@@ -850,6 +850,23 @@ impl MechanismDiscrepancyArtifact {
         Self::consume(bytes, expected, ceiling)
     }
 
+    /// [`Self::from_bytes_within`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes_within`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn from_bytes_expecting_within(
+        bytes: &[u8],
+        expected: Option<&MechanismDiscrepancyIdentity>,
+        retained: &antecedent_io_core::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, MechanismDiscrepancyArtifactError> {
+        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+            Self::from_bytes_within(bytes, expected, ctx)
+        })
+    }
+
     fn consume(
         bytes: &[u8],
         expected: Option<&MechanismDiscrepancyIdentity>,
@@ -911,6 +928,27 @@ mod retained_tests {
                 support::BYTES,
                 None,
                 &support::other(),
+            ),
+        );
+    }
+
+    #[test]
+    fn mechanism_discrepancy_artifact_expecting_within_binds_the_retained_bytes() {
+        use crate::retained_test_support as support;
+        let ctx = antecedent_core::ExecutionContext::for_tests(0);
+        support::assert_binds(
+            MechanismDiscrepancyArtifact::from_bytes_within(support::BYTES, None, &ctx),
+            MechanismDiscrepancyArtifact::from_bytes_expecting_within(
+                support::BYTES,
+                None,
+                &support::matching(),
+                &ctx,
+            ),
+            MechanismDiscrepancyArtifact::from_bytes_expecting_within(
+                support::BYTES,
+                None,
+                &support::other(),
+                &ctx,
             ),
         );
     }

@@ -1420,6 +1420,22 @@ impl PropagationChainRecordWire {
         Self::decode_within(bytes, &limits)
     }
 
+    /// [`Self::decode_in`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::decode_in`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn decode_expecting_in(
+        bytes: &[u8],
+        retained: &crate::retained_artifact::RetainedArtifactIdentity,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, Error> {
+        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+            Self::decode_in(bytes, ctx)
+        })
+    }
+
     /// As [`Self::decode`], admitting only the artifact the consumer retained.
     ///
     /// The bytes bind to `retained`
@@ -1834,5 +1850,21 @@ mod retained_tests {
             .err()
         );
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+
+    #[test]
+    fn propagation_chain_record_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes()
+     {
+        let bytes: &[u8] = b"not an artifact";
+        let _retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        for refused in [PropagationChainRecordWire::decode_expecting_in(bytes, &other, &ctx)
+            .err()
+            .map(|error| format!("{error:?}"))]
+        {
+            let refused = refused.expect("other bytes are refused");
+            assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+        }
     }
 }

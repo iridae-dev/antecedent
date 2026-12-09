@@ -608,20 +608,18 @@ pub(crate) fn encode_policy_program<'py>(
 
 /// Decode and verify a program artifact back to named-variable program text.
 #[pyfunction]
-#[pyo3(signature = (names, data, retained_identity=None))]
+#[pyo3(signature = (names, data, retained_identity=None, cancel=None))]
 pub(crate) fn decode_policy_program(
     names: Vec<String>,
     data: &[u8],
     retained_identity: Option<&str>,
+    cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<String> {
     let retained = crate::retained_artifact_api::retained(retained_identity)?;
+    let ctx = crate::transport_common::execution_context(0, None, cancel);
     let interventions = match &retained {
-        Some(retained) => artifact::decode_policy_program_expecting(data, retained),
-        #[allow(
-            deprecated,
-            reason = "the unbound Python loader warns and stays reachable until 4.0"
-        )]
-        None => artifact::decode_policy_program(data),
+        Some(retained) => artifact::decode_policy_program_expecting_within(data, retained, &ctx),
+        None => artifact::decode_policy_program_within(data, &ctx),
     }
     .map_err(io_err)?;
     artifact::named_json_from_interventions(&interventions, &names).map_err(io_err)

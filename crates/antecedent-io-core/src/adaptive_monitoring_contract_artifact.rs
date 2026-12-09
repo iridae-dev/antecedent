@@ -1549,6 +1549,23 @@ impl AdaptiveMonitoringContractArtifact {
         check(&meta, expected_identity, None)
     }
 
+    /// [`Self::from_bytes_in`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes_in`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn from_bytes_expecting_in(
+        bytes: &[u8],
+        expected_identity: Option<&str>,
+        retained: &crate::retained_artifact::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, Error> {
+        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+            Self::from_bytes_in(bytes, expected_identity, ctx)
+        })
+    }
+
     /// Consume a participant-bound artifact against an independently retained source identity.
     ///
     /// # Errors
@@ -1575,6 +1592,24 @@ impl AdaptiveMonitoringContractArtifact {
         let meta =
             decode_meta_within(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))?;
         check(&meta, Some(expected_identity), Some(expected_source))
+    }
+
+    /// [`Self::from_bytes_with_source_in`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes_with_source_in`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn from_bytes_with_source_expecting_in(
+        bytes: &[u8],
+        expected_identity: &str,
+        expected_source: &str,
+        retained: &crate::retained_artifact::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, Error> {
+        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+            Self::from_bytes_with_source_in(bytes, expected_identity, expected_source, ctx)
+        })
     }
 
     /// Consume a participant-bound artifact after binding its retained bytes.
@@ -1662,6 +1697,41 @@ mod retained_tests {
         let refused = format!(
             "{:?}",
             AdaptiveMonitoringContractArtifact::from_bytes_expecting(bytes, None, &other).err()
+        );
+        assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+
+    #[test]
+    fn adaptive_monitoring_contract_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes()
+     {
+        let bytes: &[u8] = b"not an artifact";
+        let _retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        for refused in
+            [AdaptiveMonitoringContractArtifact::from_bytes_expecting_in(bytes, None, &other, &ctx)
+                .err()
+                .map(|error| format!("{error:?}"))]
+        {
+            let refused = refused.expect("other bytes are refused");
+            assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+        }
+    }
+
+    #[test]
+    fn adaptive_monitoring_contract_with_source_expecting_in_refuses_other_bytes() {
+        let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        let refused = format!(
+            "{:?}",
+            AdaptiveMonitoringContractArtifact::from_bytes_with_source_expecting_in(
+                b"not an artifact",
+                "identity",
+                "source",
+                &other,
+                &ctx
+            )
+            .err()
         );
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
     }

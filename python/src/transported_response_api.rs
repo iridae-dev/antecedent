@@ -377,27 +377,27 @@ fn transported_decision_export(
 /// re-evaluate the decision and require the stored identity and every action value to match bit
 /// for bit. Returns the re-derived decision JSON and the carried response.
 #[pyfunction]
-#[pyo3(signature = (artifact, expected_identity=None, retained_identity=None))]
+#[pyo3(signature = (artifact, expected_identity=None, retained_identity=None, cancel=None))]
 fn transported_decision_consume(
     artifact: &[u8],
     expected_identity: Option<&str>,
     retained_identity: Option<&str>,
+    cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<String>, Option<TransportedResponseHandle>, Option<String>)> {
     let retained = crate::retained_artifact_api::retained(retained_identity)?;
     crate::catch_ffi(|| {
+        let ctx = crate::transport_common::execution_context(0, None, cancel);
         let consumed = match &retained {
-            Some(retained) => antecedent::design::transported_decision_artifact::consume_transported_decision_expecting(
+            Some(retained) => antecedent::design::transported_decision_artifact::consume_transported_decision_expecting_within(
                 artifact,
                 expected_identity,
                 retained,
+                &ctx,
             ),
-            #[allow(
-                deprecated,
-                reason = "the unbound Python loader warns and stays reachable until 4.0"
-            )]
-            None => antecedent::design::transported_decision_artifact::consume_transported_decision(
+            None => antecedent::design::transported_decision_artifact::consume_transported_decision_within(
                 artifact,
                 expected_identity,
+                &ctx,
             ),
         };
         Ok(match consumed {

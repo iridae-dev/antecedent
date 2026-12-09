@@ -1898,6 +1898,7 @@ pub mod structure_identification {
 pub mod transported_decision_artifact {
     pub use antecedent_design::transported_decision_artifact::{
         ConsumedTransportedDecision, consume_transported_decision_expecting,
+        consume_transported_decision_expecting_within, consume_transported_decision_within,
         export_transported_decision,
     };
 

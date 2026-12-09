@@ -91,3 +91,46 @@ def test_a_damaged_container_or_the_wrong_type_is_refused(prepared):
         require_success(tr.consume_transported_decision(bytes(data[: len(data) // 2])))
     with pytest.raises(CausalTypeError, match="artifact is bytes"):
         tr.consume_transported_decision("bytes")  # type: ignore[arg-type]
+
+
+def test_a_retained_decision_is_consumed_under_an_execution_and_other_bytes_are_refused(prepared):
+    from antecedent import Execution
+    from antecedent.artifacts import artifact_identity
+    from antecedent.errors import CausalError
+
+    original = decided(prepared)
+    data = bytes(original.export())
+    execution = Execution(seed=3)
+    consumed = require_success(
+        tr.consume_transported_decision(
+            data,
+            original.decision_identity,
+            retained_identity=artifact_identity(data),
+            execution=execution,
+        )
+    )
+    assert consumed.decision_identity == original.decision_identity
+    with pytest.raises(CausalError, match="external_binding_mismatch"):
+        tr.consume_transported_decision(
+            data,
+            original.decision_identity,
+            retained_identity=artifact_identity(b"another artifact"),
+            execution=execution,
+        )
+
+
+def test_native_transported_consume_refuses_a_wrong_identity_on_its_own(prepared):
+    from antecedent import Execution, _native
+    from antecedent.artifacts import artifact_identity
+
+    data = bytes(decided(prepared).export())
+    wrong = artifact_identity(b"another artifact")
+    try:
+        _, _, refusal = _native.transported_decision_consume(
+            data, None, wrong, Execution(seed=3).cancel
+        )
+    except Exception as error:
+        text = str(error)
+    else:
+        text = str(refusal)
+    assert "retained" in text

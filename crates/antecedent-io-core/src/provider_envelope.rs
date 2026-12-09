@@ -284,9 +284,25 @@ pub fn open_provider_envelope_in(
     bytes: &[u8],
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<ProviderEnvelope, String> {
-    let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)
-        .map_err(|error| error.to_string())?;
+    let _lease =
+        crate::artifact_admission::admit_artifact(ctx, bytes).map_err(|error| error.to_string())?;
     open_provider_envelope_within(bytes, &ProviderEnvelopeLimits::within(ctx))
+}
+
+/// [`open_provider_envelope_in`], admitting only the artifact the consumer retained: the bytes bind to
+/// `retained` before they are read.
+///
+/// # Errors
+/// As [`open_provider_envelope_in`], and `external_binding_mismatch` when the bytes are not the retained
+/// artifact.
+pub fn open_provider_envelope_expecting_in(
+    bytes: &[u8],
+    retained: &crate::retained_artifact::RetainedArtifactIdentity,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<ProviderEnvelope, String> {
+    crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+        open_provider_envelope_in(bytes, ctx)
+    })
 }
 
 /// [`inspect_provider_envelope`] under the execution context: the bounds are the context's
@@ -295,8 +311,8 @@ pub fn inspect_provider_envelope_in(
     bytes: &[u8],
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<ProviderEnvelope, String> {
-    let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)
-        .map_err(|error| error.to_string())?;
+    let _lease =
+        crate::artifact_admission::admit_artifact(ctx, bytes).map_err(|error| error.to_string())?;
     inspect_provider_envelope_within(bytes, &ProviderEnvelopeLimits::within(ctx))
 }
 
@@ -388,6 +404,56 @@ pub fn open_verified_provider_envelope_expecting(
         expected_request_digest,
         expected_evidence_digest,
     )
+}
+
+/// [`open_verified_provider_envelope`] under the execution context: the bounds are the context's
+/// memory limit, and the bytes are admitted against it for the decode.
+///
+/// # Errors
+/// As [`open_verified_provider_envelope`]; bytes the context cannot admit are refused.
+pub fn open_verified_provider_envelope_in(
+    bytes: &[u8],
+    expected_spec_digest: &str,
+    expected_request_digest: &str,
+    expected_evidence_digest: &str,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<ProviderEnvelope, String> {
+    let _lease =
+        crate::artifact_admission::admit_artifact(ctx, bytes).map_err(|error| error.to_string())?;
+    decode_provider_envelope(
+        bytes,
+        Expectation::Verified(
+            expected_spec_digest,
+            expected_request_digest,
+            expected_evidence_digest,
+        ),
+        &ProviderEnvelopeLimits::within(ctx),
+    )
+}
+
+/// [`open_verified_provider_envelope_in`], admitting only the artifact the consumer retained: the
+/// bytes bind to `retained` before they are read.
+///
+/// # Errors
+/// As [`open_verified_provider_envelope_in`], and `external_binding_mismatch` when the bytes are
+/// not the retained artifact.
+pub fn open_verified_provider_envelope_expecting_in(
+    bytes: &[u8],
+    expected_spec_digest: &str,
+    expected_request_digest: &str,
+    expected_evidence_digest: &str,
+    retained: &crate::retained_artifact::RetainedArtifactIdentity,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<ProviderEnvelope, String> {
+    crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+        open_verified_provider_envelope_in(
+            bytes,
+            expected_spec_digest,
+            expected_request_digest,
+            expected_evidence_digest,
+            ctx,
+        )
+    })
 }
 
 /// Decode and structurally validate an envelope without crediting its trust.
@@ -662,6 +728,27 @@ mod retained_tests {
     use crate::retained_artifact::{RETAINED_ARTIFACT_REFUSAL, RetainedArtifactIdentity};
 
     #[test]
+    fn verified_expecting_in_refuses_other_bytes_and_a_small_memory_limit() {
+        let bytes: &[u8] = b"not an artifact";
+        let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        let (a, b, c) = ("a".repeat(64), "b".repeat(64), "c".repeat(64));
+        let refused = format!(
+            "{:?}",
+            open_verified_provider_envelope_expecting_in(bytes, &a, &b, &c, &other, &ctx).err()
+        );
+        assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+        let matching = RetainedArtifactIdentity::of_bytes(bytes);
+        let reached =
+            open_verified_provider_envelope_expecting_in(bytes, &a, &b, &c, &matching, &ctx)
+                .expect_err("not an envelope");
+        assert!(!reached.contains(RETAINED_ARTIFACT_REFUSAL), "{reached}");
+        let small =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(open_verified_provider_envelope_in(&[0_u8; 4096], &a, &b, &c, &small).is_err());
+    }
+
+    #[test]
     fn provider_envelope_expecting_binds_the_retained_bytes() {
         let bytes: &[u8] = b"not an artifact";
         let retained = RetainedArtifactIdentity::of_bytes(bytes);
@@ -712,5 +799,20 @@ mod retained_tests {
             open_verified_provider_envelope_expecting(bytes, "", "", "", &other).err()
         );
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+
+    #[test]
+    fn provider_envelope_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes() {
+        let bytes: &[u8] = b"not an artifact";
+        let _retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        for refused in [open_provider_envelope_expecting_in(bytes, &other, &ctx)
+            .err()
+            .map(|error| format!("{error:?}"))]
+        {
+            let refused = refused.expect("other bytes are refused");
+            assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+        }
     }
 }

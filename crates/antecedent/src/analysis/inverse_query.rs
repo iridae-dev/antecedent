@@ -199,5 +199,40 @@ pub fn consume_within(
     InverseQueryArtifact::from_bytes_within(bytes, expected, ctx)
 }
 
+/// [`consume_within`], admitting only the artifact the consumer retained: the bytes bind to
+/// `retained` before they are read.
+///
+/// # Errors
+///
+/// As [`consume_within`], and `external_binding_mismatch` when the bytes are not the retained
+/// artifact.
+pub fn consume_expecting_within(
+    bytes: &[u8],
+    expected: Option<&InverseQueryIdentity>,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<InverseQueryArtifact, IoError> {
+    antecedent_io_core::load_expecting(bytes, retained, |bound| {
+        consume_within(bound, expected, ctx)
+    })
+}
+
 /// Analytic conditional Gaussian law used by composed intervention sources.
 pub use antecedent_design::gaussian_forward_law::GaussianForwardLaw;
+
+#[cfg(test)]
+mod retained_context_tests {
+    use super::consume_expecting_within;
+
+    #[test]
+    fn consume_expecting_within_refuses_other_bytes() {
+        let other = antecedent_io_core::RetainedArtifactIdentity::of_bytes(b"another artifact");
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        let refused =
+            format!("{:?}", consume_expecting_within(b"not an artifact", None, &other, &ctx).err());
+        assert!(
+            refused.contains(antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL),
+            "{refused}"
+        );
+    }
+}

@@ -1020,6 +1020,22 @@ impl RepairReportArtifact {
         Self::from_bytes_with_limits(bytes, RepairReadLimits::within(ctx))
     }
 
+    /// [`Self::from_bytes_within`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes_within`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn from_bytes_expecting_within(
+        bytes: &[u8],
+        retained: &antecedent_io_core::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, RepairArtifactError> {
+        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+            Self::from_bytes_within(bytes, ctx)
+        })
+    }
+
     /// [`Self::from_bytes`], admitting only the artifact the consumer retained: the bytes bind
     /// to `retained` ([`antecedent_io_core::bind_retained_artifact`]) before they are read.
     ///
@@ -1698,6 +1714,18 @@ mod retained_tests {
             &bytes,
             RepairReadLimits::default(),
             &other_artifact(),
+        ));
+    }
+
+    #[test]
+    fn repair_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes() {
+        let bytes = b"not an artifact".to_vec();
+        let _retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        refused_as_not_retained(&RepairReportArtifact::from_bytes_expecting_within(
+            &bytes,
+            &other_artifact(),
+            &ctx,
         ));
     }
 }

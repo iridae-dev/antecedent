@@ -182,6 +182,30 @@ def _split_args(args: str) -> list[str]:
     return parts
 
 
+CONTEXT_SUFFIXES = ("_within", "_in")
+
+
+def context_base(name: str) -> str | None:
+    """The loader a context-taking form `X_within` / `X_in` extends, else None."""
+    for suffix in CONTEXT_SUFFIXES:
+        if name.endswith(suffix) and len(name) > len(suffix):
+            return name[: -len(suffix)]
+    return None
+
+
+def bound_candidates(name: str) -> list[str]:
+    """Names that may serve as the bound form of `name`, preferred first.
+
+    A context form `X_within` / `X_in` is bound by `X_expecting_within` / `X_expecting_in`; a
+    `X_within` that takes intake limits is also bound by the older `X_within_expecting`.
+    """
+    base = context_base(name)
+    if base is not None and "_expecting" not in name:
+        suffix = name[len(base) :]
+        return [bound_name(base) + suffix, bound_name(name)]
+    return [bound_name(name)]
+
+
 def bound_name(name: str) -> str:
     if name.endswith("_expecting") or name.endswith("_expected") or "_expected_" in name:
         return name + "_retained"
@@ -225,10 +249,16 @@ def loaders(rel: str, src: str) -> list[str]:
             continue
         if NOT_LOADER_NAME.match(name) or name in EXEMPT:
             continue
+        # A context form of an exempt helper (`inspect_in` of `inspect`) is exempt for the same reason.
+        if context_base(name) in EXEMPT:
+            continue
         if any(rel.endswith(f) and name.startswith(p) for f, p in EXEMPT_PREFIX):
             continue
+        # A function that takes the retained identity and is named `..._expecting...` is itself a
+        # bound form (`X_expecting`, `X_expecting_within`, `X_expecting_in`); its body is checked
+        # through the loader it binds.
         if name.endswith("_retained") or (
-            name.endswith("_expecting") and "RetainedArtifactIdentity" in args
+            "_expecting" in name and "RetainedArtifactIdentity" in args
         ):
             continue
         found.append(name)
@@ -348,7 +378,10 @@ def problems(root: Path = ROOT) -> tuple[list[str], list[tuple[str, str, str]]]:
         src = _strip_tests(path.read_text(encoding="utf-8"))
         forms = bound_forms(src)
         for loader in loaders(rel, src):
-            want = FACADE_ALTERNATIVES.get((rel, loader), bound_name(loader))
+            candidates = bound_candidates(loader)
+            want = FACADE_ALTERNATIVES.get((rel, loader))
+            if want is None:
+                want = next((name for name in candidates if name in forms), candidates[0])
             if want not in forms:
                 key = (rel, loader)
                 if seen_legacy[key] < legacy[key]:

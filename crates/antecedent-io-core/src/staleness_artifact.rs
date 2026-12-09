@@ -427,6 +427,22 @@ impl StalenessBaselineWire {
         Self::consume_within_ceiling(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))
     }
 
+    /// [`Self::consume_in`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::consume_in`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn consume_expecting_in(
+        bytes: &[u8],
+        retained: &crate::retained_artifact::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+            Self::consume_in(bytes, ctx)
+        })
+    }
+
     fn consume_within_ceiling(bytes: &[u8], ceiling: usize) -> Result<Self, IoError> {
         if bytes.len() > ceiling {
             return Err(IoError::Convert("staleness baseline exceeds the byte limit".into()));
@@ -854,6 +870,21 @@ mod retained_tests {
         let refused =
             format!("{:?}", StalenessBaselineWire::consume_expecting(bytes, &other).err());
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+
+    #[test]
+    fn staleness_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes() {
+        let bytes: &[u8] = b"not an artifact";
+        let _retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        for refused in [StalenessBaselineWire::consume_expecting_in(bytes, &other, &ctx)
+            .err()
+            .map(|error| format!("{error:?}"))]
+        {
+            let refused = refused.expect("other bytes are refused");
+            assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+        }
     }
 }
 
