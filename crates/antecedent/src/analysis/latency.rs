@@ -116,7 +116,9 @@ impl LatencyMode {
 /// Explicit compute budget overrides (field-by-field; `None` keeps mode/default).
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Hash)]
 pub struct ComputeBudget {
-    /// Soft wall-clock budget in milliseconds (advisory; not yet enforced as a hard stop).
+    /// Wall-clock budget in milliseconds for one estimate or refute call. When it elapses the
+    /// call's execution context is cancelled and the call refuses with
+    /// [`CausalError::Resource`]; the work already done is discarded.
     pub wall_ms: Option<u64>,
     /// Bootstrap replicate count override.
     pub bootstrap: Option<u32>,
@@ -145,7 +147,7 @@ pub struct ResolvedLatencyBudget {
     pub refute: RefuteSuite,
     /// Posterior draws when Bayesian.
     pub n_draws: usize,
-    /// Advisory wall budget in ms, if any.
+    /// Wall-clock budget in ms, if any.
     pub wall_ms: Option<u64>,
 }
 
@@ -194,6 +196,59 @@ impl ResolvedLatencyBudget {
             self.wall_ms = budget.wall_ms;
         }
         self
+    }
+}
+
+/// Run `body` under a wall-clock budget of `wall_ms` milliseconds.
+///
+/// With no budget `body` runs on `ctx` unchanged. With one, `body` runs on a clone of `ctx`
+/// whose cancellation token is a child of `ctx`'s, and a watchdog cancels that child when the
+/// budget elapses. Cancellation is cooperative: the call stops at its next cancellation check,
+/// and a cancellation the budget caused is reported as [`CausalError::Resource`], not as a
+/// caller cancel. A cancel the caller made keeps its own error.
+///
+/// # Errors
+///
+/// Those of `body`, or [`CausalError::Resource`] when the budget elapsed first.
+pub(crate) fn within_wall_limit<T>(
+    ctx: &antecedent_core::ExecutionContext,
+    wall_ms: Option<u64>,
+    body: impl FnOnce(&antecedent_core::ExecutionContext) -> Result<T, CausalError>,
+) -> Result<T, CausalError> {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::mpsc::{RecvTimeoutError, channel};
+    use std::time::Duration;
+
+    let Some(limit) = wall_ms else {
+        return body(ctx);
+    };
+    let mut scoped = ctx.clone();
+    scoped.cancellation = ctx.cancellation.child();
+    let token = scoped.cancellation.clone();
+    let elapsed = AtomicBool::new(false);
+    let (done, finished) = channel::<()>();
+    let (elapsed_flag, watched) = (&elapsed, &token);
+    let result = std::thread::scope(|scope| {
+        scope.spawn(move || {
+            if finished.recv_timeout(Duration::from_millis(limit)) == Err(RecvTimeoutError::Timeout)
+            {
+                elapsed_flag.store(true, Ordering::SeqCst);
+                watched.cancel();
+            }
+        });
+        let result = body(&scoped);
+        drop(done);
+        result
+    });
+    match result {
+        Err(CausalError::Cancelled { .. })
+            if elapsed.load(Ordering::SeqCst) && !ctx.cancellation.is_requested() =>
+        {
+            Err(CausalError::Resource {
+                message: format!("the wall-clock budget of {limit} ms elapsed"),
+            })
+        }
+        other => other,
     }
 }
 
@@ -248,6 +303,33 @@ mod tests {
         assert_eq!(resolved.refute, RefuteSuite::None);
         assert_eq!(resolved.wall_ms, Some(250));
         assert_eq!(resolved.mode, LatencyMode::Interactive);
+    }
+
+    #[test]
+    fn an_elapsed_wall_budget_refuses_as_a_resource_error() {
+        let ctx = antecedent_core::ExecutionContext::for_tests(1);
+        let err = within_wall_limit(&ctx, Some(10), |scoped| -> Result<(), CausalError> {
+            while !scoped.cancellation.is_cancelled() {
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+            Err(CausalError::Cancelled { stage: "test" })
+        })
+        .unwrap_err();
+        assert!(matches!(err, CausalError::Resource { .. }));
+        assert!(!ctx.cancellation.is_requested());
+    }
+
+    #[test]
+    fn a_caller_cancel_keeps_its_own_error_and_no_budget_runs_unchanged() {
+        let ctx = antecedent_core::ExecutionContext::for_tests(1);
+        ctx.cancellation.cancel();
+        let err = within_wall_limit(&ctx, Some(60_000), |_| -> Result<(), CausalError> {
+            Err(CausalError::Cancelled { stage: "test" })
+        })
+        .unwrap_err();
+        assert!(matches!(err, CausalError::Cancelled { stage: "test" }));
+        let kept = within_wall_limit(&ctx, None, |_| Ok(7)).unwrap();
+        assert_eq!(kept, 7);
     }
 
     #[test]

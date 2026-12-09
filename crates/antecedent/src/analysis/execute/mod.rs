@@ -135,6 +135,9 @@ pub struct StudyConfig {
     pub(crate) observation_delayed_entry: Option<antecedent_core::VariableId>,
     pub(crate) rd: Option<RdConfig>,
     pub(crate) stage_sink: Option<Arc<dyn super::stage::StageResultSink>>,
+    /// Wall-clock budget of one estimate or refute call, in milliseconds
+    /// ([`ComputeBudget::wall_ms`](super::latency::ComputeBudget::wall_ms)).
+    pub(crate) wall_ms: Option<u64>,
     /// Refused: coarsened continuous coordinate is not a point CDE.
     ///
     /// `StudyBuilder::build` refuses a study that declares one, so a built

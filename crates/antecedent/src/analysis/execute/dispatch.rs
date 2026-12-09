@@ -683,11 +683,13 @@ impl super::Study {
         ctx: &ExecutionContext,
     ) -> antecedent_core::execution_attempt::ExecutionAttempt<StudyResult, CausalError> {
         let mut observed = antecedent_core::execution_attempt::observe_with_context(ctx, || {
-            antecedent_estimate::prepare::with_preparation_budget(
-                crate::planner::PhysicalExecutionPlan::preparation_budget(ctx),
-                || self.run_unnamed(ctx),
-            )
-            .map_err(|error| crate::analysis::preflight::name_run_refusal(self, error, ctx))
+            crate::analysis::latency::within_wall_limit(ctx, self.wall_ms, |ctx| {
+                antecedent_estimate::prepare::with_preparation_budget(
+                    crate::planner::PhysicalExecutionPlan::preparation_budget(ctx),
+                    || self.run_unnamed(ctx),
+                )
+                .map_err(|error| crate::analysis::preflight::name_run_refusal(self, error, ctx))
+            })
         });
         if let Ok(result) = &mut observed.result {
             result.view.performance.native_execution.clone_from(&observed.facts);

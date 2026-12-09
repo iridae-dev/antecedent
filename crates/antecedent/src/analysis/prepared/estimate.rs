@@ -126,7 +126,9 @@ impl PreparedStudy {
                 .as_ref()
                 .map(|s| s.rebind(data).map(Arc::new))
                 .transpose()?;
-            self.estimate_with_shared(data, shared, ctx)
+            crate::analysis::latency::within_wall_limit(ctx, self.analysis.wall_ms, |ctx| {
+                self.estimate_with_shared(data, shared, ctx)
+            })
         })
     }
 

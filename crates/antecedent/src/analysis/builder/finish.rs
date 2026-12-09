@@ -2196,6 +2196,7 @@ fn into_study(exposure: BoundExposure) -> Study {
             observation_delayed_entry: declared.observation_delayed_entry,
             rd: declared.rd,
             stage_sink: execution.stage_sink,
+            wall_ms: execution.compute_budget.wall_ms,
             continuous_cell: declared.continuous_cell,
             selection_diagram,
             transport_trial,
