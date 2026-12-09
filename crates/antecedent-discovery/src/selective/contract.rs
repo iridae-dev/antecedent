@@ -628,9 +628,13 @@ impl StaticDiscoveryContract {
             population: &self.population,
             rng_seed: self.rng_seed,
             frame_depth: 0,
-            search_limits: vec![
-                self.possible_d_sep_max_nodes.unwrap_or(crate::fci::DEFAULT_PDS_MAX_NODES) as u64,
-            ],
+            // A presence tag, then the value: an absent cap (derived from the variable count)
+            // and an explicit cap equal to the old default behave differently for larger
+            // graphs, so they must not share an identity.
+            search_limits: match self.possible_d_sep_max_nodes {
+                None => vec![0],
+                Some(nodes) => vec![1, nodes as u64],
+            },
             orientation: vec![budget.max_paths_per_edge as u64, budget.max_len as u64],
         };
         stage_inputs(&settings, data, kernel)
@@ -801,6 +805,20 @@ mod tests {
 
     fn data(tag: u8) -> DataIdentity {
         DataIdentity { rows: 10, columns: Vec::new(), digest: [tag; 32] }
+    }
+
+    #[test]
+    fn an_absent_possible_d_sep_cap_and_an_explicit_default_sized_one_differ_in_identity() {
+        let derived = StaticDiscoveryContract::new(
+            StaticAlgorithm::Fci,
+            variables(3),
+            CiTestSpec::named("parcorr"),
+            7,
+        );
+        assert_eq!(derived.possible_d_sep_max_nodes, None);
+        let mut explicit = derived.clone();
+        explicit.possible_d_sep_max_nodes = Some(10_000);
+        assert_ne!(derived.identity().unwrap(), explicit.identity().unwrap());
     }
 
     #[test]
