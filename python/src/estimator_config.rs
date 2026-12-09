@@ -881,6 +881,45 @@ fn build_treatment_declaration(
     }
 }
 
+fn build_interval_construction(
+    dict: &Bound<'_, PyDict>,
+) -> PyResult<antecedent::estimate::IntervalConstruction> {
+    let Some(value) = dict.get_item("interval_construction")? else {
+        return Ok(antecedent::estimate::IntervalConstruction::Default);
+    };
+    let name: String = value.extract().map_err(|_| {
+        invalid(format!(
+            "estimator_config interval_construction must be a construction name, got {}",
+            type_name(&value)
+        ))
+    })?;
+    antecedent::estimate::IntervalConstruction::from_name(&name).ok_or_else(|| {
+        invalid(format!(
+            "estimator_config interval_construction must be one of \"default\", \
+             \"population_linear\", \"population_linear_atc\", \"population_score\" or \
+             \"population_linear_score\", got {name:?}"
+        ))
+    })
+}
+
+fn build_pointwise_profiles(
+    dict: &Bound<'_, PyDict>,
+) -> PyResult<Vec<antecedent::estimate::CateProfile>> {
+    let Some(value) = dict.get_item("pointwise_profiles")? else {
+        return Ok(Vec::new());
+    };
+    let rows: Vec<Vec<f64>> = value.extract().map_err(|_| {
+        invalid(format!(
+            "estimator_config pointwise_profiles must be a list of value lists, got {}",
+            type_name(&value)
+        ))
+    })?;
+    Ok(rows
+        .into_iter()
+        .map(|values| antecedent::estimate::CateProfile { values: values.into() })
+        .collect())
+}
+
 fn build_other_levels(
     dict: &Bound<'_, PyDict>,
 ) -> PyResult<Option<antecedent::estimate::OtherLevels>> {
@@ -1062,6 +1101,10 @@ fn build_configured_spec(
             if let Some(weights) = sampling_weights {
                 est = est.with_sampling_weights(weights);
             }
+            if get_bool(dict, "covariate_balance")?.unwrap_or(false) {
+                est = est.with_covariate_balance(true);
+            }
+            est = est.with_interval_construction(build_interval_construction(dict)?);
             est.into()
         }
         "propensity.matching" => {
@@ -1202,6 +1245,7 @@ fn build_configured_spec(
                     };
                 }
             }
+            est = est.with_interval_construction(build_interval_construction(dict)?);
             est.into()
         }
         "glm.adjustment" => {
@@ -1293,6 +1337,7 @@ fn build_configured_spec(
             if let Some(prior) = build_outcome_prior(dict)? {
                 est = est.with_outcome_prior(prior);
             }
+            est = est.with_interval_construction(build_interval_construction(dict)?);
             est.into()
         }
         "dr.learner" => {
@@ -1319,6 +1364,8 @@ fn build_configured_spec(
             if let Some(weights) = sampling_weights {
                 est = est.with_sampling_weights(weights);
             }
+            est = est.with_interval_construction(build_interval_construction(dict)?);
+            est = est.with_pointwise_profiles(build_pointwise_profiles(dict)?);
             est.into()
         }
         "causal.forest" => {

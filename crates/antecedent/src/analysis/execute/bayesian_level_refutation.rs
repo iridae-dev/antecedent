@@ -191,7 +191,7 @@ pub(super) fn refute_bayesian_intervention_level(
     out.predictive_checks.push(prior_rep);
     let post_rep = PosteriorPredictiveCheck::for_estimator(input.estimator, ctx)
         .with_n_sims(sims)
-        .check(&prep, &posterior)
+        .check_with_context(&prep, &posterior, ctx)
         .map_err(CausalError::from)?;
     out.refutations.push(post_rep.to_refutation_report(input.level, PPC_ALPHA));
     out.predictive_checks.push(post_rep);

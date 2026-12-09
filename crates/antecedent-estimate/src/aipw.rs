@@ -76,6 +76,7 @@ use crate::cluster_dml_aipw::ClusterDml;
 use crate::dml_outcome_prior::OutcomePriorSource;
 use crate::error::EstimationError;
 use crate::inference::InferenceSpec;
+use crate::interval_construction::IntervalConstruction;
 use crate::overlap::{IpwTarget, OverlapPolicy, OverlapReport};
 use crate::propensity::{
     OtherLevels, PenalizedReport, PenalizedVarianceReport, PreparedPropensityProblem,
@@ -192,6 +193,8 @@ pub struct AipwAte {
     /// all-observed mean ATE under IID analytic inference with no bootstrap; every other
     /// configuration refuses. `None` runs the established route unchanged.
     pub outcome_prior: Option<OutcomePriorSource>,
+    /// The interval construction the fit publishes under (see [`IntervalConstruction`]).
+    pub interval_construction: IntervalConstruction,
 }
 
 /// Physical table indices of row identities, refusing an identity the address space cannot hold.
@@ -260,7 +263,15 @@ impl AipwAte {
             other_levels: OtherLevels::default(),
             sampling_weights: None,
             outcome_prior: None,
+            interval_construction: IntervalConstruction::Default,
         }
+    }
+
+    /// Declare the interval construction the fit publishes under.
+    #[must_use]
+    pub fn with_interval_construction(mut self, construction: IntervalConstruction) -> Self {
+        self.interval_construction = construction;
+        self
     }
 
     /// Regularize the per-arm outcome-regression nuisance of the cross-fitted ATE with a
@@ -809,12 +820,29 @@ impl AipwAte {
     ///
     /// # Errors
     /// Unsupported dependence, population, trimming, failed fit, or invalid confidence level.
+    #[deprecated(
+        since = "3.1.0",
+        note = "declare AipwAte::with_interval_construction(IntervalConstruction::PopulationLinear) and read the study's published interval"
+    )]
     pub fn population_linear_interval(
         &self,
         problem: &PreparedPropensityProblem,
         workspace: &mut AipwWorkspace,
         ctx: &ExecutionContext,
         assumptions: AssumptionSet,
+        level: f64,
+    ) -> Result<crate::population_aipw::PopulationAipwInterval, EstimationError> {
+        let estimate = self
+            .fit_point(problem, workspace, ctx, assumptions)?
+            .with_treatment_levels(problem.treatment_levels);
+        self.population_linear_at(problem, workspace, estimate, level)
+    }
+
+    fn population_linear_at(
+        &self,
+        problem: &PreparedPropensityProblem,
+        workspace: &mut AipwWorkspace,
+        estimate: EffectEstimate,
         level: f64,
     ) -> Result<crate::population_aipw::PopulationAipwInterval, EstimationError> {
         if self.outcome_prior.is_some() {
@@ -840,7 +868,6 @@ impl AipwAte {
                 "population linear AIPW requires independent rows without bootstrap",
             ));
         }
-        let estimate = self.fit(problem, workspace, ctx, assumptions)?;
         let table = estimate.scores.table.as_ref().ok_or_else(|| {
             EstimationError::unsupported(
                 "population linear AIPW requires its cross-fit score table",
@@ -858,12 +885,29 @@ impl AipwAte {
     ///
     /// # Errors
     /// Dependence, trimming, a non-control target, invalid level, or failed nuisance fit.
+    #[deprecated(
+        since = "3.1.0",
+        note = "declare AipwAte::with_interval_construction(IntervalConstruction::PopulationLinearAtc) and read the study's published interval"
+    )]
     pub fn population_linear_atc_interval(
         &self,
         problem: &PreparedPropensityProblem,
         workspace: &mut AipwWorkspace,
         ctx: &ExecutionContext,
         assumptions: AssumptionSet,
+        level: f64,
+    ) -> Result<crate::population_atc::PopulationAtcInterval, EstimationError> {
+        let estimate = self
+            .fit_point(problem, workspace, ctx, assumptions)?
+            .with_treatment_levels(problem.treatment_levels);
+        self.population_linear_atc_at(problem, workspace, estimate, level)
+    }
+
+    fn population_linear_atc_at(
+        &self,
+        problem: &PreparedPropensityProblem,
+        workspace: &mut AipwWorkspace,
+        estimate: EffectEstimate,
         level: f64,
     ) -> Result<crate::population_atc::PopulationAtcInterval, EstimationError> {
         if self.outcome_prior.is_some() {
@@ -889,7 +933,6 @@ impl AipwAte {
                 "arm-linear ATC requires independent rows without bootstrap",
             ));
         }
-        let estimate = self.fit(problem, workspace, ctx, assumptions)?;
         let model = PropensityModel::fit(
             problem,
             self.backend,
@@ -897,6 +940,39 @@ impl AipwAte {
             &self.glm_options,
         )?;
         crate::population_atc::interval(problem, estimate, &model.clipped_scores, level)
+    }
+
+    /// Publish `point` under the declared interval construction.
+    fn declare_interval(
+        &self,
+        problem: &PreparedPropensityProblem,
+        workspace: &mut AipwWorkspace,
+        point: EffectEstimate,
+    ) -> Result<EffectEstimate, EstimationError> {
+        let level = crate::DECLARED_INTERVAL_LEVEL;
+        match self.interval_construction {
+            IntervalConstruction::PopulationLinear => {
+                let interval = self.population_linear_at(problem, workspace, point, level)?;
+                Ok(crate::interval_construction::published(
+                    IntervalConstruction::PopulationLinear,
+                    interval.estimate,
+                    interval.lower,
+                    interval.upper,
+                    interval.level,
+                ))
+            }
+            IntervalConstruction::PopulationLinearAtc => {
+                let interval = self.population_linear_atc_at(problem, workspace, point, level)?;
+                Ok(crate::interval_construction::published(
+                    IntervalConstruction::PopulationLinearAtc,
+                    interval.estimate,
+                    interval.lower,
+                    interval.upper,
+                    interval.level,
+                ))
+            }
+            other => Err(crate::interval_construction::not_formed_by(other, "aipw")),
+        }
     }
 
     /// Attach the bootstrap SE onto a point estimate from [`Self::fit`] (progressive
@@ -922,6 +998,9 @@ impl AipwAte {
         point: EffectEstimate,
     ) -> Result<EffectEstimate, EstimationError> {
         self.require_no_interval_request()?;
+        if !matches!(self.interval_construction, IntervalConstruction::Default) {
+            return self.declare_interval(problem, workspace, point);
+        }
         if self.inference.bootstrap_replicates == 0 || ctx.point_only() {
             return Ok(point);
         }

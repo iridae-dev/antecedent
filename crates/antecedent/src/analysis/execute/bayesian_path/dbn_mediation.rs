@@ -1127,7 +1127,7 @@ fn run_dbn_mediation_bayesian_validation(
                 .check_with_prior(prep, &prior, ctx)
                 .map_err(CausalError::from)?;
             let post_rep = PosteriorPredictiveCheck::for_estimator(estimator, ctx)
-                .check(prep, post)
+                .check_with_context(prep, post, ctx)
                 .map_err(CausalError::from)?;
             prior_items.push((atom.weight, i, prior_rep));
             post_items.push((atom.weight, i, post_rep));

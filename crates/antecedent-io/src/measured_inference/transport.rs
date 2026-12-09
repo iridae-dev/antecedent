@@ -259,6 +259,7 @@ mod tests {
 }
 
 #[cfg(test)]
+#[allow(deprecated)]
 mod native_lifecycle_tests {
     use antecedent_core::{ExecutionContext, VariableId};
     use antecedent_estimate::joint_bayesian_transport::*;

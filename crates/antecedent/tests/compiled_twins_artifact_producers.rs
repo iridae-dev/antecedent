@@ -465,6 +465,33 @@ fn joint_bayesian_measured_effect_equals_the_compiled_family() {
     assert_same_measured(&direct_measured, &twin_measured);
 }
 
+#[test]
+fn joint_bayesian_fit_equals_the_compiled_family() {
+    let ctx = ExecutionContext::for_tests(1);
+    let compiled = Study::compile_joint_bayesian_transport(
+        identified(),
+        gaussian_model(),
+        sources(),
+        target(),
+        JOINT_OPTIONS,
+        &ctx,
+    )
+    .unwrap();
+    #[allow(deprecated)]
+    let (direct, direct_fit) = JointBayesianArtifactWire::build(
+        &identified(),
+        &gaussian_model(),
+        &sources(),
+        &target(),
+        JOINT_OPTIONS,
+        &ctx,
+    )
+    .unwrap();
+    let (twin, twin_fit) = compiled.fit(&ctx).unwrap();
+    assert_eq!(direct.export().unwrap(), twin.export().unwrap());
+    assert_eq!(direct_fit, twin_fit);
+}
+
 // ---------------------------------------------------------------------------
 // Shared-row scenario covariance (fixtures of the scenario covariance artifact tests).
 // ---------------------------------------------------------------------------
@@ -697,6 +724,31 @@ fn external_feedback_report_equals_the_compiled_family() {
     // Without a resolver both refuse before anything runs, with the same typed refusal.
     let direct = request.execute(None, &ctx).unwrap_err();
     let twin = compiled.evaluate(None, &ctx).unwrap_err();
+    assert_eq!(direct.to_string(), twin.to_string());
+}
+
+#[test]
+fn external_feedback_export_equals_the_compiled_family() {
+    let ctx = ExecutionContext::for_tests(11);
+    let mut registry = MechanismRegistry::new();
+    registry.register(Gain::new()).unwrap();
+    let resolver: Option<&dyn TrustedMechanismResolver> = Some(&registry);
+    let request = external_request();
+    let compiled = Study::compile_external_feedback(request.clone(), &ctx).unwrap();
+    #[allow(deprecated)]
+    let direct = request.export("external-twin", resolver, &ctx).unwrap();
+    let twin = compiled.export("external-twin", resolver, &ctx).unwrap();
+    assert_eq!(direct.0, twin.0);
+    assert_eq!(direct.1, twin.1);
+    // The artifact id is validated by the producer on both paths.
+    #[allow(deprecated)]
+    let direct = request.export(" ", resolver, &ctx).unwrap_err();
+    let twin = compiled.export(" ", resolver, &ctx).unwrap_err();
+    assert_eq!(direct.to_string(), twin.to_string());
+    // Without a resolver both refuse before anything is encoded.
+    let twin = compiled.export("external-twin", None, &ctx).unwrap_err();
+    #[allow(deprecated)]
+    let direct = request.export("external-twin", None, &ctx).unwrap_err();
     assert_eq!(direct.to_string(), twin.to_string());
 }
 

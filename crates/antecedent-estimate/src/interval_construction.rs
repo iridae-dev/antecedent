@@ -1,0 +1,121 @@
+//! The interval construction an estimator declares, and the interval it publishes under it.
+//!
+//! The default publication of an estimator is its point and standard error. A construction
+//! declares a model-based population interval instead: the endpoints, level and construction
+//! travel with the estimate, so every reader of the study result sees the same interval and the
+//! statement of what it assumes.
+//!
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+/// Level of the interval a declared construction publishes.
+pub const DECLARED_INTERVAL_LEVEL: f64 = 0.95;
+
+/// The interval construction a static average-effect estimator is declared to publish.
+#[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
+#[non_exhaustive]
+pub enum IntervalConstruction {
+    /// The estimator's own point and standard error; no declared interval.
+    #[default]
+    Default,
+    /// Complete-coefficient Gaussian population interval under independent homoskedastic
+    /// arm-linear outcomes (cross-fitted AIPW, DML and DR-learner scores).
+    PopulationLinear,
+    /// Control-population interval under independent arm-linear conditional means with
+    /// heteroskedastic outcome variances (AIPW ATC).
+    PopulationLinearAtc,
+    /// Model-assisted population score interval of a balanced weighting estimate.
+    PopulationScore,
+    /// Independent homoskedastic arm-linear population interval of a balanced weighting estimate.
+    PopulationLinearScore,
+}
+
+impl IntervalConstruction {
+    /// Stable wire name.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Default => "default",
+            Self::PopulationLinear => "population_linear",
+            Self::PopulationLinearAtc => "population_linear_atc",
+            Self::PopulationScore => "population_score",
+            Self::PopulationLinearScore => "population_linear_score",
+        }
+    }
+
+    /// The construction a wire name denotes.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        [
+            Self::Default,
+            Self::PopulationLinear,
+            Self::PopulationLinearAtc,
+            Self::PopulationScore,
+            Self::PopulationLinearScore,
+        ]
+        .into_iter()
+        .find(|construction| construction.name() == name)
+    }
+
+    /// What the construction assumes, as the published statement.
+    #[must_use]
+    pub const fn statement(self) -> &'static str {
+        match self {
+            Self::Default => "the estimator's point and standard error",
+            Self::PopulationLinear => {
+                "population interval under independent homoskedastic Gaussian arm-linear outcomes, \
+                 including the complete training-fold outcome-fit uncertainty"
+            }
+            Self::PopulationLinearAtc => {
+                "control-population interval under independent arm-linear conditional means with \
+                 heteroskedastic outcome variances and an HC3 noise variance"
+            }
+            Self::PopulationScore => {
+                "model-assisted population score interval of a balanced weighting estimate, \
+                 with the population mass entering through a Fieller quadratic"
+            }
+            Self::PopulationLinearScore => {
+                "population interval of a balanced weighting estimate under independent \
+                 homoskedastic Gaussian arm-linear outcomes"
+            }
+        }
+    }
+}
+
+/// The interval an estimate was published with under a declared construction.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DeclaredInterval {
+    /// The construction that formed the endpoints.
+    pub construction: IntervalConstruction,
+    /// Lower endpoint.
+    pub lower: f64,
+    /// Upper endpoint.
+    pub upper: f64,
+    /// Nominal level.
+    pub level: f64,
+}
+
+/// `estimate` published under `construction`: the estimate of the interval, its endpoints and
+/// the construction recorded beside its standard errors.
+pub(crate) fn published(
+    construction: IntervalConstruction,
+    mut estimate: crate::EffectEstimate,
+    lower: f64,
+    upper: f64,
+    level: f64,
+) -> crate::EffectEstimate {
+    estimate.uncertainty.declared_interval =
+        Some(DeclaredInterval { construction, lower, upper, level });
+    estimate
+}
+
+/// The refusal of a construction the estimator does not form.
+pub(crate) fn not_formed_by(
+    construction: IntervalConstruction,
+    estimator: &'static str,
+) -> crate::EstimationError {
+    let _ = (construction, estimator);
+    crate::EstimationError::unsupported_coded(
+        antecedent_core::reason_code!("route_not_supported"),
+        "the declared interval construction is not formed by this estimator",
+    )
+}

@@ -1065,6 +1065,10 @@ pub(crate) fn fit_gcm_with_internal(
 ///
 /// # Errors
 /// The existing fitting failures, or cancellation before a node, candidate or validation fold.
+#[deprecated(
+    since = "3.1.0",
+    note = "use Study::compile_gcm_mechanism_selection(graph, &data, selection, ctx)?.fit(ctx) for the GcmMechanismSelection route"
+)]
 pub fn fit_gcm_polled(
     graph: Dag,
     data: &TabularData,
@@ -1072,18 +1076,39 @@ pub fn fit_gcm_polled(
     ctx: &ExecutionContext,
 ) -> Result<FittedGcm, CausalError> {
     let publication = admit_mechanism_selection(Some(ctx), "fit_gcm_polled")?;
-    let compiled = CompiledCausalModel::compile(graph)?;
     let standard = MechanismRegistry::standard();
     let defaults = SelectionOptions::default();
     let (registry, options) = selection.unwrap_or((&standard, &defaults));
+    publication.finish(fit_declared_selection(
+        graph,
+        data,
+        registry,
+        options,
+        selection.is_some(),
+        ctx,
+    ))
+}
+
+/// Select and fit one mechanism per node of `graph` under the caller's context. `custom` is
+/// whether the caller declared its own registry and options, which maps selection failures
+/// to their declared-candidate refusals.
+pub(crate) fn fit_declared_selection(
+    graph: Dag,
+    data: &TabularData,
+    registry: &MechanismRegistry,
+    options: &SelectionOptions,
+    custom: bool,
+    ctx: &ExecutionContext,
+) -> Result<FittedGcm, CausalError> {
+    let compiled = CompiledCausalModel::compile(graph)?;
     let (store, assignments) = registry
         .assign_and_fit_with_in(&compiled, data, SelectionPolicy::BestScore, options, ctx)
         .map_err(|error| match error {
             ModelError::Cancelled => CausalError::Cancelled { stage: "policy_fit" },
-            other if selection.is_some() => map_mechanism_fit(other),
+            other if custom => map_mechanism_fit(other),
             other => CausalError::from(other),
         })?;
-    publication.finish(Ok(FittedGcm { model: compiled.with_mechanisms(store), assignments }))
+    Ok(FittedGcm { model: compiled.with_mechanisms(store), assignments })
 }
 
 /// Every family a candidate token may name exactly, by its registry id.

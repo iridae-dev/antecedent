@@ -2208,6 +2208,7 @@ unit = "CrossWorldFiniteExecution"
 path = "antecedent_counterfactual::selective::FiniteScmExecutor::execute_envelope"
 disposition = "forwarder"
 unit = "CrossWorldFiniteExecution"
+direct = true
 [[row]]
 path = "antecedent_counterfactual::selective::TemporalExecutor::execute"
 disposition = "forwarder"
@@ -2891,10 +2892,12 @@ unit = "StaticAteDag"
 path = "antecedent_estimate::AipwAte::population_linear_atc_interval"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::AipwAte::population_linear_interval"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::CausalForest::fit"
 disposition = "forwarder"
@@ -2959,6 +2962,7 @@ unit = "StaticAteDag"
 path = "antecedent_estimate::DmlAte::population_linear_interval"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::DmlAte::score_table"
 disposition = "forwarder"
@@ -2971,6 +2975,7 @@ unit = "StaticAteDag"
 path = "antecedent_estimate::DrLearner::fit_pointwise_profiles"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::DrLearner::fit_with_factories"
 disposition = "forwarder"
@@ -2979,6 +2984,7 @@ unit = "StaticAteDag"
 path = "antecedent_estimate::DrLearner::population_linear_interval"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::DrLearner::score_table"
 disposition = "forwarder"
@@ -3057,8 +3063,8 @@ disposition = "forwarder"
 unit = "StaticResponseDag"
 [[row]]
 path = "antecedent_estimate::ObservationMechanismEstimator::adjusted_outcome"
-disposition = "forwarder"
-unit = "StaticResponseDag"
+disposition = "not_scientific"
+reason = "row-level pseudo-outcomes of the observation nuisance fits, the intermediate the response estimator averages into its curve; it publishes no estimate, standard error or interval, and the compiled response route runs the same function inside estimate_mean_curve"
 [[row]]
 path = "antecedent_estimate::ObservationMechanismEstimator::estimate_mean_curve"
 disposition = "forwarder"
@@ -3099,10 +3105,12 @@ unit = "StaticAteDag"
 path = "antecedent_estimate::PropensityWeighting::population_linear_score_interval"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::PropensityWeighting::population_score_interval"
 disposition = "forwarder"
 unit = "StaticAteDag"
+direct = true
 [[row]]
 path = "antecedent_estimate::RegimeSample::from_tabular"
 disposition = "not_scientific"
@@ -3590,6 +3598,7 @@ unit = "ExternalFeedbackEquilibrium"
 path = "antecedent_io::external_cyclic_artifact::ExternalCyclicRequest::export"
 disposition = "forwarder"
 unit = "ExternalFeedbackEquilibrium"
+direct = true
 [[row]]
 path = "antecedent_io::external_cyclic_artifact::consume_external_cyclic_artifact"
 disposition = "consumer"
@@ -3609,7 +3618,8 @@ reason = "construction, serialization, identity or gating helper; computes no es
 [[row]]
 path = "antecedent_io::joint_bayesian_transport_artifact::JointBayesianArtifactWire::build"
 disposition = "forwarder"
-unit = "JointTransportEffectDecision"
+unit = "JointBayesianTransport"
+direct = true
 [[row]]
 path = "antecedent_io::joint_bayesian_transport_artifact::JointBayesianArtifactWire::build_measured"
 disposition = "forwarder"
@@ -4714,7 +4724,7 @@ unit = "GcmAttributeDag"
 [[row]]
 path = "antecedent_model::MechanismRegistry::assign_and_fit_with_in"
 disposition = "forwarder"
-unit = "GcmAttributeDag"
+unit = "GcmMechanismSelection"
 [[row]]
 path = "antecedent_model::MechanismRegistry::assign_and_fit_with_polled"
 disposition = "forwarder"
@@ -4737,8 +4747,8 @@ disposition = "forwarder"
 unit = "FittedModelSimulation"
 [[row]]
 path = "antecedent_model::NoiseTable::randomize"
-disposition = "forwarder"
-unit = "GcmSimulateDag"
+disposition = "not_scientific"
+reason = "redraws the listed noise columns of a caller-held noise table on a declared stream; it builds the input a replay reads and returns no result, so it estimates, identifies and ranks nothing"
 [[row]]
 path = "antecedent_model::NoiseTable::sample"
 disposition = "forwarder"
@@ -4935,6 +4945,7 @@ reason = "Rosenbaum and Silber's amplification: the algebraic map (Gamma, Lambda
 path = "antecedent_validate::apply_conflict_and_compose"
 disposition = "forwarder"
 unit = "ExternalPriorComposition"
+direct = true
 [[row]]
 path = "antecedent_validate::predictive_assessment::exact_expected_score"
 disposition = "not_scientific"

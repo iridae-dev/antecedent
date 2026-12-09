@@ -129,6 +129,10 @@ pub fn with_conflict_summary(
 /// # Errors
 ///
 /// Invalid conflict policy or composition failures from `antecedent-prob`.
+#[deprecated(
+    since = "3.1.0",
+    note = "use Study::compile_conflict_prior_composition(..)?.compose(ctx) for the ExternalPriorComposition route"
+)]
 pub fn apply_conflict_and_compose(
     sources: &[ExternalPriorSource],
     baseline: &PriorSet,
@@ -200,6 +204,10 @@ fn estimate_conflict_signals(
 /// # Errors
 ///
 /// Invalid conflict policy, PPC or composition failures.
+#[allow(
+    deprecated,
+    reason = "the signals estimated here feed the released shrink-and-compose rule directly"
+)]
 pub fn compose_with_conflict_policy(
     sources: &[ExternalPriorSource],
     baseline: &PriorSet,
@@ -214,6 +222,7 @@ pub fn compose_with_conflict_policy(
 }
 
 #[cfg(test)]
+#[allow(deprecated)]
 mod tests {
     use super::*;
     use antecedent_prob::{ExternalPriorWeight, GaussianCoefficientPrior, PriorSpec};
@@ -288,6 +297,7 @@ mod tests {
 }
 
 #[cfg(test)]
+#[allow(deprecated)]
 mod invalid_public_policy_tests {
     use super::*;
     #[test]

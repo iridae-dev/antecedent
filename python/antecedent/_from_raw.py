@@ -90,6 +90,8 @@ from .results._views import (
     MissingVariableView,
     PenalizedFallback,
     PenalizedFoldSupport,
+    PointwiseProfileView,
+    PublishedIntervalView,
     RefitBootstrapReport,
     ReplicatePenalties,
     RowAccountingView,
@@ -192,6 +194,37 @@ def _probability_interval_from_raw(raw: Any) -> ProbabilityIntervalView | None:
         upper=raw.upper,
         unavailable=raw.unavailable,
     )
+
+
+def _published_interval_from_raw(raw: Any) -> PublishedIntervalView | None:
+    if raw is None:
+        return None
+    construction, lower, upper, level, statement = raw
+    return PublishedIntervalView(
+        construction=construction,
+        lower=lower,
+        upper=upper,
+        level=level,
+        statement=statement,
+    )
+
+
+def _pointwise_profiles_from_raw(raw: Any) -> tuple[PointwiseProfileView, ...] | None:
+    if raw is None:
+        return None
+    return tuple(
+        PointwiseProfileView(
+            profile=tuple(values),
+            estimate=estimate,
+            standard_error=se,
+            lower_95=lower,
+            upper_95=upper,
+            control_count=controls,
+            treated_count=treated,
+        )
+        for values, estimate, se, lower, upper, controls, treated in raw
+    )
+
 
 
 def _penalized_fallback_from_raw(raw: Any) -> PenalizedFallback | None:
@@ -1687,6 +1720,12 @@ def _wrap_ate(
             if (cate_leaf_dispersion := getattr(sec_estimate, "cate_leaf_dispersion", None))
             is not None
             else None,
+            published_interval=_published_interval_from_raw(
+                getattr(sec_estimate, "published_interval", None)
+            ),
+            pointwise_profiles=_pointwise_profiles_from_raw(
+                getattr(sec_estimate, "pointwise_profiles", None)
+            ),
         ),
         posterior=posterior,
         unit_effects=getattr(raw, "unit_effects", None),

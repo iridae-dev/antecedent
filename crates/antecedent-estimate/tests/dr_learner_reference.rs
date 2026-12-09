@@ -13,6 +13,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(deprecated, reason = "the deprecated direct constructions are the paths under comparison")]
+
 #[path = "oracle_data/table_support.rs"]
 mod table_support;
 

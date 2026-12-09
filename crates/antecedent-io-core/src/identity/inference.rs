@@ -369,6 +369,10 @@ pub struct EstimatorConfigWire {
     /// not declare one, so the default cutoff keeps existing digests.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub treatment_classification: Option<String>,
+    /// Declared interval construction and, for a DR-learner, the prespecified pointwise
+    /// profiles; absent when none is declared, so existing digests are unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interval_construction: Option<String>,
 }
 
 /// Portable estimator-spec identity (mirrors `antecedent::EstimatorSpec` variants).

@@ -81,6 +81,7 @@ pub(crate) fn estimator_spec_identity(spec: &EstimatorSpec) -> EstimatorSpecWire
             EstimatorSpecWire::PropensityWeighting(EstimatorConfigWire {
                 bootstrap_interval: interval_key(cfg.inference.bootstrap_interval),
                 outcome: cfg.covariate_balance.then(|| "covariate_balanced_linear_hc3".into()),
+                interval_construction: construction_key(cfg.interval_construction, &[]),
                 glm: Some(glm_options(&cfg.glm_options)),
                 other_levels: other_levels_key(cfg.other_levels),
                 cluster_ids: declared_clusters(
@@ -154,6 +155,7 @@ pub(crate) fn estimator_spec_identity(spec: &EstimatorSpec) -> EstimatorSpecWire
         }
         EstimatorSpec::Aipw(cfg) => EstimatorSpecWire::Aipw(EstimatorConfigWire {
             bootstrap_interval: interval_key(cfg.inference.bootstrap_interval),
+            interval_construction: construction_key(cfg.interval_construction, &[]),
             glm: Some(glm_options(&cfg.glm_options)),
             other_levels: other_levels_key(cfg.other_levels),
             // The declared propensity nuisance (penalty grid, inner folds, fallback) changes
@@ -267,6 +269,7 @@ pub(crate) fn estimator_spec_identity(spec: &EstimatorSpec) -> EstimatorSpecWire
                 ),
             }),
             other_levels: other_levels_key(cfg.other_levels),
+            interval_construction: construction_key(cfg.interval_construction, &[]),
             cluster_ids: declared_clusters(
                 cfg.units.first.as_deref(),
                 cfg.units.first_source.as_deref(),
@@ -282,6 +285,10 @@ pub(crate) fn estimator_spec_identity(spec: &EstimatorSpec) -> EstimatorSpecWire
             treatment_config: Some(learner_identity(cfg.treatment)),
             final_learner: Some(cfg.final_learner.name().into()),
             final_learner_config: Some(learner_identity(cfg.final_learner)),
+            interval_construction: construction_key(
+                cfg.interval_construction,
+                &cfg.pointwise_profiles,
+            ),
             score: cfg.units.spec.as_ref().map(|spec| {
                 cluster_dml_key(
                     spec,
@@ -311,6 +318,27 @@ pub(crate) fn estimator_spec_identity(spec: &EstimatorSpec) -> EstimatorSpecWire
             ..base(0, antecedent_estimate::DmlAte::new().overlap)
         }),
     }
+}
+
+/// Identity key of a declared interval construction and prespecified pointwise profiles; the
+/// default with no profile is omitted.
+fn construction_key(
+    construction: antecedent_estimate::IntervalConstruction,
+    profiles: &[antecedent_estimate::CateProfile],
+) -> Option<String> {
+    if matches!(construction, antecedent_estimate::IntervalConstruction::Default)
+        && profiles.is_empty()
+    {
+        return None;
+    }
+    let mut key = construction.name().to_owned();
+    for profile in profiles {
+        key.push_str(";profile=");
+        let bits: Vec<String> =
+            profile.values.iter().map(|value| format!("{:016x}", value.to_bits())).collect();
+        key.push_str(&bits.join(","));
+    }
+    Some(key)
 }
 
 /// Fields every configured estimator carries; the dense-algebra backend is
@@ -347,6 +375,7 @@ fn base(bootstrap_replicates: u32, overlap: OverlapPolicy) -> EstimatorConfigWir
         other_levels: None,
         bootstrap_interval: None,
         treatment_classification: None,
+        interval_construction: None,
     }
 }
 

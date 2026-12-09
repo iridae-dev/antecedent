@@ -1,5 +1,7 @@
 //! Independent point identities for explicit Gaussian population AIPW intervals.
 
+#![allow(deprecated, reason = "the deprecated direct constructions are the paths under comparison")]
+
 use std::sync::Arc;
 
 use antecedent_core::{

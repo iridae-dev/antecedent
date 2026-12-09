@@ -268,7 +268,9 @@ fn external_export(
     let resolver = resolver_of(resolver);
     let artifact_id = artifact_id.to_owned();
     let (report, bytes) = crate::detach_catch(py, move || {
-        let (report, bytes) = request
+        let compiled =
+            antecedent::Study::compile_external_feedback(request, &ctx).map_err(crate::py_err)?;
+        let (report, bytes) = compiled
             .export(
                 &artifact_id,
                 resolver.as_ref().map(|r| r as &dyn TrustedMechanismResolver),

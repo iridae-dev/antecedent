@@ -660,3 +660,40 @@ def test_an_oversized_exogenous_space_is_executed_by_variable_elimination() -> N
     assert eliminated.value == pytest.approx(0.5, abs=1e-12)
     assert eliminated.work["abduction_states_enumerated"] == 0
     assert eliminated.receipt["exogenous_method"] == "variable_elimination"
+
+
+def test_the_envelope_is_the_exact_range_over_the_declared_parameterisations() -> None:
+    worlds = (
+        cw.World("x1_m_of_x0", {"x": 1}, (cw.WorldRoute("m", "y", "x0"),)),
+        _do("x0", 0),
+    )
+    request = cw.CrossWorldRequest(
+        scm=_mediation_scm(),
+        units=(cw.FactualUnit("u"),),
+        worlds=worlds,
+        quantity=require_success(cw.mean_contrast(("x1_m_of_x0", "y"), ("x0", "y"))),
+    )
+    alternative = replace(
+        _mediation_scm(),
+        exogenous=(
+            cw.ExogenousTerm("u_x", (0.5, 0.5)),
+            cw.ExogenousTerm("u_m", (0.3, 0.4, 0.1, 0.2)),
+            cw.ExogenousTerm("u_y", (0.5, 0.5)),
+        ),
+    )
+    executor = cw.CrossWorldExecutor()
+    envelope = require_success(executor.execute_envelope(request, [alternative]))
+    point = require_success(executor.execute(request)).value
+    other = require_success(cw.CrossWorldExecutor().execute(replace(request, scm=alternative)))
+    assert envelope.lower == pytest.approx(0.25, abs=1e-12)
+    assert envelope.upper == pytest.approx(0.5, abs=1e-12)
+    assert envelope.lower == pytest.approx(point, abs=1e-12)
+    assert envelope.upper == pytest.approx(other.value, abs=1e-12)
+    assert (envelope.lower_member, envelope.upper_member) == (0, 1)
+    assert [m.index for m in envelope.members] == [0, 1]
+    assert envelope.label == "declared_set_envelope"
+    assert envelope.answer.kind == "bounds"
+    assert envelope.answer.bounds == (envelope.lower, envelope.upper)
+    # An empty declared set is refused by the executor, not computed.
+    empty = cw.CrossWorldExecutor().execute_envelope(request, [])
+    assert empty.refusal is not None

@@ -14,6 +14,7 @@ use crate::adjustment::EffectEstimate;
 use crate::arm::TreatmentArm;
 use crate::cluster_dml_aipw::{ClusterDml, DeclaredUnits};
 use crate::error::EstimationError;
+use crate::interval_construction::IntervalConstruction;
 use crate::learn_nuisance::{cached_aipw_nuisances, design_for_spec, learn_err, resolve_nuisance};
 use crate::overlap::OverlapPolicy;
 use crate::prepare::{require_adjustment_shaped, validate_ate_query_with_targets};
@@ -46,6 +47,11 @@ pub struct DrLearner {
     /// standard errors and profile inference are the HC0 sandwich of the weighted least-squares
     /// fit; a weighted fit keeps no retargetable score table.
     pub sampling_weights: Option<SamplingWeights>,
+    /// The interval construction the fit publishes under (see [`IntervalConstruction`]).
+    pub interval_construction: IntervalConstruction,
+    /// Prespecified profiles evaluated with pointwise linear HC0 inference and published with
+    /// the fit in [`crate::EstimateHeterogeneity::pointwise`]. Empty publishes none.
+    pub pointwise_profiles: Vec<CateProfile>,
 }
 
 type CateFitResult = (EffectEstimate, Option<Arc<[PointwiseCateEstimate]>>);
@@ -106,7 +112,23 @@ impl DrLearner {
                 second_source: None,
             },
             sampling_weights: None,
+            interval_construction: IntervalConstruction::Default,
+            pointwise_profiles: Vec::new(),
         }
+    }
+
+    /// Declare the interval construction the fit publishes under.
+    #[must_use]
+    pub fn with_interval_construction(mut self, construction: IntervalConstruction) -> Self {
+        self.interval_construction = construction;
+        self
+    }
+
+    /// Declare the exact-support profiles whose pointwise linear inference the fit publishes.
+    #[must_use]
+    pub fn with_pointwise_profiles(mut self, profiles: Vec<CateProfile>) -> Self {
+        self.pointwise_profiles = profiles;
+        self
     }
 
     /// Declare sampling weights for every row of the source table.
@@ -271,8 +293,56 @@ impl DrLearner {
         ctx: &ExecutionContext,
         assumptions: AssumptionSet,
     ) -> Result<EffectEstimate, EstimationError> {
+        if self.pointwise_profiles.is_empty()
+            && matches!(self.interval_construction, IntervalConstruction::Default)
+        {
+            return self.fit_point(problem, ctx, assumptions);
+        }
+        if !self.pointwise_profiles.is_empty()
+            && !matches!(self.final_learner, LearnerSpec::Linear(_))
+        {
+            return Err(EstimationError::data_msg(
+                "pointwise DR CATE inference requires an unpenalized linear final stage",
+            ));
+        }
+        let (effect, profiles) =
+            self.fit_with_profiles(problem, &self.pointwise_profiles, ctx, assumptions)?;
+        let mut effect = self.publish_units(effect, problem, ctx)?;
+        effect.heterogeneity.pointwise = profiles;
+        self.declare_interval(problem, ctx, effect)
+    }
+
+    /// The fit without a declared construction or profiles.
+    fn fit_point(
+        &self,
+        problem: &PreparedPropensityProblem,
+        ctx: &ExecutionContext,
+        assumptions: AssumptionSet,
+    ) -> Result<EffectEstimate, EstimationError> {
         let (effect, _) = self.fit_with_profiles(problem, &[], ctx, assumptions)?;
         self.publish_units(effect, problem, ctx)
+    }
+
+    fn declare_interval(
+        &self,
+        problem: &PreparedPropensityProblem,
+        ctx: &ExecutionContext,
+        effect: EffectEstimate,
+    ) -> Result<EffectEstimate, EstimationError> {
+        match self.interval_construction {
+            IntervalConstruction::Default => Ok(effect),
+            IntervalConstruction::PopulationLinear => {
+                let interval = self.population_linear_from(problem, ctx, effect)?;
+                Ok(crate::interval_construction::published(
+                    IntervalConstruction::PopulationLinear,
+                    interval.estimate,
+                    interval.lower,
+                    interval.upper,
+                    interval.level,
+                ))
+            }
+            other => Err(crate::interval_construction::not_formed_by(other, "dr.learner")),
+        }
     }
 
     /// Fit the DR learner with caller-supplied first-stage nuisance factories.
@@ -294,6 +364,15 @@ impl DrLearner {
     ) -> Result<EffectEstimate, EstimationError> {
         if !matches!(problem.target_population, TargetPopulation::AllObserved) {
             return Err(EstimationError::TargetPopulation);
+        }
+        if !matches!(self.interval_construction, IntervalConstruction::Default)
+            || !self.pointwise_profiles.is_empty()
+        {
+            return Err(EstimationError::unsupported_coded(
+                antecedent_core::reason_code!("route_not_supported"),
+                "a declared interval construction or pointwise profiles are formed from the \
+                 built-in nuisances, not from caller-supplied learner factories",
+            ));
         }
         let ids = crate::learn_nuisance::retained_fold_ids(problem, self.folds, ctx)?;
         let design = antecedent_learn::DesignView::from_column_major(
@@ -349,11 +428,35 @@ impl DrLearner {
     ///
     /// # Errors
     /// Nonlinear outcome learners, dependence, unsupported target, failed fit, or invalid level.
+    #[deprecated(
+        since = "3.1.0",
+        note = "declare DrLearner::with_interval_construction(IntervalConstruction::PopulationLinear) and read the study's published interval"
+    )]
     pub fn population_linear_interval(
         &self,
         problem: &PreparedPropensityProblem,
         ctx: &ExecutionContext,
         assumptions: AssumptionSet,
+        level: f64,
+    ) -> Result<crate::population_aipw::PopulationAipwInterval, EstimationError> {
+        let estimate = self.fit_point(problem, ctx, assumptions)?;
+        self.population_linear_at(problem, ctx, estimate, level)
+    }
+
+    fn population_linear_from(
+        &self,
+        problem: &PreparedPropensityProblem,
+        ctx: &ExecutionContext,
+        estimate: EffectEstimate,
+    ) -> Result<crate::population_aipw::PopulationAipwInterval, EstimationError> {
+        self.population_linear_at(problem, ctx, estimate, crate::DECLARED_INTERVAL_LEVEL)
+    }
+
+    fn population_linear_at(
+        &self,
+        problem: &PreparedPropensityProblem,
+        ctx: &ExecutionContext,
+        estimate: EffectEstimate,
         level: f64,
     ) -> Result<crate::population_aipw::PopulationAipwInterval, EstimationError> {
         if self.units.spec.is_some() {
@@ -372,7 +475,6 @@ impl DrLearner {
                 ));
             }
         };
-        let estimate = self.fit(problem, ctx, assumptions)?;
         let nuisance =
             cached_aipw_nuisances(problem, self.outcome, self.treatment, self.folds, ctx)?;
         let propensity = crate::learn_nuisance::guarded_propensity(
@@ -412,6 +514,10 @@ impl DrLearner {
     /// one retained unit in each treatment arm, and all such rows must pass the configured
     /// propensity clip. This exact-support API intentionally refuses continuous extrapolation.
     /// Returned bounds are uncalibrated and must not be described as calibrated intervals.
+    #[deprecated(
+        since = "3.1.0",
+        note = "declare DrLearner::with_pointwise_profiles and read EstimateHeterogeneity::pointwise from the study's estimate"
+    )]
     pub fn fit_pointwise_profiles(
         &self,
         problem: &PreparedPropensityProblem,
@@ -722,6 +828,7 @@ fn linear_cate_pointwise_se(
 }
 
 #[cfg(test)]
+#[allow(deprecated, reason = "the tests compare the deprecated direct fit")]
 mod tests {
     use antecedent_core::StreamDomain;
 

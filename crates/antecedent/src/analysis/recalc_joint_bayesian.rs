@@ -441,6 +441,7 @@ pub fn execute_joint_bayesian_with_receipt(
         });
         recorder.record(Counter::Identification, checks);
         let identification = identification?;
+        #[allow(deprecated)]
         let (produced, work) = count_bayesian_work(|| {
             antecedent_io::joint_bayesian_transport_artifact::JointBayesianArtifactWire::build(
                 &identification,

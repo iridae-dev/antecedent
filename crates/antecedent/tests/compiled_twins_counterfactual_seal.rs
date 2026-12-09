@@ -12,8 +12,8 @@
 use antecedent::Study;
 use antecedent::analysis::cross_world_execution::{
     CrossWorldExecution, CrossWorldExecutionArtifactError, ExogenousInference, ExogenousVariable,
-    FactualUnit, FiniteExecutionRequest, FiniteQuantity, FiniteScm, FiniteVariable, FiniteWorld,
-    NoiseCoupling, WorldRoute,
+    FactualUnit, FiniteExecutionRequest, FiniteQuantity, FiniteScm, FiniteScmExecutor,
+    FiniteVariable, FiniteWorld, NoiseCoupling, WorldRoute,
 };
 use antecedent::analysis::temporal_counterfactual::{
     GeneralFactualUnitWire, GeneralFitWire, GeneralMechanismWire, GeneralTemporalCounterfactual,
@@ -109,6 +109,40 @@ fn the_compiled_seal_reproduces_the_direct_seal() {
     assert_eq!(sealed.result().label, direct.result().label);
     assert_eq!(sealed.identity(), direct.identity());
     assert_eq!(sealed.to_bytes("twin").unwrap(), direct.to_bytes("twin").unwrap());
+}
+
+#[test]
+fn the_compiled_envelope_reproduces_the_direct_envelope() {
+    // `Y = X` when `u_y = 1`, `Y = M` otherwise, so the natural direct effect is `1 - P(u_y = 0)`:
+    // 0.25 under the request's own law and 0.5 under the alternative.
+    let mut alternative = mediation();
+    alternative.exogenous[2].pmf = vec![0.5, 0.5];
+    let alternatives = [alternative];
+    let mut envelope = request();
+    envelope.reading = RequestedReading::Envelope;
+    let compiled = Study::compile_cross_world_envelope(&envelope, &alternatives, &ctx()).unwrap();
+    assert_eq!(compiled.plan_view().route(), PlanRoute::CrossWorldFiniteExecution);
+    let out = compiled.execute(&ctx()).unwrap();
+    assert!((out.lower - 0.25).abs() < 1e-12, "{}", out.lower);
+    assert!((out.upper - 0.5).abs() < 1e-12, "{}", out.upper);
+    assert_eq!((out.lower_member, out.upper_member), (0, 1));
+    let direct =
+        FiniteScmExecutor::new().execute_envelope(&envelope, &alternatives, &ctx()).unwrap();
+    assert_eq!(out, direct);
+    // The alternative parameterisations and the point seal are different programs.
+    let mut other = mediation();
+    other.exogenous[2].pmf = vec![0.6, 0.4];
+    let changed = Study::compile_cross_world_envelope(&envelope, &[other], &ctx()).unwrap();
+    assert_ne!(compiled.lowered().identity(), changed.lowered().identity());
+    let seal = Study::compile_cross_world_execution((&envelope).into(), &ctx()).unwrap();
+    assert_ne!(compiled.lowered().identity(), seal.lowered().identity());
+    // A reading other than the envelope is refused with the direct entry's refusal.
+    let point = Study::compile_cross_world_envelope(&request(), &alternatives, &ctx()).unwrap();
+    let refused = point.execute(&ctx()).unwrap_err();
+    assert_eq!(
+        refused.refusal().expect("typed").detail,
+        antecedent::reason::reason_details::cross_world_execution::ENVELOPE_READING_REQUIRED
+    );
 }
 
 /// The two-slice chain `L0 -> A0 -> L1 -> A1 -> Y` with `L0 = 1 + U_L0`,

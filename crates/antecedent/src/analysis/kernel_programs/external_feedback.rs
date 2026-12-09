@@ -103,6 +103,29 @@ impl CompiledExternalFeedback {
             .map_err(|refusal| ExternalCyclicArtifactError::Invalid(refusal.to_string()))?;
         publication.finish(self.program.input().execute(resolver, ctx))
     }
+
+    /// Pass the support gate, evaluate as [`Self::evaluate`] does and encode the request and
+    /// report in the bounded, checksummed section container, as `ExternalCyclicRequest::export`
+    /// does. The artifact id names the container.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::evaluate`], and an empty or oversized artifact id or a report over the
+    /// container's byte limit.
+    pub fn export(
+        &self,
+        artifact_id: &str,
+        resolver: Option<&dyn TrustedMechanismResolver>,
+        ctx: &ExecutionContext,
+    ) -> Result<(ExternalCyclicReport, Vec<u8>), ExternalCyclicArtifactError> {
+        let publication = self
+            .program
+            .gate(ctx)
+            .map_err(|refusal| ExternalCyclicArtifactError::Invalid(refusal.to_string()))?;
+        #[allow(deprecated)]
+        let exported = self.program.input().export(artifact_id, resolver, ctx);
+        publication.finish(exported)
+    }
 }
 
 #[cfg(test)]

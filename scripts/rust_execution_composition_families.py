@@ -359,7 +359,7 @@ _ENTRIES = {
         'declared registry and validation split. Internal fits call neutral computation.',
     ),
     ('crates/antecedent/src/gcm.rs', None, 'fit_gcm_polled'): (
-        'b4c5f8b1ae5b4cb99914dd9861d8e0fc60392ba2b0553d7d97c22450a9843baa',
+        '96fece660170851eff600c81865a16678d32e16951178b013518a35e7fa59fa3',
         ('admit_mechanism_selection', 'begin_publication', 'finish'),
         'computed',
         'The public fit publishes its own selected mechanism record after all nodes fit using the '

@@ -14,7 +14,7 @@ use antecedent::io::{
     CompatibilityReport, DesignVariableRole, DesignVariableSummary, EstimandFingerprint,
     PriorCatalog, PriorMapping, PriorSourceMeta, PriorSourceRef, TargetDesign,
 };
-use antecedent::validate::{ConflictPolicy, ConflictSignals, apply_conflict_and_compose};
+use antecedent::validate::{ConflictPolicy, ConflictSignals, ValidationError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyModule};
 
@@ -41,6 +41,15 @@ fn composition_err(e: antecedent::inference::ProbError) -> PyErr {
             crate::refusal(code, message)
         }
         _ => pyvalue(e),
+    }
+}
+
+/// A compiled conflict-shrunk composition's error: a support-gate refusal is the Python
+/// refusal class (as [`composition_err`]), every other error is invalid input.
+fn conflict_err(e: ValidationError) -> PyErr {
+    match e {
+        ValidationError::Prob(prob) => composition_err(prob),
+        other => pyvalue(other),
     }
 }
 
@@ -687,9 +696,18 @@ fn compose_transport_path<'py>(
         let policy_c = conflict_policy_from_dict(Some(c))?
             .ok_or_else(|| crate::value_err("conflict dict invalid"))?;
         let signals = conflict_signals_from_list(conflict_signals, prepared.len())?;
-        let (composed2, summary) =
-            apply_conflict_and_compose(&prepared, baseline, &policy_c, &signals)
-                .map_err(pyvalue)?;
+        // The compiled `ExternalPriorComposition` route: the shrink and recomposition behind
+        // its unit's support gate.
+        let (composed2, summary) = antecedent::Study::compile_conflict_prior_composition(
+            prepared,
+            baseline.clone(),
+            policy_c,
+            signals,
+            &ctx,
+        )
+        .map_err(py_err)?
+        .compose(&ctx)
+        .map_err(conflict_err)?;
         let d2 = composed_to_dict(py, &composed2)?;
         with_conflict_fields(&d2, &summary)?;
         d2.set_item("sources", src_list)?;
@@ -768,8 +786,15 @@ fn compose_external_priors_py<'py>(
     let policy = conflict_policy_from_dict(conflict)?;
     if let Some(policy) = policy {
         let signals = conflict_signals_from_list(conflict_signals, srcs.len())?;
-        let (composed, summary) =
-            apply_conflict_and_compose(&srcs, &baseline, &policy, &signals).map_err(pyvalue)?;
+        // The compiled `ExternalPriorComposition` route: the shrink and recomposition behind
+        // its unit's support gate. It does not read the context's seed.
+        let ctx = crate::py_execution_context(0, 1);
+        let (composed, summary) = antecedent::Study::compile_conflict_prior_composition(
+            srcs, baseline, policy, signals, &ctx,
+        )
+        .map_err(py_err)?
+        .compose(&ctx)
+        .map_err(conflict_err)?;
         let d = composed_to_dict(py, &composed)?;
         with_conflict_fields(&d, &summary)?;
         d.set_item("sources", sources)?;
@@ -889,9 +914,12 @@ fn compose_external_priors_for_target_py<'py>(
         let policy_c = conflict_policy_from_dict(Some(c))?
             .ok_or_else(|| crate::value_err("conflict dict invalid"))?;
         let signals = conflict_signals_from_list(conflict_signals, prepared.len())?;
-        let (composed, summary) =
-            apply_conflict_and_compose(&prepared, &baseline, &policy_c, &signals)
-                .map_err(pyvalue)?;
+        let (composed, summary) = antecedent::Study::compile_conflict_prior_composition(
+            prepared, baseline, policy_c, signals, &ctx,
+        )
+        .map_err(py_err)?
+        .compose(&ctx)
+        .map_err(conflict_err)?;
         let d = composed_to_dict(py, &composed)?;
         with_conflict_fields(&d, &summary)?;
         d.set_item("conflict", c)?;

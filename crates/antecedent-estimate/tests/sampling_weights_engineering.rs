@@ -3,6 +3,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(deprecated, reason = "the deprecated direct constructions are the paths under comparison")]
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,

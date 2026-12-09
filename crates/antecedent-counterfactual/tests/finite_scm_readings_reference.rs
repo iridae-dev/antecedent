@@ -10,6 +10,11 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(
+    deprecated,
+    reason = "the released direct envelope entry is the reference path under test"
+)]
+
 use antecedent_contract::RequestedReading;
 use antecedent_core::ExecutionContext;
 use antecedent_counterfactual::selective::{

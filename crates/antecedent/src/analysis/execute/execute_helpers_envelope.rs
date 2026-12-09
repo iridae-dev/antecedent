@@ -1318,7 +1318,9 @@ pub(super) fn run_envelope_bayesian_full_validation(
                 .check_temporal(&atom.prep, &atom.posterior, ctx.rng.master_seed())
                 .map_err(CausalError::from)?
         } else {
-            post_check.check(&atom.prep, &atom.posterior).map_err(CausalError::from)?
+            post_check
+                .check_with_context(&atom.prep, &atom.posterior, ctx)
+                .map_err(CausalError::from)?
         };
         prior_items.push((atom.weight, prior_rep));
         post_items.push((atom.weight, post_rep));

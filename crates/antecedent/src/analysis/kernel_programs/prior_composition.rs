@@ -30,12 +30,15 @@
 use antecedent_contract::DataClassification;
 use antecedent_core::{CanonicalWriter, ExecutionContext, NotSupported};
 use antecedent_prob::{
-    BandwidthSensitivityRow, BetaHyperparameters, ComposedPrior, ExternalPriorSource,
-    GammaHyperparameters, KernelFamily, PriorSet, ProbError, TargetOverlap, TransportAdjustment,
-    TransportContext, TransportError, TransportKernel, TransportOutcome, TransportPolicy,
-    WeightedTarget, apply_transport, apply_weighted_target_transport, compose_beta_power_priors,
-    compose_external_priors, compose_gamma_power_priors, compose_with_transport,
-    compose_with_weighted_target_transport, kernel_bandwidth_sensitivity,
+    BandwidthSensitivityRow, BetaHyperparameters, ComposedPrior, ConflictSummary,
+    ExternalPriorSource, GammaHyperparameters, KernelFamily, PriorSet, ProbError, TargetOverlap,
+    TransportAdjustment, TransportContext, TransportError, TransportKernel, TransportOutcome,
+    TransportPolicy, WeightedTarget, apply_transport, apply_weighted_target_transport,
+    compose_beta_power_priors, compose_external_priors, compose_gamma_power_priors,
+    compose_with_transport, compose_with_weighted_target_transport, kernel_bandwidth_sensitivity,
+};
+use antecedent_validate::{
+    ConflictPolicy, ConflictSignals, ValidationError, apply_conflict_and_compose,
 };
 
 use super::{KernelProgram, KernelProgramShape, KernelRealization};
@@ -59,6 +62,21 @@ const GAUSSIAN_COMPOSITION: KernelProgramShape = KernelProgramShape {
     plan_id: "prior.external_composition.gaussian",
     functional: FunctionalKind::Association,
     evaluator: "gaussian_external_prior_power_or_mixture_composition",
+    realization: KernelRealization::Exact,
+    uncertainty: UncertaintyReading::None,
+    role: EvidenceRole::PriorArtifact,
+    graph_class: "none",
+    data: DataClassification::Tabular,
+    design: COMPOSITION_DESIGN,
+};
+
+/// Gaussian coefficient sources composed, shrunk by their declared conflict signals under a
+/// declared policy, and composed again.
+const CONFLICT_COMPOSITION: KernelProgramShape = KernelProgramShape {
+    cell: ProgramCell::ExternalPriorComposition,
+    plan_id: "prior.external_composition.conflict_shrunk",
+    functional: FunctionalKind::Association,
+    evaluator: "gaussian_external_prior_conflict_shrunk_composition",
     realization: KernelRealization::Exact,
     uncertainty: UncertaintyReading::None,
     role: EvidenceRole::PriorArtifact,
@@ -142,6 +160,16 @@ const BANDWIDTH_SENSITIVITY: KernelProgramShape = KernelProgramShape {
 struct GaussianCompositionInput {
     sources: Vec<ExternalPriorSource>,
     baseline: PriorSet,
+}
+
+/// The declared conflict-shrunk Gaussian composition: sources, baseline, the policy and one
+/// signal per source (a source with no signal is read as no evidence of conflict).
+#[derive(Clone, Debug)]
+struct ConflictCompositionInput {
+    sources: Vec<ExternalPriorSource>,
+    baseline: PriorSet,
+    policy: ConflictPolicy,
+    signals: Vec<ConflictSignals>,
 }
 
 /// The declared Beta count composition: base and `(successes, trials, alpha)` sources.
@@ -235,6 +263,12 @@ pub struct CompiledExternalPriorComposition {
     program: KernelProgram<GaussianCompositionInput>,
 }
 
+/// A compiled composition of external Gaussian coefficient priors shrunk by conflict signals.
+#[derive(Clone, Debug)]
+pub struct CompiledConflictPriorComposition {
+    program: KernelProgram<ConflictCompositionInput>,
+}
+
 /// A compiled composition of Beta-Binomial count sources into one Beta power prior.
 #[derive(Clone, Debug)]
 pub struct CompiledBetaPowerPriorComposition {
@@ -314,6 +348,20 @@ impl Canonical for GaussianCompositionInput {
     fn encode(&self, out: &mut CanonicalWriter) {
         Sources(&self.sources).encode(out);
         Prior(&self.baseline).encode(out);
+    }
+}
+
+impl Canonical for ConflictCompositionInput {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        Sources(&self.sources).encode(out);
+        Prior(&self.baseline).encode(out);
+        out.real(self.policy.p_min).real(self.policy.kl_scale);
+        // Ordered: the signals are aligned with the sources.
+        out.word(self.signals.len() as u64);
+        for signal in &self.signals {
+            signal.p_value.encode(out);
+            signal.kl.encode(out);
+        }
     }
 }
 
@@ -416,6 +464,27 @@ impl Study {
         let canonical = canonical_identity("antecedent.prior_composition.gaussian.v2", &input);
         let program = KernelProgram::compile(&GAUSSIAN_COMPOSITION, input, &canonical, ctx)?;
         Ok(CompiledExternalPriorComposition { program })
+    }
+
+    /// Compile the composition of external Gaussian coefficient priors with a baseline, shrunk
+    /// by per-source conflict `signals` under `policy` (the inputs of
+    /// `apply_conflict_and_compose`) under the `ExternalPriorComposition` route. Compiling
+    /// executes nothing.
+    ///
+    /// # Errors
+    ///
+    /// Compiling from inside a lowered dispatch, or cancellation.
+    pub fn compile_conflict_prior_composition(
+        sources: Vec<ExternalPriorSource>,
+        baseline: PriorSet,
+        policy: ConflictPolicy,
+        signals: Vec<ConflictSignals>,
+        ctx: &ExecutionContext,
+    ) -> Result<CompiledConflictPriorComposition, CausalError> {
+        let input = ConflictCompositionInput { sources, baseline, policy, signals };
+        let canonical = canonical_identity("antecedent.prior_composition.conflict.v1", &input);
+        let program = KernelProgram::compile(&CONFLICT_COMPOSITION, input, &canonical, ctx)?;
+        Ok(CompiledConflictPriorComposition { program })
     }
 
     /// Compile the composition of Beta-Binomial count sources `(successes, trials, alpha)` with
@@ -549,6 +618,44 @@ impl CompiledExternalPriorComposition {
         let publication = self.program.gate(ctx).map_err(|refusal| prob_refusal(&refusal))?;
         let input = self.program.input();
         publication.finish(compose_external_priors(&input.sources, &input.baseline))
+    }
+}
+
+impl CompiledConflictPriorComposition {
+    /// The compiled program's plan view, including the support decision of its unit.
+    #[must_use]
+    pub fn plan_view(&self) -> PlanView {
+        self.program.view()
+    }
+
+    /// Every layer of the compiled program.
+    #[must_use]
+    pub fn lowered(&self) -> &LoweredProgram {
+        self.program.program_layers()
+    }
+
+    /// Pass the support gate, shrink each source's discount by its conflict signals and
+    /// compose, as `apply_conflict_and_compose` does.
+    ///
+    /// # Errors
+    ///
+    /// The support refusal (`not_supported`) in a release build when the unit is not
+    /// supported, an invalid conflict policy, and the refusals of the composition.
+    pub fn compose(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<(ComposedPrior, ConflictSummary), ValidationError> {
+        let publication = self
+            .program
+            .gate(ctx)
+            .map_err(|refusal| ValidationError::Prob(prob_refusal(&refusal)))?;
+        let input = self.program.input();
+        publication.finish(apply_conflict_and_compose(
+            &input.sources,
+            &input.baseline,
+            &input.policy,
+            &input.signals,
+        ))
     }
 }
 

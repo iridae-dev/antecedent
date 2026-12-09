@@ -52,7 +52,7 @@ use antecedent_io::{
 use antecedent_prob::{
     ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior, PriorSet, PriorSpec,
 };
-use antecedent_validate::{ConflictPolicy, ConflictSignals, apply_conflict_and_compose};
+use antecedent_validate::{ConflictPolicy, ConflictSignals};
 
 fn survey(n: usize, seed: u64, ate: f64) -> (TabularData, Dag, AverageEffectQuery) {
     let mut rng = CausalRng::from_seed(seed);
@@ -238,15 +238,19 @@ pub fn run() -> Result<(), CausalError> {
     ]);
     let baseline = PriorSet::weakly_informative(3);
     let policy = ConflictPolicy::try_new(0.05, 1.0).expect("policy");
-    let (composed, _) = apply_conflict_and_compose(
-        &ext_sources,
-        &baseline,
-        &policy,
-        &[
+    let compose_ctx = ExecutionContext::for_tests(13);
+    let (composed, _) = Study::compile_conflict_prior_composition(
+        ext_sources.to_vec(),
+        baseline,
+        policy,
+        vec![
             ConflictSignals { p_value: Some(0.4), kl: Some(0.05) },
             ConflictSignals { p_value: Some(0.3), kl: Some(0.1) },
         ],
+        &compose_ctx,
     )
+    .expect("compile")
+    .compose(&compose_ctx)
     .expect("compose");
 
     // The conflict policy has already adjusted the power weights; the fit uses the composed

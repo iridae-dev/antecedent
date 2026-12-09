@@ -94,6 +94,7 @@ pub(crate) mod glm_adjustment;
 pub mod history_match;
 pub mod history_outcome_model;
 mod inference;
+mod interval_construction;
 pub mod ou_mechanisms;
 pub mod ou_trajectory;
 pub mod polynomial_scm;
@@ -380,6 +381,7 @@ pub use interference_saturation::{
 pub use interference_small_arm::{
     CLUSTER_DIRICHLET_MIN_ARM_CLUSTERS, estimate_cluster_interference_small_arm_posterior,
 };
+pub use interval_construction::{DECLARED_INTERVAL_LEVEL, DeclaredInterval, IntervalConstruction};
 pub use iv::{
     CheckedIvLowering, CheckedIvPreparation, CheckedIvProcedure, PreparedIvProblem,
     TwoStageLeastSquares, TwoStageLeastSquaresWorkspace, WaldIv,

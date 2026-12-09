@@ -602,6 +602,10 @@ impl JointBayesianArtifactWire {
     /// # Errors
     /// An engine refusal (with its reason code and `bayesian_transport.*` detail), a
     /// result larger than the default consumer bounds, or an encoding failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use Study::compile_joint_bayesian_transport(..)?.fit(ctx) for the JointBayesianTransport route"
+    )]
     pub fn build(
         id: &TransportIdentification,
         model: &JointTransportModel,
@@ -917,6 +921,7 @@ impl JointBayesianArtifactWire {
             options.draws,
             level,
         )?;
+        #[allow(deprecated)]
         let (wire, fit) = Self::build(id, model, sources, target, options, ctx)?;
         let measured = wire.measured_from_execution(&fit, level)?;
         Ok((wire, fit, measured))

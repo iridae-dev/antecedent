@@ -1015,6 +1015,9 @@ pub(crate) struct IdentificationSection {
 ///
 /// `overlap_ess` / `overlap_propensity_min` are `None` on the temporal DTO — the
 /// temporal facade has no overlap report to draw them from.
+/// One pointwise profile row of a DR-learner fit.
+type PointwiseProfiles = Vec<(Vec<f64>, f64, f64, f64, f64, usize, usize)>;
+
 #[pyclass(skip_from_py_object)]
 #[derive(Clone)]
 pub(crate) struct EstimateSection {
@@ -1111,6 +1114,14 @@ pub(crate) struct EstimateSection {
     /// Forest leaf-dispersion diagnostic per row. Not a standard error.
     #[pyo3(get)]
     cate_leaf_dispersion: Option<Vec<f64>>,
+    /// The interval published under a declared construction: `(construction, lower, upper,
+    /// level, statement)`; `None` when none was declared.
+    #[pyo3(get)]
+    published_interval: Option<(String, f64, f64, f64, String)>,
+    /// Pointwise linear HC0 inference at the declared profiles: `(values, estimate,
+    /// standard_error, lower_95, upper_95, control_count, treated_count)`.
+    #[pyo3(get)]
+    pointwise_profiles: Option<PointwiseProfiles>,
     /// Actual fitted learner spec, implementation and version, in fit order.
     #[pyo3(get)]
     outcome_oof_r2: Option<f64>,
@@ -1528,6 +1539,30 @@ pub(crate) fn shared_study_sections(
             .cate_leaf_dispersion
             .as_ref()
             .map(|c| c.to_vec()),
+        published_interval: estimate.uncertainty.declared_interval.map(|declared| {
+            (
+                declared.construction.name().to_owned(),
+                declared.lower,
+                declared.upper,
+                declared.level,
+                declared.construction.statement().to_owned(),
+            )
+        }),
+        pointwise_profiles: estimate.heterogeneity.pointwise.as_ref().map(|rows| {
+            rows.iter()
+                .map(|row| {
+                    (
+                        row.profile.values.to_vec(),
+                        row.estimate,
+                        row.standard_error,
+                        row.lower_95,
+                        row.upper_95,
+                        row.control_count,
+                        row.treated_count,
+                    )
+                })
+                .collect()
+        }),
         outcome_oof_r2: estimate.crossfit.outcome_oof_r2,
         treatment_oof_logloss: estimate.crossfit.treatment_oof_logloss,
         crossfit_folds: estimate.crossfit.folds,

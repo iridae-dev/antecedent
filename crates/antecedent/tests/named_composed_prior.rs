@@ -186,10 +186,12 @@ fn ridge_coefficient(t: &[f64], z: &[f64], y: &[f64], m: &[f64], v0: &[f64], whi
 }
 
 mod conflict {
+    use antecedent::Study;
     use antecedent::inference::{
         ExternalComposeSpec, declared_design_baseline, project_external_sources,
     };
-    use antecedent::validate::{ConflictPolicy, ConflictSignals, apply_conflict_and_compose};
+    use antecedent::validate::{ConflictPolicy, ConflictSignals};
+    use antecedent_core::ExecutionContext;
 
     use super::*;
 
@@ -239,9 +241,21 @@ mod conflict {
             ConflictSignals { p_value: Some(0.5), kl: Some(0.0) },
         ];
         let manual_baseline = gaussian(vec![0.0; 3], vec![100.0; 3]);
-        let (a, sa) = apply_conflict_and_compose(&projected, &baseline, &policy, &signals).unwrap();
-        let (b, sb) =
-            apply_conflict_and_compose(&manual, &manual_baseline, &policy, &signals).unwrap();
+        let ctx = ExecutionContext::for_tests(0);
+        let compose = |sources: Vec<ExternalPriorSource>, baseline| {
+            Study::compile_conflict_prior_composition(
+                sources,
+                baseline,
+                policy,
+                signals.to_vec(),
+                &ctx,
+            )
+            .unwrap()
+            .compose(&ctx)
+            .unwrap()
+        };
+        let (a, sa) = compose(projected.to_vec(), baseline);
+        let (b, sb) = compose(manual, manual_baseline);
         assert_eq!(sa.alphas_applied, sb.alphas_applied);
         assert!(sa.alphas_applied[0] < sa.alphas_requested[0], "the conflicting source shrinks");
         assert_eq!(a.prior.gaussian_coefficients(), b.prior.gaussian_coefficients());

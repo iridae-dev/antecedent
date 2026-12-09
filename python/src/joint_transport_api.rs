@@ -301,9 +301,11 @@ mod enabled {
                 let data = wire.export().map_err(io)?;
                 Ok((serde_json::to_string(&wire).map_err(|e| invalid(&e.to_string()))?, data))
             } else {
-                let (wire, _) =
-                    JointBayesianArtifactWire::build(&id, &model, &sources, &target, options, &ctx)
-                        .map_err(io)?;
+                let compiled = antecedent::Study::compile_joint_bayesian_transport(
+                    id, model, sources, target, options, &ctx,
+                )
+                .map_err(crate::py_err)?;
+                let (wire, _) = compiled.fit(&ctx).map_err(io)?;
                 let data = wire.export().map_err(io)?;
                 Ok((serde_json::to_string(&wire).map_err(|e| invalid(&e.to_string()))?, data))
             }
