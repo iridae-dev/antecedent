@@ -37,10 +37,6 @@ fn tolerance(name: &str) -> f64 {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn means_and_joint_covariance_match_the_exact_rational_reference() {
     let mut seen = 0;
     for case in cases() {
@@ -69,7 +65,10 @@ fn means_and_joint_covariance_match_the_exact_rational_reference() {
                     (g - w).abs() <= rel * w.abs() + floor * f64::from(u8::from(w == 0.0)),
                     "{name} cov[{i}][{j}]: got {g} want {w}"
                 );
-                assert_eq!(cov.get(i, j), cov.get(j, i), "{name}: covariance is symmetric");
+                assert!(
+                    (cov.get(i, j) - cov.get(j, i)).abs() == 0.0,
+                    "{name}: covariance is symmetric"
+                );
             }
             assert!((cov.se(i) - want[i][i].sqrt()).abs() <= rel * want[i][i].sqrt() + 1e-300);
         }

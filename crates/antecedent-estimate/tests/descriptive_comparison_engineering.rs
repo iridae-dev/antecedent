@@ -2,8 +2,6 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 
-#![allow(clippy::float_cmp, reason = "exact comparisons of values built from the same operations")]
-
 use std::sync::Arc;
 
 use antecedent_core::ExecutionContext;

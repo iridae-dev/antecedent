@@ -7,11 +7,7 @@
 //! exactly when the data carry no noise, so the noise-free design checks the
 //! numerical error; an alternating deterministic perturbation of the outcome checks
 //! a stated tolerance. No coverage is claimed anywhere.
-#![allow(
-    clippy::cast_precision_loss,
-    clippy::float_cmp,
-    reason = "exact deterministic design and closed-form truth"
-)]
+#![allow(clippy::cast_precision_loss, reason = "deterministic design with small counts")]
 
 use antecedent_estimate::dose_grid_functional::{
     ClaimSet, DoseDesign, DoseFunctional, DoseGridRequest, IntervalCalibration,

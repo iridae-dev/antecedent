@@ -1,11 +1,7 @@
 //! Engineering tests of the surface `dose_grid_functional.rs` covers. `dose_grid_functional.rs` keeps the
 //! registered verification assertions and measurement tests of that surface.
 //!
-#![allow(
-    clippy::cast_precision_loss,
-    clippy::float_cmp,
-    reason = "exact deterministic design and closed-form truth"
-)]
+#![allow(clippy::cast_precision_loss, reason = "deterministic design with small counts")]
 
 use antecedent_core::SupportStatus;
 use antecedent_estimate::EstimationError;

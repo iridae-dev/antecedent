@@ -10,11 +10,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    clippy::cast_precision_loss,
-    reason = "the degenerate fixtures are exact literals"
-)]
+#![allow(clippy::cast_precision_loss, reason = "the degenerate fixtures use small counts")]
 
 use std::sync::Arc;
 

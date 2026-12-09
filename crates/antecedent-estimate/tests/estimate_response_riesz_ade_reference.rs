@@ -69,10 +69,6 @@ fn estimator_for(case: &Value) -> (ContinuousResponseEstimator, ResponseQuery, T
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn estimate_response_riesz_ade_scores_estimate_interval_and_overlap_match_exact_pipeline() {
     for case in fixture()["cases"].as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
@@ -137,7 +133,11 @@ fn estimate_response_riesz_ade_scores_estimate_interval_and_overlap_match_exact_
         else {
             panic!("{name}: a scalar interval");
         };
-        assert_eq!(level, case["level"].as_f64().unwrap(), "{name}: the stated level is used");
+        assert_eq!(
+            level.to_bits(),
+            case["level"].as_f64().unwrap().to_bits(),
+            "{name}: the stated level is used"
+        );
         assert_eq!(interpretation, IntervalInterpretation::Confidence, "{name}");
         assert!(draws.is_none(), "{name}");
         let mean_tolerance = base * (1.0 + riesz.iter().map(|r| r.abs()).sum::<f64>() / n);
@@ -161,7 +161,7 @@ fn estimate_response_riesz_ade_scores_estimate_interval_and_overlap_match_exact_
             .unwrap_or_else(|| panic!("{name}: the effective sample size"));
         let want_ess = num(&case["ess"]);
         assert!((diag.values[0] - want_ess).abs() <= 1e-3 * want_ess, "{name}: ess");
-        assert_eq!(diag.values[1], n, "{name}: rows");
+        assert_eq!(diag.values[1].to_bits(), n.to_bits(), "{name}: rows");
         let weak = want_ess < case["min_ess"].as_f64().unwrap();
         let warned = response
             .support

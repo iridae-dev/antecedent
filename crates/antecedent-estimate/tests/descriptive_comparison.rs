@@ -2,8 +2,6 @@
 //! transforms, against hand-computed values and an independent finite-difference Jacobian,
 //! plus the typed refusals and typed-unavailable fields.
 
-#![allow(clippy::float_cmp, reason = "exact comparisons of values built from the same operations")]
-
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::{
     Availability, MeanPair, ReportingScale, raw_contrast, transform_mean_pair,
@@ -108,7 +106,7 @@ fn the_family_covariance_matches_an_independent_finite_difference_jacobian() {
                 (actual - expected).abs() <= 1e-6 * expected.abs().max(1e-3),
                 "covariance ({i}, {j}): {actual} vs {expected}"
             );
-            assert_eq!(actual, covariance[i * k + j], "covariance is symmetric");
+            assert!((actual - covariance[i * k + j]).abs() == 0.0, "covariance is symmetric");
         }
     }
     // The mean and risk differences are the same linear functional of the pair.
