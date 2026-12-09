@@ -174,6 +174,17 @@ pub fn standard_normal_log_density(
         .map_err(|e| ModelError::Shape { message: e.to_string() })
 }
 
+/// How a Gaussian-process mechanism was fit.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+pub enum GaussianProcessFit {
+    /// The exact grid search over every training row.
+    Exact,
+    /// The inducing-point (deterministic training conditional) approximation, chosen when the
+    /// exact search exceeded the execution's fit work or memory budget. The slot's training
+    /// rows are the inducing points, even when they number as many as the fitted rows.
+    InducingPoints,
+}
+
 /// Mechanism slot filled by fitting / registry.
 #[derive(Clone, Default)]
 pub enum MechanismSlot {
@@ -317,6 +328,9 @@ pub enum MechanismSlot {
         n_parents: usize,
         /// Dual coefficients `α = (K + σ²I)^{-1} (y − mean)`.
         alpha: Arc<[f64]>,
+        /// The route the fit took: the exact grid search, or the inducing-point approximation
+        /// whose training rows are the inducing points.
+        fit: GaussianProcessFit,
     },
     /// Additive-noise regression on a tree ensemble.
     ///
@@ -477,6 +491,7 @@ impl std::fmt::Debug for MechanismSlot {
                 mean,
                 n_train,
                 n_parents,
+                fit,
                 ..
             } => f
                 .debug_struct("GaussianProcess")
@@ -486,6 +501,7 @@ impl std::fmt::Debug for MechanismSlot {
                 .field("mean", mean)
                 .field("n_train", n_train)
                 .field("n_parents", n_parents)
+                .field("fit", fit)
                 .finish(),
             Self::TreeAdditive { ensemble, sigma } => f
                 .debug_struct("TreeAdditive")

@@ -3,6 +3,8 @@
 use std::sync::Arc;
 
 use super::{FitFrame, MechanismSlot};
+#[cfg(feature = "gaussian-process")]
+use crate::compile::GaussianProcessFit;
 
 #[cfg(feature = "gaussian-process")]
 use crate::error::ModelError;
@@ -195,6 +197,7 @@ pub(super) fn fit_gaussian_process(
         n_train: n,
         n_parents: p,
         alpha: Arc::from(alpha),
+        fit: GaussianProcessFit::Exact,
     })
 }
 
@@ -345,5 +348,6 @@ fn fit_inducing_gaussian_process(
         n_train: m,
         n_parents: p,
         alpha: Arc::from(beta),
+        fit: GaussianProcessFit::InducingPoints,
     })
 }
