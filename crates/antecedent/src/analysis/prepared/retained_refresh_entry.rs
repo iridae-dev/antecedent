@@ -45,9 +45,11 @@ impl PreparedStudy {
             && self.plan.lowered_program_identity() != Some(bound)
         {
             return Err(CausalError::Compile {
-                message: "this retained refresh was started by another prepared study; \
-                              start a new retained refresh from this study"
-                    .into(),
+                message: format!(
+                    "reason=invalid_argument: {}: this retained refresh was started by another \
+                     prepared study; start a new retained refresh from this study",
+                    antecedent_core::reason_details::retained_refresh::ANOTHER_PREPARED_STUDY
+                ),
             });
         }
         let expected = self.retained_refresh_family()?;
@@ -56,8 +58,9 @@ impl PreparedStudy {
         } else {
             Err(CausalError::Compile {
                 message: format!(
-                    "this prepared study keeps a {} summary, not the {} summary of the handle; \
-                     start a new retained refresh from this study",
+                    "reason=invalid_argument: {}: this prepared study keeps a {} summary, not \
+                     the {} summary of the handle; start a new retained refresh from this study",
+                    antecedent_core::reason_details::retained_refresh::FAMILY_MISMATCH,
                     expected.as_str(),
                     family.as_str()
                 ),

@@ -20398,3 +20398,93 @@ id = "retained_refresh.admission_budget"
 family = "retained_refresh"
 codes = ["execution_resource_limit"]
 meaning = "Spilling or reloading a retained result needs more bytes than the operation's admission pool holds; raise the memory limit or spill a smaller result."
+
+[[detail]]
+id = "temporal_path.nodes_not_causally_ordered"
+family = "temporal_path"
+codes = ["invalid_argument"]
+meaning = "The nodes of a temporal path-specific query are not listed in causal order, each contemporaneous node reaching the next in the graph; list them from the treatment to the outcome."
+
+[[detail]]
+id = "temporal_pag_mediation.single_horizon_only"
+family = "temporal_pag_mediation"
+codes = ["route_not_supported"]
+meaning = "Mediation under a temporal PAG reads one outcome horizon; run one study per horizon."
+
+[[detail]]
+id = "temporal_response.delayed_feedback_unavailable"
+family = "temporal_response"
+codes = ["invalid_argument"]
+meaning = "The declared feedback delay puts the first delayed input after the decision it would inform within the horizon, so the delayed outcome is not available at the decision; shorten the delay or lengthen the horizon."
+
+[[detail]]
+id = "temporal_effect.query_variables_not_in_graph"
+family = "temporal_effect"
+codes = ["invalid_argument"]
+meaning = "The treatment or the outcome of a temporal query is not a node of the declared temporal graph; declare the graph over the query variables."
+
+[[detail]]
+id = "retained_refresh.row_already_summarized"
+family = "retained_refresh"
+codes = ["invalid_argument"]
+meaning = "An observation or row identity is already in the retained summary; each observation enters once, so drop the duplicate or evict the earlier one first."
+
+[[detail]]
+id = "transport_exact.catalog_binding_mismatch"
+family = "transport_exact"
+codes = ["transport_missing_provider"]
+meaning = "An exact law's snapshot identity differs from the identity its catalog binding froze for the regime."
+
+[[detail]]
+id = "transport_exact.unknown_evidence_regime"
+family = "transport_exact"
+codes = ["transport_missing_provider"]
+meaning = "An exact law names an evidence regime and population the frozen catalog does not list."
+
+[[detail]]
+id = "interference_observational.cluster_boundary"
+family = "interference_observational"
+codes = ["invalid_argument"]
+meaning = "A network edge of an observational partial-interference design joins units of different clusters, or carries a negative or non-finite weight."
+
+[[detail]]
+id = "external_prior.no_coordinate_mapped"
+family = "external_prior"
+codes = ["quantity_semantics_mismatch"]
+meaning = "No coordinate of a named composed prior names a design column, so the prior maps onto nothing."
+
+[[detail]]
+id = "external_prior.source_lacks_design_column"
+family = "external_prior"
+codes = ["quantity_semantics_mismatch"]
+meaning = "A conflict re-shrink needs every named source to carry a coordinate for every design column, and a source lacks one."
+
+[[detail]]
+id = "study_builder.quantile_estimator"
+family = "study_builder"
+codes = ["route_not_supported"]
+meaning = "A quantile outcome functional is declared on an estimator or query that cannot estimate quantiles."
+
+[[detail]]
+id = "study_builder.unknown_tier_conditional_effect"
+family = "study_builder"
+codes = ["route_not_supported"]
+meaning = "A conditional effect is declared under an unknown within-tier order, whose two-scenario envelope covers the average effect only."
+
+[[detail]]
+id = "study_builder.unknown_tier_single_response"
+family = "study_builder"
+codes = ["route_not_supported"]
+meaning = "A single-treatment response is declared under an unknown within-tier order, whose two-scenario envelope covers the average effect only."
+
+[[detail]]
+id = "class_conditional_grid.unidentified_mass"
+family = "class_conditional_grid"
+codes = ["route_not_supported"]
+meaning = "A class-aware conditional-effect grid is requested while some completions of the graph class are not identified."
+
+[[detail]]
+id = "multiple_imputation.no_variance_to_pool"
+family = "multiple_imputation"
+codes = ["missing_policy_not_applicable"]
+meaning = "A completed table's fit publishes no finite standard error, so the pooled answer has no variance to pool."

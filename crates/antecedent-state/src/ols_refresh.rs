@@ -211,7 +211,8 @@ fn derive(
 
 fn refuse_retention(operation: RetainedOperation, mode: RetentionMode) -> StateError {
     StateError::InvalidEvent(format!(
-        "{mode} cannot serve {operation}; reload the rows of this source and rebuild from them"
+        "{}{mode} cannot serve {operation}; reload the rows of this source and rebuild from them",
+        crate::retention::refusal_head(mode)
     ))
 }
 

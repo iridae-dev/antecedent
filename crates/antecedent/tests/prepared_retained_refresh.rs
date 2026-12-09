@@ -24,6 +24,7 @@ use antecedent::retained_refresh::{
 use antecedent::strategy_table::EstimatorId;
 use antecedent::{AcceptedGraph, CausalError, InferenceMode, PreparedStudy, RefuteSuite, Study};
 use antecedent_core::execution::AdmissionPool;
+use antecedent_core::reason_details::retained_refresh as detail;
 use antecedent_core::{CausalQuery, ExecutionContext};
 use antecedent_state::retention::{RetainedOperation, RetentionMode};
 use antecedent_state::{ConjugateOlsPrior, RefreshOutcome};
@@ -90,6 +91,11 @@ fn coefficients(result: &RefreshResult) -> Vec<f64> {
         RefreshResult::Weighted(snapshot) => snapshot.beta.clone().unwrap(),
         other => panic!("not a least-squares result: {other:?}"),
     }
+}
+
+/// The refusal names the registered detail `expected`.
+fn assert_detail(error: &CausalError, expected: &str) {
+    assert_eq!(error.detail(), Some(expected), "{error}");
 }
 
 fn assert_close(left: f64, right: f64, what: &str) {
@@ -166,14 +172,14 @@ fn a_change_the_family_cannot_carry_or_a_malformed_row_leaves_the_summary_unchan
     let before = refresh.result().unwrap();
     let fractional =
         refresh.apply_verified(&RefreshMutation::SetWeight { id: 3, weight: 1.5 }).unwrap_err();
-    assert!(fractional.to_string().contains("integer count"), "{fractional}");
+    assert_detail(&fractional, detail::INTEGER_COUNT);
     let repeated = refresh
         .apply_verified(&RefreshMutation::Append {
             source: source("prepared"),
             rows: vec![observation(4, 1.0)],
         })
         .unwrap_err();
-    assert!(repeated.to_string().contains("already in the summary"), "{repeated}");
+    assert_detail(&repeated, detail::ROW_ALREADY_SUMMARIZED);
     let other_source = refresh
         .apply_verified(&RefreshMutation::Append {
             source: source("elsewhere"),
@@ -186,7 +192,7 @@ fn a_change_the_family_cannot_carry_or_a_malformed_row_leaves_the_summary_unchan
     let blocked = refresh
         .apply_verified(&RefreshMutation::in_block("a", RefreshMutation::Evict { id: 1 }))
         .unwrap_err();
-    assert!(blocked.to_string().contains("conjugate"), "{blocked}");
+    assert_detail(&blocked, detail::BLOCK_UNEXPECTED);
     assert_eq!(refresh.result().unwrap(), before);
 
     // A real weight is carried by the weighted family; the same change succeeds there.
@@ -244,13 +250,13 @@ fn scatter_follows_every_change_and_equals_the_closed_form() {
     // The scatter carries no weights: the refusal names the next attempt and changes nothing.
     let before = refresh.result().unwrap();
     let weight = refresh.apply_verified(&RefreshMutation::SetWeight { id: 30, weight: 2.0 });
-    assert!(weight.unwrap_err().to_string().contains("no weights"));
+    assert_detail(&weight.unwrap_err(), detail::SCATTER_NO_WEIGHTS);
     let weighted_row = RefreshObservation::weighted(99, vec![0.0, 0.0], 0.0, 2.0);
     let append = refresh.apply_verified(&RefreshMutation::Append {
         source: source("other"),
         rows: vec![weighted_row],
     });
-    assert!(append.unwrap_err().to_string().contains("no weights"));
+    assert_detail(&append.unwrap_err(), detail::SCATTER_NO_WEIGHTS);
     assert_eq!(refresh.result().unwrap(), before);
 }
 
@@ -347,7 +353,7 @@ fn conjugate_blocks_follow_every_change_and_equal_the_closed_form_posterior() {
     // The posterior has labelled blocks: an unlabelled change is refused and changes nothing.
     let before = refresh.result().unwrap();
     let unlabelled = refresh.apply_verified(&RefreshMutation::Evict { id: 1 }).unwrap_err();
-    assert!(unlabelled.to_string().contains("in_block"), "{unlabelled}");
+    assert_detail(&unlabelled, detail::BLOCK_REQUIRED);
     assert_eq!(refresh.result().unwrap(), before);
 }
 
@@ -463,7 +469,7 @@ fn summary_only_retention_extends_in_place_and_refuses_what_needs_rows() {
         assert!(summary.require(RetainedOperation::ReuseSummary).is_ok());
         for operation in RetentionMode::SummaryOnly.no_longer_serves() {
             let refusal = summary.require(*operation).unwrap_err();
-            assert!(refusal.to_string().contains("summary-only"), "{refusal}");
+            assert_detail(&refusal, detail::SUMMARY_ONLY);
         }
         // A window of the same source extends the summary without any rows.
         let before = summary.recomputes();
@@ -472,7 +478,7 @@ fn summary_only_retention_extends_in_place_and_refuses_what_needs_rows() {
         // Everything that rebuilds from rows is refused, and the comparison cannot be made.
         let held = summary.result().unwrap();
         let evicted = summary.apply(&evict(family, 1)).unwrap_err();
-        assert!(evicted.to_string().contains("summary-only"), "{family:?}: {evicted}");
+        assert_detail(&evicted, detail::SUMMARY_ONLY);
         assert!(summary.apply_verified(&append(family, 20)).is_err(), "{family:?}");
         assert!(summary.fresh_result().is_err(), "{family:?}");
         assert_eq!(summary.result().unwrap(), held, "{family:?}");
@@ -526,7 +532,7 @@ fn a_disk_backed_summary_is_admitted_evicted_reloaded_and_refuses_resident_opera
         assert!(first.reload(&ctx).is_err(), "{family:?}: evicted, rebuild from the rows");
         assert_eq!(second.mode(), RetentionMode::DiskBacked);
         let refusal = second.require(RetainedOperation::RefitFromRetainedRows).unwrap_err();
-        assert!(refusal.to_string().contains("reload"), "{family:?}: {refusal}");
+        assert_detail(&refusal, detail::DISK_BACKED);
         second.require(RetainedOperation::ReadDiskArtifact).unwrap();
         // The reload equals the original, and a verified change follows it.
         let mut back = second.reload(&ctx).unwrap();
@@ -550,7 +556,7 @@ fn a_disk_backed_result_is_refused_when_the_operation_cannot_admit_its_frame() {
     let (tight, pool) = pooled(16);
     let refused = refresh.spill(&tight, &registry, "tight").unwrap_err();
     let CausalError::Resource { message } = &refused else { panic!("expected a resource refusal") };
-    assert!(message.contains("admission budget"), "{message}");
+    assert_eq!(refused.detail(), Some(detail::ADMISSION_BUDGET), "{message}");
     assert_eq!(pool.available().bytes(), 16, "nothing was held");
     assert!(!registry.contains("tight"), "nothing was written");
     // Reload is admitted against the same pool: a spill that fit, a reload that does not.
@@ -568,7 +574,7 @@ fn summary_only_refresh_is_not_spilled_because_it_holds_no_rows() {
     for refresh in every_family() {
         let summary = refresh.into_summary_only();
         let error = summary.spill(&ctx, &registry, "summary").unwrap_err();
-        assert!(error.to_string().contains("summary-only") || error.to_string().contains("rows"));
+        assert_detail(&error, detail::SUMMARY_ONLY);
         assert!(!registry.contains("summary"));
     }
 }
@@ -617,7 +623,7 @@ fn bootstrap_results_extend_in_place_and_follow_the_retention_mode() {
     summary.append(&more, 0).unwrap();
     assert!(summary.accounting().se.is_some());
     let refusal = summary.percentile_interval(0.9).unwrap_err();
-    assert!(refusal.to_string().contains("summary-only"), "{refusal}");
+    assert_detail(&refusal, detail::SUMMARY_ONLY);
     assert!(summary.check_against_fresh().is_err());
 }
 
@@ -636,7 +642,7 @@ fn a_disk_backed_bootstrap_is_admitted_evicted_and_reloaded() {
     assert_eq!(second.evicted(), ["first"]);
     assert!(first.reload(&ctx).is_err());
     let refusal = second.require(RetainedOperation::RowReconstruction).unwrap_err();
-    assert!(refusal.to_string().contains("reload"), "{refusal}");
+    assert_detail(&refusal, detail::DISK_BACKED);
     let back = second.reload(&ctx).unwrap();
     assert_eq!(back.estimates(), result.estimates());
     assert_eq!(back.accounting(), result.accounting());
@@ -723,7 +729,7 @@ fn a_prepared_study_starts_mutates_spills_and_reloads_the_summary_its_estimator_
         RetainedRefresh::start(RefreshFamily::Covariance, "series", 2, &pairs(0..6), None).unwrap();
     let foreign =
         study.apply_retained_refresh(&mut scatter, &RefreshMutation::Evict { id: 0 }).unwrap_err();
-    assert!(foreign.to_string().contains("keeps a ols summary"), "{foreign}");
+    assert_detail(&foreign, detail::FAMILY_MISMATCH);
 }
 
 #[test]
@@ -746,7 +752,7 @@ fn a_retained_refresh_is_bound_to_the_prepared_study_that_started_it() {
     let mutation = RefreshMutation::Evict { id: 0 };
     let before = refresh.result().unwrap();
     let refused = other.apply_retained_refresh(&mut refresh, &mutation).unwrap_err();
-    assert!(refused.to_string().contains("another prepared study"), "{refused}");
+    assert_detail(&refused, detail::ANOTHER_PREPARED_STUDY);
     assert_eq!(refresh.result().unwrap(), before);
     study.apply_retained_refresh(&mut refresh, &mutation).unwrap();
 }

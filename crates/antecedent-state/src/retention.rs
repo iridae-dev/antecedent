@@ -289,6 +289,19 @@ const DISK_BACKED_NO_LONGER_SERVES: &[RetainedOperation] = &[
     RetainedOperation::ReuseSummary,
 ];
 
+/// The registered refusal detail of a refusal by `mode`, as the leading text of an
+/// `invalid_argument` refusal message.
+#[must_use]
+pub fn refusal_head(mode: RetentionMode) -> String {
+    use antecedent_core::reason_details::retained_refresh as detail;
+    let id = match mode {
+        RetentionMode::SummaryOnly => detail::SUMMARY_ONLY,
+        RetentionMode::DiskBacked => detail::DISK_BACKED,
+        _ => detail::NOT_ON_DISK,
+    };
+    format!("reason=invalid_argument: {id}: ")
+}
+
 /// Refusal of one later operation.
 ///
 /// The attempt is this value. No rows were reconstructed, no refit ran, and

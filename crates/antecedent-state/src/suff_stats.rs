@@ -1103,8 +1103,9 @@ pub(crate) fn source_digest_start(tag: &str, source: &str, width: usize) -> Cano
 /// Refusal of a row id that is already in a summary.
 pub(crate) fn repeated_row(id: u64) -> StateError {
     StateError::InvalidEvent(format!(
-        "row {id} is already in the summary; each observation enters once, so drop the \
-         duplicate or evict the earlier row first"
+        "reason=invalid_argument: {}: row {id} is already in the summary; each observation \
+         enters once, so drop the duplicate or evict the earlier row first",
+        antecedent_core::reason_details::retained_refresh::ROW_ALREADY_SUMMARIZED
     ))
 }
 
