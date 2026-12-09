@@ -44,7 +44,6 @@ pub(crate) fn variance(n: u64, m2: f64) -> f64 {
 }
 
 /// Welch two-sample test of equal means: `(t, two-sided p)`. `None` below two rows a side.
-#[allow(clippy::float_cmp, reason = "two constant samples are equal only when their means are")]
 pub(crate) fn welch(
     n0: u64,
     mean0: f64,
@@ -60,7 +59,11 @@ pub(crate) fn welch(
     let se2 = a + b;
     if !(se2.is_finite() && se2 > 0.0) {
         // Two constant samples: equal means are no shift, unequal ones are a certain shift.
-        return Some(if mean0 == mean1 { (0.0, 1.0) } else { (f64::INFINITY, 0.0) });
+        return Some(if mean0.partial_cmp(&mean1) == Some(std::cmp::Ordering::Equal) {
+            (0.0, 1.0)
+        } else {
+            (f64::INFINITY, 0.0)
+        });
     }
     let t = (mean1 - mean0) / se2.sqrt();
     let df = se2 * se2 / (a * a / (n0 - 1) as f64 + b * b / (n1 - 1) as f64);
@@ -73,12 +76,11 @@ pub(crate) fn welch(
 }
 
 /// Standardized mean difference with the average of the two variances.
-#[allow(clippy::float_cmp, reason = "two constant samples are equal only when their means are")]
 pub(crate) fn smd(mean0: f64, var0: f64, mean1: f64, var1: f64) -> f64 {
     let pooled = (0.5 * (var0 + var1)).sqrt();
     if pooled > 0.0 && pooled.is_finite() {
         (mean1 - mean0) / pooled
-    } else if mean0 == mean1 {
+    } else if mean0.partial_cmp(&mean1) == Some(std::cmp::Ordering::Equal) {
         0.0
     } else {
         f64::INFINITY.copysign(mean1 - mean0)

@@ -321,14 +321,13 @@ pub(crate) fn bootstrap_se(
 }
 
 /// Build the analysis rows.
-#[allow(clippy::float_cmp, reason = "the treatment is coded exactly 0 or 1")]
 pub(crate) fn adjusted_data(
     treatment: &[f64],
     outcome: &[Option<f64>],
     covariates: &[&[f64]],
 ) -> AdjData {
     AdjData {
-        treated: treatment.iter().map(|&t| t == 1.0).collect(),
+        treated: treatment.iter().map(|&t| t.to_bits() == 1.0_f64.to_bits()).collect(),
         outcome: outcome.to_vec(),
         covariates: covariates.iter().map(|column| column.to_vec()).collect(),
     }

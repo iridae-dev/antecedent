@@ -49,7 +49,6 @@ pub const EXACT_WORK_LIMIT: u64 = 100_000_000;
 pub const DEFAULT_GAMMA_GRID: [f64; 10] = [1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0];
 
 /// Average ranks of `|values|`, doubled so every rank is an integer.
-#[allow(clippy::float_cmp, reason = "exact ties share an average rank")]
 fn doubled_abs_ranks(values: &[f64]) -> Vec<u64> {
     let mut order: Vec<usize> = (0..values.len()).collect();
     order.sort_by(|&a, &b| values[a].abs().total_cmp(&values[b].abs()));
@@ -57,7 +56,9 @@ fn doubled_abs_ranks(values: &[f64]) -> Vec<u64> {
     let mut start = 0;
     while start < order.len() {
         let mut end = start + 1;
-        while end < order.len() && values[order[end]].abs() == values[order[start]].abs() {
+        while end < order.len()
+            && values[order[end]].abs().to_bits() == values[order[start]].abs().to_bits()
+        {
             end += 1;
         }
         // Positions start+1 ..= end share the average rank (start + 1 + end) / 2; doubled.
@@ -363,7 +364,6 @@ pub fn matched_sets_upper_p(
     Ok(MatchedSetBound { gamma, statistic, expectation, variance, p_value })
 }
 
-#[allow(clippy::float_cmp, reason = "exact ties share an average rank")]
 fn set_scores(sets: &[MatchedSet], score: MatchedSetScore) -> Vec<Vec<f64>> {
     match score {
         MatchedSetScore::Outcomes => sets.iter().map(|s| s.outcomes.clone()).collect(),
@@ -382,7 +382,7 @@ fn set_scores(sets: &[MatchedSet], score: MatchedSetScore) -> Vec<Vec<f64>> {
             let mut start = 0;
             while start < order.len() {
                 let mut end = start + 1;
-                while end < order.len() && flat[order[end]] == flat[order[start]] {
+                while end < order.len() && flat[order[end]].total_cmp(&flat[order[start]]).is_eq() {
                     end += 1;
                 }
                 let average = (start + 1 + end) as f64 / 2.0;

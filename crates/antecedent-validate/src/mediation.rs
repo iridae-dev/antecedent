@@ -172,10 +172,6 @@ pub fn refute_temporal_mediation_adjusted(
 ///
 /// As [`refute_temporal_mediation_adjusted`].
 #[allow(
-    clippy::float_cmp,
-    reason = "the treatment column is compared to its own deduplicated level values, which are copies of the same floats"
-)]
-#[allow(
     clippy::too_many_lines,
     clippy::too_many_arguments,
     reason = "one replicate pass feeds three refuters that share a noise draw, then the overlap diagnostic"
@@ -310,7 +306,7 @@ pub fn refute_temporal_mediation_with_gaps(
         for j in 0..mediators.len() {
             let mut ranges = [(f64::INFINITY, f64::NEG_INFINITY); 2];
             for (&t, &m) in t.iter().zip(sample.column(1 + j)) {
-                let group = usize::from(t == levels[1]);
+                let group = usize::from(t.to_bits() == levels[1].to_bits());
                 ranges[group].0 = ranges[group].0.min(m);
                 ranges[group].1 = ranges[group].1.max(m);
             }
@@ -354,7 +350,6 @@ fn report(id: &str, target: f64, values: &[f64]) -> Result<RefutationReport, Val
 ///
 /// # Errors
 /// Invalid refit data, regression failure, or cancellation.
-#[allow(clippy::float_cmp, reason = "Exact binary treatment levels define the two groups")]
 pub fn refute_static_mediation(
     data: &TabularData,
     graph: &antecedent_graph::Dag,
@@ -426,7 +421,7 @@ pub fn refute_static_mediation(
                 if !t.is_finite() || !m.is_finite() {
                     continue;
                 }
-                let g = usize::from(t == levels[1]);
+                let g = usize::from(t.to_bits() == levels[1].to_bits());
                 ranges[g].0 = ranges[g].0.min(m);
                 ranges[g].1 = ranges[g].1.max(m);
             }

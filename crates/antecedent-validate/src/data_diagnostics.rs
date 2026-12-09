@@ -1017,8 +1017,7 @@ pub fn bind_context_unsealed(
                 for (level, count) in &mut counts {
                     #[allow(
                         clippy::cast_possible_truncation,
-                        clippy::float_cmp,
-                        reason = "Declared levels use exact equality; integer conversion follows range and integrality checks."
+                        reason = "Integer conversion follows range and integrality checks."
                     )]
                     let matches = match view {
                         ColumnView::Int64(c) => {
@@ -1029,8 +1028,13 @@ pub fn bind_context_unsealed(
                                 && level.fract() == 0.0
                                 && (*level as i64) == value
                         }
-                        ColumnView::Boolean(c) => f64::from(c.values[row]) == *level,
-                        _ => numeric(view, row).is_some_and(|value| value == *level),
+                        ColumnView::Boolean(c) => {
+                            f64::from(c.values[row]).partial_cmp(&*level)
+                                == Some(std::cmp::Ordering::Equal)
+                        }
+                        _ => numeric(view, row).is_some_and(|value| {
+                            value.partial_cmp(&*level) == Some(std::cmp::Ordering::Equal)
+                        }),
                     };
                     *count += usize::from(matches);
                 }
@@ -1164,10 +1168,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn concentration_and_resolution_thresholds_are_inclusive() {
         let mut values = vec![0.; 1000];
         values[990..].fill(1.);

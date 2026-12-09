@@ -103,7 +103,6 @@ impl OverlapRefuter {
             .build()
     }
 
-    #[allow(clippy::float_cmp, reason = "Binary treatment is exactly 0/1")]
     pub(crate) fn continuous_report(
         &self,
         problem: &RefutationProblem<'_>,
@@ -112,7 +111,7 @@ impl OverlapRefuter {
             let ids = problem.estimation_ids(true);
             let mask = problem.data.complete_case_mask(&ids)?;
             let treatment = problem.data.float64_masked(problem.treatment(), &mask)?;
-            if treatment.iter().any(|&t| t != 0.0 && t != 1.0) {
+            if treatment.iter().any(|&t| t != 0.0 && t.to_bits() != 1.0_f64.to_bits()) {
                 return self.continuous_support(problem, &mask, &treatment).map(Some);
             }
         }

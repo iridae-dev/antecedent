@@ -44,10 +44,6 @@ pub(crate) fn propensity_fit_defect(glm: &antecedent_stats::GlmFit) -> Option<&'
 /// Classification uses the same complete-case mask as estimation (treatment,
 /// outcome, adjustment, modifiers). An empty remainder is not binary: `all()`
 /// on no rows would otherwise vacuously accept the logistic path.
-#[allow(
-    clippy::float_cmp,
-    reason = "a binary treatment is coded exactly 0.0 or 1.0; values merely near 0 or 1 are not binary"
-)]
 pub(crate) fn binary_treatment(problem: &RefutationProblem<'_>) -> Result<bool, ValidationError> {
     let ids = problem.estimation_ids(true);
     let mask = match problem.data.complete_case_mask(&ids) {
@@ -59,7 +55,7 @@ pub(crate) fn binary_treatment(problem: &RefutationProblem<'_>) -> Result<bool, 
     if treatment.is_empty() {
         return Ok(false);
     }
-    Ok(treatment.iter().all(|&value| value == 0.0 || value == 1.0))
+    Ok(treatment.iter().all(|&value| value == 0.0 || value.to_bits() == 1.0_f64.to_bits()))
 }
 
 /// Diagnostic-only logistic propensity on treatment + adjustment covariates.

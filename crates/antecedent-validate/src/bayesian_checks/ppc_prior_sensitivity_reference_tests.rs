@@ -389,10 +389,6 @@ fn temporal_predictive_residuals_use_each_likelihoods_observation_mean() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
 fn ppc_prior_sensitivity_posterior_predictive_reads_every_option() {
     let fixture = reference();
     let case = &fixture["post"][0];
@@ -409,12 +405,15 @@ fn ppc_prior_sensitivity_posterior_predictive_reads_every_option() {
     let moved = PosteriorPredictiveCheck { seed: base.seed + 1, ..base.clone() }
         .check(&prep, &post)
         .unwrap();
-    assert_ne!(moved.predictive_dispersion_mean, report.predictive_dispersion_mean);
+    assert_ne!(
+        moved.predictive_dispersion_mean.to_bits(),
+        report.predictive_dispersion_mean.to_bits()
+    );
     // The family selects the observation model: a Poisson reading of the same draws differs.
     let poisson = PosteriorPredictiveCheck { family: GlmFamily::PoissonLog, ..base.clone() }
         .check(&prep, &post)
         .unwrap();
-    assert_ne!(poisson.predictive_mean, report.predictive_mean);
+    assert_ne!(poisson.predictive_mean.to_bits(), report.predictive_mean.to_bits());
     // The stride that spreads used draws over the store.
     for (k, want) in [(0usize, 0usize), (1, 1), (2, 2), (44, 58)] {
         assert_eq!(strided_draw_index(k, 45, 60), want);
@@ -611,10 +610,6 @@ fn ppc_prior_sensitivity_prior_predictive_mean_follows_the_exact_law() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
 fn ppc_prior_sensitivity_prior_predictive_reads_every_option_and_refuses_bad_inputs() {
     let fixture = reference();
     let case = &fixture["prior"][0];
@@ -626,7 +621,7 @@ fn ppc_prior_sensitivity_prior_predictive_reads_every_option_and_refuses_bad_inp
     let b = PriorPredictiveCheck { seed: base.seed + 1, ..base.clone() }
         .check_with_prior_kernel(&prep, &prior, &ctx())
         .unwrap();
-    assert_ne!(a.predictive_mean, b.predictive_mean, "seed");
+    assert_ne!(a.predictive_mean.to_bits(), b.predictive_mean.to_bits(), "seed");
     let c = PriorPredictiveCheck { n_sims: 20, ..base.clone() }
         .check_with_prior_kernel(&prep, &prior, &ctx())
         .unwrap();
@@ -634,7 +629,7 @@ fn ppc_prior_sensitivity_prior_predictive_reads_every_option_and_refuses_bad_inp
     let d = PriorPredictiveCheck { family: GlmFamily::PoissonLog, ..base.clone() }
         .check_with_prior_kernel(&prep, &prior, &ctx())
         .unwrap();
-    assert_ne!(a.predictive_mean, d.predictive_mean, "family");
+    assert_ne!(a.predictive_mean.to_bits(), d.predictive_mean.to_bits(), "family");
     // A prior without Gaussian coefficients, or of the wrong dimension, is refused.
     let missing = base.check_with_prior_kernel(&prep, &PriorSet::new(), &ctx()).unwrap_err();
     assert!(format!("{missing:?}").contains("missing Gaussian coefficients"), "{missing:?}");

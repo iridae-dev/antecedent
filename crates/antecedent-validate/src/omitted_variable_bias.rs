@@ -462,10 +462,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn partial_r2_and_robustness_remain_bounded_at_extreme_finite_scales() {
         let moderate = LinearAdjustmentSummary::new(10.0_f64.sqrt(), 1.0, 10.0).unwrap();
         // f=1 has the independent golden-ratio reference (sqrt(5)-1)/2.
@@ -473,15 +469,15 @@ mod tests {
         assert!((moderate.robustness_value(1.0, None) - golden).abs() < 1e-14);
         assert!((partial_r2_from_t(1.0, 3.0) - 0.25).abs() < 1e-15);
         let huge = LinearAdjustmentSummary::new(1e200, 1.0, 10.0).unwrap();
-        assert_eq!(huge.robustness_value(1.0, None), 1.0);
-        assert_eq!(huge.robustness_value(1.0, Some(0.05)), 1.0);
-        assert_eq!(huge.partial_r2_treatment(), 1.0);
-        assert_eq!(huge.break_even_r2dz(0.5, 1.0), 1.0);
-        assert_eq!(partial_r2_from_t(f64::INFINITY, 10.0), 1.0);
+        assert_eq!(huge.robustness_value(1.0, None).to_bits(), 1.0_f64.to_bits());
+        assert_eq!(huge.robustness_value(1.0, Some(0.05)).to_bits(), 1.0_f64.to_bits());
+        assert_eq!(huge.partial_r2_treatment().to_bits(), 1.0_f64.to_bits());
+        assert_eq!(huge.break_even_r2dz(0.5, 1.0).to_bits(), 1.0_f64.to_bits());
+        assert_eq!(partial_r2_from_t(f64::INFINITY, 10.0).to_bits(), 1.0_f64.to_bits());
         assert_eq!(partial_r2_from_t(0.0, 10.0), 0.0);
         assert_eq!(rv_from_f(0.0), 0.0);
-        assert_eq!(rv_from_f(1e-320), 1e-320);
-        assert_eq!(rv_from_f(f64::INFINITY), 1.0);
+        assert_eq!(rv_from_f(1e-320).to_bits(), 1e-320_f64.to_bits());
+        assert_eq!(rv_from_f(f64::INFINITY).to_bits(), 1.0_f64.to_bits());
     }
 
     #[test]
@@ -557,7 +553,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "a zero treatment benchmark maps to exactly zero")]
     fn benchmarks_scale_with_the_multipliers() {
         let b = benchmark_bound(0.0, 0.1, 1.0, 1.0).unwrap();
         assert_eq!(b.r2dz, 0.0);

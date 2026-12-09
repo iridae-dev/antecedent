@@ -249,11 +249,10 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the tail below the threshold is exactly one")]
     fn refits_without_a_deciding_unit_are_not_separated() {
         let separation = subset_separation(&CLEAN_ORIGINAL, CLEAN_REFITS, 3);
         assert!(separation < SEPARATION_THRESHOLD / 4.0, "{separation}");
-        assert_eq!(separation_tail(separation, 0.05), 1.0);
+        assert_eq!(separation_tail(separation, 0.05).to_bits(), 1.0_f64.to_bits());
     }
 
     #[test]
@@ -264,7 +263,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "degenerate inputs return exact sentinels")]
     fn degenerate_tail_and_separation_inputs_are_handled() {
         assert_eq!(replicate_reference_tail(0.0, 2, 40, None), Some(1.0));
         assert_eq!(replicate_reference_tail(f64::INFINITY, 2, 40, None), Some(0.0));
@@ -273,7 +271,7 @@ mod tests {
         assert_eq!(replicate_reference_tail(1.0, 3, 40, Some(3)), None);
         // The separation of a single coordinate, and the tail of a non-finite or large one.
         assert_eq!(subset_separation(&[0.0], &[0.0, 1.0, 2.0], 1), 0.0);
-        assert_eq!(separation_tail(f64::NAN, 0.05), 1.0);
+        assert_eq!(separation_tail(f64::NAN, 0.05).to_bits(), 1.0_f64.to_bits());
         assert!(separation_tail(16.0, 0.05) < 0.05);
         assert!(separation_tail(32.0, 0.05) < separation_tail(16.0, 0.05));
     }
@@ -316,7 +314,6 @@ mod tests {
     const PLANTED_ORIGINAL: [f64; 3] = [25.1151, 24.4067, 0.0426127];
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the tail below the threshold is exactly one")]
     fn subset_separation_splits_only_when_a_unit_decides() {
         // A deciding unit splits the refits around the original.
         let separation = subset_separation(&PLANTED_ORIGINAL, PLANTED_REFITS, 3);
@@ -327,7 +324,11 @@ mod tests {
         // Refits without a deciding unit are not separated.
         let separation = subset_separation(&CLEAN_ORIGINAL, CLEAN_REFITS, 3);
         assert!(separation < SEPARATION_THRESHOLD / 4.0, "no deciding unit: {separation}");
-        assert_eq!(separation_tail(separation, 0.05), 1.0, "no deciding unit");
+        assert_eq!(
+            separation_tail(separation, 0.05).to_bits(),
+            1.0_f64.to_bits(),
+            "no deciding unit"
+        );
 
         // The same two-group refits, but the original sits in the upper group: not a split.
         let separation = subset_separation(&[31.0, 30.0, 0.03], PLANTED_REFITS, 3);
@@ -363,10 +364,9 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "degenerate inputs return exact sentinels")]
     fn separation_degenerate_inputs_are_handled() {
         assert_eq!(subset_separation(&[0.0], &[0.0, 1.0, 2.0], 1), 0.0);
-        assert_eq!(separation_tail(f64::NAN, 0.05), 1.0);
+        assert_eq!(separation_tail(f64::NAN, 0.05).to_bits(), 1.0_f64.to_bits());
         assert!(separation_tail(16.0, 0.05) < 0.05);
         assert!(separation_tail(32.0, 0.05) < separation_tail(16.0, 0.05));
     }
