@@ -28,6 +28,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_core::CanonicalWriter;
+use antecedent_core::ExecutionContext;
 use antecedent_discovery::selective::{
     DiscoveredStructure, MAX_PORTABLE_RECEIPTS, Mark, PortableDiscoveryState,
     SelectiveDiscoveryError, StatisticReceipt, StructureClass, StructureEdge, StructureNode,
@@ -41,7 +42,9 @@ pub const SELECTIVE_DISCOVERY_ARTIFACT_VERSION: u16 = 1;
 pub const SELECTIVE_DISCOVERY_ARTIFACT_FEATURE: &str = "selective_discovery_v1";
 /// The only inference label this format states.
 pub const SELECTIVE_DISCOVERY_INFERENCE: &str = "algorithmic_match_only";
-/// Most bytes a selective-discovery artifact may occupy.
+/// The default most bytes a selective-discovery artifact may occupy when it is read without an
+/// execution context; a caller with a context reads through
+/// [`SelectiveDiscoveryArtifact::from_bytes_in`], which takes the ceiling from the context.
 pub const MAX_SELECTIVE_DISCOVERY_ARTIFACT_BYTES: usize = 64 * 1024 * 1024;
 /// Most nodes and most edges a stored structure may declare.
 pub const MAX_STRUCTURE_ITEMS: usize = 1 << 16;
@@ -583,12 +586,20 @@ impl SelectiveDiscoveryArtifact {
     ///
     /// # Errors
     ///
-    /// A state that does not seal, an encoding failure or an oversized payload.
+    /// A state that does not seal or an encoding failure. Writing applies no fixed byte
+    /// ceiling; the reader's context bounds what it admits.
     pub fn to_bytes(
         state: &PortableDiscoveryState,
         artifact_id: &str,
     ) -> Result<Vec<u8>, SelectiveDiscoveryArtifactError> {
-        Self::to_bytes_with_limits(state, artifact_id, &SelectiveDiscoveryIntakeLimits::default())
+        Self::to_bytes_with_limits(
+            state,
+            artifact_id,
+            &SelectiveDiscoveryIntakeLimits {
+                max_bytes: usize::MAX,
+                ..SelectiveDiscoveryIntakeLimits::default()
+            },
+        )
     }
 
     /// [`Self::to_bytes`] under the caller's intake bounds instead of the defaults.
@@ -614,11 +625,33 @@ impl SelectiveDiscoveryArtifact {
     ///
     /// Corruption, another major version, an unknown feature or inference label, a bound
     /// exceeded, a state the library refuses, or a stored identity that does not match.
+    ///
+    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// a caller with a context reads through [`Self::from_bytes_in`], which raises it to the
+    /// context's memory limit.
     pub fn from_bytes(
         bytes: &[u8],
         expected_identity: Option<&str>,
     ) -> Result<Self, SelectiveDiscoveryArtifactError> {
         Self::from_bytes_within(bytes, expected_identity, MAX_SELECTIVE_DISCOVERY_ARTIFACT_BYTES)
+    }
+
+    /// [`Self::from_bytes`] under the execution context: the byte ceiling is the context's
+    /// memory limit, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`]; a decode refusal when the context cannot admit the bytes.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected_identity: Option<&str>,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, SelectiveDiscoveryArtifactError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::from_bytes_within(
+            bytes,
+            expected_identity,
+            crate::artifact_admission::artifact_byte_ceiling(ctx),
+        )
     }
 
     /// As [`Self::from_bytes`], admitting only the artifact the consumer retained.
@@ -725,6 +758,19 @@ impl SelectiveDiscoveryArtifact {
         decode_meta(bytes, MAX_SELECTIVE_DISCOVERY_ARTIFACT_BYTES)
     }
 
+    /// [`Self::inspect`] under the execution context's memory limit; see [`Self::from_bytes_in`].
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::inspect`]; bytes the context cannot admit are a decode refusal.
+    pub fn inspect_in(
+        bytes: &[u8],
+        ctx: &ExecutionContext,
+    ) -> Result<SelectiveDiscoveryMeta, SelectiveDiscoveryArtifactError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        decode_meta(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))
+    }
+
     /// The validated state.
     #[must_use]
     pub const fn state(&self) -> &PortableDiscoveryState {
@@ -766,7 +812,19 @@ impl SelectiveDiscoveryArtifact {
         meta: &SelectiveDiscoveryMeta,
         artifact_id: &str,
     ) -> Result<Vec<u8>, SelectiveDiscoveryArtifactError> {
-        encode_meta(meta, artifact_id, MAX_SELECTIVE_DISCOVERY_ARTIFACT_BYTES)
+        encode_meta(meta, artifact_id, usize::MAX)
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_an_oversized_artifact() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(SelectiveDiscoveryArtifact::from_bytes_in(&[0_u8; 4096], None, &ctx).is_err());
+        assert!(SelectiveDiscoveryArtifact::inspect_in(&[0_u8; 4096], &ctx).is_err());
     }
 }
 

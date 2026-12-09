@@ -12,7 +12,9 @@ use serde_json::Value;
 
 use crate::error::IoError;
 
-/// Largest JSON document hashed, in bytes.
+/// Default largest JSON document hashed, in bytes, when no execution context is in hand. A caller
+/// with a context hashes through [`canonical_json_digest_in`], where the context's memory limit is
+/// the ceiling.
 pub const MAX_CANONICAL_JSON_BYTES: usize = 16 * 1024 * 1024;
 /// Default deepest nesting hashed.
 pub const MAX_CANONICAL_JSON_DEPTH: usize = 64;
@@ -158,6 +160,26 @@ pub fn canonical_json_digest(domain: &str, json: &str) -> Result<String, IoError
     canonical_json_digest_with(domain, json, &CanonicalJsonLimits::default())
 }
 
+/// [`canonical_json_digest`] under the execution context: the context's memory limit is the byte
+/// ceiling, the nesting keeps its default, and the document is admitted against the limit for the
+/// digest.
+///
+/// # Errors
+/// As [`canonical_json_digest`], and an admission refusal when the context cannot admit the
+/// document.
+pub fn canonical_json_digest_in(
+    domain: &str,
+    json: &str,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<String, IoError> {
+    let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, json.len())?;
+    let limits = CanonicalJsonLimits {
+        max_bytes: crate::artifact_admission::artifact_byte_ceiling(ctx),
+        ..CanonicalJsonLimits::default()
+    };
+    canonical_json_digest_with(domain, json, &limits)
+}
+
 /// [`canonical_json_digest`] under the caller's bounds.
 ///
 /// # Errors
@@ -255,6 +277,15 @@ mod tests {
             canonical_json_digest("d", "18446744073709551615").unwrap(),
             canonical_json_digest("d", "18446744073709551616.0").unwrap()
         );
+    }
+
+    #[test]
+    fn digest_in_refuses_over_a_small_memory_limit() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        let json = format!("\"{}\"", "x".repeat(4096));
+        assert!(canonical_json_digest_in("d", &json, &ctx).is_err());
+        assert!(canonical_json_digest_in("d", "[1]", &ctx).is_ok());
     }
 
     #[test]

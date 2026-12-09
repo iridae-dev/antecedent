@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::contract::ProviderVerificationReceipt;
-use antecedent::io::canonical_json::canonical_json_digest;
+use antecedent::io::canonical_json::canonical_json_digest_in;
 use antecedent::io::provider_envelope::{
     ProviderEnvelope, ProviderEnvelopeHeader, seal_provider_envelope,
 };
@@ -173,7 +173,7 @@ impl PyProviderVerificationReceipt {
 /// Canonical BLAKE3 digest of a JSON document under a domain tag.
 #[pyfunction]
 fn canonical_json_digest_hex(domain: &str, json: &str) -> PyResult<String> {
-    canonical_json_digest(domain, json).map_err(value_error)
+    canonical_json_digest_in(domain, json, &crate::execution_api::context(0)).map_err(value_error)
 }
 
 /// Unframed BLAKE3 digest of raw bytes, as 64 lowercase hex characters.

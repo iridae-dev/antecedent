@@ -60,7 +60,9 @@ pub const fn planner_rule_of_version(version: u16) -> Option<PlannerRule> {
 }
 /// The feature marker of the accepted format.
 pub const RECALC_RECEIPT_ARTIFACT_FEATURE: &str = "recalc_receipt_v1";
-/// Most bytes a receipt artifact may occupy, enforced on export and on consumption.
+/// The default most bytes a receipt artifact may occupy when it is consumed without an
+/// execution context; a caller with a context consumes through
+/// [`RecalcReceiptArtifact::from_bytes_in`], which takes the ceiling from the context.
 pub const MAX_RECALC_RECEIPT_ARTIFACT_BYTES: usize = 256 * 1024;
 /// Most stage declarations or entries a receipt may carry.
 pub const MAX_RECALC_RECEIPT_STAGES: usize = 64;
@@ -826,7 +828,7 @@ pub fn encode_parts(
     meta: &RecalcReceiptMeta,
     artifact_id: &str,
 ) -> Result<Vec<u8>, RecalcReceiptArtifactError> {
-    encode_parts_impl(meta, artifact_id, MAX_RECALC_RECEIPT_ARTIFACT_BYTES)
+    encode_parts_impl(meta, artifact_id, usize::MAX)
 }
 
 fn encode_parts_impl(
@@ -981,14 +983,15 @@ impl RecalcReceiptArtifact {
 
     /// Serialize through the checksummed sectioned container.
     ///
+    /// Writing applies no fixed ceiling; the reader's context bounds what it admits.
+    ///
     /// # Errors
-    /// An empty id, an encoding failure or an oversized payload.
+    /// An empty id or an encoding failure.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, RecalcReceiptArtifactError> {
-        self.to_bytes_within(artifact_id, MAX_RECALC_RECEIPT_ARTIFACT_BYTES)
+        self.to_bytes_within(artifact_id, usize::MAX)
     }
 
-    /// [`Self::to_bytes`] under the caller's byte bound instead of
-    /// [`MAX_RECALC_RECEIPT_ARTIFACT_BYTES`].
+    /// [`Self::to_bytes`] under an explicit byte bound.
     ///
     /// # Errors
     /// As [`Self::to_bytes`]; a payload over `max_bytes` is `LimitsExceeded`.
@@ -1009,11 +1012,33 @@ impl RecalcReceiptArtifact {
     /// Corruption, another major version, a derived stage reused in a fresh process, a table,
     /// counts, totals or identity that do not match the recomputed plan, or malformed
     /// declarations.
+    ///
+    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// a caller with a context reads through [`Self::from_bytes_in`], which raises it to the
+    /// context's memory limit.
     pub fn from_bytes(
         bytes: &[u8],
         expected_identity: Option<&str>,
     ) -> Result<Self, RecalcReceiptArtifactError> {
         Self::from_bytes_within(bytes, expected_identity, MAX_RECALC_RECEIPT_ARTIFACT_BYTES)
+    }
+
+    /// [`Self::from_bytes`] under the execution context: the byte ceiling is the context's
+    /// memory limit, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`]; a decode refusal when the context cannot admit the bytes.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected_identity: Option<&str>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, RecalcReceiptArtifactError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::from_bytes_within(
+            bytes,
+            expected_identity,
+            crate::artifact_admission::artifact_byte_ceiling(ctx),
+        )
     }
 
     /// As [`Self::from_bytes`], admitting only the artifact the consumer retained.
@@ -1066,6 +1091,18 @@ impl RecalcReceiptArtifact {
         crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
             Self::from_bytes_within(bytes, expected_identity, max_bytes)
         })
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_an_oversized_artifact() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(RecalcReceiptArtifact::from_bytes_in(&[0_u8; 4096], None, &ctx).is_err());
     }
 }
 

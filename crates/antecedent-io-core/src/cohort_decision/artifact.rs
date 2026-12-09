@@ -3,9 +3,8 @@
 use super::{
     COHORT_DECISION_ARTIFACT_KIND, COHORT_DECISION_SECTION, COHORT_DECISION_VERSION, CohortBinding,
     CohortDecisionSource, CohortExpectation, CohortIntakeLimits, CohortOptions, CohortRefusal,
-    ContrastDeclaration, CovariateShiftDeclaration, MAX_COHORT_DECISION_ARTIFACT_BYTES, ModelKind,
-    POINT_SCOPE, ParentIdentity, RetainedEffectModel, SupportReceipt, invalid, io_refusal,
-    semantics_mismatch,
+    ContrastDeclaration, CovariateShiftDeclaration, ModelKind, POINT_SCOPE, ParentIdentity,
+    RetainedEffectModel, SupportReceipt, invalid, io_refusal, semantics_mismatch,
 };
 use crate::compact_export::{CompactExport, ExportLimits};
 use crate::container::{
@@ -96,13 +95,12 @@ impl CohortDecisionSource {
     /// Serialize through the checksummed sectioned container.
     ///
     /// # Errors
-    /// A blank artifact id, an oversized payload or an encoding failure.
+    /// A blank artifact id or an encoding failure; the byte size has no fixed ceiling.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, CohortRefusal> {
-        self.to_bytes_within(artifact_id, MAX_COHORT_DECISION_ARTIFACT_BYTES)
+        self.to_bytes_within(artifact_id, usize::MAX)
     }
 
-    /// [`Self::to_bytes`] under the caller's byte bound instead of
-    /// [`MAX_COHORT_DECISION_ARTIFACT_BYTES`].
+    /// [`Self::to_bytes`] under the caller's byte bound.
     ///
     /// # Errors
     /// As [`Self::to_bytes`]; a payload over `max_bytes` is `cohort_decision.oversized`.
@@ -158,8 +156,27 @@ impl CohortDecisionSource {
     /// # Errors
     /// An oversized or malformed artifact, an unknown version, a changed field (even when
     /// the container was resealed), and any retained expectation that differs.
+    ///
+    /// The byte ceiling is [`super::MAX_COHORT_DECISION_ARTIFACT_BYTES`], the format's default for
+    /// bytes read without a context; a caller with an execution context consumes through
+    /// [`Self::consume_in`], which raises the ceiling to the context's memory limit.
     pub fn consume(bytes: &[u8], expectation: &CohortExpectation) -> Result<Self, CohortRefusal> {
         Self::consume_with(bytes, expectation, &ExecutionContext::production_default(0))
+    }
+
+    /// As [`Self::consume`] under the execution context: the context's memory limit is the byte
+    /// ceiling, the bytes are admitted against it, and the replay runs under the context.
+    ///
+    /// # Errors
+    /// As [`Self::consume`], and an admission refusal when the context cannot admit the bytes.
+    pub fn consume_in(
+        bytes: &[u8],
+        expectation: &CohortExpectation,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, CohortRefusal> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())
+            .map_err(|e| io_refusal(&e))?;
+        Self::consume_with_limits(bytes, expectation, ctx, &CohortIntakeLimits::in_context(ctx))
     }
 
     /// As [`Self::consume`], admitting only the artifact the consumer retained.

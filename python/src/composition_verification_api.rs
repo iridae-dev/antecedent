@@ -550,7 +550,11 @@ fn composition_verification_verify(request_json: &str) -> PyResult<Made> {
 #[pyfunction]
 #[pyo3(signature = (artifact, expected_identity=None))]
 fn composition_verification_consume(artifact: &[u8], expected_identity: Option<&str>) -> Made {
-    match CompositionVerificationArtifact::from_bytes(artifact, expected_identity) {
+    match CompositionVerificationArtifact::from_bytes_in(
+        artifact,
+        expected_identity,
+        &crate::execution_api::context(0),
+    ) {
         Ok(inner) => (Some(CompositionVerificationHandle { inner }), None),
         Err(error) => (None, Some(artifact_refusal(&error))),
     }

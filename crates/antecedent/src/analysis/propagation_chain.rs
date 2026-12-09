@@ -675,7 +675,7 @@ pub fn consume_propagation_chain(
     ctx: &ExecutionContext,
 ) -> Result<ConsumedPropagationChain, ChainRefusal> {
     let _admission = gate_chain_consume(ctx)?;
-    PropagationChainRecordWire::decode(bytes)
+    PropagationChainRecordWire::decode_in(bytes, ctx)
         .and_then(|record| record.consume(expected_identity, ctx))
         .map_err(|error| refusal(&error))
 }

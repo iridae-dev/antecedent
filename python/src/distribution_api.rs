@@ -196,8 +196,13 @@ fn convert_legacy_posterior(
         let bindings: Vec<LegacyPosteriorBinding> =
             serde_json::from_str(bindings_json).map_err(artifact_error)?;
         let encoded = EncodedArtifact::read_from(legacy).map_err(crate::py_err)?;
-        let artifact = legacy_posterior::convert_legacy_posterior(&encoded, expected, &bindings)
-            .map_err(crate::py_err)?;
+        let artifact = legacy_posterior::convert_legacy_posterior_in(
+            &encoded,
+            expected,
+            &bindings,
+            &crate::execution_api::context(0),
+        )
+        .map_err(crate::py_err)?;
         Ok(PyJointDistributionArtifact { artifact, source_claim: None })
     })
 }

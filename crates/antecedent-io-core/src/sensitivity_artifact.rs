@@ -67,7 +67,9 @@ pub const SENSITIVITY_INFERENCE_CLAIM: &str = "assumption_range";
 /// Identity of the reported assumption range within
 /// [`SensitivityArtifact::provenance_chain`].
 pub const SENSITIVITY_CLAIM_LINK_ID: &str = "sensitivity_claim";
-/// Most bytes an artifact may occupy, enforced on export and on consumption.
+/// The default most bytes an artifact may occupy when it is consumed without an execution
+/// context; a caller with a context consumes through [`SensitivityArtifact::from_bytes_in`],
+/// which takes the ceiling from the context. Export applies no fixed ceiling.
 pub const MAX_SENSITIVITY_ARTIFACT_BYTES: usize = 8 * 1024 * 1024;
 /// Most grid points of the assumption coordinate.
 pub const MAX_SENSITIVITY_GRID_POINTS: usize = 1024;
@@ -749,7 +751,7 @@ pub fn encode_parts(
     numbers: &[u8],
     artifact_id: &str,
 ) -> Result<Vec<u8>, IoError> {
-    encode_parts_impl(meta, numbers, artifact_id, MAX_SENSITIVITY_ARTIFACT_BYTES)
+    encode_parts_impl(meta, numbers, artifact_id, usize::MAX)
 }
 
 fn encode_parts_impl(
@@ -1367,14 +1369,15 @@ impl SensitivityArtifact {
 
     /// Serialize through the checksummed sectioned container.
     ///
+    /// Writing applies no fixed ceiling; the reader's context bounds what it admits.
+    ///
     /// # Errors
-    /// An empty id, an encoding failure or an oversized payload.
+    /// An empty id or an encoding failure.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, IoError> {
-        self.to_bytes_within(artifact_id, MAX_SENSITIVITY_ARTIFACT_BYTES)
+        self.to_bytes_within(artifact_id, usize::MAX)
     }
 
-    /// [`Self::to_bytes`] under the caller's byte bound instead of
-    /// [`MAX_SENSITIVITY_ARTIFACT_BYTES`].
+    /// [`Self::to_bytes`] under an explicit byte bound.
     ///
     /// # Errors
     /// As [`Self::to_bytes`]; a payload over `max_bytes` is refused.
@@ -1393,11 +1396,33 @@ impl SensitivityArtifact {
     /// Corruption, another major version (`UnsupportedVersion`), any validation refusal of
     /// [`Self::new`], a changed identity or a stored outcome that does not replay
     /// (`wrong_contract`).
+    ///
+    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// a caller with a context reads through [`Self::from_bytes_in`], which raises it to the
+    /// context's memory limit.
     pub fn from_bytes(
         bytes: &[u8],
         expected: Option<&SensitivityIdentity>,
     ) -> Result<Self, IoError> {
         Self::from_bytes_within(bytes, expected, &SensitivityLimits::default())
+    }
+
+    /// [`Self::from_bytes`] under the execution context: the byte ceiling is the context's
+    /// memory limit, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`]; bytes the context cannot admit are an admission refusal.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected: Option<&SensitivityIdentity>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let limits = SensitivityLimits {
+            max_bytes: crate::artifact_admission::artifact_byte_ceiling(ctx),
+            ..SensitivityLimits::default()
+        };
+        Self::from_bytes_within(bytes, expected, &limits)
     }
 
     /// As [`Self::from_bytes`], admitting only the artifact the consumer retained.
@@ -1730,5 +1755,17 @@ mod retained_tests {
             .err()
         );
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_an_oversized_artifact() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(SensitivityArtifact::from_bytes_in(&[0_u8; 4096], None, &ctx).is_err());
     }
 }

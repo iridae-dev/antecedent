@@ -820,7 +820,7 @@ fn verify_bound_bayesian_prior(
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<VerifiedBayesianPrior, RecalcRunError> {
     use antecedent_io::bayesian_prior_recalc_artifact::BoundBayesianPriorWire;
-    let wire = BoundBayesianPriorWire::decode(bytes)
+    let wire = BoundBayesianPriorWire::decode_in(bytes, ctx)
         .map_err(|_| RecalcRunError::Request(RecalcRequestCode::BayesianPriorSourceUnverified))?;
     let mut config = BayesianConfig::conjugate();
     config.n_draws = wire.draws;

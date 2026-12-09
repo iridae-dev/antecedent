@@ -1357,9 +1357,6 @@ impl CyclicEvidence {
             report: self.report.clone(),
         })
         .map_err(invalid)?;
-        if bytes.len() > MAX_CYCLIC_ARTIFACT_BYTES {
-            return Err(invalid("cyclic evidence byte limit"));
-        }
         let _lease = ctx
             .acquire_admission(0, (bytes.len() as u64).saturating_mul(4))
             .map_err(CyclicArtifactError::Admission)?;
@@ -1367,7 +1364,9 @@ impl CyclicEvidence {
             &antecedent_io::ArtifactContainer {
                 kind: "cyclic_evidence",
                 note: "typed_native_cyclic_projection",
-                max_bytes: MAX_CYCLIC_ARTIFACT_BYTES,
+                // A writer applies no fixed ceiling: the admission above holds the bytes against
+                // the context's memory limit, and the reader's context decides what it admits.
+                max_bytes: usize::MAX,
                 artifact_id: &self.report.identity,
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -1392,13 +1391,14 @@ impl CyclicEvidence {
         {
             return Err(invalid("cyclic evidence identity"));
         }
-        if bytes.len() > MAX_CYCLIC_ARTIFACT_BYTES {
+        let ceiling = antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx);
+        if bytes.len() > ceiling {
             return Err(invalid("cyclic evidence byte limit"));
         }
         let _lease = cyclic_decode_admission(bytes, ctx)?;
         let parts = antecedent_io::decode_container(
             "cyclic_evidence",
-            MAX_CYCLIC_ARTIFACT_BYTES,
+            ceiling,
             &["cyclic_evidence_v1"],
             bytes,
         )

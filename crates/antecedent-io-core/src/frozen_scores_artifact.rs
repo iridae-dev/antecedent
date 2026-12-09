@@ -35,7 +35,9 @@ use crate::score_wire::{ScoreColumn, ScoreTableWire};
 pub const FROZEN_SCORES_ARTIFACT_VERSION: u16 = 1;
 /// The feature marker of the accepted format.
 pub const FROZEN_SCORES_ARTIFACT_FEATURE: &str = "frozen_scores_v1";
-/// Most bytes a frozen score artifact may occupy, enforced on export and on consumption.
+/// Default ceiling on the bytes of a frozen score artifact read without an execution context. A
+/// caller with a context reads through [`FrozenScoreTable::from_bytes_in`], where the context's
+/// memory limit is the ceiling. Export has no fixed ceiling.
 pub const MAX_FROZEN_SCORES_ARTIFACT_BYTES: usize = 128 * 1024 * 1024;
 /// Most complete-case rows a frozen score table may carry.
 pub const MAX_FROZEN_SCORE_ROWS: usize = 1 << 21;
@@ -58,6 +60,15 @@ pub struct FrozenScoresIntakeLimits {
     pub max_values: usize,
     /// Most stage declarations.
     pub max_stages: usize,
+}
+
+impl FrozenScoresIntakeLimits {
+    /// The bounds a read under `ctx` applies: the context's memory limit is the byte ceiling, and
+    /// the row, value and stage counts keep their defaults.
+    #[must_use]
+    pub fn in_context(ctx: &antecedent_core::ExecutionContext) -> Self {
+        Self { max_bytes: crate::artifact_admission::artifact_byte_ceiling(ctx), ..Self::default() }
+    }
 }
 
 impl Default for FrozenScoresIntakeLimits {
@@ -343,7 +354,7 @@ fn check(
 /// deliberately inconsistent or resealed artifacts.
 ///
 /// # Errors
-/// An empty id, an encoding failure or an oversized payload.
+/// An empty id or an encoding failure.
 #[cfg(feature = "test-util")]
 #[doc(hidden)]
 pub fn encode_parts(
@@ -361,7 +372,7 @@ fn encode_parts_impl(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "frozen_scores",
-            max_bytes: MAX_FROZEN_SCORES_ARTIFACT_BYTES,
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -503,7 +514,7 @@ impl FrozenScoreTable {
     /// Serialize through the checksummed sectioned container.
     ///
     /// # Errors
-    /// An empty id, an encoding failure or an oversized payload.
+    /// An empty id or an encoding failure.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, FrozenScoresArtifactError> {
         encode_parts_impl(&self.meta, artifact_id)
     }
@@ -516,11 +527,33 @@ impl FrozenScoreTable {
     /// # Errors
     /// Corruption, another major version, a bound exceeded, a malformed table or declaration,
     /// or an identity that does not match the recomputed one.
+    ///
+    /// The byte ceiling is [`MAX_FROZEN_SCORES_ARTIFACT_BYTES`], the format's default for bytes
+    /// read without a context; a caller with an execution context reads through
+    /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(
         bytes: &[u8],
         expected_identity: Option<&str>,
     ) -> Result<Self, FrozenScoresArtifactError> {
         Self::from_bytes_within(bytes, expected_identity, &FrozenScoresIntakeLimits::default())
+    }
+
+    /// [`Self::from_bytes`] under the execution context: the context's memory limit is the byte
+    /// ceiling, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`], and an admission refusal when the context cannot admit the bytes.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected_identity: Option<&str>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, FrozenScoresArtifactError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::from_bytes_within(
+            bytes,
+            expected_identity,
+            &FrozenScoresIntakeLimits::in_context(ctx),
+        )
     }
 
     /// As [`Self::from_bytes`], admitting only the artifact the consumer retained.
@@ -687,5 +720,18 @@ mod retained_tests {
             .err()
         );
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn frozen_scores_artifact_in_refuses_over_a_small_memory_limit() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        let bytes = vec![0u8; 4096];
+        assert!(FrozenScoreTable::from_bytes_in(&bytes, None, &ctx).is_err());
     }
 }

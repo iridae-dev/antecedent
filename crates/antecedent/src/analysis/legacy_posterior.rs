@@ -35,6 +35,24 @@ pub fn convert_legacy_posterior(
     antecedent_io::distribution_artifact::convert_legacy_posterior(legacy, expected, bindings)
 }
 
+/// [`convert_legacy_posterior`] under the execution context: the context's memory limit is the
+/// byte ceiling on the source artifact and the converted draws.
+///
+/// # Errors
+///
+/// As [`convert_legacy_posterior`], and an admission refusal when the context cannot admit the
+/// source bytes.
+pub fn convert_legacy_posterior_in(
+    legacy: &crate::io::EncodedArtifact,
+    expected: crate::io::distribution_artifact::DistributionIdentity,
+    bindings: &[LegacyPosteriorBinding],
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<crate::analysis::inverse_query::DistributionArtifact, IoError> {
+    antecedent_io::distribution_artifact::convert_legacy_posterior_in(
+        legacy, expected, bindings, ctx,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::convert_legacy_posterior;

@@ -149,7 +149,7 @@ impl TemporalCounterfactual {
         expected: Option<&TemporalCounterfactualIdentity>,
         ctx: &ExecutionContext,
     ) -> Result<Self, TemporalCounterfactualArtifactError> {
-        Ok(Self { artifact: TemporalCounterfactualArtifact::from_bytes(bytes, expected, ctx)? })
+        Ok(Self { artifact: TemporalCounterfactualArtifact::from_bytes_in(bytes, expected, ctx)? })
     }
 
     /// Export the checksummed artifact.
@@ -235,7 +235,7 @@ impl GeneralTemporalCounterfactual {
         ctx: &ExecutionContext,
     ) -> Result<Self, GeneralTemporalCounterfactualArtifactError> {
         Ok(Self {
-            artifact: GeneralTemporalCounterfactualArtifact::from_bytes(bytes, expected, ctx)?,
+            artifact: GeneralTemporalCounterfactualArtifact::from_bytes_in(bytes, expected, ctx)?,
         })
     }
 

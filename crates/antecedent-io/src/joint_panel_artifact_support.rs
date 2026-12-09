@@ -4,7 +4,7 @@
 use antecedent_core::ExecutionContext;
 use antecedent_core::execution::AdmissionLease;
 
-use crate::joint_panel_artifact::{MAX_JOINT_PANEL_ARTIFACT_BYTES, PanelArtifactError};
+use crate::joint_panel_artifact::PanelArtifactError;
 use serde::Serialize;
 
 pub(crate) fn invalid(error: impl std::fmt::Display) -> PanelArtifactError {
@@ -57,9 +57,8 @@ pub(super) fn write_sections<'a>(
         .checked_add(program_size.0)
         .and_then(|bytes| bytes.checked_add(draw_bytes))
         .ok_or_else(|| invalid("panel serialization quote overflow"))?;
-    if logical > header.max_bytes {
-        return Err(invalid("panel payload exceeds byte ceiling"));
-    }
+    // The header carries no fixed ceiling for a writer: the admission below holds the payload
+    // against the context's memory limit.
     let _lease = admit(
         ctx,
         (logical as u64)
@@ -127,7 +126,8 @@ pub(super) fn read_sections(
     ctx: &ExecutionContext,
 ) -> Result<(AdmissionLease, Vec<Vec<u8>>), PanelArtifactError> {
     cancelled(ctx)?;
-    if bytes.len() > MAX_JOINT_PANEL_ARTIFACT_BYTES {
+    let ceiling = antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx);
+    if bytes.len() > ceiling {
         return Err(invalid("panel input exceeds ceiling"));
     }
     let reader = crate::ArtifactReader::open_seek(std::io::Cursor::new(bytes))?;
@@ -136,7 +136,7 @@ pub(super) fn read_sections(
         sum.checked_add(section.uncompressed_size)
             .ok_or_else(|| invalid("panel decode quote overflow"))
     })?;
-    if logical > MAX_JOINT_PANEL_ARTIFACT_BYTES as u64 {
+    if logical > ceiling as u64 {
         return Err(invalid("panel decoded payload exceeds ceiling"));
     }
     let lease =
@@ -147,9 +147,8 @@ pub(super) fn read_sections(
         } else {
             &[metadata_section, PROGRAM_SECTION, DRAWS_SECTION]
         };
-    let sections =
-        crate::decode_container(kind, MAX_JOINT_PANEL_ARTIFACT_BYTES, section_ids, bytes)
-            .map_err(|error| PanelArtifactError::Io(error.into_io("panel decoding")))?;
+    let sections = crate::decode_container(kind, ceiling, section_ids, bytes)
+        .map_err(|error| PanelArtifactError::Io(error.into_io("panel decoding")))?;
     Ok((lease, sections))
 }
 
@@ -178,6 +177,15 @@ mod tests {
     }
 
     #[test]
+    fn a_small_memory_limit_refuses_the_panel_bytes() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(
+            read_sections("panel_test", "panel_test_v1", "panel_test_v2", &[0u8; 4096], &ctx)
+                .is_err()
+        );
+    }
+
+    #[test]
     fn panel_artifact_sections_preserve_ieee_draw_words() {
         let ctx = ExecutionContext::for_tests(1);
         let metadata = serde_json::json!({"present": [true, false, true]});
@@ -186,7 +194,7 @@ mod tests {
             &crate::ArtifactContainer {
                 kind: "panel_test",
                 note: "panel_section_test",
-                max_bytes: MAX_JOINT_PANEL_ARTIFACT_BYTES,
+                max_bytes: usize::MAX,
                 artifact_id: "panel_test",
                 library_version: env!("CARGO_PKG_VERSION"),
             },

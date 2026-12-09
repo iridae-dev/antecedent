@@ -1851,14 +1851,6 @@ scope_fixture = { path = "crates/antecedent/tests/compiled_robust_decisions.rs",
 
 [[bound]]
 record = "structural.latent_soft_intervention"
-key = "operation_limit"
-implementation = [{ path = "crates/antecedent/src/analysis/latent_soft_intervention.rs", constant = "MAX_SEARCH_OPERATIONS" }]
-guard = { path = "crates/antecedent/src/analysis/latent_soft_intervention.rs", pattern = '!\(1\.\.=MAX_SEARCH_OPERATIONS\)\.contains\(&self\.search_operations\)' }
-refusal = { path = "crates/antecedent/src/analysis/latent_soft_intervention.rs", pattern = '!\(1\.\.=MAX_SEARCH_OPERATIONS\)\.contains\(&self\.search_operations\)[\s\S]{0,1800}?\bErr\s*\(' }
-scope_fixture = { path = "crates/antecedent/tests/latent_soft_intervention.rs", pattern = '\bcompiler_meter_refuses_an_exhausted_search\b' }
-
-[[bound]]
-record = "structural.latent_soft_intervention"
 key = "depth_limit"
 implementation = [{ path = "crates/antecedent/src/analysis/latent_soft_intervention/fit.rs", pattern = 'SearchLimits \{ operations: request\.search_operations as usize, depth: (2) \}' }]
 guard = { path = "crates/antecedent/src/analysis/latent_soft_intervention/fit.rs", pattern = 'SearchLimits \{ operations: request\.search_operations as usize, depth: 2 \}' }

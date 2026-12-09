@@ -23,7 +23,10 @@ pub use admitted::AdmittedStalenessBaseline;
 
 /// Byte marker ahead of the encoded baseline.
 pub const STALENESS_BASELINE_MAGIC: &[u8] = b"ANTSTALEBASE1";
-/// Largest encoded baseline accepted before decoding.
+/// The default largest encoded baseline accepted before decoding when it is read without an
+/// execution context; a caller with a context reads through
+/// [`StalenessBaselineWire::consume_in`] or [`StalenessBaselineWire::consume_admitted`], which
+/// take the ceiling from the context's memory limit. Export applies no fixed ceiling.
 pub const STALENESS_BASELINE_MAX_BYTES: usize = 64_000_000;
 /// Wire format version of a baseline whose missingness patterns fit one 64-bit word.
 pub const STALENESS_BASELINE_VERSION: u32 = 1;
@@ -384,14 +387,11 @@ impl StalenessBaselineWire {
     /// Encode a sealed baseline.
     ///
     /// # Errors
-    /// The baseline does not verify, encoding fails, or the bytes exceed the limit.
+    /// The baseline does not verify or encoding fails.
     pub fn export(&self) -> Result<Vec<u8>, IoError> {
         self.verify()?;
         let mut bytes = STALENESS_BASELINE_MAGIC.to_vec();
         ciborium::into_writer(self, &mut bytes).map_err(IoError::cbor_encode)?;
-        if bytes.len() > STALENESS_BASELINE_MAX_BYTES {
-            return Err(IoError::Convert("staleness baseline exceeds the byte limit".into()));
-        }
         Ok(bytes)
     }
 
@@ -399,8 +399,29 @@ impl StalenessBaselineWire {
     ///
     /// # Errors
     /// Oversize input, a missing marker, a corrupt body, or a field that does not verify.
+    ///
+    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// a caller with a context reads through [`Self::consume_in`], which raises it to the
+    /// context's memory limit.
     pub fn consume(bytes: &[u8]) -> Result<Self, IoError> {
-        if bytes.len() > STALENESS_BASELINE_MAX_BYTES {
+        Self::consume_within_ceiling(bytes, STALENESS_BASELINE_MAX_BYTES)
+    }
+
+    /// [`Self::consume`] under the execution context: the byte ceiling is the context's memory
+    /// limit, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::consume`]; bytes the context cannot admit are an admission refusal.
+    pub fn consume_in(
+        bytes: &[u8],
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::consume_within_ceiling(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))
+    }
+
+    fn consume_within_ceiling(bytes: &[u8], ceiling: usize) -> Result<Self, IoError> {
+        if bytes.len() > ceiling {
             return Err(IoError::Convert("staleness baseline exceeds the byte limit".into()));
         }
         let body = bytes
@@ -820,5 +841,18 @@ mod retained_tests {
         let refused =
             format!("{:?}", StalenessBaselineWire::consume_expecting(bytes, &other).err());
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_an_oversized_baseline() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(StalenessBaselineWire::consume_in(&[0_u8; 4096], &ctx).is_err());
+        assert!(StalenessBaselineWire::consume_admitted(&[0_u8; 4096], &ctx).is_err());
     }
 }

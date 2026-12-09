@@ -44,7 +44,9 @@ pub const EFFECT_CONSTANCY_ARTIFACT_FEATURE: &str = "effect_constancy_v1";
 pub fn effect_constancy_calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("temporal.effect_constancy_test")
 }
-/// Most bytes an artifact may occupy, enforced on export and on consumption.
+/// The default ceiling on the bytes of an artifact read without an execution context
+/// ([`EffectConstancyArtifact::from_bytes`]). [`EffectConstancyArtifact::from_bytes_within`] raises it to the
+/// context's memory limit; a writer applies no fixed ceiling.
 pub const MAX_EFFECT_CONSTANCY_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 
 const ARTIFACT_KIND: &str = crate::artifact_kinds::EFFECT_CONSTANCY;
@@ -612,7 +614,8 @@ fn encode_parts_impl(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "effect_constancy_point_only_not_measured",
-            max_bytes: MAX_EFFECT_CONSTANCY_ARTIFACT_BYTES,
+            // A writer applies no fixed ceiling: the reader decides what it admits.
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -638,18 +641,19 @@ fn encode_parts_impl(
 pub fn decode_parts(
     bytes: &[u8],
 ) -> Result<(EffectConstancyMeta, Vec<u8>), EffectConstancyArtifactError> {
-    decode_parts_impl(bytes)
+    decode_parts_impl(bytes, MAX_EFFECT_CONSTANCY_ARTIFACT_BYTES)
 }
 
 fn decode_parts_impl(
     bytes: &[u8],
+    ceiling: usize,
 ) -> Result<(EffectConstancyMeta, Vec<u8>), EffectConstancyArtifactError> {
     let (meta, parts) = crate::artifact_codec::decode_sectioned::<
         EffectConstancyArtifactError,
         EffectConstancyMeta,
     >(
         ARTIFACT_KIND,
-        MAX_EFFECT_CONSTANCY_ARTIFACT_BYTES,
+        ceiling,
         META_SECTION,
         &[NUMBERS_SECTION],
         EFFECT_CONSTANCY_ARTIFACT_VERSION,
@@ -786,7 +790,31 @@ impl EffectConstancyArtifact {
         bytes: &[u8],
         expected: Option<&EffectConstancyIdentity>,
     ) -> Result<Self, EffectConstancyArtifactError> {
-        let (meta, numbers) = decode_parts_impl(bytes)?;
+        Self::consume(bytes, expected, MAX_EFFECT_CONSTANCY_ARTIFACT_BYTES)
+    }
+
+    /// [`Self::from_bytes`] under the execution context `ctx`: the bytes are admitted against its
+    /// memory limit, which sets the largest artifact this call reads in place of the format's
+    /// default ceiling.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`], and `execution_resource_limit` when the context does not admit
+    /// the bytes.
+    pub fn from_bytes_within(
+        bytes: &[u8],
+        expected: Option<&EffectConstancyIdentity>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, EffectConstancyArtifactError> {
+        let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes.len())?;
+        Self::consume(bytes, expected, ceiling)
+    }
+
+    fn consume(
+        bytes: &[u8],
+        expected: Option<&EffectConstancyIdentity>,
+        ceiling: usize,
+    ) -> Result<Self, EffectConstancyArtifactError> {
+        let (meta, numbers) = decode_parts_impl(bytes, ceiling)?;
         crate::artifact_codec::require_semantics::<EffectConstancyArtifactError>(
             meta.feature == EFFECT_CONSTANCY_ARTIFACT_FEATURE,
             "feature marker",
@@ -851,5 +879,17 @@ mod retained_tests {
             ),
             EffectConstancyArtifact::from_bytes_expecting(support::BYTES, None, &support::other()),
         );
+    }
+}
+
+#[cfg(test)]
+mod ceiling_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_the_bytes() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(EffectConstancyArtifact::from_bytes_within(&[0u8; 4096], None, &ctx).is_err());
     }
 }

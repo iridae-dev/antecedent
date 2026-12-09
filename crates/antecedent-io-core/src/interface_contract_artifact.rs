@@ -40,6 +40,7 @@ use antecedent_contract::interface_contract::{
     MAX_PORT_SET_ITEMS, ProducedPort, SupportDomain, UncertaintyMeaning, UncertaintyParadigm,
 };
 use antecedent_core::CanonicalWriter;
+use antecedent_core::ExecutionContext;
 use antecedent_core::refusal::changed_identity;
 use serde::{Deserialize, Serialize};
 
@@ -49,7 +50,9 @@ use crate::quantity_wire::ScientificQuantityWire;
 pub const INTERFACE_CONTRACT_ARTIFACT_VERSION: u16 = 1;
 /// The feature marker of the accepted format.
 pub const INTERFACE_CONTRACT_ARTIFACT_FEATURE: &str = "interface_contract_v1";
-/// Most bytes an interface contract artifact may occupy.
+/// The default most bytes an interface contract artifact may occupy when it is read without an
+/// execution context; a caller with a context reads through
+/// [`InterfaceContractArtifact::from_bytes_in`], which takes the ceiling from the context.
 pub const MAX_INTERFACE_CONTRACT_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 
 const ARTIFACT_KIND: &str = crate::artifact_kinds::INTERFACE_CONTRACT;
@@ -641,7 +644,8 @@ fn encode_meta(meta: &InterfaceContractMeta, artifact_id: &str) -> Result<Vec<u8
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "interface_contract",
-            max_bytes: MAX_INTERFACE_CONTRACT_ARTIFACT_BYTES,
+            // Writing applies no fixed ceiling; the reader's context bounds what it admits.
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -710,6 +714,10 @@ impl InterfaceContractArtifact {
 
     /// Consume an artifact: rebuild and validate the contract and recompute
     /// both identities.
+    ///
+    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// a caller with a context reads through [`Self::from_bytes_in`], which raises it to the
+    /// context's memory limit.
     ///
     /// `expected_identity` is an artifact identity (hex) the consumer retained
     /// independently; when given, a consistently resealed artifact of another
@@ -834,6 +842,17 @@ impl InterfaceContractArtifact {
         artifact_id: &str,
     ) -> Result<Vec<u8>, InterfaceContractArtifactError> {
         encode_meta(meta, artifact_id)
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_an_oversized_artifact() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(InterfaceContractArtifact::from_bytes_in(&[0_u8; 4096], None, &ctx).is_err());
     }
 }
 

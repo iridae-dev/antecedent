@@ -62,9 +62,12 @@ pub const MAX_BAYES_OBSERVATION_LEVELS: usize = 4096;
 /// Most likelihood-table cells (`hypotheses x observation levels`) a declared finite Bayes
 /// model may hold: the work and memory budget that bounds the two counts jointly.
 pub const MAX_BAYES_TABLE_CELLS: usize = 1 << 22;
-/// Most work units one posterior update may spend: observations tallied plus likelihood-table
-/// cells folded. A budget on cost rather than on the count of observations, so a long stream
-/// over a small model is accepted while a huge model still refuses.
+/// The former fixed budget on one posterior update's work. The update is now charged to the
+/// execution context's fit work limit, so this value no longer bounds anything.
+#[deprecated(
+    since = "3.1.0",
+    note = "the update is charged to the context's fit work limit; removed in 4.0"
+)]
 pub const MAX_BAYES_UPDATE_WORK: u64 = 1 << 32;
 /// Slack, in log-odds (or probability for the conjugate solve), within which a
 /// level counts as reached. The boundary itself is reached.
@@ -824,7 +827,10 @@ impl FiniteBayesModel {
     fn check_update_work(&self, observations: u64) -> Result<(), ObservationQueryError> {
         let cells =
             (self.hypotheses.len() as u64).saturating_mul(self.observation_levels.len() as u64);
-        if observations.saturating_add(cells) > MAX_BAYES_UPDATE_WORK {
+        // Observations tallied plus likelihood-table cells folded, against the fit work limit.
+        if observations.saturating_add(cells)
+            > antecedent_core::numerical_admission::fit_work_limit()
+        {
             return Err(ObservationQueryError::Invalid("the Bayes update exceeds its work budget"));
         }
         Ok(())
@@ -834,7 +840,7 @@ impl FiniteBayesModel {
     ///
     /// # Errors
     /// An unknown observation level, a tally plus table fold above
-    /// [`MAX_BAYES_UPDATE_WORK`], or observations of probability zero under
+    /// the context's fit work limit, or observations of probability zero under
     /// every hypothesis.
     pub fn posterior(
         &self,
@@ -866,7 +872,7 @@ impl FiniteBayesModel {
     ///
     /// # Errors
     /// A count slice that does not match the observation levels, a table fold above
-    /// [`MAX_BAYES_UPDATE_WORK`], or observations of probability zero under every
+    /// the context's fit work limit, or observations of probability zero under every
     /// hypothesis.
     pub fn posterior_from_counts(
         &self,

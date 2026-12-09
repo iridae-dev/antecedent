@@ -627,3 +627,14 @@ fn legacy_signed_zero_mapping_variances_are_inspectable_but_not_replayed() {
         );
     }
 }
+
+#[test]
+fn a_small_memory_limit_refuses_the_context_readers() {
+    let ctx =
+        antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+    let bytes = vec![0u8; 4096];
+    assert!(ScientificBridgeArtifact::from_bytes_in(&bytes, None, &ctx).is_err());
+    assert!(ScientificBridgeDrawsArtifact::from_bytes_in(&bytes, None, &ctx).is_err());
+    assert!(ScientificBridgeAny::from_bytes_in(&bytes, None, &ctx).is_err());
+    assert!(ScientificBridgeAny::shape_in(&bytes, &ctx).is_err());
+}

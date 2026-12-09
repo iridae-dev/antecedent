@@ -134,14 +134,14 @@ pub(super) fn json_digest<T: Serialize + ?Sized>(
     tag: &str,
     value: &T,
 ) -> Result<[u8; 32], CyclicArtifactError> {
+    // Counts the encoded length for the digest; the digest streams, so no fixed ceiling applies.
     struct Count(usize);
     impl std::io::Write for Count {
         fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
             self.0 = self
                 .0
                 .checked_add(bytes.len())
-                .filter(|n| *n <= super::MAX_CYCLIC_ARTIFACT_BYTES)
-                .ok_or_else(|| std::io::Error::other("cyclic identity byte limit"))?;
+                .ok_or_else(|| std::io::Error::other("cyclic identity byte count overflow"))?;
             Ok(bytes.len())
         }
         fn flush(&mut self) -> std::io::Result<()> {

@@ -7,8 +7,7 @@
 use super::{
     GraphImplicationsWire, ImpliedIndependenceWire, IoError, JointProfileWire, LevelCountWire,
     MissingPatternWire, NumericProfileWire, OutcomeModelWire, OverlapSummaryWire,
-    RecordedCheckWire, STALENESS_BASELINE_MAGIC, STALENESS_BASELINE_MAX_BYTES,
-    StalenessBaselineWire, StalenessColumnWire,
+    RecordedCheckWire, STALENESS_BASELINE_MAGIC, StalenessBaselineWire, StalenessColumnWire,
 };
 use antecedent_core::ExecutionContext;
 use antecedent_core::execution::AdmissionLease;
@@ -57,7 +56,8 @@ impl StalenessBaselineWire {
         bytes: &[u8],
         ctx: &ExecutionContext,
     ) -> Result<AdmittedStalenessBaseline, IoError> {
-        if bytes.len() > STALENESS_BASELINE_MAX_BYTES {
+        // The execution context's memory limit, not a constant, bounds the baseline.
+        if bytes.len() > crate::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(invalid("staleness baseline exceeds the byte limit"));
         }
         let body = bytes

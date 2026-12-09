@@ -66,7 +66,9 @@ use crate::interface_contract_artifact::{
 pub const TRANSPORT_HANDOFF_ARTIFACT_VERSION: u16 = 1;
 /// The feature marker of the accepted format.
 pub const TRANSPORT_HANDOFF_ARTIFACT_FEATURE: &str = "transport_handoff_v1";
-/// Most bytes a transport handoff artifact may occupy.
+/// The default most bytes a transport handoff artifact may occupy when it is read without an
+/// execution context; a caller with a context reads through
+/// [`TransportHandoffArtifact::from_bytes_in`], which takes the ceiling from the context.
 pub const MAX_TRANSPORT_HANDOFF_ARTIFACT_BYTES: usize = 8 * 1024 * 1024;
 /// Domain tag of the artifact identity stream.
 pub const TRANSPORT_HANDOFF_ARTIFACT_TAG: &str = "antecedent.provider_transport.artifact";
@@ -351,7 +353,8 @@ fn encode_meta(meta: &TransportHandoffMeta, artifact_id: &str) -> Result<Vec<u8>
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "transport_handoff",
-            max_bytes: MAX_TRANSPORT_HANDOFF_ARTIFACT_BYTES,
+            // Writing applies no fixed ceiling; the reader's context bounds what it admits.
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -537,8 +540,30 @@ impl TransportHandoffArtifact {
     /// Corruption, another major version, an unknown or required feature, a
     /// bound exceeded, a declaration the library refuses, a policy that needs
     /// native target data, or a stored identity that does not match.
+    ///
+    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// a caller with a context reads through [`Self::from_bytes_in`], which raises it to the
+    /// context's memory limit.
     pub fn from_bytes(bytes: &[u8], expected_identity: Option<&str>) -> Result<Self, Failure> {
         Self::from_bytes_within(bytes, expected_identity, MAX_TRANSPORT_HANDOFF_ARTIFACT_BYTES)
+    }
+
+    /// [`Self::from_bytes`] under the execution context: the byte ceiling is the context's
+    /// memory limit, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`]; a decode refusal when the context cannot admit the bytes.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected_identity: Option<&str>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, Failure> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::from_bytes_within(
+            bytes,
+            expected_identity,
+            crate::artifact_admission::artifact_byte_ceiling(ctx),
+        )
     }
 
     /// As [`Self::from_bytes`], admitting only the artifact the consumer retained.
@@ -785,5 +810,17 @@ mod retained_tests {
                 .err()
         );
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_an_oversized_artifact() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(TransportHandoffArtifact::from_bytes_in(&[0_u8; 4096], None, &ctx).is_err());
     }
 }

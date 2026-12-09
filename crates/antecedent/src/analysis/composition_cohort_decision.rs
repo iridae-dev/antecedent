@@ -590,7 +590,7 @@ impl CompiledAffineDecisionBundleRecomputation {
             })?;
         match self.carrier {
             AffineDecisionSource::Cohort => {
-                let source = CohortDecisionSource::consume_with(
+                let source = CohortDecisionSource::consume_in(
                     source_bytes,
                     &CohortExpectation::for_identity(&source_node.identity),
                     ctx,

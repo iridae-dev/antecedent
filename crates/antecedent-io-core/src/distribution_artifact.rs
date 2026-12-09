@@ -15,7 +15,9 @@ use crate::posterior::{
     CausalPosteriorWire, PosteriorQuantityWire, decode_posterior_artifact, validate_posterior_meta,
 };
 use crate::quantity_wire::{DistributionMeaningWire, ScientificQuantityWire};
-/// Maximum artifact bytes accepted before any decode allocation.
+/// Default ceiling on the artifact bytes accepted before any decode allocation when no execution
+/// context is in hand. A caller with a context reads through
+/// [`DistributionArtifact::from_bytes_in`], where the context's memory limit is the ceiling.
 pub const MAX_DISTRIBUTION_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 /// Maximum number of draws.
 pub const MAX_DISTRIBUTION_DRAWS: usize = 100_000;
@@ -33,6 +35,20 @@ pub struct DistributionIntakeLimits {
     pub max_draws: usize,
     /// Most scalar coordinates.
     pub max_coordinates: usize,
+}
+
+impl DistributionIntakeLimits {
+    /// The bounds a read under `ctx` applies: the context's memory limit is the byte ceiling, and
+    /// the draw and coordinate counts keep their defaults.
+    #[must_use]
+    pub fn in_context(ctx: &antecedent_core::ExecutionContext) -> Self {
+        Self { max_bytes: crate::artifact_admission::artifact_byte_ceiling(ctx), ..Self::default() }
+    }
+
+    /// The bounds a writer applies: no byte ceiling, the default draw and coordinate counts.
+    pub(crate) fn for_writing() -> Self {
+        Self { max_bytes: usize::MAX, ..Self::default() }
+    }
 }
 
 impl Default for DistributionIntakeLimits {
@@ -304,6 +320,40 @@ pub fn convert_legacy_posterior(
     expected: DistributionIdentity,
     bindings: &[LegacyPosteriorBinding],
 ) -> Result<DistributionArtifact, IoError> {
+    convert_legacy_posterior_within(legacy, expected, bindings, MAX_DISTRIBUTION_ARTIFACT_BYTES)
+}
+
+/// [`convert_legacy_posterior`] under the execution context: the context's memory limit is the
+/// ceiling on the source bytes and the converted draw table, and the source bytes are admitted
+/// against it for the conversion.
+///
+/// # Errors
+/// As [`convert_legacy_posterior`], and an admission refusal when the context cannot admit the
+/// source bytes.
+pub fn convert_legacy_posterior_in(
+    legacy: &EncodedArtifact,
+    expected: DistributionIdentity,
+    bindings: &[LegacyPosteriorBinding],
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<DistributionArtifact, IoError> {
+    let source_bytes = legacy.sections.iter().try_fold(0usize, |total, section| {
+        total.checked_add(section.data.len()).ok_or(IoError::TooLarge)
+    })?;
+    let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, source_bytes)?;
+    convert_legacy_posterior_within(
+        legacy,
+        expected,
+        bindings,
+        crate::artifact_admission::artifact_byte_ceiling(ctx),
+    )
+}
+
+fn convert_legacy_posterior_within(
+    legacy: &EncodedArtifact,
+    expected: DistributionIdentity,
+    bindings: &[LegacyPosteriorBinding],
+    max_bytes: usize,
+) -> Result<DistributionArtifact, IoError> {
     expected.validate()?;
     if expected.alignment != DrawAlignment::Joint
         || expected.source_id != legacy.manifest.artifact_id
@@ -316,7 +366,7 @@ pub fn convert_legacy_posterior(
     let source_bytes = legacy.sections.iter().try_fold(0usize, |total, section| {
         total.checked_add(section.data.len()).ok_or(IoError::TooLarge)
     })?;
-    if source_bytes > MAX_DISTRIBUTION_ARTIFACT_BYTES {
+    if source_bytes > max_bytes {
         return Err(IoError::TooLarge);
     }
     let (old, colmajor) = decode_posterior_artifact(legacy)?;
@@ -375,7 +425,7 @@ pub fn convert_legacy_posterior(
     let n_draws = old.n_draws as usize;
     let width = expected.quantities.len();
     let cells = n_draws.checked_mul(width).ok_or(IoError::TooLarge)?;
-    if cells.checked_mul(8).ok_or(IoError::TooLarge)? > MAX_DISTRIBUTION_ARTIFACT_BYTES {
+    if cells.checked_mul(8).ok_or(IoError::TooLarge)? > max_bytes {
         return Err(IoError::TooLarge);
     }
     let mut drawmajor = vec![0.0; cells];
@@ -384,7 +434,7 @@ pub fn convert_legacy_posterior(
             drawmajor[draw * width + target] = colmajor[source * n_draws + draw];
         }
     }
-    DistributionArtifact::new(
+    DistributionArtifact::new_within(
         DistributionMetadata {
             version: 1,
             identity: expected,
@@ -398,6 +448,7 @@ pub fn convert_legacy_posterior(
             legacy_bindings: Some(bindings.to_vec()),
         },
         drawmajor,
+        &DistributionIntakeLimits { max_bytes, ..DistributionIntakeLimits::default() },
     )
 }
 
@@ -405,9 +456,10 @@ impl DistributionArtifact {
     /// Validate and own one finite distribution artifact.
     ///
     /// # Errors
-    /// Shape, values, weights, masks, identities and payload bounds are checked.
+    /// Shape, values, weights, masks and identities are checked, and the draw and coordinate
+    /// counts are held to their defaults; the byte size has no fixed ceiling.
     pub fn new(metadata: DistributionMetadata, draws: Vec<f64>) -> Result<Self, IoError> {
-        Self::new_within(metadata, draws, &DistributionIntakeLimits::default())
+        Self::new_within(metadata, draws, &DistributionIntakeLimits::for_writing())
     }
 
     /// [`Self::new`] under the caller's intake bounds instead of the `MAX_DISTRIBUTION_*`
@@ -540,9 +592,10 @@ impl DistributionArtifact {
     /// Serialize through the existing checksummed sectioned container.
     ///
     /// # Errors
-    /// A payload larger than the declared bound or invalid metadata is refused.
+    /// Invalid metadata, or a draw or coordinate count over its default, is refused; the byte size
+    /// has no fixed ceiling.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, IoError> {
-        self.to_bytes_within(artifact_id, &DistributionIntakeLimits::default())
+        self.to_bytes_within(artifact_id, &DistributionIntakeLimits::for_writing())
     }
 
     /// [`Self::to_bytes`] under the caller's intake bounds instead of the `MAX_DISTRIBUTION_*`
@@ -601,8 +654,26 @@ impl DistributionArtifact {
     /// # Errors
     /// Oversized, truncated, corrupt, incompatible or semantically changed
     /// artifacts are refused before any numerical operation.
+    ///
+    /// The byte ceiling is [`MAX_DISTRIBUTION_ARTIFACT_BYTES`], the format's default for bytes read
+    /// without a context; a caller with an execution context reads through
+    /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(bytes: &[u8], expected: &DistributionIdentity) -> Result<Self, IoError> {
         Self::from_bytes_within(bytes, expected, &DistributionIntakeLimits::default())
+    }
+
+    /// [`Self::from_bytes`] under the execution context: the context's memory limit is the byte
+    /// ceiling, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`], and an admission refusal when the context cannot admit the bytes.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected: &DistributionIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::from_bytes_within(bytes, expected, &DistributionIntakeLimits::in_context(ctx))
     }
 
     /// As [`Self::from_bytes`], admitting only the artifact the consumer retained.
@@ -1607,6 +1678,17 @@ mod tests {
         assert_eq!(read, DistributionTrust::ExternalAttested);
         assert_eq!(serde_json::to_string(&read).unwrap(), "\"external_attested\"");
         assert!(serde_json::from_str::<DistributionTrust>("\"native\"").is_err());
+    }
+
+    #[test]
+    fn a_small_memory_limit_refuses_the_context_reader() {
+        let original = fixture(DrawAlignment::Joint);
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        let bytes = vec![0u8; 4096];
+        assert!(
+            DistributionArtifact::from_bytes_in(&bytes, &original.metadata.identity, &ctx).is_err()
+        );
     }
 
     #[test]

@@ -230,7 +230,7 @@ impl SourceBackedSensitivity {
                 antecedent_core::reason_details::sensitivity_source::INVALID_ARTIFACT,
             )
         })?;
-        let surface = SensitivityArtifact::from_bytes(&wire.surface, None)?;
+        let surface = SensitivityArtifact::from_bytes_in(&wire.surface, None, ctx)?;
         Self::checked_with_limits(&wire.source, &surface, ctx, limits)
     }
 }

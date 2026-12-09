@@ -473,7 +473,7 @@ impl PyCrossWorldExecutor {
         };
         let ctx = execution_context(0, None, cancel);
         let consumed = detach_catch(py, || {
-            Ok(CrossWorldExecutionArtifact::from_bytes(data, expected.as_ref(), &ctx))
+            Ok(CrossWorldExecutionArtifact::from_bytes_in(data, expected.as_ref(), &ctx))
         })?;
         Ok(match consumed {
             Ok(artifact) => {
@@ -567,7 +567,7 @@ fn cross_world_consume(
     };
     let ctx = execution_context(0, None, cancel);
     let consumed = detach_catch(py, || {
-        Ok(CrossWorldExecutionArtifact::from_bytes(data, expected.as_ref(), &ctx))
+        Ok(CrossWorldExecutionArtifact::from_bytes_in(data, expected.as_ref(), &ctx))
     })?;
     Ok(match consumed {
         Ok(artifact) => (Some(summary_json(&artifact)), None),

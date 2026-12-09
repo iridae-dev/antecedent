@@ -64,7 +64,9 @@ use crate::quantity_wire::ScientificQuantityWire;
 pub const CALLBACK_RESULT_ARTIFACT_VERSION: u16 = 1;
 /// The feature marker of the accepted format.
 pub const CALLBACK_RESULT_ARTIFACT_FEATURE: &str = "callback_result_v1";
-/// Most bytes a callback result artifact may occupy.
+/// Default ceiling on the bytes of a callback result artifact read without an execution context.
+/// A caller with a context reads through [`CallbackResultArtifact::from_bytes_in`], where the
+/// context's memory limit is the ceiling.
 pub const MAX_CALLBACK_RESULT_ARTIFACT_BYTES: usize = 24 * 1024 * 1024;
 /// Most values one stored output may hold: a posterior mean and the most draws.
 pub const MAX_CALLBACK_RESULT_VALUES: usize = MAX_CALLBACK_DRAWS as usize + 1;
@@ -1056,7 +1058,7 @@ fn encode(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "callback_result",
-            max_bytes: MAX_CALLBACK_RESULT_ARTIFACT_BYTES,
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -1106,7 +1108,7 @@ impl CallbackResultArtifact {
     /// Serialize a sealed record through the checksummed container.
     ///
     /// # Errors
-    /// A record that does not seal, an encoding failure or an oversized payload.
+    /// A record that does not seal or an encoding failure; the byte size has no fixed ceiling.
     pub fn to_bytes(
         record: &CallbackResultRecord,
         artifact_id: &str,
@@ -1126,11 +1128,33 @@ impl CallbackResultArtifact {
     /// Corruption, another major version, an unknown feature, a bound exceeded,
     /// a declaration, request or output the protocol refuses, a native trust
     /// claim, or a stored identity that does not match.
+    ///
+    /// The byte ceiling is [`MAX_CALLBACK_RESULT_ARTIFACT_BYTES`], the format's default for bytes
+    /// read without a context; a caller with an execution context reads through
+    /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(
         bytes: &[u8],
         expected_identity: Option<&str>,
     ) -> Result<Self, CallbackResultArtifactError> {
         Self::from_bytes_within(bytes, expected_identity, MAX_CALLBACK_RESULT_ARTIFACT_BYTES)
+    }
+
+    /// [`Self::from_bytes`] under the execution context: the context's memory limit is the byte
+    /// ceiling, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`], and an admission refusal when the context cannot admit the bytes.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected_identity: Option<&str>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, CallbackResultArtifactError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::from_bytes_within(
+            bytes,
+            expected_identity,
+            crate::artifact_admission::artifact_byte_ceiling(ctx),
+        )
     }
 
     /// As [`Self::from_bytes`], admitting only the artifact the consumer retained.
@@ -1152,8 +1176,7 @@ impl CallbackResultArtifact {
         })
     }
 
-    /// [`Self::from_bytes`] under the caller's byte bound instead of
-    /// [`MAX_CALLBACK_RESULT_ARTIFACT_BYTES`].
+    /// [`Self::from_bytes`] under the caller's byte bound instead of the default ceiling.
     ///
     /// # Errors
     /// As [`Self::from_bytes`]; a file over `max_bytes` is `LimitsExceeded`.
@@ -1411,5 +1434,18 @@ mod retained_tests {
             CallbackResultArtifact::from_bytes_within_expecting(bytes, None, 1 << 20, &other).err()
         );
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn callback_result_artifact_in_refuses_over_a_small_memory_limit() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        let bytes = vec![0u8; 4096];
+        assert!(CallbackResultArtifact::from_bytes_in(&bytes, None, &ctx).is_err());
     }
 }

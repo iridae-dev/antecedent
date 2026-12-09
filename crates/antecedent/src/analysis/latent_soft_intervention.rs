@@ -21,13 +21,12 @@ pub use artifact::{LatentSoftInterventionExport, ReplayedLatentSoftIntervention,
 
 pub(crate) const METHOD: &str = "estimate.latent_soft_intervention";
 
-const MAX_NODES: usize = 16;
-const MAX_CANDIDATES: usize = 6;
-const MAX_CONTEXT: usize = 6;
-const MAX_SEARCH_OPERATIONS: u32 = 41_000;
+/// The search budget a request that declares none runs under. A request may declare more; the
+/// whole procedure is charged to the context's fit work limit.
+const DEFAULT_SEARCH_OPERATIONS: u32 = 41_000;
 
 const fn default_search_operations() -> u32 {
-    MAX_SEARCH_OPERATIONS
+    DEFAULT_SEARCH_OPERATIONS
 }
 
 /// Observations and the declared scope of the latent intervention search.
@@ -80,7 +79,7 @@ pub(super) fn cancelled(ctx: &ExecutionContext, stage: &'static str) -> Result<(
 impl LatentSoftInterventionRequest {
     #[allow(
         clippy::cast_possible_truncation,
-        reason = "the variable count is validated to at most MAX_NODES, far below u32::MAX"
+        reason = "the variable count is admitted against the fit work limit, far below u32::MAX"
     )]
     fn validate(&mut self, ctx: &ExecutionContext) -> Result<(), CausalError> {
         fn indices(values: &[usize], n: usize) -> bool {
@@ -88,7 +87,7 @@ impl LatentSoftInterventionRequest {
                 && values.iter().collect::<BTreeSet<_>>().len() == values.len()
         }
         let n = self.variables.len();
-        if !(3..=MAX_NODES).contains(&n)
+        if n < 3
             || self.population.trim().is_empty()
             || self.variables.iter().any(|name| name.trim().is_empty())
             || self.variables.iter().collect::<BTreeSet<_>>().len() != n
@@ -100,22 +99,26 @@ impl LatentSoftInterventionRequest {
                 "recorded-action randomization and conditional version exogeneity must be declared",
             ));
         }
-        if !(1..=MAX_SEARCH_OPERATIONS).contains(&self.search_operations)
-            || self.context.len() > MAX_CONTEXT
-            || !(2..=MAX_CANDIDATES).contains(&self.candidates.len())
+        if self.search_operations == 0
+            || self.candidates.len() < 2
             || self.edges.len() > n * (n - 1) / 2
             || self.baseline.len() < 6 * n + 16
             || self.action.len() < 6 * n + 16
         {
             return Err(invalid("declaration exceeds the supported shape or has too few rows"));
         }
-        // Whole-procedure work: every refit repeats the search over every row. It is charged
-        // to the context's fit work limit, not capped by a row or refit literal.
+        // Whole-procedure work: every refit repeats the search over every row, for every
+        // single and pair of candidates, and scores each node. It is charged to the context's
+        // fit work limit, not capped by a node, candidate, row or refit literal.
         let rows = self.baseline.len().saturating_add(self.action.len());
+        let candidates = self.candidates.len() as u128;
+        let masks = 1 + candidates + candidates * candidates.saturating_sub(1) / 2;
         let procedure_work = u128::from(self.refits)
             .saturating_add(1)
             .saturating_mul(u128::from(self.search_operations))
-            .saturating_mul(rows as u128);
+            .saturating_mul(rows as u128)
+            .saturating_mul(masks)
+            .saturating_mul(n as u128);
         if procedure_work > u128::from(ctx.fit_work_limit()) {
             return Err(invalid(
                 "the fit and its refits exceed the execution context's work limit",

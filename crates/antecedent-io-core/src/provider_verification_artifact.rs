@@ -25,7 +25,8 @@ use crate::external_claim_artifact::VerificationProbeWire;
 
 const ARTIFACT_KIND: &str = crate::artifact_kinds::PROVIDER_VERIFICATION_RECEIPT;
 const META_SECTION: &str = "provider_verification.meta";
-/// Maximum artifact bytes accepted before decode allocation.
+/// Default maximum artifact bytes accepted before decode allocation when the receipt is read
+/// without an execution context; see [`receipt_from_bytes_in`].
 pub const MAX_PROVIDER_VERIFICATION_ARTIFACT_BYTES: usize = 4 * 1024 * 1024;
 /// Maximum verified requests in one receipt.
 pub const MAX_VERIFIED_REQUESTS: usize = 4_096;
@@ -284,7 +285,7 @@ pub fn verify_execution_requests(
 /// Serialize a receipt through the checksummed sectioned container.
 ///
 /// # Errors
-/// A blank artifact id or an oversized payload refuses.
+/// A blank artifact id or an encoding failure refuses.
 pub fn receipt_to_bytes(
     receipt: &ProviderVerificationReceipt,
     artifact_id: &str,
@@ -293,7 +294,8 @@ pub fn receipt_to_bytes(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "provider_verification_receipt",
-            max_bytes: MAX_PROVIDER_VERIFICATION_ARTIFACT_BYTES,
+            // Writing applies no fixed ceiling; the reader's context bounds what it admits.
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -309,11 +311,33 @@ pub fn receipt_to_bytes(
 /// # Errors
 /// Oversized, corrupt or changed bytes, an internally inconsistent receipt, or
 /// a digest other than `expected_digest` refuse before any field is exposed.
+///
+/// The byte ceiling is the format's default for bytes read without an execution context; a
+/// caller with a context reads through [`receipt_from_bytes_in`], which raises it to the
+/// context's memory limit.
 pub fn receipt_from_bytes(
     bytes: &[u8],
     expected_digest: &str,
 ) -> Result<ProviderVerificationReceipt, IoError> {
     receipt_from_bytes_within(bytes, expected_digest, MAX_PROVIDER_VERIFICATION_ARTIFACT_BYTES)
+}
+
+/// [`receipt_from_bytes`] under the execution context: the byte ceiling is the context's
+/// memory limit, and the bytes are admitted against it for the decode.
+///
+/// # Errors
+/// As [`receipt_from_bytes`]; bytes the context cannot admit are an admission refusal.
+pub fn receipt_from_bytes_in(
+    bytes: &[u8],
+    expected_digest: &str,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<ProviderVerificationReceipt, IoError> {
+    let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+    receipt_from_bytes_within(
+        bytes,
+        expected_digest,
+        crate::artifact_admission::artifact_byte_ceiling(ctx),
+    )
 }
 
 /// As [`receipt_from_bytes`], admitting only the artifact the consumer retained.
@@ -485,5 +509,17 @@ mod retained_tests {
         let refused =
             format!("{:?}", receipt_from_bytes_within_expecting(bytes, "", 1 << 20, &other).err());
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_an_oversized_receipt() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(receipt_from_bytes_in(&[0_u8; 4096], &"0".repeat(64), &ctx).is_err());
     }
 }

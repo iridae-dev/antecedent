@@ -28,7 +28,9 @@ use thiserror::Error;
 
 const KIND: &str = "external_cyclic_equilibrium";
 const SECTION: &str = "external_cyclic_equilibrium_v1";
-/// Maximum logical/container bytes accepted by this family.
+/// The default ceiling on the logical or container bytes of an artifact read without an execution
+/// context ([`inspect_external_cyclic_artifact`]). A reader that has a context admits the bytes
+/// against the context's memory limit instead, so the caller raises the ceiling there.
 pub const MAX_EXTERNAL_CYCLIC_ARTIFACT_BYTES: usize = 64 * 1024 * 1024;
 
 /// Optional model-fitting stage; rows are independent equilibrium replicates under known
@@ -170,9 +172,6 @@ impl ExternalCyclicRequest {
     pub fn identity(&self) -> Result<String, ExternalCyclicArtifactError> {
         self.check_limits()?;
         let bytes = serde_json::to_vec(self).map_err(invalid)?;
-        if bytes.len() > MAX_EXTERNAL_CYCLIC_ARTIFACT_BYTES {
-            return Err(invalid("request byte limit"));
-        }
         Ok(CanonicalWriter::digest_bytes_hex(
             "antecedent.external_cyclic_equilibrium.request.v1",
             &bytes,
@@ -313,14 +312,12 @@ impl ExternalCyclicRequest {
         let record =
             Record { version: 1, request: self.clone(), report: legacy_external_report(&report) };
         let bytes = serde_json::to_vec(&record).map_err(invalid)?;
-        if bytes.len() > MAX_EXTERNAL_CYCLIC_ARTIFACT_BYTES {
-            return Err(invalid("logical section byte limit"));
-        }
         let container = crate::encode_container(
             &crate::ArtifactContainer {
                 kind: KIND,
                 note: "verified_external_model_conditional_calibration_not_measured",
-                max_bytes: MAX_EXTERNAL_CYCLIC_ARTIFACT_BYTES,
+                // A writer applies no fixed ceiling: the reader's context decides what it admits.
+                max_bytes: usize::MAX,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -331,13 +328,12 @@ impl ExternalCyclicRequest {
     }
 }
 
-fn decode_record(bytes: &[u8]) -> Result<Record, ExternalCyclicArtifactError> {
-    if bytes.len() > MAX_EXTERNAL_CYCLIC_ARTIFACT_BYTES {
+fn decode_record(bytes: &[u8], ceiling: usize) -> Result<Record, ExternalCyclicArtifactError> {
+    if bytes.len() > ceiling {
         return Err(invalid("byte limit"));
     }
-    let parts =
-        crate::decode_container(KIND, MAX_EXTERNAL_CYCLIC_ARTIFACT_BYTES, &[SECTION], bytes)
-            .map_err(|e| invalid(e.into_io("external cyclic artifact layout")))?;
+    let parts = crate::decode_container(KIND, ceiling, &[SECTION], bytes)
+        .map_err(|e| invalid(e.into_io("external cyclic artifact layout")))?;
     let payload = parts.first().ok_or_else(|| invalid("missing section"))?;
     let record: Record = serde_json::from_slice(payload).map_err(invalid)?;
     if record.version != 1 {
@@ -372,10 +368,32 @@ pub struct RecordedMechanism {
 
 /// Inspect the recorded mechanism identities of an artifact. Runs nothing and needs no
 /// resolver; the identities are the producer's claims until a replay verifies them.
+///
+/// The bytes are held to the default ceiling [`MAX_EXTERNAL_CYCLIC_ARTIFACT_BYTES`];
+/// [`inspect_external_cyclic_artifact_within`] raises it to the memory limit of an execution
+/// context.
 pub fn inspect_external_cyclic_artifact(
     bytes: &[u8],
 ) -> Result<ExternalCyclicInspection, ExternalCyclicArtifactError> {
-    let record = decode_record(bytes)?;
+    inspect_record(decode_record(bytes, MAX_EXTERNAL_CYCLIC_ARTIFACT_BYTES)?)
+}
+
+/// [`inspect_external_cyclic_artifact`] under the execution context `ctx`: the bytes are admitted
+/// against its memory limit, which sets the largest artifact this call reads.
+///
+/// # Errors
+/// As [`inspect_external_cyclic_artifact`], and `execution_resource_limit` when the context does
+/// not admit the bytes.
+pub fn inspect_external_cyclic_artifact_within(
+    bytes: &[u8],
+    ctx: &ExecutionContext,
+) -> Result<ExternalCyclicInspection, ExternalCyclicArtifactError> {
+    let (ceiling, _lease) =
+        crate::artifact_budget::admit_artifact_read(ctx, bytes.len()).map_err(invalid)?;
+    inspect_record(decode_record(bytes, ceiling)?)
+}
+
+fn inspect_record(record: Record) -> Result<ExternalCyclicInspection, ExternalCyclicArtifactError> {
     Ok(ExternalCyclicInspection {
         identity: record.request.identity()?,
         mechanisms: record
@@ -409,7 +427,9 @@ pub fn consume_external_cyclic_artifact(
     if expected_identity.len() != 64 {
         return Err(invalid("expected identity"));
     }
-    let record = decode_record(bytes)?;
+    let (ceiling, _lease) =
+        crate::artifact_budget::admit_artifact_read(ctx, bytes.len()).map_err(invalid)?;
+    let record = decode_record(bytes, ceiling)?;
     if record.request.identity()? != expected_identity
         || record.report.identity != expected_identity
     {
@@ -562,7 +582,7 @@ mod tests {
             report.worlds[0][0].evidence.contraction_bound_provenance.as_deref(),
             Some("declared_external_lipschitz")
         );
-        let stored = decode_record(&bytes).unwrap();
+        let stored = decode_record(&bytes, usize::MAX).unwrap();
         assert_eq!(stored.version, 1);
         assert_eq!(stored.report.worlds[0][0].evidence.contraction_bound_provenance, None);
         assert!(
@@ -624,9 +644,7 @@ mod tests {
         let (_, bytes) = request.export("external_fit", Some(&registry(SOURCE)), &ctx).unwrap();
         let marker = b"SECRET_IMPLEMENTATION_MARKER";
         assert!(!bytes.windows(marker.len()).any(|w| w == marker));
-        let parts =
-            crate::decode_container(KIND, MAX_EXTERNAL_CYCLIC_ARTIFACT_BYTES, &[SECTION], &bytes)
-                .unwrap();
+        let parts = crate::decode_container(KIND, usize::MAX, &[SECTION], &bytes).unwrap();
         let section = &parts[0];
         assert!(!section.windows(marker.len()).any(|w| w == marker));
         let text = std::str::from_utf8(section).unwrap();
@@ -677,6 +695,20 @@ mod retained_tests {
                 &ctx,
                 &support::other(),
             ),
+        );
+    }
+}
+
+#[cfg(test)]
+mod ceiling_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_the_bytes() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(inspect_external_cyclic_artifact_within(&[0u8; 4096], &ctx).is_err());
+        assert!(
+            consume_external_cyclic_artifact(&[0u8; 4096], &"0".repeat(64), None, &ctx).is_err()
         );
     }
 }

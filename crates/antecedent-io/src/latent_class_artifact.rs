@@ -29,8 +29,8 @@
 //!   [`LatentClassArtifact::from_bytes_with`] bounds the planned working set (its hard memory
 //!   limit) and stops a cancelled run (`latent_class.memory_budget_exceeded`).
 //! * **Export:** [`LatentClassArtifact::to_bytes_within`] embeds the dataset only when the whole
-//!   artifact fits the export budget, which is at most [`MAX_LATENT_CLASS_ARTIFACT_BYTES`]
-//!   (`latent_class.export_budget_exceeded`); the fitted result stays available in memory.
+//!   artifact fits the export budget (`latent_class.export_budget_exceeded`); the fitted result
+//!   stays available in memory. [`LatentClassArtifact::to_bytes`] applies no fixed ceiling.
 //! * **Replay:** a refit needs the rows. [`LatentClassArtifact::to_bytes_digest_bound`] exports
 //!   the record without them, bound to the dataset by its digest (`identity.data_id`);
 //!   [`LatentClassArtifact::from_bytes_with`] then needs the caller to supply the dataset and
@@ -71,7 +71,10 @@ pub fn latent_class_artifact_calibration() -> &'static str {
 pub const LATENT_CLASS_ARTIFACT_MAX_BOOTSTRAP: u32 = 1_000;
 /// Log-likelihood trace entries kept verbatim in the record (the full trace is digested).
 pub const LATENT_CLASS_ARTIFACT_TRACE_HEAD: usize = 16;
-/// Most bytes an artifact may occupy: the largest export budget, enforced on consumption.
+/// The default ceiling on the bytes of an artifact read without an execution context
+/// ([`LatentClassArtifact::from_bytes`]). [`LatentClassArtifact::from_bytes_with`] admits the
+/// bytes against the context's memory limit instead, so the caller raises the ceiling there; a
+/// writer applies no fixed ceiling.
 pub const MAX_LATENT_CLASS_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 
 const ARTIFACT_KIND: &str = crate::artifact_kinds::LATENT_CLASS_EFFECTS;
@@ -636,7 +639,7 @@ pub fn encode_parts(
     data: &[u8],
     artifact_id: &str,
 ) -> Result<Vec<u8>, LatentClassArtifactError> {
-    encode_parts_impl(meta, data, artifact_id, MAX_LATENT_CLASS_ARTIFACT_BYTES)
+    encode_parts_impl(meta, data, artifact_id, usize::MAX)
 }
 
 fn encode_parts_impl(
@@ -645,26 +648,21 @@ fn encode_parts_impl(
     artifact_id: &str,
     export_budget: usize,
 ) -> Result<Vec<u8>, LatentClassArtifactError> {
-    // A consumer reads at most the byte cap of uncompressed sections, whatever the container
-    // compresses to; the caller's budget bounds the container itself.
-    let bytes = crate::artifact_codec::encode_sectioned_admitting(
+    // No fixed ceiling applies to the uncompressed sections: a reader's context decides what it
+    // admits, and the caller's budget bounds the container itself.
+    let bytes = crate::artifact_codec::encode_sectioned(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "latent_class_point_with_bootstrap_se_not_measured",
-            max_bytes: MAX_LATENT_CLASS_ARTIFACT_BYTES,
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
         META_SECTION,
         meta,
         &[crate::OutSection { id: DATA_SECTION, content_type: crate::CONTENT_BYTES, bytes: data }],
-        |uncompressed| {
-            admit_export(BUDGET, uncompressed, MAX_LATENT_CLASS_ARTIFACT_BYTES)
-                .map_err(budget_refusal)
-        },
     )?;
-    admit_export(BUDGET, bytes.len(), export_budget.min(MAX_LATENT_CLASS_ARTIFACT_BYTES))
-        .map_err(budget_refusal)?;
+    admit_export(BUDGET, bytes.len(), export_budget).map_err(budget_refusal)?;
     Ok(bytes)
 }
 
@@ -678,14 +676,17 @@ fn encode_parts_impl(
 #[cfg(feature = "test-util")]
 #[doc(hidden)]
 pub fn decode_parts(bytes: &[u8]) -> Result<(LatentClassMeta, Vec<u8>), LatentClassArtifactError> {
-    decode_parts_impl(bytes)
+    decode_parts_impl(bytes, MAX_LATENT_CLASS_ARTIFACT_BYTES)
 }
 
-fn decode_parts_impl(bytes: &[u8]) -> Result<(LatentClassMeta, Vec<u8>), LatentClassArtifactError> {
+fn decode_parts_impl(
+    bytes: &[u8],
+    ceiling: usize,
+) -> Result<(LatentClassMeta, Vec<u8>), LatentClassArtifactError> {
     let (meta, parts) =
         crate::artifact_codec::decode_sectioned::<LatentClassArtifactError, LatentClassMeta>(
             ARTIFACT_KIND,
-            MAX_LATENT_CLASS_ARTIFACT_BYTES,
+            ceiling,
             META_SECTION,
             &[DATA_SECTION],
             LATENT_CLASS_ARTIFACT_VERSION,
@@ -775,15 +776,15 @@ impl LatentClassArtifact {
 
     /// Serialize through the checksummed sectioned container, embedding the dataset.
     ///
+    /// No fixed ceiling applies; see [`Self::to_bytes_within`] for an export budget.
+    ///
     /// # Errors
-    /// An empty id, an encoding failure or `latent_class.export_budget_exceeded` when the
-    /// artifact would exceed [`MAX_LATENT_CLASS_ARTIFACT_BYTES`].
+    /// An empty id or an encoding failure.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, LatentClassArtifactError> {
-        self.to_bytes_within(artifact_id, MAX_LATENT_CLASS_ARTIFACT_BYTES)
+        self.to_bytes_within(artifact_id, usize::MAX)
     }
 
-    /// Serialize, embedding the dataset, when the whole artifact fits `export_budget` bytes (at
-    /// most [`MAX_LATENT_CLASS_ARTIFACT_BYTES`]).
+    /// Serialize, embedding the dataset, when the whole artifact fits `export_budget` bytes.
     ///
     /// # Errors
     /// An empty id, an encoding failure or `latent_class.export_budget_exceeded`, which names the
@@ -808,11 +809,12 @@ impl LatentClassArtifact {
     ) -> Result<Vec<u8>, LatentClassArtifactError> {
         let mut meta = self.meta.clone();
         meta.data_binding = Some(DATA_BOUND_BY_DIGEST.to_owned());
-        encode_parts_impl(&meta, &[], artifact_id, MAX_LATENT_CLASS_ARTIFACT_BYTES)
+        encode_parts_impl(&meta, &[], artifact_id, usize::MAX)
     }
 
     /// Consume an artifact that embeds its dataset by refitting under the stored seed and
-    /// configuration, with no memory limit; see [`Self::from_bytes_with`].
+    /// configuration, with no memory limit and the format's default byte ceiling [`MAX_LATENT_CLASS_ARTIFACT_BYTES`]; see
+    /// [`Self::from_bytes_with`], which takes its ceiling from the context.
     ///
     /// `expected` is an identity the consumer retained independently; when given, every
     /// identity field must match it, so a resealed change of premises, configuration, dataset
@@ -826,7 +828,7 @@ impl LatentClassArtifact {
         bytes: &[u8],
         expected: Option<&LatentClassIdentity>,
     ) -> Result<Self, LatentClassArtifactError> {
-        Self::from_bytes_with(bytes, expected, None, &unbounded_context())
+        Self::consume(bytes, expected, None, &unbounded_context(), MAX_LATENT_CLASS_ARTIFACT_BYTES)
     }
 
     /// [`Self::from_bytes`], admitting only the artifact the consumer retained: the bytes bind to
@@ -847,7 +849,8 @@ impl LatentClassArtifact {
     }
 
     /// Consume an artifact by refitting under the stored seed and configuration, within the
-    /// replay budget of `ctx`.
+    /// replay budget of `ctx`. The bytes are admitted against the memory limit of `ctx`, which
+    /// sets the largest artifact this call reads.
     ///
     /// An artifact that embeds its dataset takes `data = None`. A digest-bound artifact
     /// ([`Self::to_bytes_digest_bound`]) takes the dataset to refit on, and refuses one whose
@@ -864,7 +867,18 @@ impl LatentClassArtifact {
         data: Option<&LatentClassDataWire>,
         ctx: &ExecutionContext,
     ) -> Result<Self, LatentClassArtifactError> {
-        let (meta, payload) = decode_parts_impl(bytes)?;
+        let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes.len())?;
+        Self::consume(bytes, expected, data, ctx, ceiling)
+    }
+
+    fn consume(
+        bytes: &[u8],
+        expected: Option<&LatentClassIdentity>,
+        data: Option<&LatentClassDataWire>,
+        ctx: &ExecutionContext,
+        ceiling: usize,
+    ) -> Result<Self, LatentClassArtifactError> {
+        let (meta, payload) = decode_parts_impl(bytes, ceiling)?;
         let unsupported = LatentClassArtifactError::UnsupportedSemantics;
         crate::artifact_codec::require_markers::<LatentClassArtifactError>(&[
             (meta.feature == LATENT_CLASS_ARTIFACT_FEATURE, "feature marker"),
@@ -1017,5 +1031,16 @@ mod retained_tests {
                 &support::other(),
             ),
         );
+    }
+}
+
+#[cfg(test)]
+mod ceiling_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_the_bytes() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(LatentClassArtifact::from_bytes_with(&[0u8; 4096], None, None, &ctx).is_err());
     }
 }

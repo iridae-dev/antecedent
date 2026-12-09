@@ -23,7 +23,8 @@ use crate::bridge_trial_interval::{
     TrialBridgeConfidenceInterval, TrialBridgeExperiment, TrialBridgeReleaseDesign, TrialMeanStudy,
 };
 use crate::distribution_artifact::{
-    DistributionArtifact, DistributionIdentity, MAX_DISTRIBUTION_ARTIFACT_BYTES,
+    DistributionArtifact, DistributionIdentity, DistributionIntakeLimits,
+    MAX_DISTRIBUTION_ARTIFACT_BYTES,
 };
 use crate::quantity_wire::ScientificQuantityWire;
 use crate::{
@@ -35,6 +36,7 @@ use crate::{
 pub const BRIDGE_IMAGE_ARTIFACT: &str = "scientific_bridge_exact_image_v1";
 const META: &str = "image.declaration";
 const INPUT: &str = "image.source";
+/// Default ceiling on image bytes read without an execution context.
 const LIMIT: usize = 2 * MAX_DISTRIBUTION_ARTIFACT_BYTES;
 
 /// The scientific inputs to one deterministic mapping.
@@ -462,7 +464,7 @@ impl BridgeImageRequest {
             &ArtifactContainer {
                 kind: BRIDGE_IMAGE_ARTIFACT,
                 note: "scientific_bridge",
-                max_bytes: LIMIT,
+                max_bytes: usize::MAX,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -497,7 +499,12 @@ impl StoredBridgeImage {
         program: SemanticDigest,
         result: SemanticDigest,
     ) -> Result<Self, BridgeImageError> {
-        Self::open_with_context(bytes, program, result, &ExecutionContext::production_default(0))
+        Self::decode_admitted(
+            bytes,
+            Some((program, result)),
+            &ExecutionContext::production_default(0),
+            None,
+        )
     }
 
     /// Verify the retained byte identity before calling [`Self::open`].
@@ -514,14 +521,20 @@ impl StoredBridgeImage {
         load_expecting(bytes, retained, |bytes| Self::open(bytes, program, result))
     }
 
-    /// Check the independently held identities under the caller's admission and cancellation policy.
+    /// Check the independently held identities under the caller's admission and cancellation
+    /// policy; the context's memory limit is the byte ceiling.
     pub fn open_with_context(
         bytes: &[u8],
         program: SemanticDigest,
         result: SemanticDigest,
         ctx: &ExecutionContext,
     ) -> Result<Self, BridgeImageError> {
-        Self::decode_admitted(bytes, Some((program, result)), ctx)
+        Self::decode_admitted(
+            bytes,
+            Some((program, result)),
+            ctx,
+            Some(crate::artifact_admission::artifact_byte_ceiling(ctx)),
+        )
     }
 
     /// Verify the retained byte identity before calling [`Self::open_with_context`].
@@ -543,7 +556,7 @@ impl StoredBridgeImage {
 
     /// Open an embedded node under the default execution limits before numerical verification.
     pub fn decode(bytes: &[u8]) -> Result<Self, BridgeImageError> {
-        Self::decode_with_context(bytes, &ExecutionContext::production_default(0))
+        Self::decode_admitted(bytes, None, &ExecutionContext::production_default(0), None)
     }
 
     /// Verify the retained byte identity before calling [`Self::decode`].
@@ -558,12 +571,18 @@ impl StoredBridgeImage {
         load_expecting(bytes, retained, Self::decode)
     }
 
-    /// Admit and decode an embedded node before numerical verification.
+    /// Admit and decode an embedded node before numerical verification; the context's memory
+    /// limit is the byte ceiling.
     pub fn decode_with_context(
         bytes: &[u8],
         ctx: &ExecutionContext,
     ) -> Result<Self, BridgeImageError> {
-        Self::decode_admitted(bytes, None, ctx)
+        Self::decode_admitted(
+            bytes,
+            None,
+            ctx,
+            Some(crate::artifact_admission::artifact_byte_ceiling(ctx)),
+        )
     }
 
     /// Verify the retained byte identity before calling [`Self::decode_with_context`].
@@ -583,16 +602,25 @@ impl StoredBridgeImage {
         bytes: &[u8],
         expected: Option<(SemanticDigest, SemanticDigest)>,
         ctx: &ExecutionContext,
+        ceiling: Option<usize>,
     ) -> Result<Self, BridgeImageError> {
+        // The default ceilings apply to bytes read without a context; a context's ceiling
+        // replaces both the image and the embedded distribution default.
+        let limit = ceiling.unwrap_or(LIMIT);
+        let source_limit = ceiling.unwrap_or(MAX_DISTRIBUTION_ARTIFACT_BYTES);
+        let source_limits = DistributionIntakeLimits {
+            max_bytes: source_limit,
+            ..DistributionIntakeLimits::default()
+        };
         let manifest_lease = admit_bytes(bytes.len() as u64, ctx)?;
-        let decoded_bytes = decoded_size(bytes, LIMIT)?;
+        let decoded_bytes = decoded_size(bytes, limit)?;
         drop(manifest_lease);
         // Account for the section buffers, restored inputs and their compilation encoding.
         let workspace = admit_bytes(decoded_bytes.max(bytes.len() as u64), ctx)?;
         let (meta, [source_bytes]): (Meta, _) =
             crate::artifact_codec::decode_sectioned_io_versioned(
                 BRIDGE_IMAGE_ARTIFACT,
-                LIMIT,
+                limit,
                 META,
                 &[INPUT],
                 BRIDGE_IMAGE_ARTIFACT,
@@ -610,14 +638,14 @@ impl StoredBridgeImage {
         let input = meta.input.unbox_threshold()?;
         let payload_size = source_bytes.len() as u64;
         let source_expansion = if input.has_distribution_payload() {
-            let decoded_source = decoded_size(&source_bytes, MAX_DISTRIBUTION_ARTIFACT_BYTES)?;
+            let decoded_source = decoded_size(&source_bytes, source_limit)?;
             let expansion = decoded_source.saturating_sub(payload_size);
             (expansion != 0).then(|| admit_bytes(expansion, ctx)).transpose()?
         } else {
             None
         };
         check_replay_cancellation(ctx)?;
-        let request = input.restore(&source_bytes)?;
+        let request = input.restore(&source_bytes, &source_limits)?;
         check_replay_cancellation(ctx)?;
         Ok(Self {
             request,
@@ -703,12 +731,16 @@ impl RestoreInput {
         matches!(wire, InputWire::JointPosterior { .. } | InputWire::JointOutcomes { .. })
     }
 
-    fn restore(self, source_bytes: &[u8]) -> Result<BridgeImageRequest, BridgeImageError> {
+    fn restore(
+        self,
+        source_bytes: &[u8],
+        limits: &DistributionIntakeLimits,
+    ) -> Result<BridgeImageRequest, BridgeImageError> {
         match self {
-            Self::Image(wire) => wire.restore(source_bytes),
+            Self::Image(wire) => wire.restore(source_bytes, limits),
             Self::Threshold { interval, quantity, threshold } => {
                 Ok(BridgeImageRequest::IntervalThreshold {
-                    interval: Box::new(interval.restore(source_bytes)?),
+                    interval: Box::new(interval.restore(source_bytes, limits)?),
                     quantity: ScientificQuantity::try_from(*quantity).map_err(|_| {
                         ScientificBridgeArtifactError::ReplayMismatch("threshold coordinate")
                     })?,
@@ -736,7 +768,11 @@ impl InputWire {
         }
     }
 
-    fn restore(self, source_bytes: &[u8]) -> Result<BridgeImageRequest, BridgeImageError> {
+    fn restore(
+        self,
+        source_bytes: &[u8],
+        limits: &DistributionIntakeLimits,
+    ) -> Result<BridgeImageRequest, BridgeImageError> {
         Ok(match self {
             InputWire::IntervalThreshold { .. } => {
                 return Err(ScientificBridgeArtifactError::ReplayMismatch(
@@ -797,7 +833,7 @@ impl InputWire {
                         intercept_shift: coordinate(*intercept_shift)?,
                         slope_shift: coordinate(*slope_shift)?,
                     }),
-                    source: DistributionArtifact::from_bytes(source_bytes, &source)?,
+                    source: DistributionArtifact::from_bytes_within(source_bytes, &source, limits)?,
                     level: f64::from_bits(level),
                 }
             }
@@ -826,7 +862,8 @@ impl InputWire {
                 }
             }
             InputWire::JointOutcomes { terms, source } => {
-                let source = DistributionArtifact::from_bytes(source_bytes, &source)?;
+                let source =
+                    DistributionArtifact::from_bytes_within(source_bytes, &source, limits)?;
                 let outputs = terms
                     .iter()
                     .map(|ts| ts.iter().map(TermWire::restore).collect())

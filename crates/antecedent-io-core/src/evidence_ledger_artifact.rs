@@ -46,7 +46,9 @@ use crate::replay_tolerance::{ReplayNonFinite, ReplayScale, ReplayTolerance};
 pub const EVIDENCE_LEDGER_ARTIFACT_VERSION: u16 = 1;
 /// The feature marker of the accepted format.
 pub const EVIDENCE_LEDGER_ARTIFACT_FEATURE: &str = "evidence_ledger_v1";
-/// Most bytes an evidence ledger artifact may occupy.
+/// Default ceiling on the bytes of an evidence ledger artifact read without an execution context.
+/// A caller with a context reads through [`EvidenceLedgerArtifact::from_bytes_in`], where the
+/// context's memory limit is the ceiling.
 pub const MAX_EVIDENCE_LEDGER_ARTIFACT_BYTES: usize = 128 * 1024 * 1024;
 /// Most syntheses an artifact may carry.
 pub const MAX_LEDGER_SYNTHESES: usize = 1024;
@@ -63,6 +65,15 @@ pub struct EvidenceLedgerIntakeLimits {
     pub max_operations: usize,
     /// Most syntheses recomputed.
     pub max_syntheses: usize,
+}
+
+impl EvidenceLedgerIntakeLimits {
+    /// The bounds a read under `ctx` applies: the context's memory limit is the byte ceiling, and
+    /// the operation and synthesis counts keep their defaults.
+    #[must_use]
+    pub fn in_context(ctx: &antecedent_core::ExecutionContext) -> Self {
+        Self { max_bytes: crate::artifact_admission::artifact_byte_ceiling(ctx), ..Self::default() }
+    }
 }
 
 impl Default for EvidenceLedgerIntakeLimits {
@@ -1244,7 +1255,7 @@ fn encode_meta(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "evidence_ledger",
-            max_bytes: MAX_EVIDENCE_LEDGER_ARTIFACT_BYTES,
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -1346,8 +1357,8 @@ impl EvidenceLedgerArtifact {
     /// Serialize a sealed ledger through the checksummed container.
     ///
     /// # Errors
-    /// A ledger or synthesis that does not seal, an encoding failure or an
-    /// oversized payload.
+    /// A ledger or synthesis that does not seal or an encoding failure; the byte size has no
+    /// fixed ceiling.
     pub fn to_bytes(
         ledger: &EvidenceLedger,
         syntheses: &[SynthesisRecord],
@@ -1367,11 +1378,33 @@ impl EvidenceLedgerArtifact {
     /// Corruption, another major version, a bound exceeded, an operation the
     /// ledger refuses on replay, a stored identity, effect or value that does
     /// not replay, or an identity that does not match.
+    ///
+    /// The byte ceiling is [`MAX_EVIDENCE_LEDGER_ARTIFACT_BYTES`], the format's default for bytes
+    /// read without a context; a caller with an execution context reads through
+    /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(
         bytes: &[u8],
         expected_identity: Option<&str>,
     ) -> Result<Self, EvidenceLedgerArtifactError> {
         Self::from_bytes_within(bytes, expected_identity, &EvidenceLedgerIntakeLimits::default())
+    }
+
+    /// [`Self::from_bytes`] under the execution context: the context's memory limit is the byte
+    /// ceiling, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`], and an admission refusal when the context cannot admit the bytes.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected_identity: Option<&str>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, EvidenceLedgerArtifactError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::from_bytes_within(
+            bytes,
+            expected_identity,
+            &EvidenceLedgerIntakeLimits::in_context(ctx),
+        )
     }
 
     /// As [`Self::from_bytes`], admitting only the artifact the consumer retained.
@@ -1500,5 +1533,18 @@ mod retained_tests {
             .err()
         );
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn evidence_ledger_artifact_in_refuses_over_a_small_memory_limit() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        let bytes = vec![0u8; 4096];
+        assert!(EvidenceLedgerArtifact::from_bytes_in(&bytes, None, &ctx).is_err());
     }
 }

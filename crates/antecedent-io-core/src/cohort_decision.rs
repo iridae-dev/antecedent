@@ -90,7 +90,9 @@ pub const COHORT_DECISION_VERSION: u16 = 1;
 pub const COHORT_DECISION_ARTIFACT_KIND: &str = crate::artifact_kinds::COHORT_DECISION_SOURCE;
 /// Id of the single body section.
 pub const COHORT_DECISION_SECTION: &str = "cohort_decision_source_body";
-/// Largest artifact, and largest declared uncompressed payload, in bytes.
+/// Default ceiling on the artifact, and on the declared uncompressed payload, in bytes, for bytes
+/// consumed without a context-derived bound. A caller with an execution context consumes through
+/// [`CohortDecisionSource::consume_in`], where the context's memory limit is the ceiling.
 pub const MAX_COHORT_DECISION_ARTIFACT_BYTES: usize = 64 * 1024 * 1024;
 /// Most cohort rows one source binds.
 pub const MAX_COHORT_ROWS: usize = 200_000;
@@ -105,6 +107,15 @@ pub struct CohortIntakeLimits {
     pub max_bytes: usize,
     /// Most cohort rows one source binds.
     pub max_rows: usize,
+}
+
+impl CohortIntakeLimits {
+    /// The bounds a consume under `ctx` applies: the context's memory limit is the byte ceiling,
+    /// and the row count keeps its default.
+    #[must_use]
+    pub fn in_context(ctx: &antecedent_core::ExecutionContext) -> Self {
+        Self { max_bytes: crate::artifact_admission::artifact_byte_ceiling(ctx), ..Self::default() }
+    }
 }
 
 impl Default for CohortIntakeLimits {

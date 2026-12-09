@@ -540,7 +540,7 @@ fn replay_chain_robust_decision(
     if wire.version != 1 || wire.required_feature != ARTIFACT_FEATURE {
         return Err(ChainDecisionError::Coordinate("unsupported robust decision artifact version"));
     }
-    let recorded = PropagationChainRecordWire::decode(&wire.chain_record)
+    let recorded = PropagationChainRecordWire::decode_in(&wire.chain_record, ctx)
         .map_err(|error| ChainDecisionError::Chain(error.to_refusal()))?;
     recorded
         .consume(Some(&wire.chain_identity), ctx)

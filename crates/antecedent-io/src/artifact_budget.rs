@@ -13,8 +13,10 @@ use antecedent_core::ExecutionContext;
 /// share: a fit sealed under the computation budget of an [`ExecutionContext`], exported under
 /// a byte budget and consumed by recomputation within a replay budget.
 ///
-/// An implementor supplies the three budgeted operations; the unbudgeted `seal`, `to_bytes` and
-/// `from_bytes` follow from them (no memory limit, the format's byte cap).
+/// An implementor supplies the budgeted operations; the unbudgeted `seal`, `to_bytes` and
+/// `from_bytes` follow from them. `seal` runs with no memory limit, `to_bytes` applies no fixed
+/// ceiling and `from_bytes` reads under the format's default ceiling [`Self::MAX_BYTES`], which
+/// [`Self::from_bytes_with`] replaces with the memory limit of its context.
 pub trait BudgetedTreatmentArtifact: Sized {
     /// What is fitted and sealed.
     type Request;
@@ -22,7 +24,7 @@ pub trait BudgetedTreatmentArtifact: Sized {
     type Identity;
     /// Why sealing, exporting or consuming was refused.
     type Error;
-    /// The format's byte cap, the most an export may occupy.
+    /// The format's default ceiling on the bytes read by the context-free [`Self::from_bytes`].
     const MAX_BYTES: usize;
 
     /// Fit the request and seal the answer under the computation budget of `ctx`.
@@ -31,8 +33,7 @@ pub trait BudgetedTreatmentArtifact: Sized {
     /// The core fit's refusals, the format's bounds and the memory or cancellation refusals.
     fn seal_with(request: &Self::Request, ctx: &ExecutionContext) -> Result<Self, Self::Error>;
 
-    /// Serialize when the whole artifact fits `export_budget` bytes (at most
-    /// [`Self::MAX_BYTES`]).
+    /// Serialize when the whole artifact fits `export_budget` bytes.
     ///
     /// # Errors
     /// An empty id, an encoding failure or an export budget exceeded.
@@ -42,7 +43,9 @@ pub trait BudgetedTreatmentArtifact: Sized {
         export_budget: usize,
     ) -> Result<Vec<u8>, Self::Error>;
 
-    /// Consume an artifact by recomputation within the replay budget of `ctx`.
+    /// Consume an artifact by recomputation within the replay budget of `ctx`. The bytes are
+    /// admitted against the memory limit of `ctx`, which sets the largest artifact this call
+    /// reads in place of [`Self::MAX_BYTES`].
     ///
     /// # Errors
     /// Corruption, another major version, a changed identity, a stored result that does not
@@ -53,6 +56,19 @@ pub trait BudgetedTreatmentArtifact: Sized {
         ctx: &ExecutionContext,
     ) -> Result<Self, Self::Error>;
 
+    /// Consume an artifact by recomputation within the replay budget of `ctx`, reading at most
+    /// `ceiling` bytes. The shared implementation of [`Self::from_bytes_with`], which passes the
+    /// context's ceiling, and [`Self::from_bytes`], which passes [`Self::MAX_BYTES`].
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes_with`].
+    fn from_bytes_ceiling(
+        bytes: &[u8],
+        expected: Option<&Self::Identity>,
+        ctx: &ExecutionContext,
+        ceiling: usize,
+    ) -> Result<Self, Self::Error>;
+
     /// [`Self::seal_with`] with no memory limit.
     ///
     /// # Errors
@@ -61,20 +77,20 @@ pub trait BudgetedTreatmentArtifact: Sized {
         Self::seal_with(request, &unbounded_context())
     }
 
-    /// [`Self::to_bytes_within`] up to the format's cap [`Self::MAX_BYTES`].
+    /// [`Self::to_bytes_within`] with no fixed ceiling.
     ///
     /// # Errors
     /// As [`Self::to_bytes_within`].
     fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, Self::Error> {
-        self.to_bytes_within(artifact_id, Self::MAX_BYTES)
+        self.to_bytes_within(artifact_id, usize::MAX)
     }
 
-    /// [`Self::from_bytes_with`] with no memory limit.
+    /// [`Self::from_bytes_with`] with no memory limit, reading at most [`Self::MAX_BYTES`].
     ///
     /// # Errors
     /// As [`Self::from_bytes_with`].
     fn from_bytes(bytes: &[u8], expected: Option<&Self::Identity>) -> Result<Self, Self::Error> {
-        Self::from_bytes_with(bytes, expected, &unbounded_context())
+        Self::from_bytes_ceiling(bytes, expected, &unbounded_context(), Self::MAX_BYTES)
     }
 }
 
@@ -133,6 +149,25 @@ pub(crate) fn admit_computation(
         )),
         _ => Ok(()),
     }
+}
+
+/// Admit the bytes of an artifact read under `ctx`: the ceiling the reader applies where the
+/// format's default ceiling would otherwise go (the context's memory limit), and the lease that
+/// holds the bytes and their decoded form for the decode.
+///
+/// A refusal is `execution_resource_limit`; it maps into an artifact's error through its
+/// conversion from [`crate::IoError`].
+pub(crate) fn admit_artifact_read(
+    ctx: &ExecutionContext,
+    len: usize,
+) -> Result<(usize, antecedent_core::execution::AdmissionLease), crate::IoError> {
+    let lease = antecedent_io_core::artifact_admission::admit_artifact_bytes(ctx, len).map_err(
+        |error| crate::IoError::Refused {
+            code: antecedent_core::reason_code!("execution_resource_limit"),
+            message: error.to_string(),
+        },
+    )?;
+    Ok((antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx), lease))
 }
 
 /// Acquire a byte-only lease after checking the context's configured hard limit.
@@ -213,6 +248,22 @@ impl ReplayWork {
 /// The replay work estimate overflowed or exceeded the caller's allowance.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct ReplayWorkExceeded;
+
+#[cfg(test)]
+mod admission_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_the_artifact_bytes() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(admit_artifact_read(&ctx, 16).is_ok());
+        assert!(matches!(
+            admit_artifact_read(&ctx, 4096),
+            Err(crate::IoError::Refused { code, .. })
+                if code == antecedent_core::reason_code!("execution_resource_limit")
+        ));
+    }
+}
 
 #[cfg(test)]
 mod replay_work_tests {

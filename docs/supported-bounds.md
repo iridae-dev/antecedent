@@ -280,7 +280,6 @@ The table between the markers below is generated from the records. Prose outside
 | propagation_chain.joint_scenario_attached_decision | max_actions | 256 | `crates/antecedent-design/src/decision_robust_artifact/scenario_carrier.rs` |
 | propagation_chain.joint_scenario_attached_decision | max_constraints | 256 | `crates/antecedent-design/src/decision_robust_artifact/scenario_carrier.rs` |
 | propagation_chain.joint_scenario_attached_decision | max_source_bytes | 67108864 | `crates/antecedent-design/src/decision_robust_artifact/scenario_carrier.rs` |
-| structural.latent_soft_intervention | operation_limit | 41000 | `crates/antecedent/src/analysis/latent_soft_intervention.rs` |
 | structural.latent_soft_intervention | depth_limit | 2 | `crates/antecedent/src/analysis/latent_soft_intervention/fit.rs` |
 | discovery.learned_rpcmci_discovery | max_bytes | 16777216 | `crates/antecedent/src/analysis/rpcmci_portable.rs` |
 | propagation_chain.longitudinal_joint_sensitivity | max_artifact_bytes | 16777216 | `crates/antecedent/src/analysis/longitudinal_joint_sensitivity.rs` |

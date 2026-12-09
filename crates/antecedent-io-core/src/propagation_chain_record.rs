@@ -124,8 +124,10 @@ pub const DEFERRED_MOMENT_MATCHED_NORMAL: &str = "moment_matched_normal";
 /// bound.
 pub const DEFERRED_SOURCE_UNBOUND: &str =
     antecedent_core::reason_details::propagation_chain::DEFERRED_SOURCE_UNBOUND;
-/// Most bytes an encoded record may occupy; larger input is refused before any
-/// CBOR is parsed.
+/// The default most bytes an encoded record may occupy when it is decoded without an execution
+/// context; larger input is refused before any CBOR is parsed. A caller with a context decodes
+/// through [`PropagationChainRecordWire::decode_in`], which takes the ceiling from the
+/// context's memory limit.
 pub const MAX_PROPAGATION_CHAIN_BYTES: usize = 64 * 1024 * 1024;
 /// Most changes one record may append.
 pub const MAX_PROPAGATION_CHAIN_CHANGES: usize = 256;
@@ -1390,10 +1392,28 @@ impl PropagationChainRecordWire {
     /// Decode, refusing any other version or feature before the payload is
     /// interpreted.
     ///
+    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// a caller with a context decodes through [`Self::decode_in`], which raises it to the
+    /// context's memory limit.
+    ///
     /// # Errors
     /// A decoding failure, another version or a foreign feature.
     pub fn decode(bytes: &[u8]) -> Result<Self, Error> {
         Self::decode_within(bytes, &PropagationChainLimits::default())
+    }
+
+    /// [`Self::decode`] under the execution context: the byte ceiling is the context's memory
+    /// limit, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::decode`]; a decode refusal when the context cannot admit the bytes.
+    pub fn decode_in(bytes: &[u8], ctx: &ExecutionContext) -> Result<Self, Error> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let limits = PropagationChainLimits {
+            max_bytes: crate::artifact_admission::artifact_byte_ceiling(ctx),
+            ..PropagationChainLimits::default()
+        };
+        Self::decode_within(bytes, &limits)
     }
 
     /// As [`Self::decode`], admitting only the artifact the consumer retained.
@@ -1750,6 +1770,17 @@ impl PropagationChainDraftWire {
 #[cfg(test)]
 #[path = "propagation_chain_record_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_an_oversized_record() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(PropagationChainRecordWire::decode_in(&[0_u8; 4096], &ctx).is_err());
+    }
+}
 
 #[cfg(test)]
 mod retained_tests {

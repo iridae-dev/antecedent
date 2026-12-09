@@ -65,7 +65,11 @@ pub fn predictive_assessment_calibration() -> &'static str {
 }
 /// Interval status: a score or score-difference interval is not supported.
 pub const PREDICTIVE_ASSESSMENT_INTERVAL: &str = "not_reported";
-/// Most bytes an artifact may occupy, enforced on export and on consumption.
+/// Most bytes an artifact could occupy before the execution context set the ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the memory limit of the execution context sets the ceiling a reader applies; removed in 4.0"
+)]
 pub const MAX_PREDICTIVE_ASSESSMENT_ARTIFACT_BYTES: usize = 256 * 1024 * 1024;
 /// Most numbers (`f64` words) an artifact may carry.
 pub const MAX_PREDICTIVE_ASSESSMENT_NUMBERS: usize = 32 * 1024 * 1024;
@@ -876,7 +880,8 @@ fn encode_container(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "predictive_assessment_point_only_not_measured",
-            max_bytes: MAX_PREDICTIVE_ASSESSMENT_ARTIFACT_BYTES,
+            // A writer applies no fixed ceiling: the reader's context decides what it admits.
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -893,11 +898,14 @@ fn encode_container(
     )
 }
 
-fn decode_container(bytes: &[u8]) -> Result<(PredictiveAssessmentMeta, Vec<u8>, Vec<u8>), Error> {
+fn decode_container(
+    bytes: &[u8],
+    ceiling: usize,
+) -> Result<(PredictiveAssessmentMeta, Vec<u8>, Vec<u8>), Error> {
     let (meta, _, parts) =
         crate::artifact_codec::decode_sectioned_layouts::<Error, PredictiveAssessmentMeta>(
             ARTIFACT_KIND,
-            MAX_PREDICTIVE_ASSESSMENT_ARTIFACT_BYTES,
+            ceiling,
             META_SECTION,
             &[&[NUMBERS_SECTION, KEYS_SECTION]],
             |version| version == 1 || version == 2,
@@ -1302,7 +1310,9 @@ impl PredictiveAssessmentArtifact {
     /// Consume with an explicit allowance for linear, serial, and fit-overlap comparison work. The
     /// allowance counts structural planning units, not elapsed time. Scoring uses its
     /// separate assessment work limit. Unlike
-    /// stored metadata, a trusted caller can deliberately raise or lower it.
+    /// stored metadata, a trusted caller can deliberately raise or lower it. The bytes are
+    /// admitted against the memory limit of `ctx`, which sets the largest artifact this call
+    /// reads.
     ///
     /// # Errors
     /// As [`Self::from_bytes_with_limits`], or combined comparison work exceeds
@@ -1314,7 +1324,8 @@ impl PredictiveAssessmentArtifact {
         max_replay_operations: usize,
         ctx: &ExecutionContext,
     ) -> Result<Self, Error> {
-        let (meta, number_bytes, keys) = decode_container(bytes)?;
+        let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes.len())?;
+        let (meta, number_bytes, keys) = decode_container(bytes, ceiling)?;
         check_claims(&meta)?;
         if meta.version == 1
             && meta.result_texts.iter().any(|(key, value)| {
@@ -1468,5 +1479,16 @@ mod retained_tests {
                 &support::other(),
             ),
         );
+    }
+}
+
+#[cfg(test)]
+mod ceiling_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_the_bytes() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(PredictiveAssessmentArtifact::from_bytes(&[0u8; 4096], None, &ctx).is_err());
     }
 }

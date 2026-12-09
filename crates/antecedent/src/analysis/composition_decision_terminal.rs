@@ -561,7 +561,8 @@ fn consume_portable_decision_bundle(
     let mut matched_source = None;
     for node in bundle.nodes().iter().filter(|node| node.kind == NodeKind::Distribution) {
         if let NodeSource::Embedded { bytes } = &node.source
-            && let Ok(source) = DistributionArtifact::from_bytes(bytes, &wire.source_identity)
+            && let Ok(source) =
+                DistributionArtifact::from_bytes_in(bytes, &wire.source_identity, ctx)
             && source_digest(&source) == wire.source_digest
             && matched_source.replace(source).is_some()
         {

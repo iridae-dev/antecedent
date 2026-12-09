@@ -33,7 +33,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::IoError;
 
-/// Maximum artifact bytes accepted before decode allocation.
+/// Default maximum artifact bytes accepted before decode allocation when the artifact is read
+/// without an execution context; a caller with a context reads through
+/// [`MeasurementModelArtifact::from_bytes_in`], which takes the ceiling from the context.
 pub const MAX_MEASUREMENT_MODEL_ARTIFACT_BYTES: usize = 8 * 1024 * 1024;
 /// Metadata format version.
 pub const MEASUREMENT_MODEL_ARTIFACT_VERSION: u16 = 1;
@@ -1499,7 +1501,8 @@ impl MeasurementModelArtifact {
             &crate::ArtifactContainer {
                 kind: ARTIFACT_KIND,
                 note: "measurement_model",
-                max_bytes: MAX_MEASUREMENT_MODEL_ARTIFACT_BYTES,
+                // Writing applies no fixed ceiling; the reader's context bounds what it admits.
+                max_bytes: usize::MAX,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -1521,11 +1524,34 @@ impl MeasurementModelArtifact {
     /// Oversized, truncated, corrupt, incompatible or semantically changed
     /// artifacts, an identity that is not the expected one, and a result that
     /// does not recompute refuse.
+    ///
+    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// a caller with a context reads through [`Self::from_bytes_in`], which raises it to the
+    /// context's memory limit.
     pub fn from_bytes(bytes: &[u8], expected_model_identity: &str) -> Result<Self, IoError> {
         Self::from_bytes_within(
             bytes,
             expected_model_identity,
             MAX_MEASUREMENT_MODEL_ARTIFACT_BYTES,
+        )
+    }
+
+    /// [`Self::from_bytes`] under the execution context: the byte ceiling is the context's
+    /// memory limit, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`]; a file over the ceiling is `TooLarge`, and bytes the context
+    /// cannot admit are an admission refusal.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected_model_identity: &str,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::from_bytes_within(
+            bytes,
+            expected_model_identity,
+            crate::artifact_admission::artifact_byte_ceiling(ctx),
         )
     }
 
@@ -1568,6 +1594,23 @@ impl MeasurementModelArtifact {
     pub fn validate_model_identity(bytes: &[u8]) -> Result<String, IoError> {
         Self::validate_bytes_within(bytes, None, MAX_MEASUREMENT_MODEL_ARTIFACT_BYTES)
             .map(|artifact| artifact.metadata.identities.model)
+    }
+
+    /// [`Self::validate_model_identity`] under the execution context's memory limit.
+    ///
+    /// # Errors
+    /// As [`Self::validate_model_identity`]; bytes the context cannot admit refuse.
+    pub fn validate_model_identity_in(
+        bytes: &[u8],
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<String, IoError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::validate_bytes_within(
+            bytes,
+            None,
+            crate::artifact_admission::artifact_byte_ceiling(ctx),
+        )
+        .map(|artifact| artifact.metadata.identities.model)
     }
 
     fn validate_bytes_within(
@@ -1614,6 +1657,20 @@ impl MeasurementModelArtifact {
         crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
             Self::from_bytes_within(bytes, expected_model_identity, max_bytes)
         })
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_an_oversized_artifact() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        let hex = "0".repeat(64);
+        assert!(MeasurementModelArtifact::from_bytes_in(&[0_u8; 4096], &hex, &ctx).is_err());
+        assert!(MeasurementModelArtifact::validate_model_identity_in(&[0_u8; 4096], &ctx).is_err());
     }
 }
 

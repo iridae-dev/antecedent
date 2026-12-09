@@ -60,9 +60,11 @@ use crate::convert::to_cbor;
 pub const COMPOSITION_VERIFICATION_ARTIFACT_VERSION: u16 = 1;
 /// The feature marker of the accepted format.
 pub const COMPOSITION_VERIFICATION_ARTIFACT_FEATURE: &str = "composition_verification_v1";
-/// Most bytes a composition verification artifact may occupy. The content limits
-/// (nodes, edges, items per node, text bytes, relations) bound the real payload
-/// well under this; the cap is checked before any section is parsed.
+/// Default ceiling on the bytes of a composition verification artifact read without an execution
+/// context; it is checked before any section is parsed. A caller with a context reads through
+/// [`CompositionVerificationArtifact::from_bytes_in`], where the context's memory limit is the
+/// ceiling. The content limits (nodes, edges, items per node, text bytes, relations) bound the
+/// real payload.
 pub const MAX_COMPOSITION_VERIFICATION_ARTIFACT_BYTES: usize = 32 * 1024 * 1024;
 /// Most shared-data relations one artifact may carry.
 pub const MAX_SHARED_DATA_RELATIONS: usize = 65_536;
@@ -699,7 +701,7 @@ fn encode_meta(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "composition_verification",
-            max_bytes: MAX_COMPOSITION_VERIFICATION_ARTIFACT_BYTES,
+            max_bytes: usize::MAX,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -808,7 +810,7 @@ impl CompositionVerificationArtifact {
     /// Serialize this verification again through the checksummed container.
     ///
     /// # Errors
-    /// A blank artifact id or an oversized payload.
+    /// A blank artifact id or an encoding failure; the byte size has no fixed ceiling.
     pub fn export(
         &self,
         artifact_id: &str,
@@ -833,6 +835,10 @@ impl CompositionVerificationArtifact {
     /// Corruption, another major version, a bound exceeded, a graph the
     /// library refuses, a stored classification, report identity or relation
     /// that does not replay, or an identity that does not match.
+    ///
+    /// The byte ceiling is [`MAX_COMPOSITION_VERIFICATION_ARTIFACT_BYTES`], the format's default
+    /// for bytes read without a context; a caller with an execution context reads through
+    /// [`Self::from_bytes_in`], which raises the ceiling to the context's memory limit.
     pub fn from_bytes(
         bytes: &[u8],
         expected_identity: Option<&str>,
@@ -841,6 +847,24 @@ impl CompositionVerificationArtifact {
             bytes,
             expected_identity,
             MAX_COMPOSITION_VERIFICATION_ARTIFACT_BYTES,
+        )
+    }
+
+    /// [`Self::from_bytes`] under the execution context: the context's memory limit is the byte
+    /// ceiling, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`], and an admission refusal when the context cannot admit the bytes.
+    pub fn from_bytes_in(
+        bytes: &[u8],
+        expected_identity: Option<&str>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, CompositionVerificationArtifactError> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        Self::from_bytes_within(
+            bytes,
+            expected_identity,
+            crate::artifact_admission::artifact_byte_ceiling(ctx),
         )
     }
 
@@ -863,7 +887,7 @@ impl CompositionVerificationArtifact {
         })
     }
 
-    /// [`Self::from_bytes`] under the caller's byte bound instead of [`MAX_COMPOSITION_VERIFICATION_ARTIFACT_BYTES`].
+    /// [`Self::from_bytes`] under the caller's byte bound instead of the default ceiling.
     ///
     /// # Errors
     /// As [`Self::from_bytes`]; a file over `max_bytes` is `LimitsExceeded`.
@@ -1081,5 +1105,18 @@ mod retained_tests {
             .err()
         );
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn composition_verification_artifact_in_refuses_over_a_small_memory_limit() {
+        let ctx =
+            antecedent_core::ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        let bytes = vec![0u8; 4096];
+        assert!(CompositionVerificationArtifact::from_bytes_in(&bytes, None, &ctx).is_err());
     }
 }

@@ -18,7 +18,7 @@ use antecedent::gcm::external_mechanism::{
 };
 use antecedent::gcm::nonlinear_equilibrium::{EquilibriumError, RegimeRow};
 use antecedent::io::external_cyclic_artifact::{
-    ExternalCyclicRequest, MAX_EXTERNAL_CYCLIC_ARTIFACT_BYTES, inspect_external_cyclic_artifact,
+    ExternalCyclicRequest, inspect_external_cyclic_artifact_within,
 };
 use antecedent::prelude::ExecutionContext;
 use pyo3::prelude::*;
@@ -73,7 +73,7 @@ fn input_admission(
     json: &str,
     ctx: &ExecutionContext,
 ) -> PyResult<antecedent::execution::Retention> {
-    if json.len() > MAX_EXTERNAL_CYCLIC_ARTIFACT_BYTES {
+    if ctx.memory_limit_bytes().is_some_and(|limit| json.len() as u64 > limit) {
         return Err(crate::value_err("external cyclic input byte limit"));
     }
     if ctx.cancellation.is_cancelled() {
@@ -333,8 +333,9 @@ fn external_consume(
 fn external_inspect(py: Python<'_>, artifact: &[u8]) -> PyResult<String> {
     crate::bridge::check_declared_len(artifact.len(), "external artifact")?;
     let artifact = artifact.to_vec();
+    let ctx = crate::execution_api::context(0);
     crate::detach_catch(py, move || {
-        let inspection = inspect_external_cyclic_artifact(&artifact)
+        let inspection = inspect_external_cyclic_artifact_within(&artifact, &ctx)
             .map_err(|e| crate::value_err(e.to_string()))?;
         serde_json::to_string(&inspection).map_err(|e| crate::serialization_err(e.to_string()))
     })

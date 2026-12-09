@@ -168,7 +168,9 @@ fn decode_external_frame(bytes: &[u8]) -> PyResult<Option<DecodedCausalArtifact>
         }));
     }
     if ExternalCallbackArtifact::recognizes(bytes) {
-        let callback = ExternalCallbackArtifact::inspect(bytes).map_err(serialization_error)?;
+        let callback =
+            ExternalCallbackArtifact::inspect_in(bytes, &crate::execution_api::context(0))
+                .map_err(serialization_error)?;
         let payload = serde_json::json!({
             "request_digest": antecedent::identity::to_hex(&callback.request_digest),
             "provider_digest": antecedent::identity::to_hex(&callback.provider_digest),
@@ -204,8 +206,11 @@ fn inspect_container_metadata(bytes: &[u8], depth: usize) -> PyResult<String> {
     }
     if bytes.starts_with(antecedent::io::bayesian_prior_recalc_artifact::BOUND_PRIOR_MAGIC) {
         let source =
-            antecedent::io::bayesian_prior_recalc_artifact::BoundBayesianPriorWire::decode(bytes)
-                .map_err(serialization_error)?;
+            antecedent::io::bayesian_prior_recalc_artifact::BoundBayesianPriorWire::decode_in(
+                bytes,
+                &crate::execution_api::context(0),
+            )
+            .map_err(serialization_error)?;
         // Framing and retained metadata only. Posterior authority requires the
         // scientific source replay performed by the Bayesian prior consumer.
         return json(&serde_json::json!({

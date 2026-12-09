@@ -185,7 +185,7 @@ impl CohortIntervalArtifactWire {
                 "the retained rows do not reproduce the export; a declared export is point-only",
             )
         })?;
-        let source = CohortDecisionSource::consume_with(
+        let source = CohortDecisionSource::consume_in(
             &wire.source,
             &CohortExpectation::for_identity(wire.source_identity.clone()),
             ctx,

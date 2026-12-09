@@ -89,8 +89,10 @@ const JOINT_LAW_PROPAGATION_IDENTITY_VERSION: u32 = 1;
 pub const JOINT_LAW_PROPAGATION_ARTIFACT_FEATURE: &str = "joint_law_propagation_v1";
 /// Most inputs one composition may name.
 pub const JOINT_LAW_PROPAGATION_MAX_INPUTS: usize = 256;
-/// Most bytes an encoded propagation artifact may occupy; larger input is
-/// refused before any CBOR is parsed.
+/// The default most bytes an encoded propagation artifact may occupy when it is decoded without
+/// an execution context; larger input is refused before any CBOR is parsed. A caller with a
+/// context decodes through [`JointLawPropagationArtifactWire::decode_in`], which takes the
+/// ceiling from the context's memory limit.
 pub const MAX_JOINT_LAW_PROPAGATION_ARTIFACT_BYTES: usize = 8 * 1024 * 1024;
 /// Longest identity, label or name in the artifact, in bytes.
 pub const MAX_JOINT_LAW_PROPAGATION_TEXT_BYTES: usize = 4096;
@@ -993,10 +995,28 @@ impl JointLawPropagationArtifactWire {
     /// Decode, refusing any other version or feature before the payload is
     /// interpreted.
     ///
+    /// The byte ceiling is the format's default for bytes read without an execution context;
+    /// a caller with a context decodes through [`Self::decode_in`], which raises it to the
+    /// context's memory limit.
+    ///
     /// # Errors
     /// A decoding failure, another version or a foreign feature.
     pub fn decode(bytes: &[u8]) -> Result<Self, Error> {
         Self::decode_within(bytes, &JointLawPropagationLimits::default())
+    }
+
+    /// [`Self::decode`] under the execution context: the byte ceiling is the context's memory
+    /// limit, and the bytes are admitted against it for the decode.
+    ///
+    /// # Errors
+    /// As [`Self::decode`]; a decode refusal when the context cannot admit the bytes.
+    pub fn decode_in(bytes: &[u8], ctx: &ExecutionContext) -> Result<Self, Error> {
+        let _lease = crate::artifact_admission::admit_artifact_bytes(ctx, bytes.len())?;
+        let limits = JointLawPropagationLimits {
+            max_bytes: crate::artifact_admission::artifact_byte_ceiling(ctx),
+            ..JointLawPropagationLimits::default()
+        };
+        Self::decode_within(bytes, &limits)
     }
 
     /// As [`Self::decode`], admitting only the artifact the consumer retained.
@@ -1145,6 +1165,17 @@ const fn is_supported_version(version: u32) -> bool {
 #[must_use]
 pub fn float_bits(values: &[f64]) -> Vec<u64> {
     bits_of(values)
+}
+
+#[cfg(test)]
+mod memory_limit_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_an_oversized_artifact() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(JointLawPropagationArtifactWire::decode_in(&[0_u8; 4096], &ctx).is_err());
+    }
 }
 
 #[cfg(test)]

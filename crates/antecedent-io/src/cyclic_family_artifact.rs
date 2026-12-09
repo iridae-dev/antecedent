@@ -8,7 +8,7 @@ mod request;
 
 pub use request::CyclicFamilyRequest;
 
-use crate::cyclic_system_artifact::{CyclicArtifactError, MAX_CYCLIC_ARTIFACT_BYTES, invalid};
+use crate::cyclic_system_artifact::{CyclicArtifactError, invalid};
 use antecedent_core::{CanonicalWriter, ExecutionContext};
 #[cfg(test)]
 use antecedent_model::continuous_cyclic::OrnsteinUhlenbeck;
@@ -570,13 +570,14 @@ fn sde_error(error: antecedent_estimate::nonlinear_sde_fit::SdeFitError) -> Cycl
 
 struct BoundedJsonSize {
     bytes: usize,
+    ceiling: usize,
 }
 impl std::io::Write for BoundedJsonSize {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
         self.bytes = self
             .bytes
             .checked_add(bytes.len())
-            .filter(|&n| n <= MAX_CYCLIC_ARTIFACT_BYTES)
+            .filter(|&n| n <= self.ceiling)
             .ok_or_else(|| std::io::Error::other("cyclic family byte limit"))?;
         Ok(bytes.len())
     }
@@ -588,7 +589,10 @@ fn bounded_json<T: Serialize>(
     value: &T,
     ctx: &ExecutionContext,
 ) -> Result<(Vec<u8>, antecedent_core::execution::AdmissionLease), CyclicArtifactError> {
-    let mut size = BoundedJsonSize { bytes: 0 };
+    let mut size = BoundedJsonSize {
+        bytes: 0,
+        ceiling: antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx),
+    };
     serde_json::to_writer(&mut size, value).map_err(invalid)?;
     let retention = ctx
         .acquire_admission(
@@ -779,7 +783,9 @@ impl CyclicFamilyRequest {
             &crate::ArtifactContainer {
                 kind: "cyclic_family",
                 note: "specified_dynamic_or_constraint_model",
-                max_bytes: MAX_CYCLIC_ARTIFACT_BYTES,
+                // A writer applies no fixed ceiling: the encoding admission above holds the bytes
+                // against the context's memory limit.
+                max_bytes: usize::MAX,
                 artifact_id: "cyclic_family",
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -853,29 +859,28 @@ struct Decoded {
 
 /// Decode either record layout. A version-one record has no contract; a
 /// version-two record must carry one.
-fn decode_record(bytes: &[u8]) -> Result<Decoded, CyclicArtifactError> {
+fn decode_record(bytes: &[u8], ceiling: usize) -> Result<Decoded, CyclicArtifactError> {
     let layout = |e: crate::CodecError| invalid(e.into_io("cyclic family layout"));
-    let (record_bytes, contract) = match crate::decode_container(
-        "cyclic_family",
-        MAX_CYCLIC_ARTIFACT_BYTES,
-        &[FAMILY_V1_SECTION],
-        bytes,
-    ) {
-        Ok(mut parts) => (parts.pop().ok_or_else(|| invalid("missing family section"))?, None),
-        Err(crate::CodecError::Layout) => {
-            let mut parts = crate::decode_container(
-                "cyclic_family",
-                MAX_CYCLIC_ARTIFACT_BYTES,
-                &[FAMILY_V2_SECTION, antecedent_io_core::contract_section::CYCLIC_CONTRACT_SECTION],
-                bytes,
-            )
-            .map_err(layout)?;
-            let contract = parts.pop().ok_or_else(|| invalid("missing contract section"))?;
-            let record = parts.pop().ok_or_else(|| invalid("missing family section"))?;
-            (record, Some(crate::from_cbor(&contract).map_err(invalid)?))
-        }
-        Err(other) => return Err(layout(other)),
-    };
+    let (record_bytes, contract) =
+        match crate::decode_container("cyclic_family", ceiling, &[FAMILY_V1_SECTION], bytes) {
+            Ok(mut parts) => (parts.pop().ok_or_else(|| invalid("missing family section"))?, None),
+            Err(crate::CodecError::Layout) => {
+                let mut parts = crate::decode_container(
+                    "cyclic_family",
+                    ceiling,
+                    &[
+                        FAMILY_V2_SECTION,
+                        antecedent_io_core::contract_section::CYCLIC_CONTRACT_SECTION,
+                    ],
+                    bytes,
+                )
+                .map_err(layout)?;
+                let contract = parts.pop().ok_or_else(|| invalid("missing contract section"))?;
+                let record = parts.pop().ok_or_else(|| invalid("missing family section"))?;
+                (record, Some(crate::from_cbor(&contract).map_err(invalid)?))
+            }
+            Err(other) => return Err(layout(other)),
+        };
     let record: Record = serde_json::from_slice(&record_bytes).map_err(invalid)?;
     let expected = if contract.is_some() { 2 } else { 1 };
     if record.version != expected {
@@ -954,14 +959,15 @@ fn consume_decoded(
     expected_identity: &str,
     ctx: &ExecutionContext,
 ) -> Result<(Decoded, CyclicFamilyReport), CyclicArtifactError> {
-    if bytes.len() > MAX_CYCLIC_ARTIFACT_BYTES || expected_identity.len() != 64 {
+    let ceiling = antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx);
+    if bytes.len() > ceiling || expected_identity.len() != 64 {
         return Err(invalid(
             "family byte limit or expected identity; next attempt: pass the 64-character \
              identity the producer retained, and an artifact within the byte limit",
         ));
     }
     let _retention = crate::cyclic_system_artifact::cyclic_decode_admission(bytes, ctx)?;
-    let decoded = decode_record(bytes)?;
+    let decoded = decode_record(bytes, ceiling)?;
     if CanonicalWriter::digest_bytes_hex(
         "antecedent.cyclic_family.request.v1",
         &decoded.request_bytes,
@@ -1263,7 +1269,7 @@ mod previous_version {
     fn legacy_wire_omits_diagnostics_but_replay_recovers_them() {
         let program = CompiledCyclicFamilyProgram::compile(&request(), &ctx()).unwrap();
         let (report, bytes) = program.export(&ctx()).unwrap();
-        let stored = decode_record(&bytes).unwrap();
+        let stored = decode_record(&bytes, usize::MAX).unwrap();
         let CyclicFamilyAnswer::Worlds(stored_worlds) = &stored.record.report.answer else {
             panic!("worlds")
         };

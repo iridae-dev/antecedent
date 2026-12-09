@@ -123,11 +123,27 @@ def test_patient_surrogate_compiler_admits_the_declared_patient_limit() -> None:
 def test_patient_surrogate_reader_checks_bytes_before_decoding() -> None:
     from antecedent.patient_surrogate import consume_patient_surrogate
 
-    for size, message in [(16 << 20, "bad artifact magic"), ((16 << 20) + 1, "payload too large")]:
-        with pytest.raises(PatientSurrogateRefusal, match=message) as stopped:
-            require_success(
-                consume_patient_surrogate(
-                    bytes(size), expected_result="0" * 64, expected_program="0" * 64
-                )
+    with pytest.raises(PatientSurrogateRefusal, match="bad artifact magic") as stopped:
+        require_success(
+            consume_patient_surrogate(
+                bytes(16 << 20), expected_result="0" * 64, expected_program="0" * 64
             )
-        assert stopped.value.detail == reason_details.patient_surrogate.REPLAY
+        )
+    assert stopped.value.detail == reason_details.patient_surrogate.REPLAY
+
+
+def test_patient_surrogate_reader_refuses_bytes_over_the_memory_limit() -> None:
+    from antecedent.execution import Execution, ResourceLimits
+    from antecedent.patient_surrogate import consume_patient_surrogate
+
+    tiny = Execution(limits=ResourceLimits(memory_bytes=1024))
+    with pytest.raises(PatientSurrogateRefusal) as stopped:
+        require_success(
+            consume_patient_surrogate(
+                bytes(4096),
+                expected_result="0" * 64,
+                expected_program="0" * 64,
+                execution=tiny,
+            )
+        )
+    assert stopped.value.detail == reason_details.patient_surrogate.RESOURCE

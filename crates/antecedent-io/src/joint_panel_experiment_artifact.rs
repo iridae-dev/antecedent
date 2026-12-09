@@ -5,9 +5,7 @@ use crate::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionMetadata, DistributionTrust,
 };
 use crate::evidence_ledger_artifact::{EvidenceLedgerArtifact, EvidenceLedgerMeta};
-use crate::joint_panel_artifact::{
-    MAX_JOINT_PANEL_ARTIFACT_BYTES, PanelArtifactError, PanelExecutionProgram,
-};
+use crate::joint_panel_artifact::{PanelArtifactError, PanelExecutionProgram};
 use crate::joint_panel_artifact_support::{
     Counter, admit, cancelled, canonical_json_digest, invalid, matches_draw_bytes, read_sections,
     write_sections,
@@ -366,7 +364,7 @@ pub fn encode_panel_experiment(
         &crate::ArtifactContainer {
             kind: "joint_panel_experiment",
             note: "historical_conditional_experiment",
-            max_bytes: MAX_JOINT_PANEL_ARTIFACT_BYTES,
+            max_bytes: usize::MAX,
             artifact_id: "joint_panel_experiment",
             library_version: env!("CARGO_PKG_VERSION"),
         },

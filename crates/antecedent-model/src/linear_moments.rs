@@ -3,8 +3,8 @@
 //! Aggregation retains each joint intervention regime and all cross moments;
 //! it never substitutes local equilibrium regressions for the joint likelihood.
 use crate::nonlinear_equilibrium::{
-    Activation, Clamp, EquilibriumError, EquilibriumModel, MAX_ORDER, MechanismLikelihoodScore,
-    RegimeRow, cholesky, local_positions,
+    Activation, Clamp, EquilibriumError, EquilibriumModel, MechanismLikelihoodScore, RegimeRow,
+    cholesky, local_positions,
 };
 use crate::sparse_equilibrium::{FactorError, SolverBudgetCode, SparseLu};
 use antecedent_core::ExecutionContext;
@@ -17,11 +17,13 @@ struct Group {
     scatter: Vec<f64>,
     clamps: Vec<Clamp>,
 }
-/// Largest order admitted for exact affine sufficient-statistic scores. The per-regime
-/// scatter and the score are dense `n x n` outputs and the disturbance-precision inverse is
-/// `O(k^3)` for `k` free variables, so 1024 (about 8 MiB per regime, 1e9 flops per regime)
-/// is the admitted bound; the Jacobian log-determinant, its inverse and the `A S` products
-/// are sparse. Beyond it the refusal is `solver_model_order_budget`.
+/// The former fixed order ceiling for exact affine sufficient-statistic scores. The per-regime
+/// scatter is admitted against the context's memory limit and the solve against its fit work
+/// limit, so no order literal bounds anything.
+#[deprecated(
+    since = "3.1.0",
+    note = "the order is admitted against the context's memory and work limits; removed in 4.0"
+)]
 pub const MAX_AFFINE_MOMENT_ORDER: usize = 1024;
 
 /// Former fixed ceiling on the solve work of one [`LinearRegimeMoments::likelihood_score`].
@@ -210,10 +212,6 @@ impl LinearRegimeMoments {
         order: usize,
         ctx: &ExecutionContext,
     ) -> Result<Self, EquilibriumError> {
-        if order > MAX_AFFINE_MOMENT_ORDER.min(MAX_ORDER) {
-            return Err(SolverBudgetCode::ModelOrder
-                .refusal(order as u64, MAX_AFFINE_MOMENT_ORDER.min(MAX_ORDER) as u64));
-        }
         if rows.is_empty() || rows.len() > 10_000_000 || order == 0 {
             return Err(invalid("affine moment input limits"));
         }
@@ -247,8 +245,14 @@ impl LinearRegimeMoments {
                     return Err(invalid("affine distinct regime limit"));
                 }
                 leases.push(
-                    ctx.acquire_admission(0, ((order * order + 8 * order + 64) * 8) as u64)
-                        .map_err(|e| EquilibriumError::Resource(e.to_string()))?,
+                    ctx.acquire_admission(
+                        0,
+                        (order as u64)
+                            .saturating_mul(order as u64)
+                            .saturating_add(8 * order as u64 + 64)
+                            .saturating_mul(8),
+                    )
+                    .map_err(|e| EquilibriumError::Resource(e.to_string()))?,
                 );
                 groups.insert(
                     key.clone(),

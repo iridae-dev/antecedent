@@ -26804,7 +26804,7 @@ wire_changes = ["Additive source-bound latent_soft_intervention_forecast_v1 repl
 compatibility = "Existing intervention, latent-class, Gaussian composition, artifact versions and identities retain their contracts."
 search = true
 search_impl = ["crates/antecedent/src/analysis/latent_soft_intervention/fit.rs"]
-bounds = { cancellation = true, contract = "antecedent_core::SearchBudget", operation_limit = 41000, depth_limit = 2, memory_limit = "declared execution admission; bounded source and workspace" }
+bounds = { cancellation = true, contract = "antecedent_core::SearchBudget", operation_limit = "declared search_operations (default 41000), charged to ExecutionContext.fit_work_limit", depth_limit = 2, memory_limit = "declared execution admission; bounded source and workspace" }
 refusals = [
   { detail = "latent_soft_intervention.invalid_request", when = "The request, data, context, or replay expectation violates the route's contract." },
   { detail = "latent_soft_intervention.forecast_inadequate", when = "The fitted response fails the held-out forecasting guard." },

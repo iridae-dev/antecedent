@@ -854,7 +854,7 @@ fn cohort_decision_interval(
     };
     let ctx = crate::execution_api::context(0);
     detach_catch(py, move || {
-        let source = match CohortDecisionSource::consume_with(artifact, &expectation, &ctx) {
+        let source = match CohortDecisionSource::consume_in(artifact, &expectation, &ctx) {
             Ok(source) => source,
             Err(error) => return Ok((None, Some(refusal_json(&error, "consume")))),
         };

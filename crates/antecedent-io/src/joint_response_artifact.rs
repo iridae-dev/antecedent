@@ -28,7 +28,11 @@ use std::sync::Arc;
 
 /// Current joint-response artifact feature version.
 pub const JOINT_RESPONSE_ARTIFACT_VERSION: u16 = 2;
-/// Maximum decoded or encoded artifact bytes.
+/// The most decoded or encoded artifact bytes before the execution context set the ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "the memory limit of the execution context sets the ceiling a reader applies; removed in 4.0"
+)]
 pub const MAX_JOINT_RESPONSE_ARTIFACT_BYTES: usize = 64_000_000;
 const RETURN_SECTION: &str = "joint_response_v2";
 const LEGACY_SECTION: &str = "joint_response_v1";
@@ -267,9 +271,6 @@ pub fn encode_joint_response(
     serde_json::to_writer(&mut counter, &record).map_err(invalid)?;
     let logical =
         counter.0.checked_add(draw_bytes).ok_or_else(|| invalid("payload size overflow"))?;
-    if logical > MAX_JOINT_RESPONSE_ARTIFACT_BYTES {
-        return Err(invalid("payload exceeds byte ceiling"));
-    }
     let _serialized = admit(
         ctx,
         (logical as u64).checked_mul(4).ok_or_else(|| invalid("serialization quote overflow"))?,
@@ -284,7 +285,9 @@ pub fn encode_joint_response(
         &crate::ArtifactContainer {
             kind: "joint_response",
             note: "historical_joint_gaussian_execution",
-            max_bytes: MAX_JOINT_RESPONSE_ARTIFACT_BYTES,
+            // A writer applies no fixed ceiling: the admission above holds the bytes against the
+            // context's memory limit, and the reader's context decides what it admits.
+            max_bytes: usize::MAX,
             artifact_id: "joint_response",
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -317,7 +320,10 @@ pub fn consume_joint_response(
     ctx: &ExecutionContext,
 ) -> Result<HistoricalJointResponse, JointResponseArtifactError> {
     cancelled(ctx)?;
-    if bytes.len() > MAX_JOINT_RESPONSE_ARTIFACT_BYTES {
+    // The context's memory limit is the ceiling; without one the container's own checks and the
+    // admission of the decoded quote below bound the read.
+    let ceiling = antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx);
+    if bytes.len() > ceiling {
         return Err(invalid("input exceeds byte ceiling"));
     }
     // Read only the bounded manifest before admission. A compressed input can be much
@@ -326,7 +332,7 @@ pub fn consume_joint_response(
     let logical = reader.manifest().sections.iter().try_fold(0_u64, |total, section| {
         total.checked_add(section.uncompressed_size).ok_or_else(|| invalid("decode quote overflow"))
     })?;
-    if logical > MAX_JOINT_RESPONSE_ARTIFACT_BYTES as u64 {
+    if logical > ceiling as u64 {
         return Err(invalid("decoded payload exceeds byte ceiling"));
     }
     let quote = logical
@@ -338,13 +344,9 @@ pub fn consume_joint_response(
     let current = reader.manifest().sections.first().is_some_and(|s| s.id == RETURN_SECTION);
     let section_ids: &[&str] =
         if current { &[RETURN_SECTION, DRAWS_SECTION] } else { &[LEGACY_SECTION] };
-    let sections = crate::decode_container(
-        "joint_response",
-        MAX_JOINT_RESPONSE_ARTIFACT_BYTES,
-        section_ids,
-        bytes,
-    )
-    .map_err(|error| JointResponseArtifactError::Io(error.into_io("joint response decoding")))?;
+    let sections = crate::decode_container("joint_response", ceiling, section_ids, bytes).map_err(
+        |error| JointResponseArtifactError::Io(error.into_io("joint response decoding")),
+    )?;
     let record: Record = serde_json::from_slice(&sections[0]).map_err(invalid)?;
     if record.version != if current { JOINT_RESPONSE_ARTIFACT_VERSION } else { 1 } {
         return Err(invalid("unsupported feature version"));
@@ -830,5 +832,16 @@ mod retained_tests {
             consume_joint_response_expecting(support::BYTES, &ctx, &support::matching()),
             consume_joint_response_expecting(support::BYTES, &ctx, &support::other()),
         );
+    }
+}
+
+#[cfg(test)]
+mod ceiling_tests {
+    use super::*;
+
+    #[test]
+    fn a_small_memory_limit_refuses_the_bytes() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        assert!(consume_joint_response(&[0u8; 4096], &ctx).is_err());
     }
 }

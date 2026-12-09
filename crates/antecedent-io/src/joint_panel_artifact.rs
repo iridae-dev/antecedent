@@ -23,7 +23,11 @@ use engine::time_varying::{
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-/// Maximum logical payload, also enforced before decompressing a stored section.
+/// The most logical payload bytes before the execution context set the ceiling a reader applies.
+#[deprecated(
+    since = "3.1.0",
+    note = "the memory limit of the execution context sets the ceiling a reader applies; removed in 4.0"
+)]
 pub const MAX_JOINT_PANEL_ARTIFACT_BYTES: usize = 256_000_000;
 /// Feature version of exact frozen generic-channel execution.
 pub const JOINT_PANEL_ARTIFACT_VERSION: u16 = 1;
@@ -290,9 +294,6 @@ impl PanelExecutionProgram {
             &(source.data, source.options, source.temporal, &source.programs, &source.frozen),
         )
         .map_err(invalid)?;
-        if count.0 > MAX_JOINT_PANEL_ARTIFACT_BYTES {
-            return Err(invalid("panel program exceeds byte ceiling"));
-        }
         let retention = Arc::new(admit(
             source.context,
             (count.0 as u64)
@@ -575,7 +576,7 @@ pub fn encode_panel_execution(
         &crate::ArtifactContainer {
             kind: "joint_panel_execution",
             note: "historical_frozen_joint_panel",
-            max_bytes: MAX_JOINT_PANEL_ARTIFACT_BYTES,
+            max_bytes: usize::MAX,
             artifact_id: "joint_panel_execution",
             library_version: env!("CARGO_PKG_VERSION"),
         },
