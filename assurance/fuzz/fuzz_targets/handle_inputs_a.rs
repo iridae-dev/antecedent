@@ -289,7 +289,7 @@ fuzz_target!(|data: &[u8]| {
                 CiTestSpec::named("fisher_z"),
                 u64::from(r.u8()),
             );
-            contract.possible_d_sep_max_nodes = r.len(16);
+            contract.possible_d_sep_max_nodes = if r.bool() { Some(r.len(16)) } else { None };
             let _ = StaticDiscoveryContract::validate(&contract);
             let _ = StaticDiscoveryContract::identity(&contract);
         }
@@ -380,10 +380,11 @@ fuzz_target!(|data: &[u8]| {
                     operations: r.len(4096),
                     depth: r.len(64),
                 },
-                max_table_cells: r.len(1024),
-                max_tables: r.len(16),
-                search: antecedent_core::SearchLimits { depth: r.len(64), operations: r.len(4096) },
-                search_memory_bytes: u64::from(r.u8()) * 1024,
+                max_table_cells: if r.bool() { Some(r.len(1024)) } else { None },
+                max_tables: if r.bool() { Some(r.len(16)) } else { None },
+                search_operations: if r.bool() { Some(r.len(4096)) } else { None },
+                search_depth: if r.bool() { Some(r.len(64)) } else { None },
+                search_memory_bytes: if r.bool() { Some(u64::from(r.u8()) * 1024) } else { None },
             };
             let _ = limits;
         }
