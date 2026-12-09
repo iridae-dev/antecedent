@@ -462,10 +462,6 @@ fn bootstrap_cases() -> [(&'static str, &'static str, &'static str); 4] {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn temporal_sequential_block_bootstrap_interval_is_the_scaled_replicate_deviation() {
     let reference = reference();
     let inputs = inputs();
@@ -667,10 +663,6 @@ fn temporal_sequential_bayesian_tempering_factors_are_the_ones_the_reference_ass
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn temporal_sequential_bayesian_contrast_has_the_exact_composed_moments() {
     let reference = reference();
     let bayes = &reference["bayes"]["contrast"];
@@ -681,7 +673,7 @@ fn temporal_sequential_bayesian_contrast_has_the_exact_composed_moments() {
     let root = (DRAWS as f64).sqrt();
     assert!((mean - want_mean).abs() < 5.0 * want_sd / root, "mean {mean} vs {want_mean}");
     assert!((sd / want_sd - 1.0).abs() < 10.0 / root, "sd {sd} vs {want_sd}");
-    assert_eq!(effect.ate, mean);
+    assert_eq!(effect.ate.to_bits(), mean.to_bits());
     assert_eq!(posterior.draws.n_draws, DRAWS);
 }
 
@@ -851,10 +843,6 @@ fn temporal_sequential_effect_modifiers_enter_as_interactions_and_are_averaged()
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn temporal_sequential_missing_time_points_drop_whole_windows_and_resample_the_original_axis() {
     let reference = reference();
     let gaps = &reference["gaps"];
@@ -896,7 +884,7 @@ fn temporal_sequential_missing_time_points_drop_whole_windows_and_resample_the_o
         block.block_length,
         usize::try_from(gaps["block_length"].as_u64().unwrap()).expect("fixture value fits")
     );
-    assert_eq!(block.kernel_bias, 1.0);
+    assert_eq!(block.kernel_bias.to_bits(), 1.0_f64.to_bits());
     let positions = regenerated_rows(block.rows, block.block_length, REPLICATES);
     let frozen: Vec<Vec<usize>> = inputs()["rows"]["gapped"]
         .as_array()

@@ -178,10 +178,6 @@ fn cluster_totals_estimate_the_per_row_effect_with_the_cluster_neyman_variance()
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn factorial_main_effects_and_interaction_match_the_four_cell_randomization_law() {
     // Eight units, four potential outcomes each (cells 00, 10, 01, 11), two units per cell.
     let y: [[f64; 4]; 8] = [
@@ -226,7 +222,7 @@ fn factorial_main_effects_and_interaction_match_the_four_cell_randomization_law(
             }
         }
     }
-    assert_eq!(count, 2520.0);
+    assert_eq!(count.to_bits(), 2520.0_f64.to_bits());
     for (slot, truth, name) in [
         (0, primary_truth, "primary"),
         (1, secondary_truth, "secondary"),

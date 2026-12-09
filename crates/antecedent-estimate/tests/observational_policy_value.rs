@@ -12,11 +12,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    clippy::cast_precision_loss,
-    reason = "test fixtures compare exact level codes and small counts"
-)]
+#![allow(clippy::cast_precision_loss, reason = "test fixtures use small counts")]
 
 use std::sync::Arc;
 
@@ -102,7 +98,7 @@ fn a_prespecified_policy_recovers_its_closed_form_value_where_the_follower_mean_
     assert!(within(always.value, always.se, 1.0, 4.0), "{always:?}");
     assert_eq!((never.level, always.level), (0.0, 1.0));
     let followers: Vec<f64> = (0..data.z.len())
-        .filter(|&i| data.treatment[i] == policy[i])
+        .filter(|&i| data.treatment[i].to_bits() == policy[i].to_bits())
         .map(|i| data.outcome[i])
         .collect();
     let naive = followers.iter().sum::<f64>() / followers.len() as f64;
@@ -298,7 +294,7 @@ fn known_propensities_replace_the_fitted_model_and_are_validated() {
         Arc::from([Arc::<[f64]>::from(vec![0.5; 4000]), Arc::<[f64]>::from(vec![0.5; 4000])]);
     request.known_propensity = Some(KnownPropensity::PerRow(columns));
     let per_row = estimate(&data, &request, 2).unwrap();
-    assert_eq!(per_row.value, known.value);
+    assert_eq!(per_row.value.to_bits(), known.value.to_bits());
     // Probabilities that do not sum to one, or fall below the floor, are refused.
     request.known_propensity = Some(KnownPropensity::Constant(Arc::from([0.5, 0.6])));
     let text = estimate(&data, &request, 2).unwrap_err().to_string();

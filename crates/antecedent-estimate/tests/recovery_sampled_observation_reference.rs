@@ -117,17 +117,13 @@ fn dump_replicate_stream() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn an_exact_count_table_recovers_the_exact_backdoor_effect_and_joint() {
     let data = reference();
     let result =
         estimate_sampled_recovery(&derivation(), &rows(&data["exact_table"]), &config(), &ctx())
             .unwrap();
     let truth = data["truth_effect"].as_f64().unwrap();
-    assert_eq!(truth, 0.25);
+    assert_eq!(truth.to_bits(), 0.25_f64.to_bits());
     assert!((result.effect - truth).abs() < 1e-12, "{} vs {truth}", result.effect);
     assert_eq!(result.diagnostics.rows, 4096);
     let mut got = result.recovered_law.law().probabilities().to_vec();

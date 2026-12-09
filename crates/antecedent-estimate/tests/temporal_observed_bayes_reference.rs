@@ -304,10 +304,6 @@ fn published(data: &TimeSeriesData, n_draws: usize) -> CausalPosterior {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn temporal_observed_bayes_draw_count_seed_and_fixed_chain_layout_are_read() {
     let data = table(Kind::Right, 12345.0);
     // Draws: ceil(n / 4) per chain, at least 1024; four chains after 512 warmup sweeps.
@@ -327,7 +323,7 @@ fn temporal_observed_bayes_draw_count_seed_and_fixed_chain_layout_are_read() {
     // The chains are four disjoint seeded streams: their means differ but agree within the bound.
     let col = a.draws.column(0).unwrap();
     let means: Vec<f64> = col.chunks(4096).map(|c| moments(c).0).collect();
-    assert!(means.windows(2).any(|w| w[0] != w[1]));
+    assert!(means.windows(2).any(|w| w[0].to_bits() != w[1].to_bits()));
 }
 
 #[test]

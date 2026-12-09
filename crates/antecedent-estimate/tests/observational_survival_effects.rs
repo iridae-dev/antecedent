@@ -12,11 +12,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    clippy::cast_precision_loss,
-    reason = "test fixtures compare exact level codes and small counts"
-)]
+#![allow(clippy::cast_precision_loss, reason = "test fixtures use small counts")]
 
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::EstimationError;
@@ -54,7 +50,7 @@ fn run(
 fn kaplan_meier(data: &Study, keep: impl Fn(usize) -> bool, t: f64) -> (f64, f64) {
     let mut rows: Vec<(f64, bool)> = (0..data.duration.len())
         .filter(|&i| keep(i))
-        .map(|i| (data.duration[i], data.event[i] == 1.0))
+        .map(|i| (data.duration[i], data.event[i].to_bits() == 1.0_f64.to_bits()))
         .collect();
     rows.sort_by(|a, b| a.0.total_cmp(&b.0));
     let (mut survival, mut rmst, mut previous) = (1.0, 0.0, 0.0);
@@ -121,7 +117,8 @@ fn covariate_dependent_censoring_is_handled_under_coarsening_at_random() {
     let independent = run(&data, CensoringAssumption::IndependentWithinArm, 4).unwrap();
     let contrast = independent.survival_difference;
     assert!(within(contrast.estimate, contrast.se, s1 - s0, 4.0), "{contrast:?} vs {}", s1 - s0);
-    let km = |arm: f64| kaplan_meier(&data, |i| data.treatment[i] == arm, HORIZON).0;
+    let km =
+        |arm: f64| kaplan_meier(&data, |i| data.treatment[i].to_bits() == arm.to_bits(), HORIZON).0;
     let naive = km(1.0) - km(0.0);
     assert!(
         (naive - (s1 - s0)).abs() > 0.03
@@ -136,10 +133,12 @@ fn the_unadjusted_contrast_is_confounded_where_the_adjusted_one_is_not() {
     let data = study(6000, 13, Censoring::Independent(0.1), 1.6);
     let (s1, r1) = truth(1.0, HORIZON);
     let (s0, r0) = truth(0.0, HORIZON);
-    let naive_s = kaplan_meier(&data, |i| data.treatment[i] == 1.0, HORIZON).0
-        - kaplan_meier(&data, |i| data.treatment[i] == 0.0, HORIZON).0;
-    let naive_r = kaplan_meier(&data, |i| data.treatment[i] == 1.0, HORIZON).1
-        - kaplan_meier(&data, |i| data.treatment[i] == 0.0, HORIZON).1;
+    let naive_s =
+        kaplan_meier(&data, |i| data.treatment[i].to_bits() == 1.0_f64.to_bits(), HORIZON).0
+            - kaplan_meier(&data, |i| data.treatment[i] == 0.0, HORIZON).0;
+    let naive_r =
+        kaplan_meier(&data, |i| data.treatment[i].to_bits() == 1.0_f64.to_bits(), HORIZON).1
+            - kaplan_meier(&data, |i| data.treatment[i] == 0.0, HORIZON).1;
     let estimate = run(&data, CensoringAssumption::IndependentWithinArm, 5).unwrap();
     assert!((naive_s - (s1 - s0)).abs() > 0.05, "naive {naive_s} truth {}", s1 - s0);
     assert!((naive_r - (r1 - r0)).abs() > 0.15, "naive {naive_r} truth {}", r1 - r0);
@@ -156,7 +155,10 @@ fn the_standard_error_is_the_score_standard_deviation_and_the_fit_is_seeded() {
     let again = run(&data, CensoringAssumption::IndependentWithinArm, 9).unwrap();
     assert_eq!(first, again);
     let other_folds = run(&data, CensoringAssumption::IndependentWithinArm, 10).unwrap();
-    assert_ne!(first.survival_difference.estimate, other_folds.survival_difference.estimate);
+    assert_ne!(
+        first.survival_difference.estimate.to_bits(),
+        other_folds.survival_difference.estimate.to_bits()
+    );
     let scores = &first.survival_difference_scores;
     let n = scores.len() as f64;
     let mean = scores.iter().sum::<f64>() / n;

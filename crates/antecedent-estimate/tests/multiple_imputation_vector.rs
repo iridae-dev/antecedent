@@ -20,9 +20,8 @@ fn close(a: f64, b: f64, tol: f64) -> bool {
 
 #[test]
 #[allow(
-    clippy::float_cmp,
     clippy::needless_range_loop,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
+    reason = "the reference fixture indexes its coordinates directly"
 )]
 fn vector_pooling_matches_a_hand_computation_and_the_scalar_pooling_per_coordinate() {
     // m = 3, p = 2.
@@ -77,7 +76,7 @@ fn vector_pooling_matches_a_hand_computation_and_the_scalar_pooling_per_coordina
     let quadratic = gap[0] * (inv[0][0] * gap[0] + inv[0][1] * gap[1])
         + gap[1] * (inv[1][0] * gap[0] + inv[1][1] * gap[1]);
     assert!(close(wald.statistic, quadratic / (2.0 * (1.0 + r_bar)), 1e-12));
-    assert_eq!(wald.df_numerator, 2.0);
+    assert_eq!(wald.df_numerator.to_bits(), 2.0_f64.to_bits());
     // t = p (m - 1) = 4, not above 4, so the small-sample denominator applies.
     let t = 4.0_f64;
     let nu2 = t * (1.0 + 1.0 / 2.0) * (1.0 + 1.0 / r_bar).powi(2) / 2.0;
@@ -216,10 +215,6 @@ fn imputer(x: &[f64], y: &[f64], z: &[f64], spec: ImputationSpec) -> Imputer {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn a_vector_run_pools_the_coordinates_jointly_and_agrees_with_the_scalar_run() {
     let ctx = ExecutionContext::for_tests(1);
     let (x, y, z) = simulate(400, 77);
@@ -257,10 +252,6 @@ fn a_vector_run_pools_the_coordinates_jointly_and_agrees_with_the_scalar_run() {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the reference fixture preserves its exact values and bounded inputs"
-)]
 fn a_bayesian_vector_run_stacks_joint_draws() {
     let ctx = ExecutionContext::for_tests(1);
     let (x, y, z) = simulate(300, 8);

@@ -3,8 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "imputed binary cells and bitwise replays compare exactly")]
-
 use std::sync::Arc;
 
 use antecedent_core::execution::AdmissionPool;
@@ -311,9 +309,9 @@ fn chained_equations_draw_binary_cells_as_zero_or_one() {
     assert_eq!(variables[0].kind, multiple_imputation::VariableKind::Binary);
     let table = imputer.impute(0, &ExecutionContext::for_tests(1)).unwrap();
     for (i, value) in table.columns()[0].iter().enumerate() {
-        assert!(*value == 0.0 || *value == 1.0, "row {i} drew {value}");
+        assert!(*value == 0.0 || value.to_bits() == 1.0_f64.to_bits(), "row {i} drew {value}");
         if !treat[i].is_nan() {
-            assert_eq!(*value, treat[i], "an observed cell changed");
+            assert_eq!(value.to_bits(), treat[i].to_bits(), "an observed cell changed");
         }
     }
 }
@@ -553,10 +551,10 @@ fn constant_zero_one_requires_domain_and_binary_boundary_preserves_support() {
         assert_eq!(imputer.variables()[0].kind, VariableKind::Binary);
         assert_eq!(
             imputer.binary_boundary_variables().as_slice(),
-            &[(Arc::<str>::from("x"), if value == 1.0 { 1 } else { 0 })]
+            &[(Arc::<str>::from("x"), if value.to_bits() == 1.0_f64.to_bits() { 1 } else { 0 })]
         );
         let table = imputer.impute(0, &ExecutionContext::for_tests(1)).unwrap();
-        assert_eq!(table.column("x").unwrap()[4], value);
+        assert_eq!(table.column("x").unwrap()[4].to_bits(), value.to_bits());
         let normal = Imputer::new_with_domains(
             columns(),
             ImputationSpec::new().with_model(ImputationModel::JointNormal),

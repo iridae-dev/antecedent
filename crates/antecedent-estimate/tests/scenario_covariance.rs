@@ -9,8 +9,7 @@
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
-    clippy::float_cmp,
-    reason = "tiny fixtures with exact small integers"
+    reason = "tiny fixtures with small integers"
 )]
 
 use std::sync::Arc;
@@ -680,7 +679,7 @@ fn scenario_covariance_posterior_refuses_an_external_power_prior() {
 fn scenario_covariance_posterior_consumer_replays_the_shrunk_entries() {
     let family = vec![linear_by_name("a"), linear_by_name("b")];
     let out = exact_enumeration_covariance(&family, &exact_options(), &ctx()).unwrap();
-    assert_ne!(out.entry(0, 0), out.entry(0, 1));
+    assert_ne!(out.entry(0, 0).to_bits(), out.entry(0, 1).to_bits());
     let produced = covariance_entry_posterior(
         &out.covariance,
         &out.entry_sampling_variance,

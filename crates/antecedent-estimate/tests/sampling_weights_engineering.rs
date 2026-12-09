@@ -7,7 +7,6 @@
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
     clippy::needless_range_loop,
     clippy::many_single_char_names,
     clippy::too_many_lines,
@@ -965,7 +964,7 @@ fn stratification_oracle(study: &Study, k: usize) -> (f64, f64, Vec<f64>) {
     let mut pooled = Vec::new();
     for s in 0..k {
         let arm_rows = |arm: f64| -> Vec<usize> {
-            (0..n).filter(|&i| stratum[i] == s && study.t[i] == arm).collect()
+            (0..n).filter(|&i| stratum[i] == s && study.t[i].to_bits() == arm.to_bits()).collect()
         };
         let (treated, control) = (arm_rows(1.0), arm_rows(0.0));
         if treated.is_empty() || control.is_empty() {
@@ -1022,7 +1021,7 @@ fn stratification_oracle(study: &Study, k: usize) -> (f64, f64, Vec<f64>) {
         let s = stratum[i];
         let arm = study.t[i];
         let arm_rows: Vec<usize> =
-            (0..n).filter(|&j| stratum[j] == s && study.t[j] == arm).collect();
+            (0..n).filter(|&j| stratum[j] == s && study.t[j].to_bits() == arm.to_bits()).collect();
         let arm_mass = arm_rows.iter().map(|&j| mass[j]).sum::<f64>();
         let arm_mean = arm_rows.iter().map(|&j| mass[j] * study.y[j]).sum::<f64>() / arm_mass;
         let stratum_mass = (0..n).filter(|&j| stratum[j] == s).map(|j| mass[j]).sum::<f64>();
@@ -1091,7 +1090,9 @@ fn matching_variance_oracle(study: &Study, population_variance: bool) -> (f64, f
     let mass = normalized(&study.w);
     let beta = weighted_logit(&study.z, &study.t, &mass);
     let eta: Vec<f64> = (0..n).map(|i| beta[0] + beta[1] * study.z[i]).collect();
-    let arm = |value: f64| -> Vec<usize> { (0..n).filter(|&i| study.t[i] == value).collect() };
+    let arm = |value: f64| -> Vec<usize> {
+        (0..n).filter(|&i| study.t[i].to_bits() == value.to_bits()).collect()
+    };
     let (treated, control) = (arm(1.0), arm(0.0));
     let bias_slope = |donors: &[usize]| -> f64 {
         let m = donors.len() as f64;
@@ -1359,7 +1360,10 @@ fn aipw_cluster_dml_reads_weights_through_the_weighted_cluster_sandwich() {
     close(unit.ate, plain.ate, 1e-9, "unit-weight cluster-DML point");
     close(unit.se_analytic(), plain.se_analytic(), 1e-9, "unit-weight cluster-DML SE");
     let weighted = run(&study, true);
-    assert!((weighted.ate - plain.ate).abs() > 1e-4 || study.w.iter().all(|w| *w == study.w[0]));
+    assert!(
+        (weighted.ate - plain.ate).abs() > 1e-4
+            || study.w.iter().all(|w| w.to_bits() == study.w[0].to_bits())
+    );
     // The reported SE is the cluster sandwich of the weighted influence, computed here from the
     // cross-fitted arm scores (a, b) and the weights by definition: the weighted contrast is
     // tau = sum w (b - a) / sum w, the influence is psi_i = n w_i / sum w * (b_i - a_i - tau),
