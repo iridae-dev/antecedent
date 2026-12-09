@@ -64,7 +64,6 @@ pub const MAX_SDE_STEP_EVALUATIONS: u64 = 150_000_000;
 const MAX_PATH_SAMPLES: usize = 1 << 16;
 /// Iterations of a long loop between cancellation polls.
 const CANCEL_STRIDE: usize = 4096;
-const MAX_WORLDS: usize = 64;
 const ROUNDING_MARGIN: f64 = 1e-9;
 
 /// Typed failure of validation, simulation or estimation.

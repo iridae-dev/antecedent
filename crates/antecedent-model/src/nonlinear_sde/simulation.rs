@@ -7,9 +7,9 @@ use antecedent_core::execution::AdmissionLease;
 
 use super::{
     BASELINE_WORLD, CANCEL_STRIDE, CompiledSde, MAX_SDE_RETAINED_CELLS, MAX_SDE_STEP_EVALUATIONS,
-    MAX_WORLDS, SdeContrast, SdeContrastEnsemble, SdeEnsembleReport, SdeError, SdeNumericalError,
-    SdePaths, SdeRetention, SdeScheme, SdeSimulationPolicy, SdeSystem, SdeWorld, SdeWorldEnsemble,
-    WorldPlan, action_cell, bad, check_cancel, counter_normal, unsupported,
+    SdeContrast, SdeContrastEnsemble, SdeEnsembleReport, SdeError, SdeNumericalError, SdePaths,
+    SdeRetention, SdeScheme, SdeSimulationPolicy, SdeSystem, SdeWorld, SdeWorldEnsemble, WorldPlan,
+    action_cell, bad, check_cancel, counter_normal, unsupported,
 };
 
 struct Levels {
@@ -434,9 +434,8 @@ pub fn simulate_sde(
              Levy-area terms; use Euler-Maruyama or make each diffusion depend only on its own state",
         ));
     }
-    if worlds.len() + 1 > MAX_WORLDS || contrasts.len() > MAX_WORLDS * MAX_WORLDS {
-        return Err(bad("SDE world/contrast count"));
-    }
+    // The world and contrast counts are charged below: their plans, retained cells, reports and
+    // step evaluations are admitted against the memory pool and the step-evaluation budget.
     let baseline = SdeWorld { id: BASELINE_WORLD.into(), ..SdeWorld::default() };
     let _plan_lease =
         admit_world_plans(&compiled.system, std::iter::once(&baseline).chain(worlds), ctx)?;
