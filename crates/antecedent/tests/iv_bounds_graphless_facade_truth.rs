@@ -189,8 +189,7 @@ fn selection(points: (f64, f64), sds: (f64, f64), width_sd: f64, rows: usize) ->
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
-    reason = "a non-negative rank below the draw count; an exact zero fraction"
+    reason = "a non-negative rank below the draw count"
 )]
 fn rank_quantile(values: &[f64], p: f64) -> f64 {
     let mut sorted = values.to_vec();
@@ -200,7 +199,7 @@ fn rank_quantile(values: &[f64], p: f64) -> f64 {
     let below = rank.floor();
     let fraction = rank - below;
     let index = below as usize;
-    if fraction == 0.0 {
+    if antecedent_test_support::bits_eq(fraction, 0.0) {
         sorted[index]
     } else {
         sorted[index] + fraction * (sorted[index + 1] - sorted[index])

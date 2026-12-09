@@ -8,9 +8,8 @@
 
 #![allow(
     clippy::too_many_lines,
-    clippy::float_cmp,
     clippy::type_complexity,
-    reason = "mutation tables of boxed closures; bit-exact replay is the property under test"
+    reason = "mutation tables of boxed closures"
 )]
 #![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 
@@ -870,7 +869,7 @@ fn the_endpoint_bootstrap_interval_replays() {
             && published.upper.is_finite()
             && published.lower <= published.upper
     );
-    assert_eq!(published.level, 0.95);
+    antecedent_test_support::assert_bits_eq(published.level, 0.95);
     assert!(published.coverage_target.starts_with("one_sided:"));
     // Rebuild the endpoints from the saved count table, the deviation spec, and
     // a fresh seed. The draws and the range are public; this is not a second
@@ -938,7 +937,7 @@ fn the_declared_composition_names_the_endpoint_bootstrap() {
     let interval = prepared.joint_mechanism_sensitivity_interval(&spec(), 199, 0.95, &ctx).unwrap();
     assert_eq!(interval.method, "conservative_endpoint_percentile_bootstrap");
     assert!(interval.coverage_target.starts_with("one_sided:"));
-    assert_eq!(interval.level, 0.95);
+    antecedent_test_support::assert_bits_eq(interval.level, 0.95);
     assert_eq!(interval.replicates_requested, 199);
 }
 

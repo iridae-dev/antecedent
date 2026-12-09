@@ -154,7 +154,7 @@ fn aligned_cyclic_branches_publish_their_own_draws_row_for_row() {
         expected.push(want_left[row]);
         expected.push(want_right[row]);
     }
-    assert_eq!(joint.draws(), expected.as_slice());
+    antecedent_test_support::assert_all_bits_eq(joint.draws(), expected.as_slice());
     let mut values = joint.draws().to_vec();
     values.extend(expected);
     score(
@@ -186,7 +186,7 @@ fn aligned_laws_pair_as_columns_side_by_side() {
         expected.push(want_left[row]);
         expected.push(want_right[row]);
     }
-    assert_eq!(joint.draws(), expected.as_slice());
+    antecedent_test_support::assert_all_bits_eq(joint.draws(), expected.as_slice());
     let mut values = joint.draws().to_vec();
     values.extend(expected);
     score(

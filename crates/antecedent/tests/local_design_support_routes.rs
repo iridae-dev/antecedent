@@ -11,9 +11,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(
-    clippy::float_cmp,
     clippy::too_many_lines,
-    reason = "the artifact must carry every published number exactly; a route's supported fit, its forgeries and its unsupported neighbours read as one sequence"
+    reason = "a route's supported fit, its forgeries and its unsupported neighbours read as one sequence"
 )]
 
 use antecedent::prelude::ExecutionContext;

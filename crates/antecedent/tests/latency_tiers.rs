@@ -6,10 +6,6 @@
     deprecated,
     reason = "these tests call the direct discovery functions the compiled route is compared with"
 )]
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
 
 use std::sync::{Arc, Mutex};
 
@@ -309,7 +305,10 @@ fn adaptive_bootstrap_pin_stable_count_and_se() {
         loose.estimate().as_effect().unwrap().uncertainty.bootstrap.replicates_ok,
         Some(max_reps)
     );
-    assert_eq!(loose.estimate().as_effect().unwrap().se_bootstrap(), Some(full_se));
+    assert_eq!(
+        loose.estimate().as_effect().unwrap().se_bootstrap().map(f64::to_bits),
+        Some(full_se.to_bits())
+    );
 }
 
 #[test]

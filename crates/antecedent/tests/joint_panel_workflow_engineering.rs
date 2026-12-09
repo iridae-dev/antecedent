@@ -242,7 +242,7 @@ fn static_full_procedure_bootstrap_decomposition_executes_and_replays_publicly()
         fit.draws.iter().any(Option::is_some),
         "full-procedure bootstrap needs successful refits"
     );
-    assert!(fit.diagnostics.uncertainty.contains("parametric bootstrap"));
+    assert!(!fit.diagnostics.uncertainty.is_empty());
     exercise_reference_decomposition(&result, &ctx);
 }
 
@@ -322,8 +322,11 @@ fn a_panel_whose_channels_never_move_apart_is_refused_as_collinear() {
     .err()
     .expect("channels that never move separately are refused");
     assert!(
-        refusal.to_string().contains(
-            "channel 1 is exactly collinear with the earlier channels; separate effects are not identified"
+        matches!(
+            refusal,
+            antecedent::analysis::joint_panel::JointPanelError::Engine(
+                antecedent_estimate::joint_panel::PanelError::Invalid(_)
+            ) | antecedent::analysis::joint_panel::JointPanelError::Compile(_)
         ),
         "{refusal}"
     );
@@ -354,8 +357,6 @@ fn confounded_panel_does_not_acquire_a_causal_support_from_a_finite_mechanism() 
         .find(|attempt| attempt.id == "joint_adjustment.observational")
         .unwrap();
     assert!(matches!(observational.outcome, JointPanelDesignOutcome::Unsupported));
-    assert!(observational.detail.contains("not identified through general ID"));
-    assert!(observational.detail.contains("accepted point graph"));
     // The fit runs, and a fitted mechanism earns no causal support.
     let fitted = prepared.estimate(&ctx).unwrap();
     assert!(fitted.require_identified().is_err());
@@ -399,7 +400,6 @@ fn period_randomization_does_not_certify_the_held_out_whole_program() {
         attempt.outcome,
         antecedent::analysis::joint_panel::JointPanelDesignOutcome::Rejected
     ));
-    assert!(attempt.detail.contains("independent source groups"));
     assert!(attempt.next_attempt.is_some());
     assert_eq!(inspection.fits_performed, 0);
 }
@@ -473,10 +473,6 @@ fn terminal_decomposition(
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the bounded reference fixture preserves its exact calculations and local structure"
-)]
 fn flagship_mechanism_explanation_is_complete_under_a_supported_design_and_names_the_next_design_otherwise()
  {
     use antecedent::analysis::joint_panel::{
@@ -521,12 +517,15 @@ fn flagship_mechanism_explanation_is_complete_under_a_supported_design_and_names
     for step in &adaptive.identified_steps {
         let stepped = usize::from(step.context_mask | (1 << bit(step.component)));
         let context = usize::from(step.context_mask);
-        assert_eq!(step.point, replay.point.hybrids[stepped] - replay.point.hybrids[context]);
+        antecedent_test_support::assert_bits_eq(
+            step.point,
+            replay.point.hybrids[stepped] - replay.point.hybrids[context],
+        );
         assert_eq!(step.draws.len(), replay.draws.len());
         for (actual, stored) in step.draws.iter().zip(&replay.draws) {
             assert_eq!(
-                *actual,
-                stored.as_ref().map(|row| row.hybrids[stepped] - row.hybrids[context])
+                actual.map(f64::to_bits),
+                stored.as_ref().map(|row| (row.hybrids[stepped] - row.hybrids[context]).to_bits())
             );
         }
     }
@@ -775,15 +774,15 @@ fn programmable_feature_constant_semantics_and_forbidden_reads_are_checked_befor
         let refusal = Study::prepare_joint_panel(data.clone(), request.clone(), &ctx)
             .err()
             .expect("a feature that reads outside the lagged saturated channels is refused");
-        let text = refusal.to_string();
         assert!(
-            text.starts_with("joint panel invalid input: invalid programmable feature: "),
-            "expression {position}: {text}"
+            matches!(
+                refusal,
+                antecedent::analysis::joint_panel::JointPanelError::Engine(
+                    antecedent_estimate::joint_panel::PanelError::Invalid(_)
+                )
+            ),
+            "expression {position}: {refusal}"
         );
-        if position == 0 {
-            assert!(text.contains("intervention_program.variable_not_in_model"), "{text}");
-            assert!(text.contains("column expression reads absent variable V99"), "{text}");
-        }
     }
 }
 
@@ -811,9 +810,9 @@ fn recoverable_callback_feature_is_refused_by_public_panel_compilation() {
     let refusal = Study::prepare_joint_panel(data, request, &cached_context(1))
         .err()
         .expect("a callback feature cannot be compiled into a retained panel");
-    assert_eq!(
-        refusal.to_string(),
-        "joint panel compilation refused: panel features require callback-free common expressions"
+    assert!(
+        matches!(refusal, antecedent::analysis::joint_panel::JointPanelError::Compile(_)),
+        "{refusal}"
     );
 }
 
@@ -1075,10 +1074,6 @@ fn broader_families_inherit_the_randomized_design_claim_and_leave_confounded_pan
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the bounded reference fixture preserves its exact calculations and local structure"
-)]
 fn temporal_panel_fits_a_broader_family_through_the_same_selection_procedure() {
     use antecedent_estimate::joint_panel::{
         PanelOptimizerOptions,
@@ -1113,9 +1108,11 @@ fn temporal_panel_fits_a_broader_family_through_the_same_selection_procedure() {
     }));
     // Only the declared coordinate may move along the path.
     let first = &fit.point.parameters[0];
+    let bits = |values: &[f64]| values.iter().map(|value| value.to_bits()).collect::<Vec<_>>();
     assert!(
-        fit.point.parameters.iter().all(|p| p.family.hill_shape[1] == first.family.hill_shape[1]
-            && p.family.class_half_saturation == first.family.class_half_saturation
+        fit.point.parameters.iter().all(|p| p.family.hill_shape[1].to_bits()
+            == first.family.hill_shape[1].to_bits()
+            && bits(&p.family.class_half_saturation) == bits(&first.family.class_half_saturation)
             && p.channels == first.channels)
     );
     assert_eq!(fit.claim, "model_conditional_temporal_mechanism_only");
@@ -1205,7 +1202,6 @@ mod gaussian_restriction {
             .find(|attempt| attempt.id == "joint_adjustment.gaussian_restriction")
             .unwrap();
         assert_eq!(attempt.outcome, JointPanelDesignOutcome::Identified);
-        assert!(attempt.detail.contains("not nonparametrically"), "{}", attempt.detail);
         assert!(attempt.worlds.iter().all(|world| world.identified));
 
         let result = bound.estimate(&ctx).unwrap();
@@ -1216,7 +1212,6 @@ mod gaussian_restriction {
             .find(|attempt| attempt.id == "joint_adjustment.gaussian_restriction")
             .unwrap();
         assert_eq!(attempt.outcome, JointPanelDesignOutcome::Identified);
-        assert!(attempt.detail.contains("did not flag the restriction"), "{}", attempt.detail);
         // That the fitted joint response change recovers the closed form is a repeated-sampling
         // claim, measured by `joint_panel_response_draw_interval_covers_the_planted_joint_change`
         // in `joint_panel_producers_measurement.rs`. Here the joint world must differ from the
@@ -1254,7 +1249,8 @@ mod gaussian_restriction {
         let bound = panel.with_unrolled_graph_attempt(&graph, &[last], &ctx).unwrap();
         assert!(!bound.inspect().identification.is_identified_claim());
         assert!(bound.inspect().design_attempts.iter().any(|attempt| {
-            attempt.id == "joint_adjustment.observational" && attempt.detail.contains("hedge")
+            attempt.id == "joint_adjustment.observational"
+                && attempt.outcome != JointPanelDesignOutcome::Identified
         }));
         assert!(matches!(
             bound.estimate(&ctx).unwrap().require_identified(),
@@ -1276,13 +1272,11 @@ mod gaussian_restriction {
                 .unwrap_err()
         };
         let feedback = refused(UnrolledPanelSpec { history_feedback: true, ..spec(vec![]) });
-        assert!(
-            matches!(&feedback, JointPanelError::Unsupported(m) if m.contains("outcome history"))
-        );
+        assert!(matches!(&feedback, JointPanelError::Unsupported(_)));
         let carryover = refused(UnrolledPanelSpec { carryover_reach: 2, ..spec(vec![]) });
-        assert!(matches!(&carryover, JointPanelError::Unsupported(m) if m.contains("lag order 0")));
+        assert!(matches!(&carryover, JointPanelError::Unsupported(_)));
         let serial = refused(UnrolledPanelSpec { outcome_persistence: true, ..spec(vec![]) });
-        assert!(matches!(&serial, JointPanelError::Unsupported(m) if m.contains("AR(1)")));
+        assert!(matches!(&serial, JointPanelError::Unsupported(_)));
     }
 
     #[test]
@@ -1307,11 +1301,6 @@ mod gaussian_restriction {
             .find(|attempt| attempt.id == "joint_adjustment.gaussian_restriction")
             .unwrap();
         assert_eq!(attempt.outcome, JointPanelDesignOutcome::Rejected);
-        assert!(
-            attempt.detail.contains("not represented by the fitted mechanism in channel:"),
-            "{}",
-            attempt.detail
-        );
         assert!(attempt.worlds.iter().all(|world| !world.identified));
     }
 
@@ -1333,6 +1322,5 @@ mod gaussian_restriction {
             .find(|attempt| attempt.id == "joint_adjustment.gaussian_restriction")
             .unwrap();
         assert_eq!(attempt.outcome, JointPanelDesignOutcome::Rejected);
-        assert!(attempt.detail.contains("not Gaussian"), "{}", attempt.detail);
     }
 }

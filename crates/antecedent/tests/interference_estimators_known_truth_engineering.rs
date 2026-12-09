@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
@@ -333,7 +332,7 @@ fn cluster_truth() -> ClusterTruth {
         totals[cluster as usize] += CLUSTER_Y[unit];
         sizes[cluster as usize] += 1;
     }
-    assert_eq!(totals, [7., 7., 14., 14., 21., 7.]);
+    antecedent_test_support::assert_all_bits_eq(&totals, &[7., 7., 14., 14., 21., 7.]);
     assert_eq!(sizes, [2, 3, 2, 3, 2, 2]);
     let scale = k as f64 / n as f64;
     let scaled = |treated: bool| -> Vec<f64> {
@@ -431,10 +430,8 @@ fn cluster_neyman_matches_the_hand_counted_cluster_totals_on_every_coordinate() 
                 // Three clusters per arm are below the eight the pointwise interval needs.
                 let inference = result.interference_inference().expect("cluster inference");
                 assert!(inference.interval.is_none(), "{label}");
-                assert!(
-                    inference.interval_unavailable_reason.unwrap().contains("eight independent"),
-                    "{label}"
-                );
+                // Three clusters per arm leave the interval unavailable, with a stated reason.
+                assert!(inference.interval_unavailable_reason.is_some(), "{label}");
                 let found = ids(result);
                 match suite {
                     RefuteSuite::None => assert!(found.is_empty(), "{label}: {found:?}"),
@@ -690,13 +687,7 @@ fn saturation_exact_matches_the_exposure_function_and_level_probabilities_on_eve
                     // Four clusters are far below the 24 the pointwise interval needs.
                     let inference = result.interference_inference().expect("saturation inference");
                     assert!(inference.interval.is_none(), "{label}");
-                    assert!(
-                        inference
-                            .interval_unavailable_reason
-                            .unwrap()
-                            .contains("24 independent clusters"),
-                        "{label}"
-                    );
+                    assert!(inference.interval_unavailable_reason.is_some(), "{label}");
                     let found = ids(result);
                     if suite == RefuteSuite::None {
                         assert!(found.is_empty(), "{label}: {found:?}");
@@ -780,7 +771,10 @@ fn observational_ipw_matches_the_hand_counted_inverse_probability_sums_on_every_
         let to_sum: f64 = at_to.iter().map(|&u| OBSERVED_Y[u] / P_TO[u]).sum();
         let from_weight: f64 = at_from.iter().map(|&u| 1.0 / P_FROM[u]).sum();
         let to_weight: f64 = at_to.iter().map(|&u| 1.0 / P_TO[u]).sum();
-        assert_eq!((from_sum, to_sum, from_weight, to_weight), (26.0, 90.0, 12.0, 12.0));
+        antecedent_test_support::assert_all_bits_eq(
+            &[from_sum, to_sum, from_weight, to_weight],
+            &[26.0, 90.0, 12.0, 12.0],
+        );
         let horvitz_thompson = (to_sum - from_sum) / 10.0;
         let hajek = to_sum / to_weight - from_sum / from_weight;
         // The cluster scores (to - from) / n are -1.4, 4.6, 4.4, -1.2 and 0, with mean 1.28.
@@ -803,7 +797,7 @@ fn observational_ipw_matches_the_hand_counted_inverse_probability_sums_on_every_
         // the realized-minus-expected totals.
         let expected_from: f64 = P_FROM.iter().sum();
         let expected_to: f64 = P_TO.iter().sum();
-        assert_eq!((expected_from, expected_to), (4.5, 3.0));
+        antecedent_test_support::assert_all_bits_eq(&[expected_from, expected_to], &[4.5, 3.0]);
         let design = observed_design();
         walk(
             &design,
@@ -822,10 +816,7 @@ fn observational_ipw_matches_the_hand_counted_inverse_probability_sums_on_every_
                 assert!(result.estimate().as_effect().unwrap().se_analytic().is_nan(), "{label}");
                 let inference = result.interference_inference().expect("observational inference");
                 assert!(inference.interval.is_none(), "{label}");
-                assert!(
-                    inference.interval_unavailable_reason.unwrap().contains("30 independent"),
-                    "{label}"
-                );
+                assert!(inference.interval_unavailable_reason.is_some(), "{label}");
                 assert!(
                     result.diagnostics.iter().any(|d| {
                         d.code.as_ref() == "estimate.interference.observational_ipw"

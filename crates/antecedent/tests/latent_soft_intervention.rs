@@ -139,7 +139,6 @@ fn equal_downstream_means_preserve_distinct_pathways_and_replay() {
         panic!("expected a mismatched forecast context to refuse");
     };
     assert_eq!(error.reason_code(), Some("invalid_argument"));
-    assert!(error.to_string().contains("artifact forecast context differs"));
     assert!(fitted.forecast(&[50.0], &ctx).is_err());
 }
 

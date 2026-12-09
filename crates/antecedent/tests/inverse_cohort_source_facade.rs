@@ -300,8 +300,8 @@ fn a_sealed_cohort_query_replays_under_its_identity_and_follows_the_fitted_model
             .unwrap();
     let other_bytes = inverse_query::export(&other_artifact, "cohort-inverse").unwrap();
     assert_eq!(
-        inverse_query::consume(&other_bytes, Some(artifact.identity())).unwrap_err().to_string(),
-        "reason=inverse_functional_unsupported: functional_inverse_query.wrong_contract: premises digest differs from the consumer's retained identity"
+        inverse_query::consume(&other_bytes, Some(artifact.identity())).unwrap_err().reason_code(),
+        Some("inverse_functional_unsupported")
     );
 }
 

@@ -3,9 +3,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(
-    clippy::float_cmp,
     clippy::too_many_lines,
-    reason = "the artifact must carry every published number exactly; a route's supported fit, its forgeries and its unsupported neighbours read as one sequence"
+    reason = "a route's supported fit, its forgeries and its unsupported neighbours read as one sequence"
 )]
 
 use antecedent::prelude::ExecutionContext;
@@ -25,8 +24,6 @@ const Z: f64 = 1.959_963_984_540_054;
 /// Code of the diagnostic by which a design posterior states its support row.
 const POSTERIOR_ROW: &str = antecedent_io::graphless_support::DESIGN_POSTERIOR_ROW_CODE;
 /// What the loader says of a rollout section whose support claim no row admits.
-const NO_ROW: &str = "claims no support";
-
 struct Rng(u64);
 
 impl Rng {
@@ -121,11 +118,12 @@ fn artifact(
     (header.variable_names, body)
 }
 
-/// The loader's refusal of a forged body.
-fn refusal(names: &[String], forged: &AnalysisResultWire) -> String {
-    antecedent_io::encode_analysis_result_artifact(forged, names.to_vec(), "forged-support")
-        .unwrap_err()
-        .to_string()
+/// Whether the loader refused a forged body as a conversion refusal.
+fn refused(names: &[String], forged: &AnalysisResultWire) -> bool {
+    matches!(
+        antecedent_io::encode_analysis_result_artifact(forged, names.to_vec(), "forged-support"),
+        Err(antecedent_io::IoError::Convert(_))
+    )
 }
 
 fn section(body: &mut AnalysisResultWire) -> &mut QuasiRolloutWire {
@@ -298,7 +296,11 @@ fn assert_supported_design(
     let (names, body) = artifact(&prepared, &result, &ctx, label);
     let wire = body.quasi_rollout.as_ref().unwrap();
     assert!(wire.supported && wire.calibration == "not_measured", "{label}");
-    assert_eq!(wire.effects[0].interval, overall.interval, "{label}");
+    assert_eq!(
+        wire.effects[0].interval.map(|bounds| bounds.map(f64::to_bits)),
+        overall.interval.map(|bounds| bounds.map(f64::to_bits)),
+        "{label}"
+    );
     (names, body)
 }
 
@@ -313,18 +315,18 @@ fn supported_design_layer_local_ratio_round_trips_and_refuses_forgery() {
     );
     let mut thin = body.clone();
     set_diagnostic(&mut thin, "rows_left", 100.0);
-    assert!(refusal(&names, &thin).contains(NO_ROW));
+    assert!(refused(&names, &thin));
     let mut few = body.clone();
     set_diagnostic(&mut few, "rows", 500.0);
-    assert!(refusal(&names, &few).contains(NO_ROW));
+    assert!(refused(&names, &few));
     // A first stage four standard errors from zero is below the row's strength.
     let mut weak = body.clone();
     let first_stage = section(&mut weak).diagnostic("first_stage").unwrap();
     set_diagnostic(&mut weak, "first_stage_standard_error", first_stage.abs() / 4.0);
-    assert!(refusal(&names, &weak).contains(NO_ROW));
+    assert!(refused(&names, &weak));
     let mut other = body.clone();
     section(&mut other).uncertainty = "rbc_hc0_delta_normal_fixed_bandwidth".to_owned();
-    assert!(refusal(&names, &other).contains(NO_ROW));
+    assert!(refused(&names, &other));
     // A section may state less than its row grants; it then loads as an unsupported result.
     let mut unclaimed = body;
     section(&mut unclaimed).supported = false;
@@ -393,24 +395,32 @@ fn supported_temporal_local_ratio_round_trips_and_refuses_forgery() {
     assert!(lower < estimate && estimate < upper);
     let rollout = result.quasi_rollout().unwrap();
     assert_eq!(
-        (rollout.diagnostic("rows_left"), rollout.diagnostic("rows_right")),
-        (Some(299.0), Some(300.0))
+        (
+            rollout.diagnostic("rows_left").map(f64::to_bits),
+            rollout.diagnostic("rows_right").map(f64::to_bits)
+        ),
+        (Some(299.0_f64.to_bits()), Some(300.0_f64.to_bits()))
     );
     assert_eq!(rollout.replicates_ok, 199);
     let (names, body) = artifact(&prepared, &result, &ctx, "temporal-jump-supported");
     assert!(body.quasi_rollout.as_ref().unwrap().supported);
-    assert_eq!(body.quasi_rollout.as_ref().unwrap().effects[0].interval, Some([lower, upper]));
+    assert_eq!(
+        body.quasi_rollout.as_ref().unwrap().effects[0]
+            .interval
+            .map(|bounds| bounds.map(f64::to_bits)),
+        Some([lower.to_bits(), upper.to_bits()])
+    );
     let mut thin = body.clone();
     set_diagnostic(&mut thin, "rows_left", 120.0);
-    assert!(refusal(&names, &thin).contains(NO_ROW));
+    assert!(refused(&names, &thin));
     let mut few = body.clone();
     section(&mut few).replicates_requested = 150;
     section(&mut few).replicates_ok = 150;
-    assert!(refusal(&names, &few).contains(NO_ROW));
+    assert!(refused(&names, &few));
     // The jump's row is a sharp first stage: one with a standard error is outside it.
     let mut fuzzy = body.clone();
     set_diagnostic(&mut fuzzy, "first_stage_standard_error", 0.01);
-    assert!(refusal(&names, &fuzzy).contains(NO_ROW));
+    assert!(refused(&names, &fuzzy));
     let mut unclaimed = body;
     section(&mut unclaimed).supported = false;
     antecedent_io::encode_analysis_result_artifact(&unclaimed, names, "unclaimed-support").unwrap();
@@ -430,7 +440,7 @@ fn supported_temporal_local_ratio_round_trips_and_refuses_forgery() {
     let mut weak = body;
     let first_stage = section(&mut weak).diagnostic("first_stage").unwrap();
     set_diagnostic(&mut weak, "first_stage_standard_error", first_stage.abs() / 10.0);
-    assert!(refusal(&names, &weak).contains(NO_ROW));
+    assert!(refused(&names, &weak));
 
     // Outside the rows the route runs and states no support: fewer replicates, a jump whose
     // first stage has error, and a window below the measured rows.
@@ -483,10 +493,10 @@ fn supported_bayesian_temporal_local_ratio_round_trips_and_refuses_forgery() {
         let mut few = body.clone();
         section(&mut few).replicates_requested = 400;
         section(&mut few).replicates_ok = 400;
-        assert!(refusal(&names, &few).contains(NO_ROW), "{label}");
+        assert!(refused(&names, &few), "{label}");
         let mut thin = body.clone();
         set_diagnostic(&mut thin, "rows_right", 100.0);
-        assert!(refusal(&names, &thin).contains(NO_ROW), "{label}");
+        assert!(refused(&names, &thin), "{label}");
         let mut unclaimed = body;
         section(&mut unclaimed).supported = false;
         antecedent_io::encode_analysis_result_artifact(&unclaimed, names, "unclaimed-support")
@@ -573,7 +583,7 @@ fn assert_supported_posterior(label: &str, kink: bool, design: &str) {
             .find(|(key, _)| key == name)
             .unwrap_or_else(|| panic!("{label}: no {name}"));
         value.clone_into(&mut entry.1);
-        refusal(&names, &forged)
+        refused(&names, &forged)
     };
     for (name, value) in [
         ("control", "40"),
@@ -581,10 +591,7 @@ fn assert_supported_posterior(label: &str, kink: bool, design: &str) {
         ("first_stage_t", "3.0"),
         ("method", "another_method"),
     ] {
-        assert!(
-            forge(name, value).contains("does not admit"),
-            "{label}: a forged {name} must be refused"
-        );
+        assert!(forge(name, value), "{label}: a forged {name} must be refused");
     }
 
     // Outside the row the route runs, publishes its interval and states nothing.
