@@ -1450,7 +1450,8 @@ fn gaussian_two_stack() -> StackedMechanismComposition {
     .unwrap();
     let mut session = MechanismRevisionSession::introduce(composition).unwrap();
     let current = session.version_of("Y").unwrap();
-    let negative = linear("Y", "pop", 0.0, 1.0, &[("X", -1.0)], "fit:Y:negative", fit_negative, None);
+    let negative =
+        linear("Y", "pop", 0.0, 1.0, &[("X", -1.0)], "fit:Y:negative", fit_negative, None);
     let alternative =
         session.add_alternative("Y", negative, &RevisionOptions::default()).unwrap().versions()[0];
     let candidates = vec![
@@ -1518,10 +1519,7 @@ fn stacked_point_matches_the_closed_form_weight() {
             let contrast = stacked
                 .mixture_mean_contrast(&MeanContrast {
                     outcome: "Y".into(),
-                    arms: vec![ContrastArm {
-                        weight: 1.0,
-                        interventions: vec![("X".into(), 1.0)],
-                    }],
+                    arms: vec![ContrastArm { weight: 1.0, interventions: vec![("X".into(), 1.0)] }],
                 })
                 .unwrap();
             let mixture = stacked.outcome_mixture(&[("X", 1.0)], "Y").unwrap();
@@ -1544,24 +1542,28 @@ fn stacked_point_matches_the_closed_form_weight() {
 /// The pooling of two scalar contexts, the parent and one specialization, with the estimates
 /// `(intercept, coefficient, variance)` reported for each and the between-context variance
 /// declared.
-fn scalar_pool(estimates: [(f64, f64, f64); 2], tau_squared: f64) -> antecedent::PooledMechanismSet {
+fn scalar_pool(
+    estimates: [(f64, f64, f64); 2],
+    tau_squared: f64,
+) -> antecedent::PooledMechanismSet {
     let mut ledger = StudyBuilder::evidence_ledger();
     let parent_rows = add(&mut ledger, "context 0", 0..100);
     let child_rows = add(&mut ledger, "context 1", 100..200);
     let cause = add(&mut ledger, "rows of the cause", 200..300);
     let terms = vec![ParameterTerm::Intercept, ParameterTerm::Coefficient("X".into())];
-    let mechanism = |population: &str, (intercept, slope, variance): (f64, f64, f64), artifact, rows| {
-        linear(
-            "Y",
-            population,
-            intercept,
-            1.0,
-            &[("X", slope)],
-            artifact,
-            rows,
-            Some(uncertainty(terms.clone(), vec![variance, 0.0, 0.0, variance])),
-        )
-    };
+    let mechanism =
+        |population: &str, (intercept, slope, variance): (f64, f64, f64), artifact, rows| {
+            linear(
+                "Y",
+                population,
+                intercept,
+                1.0,
+                &[("X", slope)],
+                artifact,
+                rows,
+                Some(uncertainty(terms.clone(), vec![variance, 0.0, 0.0, variance])),
+            )
+        };
     let composition = StudyBuilder::mechanism_composition(
         request(
             vec![
