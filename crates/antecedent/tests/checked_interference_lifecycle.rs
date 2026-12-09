@@ -287,7 +287,11 @@ fn bernoulli_neighbor_count_design_route_is_sealed_refreshable_and_artifact_scop
             .any(|dependency| dependency.as_ref() == "dependencies.checked_interference_operation")
     );
     let refused = rebind_estimate(&mut prepared, wrong_unit_count(), &context).unwrap_err();
-    assert!(matches!(&refused, antecedent::CausalError::Compile { .. }), "{refused}");
+    assert_eq!(
+        refused.detail(),
+        Some(antecedent_core::reason_details::interference_design::ROW_COUNTS_MISMATCH),
+        "{refused}"
+    );
 }
 
 #[test]
@@ -305,12 +309,20 @@ fn a_replacement_for_other_units_of_the_same_count_is_refused_by_the_network_ide
     let swapped = antecedent_data::UnitKey::from_row_labels(["south", "north"]).unwrap();
     let other_order = shifted_outcomes(&data, 0.5).with_unit_key(swapped).unwrap();
     let refused = rebind_estimate(&mut prepared, other_order, &context).unwrap_err();
-    assert!(matches!(&refused, antecedent::CausalError::Compile { .. }), "{refused}");
+    assert_eq!(
+        refused.detail(),
+        Some(antecedent_core::reason_details::interference_design::UNITS_CHANGED),
+        "{refused}"
+    );
 
     let renamed = antecedent_data::UnitKey::from_row_labels(["east", "west"]).unwrap();
     let other_units = shifted_outcomes(&data, 0.5).with_unit_key(renamed).unwrap();
     let refused = rebind_estimate(&mut prepared, other_units, &context).unwrap_err();
-    assert!(matches!(&refused, antecedent::CausalError::Compile { .. }), "{refused}");
+    assert_eq!(
+        refused.detail(),
+        Some(antecedent_core::reason_details::interference_design::UNITS_CHANGED),
+        "{refused}"
+    );
 
     rebind_estimate(&mut prepared, shifted_outcomes(&data, 1.0), &context)
         .expect("an unkeyed replacement inherits the declared units");
@@ -381,7 +393,11 @@ fn conjugate_gaussian_interference_route_is_sealed_refreshable_and_artifact_scop
             .any(|dependency| dependency.as_ref() == "dependencies.checked_interference_operation")
     );
     let refused = rebind_estimate(&mut prepared, wrong_unit_count(), &context).unwrap_err();
-    assert!(matches!(&refused, antecedent::CausalError::Compile { .. }), "{refused}");
+    assert_eq!(
+        refused.detail(),
+        Some(antecedent_core::reason_details::interference_design::ROW_COUNTS_MISMATCH),
+        "{refused}"
+    );
 }
 
 /// Bind `data` on a new branch, materialize and estimate it, then adopt the branch as the handle.
@@ -458,6 +474,11 @@ fn full_study_admits_initial_and_refutation_probability_work_as_one_procedure() 
     assert!(matches!(absent.estimate(&data, &low), Err(CausalError::Resource { .. })));
     let point_error = absent.estimate(&data, &exact).unwrap_err();
     assert!(!matches!(point_error, CausalError::Resource { .. }), "{point_error}");
+    assert_eq!(
+        point_error.detail(),
+        Some(antecedent_core::reason_details::interference_exposure::EXPOSURE_ABSENT),
+        "{point_error}"
+    );
 
     // The re-randomization count is the check's own, and a mean test needs two.
     let network = NetworkData::try_new(data.clone(), []).unwrap();
@@ -473,4 +494,9 @@ fn full_study_admits_initial_and_refutation_probability_work_as_one_procedure() 
         .build()
         .unwrap_err();
     assert_eq!(refused.reason_code(), Some("invalid_argument"), "{refused}");
+    assert_eq!(
+        refused.detail(),
+        Some(antecedent_core::reason_details::rerandomization::REPLICATES_BELOW_TWO),
+        "{refused}"
+    );
 }

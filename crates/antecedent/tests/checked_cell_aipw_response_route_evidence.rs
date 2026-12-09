@@ -174,7 +174,8 @@ fn cell_aipw_route_refuses_nonbinary_intervention_levels() {
     let error = builder(data(0.0), invalid, RefuteSuite::None, true)
         .run(&antecedent_core::ExecutionContext::for_tests(821))
         .unwrap_err();
-    assert!(matches!(error.peeled(), antecedent::CausalError::Unsupported { .. }), "{error}");
+    assert_eq!(error.reason_code(), Some("joint_cell_unsupported"), "{error}");
+    assert_eq!(error.detail(), Some(antecedent_core::reason_details::cell_aipw::NON_BINARY_LEVEL));
 }
 
 /// Bind `data` on a new branch, materialize and estimate it, then adopt the branch as the handle.

@@ -410,8 +410,9 @@ fn graph_posterior_conditional_effect_body() {
                 let refused = rebind_estimate(&mut prepared, reordered_data(), &ctx)
                     .err()
                     .unwrap_or_else(|| panic!("{coordinate}: reordered columns must be refused"));
-                assert!(
-                    matches!(&refused, antecedent::CausalError::Compile { .. }),
+                assert_eq!(
+                    refused.detail(),
+                    Some(antecedent_core::reason_details::prepared_refresh::SCHEMA_CHANGED),
                     "{coordinate}: {refused}"
                 );
 

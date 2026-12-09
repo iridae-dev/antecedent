@@ -613,14 +613,20 @@ mod tradeoff {
     }
 }
 
+/// The bits of a value, with either zero reading as the same zero: a computed zero may carry
+/// either sign, every other value is compared exactly.
+fn value_bits(value: f64) -> u64 {
+    if value.abs().to_bits() == 0 { 0 } else { value.to_bits() }
+}
+
 /// The bits of a value range, so a hand value is compared exactly.
 fn range_bits(range: Option<(f64, f64)>) -> Option<(u64, u64)> {
-    range.map(|(low, high)| (low.to_bits(), high.to_bits()))
+    range.map(|(low, high)| (value_bits(low), value_bits(high)))
 }
 
 /// The bits of the per-atom values of an action, so a hand value is compared exactly.
 fn atom_bits(values: &[Option<f64>]) -> Vec<Option<u64>> {
-    values.iter().map(|value| value.map(f64::to_bits)).collect()
+    values.iter().map(|value| value.map(value_bits)).collect()
 }
 
 fn flag(hit: bool) -> f64 {

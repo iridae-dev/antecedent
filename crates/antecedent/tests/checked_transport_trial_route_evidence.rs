@@ -176,7 +176,12 @@ fn transport_trial_executes_from_retained_sid_proof_after_builder_drop_body() {
         }
         assert!(matches!(prepared.retained_operation(), RetainedOperation::TransportTrial(..)));
         let refused = rebind_estimate(&mut prepared, widened(), &ctx).expect_err("widened");
-        assert!(matches!(refused.peeled(), antecedent::CausalError::Compile { .. }), "{refused}");
+        assert_eq!(refused.reason_code(), Some("schema_mismatch"), "{refused}");
+        assert_eq!(
+            refused.detail(),
+            Some(antecedent_core::reason_details::prepared_refresh::SCHEMA_CHANGED),
+            "{refused}"
+        );
         // The refused refresh leaves the handle on its last good branch.
         assert!(rebind_estimate(&mut prepared, shifted.clone(), &ctx).is_ok());
     }
@@ -705,6 +710,7 @@ mod declared_design {
                 let error =
                     run(builder(table(&weighted["rows"])).refute(suite)).expect_err("refused");
                 assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
+                assert_eq!(error.detail(), Some(antecedent_core::reason_details::transport_trial_declaration::WEIGHTS_WITH_VALIDATION_SUITE), "{error}");
             }
         });
     }
@@ -715,9 +721,10 @@ mod declared_design {
             let all = reference();
             let base = &all["estimate"].as_array().unwrap()[0];
             let plain = run(builder(table(&base["rows"]))).unwrap();
-            let refused = |result: Result<StudyResult, CausalError>| {
+            let refused = |result: Result<StudyResult, CausalError>, detail: &str| {
                 let error = result.expect_err("a declaration was ignored");
                 assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
+                assert_eq!(error.detail(), Some(detail), "{error}");
             };
             // An estimator the route does not run is refused for the quantity: it does not estimate
             // a transport query.
@@ -735,14 +742,20 @@ mod declared_design {
             );
             // Clip or trim of probabilities that are the design, and a population registry the
             // target rows never consult.
-            refused(run(builder(table(&base["rows"])).overlap_policy(
-                antecedent_estimate::OverlapPolicy::RequireDiagnostics {
-                    clip: Some(0.2),
-                    trim: Some(0.2),
-                },
-            )));
-            refused(run(builder(table(&base["rows"]))
-                .population_registry(antecedent_core::PopulationRegistry::default())));
+            refused(
+                run(builder(table(&base["rows"])).overlap_policy(
+                    antecedent_estimate::OverlapPolicy::RequireDiagnostics {
+                        clip: Some(0.2),
+                        trim: Some(0.2),
+                    },
+                )),
+                antecedent_core::reason_details::transport_trial_declaration::OVERLAP_POLICY_IGNORED,
+            );
+            refused(
+                run(builder(table(&base["rows"]))
+                    .population_registry(antecedent_core::PopulationRegistry::default())),
+                antecedent_core::reason_details::transport_trial_declaration::POPULATION_REGISTRY_IGNORED,
+            );
             // The replicate count has a default, so it cannot be told from a declaration; the
             // full suite is the one that reads it, in its bootstrap range.
             let full = run(builder(table(&base["rows"]))
@@ -764,25 +777,38 @@ mod declared_design {
             let estimate = reference()["estimate"].as_array().unwrap().clone();
             let base = &estimate[0];
             let n = base["rows"]["outcome"].as_array().unwrap().len();
-            let refused = |result: Result<StudyResult, CausalError>| {
+            let refused = |result: Result<StudyResult, CausalError>, detail: &str| {
                 let error = result.expect_err("an estimate was published");
                 assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
+                assert_eq!(error.detail(), Some(detail), "{error}");
             };
             // A clustered panel without labels: no whole cluster can be formed.
-            refused(run(builder(table(&base["rows"]))
-                .sampling_design(DeclaredSamplingDesign::ClusteredPanel)));
+            refused(
+                run(builder(table(&base["rows"]))
+                    .sampling_design(DeclaredSamplingDesign::ClusteredPanel)),
+                antecedent_core::reason_details::transport_trial_declaration::CLUSTERED_PANEL_WITHOUT_LABELS,
+            );
             // Labels for fewer rows than the table has.
-            refused(run(builder(table(&base["rows"]))
-                .sampling_design(DeclaredSamplingDesign::ClusteredPanel)
-                .score_dependence(ScoreDependence::clusters(vec![1_u32; n - 1]))));
+            refused(
+                run(builder(table(&base["rows"]))
+                    .sampling_design(DeclaredSamplingDesign::ClusteredPanel)
+                    .score_dependence(ScoreDependence::clusters(vec![1_u32; n - 1]))),
+                antecedent_core::reason_details::transport_trial_declaration::CLUSTER_LABELS_LENGTH,
+            );
             // Labels beside a design that does not read them, and a lag beside a clustered panel.
-            refused(run(builder(table(&base["rows"]))
-                .score_dependence(ScoreDependence::clusters(vec![1_u32; n]))));
-            refused(run(builder(table(&base["rows"]))
-                .sampling_design(DeclaredSamplingDesign::DependentTimeSeries)
-                .score_dependence(ScoreDependence::clusters(
-                    (0..u32::try_from(n).unwrap()).collect::<Vec<_>>(),
-                ))));
+            refused(
+                run(builder(table(&base["rows"]))
+                    .score_dependence(ScoreDependence::clusters(vec![1_u32; n]))),
+                antecedent_core::reason_details::transport_trial_declaration::DEPENDENCE_DESIGN_MISMATCH,
+            );
+            refused(
+                run(builder(table(&base["rows"]))
+                    .sampling_design(DeclaredSamplingDesign::DependentTimeSeries)
+                    .score_dependence(ScoreDependence::clusters(
+                        (0..u32::try_from(n).unwrap()).collect::<Vec<_>>(),
+                    ))),
+                antecedent_core::reason_details::transport_trial_declaration::DEPENDENCE_DESIGN_MISMATCH,
+            );
             // Sampling weights declared on an estimator the route does not run.
             let declared = antecedent_estimate::SamplingWeights::new(vec![1.0; n]).unwrap();
             let error = run(builder(table(&base["rows"])).estimator(
@@ -795,11 +821,11 @@ mod declared_design {
                 .sampling_design(DeclaredSamplingDesign::ClusteredPanel)
                 .score_dependence(ScoreDependence::clusters(vec![3_u32; n])))
             .expect_err("one cluster");
-            assert!(
-                matches!(
-                    error.peeled(),
-                    CausalError::Estimate(antecedent_estimate::EstimationError::Data(_))
-                ),
+            assert!(matches!(error.peeled(), CausalError::Estimate(_)), "{error}");
+            assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
+            assert_eq!(
+                error.detail(),
+                Some(antecedent_core::reason_details::transport_design::TOO_FEW_CLUSTERS),
                 "{error}"
             );
         });

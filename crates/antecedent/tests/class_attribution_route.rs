@@ -405,6 +405,7 @@ fn admg_hedge_body() {
         let error =
             tabular_study(&data, graph.clone(), &query, &frequentist()).run(&ctx).unwrap_err();
         assert!(matches!(error, CausalError::NotIdentified { .. }), "{error}");
+        assert!(error.is_identification_refusal(), "{error}");
         assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
     }
 }
@@ -636,6 +637,7 @@ fn temporal_admg_hedge_body() {
     template.insert_bidirected(lagged_x, y).unwrap();
     let error = series_study(&data, template).run(&ctx).unwrap_err();
     assert!(matches!(error, CausalError::NotIdentified { .. }), "{error}");
+    assert!(error.is_identification_refusal(), "{error}");
     assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
 }
 
@@ -711,6 +713,6 @@ fn temporal_posterior_members_share_the_original_complete_ticks() {
         let mixture = result.structural_response.as_ref().unwrap();
         assert_eq!(mixture.atoms.len(), 2);
         assert_eq!(mixture.identified_mass.to_bits(), 1.0_f64.to_bits());
-        assert_eq!(mixture.unevaluable_mass.to_bits(), 0.0_f64.to_bits());
+        assert_eq!(mixture.unevaluable_mass.abs().to_bits(), 0_u64);
     });
 }

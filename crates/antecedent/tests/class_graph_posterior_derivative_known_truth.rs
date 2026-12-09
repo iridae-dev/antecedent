@@ -38,6 +38,23 @@ use antecedent_graph::{Admg, DenseNodeId};
 use antecedent_prob::InferenceDiagnostics;
 use serde_json::Value;
 
+/// Whether `error` is the thin-window refusal of a local response fit: an off-support point
+/// whose kernel window holds too little weight for the residual scale to be estimable.
+fn is_thin_local_window(error: &antecedent::CausalError) -> bool {
+    use antecedent::CausalError;
+    use antecedent_validate::ValidationError;
+    match error.peeled() {
+        CausalError::Estimate(inner)
+        | CausalError::Validate(ValidationError::Estimation(inner)) => matches!(
+            inner,
+            antecedent_estimate::EstimationError::Stats(
+                antecedent_stats::StatsError::InsufficientLocalWeight { .. }
+            )
+        ),
+        _ => false,
+    }
+}
+
 fn fixture() -> Value {
     serde_json::from_str(include_str!(
         "../../../assurance/verification/conformance/response/class_derivative_states/expected.json"
@@ -387,11 +404,26 @@ fn class_graph_posterior_derivative_routes_and_refuter_states_known_truth() {
                         // message calls a statement about the prior.
                         let prior = report(&result, "prior_predictive")
                             .unwrap_or_else(|| panic!("{label}: no prior predictive check"));
-                        assert!(
-                            prior.passed || prior.failure_condition.is_some(),
-                            "{label}: {:?}",
-                            prior.failure_condition
-                        );
+                        // Each atom's own prior check may fail only by its dispersion, and only
+                        // with the prior spread above the observed spread (a statement about the
+                        // prior); a mixed verdict fails when any atom's does.
+                        let prior_checks: Vec<_> = result
+                            .predictive_checks
+                            .iter()
+                            .filter(|check| {
+                                check.kind == antecedent::validate::PredictiveCheckKind::Prior
+                            })
+                            .collect();
+                        assert!(!prior_checks.is_empty(), "{label}: no prior predictive summary");
+                        for check in prior_checks {
+                            assert!(
+                                check.p_value >= 0.05
+                                    && (check.dispersion_p_value >= 0.05
+                                        || check.dispersion_tails[0] <= check.dispersion_tails[1]),
+                                "{label}: {:?}",
+                                prior.failure_condition
+                            );
+                        }
                         // A derivative's posterior is a Rubin Bayesian bootstrap that reads no prior: no
                         // prior-sensitivity refit runs, and a full suite reports the check not applicable.
                         assert!(report(&result, "prior_sensitivity").is_none(), "{label}");
@@ -445,13 +477,11 @@ fn class_graph_posterior_derivative_planted_off_support_point_is_detected() {
                         assert!(!support.passed, "{label}: off-support point not detected");
                     }
                     Err(error) => assert!(
-                        matches!(
-                            error.peeled(),
-                            antecedent::CausalError::Estimate(_)
-                                | antecedent::CausalError::Validate(_)
-                                | antecedent::CausalError::Compile { .. }
-                                | antecedent::CausalError::Rejected(_)
-                        ),
+                        is_thin_local_window(&error)
+                            || matches!(
+                                error.peeled(),
+                                antecedent::CausalError::NotIdentified { .. }
+                            ),
                         "{label}: {error}"
                     ),
                 }

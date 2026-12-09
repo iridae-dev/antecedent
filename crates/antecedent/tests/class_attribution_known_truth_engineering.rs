@@ -1036,6 +1036,7 @@ fn a_hedged_class_attribution_is_refused_with_the_witness_and_the_masses_are_sta
             assert_supported(study.support_status(), "hedge");
             let error = study.run(&ctx()).unwrap_err();
             assert!(matches!(error, CausalError::NotIdentified { .. }), "{error}");
+            assert!(error.is_identification_refusal(), "{error}");
             assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
         }
         // A PAG whose only completion is the invisible directed edge x -> y (read as possibly
@@ -1057,6 +1058,8 @@ fn a_hedged_class_attribution_is_refused_with_the_witness_and_the_masses_are_sta
             .unwrap();
         let error = study.run(&ctx()).unwrap_err();
         assert!(matches!(error, CausalError::NotIdentified { .. }), "{error}");
+        assert!(error.is_identification_refusal(), "{error}");
+        assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
         // The temporal analogue: a lagged cause and its effect sharing a latent cause.
         let series = Case::of(&document, "temporal_cpdag_anomaly");
         let columns = series.columns();
@@ -1076,6 +1079,7 @@ fn a_hedged_class_attribution_is_refused_with_the_witness_and_the_masses_are_sta
             .unwrap();
         let error = study.run(&ctx()).unwrap_err();
         assert!(matches!(error, CausalError::NotIdentified { .. }), "{error}");
+        assert!(error.is_identification_refusal(), "{error}");
         assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
     });
 }
@@ -1120,6 +1124,7 @@ fn a_change_attribution_validation_is_refused_for_classes_and_posteriors() {
                         ),
                         "{name}: {refusal}"
                     );
+                    assert_eq!(refusal.reason_code(), Some("not_supported"), "{name}: {refusal}");
                 }
             }
         }

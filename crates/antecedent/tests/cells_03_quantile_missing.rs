@@ -230,14 +230,10 @@ fn cells_03_quantile_refuses_a_treatment_level_no_row_carries() {
         let error = quantile(data.clone(), levels, restricted, None)
             .err()
             .unwrap_or_else(|| panic!("{levels:?}: an empty arm was estimated"));
-        assert!(
-            matches!(
-                error.peeled(),
-                CausalError::Data(antecedent_data::DataError::InvalidArgument { .. })
-                    | CausalError::Estimate(antecedent_estimate::EstimationError::Data(
-                        antecedent_data::DataError::InvalidArgument { .. }
-                    ))
-            ),
+        assert_eq!(error.reason_code(), Some("invalid_argument"), "{levels:?}: {error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::cross_fit::ARM_MISSING_IN_FOLD),
             "{levels:?}: {error}"
         );
     }
@@ -405,6 +401,11 @@ fn cells_03_discontinuity_refuses_a_temporal_graph_and_the_time_discontinuity_re
     ];
     for graph in graphs {
         let error = time(Some(graph)).expect_err("a graph was ignored by the design-based query");
-        assert!(matches!(error.peeled(), CausalError::Unsupported { .. }), "{error}");
+        assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::design_based_query::GRAPH_DECLARED),
+            "{error}"
+        );
     }
 }

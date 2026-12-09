@@ -294,6 +294,23 @@ fn frequentist_class_vector_derivatives_report_bands_or_withhold() {
     assert!(bands > 0);
 }
 
+/// Whether `error` is the thin-window refusal of a local response fit: an off-support point
+/// whose kernel window holds too little weight for the residual scale to be estimable.
+fn is_thin_local_window(error: &antecedent::CausalError) -> bool {
+    use antecedent::CausalError;
+    use antecedent_validate::ValidationError;
+    match error.peeled() {
+        CausalError::Estimate(inner)
+        | CausalError::Validate(ValidationError::Estimation(inner)) => matches!(
+            inner,
+            antecedent_estimate::EstimationError::Stats(
+                antecedent_stats::StatsError::InsufficientLocalWeight { .. }
+            )
+        ),
+        _ => false,
+    }
+}
+
 #[test]
 fn class_derivative_planted_off_support_point_is_detected() {
     let pin = fixture();
@@ -329,14 +346,7 @@ fn class_derivative_planted_off_support_point_is_detected() {
                             report(&result, "derivative.support").expect("support report");
                         assert!(!support.passed, "{label}: off-support point not detected");
                     }
-                    Err(error) => assert!(
-                        matches!(
-                            error.peeled(),
-                            antecedent::CausalError::Estimate(_)
-                                | antecedent::CausalError::Validate(_)
-                        ),
-                        "{label}: {error}"
-                    ),
+                    Err(error) => assert!(is_thin_local_window(&error), "{label}: {error}"),
                 }
             }
         }

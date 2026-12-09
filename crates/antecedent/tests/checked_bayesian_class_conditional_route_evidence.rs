@@ -271,8 +271,9 @@ fn bayesian_class_conditional_effect_is_sealed_across_lifecycle() {
                     assert_eq!(rebound.completion_count, plan.completion_count);
                     let refused = rebind_estimate(&mut prepared, reordered_class_data(), &ctx)
                         .expect_err("a schema-changing refresh must be refused");
-                    assert!(
-                        matches!(&refused, antecedent::CausalError::Compile { .. }),
+                    assert_eq!(
+                        refused.detail(),
+                        Some(antecedent_core::reason_details::prepared_refresh::SCHEMA_CHANGED),
                         "{coordinate}: {refused}"
                     );
 

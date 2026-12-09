@@ -161,8 +161,9 @@ fn codetermined_joint_cell_aipw_response_body() {
     ])
     .unwrap();
     let error = rebind_estimate(&mut prepared, three_columns, &context).unwrap_err();
-    assert!(
-        matches!(&error, antecedent::CausalError::Compile { .. }),
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::prepared_refresh::SCHEMA_CHANGED),
         "schema-changed refresh must be refused: {error}"
     );
 

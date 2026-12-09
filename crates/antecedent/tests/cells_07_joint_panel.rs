@@ -32,7 +32,7 @@ use antecedent_data::{
     UnknownCategoryPolicy, ValidityBitmap,
 };
 use antecedent_estimate::joint_panel::{
-    PanelChannelHistory, PanelChannelProgram, PanelError, PanelFitOptions, PanelInference,
+    PanelChannelHistory, PanelChannelProgram, PanelFitOptions, PanelInference,
     PanelInteractionSpec, PanelOptimizerOptions, PanelProgram, PanelScenario,
 };
 
@@ -237,7 +237,11 @@ fn a_categorical_channel_is_refused_not_read_as_a_magnitude() {
     let request = request(&source, 1.0);
     let error = Study::prepare_joint_panel(source, request, &ctx())
         .expect_err("a dictionary-coded channel was read as a dose");
-    assert!(matches!(&error, JointPanelError::Compile(_)), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::joint_panel::COLUMN_NOT_NUMERIC),
+        "{error}"
+    );
 }
 
 #[test]
@@ -245,11 +249,19 @@ fn a_constant_or_collinear_channel_is_refused_and_a_constant_outcome_is_reproduc
     let mut constant = base();
     constant.b = vec![1.0; 8];
     let error = prepare_error(four(&constant));
-    assert!(matches!(&error, JointPanelError::Engine(PanelError::Invalid(_))), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::joint_panel::CHANNEL_CONSTANT),
+        "{error}"
+    );
     let mut collinear = base();
     collinear.b = collinear.a.clone();
     let error = prepare_error(four(&collinear));
-    assert!(matches!(&error, JointPanelError::Engine(PanelError::Invalid(_))), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::joint_panel::CHANNEL_COLLINEAR),
+        "{error}"
+    );
     // A constant outcome has every world's mean equal to that constant, and the fitted
     // interaction contrast is zero.
     let mut flat = base();

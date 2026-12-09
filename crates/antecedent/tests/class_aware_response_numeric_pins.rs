@@ -228,6 +228,7 @@ fn assert_envelope_diagnostic(
     let identification = &section["identification"];
     let identified = identification["identified_mass"].as_f64().unwrap().to_string();
     let unidentified = identification["unidentified_mass"].as_f64().unwrap().to_string();
+    let cases = identification["completion_count"].as_u64().unwrap().to_string();
     let code = if class == "cpdag" { "identify.cpdag.envelope" } else { "identify.pag.envelope" };
     let field = |d: &antecedent_core::Diagnostic, key: &str, value: &str| {
         d.fields.iter().any(|(k, v)| k.as_ref() == key && v.as_ref() == value)
@@ -235,9 +236,10 @@ fn assert_envelope_diagnostic(
     assert!(
         result.diagnostics.iter().any(|d| d.code.as_ref() == code
             && field(d, "identified_mass", &identified)
-            && field(d, "unidentified_mass", &unidentified)),
+            && field(d, "unidentified_mass", &unidentified)
+            && field(d, "cases", &cases)),
         "{class} envelope diagnostic must report identified_mass={identified}, \
-         unidentified_mass={unidentified}; got {:?}",
+         unidentified_mass={unidentified}, cases={cases}; got {:?}",
         result.diagnostics
     );
 }
@@ -344,8 +346,8 @@ fn class_aware_intervention_pins_against_ate_envelope() {
                 .identify_pag_envelope(pag, &AverageEffectQuery::binary_ate(t, y))
                 .unwrap();
             assert_eq!(
-                env.identified_weight.0.to_bits(),
-                0.0_f64.to_bits(),
+                env.identified_weight.0.abs().to_bits(),
+                0_u64,
                 "invisible causal edges cannot support response adjustment"
             );
             assert_eq!(env.unidentified_weight.0.to_bits(), (env.cases.len() as f64).to_bits());
@@ -422,8 +424,8 @@ fn class_aware_curve_regression_pins_on_continuous_t() {
                 .identify_pag_envelope(pag, &AverageEffectQuery::binary_ate(t, y))
                 .unwrap();
             assert_eq!(
-                env.identified_weight.0.to_bits(),
-                0.0_f64.to_bits(),
+                env.identified_weight.0.abs().to_bits(),
+                0_u64,
                 "invisible causal edges cannot support response adjustment"
             );
             assert_eq!(env.unidentified_weight.0.to_bits(), (env.cases.len() as f64).to_bits());
@@ -528,7 +530,7 @@ fn class_aware_bayesian_intervention_pins_against_ate_envelope() {
             let env = antecedent_identify::GeneralizedAdjustmentIdentifier::new()
                 .identify_pag_envelope(pag, &AverageEffectQuery::binary_ate(t, y))
                 .unwrap();
-            assert_eq!(env.identified_weight.0.to_bits(), 0.0_f64.to_bits());
+            assert_eq!(env.identified_weight.0.abs().to_bits(), 0_u64);
             continue;
         }
         // `cpdag_ate_contrast` is the same fixture value pinned in
@@ -843,14 +845,17 @@ fn class_aware_ambiguous_curve_keeps_each_completions_answer() {
         panic!("a disagreeing class publishes a partially identified envelope");
     };
     for index in 0..grid.len() {
-        assert_eq!(
-            envelope.lower[index].to_bits(),
-            unadjusted[index].min(adjusted[index]).to_bits()
-        );
-        assert_eq!(
-            envelope.upper[index].to_bits(),
-            unadjusted[index].max(adjusted[index]).to_bits()
-        );
+        // Equal as numbers: a bound of zero may carry either sign.
+        assert!(antecedent_test_support::within(
+            envelope.lower[index],
+            unadjusted[index].min(adjusted[index]),
+            0.0
+        ));
+        assert!(antecedent_test_support::within(
+            envelope.upper[index],
+            unadjusted[index].max(adjusted[index]),
+            0.0
+        ));
     }
 
     // AverageEffect completions: adjusted 0.4, unadjusted the OLS slope of y on t.

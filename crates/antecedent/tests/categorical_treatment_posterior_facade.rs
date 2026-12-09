@@ -23,7 +23,7 @@ use antecedent_io::categorical_treatment_artifact::{
 fn assert_changed_identity(error: &CategoricalTreatmentArtifactError, field: &str) {
     let (code, detail, explanation) = error.refusal().expect("a changed identity is a refusal");
     assert_eq!(code, "route_not_supported");
-    assert_eq!(detail, "categorical_treatment.wrong_contract");
+    assert_eq!(detail, antecedent_core::reason_details::categorical_treatment::WRONG_CONTRACT);
     assert_eq!(explanation, format!("{field} changed"));
 }
 
@@ -214,7 +214,11 @@ fn an_independent_consumer_recomputes_the_section_and_refuses_edits() {
     let [lower, upper] = edited.posterior.as_ref().unwrap().level_contrasts[0].interval;
     edited.posterior.as_mut().unwrap().level_contrasts[0].interval = [lower + 0.5, upper];
     let altered = encode_parts(&edited, &numbers, "altered-interval").unwrap();
-    assert!(CategoricalTreatment::consume(&altered, Some(sealed.identity())).is_err());
+    assert!(matches!(
+        CategoricalTreatment::consume(&altered, Some(sealed.identity())).err().unwrap(),
+        CategoricalTreatmentArtifactError::ResultMismatch(what)
+            if what == "posterior contrasts, moments or monotonicity bounds"
+    ));
 
     // A resealed posterior edit is caught by the recomputation.
     let (mut meta, numbers) = decode_parts(&bytes).unwrap();

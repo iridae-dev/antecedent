@@ -257,6 +257,47 @@ impl CustomEffectValidator for FailNth {
     }
 }
 
+/// Whether the run carries the class-posterior refuter note naming completion enumeration as
+/// the weight inside an atom and the posterior as the weight between atoms exactly when the
+/// outer scalar mix ran.
+fn has_class_envelope(result: &antecedent::StudyResult) -> bool {
+    result.diagnostics.iter().any(|d| {
+        let field = |key: &str| {
+            d.fields.iter().find(|(k, _)| k.as_ref() == key).map(|(_, v)| v.as_ref().to_owned())
+        };
+        d.code.as_ref() == "refute.envelope.class_posterior"
+            && field("inner_weight_basis").as_deref() == Some("completion_enumeration")
+            && matches!(
+                (field("outer_mix").as_deref(), field("outer_weight_basis").as_deref()),
+                (Some("mixed"), Some("posterior_probability")) | (Some("skipped"), Some("none"))
+            )
+    })
+}
+
+/// The unidentified mass the structural-aggregation note reports, read from its typed field.
+fn aggregation_unidentified_mass(result: &antecedent::StudyResult) -> Option<f64> {
+    result
+        .diagnostics
+        .iter()
+        .filter(|d| d.code.as_ref() == "estimate.graph_posterior.structural_aggregation")
+        .find_map(|d| {
+            d.fields
+                .iter()
+                .find(|(k, _)| k.as_ref() == "unidentified_mass")
+                .and_then(|(_, v)| v.as_ref().parse::<f64>().ok())
+        })
+}
+
+/// Whether the structural-aggregation note reports the mass the structural response retains.
+fn aggregation_matches_response(result: &antecedent::StudyResult) -> bool {
+    let (Some(noted), Some(response)) =
+        (aggregation_unidentified_mass(result), result.structural_response.as_ref())
+    else {
+        return false;
+    };
+    (noted - response.unidentified_mass).abs() < 1e-12
+}
+
 fn has_policy(result: &antecedent::StudyResult, policy: StructuralAggregationPolicy) -> bool {
     result.diagnostics.iter().any(|d| {
         d.code.as_ref() == "estimate.graph_posterior.structural_aggregation"
@@ -297,12 +338,8 @@ fn class_posterior_cpdag_and_pag_average_effect_none_runs() {
         );
         assert!((unidentified_w - 0.2).abs() < 1e-12);
         assert_eq!(cpdag.identification.status, IdentificationStatus::GraphDependent);
-        assert!(
-            cpdag
-                .diagnostics
-                .iter()
-                .any(|d| { d.code.as_ref() == "estimate.graph_posterior.structural_aggregation" })
-        );
+        assert!(has_policy(&cpdag, StructuralAggregationPolicy::GraphDependentAtoms));
+        assert!(aggregation_matches_response(&cpdag));
 
         let pag = run(
             data.clone(),
@@ -434,10 +471,7 @@ fn class_posterior_cpdag_and_pag_average_effect_cheap_and_full_run() {
                 "{inference:?} {suite:?} CPDAG must run per-atom refuters"
             );
             assert!(
-                cpdag
-                    .diagnostics
-                    .iter()
-                    .any(|d| { d.code.as_ref() == "refute.envelope.class_posterior" }),
+                has_class_envelope(&cpdag),
                 "{inference:?} {suite:?} CPDAG must name inner completion vs outer posterior mixing"
             );
             let mixture = cpdag.structural_response.as_ref().expect("class posterior mixture");
@@ -458,11 +492,7 @@ fn class_posterior_cpdag_and_pag_average_effect_cheap_and_full_run() {
                 !pag.refutations.is_empty(),
                 "{inference:?} {suite:?} PAG must run per-atom refuters"
             );
-            assert!(
-                pag.diagnostics
-                    .iter()
-                    .any(|d| { d.code.as_ref() == "refute.envelope.class_posterior" })
-            );
+            assert!(has_class_envelope(&pag));
             let pag_mix = pag.structural_response.as_ref().expect("pag class posterior mixture");
             assert!((pag_mix.unidentified_mass - 0.2).abs() < 1e-12);
         }
@@ -758,9 +788,7 @@ fn class_posterior_graph_posterior_conditional_effect_runs() {
                     "{label} {inference:?} {suite:?}: class conditional graph-posterior must publish structural aggregation"
                 );
                 assert!(
-                    result.diagnostics.iter().any(|d| {
-                        d.code.as_ref() == "estimate.graph_posterior.structural_aggregation"
-                    }),
+                    aggregation_matches_response(&result),
                     "{label} {inference:?} {suite:?}: structural_aggregation diagnostic"
                 );
                 match suite {
@@ -770,10 +798,7 @@ fn class_posterior_graph_posterior_conditional_effect_runs() {
                     ),
                     RefuteSuite::Cheap | RefuteSuite::Full => {
                         assert!(
-                            result
-                                .diagnostics
-                                .iter()
-                                .any(|d| { d.code.as_ref() == "refute.envelope.class_posterior" }),
+                            has_class_envelope(&result),
                             "{label} {inference:?} {suite:?}: per-atom class-posterior refuters"
                         );
                         assert!(
@@ -853,9 +878,7 @@ fn class_posterior_graph_posterior_response_runs() {
                     "{label} {query_label} {inference:?}: unidentified mass retained"
                 );
                 assert!(
-                    result.diagnostics.iter().any(|d| {
-                        d.code.as_ref() == "estimate.graph_posterior.structural_aggregation"
-                    }),
+                    aggregation_matches_response(&result),
                     "{label} {query_label} {inference:?}: structural_aggregation diagnostic"
                 );
                 assert!(

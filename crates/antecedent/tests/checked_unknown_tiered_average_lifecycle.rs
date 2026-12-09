@@ -110,9 +110,9 @@ fn unknown_tiered_average_lifecycle_body() {
     assert_eq!(bands.len(), 2);
     assert_eq!(structure.atoms.len(), 2);
     assert_eq!(structure.identified_mass.to_bits(), 1.0_f64.to_bits());
-    assert_eq!(structure.unidentified_mass.to_bits(), 0.0_f64.to_bits());
-    assert_eq!(structure.unevaluable_mass.to_bits(), 0.0_f64.to_bits());
-    assert_eq!(structure.subsampled_out_mass.to_bits(), 0.0_f64.to_bits());
+    assert_eq!(structure.unidentified_mass.abs().to_bits(), 0_u64);
+    assert_eq!(structure.unevaluable_mass.abs().to_bits(), 0_u64);
+    assert_eq!(structure.subsampled_out_mass.abs().to_bits(), 0_u64);
     for i in 0..2 {
         assert!(covariance.se(i).is_finite() && covariance.se(i) > 0.0);
         assert!((values[i] - truths[i]).abs() < 4.0 * covariance.se(i));

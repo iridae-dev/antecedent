@@ -192,7 +192,11 @@ fn bayesian_specialists_execute_from_retained_plan_after_builder_drop_body() {
         assert!(!consumed.acceptance.accepts_as_replayed_program());
 
         let refused = rebind_estimate(&mut prepared, widened(&fixture.data), &ctx).unwrap_err();
-        assert!(matches!(&refused, antecedent::CausalError::Compile { .. }), "{refused}");
+        assert_eq!(
+            refused.detail(),
+            Some(antecedent_core::reason_details::prepared_refresh::SCHEMA_CHANGED),
+            "{refused}"
+        );
     }
 }
 

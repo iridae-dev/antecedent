@@ -40,6 +40,12 @@ fn class_prior_refuses_frequentist() {
         .build()
         .unwrap_err();
     assert!(matches!(err.peeled(), CausalError::Unsupported { .. }), "{err}");
+    assert_eq!(err.reason_code(), Some("invalid_argument"), "{err}");
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::class_prior::REQUIRES_BAYESIAN),
+        "{err}"
+    );
 }
 
 #[test]
@@ -112,6 +118,11 @@ fn temporal_cpdag_graph_posterior_stays_refused() {
     // posterior atoms.
     let refusal = err.expect_err("a stub posterior without lag masks must refuse");
     assert!(matches!(refusal.peeled(), CausalError::Compile { .. }), "{refusal}");
+    assert_eq!(
+        refusal.detail(),
+        Some(antecedent_core::reason_details::dbn_posterior::LAG_MASKS_MISSING),
+        "{refusal}"
+    );
 }
 
 #[test]

@@ -413,17 +413,21 @@ fn held_out_body() {
     // The cell (1, 1) is never observed: its mean is not estimated from the other cells.
     let error =
         refused(study(table(None, true), level_query(1.0, 1.0), None, None, 0), "empty cell");
-    assert!(
-        matches!(
-            error.peeled(),
-            CausalError::Estimate(antecedent_estimate::EstimationError::Unsupported { .. })
-        ),
+    assert_eq!(error.reason_code(), Some("joint_cell_unsupported"), "{error:?}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::cell_aipw::EMPTY_CELL),
         "{error:?}"
     );
     // A level between the observed cells is not a cell.
     let error =
         refused(study(table(None, false), level_query(0.5, 1.0), None, None, 0), "half level");
-    assert!(matches!(error.peeled(), CausalError::Unsupported { .. }), "{error:?}");
+    assert_eq!(error.reason_code(), Some("joint_cell_unsupported"), "{error:?}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::cell_aipw::NON_BINARY_LEVEL),
+        "{error:?}"
+    );
     // The batch refuses the unobserved cell the same way.
     let data = table(None, true);
     let error = BatchStudy::new(data.clone(), dag())
@@ -432,11 +436,10 @@ fn held_out_body() {
         .prepare_cells(&[level_query(1.0, 1.0)], &ctx())
         .and_then(|prepared| prepared.estimate(&data, &ctx()))
         .expect_err("a batch estimated an unobserved cell");
-    assert!(
-        matches!(
-            error.peeled(),
-            CausalError::Estimate(antecedent_estimate::EstimationError::Unsupported { .. })
-        ),
+    assert_eq!(error.reason_code(), Some("joint_cell_unsupported"), "{error:?}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::cell_aipw::EMPTY_CELL),
         "{error:?}"
     );
 }
@@ -660,14 +663,10 @@ fn dependence_refusal_body() {
     let short =
         dependent_study(table(), Some(DeclaredSamplingDesign::ClusteredPanel), Some(labels(59)));
     let short = refused(short, "a short label vector");
-    assert!(
-        matches!(
-            short.peeled(),
-            CausalError::Data(antecedent_data::DataError::InvalidArgument { .. })
-                | CausalError::Estimate(antecedent_estimate::EstimationError::Data(
-                    antecedent_data::DataError::InvalidArgument { .. }
-                ))
-        ),
+    assert_eq!(short.reason_code(), Some("invalid_argument"), "{short}");
+    assert_eq!(
+        short.detail(),
+        Some(antecedent_core::reason_details::score_dependence::LABELS_SHORT),
         "{short}"
     );
     let single = dependent_study(

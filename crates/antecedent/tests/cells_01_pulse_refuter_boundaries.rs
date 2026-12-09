@@ -291,7 +291,8 @@ fn cells_01_a_pulse_far_outside_the_observed_range_is_flagged_then_refused_beyon
     let wide = ExecutionContext::for_tests(5).with_pulse_extrapolation_ranges(1000.0).unwrap();
     assert!(pulse_with(1000.0, &wide).is_ok());
     let tight = ExecutionContext::for_tests(5).with_pulse_extrapolation_ranges(1.0).unwrap();
-    assert!(pulse_with(7.0, &tight).is_err());
+    let tightened = pulse_with(7.0, &tight).expect_err("a tightened bound refuses the pulse");
+    assert_eq!(tightened.reason_code(), Some("positivity_violated"), "{tightened}");
     assert!(ExecutionContext::for_tests(5).with_pulse_extrapolation_ranges(f64::NAN).is_none());
 }
 

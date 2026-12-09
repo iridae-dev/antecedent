@@ -112,9 +112,13 @@ fn a_temporal_graph_is_refused_by_the_interference_contrast_which_runs_on_a_stat
 #[test]
 fn a_missing_outcome_or_declared_missing_policy_is_refused_by_the_interference_contrast() {
     // An outcome cell that is not observed is not dropped or imputed: the contrast is refused.
-    assert!(
-        interference([1.0, f64::NAN], contrast(0.0, 1.0), NONE).is_err(),
-        "a missing outcome was averaged over"
+    let refused = interference([1.0, f64::NAN], contrast(0.0, 1.0), NONE)
+        .expect_err("a missing outcome was averaged over");
+    assert_eq!(refused.reason_code(), Some("invalid_argument"), "{refused}");
+    assert_eq!(
+        refused.detail(),
+        Some(antecedent_core::reason_details::interference_exposure::NON_FINITE_INPUT),
+        "{refused}"
     );
     // And no missing-data policy is executed: each is refused at build with the policy named.
     for (policy, name) in [
@@ -136,9 +140,13 @@ fn an_exposure_level_beyond_the_binary_assignment_is_refused_not_estimated() {
     assert_exact_enumeration(&interference([1.0, 4.0], contrast(0.0, 1.0), NONE).unwrap());
     // The assignment is one binary indicator per unit, so a third own-treatment level is never
     // realised by any unit and its exposure probability is zero.
-    assert!(
-        interference([1.0, 4.0], contrast(0.0, 2.0), NONE).is_err(),
-        "an unrealisable exposure level was estimated"
+    let refused = interference([1.0, 4.0], contrast(0.0, 2.0), NONE)
+        .expect_err("an unrealisable exposure level was estimated");
+    assert_eq!(refused.reason_code(), Some("positivity_violated"), "{refused}");
+    assert_eq!(
+        refused.detail(),
+        Some(antecedent_core::reason_details::interference_exposure::ZERO_EXPOSURE_PROBABILITY),
+        "{refused}"
     );
 }
 

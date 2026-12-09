@@ -67,7 +67,7 @@ fn checked_glm_accepted_and_explicit_retain_design_and_dependency_refusal() {
                     panic!("retained checked GLM plan")
                 };
                 assert_eq!(plan.active.to_bits(), 1.0_f64.to_bits());
-                assert_eq!(plan.control.to_bits(), 0.0_f64.to_bits());
+                assert_eq!(plan.control.abs().to_bits(), 0_u64);
                 assert_eq!(plan.adjustment_set.as_ref(), &[VariableId::from_raw(2)]);
                 assert_eq!(plan.target_population, population);
                 let result = prepared.estimate(&data, &ctx).unwrap();
@@ -131,7 +131,7 @@ fn checked_rd_accepted_and_explicit_retain_cutoff_and_dependency_refusal() {
                 panic!("retained checked RD plan")
             };
             assert_eq!(plan.lowering().bandwidth.to_bits(), 0.8_f64.to_bits());
-            assert_eq!(plan.lowering().cutoff.to_bits(), 0.0_f64.to_bits());
+            assert_eq!(plan.lowering().cutoff.abs().to_bits(), 0_u64);
             let result = prepared.estimate(&data, &ctx).unwrap();
             assert!((result.effect() - 2.0).abs() < 1e-8, "effect={}", result.effect());
             if suite != RefuteSuite::None {

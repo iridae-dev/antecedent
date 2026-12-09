@@ -231,10 +231,9 @@ fn cells_06_a_declared_weight_has_no_field_and_the_wire_declaration_refuses_it()
     for field in ["weights", "sampling_weights", "unit_weights"] {
         let mut weighted = json.clone();
         weighted[field] = serde_json::json!([1.0, 2.0, 1.0, 2.0, 1.0, 2.0, 1.0, 2.0]);
-        assert!(
-            serde_json::from_value::<DeclarationWire>(weighted).is_err(),
-            "`{field}` must be refused by the declaration"
-        );
+        let refused = serde_json::from_value::<DeclarationWire>(weighted)
+            .expect_err("the declaration has no weights field");
+        assert!(refused.is_data(), "`{field}` must be refused by the declaration: {refused}");
     }
 }
 

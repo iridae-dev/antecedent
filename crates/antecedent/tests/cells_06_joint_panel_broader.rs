@@ -103,5 +103,10 @@ fn cells_06_a_held_out_whole_program_is_not_certified_by_the_broader_family_fit(
     // without a causal support.
     let result = held_out.estimate(&ctx).unwrap();
     assert!(result.point.iter().all(|world| world.means.iter().all(|m| m.is_finite())));
-    assert!(result.require_identified().is_err());
+    let refused = result.require_identified().unwrap_err();
+    assert_eq!(
+        refused.detail(),
+        Some(antecedent_core::reason_details::joint_panel::OBLIGATIONS_NOT_DISCHARGED),
+        "{refused}"
+    );
 }

@@ -57,16 +57,26 @@ fn prepare(
 fn cells_01_missing_cells_and_invalid_codes_are_refused_before_any_fit() {
     // A missing outcome cell, a missing channel cell and a negative channel code (a categorical
     // code is not a dose) are all invalid input to the engine, naming the finite-value rule.
-    for (label, data) in [
-        ("missing outcome", rebuilt(|_, c| c[2][10] = f64::NAN)),
-        ("missing channel", rebuilt(|_, c| c[0][10] = f64::NAN)),
-        ("negative channel code", rebuilt(|_, c| c[0][10] = -1.0)),
+    for (label, data, detail) in [
+        (
+            "missing outcome",
+            rebuilt(|_, c| c[2][10] = f64::NAN),
+            antecedent_core::reason_details::joint_panel::MISSING_CELL_WITHOUT_POLICY,
+        ),
+        (
+            "missing channel",
+            rebuilt(|_, c| c[0][10] = f64::NAN),
+            antecedent_core::reason_details::joint_panel::MISSING_CELL_WITHOUT_POLICY,
+        ),
+        (
+            "negative channel code",
+            rebuilt(|_, c| c[0][10] = -1.0),
+            antecedent_core::reason_details::joint_panel::CELL_VALUES_INVALID,
+        ),
     ] {
         let error = prepare(data, 0).unwrap_err();
-        assert!(
-            matches!(&error, JointPanelError::Engine(PanelError::Invalid(_))),
-            "{label}: {error}"
-        );
+        assert!(matches!(&error, JointPanelError::Engine(PanelError::Invalid(_))), "{label}");
+        assert_eq!(error.detail(), Some(detail), "{label}: {error}");
     }
     // The seasonal level is the categorical covariate: a non-integer or out-of-range code is
     // refused by name instead of being rounded or clipped into a neighbouring level.
@@ -75,7 +85,12 @@ fn cells_01_missing_cells_and_invalid_codes_are_refused_before_any_fit() {
         ("season beyond the declared levels", rebuilt(|_, c| c[4][10] = 9.0)),
     ] {
         let error = prepare(data, 0).unwrap_err();
-        assert!(matches!(&error, JointPanelError::Compile(_)), "{label}: {error}");
+        assert!(matches!(&error, JointPanelError::Compile(_)), "{label}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::joint_panel::SEASON_LEVEL_INVALID),
+            "{label}: {error}"
+        );
     }
 }
 
@@ -134,13 +149,22 @@ fn cells_01_a_model_only_response_is_searched_as_conditional_and_its_identified_
         .compile_search(&search_request(&result, JointPanelScientificScope::IdentifiedCausal), &ctx)
         .map(|_| ())
         .unwrap_err();
-    assert!(matches!(&error, JointPanelError::Unsupported(_)), "{error}");
+    assert!(matches!(&error, JointPanelError::Unsupported(_)));
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::scientific_source::DESIGN_NOT_IDENTIFIED),
+        "{error}"
+    );
 }
 
 #[test]
 fn cells_01_constant_and_exactly_collinear_channels_are_refused_as_unidentified() {
     let error = prepare(rebuilt(|_, c| c[1].iter_mut().for_each(|v| *v = 1.0)), 0).unwrap_err();
-    assert!(matches!(&error, JointPanelError::Engine(PanelError::Invalid(_))), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::joint_panel::CHANNEL_CONSTANT),
+        "{error}"
+    );
     let error = prepare(
         rebuilt(|_, c| {
             let a = c[0].clone();
@@ -149,7 +173,11 @@ fn cells_01_constant_and_exactly_collinear_channels_are_refused_as_unidentified(
         0,
     )
     .unwrap_err();
-    assert!(matches!(&error, JointPanelError::Engine(PanelError::Invalid(_))), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::joint_panel::CHANNEL_COLLINEAR),
+        "{error}"
+    );
 }
 
 #[test]
@@ -196,11 +224,21 @@ fn cells_01_point_mean_search_refuses_a_fit_without_a_converged_optimizer_and_cu
         .map(|_| ())
         .unwrap_err();
     assert!(matches!(&error, JointPanelError::Unsupported(_)), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::joint_panel::POINT_FIT_NOT_CONVERGED),
+        "{error}"
+    );
     let error = unconverged
         .compile_continuous_search(continuous(&unconverged), &ctx)
         .map(|_| ())
         .unwrap_err();
     assert!(matches!(&error, JointPanelError::Unsupported(_)), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::joint_panel::POINT_FIT_NOT_CONVERGED),
+        "{error}"
+    );
     // The converged fit of the same panel passes both gates.
     let converged = fit(2000);
     let JointPanelFit::Invariant(full) = &converged.fit else { panic!("invariant fit") };

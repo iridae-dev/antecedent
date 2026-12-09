@@ -254,8 +254,8 @@ fn class_aware_conditional_pins_z_conditional_effect() {
                 .identify_pag_envelope(pag, &query.inner)
                 .unwrap();
             assert_eq!(
-                env.identified_weight.0.to_bits(),
-                0.0_f64.to_bits(),
+                env.identified_weight.0.abs().to_bits(),
+                0_u64,
                 "conditioning cannot rescue MAG non-amenability"
             );
             continue;

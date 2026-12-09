@@ -13,7 +13,7 @@ use antecedent_core::{AverageEffectQuery, ExecutionContext, VariableId};
 use antecedent_data::{TableView, TabularData};
 use antecedent_estimate::{AnalyticSeKind, TwoStageLeastSquares, WaldIv};
 use antecedent_graph::Dag;
-use antecedent_test_support::bits_eq;
+use antecedent_test_support::within;
 
 fn run(
     t: &[f64],
@@ -69,7 +69,7 @@ fn cells_00_iv_refuses_contrast_levels_the_discrete_treatment_never_takes() {
             let in_arm: Vec<f64> = values
                 .iter()
                 .zip(&z)
-                .filter(|(_, zi)| bits_eq(**zi, arm))
+                .filter(|(_, zi)| within(**zi, arm, 0.0))
                 .map(|(v, _)| *v)
                 .collect();
             in_arm.iter().sum::<f64>() / in_arm.len() as f64
@@ -95,9 +95,14 @@ fn cells_00_iv_refuses_an_instrument_that_never_moves() {
     let (t, y, _) = binary_design();
     let constant = vec![1.0; t.len()];
     for wald in [false, true] {
-        assert!(
-            run(&t, &y, &constant, (0.0, 1.0), wald).is_err(),
-            "wald {wald}: a constant instrument produced an estimate"
-        );
+        let error = run(&t, &y, &constant, (0.0, 1.0), wald)
+            .expect_err("a constant instrument produced an estimate");
+        if wald {
+            assert_eq!(
+                error.detail(),
+                Some(antecedent_core::reason_details::iv_wald::INSTRUMENT_ARM_ABSENT),
+                "{error}"
+            );
+        }
     }
 }
