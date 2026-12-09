@@ -30,11 +30,17 @@ use thiserror::Error;
 
 /// Retired study-count cap, no longer read: the cost of a synthesis is charged against the
 /// execution's fit work limit instead.
-#[deprecated(note = "no longer enforced: synthesis work is bounded by the execution budget")]
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: synthesis work is bounded by the execution budget; removed in 4.0"
+)]
 pub const MAX_STUDIES: usize = 256;
 /// Retired tau-support cap, no longer read: the cost of a synthesis is charged against the
 /// execution's fit work limit instead.
-#[deprecated(note = "no longer enforced: synthesis work is bounded by the execution budget")]
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: synthesis work is bounded by the execution budget; removed in 4.0"
+)]
 pub const MAX_TAU_SUPPORT: usize = 4096;
 /// Label every [`DependenceEnvelope`] carries: it is an assumption range.
 pub const DEPENDENCE_ENVELOPE_LABEL: &str = "assumption_range";
