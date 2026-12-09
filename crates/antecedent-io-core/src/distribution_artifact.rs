@@ -712,6 +712,23 @@ impl DistributionArtifact {
         Self::from_bytes_within(bytes, expected, &DistributionIntakeLimits::in_context(ctx))
     }
 
+    /// [`Self::from_bytes_in`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes_in`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn from_bytes_expecting_in(
+        bytes: &[u8],
+        expected: &DistributionIdentity,
+        retained: &crate::retained_artifact::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+            Self::from_bytes_in(bytes, expected, ctx)
+        })
+    }
+
     /// As [`Self::from_bytes`], admitting only the artifact the consumer retained.
     ///
     /// The bytes bind to `retained`
@@ -1787,6 +1804,26 @@ mod tests {
                 .err(),
         ] {
             let refused = format!("{refused:?}");
+            assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+        }
+    }
+
+    #[test]
+    fn distribution_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes()
+    {
+        use crate::retained_artifact::{RETAINED_ARTIFACT_REFUSAL, RetainedArtifactIdentity};
+        let original = fixture(DrawAlignment::Joint);
+        let identity = original.metadata.identity.clone();
+        let bytes = original.to_bytes("retained-fixture").unwrap();
+        let _retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        for refused in
+            [DistributionArtifact::from_bytes_expecting_in(&bytes, &identity, &other, &ctx)
+                .err()
+                .map(|error| format!("{error:?}"))]
+        {
+            let refused = refused.expect("other bytes are refused");
             assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
         }
     }

@@ -564,6 +564,22 @@ impl RolloutArtifact {
         Self::read(bytes, &ReadBounds::within(ctx))
     }
 
+    /// [`Self::from_bytes_within`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes_within`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn from_bytes_expecting_within(
+        bytes: &[u8],
+        retained: &antecedent_io_core::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+            Self::from_bytes_within(bytes, ctx)
+        })
+    }
+
     fn read(bytes: &[u8], bounds: &ReadBounds) -> Result<Self, IoError> {
         let parts =
             antecedent_io_core::decode_container(ROLLOUT_KIND, bounds.container, &[SECTION], bytes)
@@ -670,5 +686,17 @@ mod retained_tests {
             &RolloutArtifact::from_bytes_expecting(&bytes, &retained),
         );
         refused_as_not_retained(&RolloutArtifact::from_bytes_expecting(&bytes, &other_artifact()));
+    }
+
+    #[test]
+    fn rollout_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes() {
+        let bytes = b"not an artifact".to_vec();
+        let _retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        refused_as_not_retained(&RolloutArtifact::from_bytes_expecting_within(
+            &bytes,
+            &other_artifact(),
+            &ctx,
+        ));
     }
 }

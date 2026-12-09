@@ -248,6 +248,22 @@ pub fn decode_policy_program_within(
     decode_policy_program_with_within(bytes, &|_| None, ctx)
 }
 
+/// [`decode_policy_program_within`], admitting only the artifact the consumer retained: the bytes bind to
+/// `retained` before they are read.
+///
+/// # Errors
+/// As [`decode_policy_program_within`], and `external_binding_mismatch` when the bytes are not the retained
+/// artifact.
+pub fn decode_policy_program_expecting_within(
+    bytes: &[u8],
+    retained: &crate::retained_artifact::RetainedArtifactIdentity,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<Vec<Intervention>, IoError> {
+    crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+        decode_policy_program_within(bytes, ctx)
+    })
+}
+
 /// As [`decode_policy_program`], admitting only the artifact the consumer retained.
 ///
 /// The bytes bind to `retained`
@@ -298,6 +314,23 @@ pub fn decode_policy_program_with_within(
 ) -> Result<Vec<Intervention>, IoError> {
     let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)?;
     decode_with_ceiling(bytes, supply, crate::artifact_admission::artifact_byte_ceiling(ctx))
+}
+
+/// [`decode_policy_program_with_within`], admitting only the artifact the consumer retained: the bytes bind to
+/// `retained` before they are read.
+///
+/// # Errors
+/// As [`decode_policy_program_with_within`], and `external_binding_mismatch` when the bytes are not the retained
+/// artifact.
+pub fn decode_policy_program_with_expecting_within(
+    bytes: &[u8],
+    supply: &dyn Fn(&RecoveryRecord) -> Option<Arc<dyn BatchCallback>>,
+    retained: &crate::retained_artifact::RetainedArtifactIdentity,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<Vec<Intervention>, IoError> {
+    crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+        decode_policy_program_with_within(bytes, supply, ctx)
+    })
 }
 
 fn decode_with_ceiling(
@@ -929,6 +962,26 @@ mod retained_tests {
         let refused =
             format!("{:?}", decode_policy_program_with_expecting(bytes, &|_| None, &other).err());
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+
+    #[test]
+    fn policy_program_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes()
+     {
+        let bytes: &[u8] = b"not an artifact";
+        let _retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        for refused in [
+            decode_policy_program_with_expecting_within(bytes, &|_| None, &other, &ctx)
+                .err()
+                .map(|error| format!("{error:?}")),
+            decode_policy_program_expecting_within(bytes, &other, &ctx)
+                .err()
+                .map(|error| format!("{error:?}")),
+        ] {
+            let refused = refused.expect("other bytes are refused");
+            assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+        }
     }
 }
 

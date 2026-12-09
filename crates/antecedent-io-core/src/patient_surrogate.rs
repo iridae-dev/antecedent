@@ -585,6 +585,20 @@ impl StoredPatientSurrogate {
         Self::decode_within_ceiling(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))
     }
 
+    /// [`Self::decode_in`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::decode_in`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn decode_expecting_in(
+        bytes: &[u8],
+        retained: &RetainedArtifactIdentity,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, PatientSurrogateError> {
+        load_expecting(bytes, retained, |bytes| Self::decode_in(bytes, ctx))
+    }
+
     fn decode_within_ceiling(bytes: &[u8], ceiling: usize) -> Result<Self, PatientSurrogateError> {
         let (meta, []): (ArtifactMeta<PatientSurrogateRequest>, _) =
             crate::artifact_codec::decode_sectioned_io_versioned(
@@ -639,6 +653,22 @@ impl StoredPatientSurrogate {
         ctx: &ExecutionContext,
     ) -> Result<Self, PatientSurrogateError> {
         Self::check_expected(Self::decode_in(bytes, ctx)?, program, result)
+    }
+
+    /// [`Self::open_in`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::open_in`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn open_expecting_in(
+        bytes: &[u8],
+        program: SemanticDigest,
+        result: SemanticDigest,
+        retained: &RetainedArtifactIdentity,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, PatientSurrogateError> {
+        load_expecting(bytes, retained, |bytes| Self::open_in(bytes, program, result, ctx))
     }
 
     fn check_expected(
@@ -770,5 +800,23 @@ mod tests {
             stored.verify(program, &live),
             Err(PatientSurrogateError::ReplayMismatch)
         ));
+    }
+
+    #[test]
+    fn expecting_in_forms_refuse_bytes_that_are_not_the_retained_artifact() {
+        let bytes: &[u8] = b"not an artifact";
+        let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
+        let ctx = ExecutionContext::production_default(0);
+        let digest = SemanticDigest::from_bytes([0; 32]);
+        for refused in [
+            StoredPatientSurrogate::decode_expecting_in(bytes, &other, &ctx).err(),
+            StoredPatientSurrogate::open_expecting_in(bytes, digest, digest, &other, &ctx).err(),
+        ] {
+            let refused = format!("{refused:?}");
+            assert!(
+                refused.contains(crate::retained_artifact::RETAINED_ARTIFACT_REFUSAL),
+                "{refused}"
+            );
+        }
     }
 }

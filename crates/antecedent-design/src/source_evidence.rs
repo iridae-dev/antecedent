@@ -81,6 +81,22 @@ impl SourceEvidence {
     ) -> Result<Self, SourceEvidenceError> {
         Self::from_result_bounded(bytes, crate::error::read_budget(ctx))
     }
+
+    /// [`Self::from_result_within`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::from_result_within`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn from_result_expecting_within(
+        bytes: &[u8],
+        retained: &antecedent_io_core::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, SourceEvidenceError> {
+        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+            Self::from_result_within(bytes, ctx)
+        })
+    }
     fn from_result_bounded(bytes: &[u8], max: usize) -> Result<Self, SourceEvidenceError> {
         if bytes.len() > max {
             return Err(invalid(antecedent_core::reason_details::source_evidence::LIMITS_EXCEEDED));
@@ -716,6 +732,22 @@ impl SourceEvidence {
     ) -> Result<Self, SourceEvidenceError> {
         Self::consume_bounded(bytes, crate::error::read_budget(ctx))
     }
+
+    /// [`Self::consume_within`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::consume_within`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn consume_expecting_within(
+        bytes: &[u8],
+        retained: &antecedent_io_core::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, SourceEvidenceError> {
+        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+            Self::consume_within(bytes, ctx)
+        })
+    }
     pub(crate) fn consume_bounded(bytes: &[u8], max: usize) -> Result<Self, SourceEvidenceError> {
         if bytes.len() > max {
             return Err(invalid(antecedent_core::reason_details::source_evidence::LIMITS_EXCEEDED));
@@ -798,5 +830,24 @@ mod retained_tests {
             &SourceEvidence::consume_expecting(&bytes, &retained),
         );
         refused_as_not_retained(&SourceEvidence::consume_expecting(&bytes, &other));
+    }
+
+    #[test]
+    fn source_evidence_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes() {
+        let bytes = b"not an artifact".to_vec();
+        let _retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let other = other_artifact();
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        for refused in [
+            SourceEvidence::consume_expecting_within(&bytes, &other, &ctx)
+                .err()
+                .map(|error| format!("{error:?}")),
+            SourceEvidence::from_result_expecting_within(&bytes, &other, &ctx)
+                .err()
+                .map(|error| format!("{error:?}")),
+        ] {
+            let refused = refused.expect("other bytes are refused");
+            assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+        }
     }
 }

@@ -284,9 +284,25 @@ pub fn open_provider_envelope_in(
     bytes: &[u8],
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<ProviderEnvelope, String> {
-    let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)
-        .map_err(|error| error.to_string())?;
+    let _lease =
+        crate::artifact_admission::admit_artifact(ctx, bytes).map_err(|error| error.to_string())?;
     open_provider_envelope_within(bytes, &ProviderEnvelopeLimits::within(ctx))
+}
+
+/// [`open_provider_envelope_in`], admitting only the artifact the consumer retained: the bytes bind to
+/// `retained` before they are read.
+///
+/// # Errors
+/// As [`open_provider_envelope_in`], and `external_binding_mismatch` when the bytes are not the retained
+/// artifact.
+pub fn open_provider_envelope_expecting_in(
+    bytes: &[u8],
+    retained: &crate::retained_artifact::RetainedArtifactIdentity,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<ProviderEnvelope, String> {
+    crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+        open_provider_envelope_in(bytes, ctx)
+    })
 }
 
 /// [`inspect_provider_envelope`] under the execution context: the bounds are the context's
@@ -295,8 +311,8 @@ pub fn inspect_provider_envelope_in(
     bytes: &[u8],
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<ProviderEnvelope, String> {
-    let _lease = crate::artifact_admission::admit_artifact(ctx, bytes)
-        .map_err(|error| error.to_string())?;
+    let _lease =
+        crate::artifact_admission::admit_artifact(ctx, bytes).map_err(|error| error.to_string())?;
     inspect_provider_envelope_within(bytes, &ProviderEnvelopeLimits::within(ctx))
 }
 
@@ -712,5 +728,20 @@ mod retained_tests {
             open_verified_provider_envelope_expecting(bytes, "", "", "", &other).err()
         );
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+
+    #[test]
+    fn provider_envelope_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes() {
+        let bytes: &[u8] = b"not an artifact";
+        let _retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        for refused in [open_provider_envelope_expecting_in(bytes, &other, &ctx)
+            .err()
+            .map(|error| format!("{error:?}"))]
+        {
+            let refused = refused.expect("other bytes are refused");
+            assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+        }
     }
 }

@@ -820,6 +820,23 @@ impl EffectConstancyArtifact {
         Self::consume(bytes, expected, ceiling)
     }
 
+    /// [`Self::from_bytes_within`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes_within`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn from_bytes_expecting_within(
+        bytes: &[u8],
+        expected: Option<&EffectConstancyIdentity>,
+        retained: &antecedent_io_core::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, EffectConstancyArtifactError> {
+        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+            Self::from_bytes_within(bytes, expected, ctx)
+        })
+    }
+
     fn consume(
         bytes: &[u8],
         expected: Option<&EffectConstancyIdentity>,
@@ -889,6 +906,27 @@ mod retained_tests {
                 &support::matching(),
             ),
             EffectConstancyArtifact::from_bytes_expecting(support::BYTES, None, &support::other()),
+        );
+    }
+
+    #[test]
+    fn effect_constancy_artifact_expecting_within_binds_the_retained_bytes() {
+        use crate::retained_test_support as support;
+        let ctx = antecedent_core::ExecutionContext::for_tests(0);
+        support::assert_binds(
+            EffectConstancyArtifact::from_bytes_within(support::BYTES, None, &ctx),
+            EffectConstancyArtifact::from_bytes_expecting_within(
+                support::BYTES,
+                None,
+                &support::matching(),
+                &ctx,
+            ),
+            EffectConstancyArtifact::from_bytes_expecting_within(
+                support::BYTES,
+                None,
+                &support::other(),
+                &ctx,
+            ),
         );
     }
 }

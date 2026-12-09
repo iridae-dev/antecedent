@@ -290,6 +290,23 @@ pub fn consume_transported_decision_within(
     consume_bounded(bytes, expected_identity, crate::decision_artifact::decision_read_limit(ctx))
 }
 
+/// [`consume_transported_decision_within`], admitting only the artifact the consumer retained: the bytes bind to
+/// `retained` before they are read.
+///
+/// # Errors
+/// As [`consume_transported_decision_within`], and `external_binding_mismatch` when the bytes are not the retained
+/// artifact.
+pub fn consume_transported_decision_expecting_within(
+    bytes: &[u8],
+    expected_identity: Option<&str>,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<ConsumedTransportedDecision, IoError> {
+    antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        consume_transported_decision_within(bytes, expected_identity, ctx)
+    })
+}
+
 fn consume_bounded(
     bytes: &[u8],
     expected_identity: Option<&str>,
@@ -395,6 +412,20 @@ mod retained_tests {
             &bytes,
             None,
             &other_artifact(),
+        ));
+    }
+
+    #[test]
+    fn transported_decision_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes()
+     {
+        let bytes = b"not an artifact".to_vec();
+        let _retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        refused_as_not_retained(&consume_transported_decision_expecting_within(
+            &bytes,
+            None,
+            &other_artifact(),
+            &ctx,
         ));
     }
 }

@@ -976,6 +976,23 @@ impl InverseQueryArtifact {
         Self::read(bytes, expected, limits, budget, Some(ctx))
     }
 
+    /// [`Self::from_bytes_within`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes_within`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn from_bytes_expecting_within(
+        bytes: &[u8],
+        expected: Option<&InverseQueryIdentity>,
+        retained: &antecedent_io_core::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+            Self::from_bytes_within(bytes, expected, ctx)
+        })
+    }
+
     fn read(
         bytes: &[u8],
         expected: Option<&InverseQueryIdentity>,
@@ -1110,6 +1127,21 @@ mod retained_tests {
             None,
             limits,
             &other_artifact(),
+        ));
+    }
+
+    #[test]
+    fn inverse_query_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes()
+     {
+        let bytes = b"not an artifact".to_vec();
+        let _retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let _limits = InverseQueryReadLimits::default();
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        refused_as_not_retained(&InverseQueryArtifact::from_bytes_expecting_within(
+            &bytes,
+            None,
+            &other_artifact(),
+            &ctx,
         ));
     }
 }

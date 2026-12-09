@@ -576,6 +576,21 @@ pub fn decode_within(
     decode_ceiling(bytes, expected, ceiling)
 }
 
+/// [`decode_within`], admitting only the artifact the consumer retained: the bytes bind to
+/// `retained` before they are read.
+///
+/// # Errors
+/// As [`decode_within`], and `external_binding_mismatch` when the bytes are not the retained
+/// artifact.
+pub fn decode_expecting_within(
+    bytes: &[u8],
+    expected: &MeasuredExpectation,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<MeasuredEnvelopeWire, IoError> {
+    antecedent_io_core::load_expecting(bytes, retained, |bytes| decode_within(bytes, expected, ctx))
+}
+
 fn decode_ceiling(
     bytes: &[u8],
     expected: &MeasuredExpectation,
@@ -855,6 +870,18 @@ mod retained_tests {
                 &crate::retained_test_support::measured_expectation(),
                 &support::other(),
             ),
+        );
+    }
+
+    #[test]
+    fn measured_decode_expecting_within_binds_the_retained_bytes() {
+        use crate::retained_test_support as support;
+        let ctx = antecedent_core::ExecutionContext::for_tests(0);
+        let expected = support::measured_expectation();
+        support::assert_binds(
+            decode_within(support::BYTES, &expected, &ctx),
+            decode_expecting_within(support::BYTES, &expected, &support::matching(), &ctx),
+            decode_expecting_within(support::BYTES, &expected, &support::other(), &ctx),
         );
     }
 }

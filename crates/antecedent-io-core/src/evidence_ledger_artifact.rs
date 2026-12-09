@@ -1411,6 +1411,23 @@ impl EvidenceLedgerArtifact {
         )
     }
 
+    /// [`Self::from_bytes_in`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes_in`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn from_bytes_expecting_in(
+        bytes: &[u8],
+        expected_identity: Option<&str>,
+        retained: &crate::retained_artifact::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, EvidenceLedgerArtifactError> {
+        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+            Self::from_bytes_in(bytes, expected_identity, ctx)
+        })
+    }
+
     /// As [`Self::from_bytes`], admitting only the artifact the consumer retained.
     ///
     /// The bytes bind to `retained`
@@ -1537,6 +1554,22 @@ mod retained_tests {
             .err()
         );
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+
+    #[test]
+    fn evidence_ledger_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes()
+     {
+        let bytes: &[u8] = b"not an artifact";
+        let _retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        for refused in [EvidenceLedgerArtifact::from_bytes_expecting_in(bytes, None, &other, &ctx)
+            .err()
+            .map(|error| format!("{error:?}"))]
+        {
+            let refused = refused.expect("other bytes are refused");
+            assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+        }
     }
 }
 

@@ -1318,6 +1318,24 @@ impl PreferenceDecisionArtifact {
         )
     }
 
+    /// [`Self::from_bytes_within`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes_within`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn from_bytes_expecting_within(
+        bytes: &[u8],
+        expected_contract_identity: &str,
+        expected_source_digest: &str,
+        retained: &antecedent_io_core::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, PreferenceArtifactError> {
+        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+            Self::from_bytes_within(bytes, expected_contract_identity, expected_source_digest, ctx)
+        })
+    }
+
     fn from_bytes_bounded(
         bytes: &[u8],
         expected_contract_identity: &str,
@@ -1676,6 +1694,21 @@ mod retained_tests {
             "contract",
             "source",
             &other_artifact(),
+        ));
+    }
+
+    #[test]
+    fn preference_decision_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes()
+     {
+        let bytes = b"not an artifact".to_vec();
+        let _retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        refused_as_not_retained(&PreferenceDecisionArtifact::from_bytes_expecting_within(
+            &bytes,
+            "contract",
+            "source",
+            &other_artifact(),
+            &ctx,
         ));
     }
 }

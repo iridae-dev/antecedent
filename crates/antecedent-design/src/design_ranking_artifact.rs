@@ -1094,6 +1094,22 @@ impl DesignRankingArtifactWire {
         Self::from_bytes_with_limits(bytes, &DesignRankingReadLimits::within(ctx))
     }
 
+    /// [`Self::from_bytes_within`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes_within`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn from_bytes_expecting_within(
+        bytes: &[u8],
+        retained: &antecedent_io_core::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self> {
+        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+            Self::from_bytes_within(bytes, ctx)
+        })
+    }
+
     /// [`Self::from_bytes`], admitting only the artifact the consumer retained: the bytes bind
     /// to `retained` ([`antecedent_io_core::bind_retained_artifact`]) before they are read.
     ///
@@ -1160,3 +1176,19 @@ impl DesignRankingArtifactWire {
 // -- sealing ----------------------------------------------------------------------------
 
 // -- consuming --------------------------------------------------------------------------
+
+#[cfg(test)]
+mod retained_context_tests {
+    use super::DesignRankingArtifactWire;
+    use crate::retained_test_support::{other_artifact, refused_as_not_retained};
+
+    #[test]
+    fn design_ranking_expecting_within_refuses_other_bytes() {
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        refused_as_not_retained(&DesignRankingArtifactWire::from_bytes_expecting_within(
+            b"not an artifact",
+            &other_artifact(),
+            &ctx,
+        ));
+    }
+}

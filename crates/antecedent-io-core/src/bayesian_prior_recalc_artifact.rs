@@ -98,6 +98,22 @@ impl BoundBayesianPriorWire {
         Self::decode_within(bytes, crate::artifact_admission::artifact_byte_ceiling(ctx))
     }
 
+    /// [`Self::decode_in`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::decode_in`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn decode_expecting_in(
+        bytes: &[u8],
+        retained: &crate::retained_artifact::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+            Self::decode_in(bytes, ctx)
+        })
+    }
+
     fn decode_within(bytes: &[u8], max_bytes: usize) -> Result<Self, IoError> {
         if bytes.len() > max_bytes || !bytes.starts_with(BOUND_PRIOR_MAGIC) {
             return Err(IoError::Convert("unverified Bayesian prior source envelope".into()));
@@ -141,6 +157,22 @@ mod retained_tests {
         let refused =
             format!("{:?}", BoundBayesianPriorWire::decode_expecting(bytes, &other).err());
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+
+    #[test]
+    fn bayesian_prior_recalc_artifact_expecting_binds_the_retained_bytes_with_a_context_refuses_other_bytes()
+     {
+        let bytes: &[u8] = b"not an artifact";
+        let _retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        for refused in [BoundBayesianPriorWire::decode_expecting_in(bytes, &other, &ctx)
+            .err()
+            .map(|error| format!("{error:?}"))]
+        {
+            let refused = refused.expect("other bytes are refused");
+            assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+        }
     }
 
     #[test]
