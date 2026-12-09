@@ -4,6 +4,7 @@
 #[doc(hidden)] pub fn <antecedent_expr::CausalExprArena>::fn with_intervention_value(&self, variable: antecedent_core::ids::VariableId, value: &antecedent_core::value::Value) -> core::option::Option<Self>
 #[doc(hidden)] pub fn <antecedent_expr::ExactEvaluationPlan>::fn shares_output_layout(&self, distribution: &antecedent_expr::ExactDistribution) -> bool
 #[doc(hidden)] pub fn <antecedent_expr::ExactEvaluationPlan>::fn with_distinct_output_layout(self) -> Self
+#[doc(hidden)] pub fn <antecedent_expr::ExactTransportData>::fn world_bound_regimes(&self) -> core::option::Option<&[antecedent_core::ids::RegimeId]>
 #[non_exhaustive] pub enum antecedent_expr::EvalError
 #[non_exhaustive] pub enum antecedent_expr::ExprError
 #[non_exhaustive] pub enum antecedent_expr::SimplifyError

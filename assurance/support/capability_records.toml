@@ -2855,7 +2855,6 @@ refusals = [
   { detail = "nested_markov.identification_unavailable" },
   { detail = "nested_markov.bayesian" },
   { detail = "nested_markov.bayesian_artifact" },
-  { detail = "nested_markov.bayesian_artifact_limits" },
   { detail = "nested_markov.bayesian_identity_mismatch" },
   { detail = "nested_markov.bayesian_invalid_prior" },
   { detail = "nested_markov.bayesian_sampler_scope" },
@@ -2943,7 +2942,6 @@ refusals = [
   { detail = "nested_markov.identification_unavailable" },
   { detail = "nested_markov.bayesian" },
   { detail = "nested_markov.bayesian_artifact" },
-  { detail = "nested_markov.bayesian_artifact_limits" },
   { detail = "nested_markov.bayesian_identity_mismatch" },
   { detail = "nested_markov.bayesian_invalid_prior" },
   { detail = "nested_markov.bayesian_sampler_scope" },
@@ -9156,7 +9154,6 @@ refusals = [
   { detail = "nested_markov.identification_unavailable" },
   { detail = "nested_markov.bayesian" },
   { detail = "nested_markov.bayesian_artifact" },
-  { detail = "nested_markov.bayesian_artifact_limits" },
   { detail = "nested_markov.bayesian_identity_mismatch" },
   { detail = "nested_markov.bayesian_invalid_prior" },
   { detail = "nested_markov.bayesian_sampler_scope" },
@@ -14951,7 +14948,6 @@ surface_values = ["ContinuousAssignments", "ParameterRedrawRequest", "PosteriorD
 refusals = [
   { detail = "observation_query.blank_field", remedy = "Name the outcome variable and the variable and level of every slot." },
   { detail = "observation_query.count_fitted_refused", remedy = "Correct the declaration the message names." },
-  { detail = "observation_query.count_fitted_bounds_exceeded", remedy = "Reduce the declared nodes or evidence to within the stated size bound." },
   { detail = "observation_query.invalid_request", remedy = "Supply well-formed node and evidence declarations." },
   { detail = "observation_query.intervention_in_conditioning_slot", remedy = "State an assigned value as an intervention query; a conditioning slot holds only recorded values, and the observed and interventional laws are separate claims." },
   { detail = "observation_query.mixed_conditioning_and_intervention", remedy = "Condition on recorded variables that are not intervened on (a descendant of the intervention carries information about the unobserved causes of the outcome), or ask the interventional claim alone." },
@@ -15131,7 +15127,6 @@ surface_values = ["ContinuousAssignments", "ParameterRedrawRequest", "PosteriorD
 refusals = [
   { detail = "observation_query.blank_field", remedy = "Name the outcome variable and the variable and level of every slot." },
   { detail = "observation_query.count_fitted_refused", remedy = "Correct the declaration the message names." },
-  { detail = "observation_query.count_fitted_bounds_exceeded", remedy = "Reduce the declared nodes or evidence to within the stated size bound." },
   { detail = "observation_query.invalid_request", remedy = "Supply well-formed node and evidence declarations." },
   { detail = "observation_query.intervention_in_conditioning_slot", remedy = "State an assigned value as an intervention query; a conditioning slot holds only recorded values, and the observed and interventional laws are separate claims." },
   { detail = "observation_query.mixed_conditioning_and_intervention", remedy = "Condition on recorded variables that are not intervened on (a descendant of the intervention carries information about the unobserved causes of the outcome), or ask the interventional claim alone." },
@@ -15296,7 +15291,6 @@ surface_values = ["ContinuousAssignments", "ParameterRedrawRequest", "PosteriorD
 refusals = [
   { detail = "observation_query.blank_field", remedy = "Name the outcome variable and the variable and level of every slot." },
   { detail = "observation_query.count_fitted_refused", remedy = "Correct the declaration the message names." },
-  { detail = "observation_query.count_fitted_bounds_exceeded", remedy = "Reduce the declared nodes or evidence to within the stated size bound." },
   { detail = "observation_query.invalid_request", remedy = "Supply well-formed node and evidence declarations." },
   { detail = "observation_query.intervention_in_conditioning_slot", remedy = "State an assigned value as an intervention query; a conditioning slot holds only recorded values, and the observed and interventional laws are separate claims." },
   { detail = "observation_query.mixed_conditioning_and_intervention", remedy = "Condition on recorded variables that are not intervened on (a descendant of the intervention carries information about the unobserved causes of the outcome), or ask the interventional claim alone." },
@@ -15461,7 +15455,6 @@ surface_values = ["ContinuousAssignments", "ParameterRedrawRequest", "PosteriorD
 refusals = [
   { detail = "observation_query.blank_field", remedy = "Name the outcome variable and the variable and level of every slot." },
   { detail = "observation_query.count_fitted_refused", remedy = "Correct the declaration the message names." },
-  { detail = "observation_query.count_fitted_bounds_exceeded", remedy = "Reduce the declared nodes or evidence to within the stated size bound." },
   { detail = "observation_query.invalid_request", remedy = "Supply well-formed node and evidence declarations." },
   { detail = "observation_query.intervention_in_conditioning_slot", remedy = "State an assigned value as an intervention query; a conditioning slot holds only recorded values, and the observed and interventional laws are separate claims." },
   { detail = "observation_query.mixed_conditioning_and_intervention", remedy = "Condition on recorded variables that are not intervened on (a descendant of the intervention carries information about the unobserved causes of the outcome), or ask the interventional claim alone." },

@@ -2299,11 +2299,6 @@ path = "antecedent_data::file_source::write_table_file"
 disposition = "not_scientific"
 reason = "data container or file access; computes no estimate"
 [[row]]
-path = "antecedent_design::BackdoorRepairFamily::check_regimes"
-disposition = "forwarder"
-unit = "IdentificationRepair"
-direct = true
-[[row]]
 path = "antecedent_design::DesignRanker::rank"
 disposition = "forwarder"
 unit = "DesignRanking"
@@ -2880,27 +2875,15 @@ disposition = "forwarder"
 unit = "PerPopulationStructureSearch"
 direct = true
 [[row]]
-path = "antecedent::analysis::structure_route::selective_route::scoped_static_search"
+path = "antecedent::analysis::selective_discovery::scoped_static_search"
 disposition = "owner"
 unit = "ScopedStaticSearch"
 route = "ScopedStaticSearch"
 [[row]]
-path = "antecedent_discovery::selective::run_scoped_static"
+path = "antecedent_discovery::selective::adapter::run_scoped_static"
 disposition = "forwarder"
 unit = "ScopedStaticSearch"
 direct = true
-[[row]]
-path = "antecedent_discovery::selective::lower_scope"
-disposition = "not_scientific"
-reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
-[[row]]
-path = "antecedent_discovery::selective::scope::ScopeReceipt::new"
-disposition = "not_scientific"
-reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
-[[row]]
-path = "antecedent::analysis::structure_route::selective_route::check_scope_independence"
-disposition = "not_scientific"
-reason = "a gating check: compares the ledger sources that justify a scope with the sources of the data and computes no estimate, identification, structure or ranking"
 [[row]]
 path = "antecedent_discovery::selective::request_selection_diagram"
 disposition = "not_scientific"
@@ -4981,23 +4964,19 @@ disposition = "not_scientific"
 reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
 [[row]]
 path = "antecedent_prob::BetaBinomialPosterior::posterior"
-disposition = "not_scientific"
-reason = "the closed-form conjugate update of the declared prior by the observed counts: its hyperparameters are the posterior the mean, variance, quantiles and credible interval of the same type read, and it estimates nothing further"
+disposition = "consumer"
 [[row]]
 path = "antecedent_prob::BetaBinomialPosterior::prior"
-disposition = "not_scientific"
-reason = "reads back the declared prior hyperparameters; it computes nothing"
+disposition = "consumer"
 [[row]]
 path = "antecedent_prob::BetaSource::power_prior"
 disposition = "consumer"
 [[row]]
 path = "antecedent_prob::GammaPoissonPosterior::posterior"
-disposition = "not_scientific"
-reason = "the closed-form conjugate update of the declared prior by the observed counts: its hyperparameters are the posterior the mean, variance, quantiles and credible interval of the same type read, and it estimates nothing further"
+disposition = "consumer"
 [[row]]
 path = "antecedent_prob::GammaPoissonPosterior::prior"
-disposition = "not_scientific"
-reason = "reads back the declared prior hyperparameters; it computes nothing"
+disposition = "consumer"
 [[row]]
 path = "antecedent_prob::GammaSource::power_prior"
 disposition = "consumer"
@@ -5124,11 +5103,6 @@ direct = true
 path = "antecedent_validate::amplify"
 disposition = "not_scientific"
 reason = "Rosenbaum and Silber's amplification: the algebraic map (Gamma, Lambda) -> Delta = (Gamma Lambda - 1) / (Lambda - Gamma) between two parameterizations of one sensitivity assumption. It reads no data, estimate or interval and computes no estimate, test, identification or ranking."
-[[row]]
-path = "antecedent_validate::apply_conflict_and_compose"
-disposition = "forwarder"
-unit = "ExternalPriorComposition"
-direct = true
 [[row]]
 path = "antecedent_validate::predictive_assessment::exact_expected_score"
 disposition = "not_scientific"
@@ -5759,12 +5733,6 @@ disposition = "computed"
 witness = "publication.finish_without_interval("
 
 [[rust_result]]
-path = "antecedent::analysis::compiled_per_population_discovery::CompiledPerPopulationDiscovery::execute"
-source = "crates/antecedent/src/analysis/compiled_per_population_discovery.rs"
-disposition = "computed"
-witness = "publication.finish_without_interval(Ok(PerPopulationSearchRun"
-
-[[rust_result]]
 path = "antecedent::PreparedJointResponse::source_identification"
 source = "crates/antecedent/src/analysis/prepared/joint_response.rs"
 disposition = "consumer"
@@ -5801,12 +5769,6 @@ disposition = "computed"
 witness = "publication.finish(Ok(result))"
 
 [[rust_result]]
-path = "antecedent::analysis::mechanism_reuse::evaluate_retained_mechanism"
-source = "crates/antecedent/src/analysis/mechanism_reuse.rs"
-disposition = "forwarded"
-witness = "study.run(ctx)"
-
-[[rust_result]]
 path = "antecedent::analysis::events::PreparedEventForecast::count_coverage_candidate"
 source = "crates/antecedent/src/analysis/events/assessment.rs"
 disposition = "computed"
@@ -5823,12 +5785,6 @@ path = "antecedent::analysis::events::PreparedForecastAssessment::execute"
 source = "crates/antecedent/src/analysis/events/assessment.rs"
 disposition = "computed"
 witness = "publication.finish(Ok(ForecastAssessment"
-
-[[rust_result]]
-path = "antecedent::analysis::horizon_composition::horizon_composition_interval"
-source = "crates/antecedent/src/analysis/horizon_composition.rs"
-disposition = "computed"
-witness = "publication.returned_interval("
 
 [[rust_result]]
 path = "antecedent::analysis::planning::PlanningPlan::execute"
@@ -6046,30 +6002,6 @@ disposition = "computed"
 witness = "let evidence = self.evidence_needs(request, ctx)?;"
 
 [[rust_result]]
-path = "antecedent::AdaptiveInferenceSession::analyse"
-source = "crates/antecedent/src/analysis/adaptive_inference.rs"
-disposition = "computed"
-witness = "self.publish_result(request, ctx, || { let result = compute_adaptive_result(&self.contract, request, ctx)?;"
-
-[[rust_result]]
-path = "antecedent::ChoiceInferenceSession::analyse"
-source = "crates/antecedent/src/analysis/choice_inference.rs"
-disposition = "computed"
-witness = "self.publish_result(request, ctx, || { let result = compute_choice_result(&self.contract, request, ctx)?;"
-
-[[rust_result]]
-path = "antecedent::AdaptiveInferenceSession::export_result"
-source = "crates/antecedent/src/analysis/adaptive_inference.rs"
-disposition = "computed"
-witness = "self.publish_result(request, ctx, || self.seal_live_result(request, artifact_id, ctx))"
-
-[[rust_result]]
-path = "antecedent::ChoiceInferenceSession::export_result"
-source = "crates/antecedent/src/analysis/choice_inference.rs"
-disposition = "computed"
-witness = "self.publish_result(request, ctx, || self.seal_live_result(request, artifact_id, ctx))"
-
-[[rust_result]]
 path = "antecedent_io::adaptive_inference_result_artifact::compute_adaptive_result"
 source = "crates/antecedent-io/src/adaptive_inference_result_artifact.rs"
 disposition = "computed"
@@ -6080,18 +6012,6 @@ path = "antecedent_io::choice_inference_result_artifact::compute_choice_result"
 source = "crates/antecedent-io/src/choice_inference_result_artifact.rs"
 disposition = "computed"
 witness = "replay_choice_result(contract, spec, ctx)"
-
-[[rust_result]]
-path = "antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifact::measure_live_interval"
-source = "crates/antecedent-io/src/adaptive_inference_result_artifact.rs"
-disposition = "computed"
-witness = "let result = replay_adaptive_result(contract, spec, ctx).map_err(|error| result_refusal(&error))?; let (_, meta) = Self::seal_result(contract, spec, ctx, &result)?; encode_meta(&meta, artifact_id)"
-
-[[rust_result]]
-path = "antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact::measure_live_interval"
-source = "crates/antecedent-io/src/choice_inference_result_artifact.rs"
-disposition = "computed"
-witness = "let result = replay_choice_result(contract, spec, ctx).map_err(|error| result_refusal(&error))?; let (artifact, meta) = Self::seal_result(contract, spec, ctx, &result)?; Ok((artifact, encode_meta(&meta, artifact_id)?))"
 
 [[rust_result]]
 path = "antecedent::PreparedPredictiveAssessment::expected_score_interval_with_context"
@@ -6286,12 +6206,6 @@ disposition = "computed"
 witness = "publish("
 
 [[rust_result]]
-path = "antecedent::analysis::predictive_assessment::calibration_diagnostics"
-source = "crates/antecedent/src/analysis/predictive_assessment.rs"
-disposition = "computed"
-witness = "publish_predictive("
-
-[[rust_result]]
 path = "antecedent::analysis::predictive_assessment::distribution_drift_diagnostic"
 source = "crates/antecedent/src/analysis/predictive_assessment.rs"
 disposition = "computed"
@@ -6394,12 +6308,6 @@ disposition = "forwarded"
 witness = "published_loaded_joint_moments(bound, expected, ctx)"
 
 # Reviewed declarations for facade execution and retained artifact paths.
-
-[[rust_result]]
-path = "antecedent::PreparedCpdagCompletionScenarios::estimate"
-source = "crates/antecedent/src/analysis/cpdag_scenarios.rs"
-disposition = "computed"
-witness = "let report = self.inner.evaluate(ctx)?;"
 
 [[rust_result]]
 path = "antecedent::PreparedMechanismComposition::transport_compiled"
@@ -6814,12 +6722,6 @@ disposition = "computed"
 witness = "operation: PropagationOperation::Mixture,"
 
 [[rust_result]]
-path = "antecedent::analysis::kernel_programs::sequential_evaluation::CompiledSequentialEvaluationSeal::seal"
-source = "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"
-disposition = "computed"
-witness = "publication.finish(SequentialEvaluationArtifact::new("
-
-[[rust_result]]
 path = "antecedent::analysis::checked_arrival_decision::checked_fixed_trial_arrival_expecting"
 source = "crates/antecedent/src/analysis/checked_arrival_decision.rs"
 disposition = "consumer"
@@ -6830,12 +6732,6 @@ path = "antecedent::MechanismRevisionSession::pool"
 source = "crates/antecedent/src/analysis/mechanism_revision.rs"
 disposition = "computed"
 witness = "publish_revision( Some(ctx), POOLING_CELL,"
-
-[[rust_result]]
-path = "antecedent::MechanismRevisionSession::stack"
-source = "crates/antecedent/src/analysis/mechanism_revision.rs"
-disposition = "computed"
-witness = "publish_revision( Some(ctx), STACKED_CELL,"
 
 [[rust_result]]
 path = "antecedent::PooledMechanismSet::export"
@@ -6860,18 +6756,6 @@ path = "antecedent::StackedMechanismComposition::outcome_distribution"
 source = "crates/antecedent/src/analysis/mechanism_revision.rs"
 disposition = "computed"
 witness = "publish_revision( Some(ctx), STACKED_CELL,"
-
-[[rust_result]]
-path = "antecedent::StackedMechanismComposition::decision_prior"
-source = "crates/antecedent/src/analysis/mechanism_revision/voi.rs"
-disposition = "consumer"
-witness = "self.build_prior(state, config, ctx)"
-
-[[rust_result]]
-path = "antecedent::analysis::mechanism_revision::StackedDecisionPrior::from_structures"
-source = "crates/antecedent/src/analysis/mechanism_revision/voi.rs"
-disposition = "prepared"
-witness = "let _flat = admit_belief(ctx, k.checked_mul(m), 1,"
 
 [[rust_result]]
 path = "antecedent::Study::tabular"
@@ -7593,10 +7477,6 @@ path = "antecedent_prob::GammaPoissonPosterior::posterior_kernel"
 disposition = "forwarder"
 unit = "MappedPosteriorTransfer"
 [[row]]
-path = "antecedent_prob::compose_external_priors_with_alphas_kernel"
-disposition = "forwarder"
-unit = "PowerPriorLinearSelection"
-[[row]]
 path = "antecedent_validate::AlphaThresholdSensitivity::run_kernel"
 disposition = "forwarder"
 unit = "DiscoveryValidation"
@@ -7661,6 +7541,476 @@ path = "antecedent_validate::SyntheticNullCalibration::run_kernel"
 disposition = "forwarder"
 unit = "DiscoveryValidation"
 [[row]]
-path = "antecedent_discovery::selective::run_scoped_static_kernel"
+path = "antecedent::ChoiceInferenceSession::consume_current"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::api::consume_choice_inference_result_artifact"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::api::consume_counterfactual_transport_artifact"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::api::consume_cpdag_scenarios_artifact"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::api::consume_mixed_source_artifact"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::api::consume_observation_recovery_artifact"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::api::consume_predictive_assessment_artifact"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::api::consume_scenario_covariance_artifact"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::api::consume_temporal_transport_artifact"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::api::consume_transport_scenarios_artifact"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::bridge_transport_decision::consume_assessed_bridge_posterior_decision"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::bridge_transport_decision::consume_assessed_bridge_robust_decision"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::bridge_transport_decision::consume_assessed_bridge_transport_decision"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::bridge_transport_decision::consume_bridge_transport_decision"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::bridge_transport_premise_assessment::consume_bridge_transport_premise_assessment"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::claim_from_artifact"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::consume_chain_robust_decision"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::consume_decision_reliability_artifact"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::discretized_composition::consume_discretized_composition"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::inverse_query::consume_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::observational_policy::consume_compiled_observational_policy"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::observational_policy::consume_policy_subsampling"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::pag_identification::consume_pag_identification"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::recalc_temporal::consume_temporal_recalc_artifact"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::rpcmci_portable::consume_learned_rpcmci"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::sequential_policy_reliability::consume_sequential_policy_reliability"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::temporal_path_transport::consume_continuous_chain_transport"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::temporal_path_transport::consume_sampled_temporal_path_transport"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::temporal_path_transport::consume_temporal_path_transport"
+disposition = "consumer"
+[[row]]
+path = "antecedent::counterfactual_id::consume_counterfactual_id_artifact"
+disposition = "consumer"
+[[row]]
+path = "antecedent::counterfactual_id::consume_counterfactual_id_artifact_for_data"
+disposition = "consumer"
+[[row]]
+path = "antecedent::cross_world::consume_cross_world_artifact"
+disposition = "consumer"
+[[row]]
+path = "antecedent::cross_world::consume_cross_world_artifact_for_data"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::EvidencePlanArtifact::from_bytes_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::decision_artifact::DecisionContractArtifact::from_bytes_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::decision_artifact::DecisionResultArtifact::from_bytes_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::decision_artifact::contract_from_json_refusal_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::decision_artifact::contract_from_json_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::decision_reliability::DecisionReliabilityArtifact::from_bytes_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::decision_robust_artifact::AdmissibleContractArtifact::from_bytes_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::decision_robust_artifact::RobustResultArtifact::from_bytes_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::decision_robust_artifact::admissible_contract_from_json_refusal_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::decision_robust_artifact::admissible_contract_from_json_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::inverse_query_artifact::InverseQueryArtifact::from_bytes_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::preference_artifact::AcceptedPreferencesArtifact::from_bytes_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::preference_artifact::PreferenceDecisionArtifact::from_bytes_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::rollout_artifact::RolloutArtifact::diagnostic_evidence_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::rollout_artifact::RolloutArtifact::from_bytes_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::rollout_artifact::RolloutArtifact::provenance_chain_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::rollout_artifact::RolloutArtifact::verify_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::sequential_evaluation_artifact::SequentialEvaluationArtifact::from_bytes_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::source_evidence::SourceEvidence::consume_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::source_evidence::SourceEvidence::from_result_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::source_evidence::SourceEvidence::project_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io::effect_constancy_artifact::EffectConstancyArtifact::from_bytes_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io::external_cyclic_artifact::inspect_external_cyclic_artifact_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io::mechanism_discrepancy_artifact::MechanismDiscrepancyArtifact::from_bytes_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact::from_bytes_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact::from_bytes_with_source_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::callback_result_artifact::CallbackResultArtifact::from_bytes_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::cohort_decision::CohortDecisionSource::consume_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifact::from_bytes_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::external_callback_artifact::ExternalCallbackArtifact::consume_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::external_callback_artifact::ExternalCallbackArtifact::inspect_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::external_claim_artifact::ExternalClaimArtifact::from_bytes_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::external_column_claim_artifact::ExternalColumnClaimArtifact::from_bytes_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::frozen_scores_artifact::FrozenScoreTable::from_bytes_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::patient_surrogate::StoredPatientSurrogate::decode_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifact::from_bytes_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact::from_bytes_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact::inspect_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::sensitivity_artifact::SensitivityArtifact::from_bytes_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::staleness_artifact::StalenessBaselineWire::consume_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifact::from_bytes_in"
+disposition = "consumer"
+
+[[rust_result]]
+path = "antecedent::PreparedCpdagCompletionScenarios::estimate"
+source = "crates/antecedent/src/analysis/cpdag_scenarios.rs"
+disposition = "computed"
+witness = "let report = self.inner.evaluate(&scoped)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::compiled_per_population_discovery::CompiledPerPopulationDiscovery::execute"
+source = "crates/antecedent/src/analysis/compiled_per_population_discovery.rs"
+disposition = "forwarded"
+witness = "let lowered_program_identity = self.execute_on(&mut driver, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::discovery_validation::validate_synthetic_null"
+source = "crates/antecedent/src/analysis/discovery_validation.rs"
+disposition = "forwarded"
+witness = "study.validate_discovery(DiscoveryCheck::SyntheticNull { n_sim, n_obs, n_vars }, ctx)"
+
+[[rust_result]]
+path = "antecedent::StackedMechanismComposition::arm_evidence"
+source = "crates/antecedent/src/analysis/mechanism_revision.rs"
+disposition = "computed"
+witness = "publish_revision( Some(ctx), STACKED_CELL,"
+
+[[rust_result]]
+path = "antecedent::StackedMechanismComposition::decide_over_arms"
+source = "crates/antecedent/src/analysis/mechanism_revision.rs"
+disposition = "forwarded"
+witness = "let evidence = self.arm_evidence(outcome, arms, draws, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::MechanismRevisionSession::retained_derivation"
+source = "crates/antecedent/src/analysis/mechanism_revision.rs"
+disposition = "prepared"
+witness = "super::compiled_linear::retain_from_structure(result, &target)"
+
+[[rust_result]]
+path = "antecedent::analysis::selective_discovery::SelectiveDiscoverySession::run_static"
+source = "crates/antecedent/src/analysis/structure_route/selective_session.rs"
+disposition = "forwarded"
+witness = "self.run_table(DiscoverySpec::selective_static(contract.clone()), variables, data, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::selective_discovery::SelectiveDiscoverySession::run_temporal"
+source = "crates/antecedent/src/analysis/structure_route/selective_session.rs"
+disposition = "forwarded"
+witness = "self.run_series(DiscoverySpec::selective_temporal(contract.clone()), variables, data, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::selective_discovery::SelectiveDiscoverySession::resume_static"
+source = "crates/antecedent/src/analysis/structure_route/selective_session.rs"
+disposition = "forwarded"
+witness = "let report = session.run_table(spec, variables, data, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::selective_discovery::SelectiveDiscoverySession::resume_temporal"
+source = "crates/antecedent/src/analysis/structure_route/selective_session.rs"
+disposition = "forwarded"
+witness = "let report = session.run_series(spec, variables, data, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::transported_cohort::TransportedCohort::decision_source"
+source = "crates/antecedent/src/analysis/transported_cohort.rs"
+disposition = "forwarded"
+witness = "let source = CohortDecisionSource::build_kernel("
+
+[[rust_result]]
+path = "antecedent::analysis::typed_transported_mechanism::verify_typed_transport"
+source = "crates/antecedent/src/analysis/typed_transported_mechanism.rs"
+disposition = "forwarded"
+witness = "let transported = rebuild_typed_transport(request, ctx, false)?;"
+
+[[rust_result]]
+path = "antecedent::inference::resolve_bayesian_prior_with_conflict"
+source = "crates/antecedent/src/inference.rs"
+disposition = "forwarded"
+witness = "let (prior, conflict) = resolve_unscaled_prior(cfg, prep, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::Study::compile_smoothed_dose_learners"
+source = "crates/antecedent/src/analysis/compiled_smoothed_dose_learners.rs"
+disposition = "prepared"
+witness = "let lowered = lower(&request, &identification)?;"
+
+[[rust_result]]
+path = "antecedent::Study::compile_trial_aipw_learners"
+source = "crates/antecedent/src/analysis/compiled_trial_aipw_learners.rs"
+disposition = "prepared"
+witness = "antecedent_estimate::validate_trial_aipw( &identification, &request.input, &request.options, )?;"
+
+[[rust_result]]
+path = "antecedent::Study::compile_z_transport"
+source = "crates/antecedent/src/analysis/kernel_programs/z_transport.rs"
+disposition = "prepared"
+witness = "let prepared = StudyBuilder::z_transport(diagram, functional, data, request, limits, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::Study::compile_z_transport_empirical"
+source = "crates/antecedent/src/analysis/kernel_programs/z_transport.rs"
+disposition = "prepared"
+witness = "StudyBuilder::z_transport_empirical(diagram, functional, data, request, limits, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::StudyBuilder::learned_continuous_transport"
+source = "crates/antecedent/src/analysis/learned_continuous.rs"
+disposition = "prepared"
+witness = "antecedent_estimate::validate_learned_continuous(&identification, &input, &options)"
+
+[[rust_result]]
+path = "antecedent::StudyBuilder::learned_trial_transport"
+source = "crates/antecedent/src/analysis/learned_trial.rs"
+disposition = "prepared"
+witness = "antecedent_estimate::validate_trial_aipw(&identification, &input, &options).map_err(err)?;"
+
+[[rust_result]]
+path = "antecedent::StudyBuilder::smoothed_dose_transport"
+source = "crates/antecedent/src/analysis/smoothed_dose.rs"
+disposition = "prepared"
+witness = "antecedent_estimate::validate_smoothed_dose(&identification, &query, &input, &options)"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy<antecedent::analysis::TransportGridState>::deferred_snapshot"
+source = "crates/antecedent/src/analysis/transport_grid.rs"
+disposition = "prepared"
+witness = "let mut query = self.state.query.clone();"
+[[row]]
+path = "antecedent::TemporalInitialState::prepare"
 disposition = "forwarder"
-unit = "DiscoverStatic"
+unit = "TemporalUncertainInitialState"
+direct = true
+[[row]]
+path = "antecedent::analysis::effect_constancy::EffectConstancy::evaluate"
+disposition = "forwarder"
+unit = "EffectConstancyTest"
+direct = true
+[[row]]
+path = "antecedent::PreparedStudy::consume"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::legacy_posterior::convert_legacy_posterior_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::preference_decision::structure_claims_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent::inference::beta_binomial_prior"
+disposition = "consumer"
+[[row]]
+path = "antecedent::inference::beta_binomial_posterior_hyperparameters"
+disposition = "consumer"
+[[row]]
+path = "antecedent::inference::gamma_poisson_prior"
+disposition = "consumer"
+[[row]]
+path = "antecedent::inference::gamma_poisson_posterior_hyperparameters"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::BackdoorRepairFamily::check_regimes"
+disposition = "owner"
+unit = "IdentificationRepair"
+[[row]]
+path = "antecedent_design::FrontDoorRepairFamily::check_regimes_kernel"
+disposition = "forwarder"
+unit = "IdentificationRepair"
+[[row]]
+path = "antecedent_design::InstrumentRepairFamily::check_regimes_kernel"
+disposition = "forwarder"
+unit = "IdentificationRepair"
+[[row]]
+path = "antecedent_estimate::forward_external::forward_aipw_effect"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::forward_external::forward_partially_linear_effect"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
+path = "antecedent_estimate::observed_exposure_support"
+disposition = "owner"
+unit = "InterferenceDag"
+[[row]]
+path = "antecedent_io_core::compiled_identification_wire::CompiledIdentificationWire::to_domain"
+disposition = "consumer"
+[[row]]
+path = "antecedent_core::assignment_probabilities_agree"
+disposition = "not_scientific"
+reason = "compares two declarations of one assignment probability within a tolerance; computes no estimate"
+[[row]]
+path = "antecedent_core::assignment_row_totals_one"
+disposition = "not_scientific"
+reason = "checks that a declared row of assignment probabilities totals one; computes no estimate"
+[[row]]
+path = "antecedent_design::composition_bundle::BundleLimits::within"
+disposition = "not_scientific"
+reason = "reads the bundle size limits from the execution context's memory limit"
+[[row]]
+path = "antecedent_design::decision_artifact::decision_read_limit"
+disposition = "not_scientific"
+reason = "reads the decision artifact byte limit from the execution context's memory limit"
+[[row]]
+path = "antecedent_estimate::exceedance_indicator"
+disposition = "not_scientific"
+reason = "maps outcome values to the 0/1 indicator of exceeding a threshold; an input transform that estimates nothing"
+[[row]]
+path = "antecedent_estimate::forward_external::arm_histories"
+disposition = "not_scientific"
+reason = "splits the history rows of a forward plan by treatment arm; selects rows and estimates nothing"
+[[row]]
+path = "antecedent_estimate::forward_external::check_origin_fit"
+disposition = "not_scientific"
+reason = "checks that a forward origin's fitted rows precede its scored rows; a gating check"
+[[row]]
+path = "antecedent_estimate::forward_external::forward_origin_windows"
+disposition = "not_scientific"
+reason = "lays out the history and scored rows of each forward origin from the time index; construction only"
+[[row]]
+path = "antecedent_estimate::forward_external::origin_windows_after"
+disposition = "not_scientific"
+reason = "lays out the history and scored rows of the declared forward origins; construction only"
+[[row]]
+path = "antecedent_estimate::forward_external::series_frame"
+disposition = "not_scientific"
+reason = "orders a series by time and resolves the treatment and outcome columns; data access only"
+[[row]]
+path = "antecedent_estimate::policy_value::argmax_available_actions"
+disposition = "not_scientific"
+reason = "chooses the highest-scoring available action per row from supplied scores; a policy construction that evaluates no value"
+[[row]]
+path = "antecedent_estimate::policy_value::default_uplift_bin_count"
+disposition = "not_scientific"
+reason = "the default number of score bins for an uplift table; a declared default"
+[[row]]
+path = "antecedent_estimate::policy_value::descending_score_bins"
+disposition = "not_scientific"
+reason = "assigns rows to bins by descending supplied score; a grouping that evaluates no value"
+[[row]]
+path = "antecedent_estimate::policy_value::top_k_actions"
+disposition = "not_scientific"
+reason = "selects the top-k scored rows as the treated set from supplied scores; a policy construction that evaluates no value"
+[[row]]
+path = "antecedent_io_core::canonical_json::canonical_json_digest_in"
+disposition = "not_scientific"
+reason = "digests canonical JSON under the execution context's admission; an identity helper"
+[[row]]
+path = "antecedent_state::LinearOlsSuffStats::new_in"
+disposition = "not_scientific"
+reason = "allocates empty sufficient statistics under the execution context's admission; computes no estimate"
+[[row]]
+path = "antecedent_stats::describe::mean_and_sample_variance"
+disposition = "not_scientific"
+reason = "the sample mean and variance arithmetic of a vector of values; a numerical primitive with no estimate, interval or test"

@@ -1,6 +1,15 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[deprecated(since = "3.1.0")] pub fn antecedent_prob::compose_external_priors_with_alphas(sources: &[antecedent_prob::ExternalPriorSource], alphas_requested: &[f64], alphas_applied: &[f64], baseline: &antecedent_prob::PriorSet) -> core::result::Result<antecedent_prob::ComposedPrior, antecedent_prob::ProbError>
+#[doc(hidden)] pub fn <antecedent_prob::BetaBinomialPosterior>::const fn prior_hyperparameters(&self) -> antecedent_prob::BetaHyperparameters
+#[doc(hidden)] pub fn <antecedent_prob::BetaBinomialPosterior>::fn posterior_hyperparameters(&self) -> antecedent_prob::BetaHyperparameters
+#[doc(hidden)] pub fn <antecedent_prob::BetaBinomialPosterior>::fn posterior_kernel(&self) -> antecedent_prob::BetaHyperparameters
+#[doc(hidden)] pub fn <antecedent_prob::GammaPoissonPosterior>::const fn prior_hyperparameters(&self) -> antecedent_prob::GammaHyperparameters
+#[doc(hidden)] pub fn <antecedent_prob::GammaPoissonPosterior>::fn posterior_hyperparameters(&self) -> antecedent_prob::GammaHyperparameters
+#[doc(hidden)] pub fn <antecedent_prob::GammaPoissonPosterior>::fn posterior_kernel(&self) -> antecedent_prob::GammaHyperparameters
+#[doc(hidden)] pub fn <antecedent_prob::GammaPoissonPosterior>::fn predictive_table_bound(&self, exposure: f64) -> u64
+#[doc(hidden)] pub fn antecedent_prob::compose_external_priors_with_alphas_kernel(sources: &[antecedent_prob::ExternalPriorSource], alphas_requested: &[f64], alphas_applied: &[f64], baseline: &antecedent_prob::PriorSet) -> core::result::Result<antecedent_prob::ComposedPrior, antecedent_prob::ProbError>
 #[doc(hidden)] pub fn antecedent_prob::laplace::fit_laplace_glm_owned(likelihood: antecedent_prob::BayesLikelihood, design: antecedent_prob::BayesDesignRef<'_>, prior: &antecedent_prob::PriorSet, options: &antecedent_prob::BayesFitOptions) -> core::result::Result<antecedent_prob::BayesFitResult, antecedent_prob::ProbError>
 #[non_exhaustive] pub enum antecedent_prob::CoefficientPrecision
 #[non_exhaustive] pub enum antecedent_prob::ProbError
@@ -1199,7 +1208,6 @@ pub fn antecedent_prob::apply_weighted_target_transport(sources: &[antecedent_pr
 pub fn antecedent_prob::check_weights_overlap(weights: &[f64], min_ess_fraction: f64) -> core::result::Result<antecedent_prob::TargetOverlap, antecedent_prob::ProbError>
 pub fn antecedent_prob::compose_beta_power_priors(base: antecedent_prob::BetaHyperparameters, sources: &[(u64, u64, f64)]) -> core::result::Result<antecedent_prob::BetaHyperparameters, antecedent_prob::ProbError>
 pub fn antecedent_prob::compose_external_priors(sources: &[antecedent_prob::ExternalPriorSource], baseline: &antecedent_prob::PriorSet) -> core::result::Result<antecedent_prob::ComposedPrior, antecedent_prob::ProbError>
-pub fn antecedent_prob::compose_external_priors_with_alphas(sources: &[antecedent_prob::ExternalPriorSource], alphas_requested: &[f64], alphas_applied: &[f64], baseline: &antecedent_prob::PriorSet) -> core::result::Result<antecedent_prob::ComposedPrior, antecedent_prob::ProbError>
 pub fn antecedent_prob::compose_gamma_power_priors(base: antecedent_prob::GammaHyperparameters, sources: &[(u64, f64, f64)]) -> core::result::Result<antecedent_prob::GammaHyperparameters, antecedent_prob::ProbError>
 pub fn antecedent_prob::compose_with_transport(sources: &[antecedent_prob::ExternalPriorSource], baseline: &antecedent_prob::PriorSet, ctx: &antecedent_prob::TransportContext<'_>) -> core::result::Result<(antecedent_prob::ComposedPrior, alloc::vec::Vec<antecedent_prob::TransportOutcome>), antecedent_prob::ProbError>
 pub fn antecedent_prob::compose_with_weighted_target_transport(sources: &[antecedent_prob::ExternalPriorSource], baseline: &antecedent_prob::PriorSet, policy: antecedent_prob::TransportPolicy, target: &antecedent_prob::WeightedTarget, coef_index: core::option::Option<usize>) -> core::result::Result<(antecedent_prob::ComposedPrior, antecedent_prob::TargetOverlap), antecedent_prob::ProbError>
@@ -1352,6 +1360,7 @@ pub use antecedent_prob::external_prior::ExternalPriorWeight = antecedent_prob::
 pub use antecedent_prob::external_prior::NamedCoordinateSelection = antecedent_prob::NamedCoordinateSelection
 pub use antecedent_prob::external_prior::compose_external_priors = antecedent_prob::compose_external_priors
 pub use antecedent_prob::external_prior::compose_external_priors_with_alphas = antecedent_prob::compose_external_priors_with_alphas
+pub use antecedent_prob::external_prior::compose_external_priors_with_alphas_kernel = antecedent_prob::compose_external_priors_with_alphas_kernel
 pub use antecedent_prob::external_prior::kish_ess = antecedent_kernels::kish_ess
 pub use antecedent_prob::fit_conjugate_gaussian = antecedent_prob::conjugate::fit_conjugate_gaussian
 pub use antecedent_prob::graph_samples::GraphEnvelopeSubsample = antecedent_prob::GraphEnvelopeSubsample

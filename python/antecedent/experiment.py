@@ -1179,6 +1179,20 @@ class ANCOVAEstimate:
     )
 
 
+def _require_common_bernoulli_design(design: object) -> None:
+    """Refuse a design that is not a Bernoulli assignment with one common propensity."""
+    if not isinstance(design, ExperimentDesign) or not isinstance(
+        design.assignment, BernoulliAssignment
+    ):
+        raise CausalValueError("ANCOVA requires a Bernoulli ExperimentDesign")
+    probabilities = design.assignment.probabilities
+    _require_common_bernoulli_probability(
+        [float(probabilities)]
+        if isinstance(probabilities, Real)
+        else [float(value) for value in probabilities]
+    )
+
+
 @_direct_evidence.producer(
     native=("estimate_ancova_effect",),
 )
@@ -1203,16 +1217,7 @@ def estimate_ancova_effect(
     )
     from ._data import as_columns
 
-    if not isinstance(design, ExperimentDesign) or not isinstance(
-        design.assignment, BernoulliAssignment
-    ):
-        raise CausalValueError("ANCOVA requires a Bernoulli ExperimentDesign")
-    probabilities = design.assignment.probabilities
-    _require_common_bernoulli_probability(
-        [float(probabilities)]
-        if isinstance(probabilities, Real)
-        else [float(value) for value in probabilities]
-    )
+    _require_common_bernoulli_design(design)
     if len(set(design.assignment_units)) != len(design.assignment_units):
         raise CausalValueError("ANCOVA HC0 uncertainty requires independent unit-level assignment")
     covariate_names = tuple(covariates)

@@ -1,6 +1,8 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[deprecated(since = "3.1.0")] pub const antecedent_core::temporal::MAX_UNFOLDED_NODES: u32
+#[deprecated(since = "3.1.0")] pub fn <antecedent_core::recalc::StageIdentities>::fn set_representation(&mut self, input: &antecedent_core::recalc::RepresentationInput)
 #[doc(hidden)] pub fn <antecedent_core::CancellationToken>::fn child(&self) -> Self
 #[doc(hidden)] pub fn <antecedent_core::CanonicalWriter>::const fn has_runtime_callback(&self) -> bool
 #[doc(hidden)] pub fn <antecedent_core::CanonicalWriter>::fn note_runtime_callback(&mut self)
@@ -13,15 +15,21 @@
 #[doc(hidden)] pub fn <antecedent_core::execution_attempt::ObservationToken>::fn is_empty(&self) -> bool
 #[doc(hidden)] pub fn <antecedent_core::execution_attempt::OperationGuard>::fn begin(operation: antecedent_core::execution_attempt::Operation) -> Self
 #[doc(hidden)] pub fn <antecedent_core::execution_attempt::OperationGuard>::fn complete(self)
+#[doc(hidden)] pub fn antecedent_core::assignment_probabilities_agree(a: f64, b: f64) -> bool
+#[doc(hidden)] pub fn antecedent_core::assignment_row_totals_one(row: &[f64]) -> bool
 #[doc(hidden)] pub fn antecedent_core::execution_attempt::record_operations(operation: antecedent_core::execution_attempt::Operation, completed: u64, failed: u64)
 #[doc(hidden)] pub fn antecedent_core::execution_attempt::record_physical(event: antecedent_core::execution_attempt::PhysicalEvent, amount: u64)
 #[doc(hidden)] pub fn antecedent_core::execution_attempt::run_operation<T, E>(operation: antecedent_core::execution_attempt::Operation, execute: impl core::ops::function::FnOnce() -> core::result::Result<T, E>) -> core::result::Result<T, E>
 #[doc(hidden)] pub fn antecedent_core::numerical_admission::acquire(bytes: u64) -> core::option::Option<core::result::Result<antecedent_core::execution::AdmissionLease, antecedent_core::execution::AdmissionError>>
+#[doc(hidden)] pub fn antecedent_core::numerical_admission::composition_work_limit() -> u64
+#[doc(hidden)] pub fn antecedent_core::numerical_admission::context() -> core::option::Option<antecedent_core::ExecutionContext>
 #[doc(hidden)] pub fn antecedent_core::numerical_admission::exposure_probability_work_limit() -> u64
+#[doc(hidden)] pub fn antecedent_core::numerical_admission::fit_work_limit() -> u64
 #[doc(hidden)] pub fn antecedent_core::numerical_admission::has_context() -> bool
 #[doc(hidden)] pub fn antecedent_core::numerical_admission::hmc_work_limit() -> u64
 #[doc(hidden)] pub fn antecedent_core::numerical_admission::id_work_limit() -> u64
 #[doc(hidden)] pub fn antecedent_core::numerical_admission::is_cancelled() -> bool
+#[doc(hidden)] pub fn antecedent_core::numerical_admission::memory_limit_bytes() -> core::option::Option<u64>
 #[doc(hidden)] pub fn antecedent_core::numerical_admission::with_context<T>(ctx: &antecedent_core::ExecutionContext, execute: impl core::ops::function::FnOnce() -> T) -> T
 #[doc(hidden)] pub fn antecedent_core::numerical_admission::with_context_and_failure<T>(ctx: &antecedent_core::ExecutionContext, execute: impl core::ops::function::FnOnce() -> T) -> (T, core::option::Option<antecedent_core::execution::AdmissionError>)
 #[doc(hidden)] pub fn antecedent_core::numerical_admission::with_reservation<T>(reservation: alloc::sync::Arc<antecedent_core::execution::AdmissionLease>, execute: impl core::ops::function::FnOnce() -> T) -> T
@@ -7785,7 +7793,9 @@ pub const <antecedent_core::CancellationPoints>::EMPTY: Self
 pub const <antecedent_core::DeclaredSamplingDesign>::ALL: [Self; 3]
 pub const <antecedent_core::DiagnosticScope>::ALL: [Self; 3]
 pub const <antecedent_core::ExecutionContext>::DEFAULT_COMPOSITION_WORK_LIMIT: u64
+pub const <antecedent_core::ExecutionContext>::DEFAULT_EXACT_FIT_WORK_LIMIT: u64
 pub const <antecedent_core::ExecutionContext>::DEFAULT_EXPOSURE_PROBABILITY_WORK_LIMIT: u64
+pub const <antecedent_core::ExecutionContext>::DEFAULT_FIT_WORK_LIMIT: u64
 pub const <antecedent_core::ExecutionContext>::DEFAULT_HMC_WORK_LIMIT: u64
 pub const <antecedent_core::ExecutionContext>::DEFAULT_ID_WORK_LIMIT: u64
 pub const <antecedent_core::ExecutionContext>::DEFAULT_PULSE_EXTRAPOLATION_RANGES: f64
@@ -9328,6 +9338,7 @@ pub const antecedent_core::reason_details::longitudinal_joint_sensitivity::INCOH
 pub const antecedent_core::reason_details::longitudinal_joint_sensitivity::INVALID_DECLARATION: &str
 pub const antecedent_core::reason_details::longitudinal_joint_sensitivity::POSITIVITY: &str
 pub const antecedent_core::reason_details::longitudinal_joint_sensitivity::RESOURCES: &str
+pub const antecedent_core::reason_details::mapped_posterior_transfer::CANCELLED: &str
 pub const antecedent_core::reason_details::mapped_posterior_transfer::COEFFICIENT_MAP: &str
 pub const antecedent_core::reason_details::mapped_posterior_transfer::PARAMETER_POSTERIOR: &str
 pub const antecedent_core::reason_details::mapped_posterior_transfer::RESIDUAL_VARIANCE: &str
@@ -9528,10 +9539,18 @@ pub const antecedent_core::reason_details::mechanism_revision::ARTIFACT_PREMISES
 pub const antecedent_core::reason_details::mechanism_revision::ARTIFACT_RESULT_MISMATCH: &str
 pub const antecedent_core::reason_details::mechanism_revision::ARTIFACT_UNREPLAYABLE: &str
 pub const antecedent_core::reason_details::mechanism_revision::ARTIFACT_WEIGHTS_MISMATCH: &str
+pub const antecedent_core::reason_details::mechanism_revision::ATOM_EVIDENCE_UNBOUND: &str
 pub const antecedent_core::reason_details::mechanism_revision::CANCELLED: &str
 pub const antecedent_core::reason_details::mechanism_revision::CLAIM_NOT_VALID: &str
+pub const antecedent_core::reason_details::mechanism_revision::CLAIM_ROUTE_UNFOUNDED: &str
 pub const antecedent_core::reason_details::mechanism_revision::DECISION_UNSATISFIED: &str
+pub const antecedent_core::reason_details::mechanism_revision::DERIVATION_NOT_CURRENT: &str
 pub const antecedent_core::reason_details::mechanism_revision::DERIVATION_TARGET_INVALID: &str
+pub const antecedent_core::reason_details::mechanism_revision::EVIDENCE_NOT_IN_LEDGER: &str
+pub const antecedent_core::reason_details::mechanism_revision::INTERVAL_SELECTION_DEPENDENT: &str
+pub const antecedent_core::reason_details::mechanism_revision::INTERVENTIONAL_DEGENERATE_ROW: &str
+pub const antecedent_core::reason_details::mechanism_revision::INTERVENTIONAL_REGIME_MISSING: &str
+pub const antecedent_core::reason_details::mechanism_revision::INTERVENTIONAL_UNKNOWN_VARIABLE: &str
 pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COORDINATES_INCOMPATIBLE: &str
 pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COVARIANCE_MISSING: &str
 pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_COVARIANCE_NOT_FINITE: &str
@@ -9543,6 +9562,7 @@ pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_DEP
 pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_DRAWS_INVALID: &str
 pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_FAMILY_UNSUPPORTED: &str
 pub const antecedent_core::reason_details::mechanism_revision::JOINT_POOLING_REPRESENTATION_UNSUPPORTED: &str
+pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_ALTERNATIVE_IDENTICAL: &str
 pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_CYCLE: &str
 pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_DECLARATION_INVALID: &str
 pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_DUPLICATE_VERSION: &str
@@ -9557,6 +9577,7 @@ pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_SPECIALIZ
 pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_SUPERSEDE_TARGET_MISMATCH: &str
 pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_UNKNOWN_VERSION: &str
 pub const antecedent_core::reason_details::mechanism_revision::LINEAGE_VERSION_ID_MISMATCH: &str
+pub const antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_FIT_UNLINKED: &str
 pub const antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_ROLE_REPEATED: &str
 pub const antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_SOURCES_EMPTY: &str
 pub const antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_SOURCE_UNKNOWN: &str
@@ -9570,12 +9591,20 @@ pub const antecedent_core::reason_details::mechanism_revision::NUMERICAL_FAILURE
 pub const antecedent_core::reason_details::mechanism_revision::POOLING_COORDINATE_MISMATCH: &str
 pub const antecedent_core::reason_details::mechanism_revision::POOLING_EVIDENCE_DOUBLE_COUNTED: &str
 pub const antecedent_core::reason_details::mechanism_revision::POOLING_EVIDENCE_OVERLAP_UNKNOWN: &str
+pub const antecedent_core::reason_details::mechanism_revision::POOLING_EVIDENCE_UNBOUND: &str
 pub const antecedent_core::reason_details::mechanism_revision::POOLING_EXCHANGEABILITY_UNDECLARED: &str
 pub const antecedent_core::reason_details::mechanism_revision::POOLING_INPUTS_INVALID: &str
 pub const antecedent_core::reason_details::mechanism_revision::POOLING_LEDGER_REFUSED: &str
+pub const antecedent_core::reason_details::mechanism_revision::POOLING_MEMBERS_NOT_COMPARABLE: &str
 pub const antecedent_core::reason_details::mechanism_revision::POOLING_MEMBER_REPEATED: &str
 pub const antecedent_core::reason_details::mechanism_revision::POOLING_NO_CHILDREN: &str
 pub const antecedent_core::reason_details::mechanism_revision::POOLING_SOURCE_RETIRED: &str
+pub const antecedent_core::reason_details::mechanism_revision::PROPOSAL_LINEAGE_OVERLAP: &str
+pub const antecedent_core::reason_details::mechanism_revision::PROPOSAL_MISMATCH: &str
+pub const antecedent_core::reason_details::mechanism_revision::PROPOSAL_NOT_COMPOSABLE: &str
+pub const antecedent_core::reason_details::mechanism_revision::PROPOSAL_SOURCE_UNKNOWN: &str
+pub const antecedent_core::reason_details::mechanism_revision::PROPOSAL_UNKNOWN_VARIABLE: &str
+pub const antecedent_core::reason_details::mechanism_revision::PROPOSAL_UNSUPPORTED_LAG: &str
 pub const antecedent_core::reason_details::mechanism_revision::PUBLICATION_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::mechanism_revision::REQUEST_UNSUPPORTED: &str
 pub const antecedent_core::reason_details::mechanism_revision::REUSE_INVARIANCE_CHANGED: &str
@@ -9592,6 +9621,7 @@ pub const antecedent_core::reason_details::mechanism_revision::UNRESOLVED_CONFOU
 pub const antecedent_core::reason_details::mechanism_revision::UNRESOLVED_EVIDENCE_OVERLAP: &str
 pub const antecedent_core::reason_details::mechanism_revision::UNRESOLVED_INCOMPATIBLE_JOINT_LAW: &str
 pub const antecedent_core::reason_details::mechanism_revision::UNRESOLVED_OPEN_IDENTIFICATION: &str
+pub const antecedent_core::reason_details::mechanism_revision::UNRESOLVED_STRUCTURE: &str
 pub const antecedent_core::reason_details::mechanism_revision::UNRESOLVED_UNSUPPORTED_SPECIALIZATION: &str
 pub const antecedent_core::reason_details::mechanism_revision::VERSION_UNBOUND: &str
 pub const antecedent_core::reason_details::mechanism_selection::CONSTRAINT_CONTRADICTORY: &str
@@ -9664,6 +9694,7 @@ pub const antecedent_core::reason_details::msm_posterior::EXTERNAL_POWER_PRIOR: 
 pub const antecedent_core::reason_details::msm_posterior::MAPPED_PRIOR: &str
 pub const antecedent_core::reason_details::msm_posterior::NON_POSITIVE_SCALE: &str
 pub const antecedent_core::reason_details::msm_sensitivity::BOUNDS_EXCEEDED: &str
+pub const antecedent_core::reason_details::msm_sensitivity::CANCELLED: &str
 pub const antecedent_core::reason_details::msm_sensitivity::COMPOSITION_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::msm_sensitivity::INVALID_THRESHOLD: &str
 pub const antecedent_core::reason_details::msm_sensitivity::INVALID_TOLERANCE: &str
@@ -10706,6 +10737,8 @@ pub const antecedent_core::reason_details::selective_discovery::DIFFERENCES_ARE_
 pub const antecedent_core::reason_details::selective_discovery::DOWNSTREAM_INTERVAL_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::selective_discovery::IDENTITY_MISMATCH: &str
 pub const antecedent_core::reason_details::selective_discovery::INVALID_CONTRACT: &str
+pub const antecedent_core::reason_details::selective_discovery::KNOWLEDGE_FROM_SAME_DATA: &str
+pub const antecedent_core::reason_details::selective_discovery::KNOWLEDGE_OVERLAP_UNDECIDABLE: &str
 pub const antecedent_core::reason_details::selective_discovery::MULTI_POPULATION: &str
 pub const antecedent_core::reason_details::selective_discovery::NOTHING_RETAINED: &str
 pub const antecedent_core::reason_details::selective_discovery::POOLED_POPULATION_DATA: &str
@@ -10724,6 +10757,11 @@ pub const antecedent_core::reason_details::selective_discovery::REPLAY_MISS: &st
 pub const antecedent_core::reason_details::selective_discovery::RNG_MISMATCH: &str
 pub const antecedent_core::reason_details::selective_discovery::ROUTE_UNKNOWN: &str
 pub const antecedent_core::reason_details::selective_discovery::ROWS: &str
+pub const antecedent_core::reason_details::selective_discovery::SCOPE_ALGORITHM_UNSUPPORTED: &str
+pub const antecedent_core::reason_details::selective_discovery::SCOPE_EMPTY: &str
+pub const antecedent_core::reason_details::selective_discovery::SCOPE_FIXED_CONTRADICTION: &str
+pub const antecedent_core::reason_details::selective_discovery::SCOPE_SEPARATION_INVALID: &str
+pub const antecedent_core::reason_details::selective_discovery::SCOPE_UNKNOWN_VARIABLE: &str
 pub const antecedent_core::reason_details::selective_discovery::SCORE_SEARCH_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::selective_discovery::SEARCH_INCOMPLETE: &str
 pub const antecedent_core::reason_details::selective_discovery::SPLIT_FRACTION_INVALID: &str
@@ -11263,7 +11301,6 @@ pub const antecedent_core::reason_details::z_transport_estimate::INVALID_INDEPEN
 pub const antecedent_core::reason_details::z_transport_estimate::PHYSICAL_PLAN_PROGRAM_MISMATCH: &str
 pub const antecedent_core::recalc::MAX_EXTERNAL_BRANCHES: u8
 pub const antecedent_core::recalc::STANDING_INPUT_VERSION: u64
-pub const antecedent_core::temporal::MAX_UNFOLDED_NODES: u32
 pub const antecedent_core::treatment_indicator::TREATED_THRESHOLD: f64
 pub const fn antecedent_core::adjacency_mask::n_directed_edges(n: usize) -> usize
 pub const fn antecedent_core::derive_stream(master: u64, stream_id: u64) -> u64
@@ -12599,7 +12636,9 @@ pub fn <antecedent_core::ExecutionContext>::fn admission(&self) -> antecedent_co
 pub fn <antecedent_core::ExecutionContext>::fn admit_index_bytes(&self, work_items: usize, per_worker_bytes: u64) -> core::result::Result<antecedent_core::ScratchLease, antecedent_core::ScratchRefusal>
 pub fn <antecedent_core::ExecutionContext>::fn admit_scratch(&self, work_items: usize, per_worker_bytes: u64) -> core::result::Result<antecedent_core::ScratchLease, antecedent_core::ScratchRefusal>
 pub fn <antecedent_core::ExecutionContext>::fn composition_work_limit(&self) -> u64
+pub fn <antecedent_core::ExecutionContext>::fn exact_fit_work_limit(&self) -> u64
 pub fn <antecedent_core::ExecutionContext>::fn exposure_probability_work_limit(&self) -> u64
+pub fn <antecedent_core::ExecutionContext>::fn fit_work_limit(&self) -> u64
 pub fn <antecedent_core::ExecutionContext>::fn for_tests(seed: u64) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn hmc_work_limit(&self) -> u64
 pub fn <antecedent_core::ExecutionContext>::fn id_work_limit(&self) -> u64
@@ -12622,7 +12661,9 @@ pub fn <antecedent_core::ExecutionContext>::fn try_map_indexed<T, E, F>(&self, n
 pub fn <antecedent_core::ExecutionContext>::fn try_map_indexed_with_scratch<T, S, E, F>(&self, n: usize, make_scratch: impl core::ops::function::Fn() -> S + core::marker::Sync, f: F) -> core::result::Result<alloc::vec::Vec<T>, antecedent_core::execution::MapExecutionError<E>> where E: core::marker::Send, F: core::ops::function::Fn(usize, &Self, &mut S) -> core::result::Result<T, E> + core::marker::Sync, S: core::marker::Send, T: core::marker::Send
 pub fn <antecedent_core::ExecutionContext>::fn with_admission(self, pool: antecedent_core::execution::AdmissionPool) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_composition_work_limit(&self, limit: u64) -> Self
+pub fn <antecedent_core::ExecutionContext>::fn with_exact_fit_work_limit(&self, limit: u64) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_exposure_probability_work_limit(&self, limit: u64) -> Self
+pub fn <antecedent_core::ExecutionContext>::fn with_fit_work_limit(&self, limit: u64) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_hmc_work_limit(&self, limit: u64) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_id_work_limit(&self, limit: u64) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_imputation_bootstrap(&self, replicates: u32) -> Self
@@ -13110,6 +13151,7 @@ pub fn <antecedent_core::SearchBudget<'a>>::fn lease_storage(&self, bytes: u64) 
 pub fn <antecedent_core::SearchBudget<'a>>::fn new(limits: antecedent_core::SearchLimits, ctx: &'a antecedent_core::ExecutionContext) -> core::result::Result<Self, antecedent_core::SearchReceipt>
 pub fn <antecedent_core::SearchBudget<'a>>::fn receipt(&self, stop: antecedent_core::SearchStop, explored: alloc::vec::Vec<alloc::string::String>, unevaluated: alloc::vec::Vec<alloc::string::String>) -> antecedent_core::SearchReceipt
 pub fn <antecedent_core::SearchBudget<'a>>::fn with_memory(limits: antecedent_core::SearchLimits, memory_limit_bytes: u64, ctx: &'a antecedent_core::ExecutionContext) -> core::result::Result<Self, antecedent_core::SearchReceipt>
+pub fn <antecedent_core::SearchBudget<'a>>::fn with_optional_memory(limits: antecedent_core::SearchLimits, memory_limit_bytes: core::option::Option<u64>, ctx: &'a antecedent_core::ExecutionContext) -> core::result::Result<Self, antecedent_core::SearchReceipt>
 pub fn <antecedent_core::SearchReceipt>::fn summary(&self) -> alloc::string::String
 pub fn <antecedent_core::SearchStop>::const fn code(self) -> &'static str
 pub fn <antecedent_core::SemanticDigest>::const fn as_bytes(&self) -> &[u8; 32]
@@ -13806,7 +13848,6 @@ pub fn <antecedent_core::recalc::StageIdentities>::fn set(&mut self, stage: ante
 pub fn <antecedent_core::recalc::StageIdentities>::fn set_calibration(&mut self, input: &antecedent_core::recalc::CalibrationInput)
 pub fn <antecedent_core::recalc::StageIdentities>::fn set_coupling(&mut self, input: &antecedent_core::recalc::CouplingInput)
 pub fn <antecedent_core::recalc::StageIdentities>::fn set_provider_standing(&mut self, branch: antecedent_core::recalc::Branch, input: &antecedent_core::recalc::ProviderStandingInput)
-pub fn <antecedent_core::recalc::StageIdentities>::fn set_representation(&mut self, input: &antecedent_core::recalc::RepresentationInput)
 pub fn <antecedent_core::recalc::StageIdentities>::fn with(self, stage: antecedent_core::recalc::Stage, own: antecedent_core::recalc::StageIdentity) -> Self
 pub fn <antecedent_core::recalc::StageIdentity>::const fn as_bytes(&self) -> &[u8; 32]
 pub fn <antecedent_core::recalc::StageIdentity>::const fn from_bytes(bytes: [u8; 32]) -> Self
@@ -15118,6 +15159,8 @@ pub use antecedent_core::query::VariableDomain = antecedent_core::VariableDomain
 pub use antecedent_core::query::WorldId = antecedent_core::WorldId
 pub use antecedent_core::query::WorldObservation = antecedent_core::WorldObservation
 pub use antecedent_core::query::WorldSpec = antecedent_core::WorldSpec
+pub use antecedent_core::query::assignment_probabilities_agree = antecedent_core::assignment_probabilities_agree
+pub use antecedent_core::query::assignment_row_totals_one = antecedent_core::assignment_row_totals_one
 pub use antecedent_core::query::policy_assignment_cost_within_budget = antecedent_core::policy_assignment_cost_within_budget
 pub use antecedent_core::query::policy_graphless_coordinate = antecedent_core::policy_graphless_coordinate
 pub use antecedent_core::randomized_graphless_coordinate = antecedent_core::query::randomized_graphless_coordinate
@@ -16286,6 +16329,7 @@ pub variant antecedent_core::TemporalIndexError::DenseIdExceedsU32
 pub variant antecedent_core::TemporalIndexError::DenseIdOutOfRange
 pub variant antecedent_core::TemporalIndexError::DenseSpaceOverflow
 pub variant antecedent_core::TemporalIndexError::EmptyDimension
+pub variant antecedent_core::TemporalIndexError::MemoryLimit { needed_bytes: u64 }
 pub variant antecedent_core::TemporalIndexError::OffsetOutsideWindow
 pub variant antecedent_core::TemporalIndexError::OffsetOverflow
 pub variant antecedent_core::TemporalIndexError::UnknownVariable { id: antecedent_core::VariableId }

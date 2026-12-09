@@ -2113,9 +2113,9 @@ def compiler_bypass_problems(root: Path = ROOT) -> list[str]:
 # -- Direct result producers ---------------------------------------------------------------
 
 # A Python function that builds a result which carries direct evidence declares the native
-# bindings it calls and why its interval is not measured; the declaration must match the calls.
+# bindings it calls; the declaration must match the calls. Its standing is read from the native
+# publication, never declared in Python.
 PRODUCER_ANNOTATION = "_direct_evidence.producer"
-PRODUCER_CALIBRATION_REASONS = {"no_interval_reported", "estimator_grid_not_measured"}
 
 
 def _class_field(node: ast.ClassDef, name: str) -> ast.AnnAssign | None:
@@ -2279,8 +2279,7 @@ def direct_producer_claims(root: Path = ROOT) -> tuple[dict[tuple[str, str], dic
                     kw.arg: ast.literal_eval(kw.value) for kw in declared[0].keywords
                 }
                 native = args["native"]
-                reason = args["calibration_reason"]
-                if declared[0].args or set(args) - {"native", "calibration_reason"}:
+                if declared[0].args or set(args) - {"native"}:
                     raise ValueError("unexpected producer metadata")
                 if (
                     not isinstance(native, tuple)
@@ -2292,8 +2291,6 @@ def direct_producer_claims(root: Path = ROOT) -> tuple[dict[tuple[str, str], dic
                     )
                 if any(len(native_paths[name]) != 1 for name in native):
                     raise ValueError("native binding must name an exact Rust function")
-                if reason not in PRODUCER_CALIBRATION_REASONS:
-                    raise ValueError("producer needs a calibration reason")
             except (ValueError, TypeError, KeyError) as error:
                 problems.append(f"{where}: {error}")
                 continue
@@ -2312,7 +2309,6 @@ def direct_producer_claims(root: Path = ROOT) -> tuple[dict[tuple[str, str], dic
                 "producer": where,
                 "result": f"{result_path}::{result_cls.name}",
                 "native": [native_paths[name][0] for name in native],
-                "calibration_reason": reason,
                 "claim": ast.get_docstring(function)
                 or ast.get_docstring(result_cls)
                 or result_cls.name,

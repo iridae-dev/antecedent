@@ -1,10 +1,164 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[deprecated(since = "3.1.0")] pub const antecedent_estimate::SAMPLED_RECOVERY_MAX_BINARY_VARIABLES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_estimate::SAMPLED_RECOVERY_MAX_ROWS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_estimate::cohort_linear_effect::MAX_FIT_FEATURES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_estimate::cohort_linear_effect::MAX_FIT_ROWS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_estimate::multiple_imputation::MULTIPLE_IMPUTATION_NEXT_ATTEMPTS: [antecedent_core::refusal::NextAttempt; 5]
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::AipwAte>::fn attach_bootstrap(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::AipwAte>::fn estimate_streamed(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery, fold_seed: u64, batch_rows: usize, ceiling_bytes: u64) -> core::result::Result<antecedent_estimate::streamed_aipw::StreamedAipwEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::AipwAte>::fn fit(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::AipwAte>::fn fit_checked(&self, checked: &antecedent_estimate::CheckedAipwPreparation, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::AipwAte>::fn fit_checked_point(&self, checked: &antecedent_estimate::CheckedAipwPreparation, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::AipwAte>::fn fit_with_factories(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, outcome: &dyn antecedent_learn::learner::LearnerFactory, treatment: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::AipwAte>::fn population_linear_atc_interval(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, level: f64) -> core::result::Result<antecedent_estimate::population_atc::PopulationAtcInterval, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::AipwAte>::fn population_linear_interval(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, level: f64) -> core::result::Result<antecedent_estimate::population_aipw::PopulationAipwInterval, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::CausalForest>::fn fit(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::CausalForest>::fn fit_with_factories(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, outcome: &dyn antecedent_learn::learner::LearnerFactory, treatment: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::CausalForest>::fn score_table(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<core::option::Option<antecedent_estimate::ScoreTable>, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::CellSaturatedAipw>::fn fit_scores(&self, data: &antecedent_data::dataset::TabularData, spec: &antecedent_estimate::CellScoreSpec<'_>) -> core::result::Result<antecedent_estimate::ScoreTable, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::CellSaturatedAipw>::fn fit_scores_sampling_weighted(&self, data: &antecedent_data::dataset::TabularData, spec: &antecedent_estimate::CellScoreSpec<'_>, shared: antecedent_estimate::SharedCellInputs<'_>) -> core::result::Result<(antecedent_estimate::ScoreTable, antecedent_estimate::RetainedSamplingWeights), antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::CellSaturatedAipw>::fn fit_scores_with_assignment(&self, data: &antecedent_data::dataset::TabularData, spec: &antecedent_estimate::CellScoreSpec<'_>, shared: antecedent_estimate::SharedCellInputs<'_>) -> core::result::Result<antecedent_estimate::ScoreTable, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::ConditionalLinearAdjustment>::fn estimate(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::ConditionalEffectQuery, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::ConditionalLinearAdjustment>::fn estimate_ate(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<(antecedent_estimate::EffectEstimate, [f64; 2], antecedent_estimate::ConditionalArmScores), antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::ConditionalLinearAdjustment>::fn estimate_with_arm_scores(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::ConditionalEffectQuery) -> core::result::Result<(antecedent_estimate::EffectEstimate, antecedent_estimate::ConditionalArmScores), antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::ConditionalLinearAdjustment>::fn estimate_with_means(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::ConditionalEffectQuery) -> core::result::Result<(antecedent_estimate::EffectEstimate, [f64; 2]), antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::DistanceMatching>::fn fit(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::DmlAte>::fn fit(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::DmlAte>::fn fit_with_factories(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, outcome: &dyn antecedent_learn::learner::LearnerFactory, treatment: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::DmlAte>::fn population_linear_interval(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, level: f64) -> core::result::Result<antecedent_estimate::population_aipw::PopulationAipwInterval, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::DmlAte>::fn score_table(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<core::option::Option<antecedent_estimate::ScoreTable>, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::DrLearner>::fn fit(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::DrLearner>::fn fit_pointwise_profiles(&self, problem: &antecedent_estimate::PreparedPropensityProblem, profiles: &[antecedent_estimate::CateProfile], ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<(antecedent_estimate::EffectEstimate, alloc::sync::Arc<[antecedent_estimate::PointwiseCateEstimate]>), antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::DrLearner>::fn fit_with_factories(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, outcome: &dyn antecedent_learn::learner::LearnerFactory, treatment: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::DrLearner>::fn population_linear_interval(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, level: f64) -> core::result::Result<antecedent_estimate::population_aipw::PopulationAipwInterval, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::DrLearner>::fn score_table(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<core::option::Option<antecedent_estimate::ScoreTable>, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::FrontDoorTwoStage>::fn attach_bootstrap(&self, problem: &antecedent_estimate::PreparedFrontDoorProblem, workspace: &mut antecedent_estimate::FrontDoorWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::FrontDoorTwoStage>::fn fit(&self, problem: &antecedent_estimate::PreparedFrontDoorProblem, workspace: &mut antecedent_estimate::FrontDoorWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::FrontDoorTwoStage>::fn fit_checked(&self, checked: &antecedent_estimate::CheckedFrontDoorPreparation, workspace: &mut antecedent_estimate::FrontDoorWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::FunctionalCellLaw<'static>>::fn over_union_owned(prepared: alloc::vec::Vec<antecedent_estimate::PreparedFunctionalEffect>, permuted: core::option::Option<antecedent_core::ids::VariableId>) -> core::option::Option<Self>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::FunctionalDistribution>::const fn with_confidence_level(self, level: f64) -> Self
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::GlmAdjustmentAte>::fn attach_bootstrap(&self, problem: &antecedent_estimate::PreparedGlmProblem, workspace: &mut antecedent_estimate::GlmAdjustmentWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::GlmAdjustmentAte>::fn fit(&self, problem: &antecedent_estimate::PreparedGlmProblem, workspace: &mut antecedent_estimate::GlmAdjustmentWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::LinearAdjustmentAte>::fn attach_bootstrap(&self, problem: &antecedent_estimate::PreparedEstimationProblem, workspace: &mut antecedent_estimate::EstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::LinearAdjustmentAte>::fn estimate_streamed(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery, batch_rows: usize, ceiling_bytes: u64) -> core::result::Result<antecedent_estimate::streamed_adjustment::StreamedAdjustmentEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::LinearAdjustmentAte>::fn fit(&self, problem: &antecedent_estimate::PreparedEstimationProblem, workspace: &mut antecedent_estimate::EstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::LinearAdjustmentAte>::fn fit_checked(&self, checked: &antecedent_estimate::CheckedLinearAdjustmentAte, workspace: &mut antecedent_estimate::EstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::LinearAdjustmentAte>::fn fit_point(&self, problem: &antecedent_estimate::PreparedEstimationProblem, workspace: &mut antecedent_estimate::EstimationWorkspace, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::LinearAdjustmentAte>::fn fit_point_with_ols_residuals(&self, problem: &antecedent_estimate::PreparedEstimationProblem, workspace: &mut antecedent_estimate::EstimationWorkspace, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<(antecedent_estimate::EffectEstimate, core::option::Option<alloc::vec::Vec<f64>>), antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::ObservationMechanismEstimator>::fn adjust_temporal_anchors(&self, data: &antecedent_data::dataset::TimeSeriesData, query: &antecedent_core::query::response::ResponseQuery, adjustment: &[antecedent_core::ids::VariableId], outcome_regressors: &[antecedent_core::temporal::TemporalNodeKey], anchors: &[usize]) -> core::result::Result<alloc::sync::Arc<[f64]>, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::ObservationMechanismEstimator>::fn adjust_temporal_series(&self, data: &antecedent_data::dataset::TimeSeriesData, query: &antecedent_core::query::response::ResponseQuery, adjustment: &[antecedent_core::ids::VariableId], outcome_regressors: &[antecedent_core::temporal::TemporalNodeKey]) -> core::result::Result<(antecedent_data::dataset::TimeSeriesData, antecedent_estimate::ObservationAdjustedOutcome), antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::ObservationMechanismEstimator>::fn adjusted_outcome(&self, data: &antecedent_data::dataset::TabularData, query: &antecedent_core::query::response::ResponseQuery, delayed_entry: core::option::Option<antecedent_core::ids::VariableId>) -> core::result::Result<antecedent_estimate::ObservationAdjustedOutcome, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::ObservationMechanismEstimator>::fn estimate_mean_curve(&self, response_estimator: &antecedent_estimate::ContinuousResponseEstimator, data: &antecedent_data::dataset::TabularData, query: &antecedent_core::query::response::ResponseQuery, delayed_entry: core::option::Option<antecedent_core::ids::VariableId>, identification_status: antecedent_core::identification::IdentificationStatus, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_core::response::CausalResponse, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::PropensityMatching>::fn fit(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::PropensityStratification>::fn attach_bootstrap(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::PropensityStratification>::fn fit(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::PropensityWeighting>::fn attach_bootstrap(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::PropensityWeighting>::fn estimate_streamed(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery, batch_rows: usize, ceiling_bytes: u64) -> core::result::Result<antecedent_estimate::streamed_propensity::StreamedPropensityEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::PropensityWeighting>::fn fit(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::PropensityWeighting>::fn population_linear_score_interval(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, level: f64) -> core::result::Result<antecedent_estimate::BalancedWeightingInterval, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::PropensityWeighting>::fn population_score_interval(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, level: f64) -> core::result::Result<antecedent_estimate::BalancedWeightingInterval, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::TemporalLinearPredictor>::fn fit(data: &antecedent_data::dataset::TimeSeriesData, target: antecedent_core::ids::VariableId, parents: impl core::convert::Into<alloc::sync::Arc<[antecedent_data::sample::LaggedColumn]>>, policy: &antecedent_core::execution::budget::KernelPolicy) -> core::result::Result<Self, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::TemporalLinearPredictor>::fn predict_conditional(&self, data: &antecedent_data::dataset::TimeSeriesData, held_var: antecedent_core::ids::VariableId, level: f64, policy: &antecedent_core::execution::budget::KernelPolicy) -> core::result::Result<alloc::sync::Arc<[f64]>, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::TemporalMediationEstimator>::fn effect_surface(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::TemporalEffectSurface, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::TemporalMediationEstimator>::fn estimate(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::TemporalMediationEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::TemporalMediationEstimator>::fn estimate_with_adjustment(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, adjustment: &[antecedent_data::sample::LaggedColumn], extra: &[antecedent_core::ids::VariableId], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::TemporalMediationEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::TemporalMediationEstimator>::fn estimate_with_block_bootstrap(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, adjustment: &[antecedent_data::sample::LaggedColumn], bootstrap: antecedent_estimate::BlockBootstrap, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent_estimate::TemporalMediationEstimate, antecedent_estimate::TemporalMediationBlockSe), antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::TemporalMediationEstimator>::fn estimate_with_extras(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, extra: &[antecedent_core::ids::VariableId], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::TemporalMediationEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::TemporalMediationEstimator>::fn window_selection(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, adjustment: &[antecedent_data::sample::LaggedColumn], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::GapSelection, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::TwoStageLeastSquares>::fn estimate_streamed(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery, batch_rows: usize, ceiling_bytes: u64) -> core::result::Result<antecedent_estimate::streamed_iv::StreamedIvEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::TwoStageLeastSquares>::fn fit(&self, problem: &antecedent_estimate::PreparedIvProblem, workspace: &mut antecedent_estimate::TwoStageLeastSquaresWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::TwoStageLeastSquares>::fn fit_checked(&self, checked: &antecedent_estimate::CheckedIvPreparation, workspace: &mut antecedent_estimate::TwoStageLeastSquaresWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::WaldIv>::fn fit(&self, problem: &antecedent_estimate::PreparedIvProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::WaldIv>::fn fit_checked(&self, checked: &antecedent_estimate::CheckedIvPreparation, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::experimental_fit::RecoveredEstimate>::fn into_law(self) -> antecedent_identify::experimental_recovery::draw::RecoveredCoefficientUncertainty
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::joint_design::compiled::JointDesignRecipe>::fn execute(&self, inference: &antecedent_estimate::joint_design::compiled::JointDesignInference, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::joint_design::compiled::JointDesignLaw, alloc::string::String>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::joint_design::compiled::JointDesignRecipe>::fn execute_native(&self, inference: &antecedent_estimate::joint_design::compiled::JointDesignInference, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::joint_design::compiled::JointNativeDesignLaw, alloc::string::String>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_estimate::transport_scenarios::PreparedScenarioSet>::fn evaluate(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::transport_scenarios::ScenarioSetReport, antecedent_estimate::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn antecedent_estimate::counterfactual_transport_sampled::cited_identities(derivation: &antecedent_identify::sid::counterfactual_transport::CounterfactualTransportDerivation) -> alloc::vec::Vec<(alloc::sync::Arc<str>, antecedent_core::ids::RegimeId)>
+#[deprecated(since = "3.1.0")] pub fn antecedent_estimate::rollout_resampling::moving_block_starts(length: usize, block: usize, rng: &mut antecedent_core::execution::rng::CausalRng) -> alloc::vec::Vec<usize>
+#[deprecated] pub const antecedent_estimate::count_fitted_posterior::MAX_ASSIGNMENTS: usize
+#[deprecated] pub const antecedent_estimate::count_fitted_posterior::MAX_DRAWS: usize
+#[deprecated] pub const antecedent_estimate::count_fitted_posterior::MAX_ENUMERATION_WORK: usize
+#[deprecated] pub const antecedent_estimate::dose_basis_regression::MAX_BASIS_DRAWS: usize
+#[deprecated] pub const antecedent_estimate::quantile_posterior::MAX_QUANTILE_POSTERIOR_DRAWS: usize
+#[deprecated] pub const antecedent_estimate::survival_posterior::MAX_HAZARD_POSTERIOR_DRAWS: usize
+#[deprecated] pub const antecedent_estimate::temporal_dependent_interval::INTERVAL_MAX_REPLICATES: usize
+#[deprecated] pub const antecedent_estimate::temporal_dependent_interval::INTERVAL_MAX_UNITS: usize
+#[deprecated] pub const antecedent_estimate::temporal_design::MAX_BAND_REPLICATES: usize
+#[deprecated] pub const antecedent_estimate::temporal_design::MAX_BAND_WORK: u128
 #[doc(hidden)] pub const fn antecedent_estimate::categorical_treatment_posterior::categorical_candidate_prior() -> antecedent_estimate::categorical_treatment_posterior::CategoricalPosteriorPrior
+#[doc(hidden)] pub fn <antecedent_estimate::AipwAte>::fn attach_bootstrap_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::AipwAte>::fn estimate_streamed_kernel(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery, fold_seed: u64, batch_rows: usize, ceiling_bytes: u64) -> core::result::Result<antecedent_estimate::streamed_aipw::StreamedAipwEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::AipwAte>::fn fit_checked_kernel(&self, checked: &antecedent_estimate::CheckedAipwPreparation, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::AipwAte>::fn fit_checked_point_kernel(&self, checked: &antecedent_estimate::CheckedAipwPreparation, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::AipwAte>::fn fit_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::AipwAte>::fn fit_with_factories_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, outcome: &dyn antecedent_learn::learner::LearnerFactory, treatment: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::CausalForest>::fn fit_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::CausalForest>::fn fit_with_factories_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, outcome: &dyn antecedent_learn::learner::LearnerFactory, treatment: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::CausalForest>::fn score_table_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<core::option::Option<antecedent_estimate::ScoreTable>, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::CellSaturatedAipw>::fn fit_scores_kernel(&self, data: &antecedent_data::dataset::TabularData, spec: &antecedent_estimate::CellScoreSpec<'_>) -> core::result::Result<antecedent_estimate::ScoreTable, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::CellSaturatedAipw>::fn fit_scores_sampling_weighted_kernel(&self, data: &antecedent_data::dataset::TabularData, spec: &antecedent_estimate::CellScoreSpec<'_>, shared: antecedent_estimate::SharedCellInputs<'_>) -> core::result::Result<(antecedent_estimate::ScoreTable, antecedent_estimate::RetainedSamplingWeights), antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::CellSaturatedAipw>::fn fit_scores_with_assignment_kernel(&self, data: &antecedent_data::dataset::TabularData, spec: &antecedent_estimate::CellScoreSpec<'_>, shared: antecedent_estimate::SharedCellInputs<'_>) -> core::result::Result<antecedent_estimate::ScoreTable, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::ConditionalLinearAdjustment>::fn estimate_ate_kernel(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<(antecedent_estimate::EffectEstimate, [f64; 2], antecedent_estimate::ConditionalArmScores), antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::ConditionalLinearAdjustment>::fn estimate_kernel(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::ConditionalEffectQuery, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::ConditionalLinearAdjustment>::fn estimate_with_arm_scores_kernel(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::ConditionalEffectQuery) -> core::result::Result<(antecedent_estimate::EffectEstimate, antecedent_estimate::ConditionalArmScores), antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::ConditionalLinearAdjustment>::fn estimate_with_means_kernel(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::ConditionalEffectQuery) -> core::result::Result<(antecedent_estimate::EffectEstimate, [f64; 2]), antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn <antecedent_estimate::ContinuousResponseEstimator>::fn plugin_gradient_interval_internal(&self, data: &antecedent_data::dataset::TabularData, functional: &antecedent_core::query::response::ResponseFunctional) -> core::result::Result<(antecedent_core::response::ResponseValue, antecedent_core::response::ResponseUncertainty), antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::DistanceMatching>::fn fit_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::DmlAte>::fn fit_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::DmlAte>::fn fit_with_factories_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, outcome: &dyn antecedent_learn::learner::LearnerFactory, treatment: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::DmlAte>::fn score_table_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<core::option::Option<antecedent_estimate::ScoreTable>, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::DrLearner>::fn fit_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::DrLearner>::fn fit_with_factories_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, outcome: &dyn antecedent_learn::learner::LearnerFactory, treatment: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::DrLearner>::fn score_table_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<core::option::Option<antecedent_estimate::ScoreTable>, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::FrontDoorFunctional>::fn fit_kernel(&self, problem: &antecedent_estimate::PreparedFrontDoorProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::FrontDoorTwoStage>::fn attach_bootstrap_kernel(&self, problem: &antecedent_estimate::PreparedFrontDoorProblem, workspace: &mut antecedent_estimate::FrontDoorWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::FrontDoorTwoStage>::fn fit_checked_kernel(&self, checked: &antecedent_estimate::CheckedFrontDoorPreparation, workspace: &mut antecedent_estimate::FrontDoorWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::FrontDoorTwoStage>::fn fit_kernel(&self, problem: &antecedent_estimate::PreparedFrontDoorProblem, workspace: &mut antecedent_estimate::FrontDoorWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn <antecedent_estimate::FunctionalEffect>::fn estimate_shared_pieces(&self, prepared: &[&antecedent_estimate::PreparedFunctionalEffect], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<core::option::Option<antecedent_estimate::SharedPieceFits>, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::GlmAdjustmentAte>::fn attach_bootstrap_kernel(&self, problem: &antecedent_estimate::PreparedGlmProblem, workspace: &mut antecedent_estimate::GlmAdjustmentWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::GlmAdjustmentAte>::fn fit_kernel(&self, problem: &antecedent_estimate::PreparedGlmProblem, workspace: &mut antecedent_estimate::GlmAdjustmentWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn <antecedent_estimate::LearnedContinuousOptions>::fn analytic_interval_internal(&self, id: &antecedent_identify::transport::TransportIdentification, input: &antecedent_estimate::TrialAipwInput, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(f64, (f64, f64)), antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::LinearAdjustmentAte>::fn attach_bootstrap_kernel(&self, problem: &antecedent_estimate::PreparedEstimationProblem, workspace: &mut antecedent_estimate::EstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::LinearAdjustmentAte>::fn estimate_streamed_kernel(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery, batch_rows: usize, ceiling_bytes: u64) -> core::result::Result<antecedent_estimate::streamed_adjustment::StreamedAdjustmentEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::LinearAdjustmentAte>::fn fit_checked_kernel(&self, checked: &antecedent_estimate::CheckedLinearAdjustmentAte, workspace: &mut antecedent_estimate::EstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::LinearAdjustmentAte>::fn fit_kernel(&self, problem: &antecedent_estimate::PreparedEstimationProblem, workspace: &mut antecedent_estimate::EstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::LinearAdjustmentAte>::fn fit_point_kernel(&self, problem: &antecedent_estimate::PreparedEstimationProblem, workspace: &mut antecedent_estimate::EstimationWorkspace, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::LinearAdjustmentAte>::fn fit_point_with_ols_residuals_kernel(&self, problem: &antecedent_estimate::PreparedEstimationProblem, workspace: &mut antecedent_estimate::EstimationWorkspace, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<(antecedent_estimate::EffectEstimate, core::option::Option<alloc::vec::Vec<f64>>), antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::LinearAdjustmentAte>::fn prepare_checked_with_backend(&self, data: &antecedent_data::dataset::TabularData, identification: &antecedent_identify::result::IdentificationResult, estimand_index: usize, backend: antecedent_core::physical_choice::PhysicalAlternative) -> core::result::Result<antecedent_estimate::CheckedLinearAdjustmentAte, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::LinearAdjustmentAte>::fn rebind_checked_with_backend(&self, checked: &antecedent_estimate::CheckedLinearAdjustmentAte, data: &antecedent_data::dataset::TabularData, backend: antecedent_core::physical_choice::PhysicalAlternative) -> core::result::Result<antecedent_estimate::CheckedLinearAdjustmentAte, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::ObservationMechanismEstimator>::fn adjust_temporal_anchors_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, query: &antecedent_core::query::response::ResponseQuery, adjustment: &[antecedent_core::ids::VariableId], outcome_regressors: &[antecedent_core::temporal::TemporalNodeKey], anchors: &[usize]) -> core::result::Result<alloc::sync::Arc<[f64]>, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::ObservationMechanismEstimator>::fn adjust_temporal_series_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, query: &antecedent_core::query::response::ResponseQuery, adjustment: &[antecedent_core::ids::VariableId], outcome_regressors: &[antecedent_core::temporal::TemporalNodeKey]) -> core::result::Result<(antecedent_data::dataset::TimeSeriesData, antecedent_estimate::ObservationAdjustedOutcome), antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::ObservationMechanismEstimator>::fn adjusted_outcome_kernel(&self, data: &antecedent_data::dataset::TabularData, query: &antecedent_core::query::response::ResponseQuery, delayed_entry: core::option::Option<antecedent_core::ids::VariableId>) -> core::result::Result<antecedent_estimate::ObservationAdjustedOutcome, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::ObservationMechanismEstimator>::fn estimate_mean_curve_kernel(&self, response_estimator: &antecedent_estimate::ContinuousResponseEstimator, data: &antecedent_data::dataset::TabularData, query: &antecedent_core::query::response::ResponseQuery, delayed_entry: core::option::Option<antecedent_core::ids::VariableId>, identification_status: antecedent_core::identification::IdentificationStatus, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_core::response::CausalResponse, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::PropensityMatching>::fn fit_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::PropensityStratification>::fn attach_bootstrap_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::PropensityStratification>::fn fit_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::PropensityStratification>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedPropensityProblem, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::PropensityWeighting>::fn attach_bootstrap_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::PropensityWeighting>::fn estimate_streamed_kernel(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery, batch_rows: usize, ceiling_bytes: u64) -> core::result::Result<antecedent_estimate::streamed_propensity::StreamedPropensityEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::PropensityWeighting>::fn fit_kernel(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::RawContrast>::fn from_arms(active: antecedent_estimate::ArmSummary, control: antecedent_estimate::ArmSummary) -> Self
+#[doc(hidden)] pub fn <antecedent_estimate::SamplingWeights>::fn retained(&self, row_mask: &[bool], zero_weight_rows: u64) -> core::result::Result<antecedent_estimate::RetainedSamplingWeights, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::TemporalLinearPredictor>::fn fit_kernel(data: &antecedent_data::dataset::TimeSeriesData, target: antecedent_core::ids::VariableId, parents: impl core::convert::Into<alloc::sync::Arc<[antecedent_data::sample::LaggedColumn]>>, policy: &antecedent_core::execution::budget::KernelPolicy) -> core::result::Result<Self, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::TemporalLinearPredictor>::fn predict_conditional_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, held_var: antecedent_core::ids::VariableId, level: f64, policy: &antecedent_core::execution::budget::KernelPolicy) -> core::result::Result<alloc::sync::Arc<[f64]>, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::TemporalMediationEstimator>::fn effect_surface_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::TemporalEffectSurface, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::TemporalMediationEstimator>::fn estimate_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::TemporalMediationEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::TemporalMediationEstimator>::fn estimate_with_adjustment_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, adjustment: &[antecedent_data::sample::LaggedColumn], extra: &[antecedent_core::ids::VariableId], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::TemporalMediationEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::TemporalMediationEstimator>::fn estimate_with_block_bootstrap_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, adjustment: &[antecedent_data::sample::LaggedColumn], bootstrap: antecedent_estimate::BlockBootstrap, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent_estimate::TemporalMediationEstimate, antecedent_estimate::TemporalMediationBlockSe), antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::TemporalMediationEstimator>::fn estimate_with_extras_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, extra: &[antecedent_core::ids::VariableId], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::TemporalMediationEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::TemporalMediationEstimator>::fn prepare_shared(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, adjustment: &[antecedent_data::sample::LaggedColumn], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::PreparedTemporalMediation, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::TemporalMediationEstimator>::fn window_selection_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, adjustment: &[antecedent_data::sample::LaggedColumn], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::GapSelection, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::TwoStageLeastSquares>::fn estimate_streamed_kernel(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery, batch_rows: usize, ceiling_bytes: u64) -> core::result::Result<antecedent_estimate::streamed_iv::StreamedIvEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::TwoStageLeastSquares>::fn fit_checked_kernel(&self, checked: &antecedent_estimate::CheckedIvPreparation, workspace: &mut antecedent_estimate::TwoStageLeastSquaresWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::TwoStageLeastSquares>::fn fit_kernel(&self, problem: &antecedent_estimate::PreparedIvProblem, workspace: &mut antecedent_estimate::TwoStageLeastSquaresWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::WaldIv>::fn fit_checked_kernel(&self, checked: &antecedent_estimate::CheckedIvPreparation, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::WaldIv>::fn fit_kernel(&self, problem: &antecedent_estimate::PreparedIvProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn <antecedent_estimate::joint_design::compiled::JointDesignRecipe>::fn execute_kernel(&self, inference: &antecedent_estimate::joint_design::compiled::JointDesignInference, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::joint_design::compiled::JointDesignLaw, alloc::string::String>
+#[doc(hidden)] pub fn <antecedent_estimate::joint_design::compiled::JointDesignRecipe>::fn execute_native_kernel(&self, inference: &antecedent_estimate::joint_design::compiled::JointDesignInference, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::joint_design::compiled::JointNativeDesignLaw, alloc::string::String>
+#[doc(hidden)] pub fn <antecedent_estimate::transport_scenarios::PreparedScenarioSet>::fn evaluate_kernel(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::transport_scenarios::ScenarioSetReport, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn antecedent_estimate::adaptive_inference::beta_credible_interval_internal(arm: &antecedent_estimate::adaptive_inference::PosteriorArm, level: f64) -> core::option::Option<(f64, f64)>
 #[doc(hidden)] pub fn antecedent_estimate::adaptive_inference::weighted_wald_interval_internal(result: &antecedent_estimate::adaptive_inference::WeightedResult, level: f64) -> core::option::Option<(f64, f64)>
 #[doc(hidden)] pub fn antecedent_estimate::categorical_treatment_posterior::categorical_candidate_spec(declared_levels: &[alloc::string::String]) -> antecedent_estimate::categorical_treatment::CategoricalTreatmentSpec
@@ -13,7 +167,15 @@
 #[doc(hidden)] pub fn antecedent_estimate::check_membership_overlap(membership: &[f64], options: &antecedent_estimate::LearnedContinuousOptions) -> core::result::Result<(), antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn antecedent_estimate::estimate_smoothed_dose_with_factories(id: &antecedent_identify::transport::TransportIdentification, query: &antecedent_core::query::smoothed_dose::SmoothedDoseTransportQuery, input: &antecedent_estimate::SmoothedDoseInput, options: &antecedent_estimate::SmoothedDoseOptions, ctx: &antecedent_core::execution::context::ExecutionContext, outcome: &dyn antecedent_learn::learner::LearnerFactory, membership: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::SmoothedDoseEstimate, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn antecedent_estimate::estimate_sustained_window_gaps_if_reusing(problem: &antecedent_estimate::SequentialProblem<'_>, query: &antecedent_core::query::temporal::TemporalEffectQuery, inference: antecedent_estimate::SequentialInference<'_>, ctx: &antecedent_core::execution::context::ExecutionContext, validation: core::option::Option<&mut alloc::vec::Vec<antecedent_estimate::temporal_sequential::SequentialBayesianMechanism>>, gaps: bool, reuse: &mut antecedent_estimate::SequentialFitReuse) -> core::result::Result<(antecedent_estimate::EffectEstimate, core::option::Option<antecedent_estimate::CausalPosterior>, core::option::Option<antecedent_estimate::GapSelection>), antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn antecedent_estimate::exceedance_indicator(y: &[f64], threshold: f64) -> alloc::vec::Vec<f64>
 #[doc(hidden)] pub fn antecedent_estimate::fit_factorized_joint_cells_with_factories(data: &antecedent_data::dataset::TabularData, treatments: &[antecedent_core::ids::VariableId], outcome: antecedent_core::ids::VariableId, adjustment: &[antecedent_core::ids::VariableId], orderings: &[alloc::vec::Vec<usize>], config: &antecedent_estimate::FactorizedJointConfig, ctx: &antecedent_core::execution::context::ExecutionContext, outcome_factory: &dyn antecedent_learn::learner::LearnerFactory, propensity_factory: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::FactorizedJointFit, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn antecedent_estimate::forward_external::arm_histories(treatment: &[f64], history: &[usize]) -> core::option::Option<(alloc::vec::Vec<usize>, alloc::vec::Vec<usize>)>
+#[doc(hidden)] pub fn antecedent_estimate::forward_external::check_origin_fit(times: &[i64], origin: i64, history: &[usize], predict: &[usize]) -> core::result::Result<(), antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn antecedent_estimate::forward_external::forward_aipw_effect(treatment: &[f64], outcome: &[f64], control_mean: &[f64], treated_mean: &[f64], propensity: &[f64], clip: core::option::Option<f64>) -> core::result::Result<antecedent_estimate::forward_external::ForwardEffect, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn antecedent_estimate::forward_external::forward_origin_windows(times: &[i64]) -> alloc::vec::Vec<antecedent_estimate::forward_external::OriginWindow>
+#[doc(hidden)] pub fn antecedent_estimate::forward_external::forward_partially_linear_effect(treatment: &[f64], outcome: &[f64], treatment_hat: &[f64], outcome_hat: &[f64]) -> core::result::Result<antecedent_estimate::forward_external::ForwardEffect, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn antecedent_estimate::forward_external::origin_windows_after(times: &[i64], origins: &[i64]) -> core::result::Result<alloc::vec::Vec<antecedent_estimate::forward_external::OriginWindow>, antecedent_estimate::EstimationError>
+#[doc(hidden)] pub fn antecedent_estimate::forward_external::series_frame(names: &[alloc::string::String], columns: &[alloc::vec::Vec<f64>], treatment: &str, outcome: &str) -> core::result::Result<(alloc::vec::Vec<i64>, alloc::vec::Vec<usize>), antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn antecedent_estimate::learned_continuous::learned_continuous_interval_internal(id: &antecedent_identify::transport::TransportIdentification, input: &antecedent_estimate::TrialAipwInput, options: &antecedent_estimate::LearnedContinuousOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::TrialAipwEstimate, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn antecedent_estimate::learned_continuous::parse_learned_continuous_sampling(name: &str) -> core::result::Result<antecedent_estimate::TrialSampling, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn antecedent_estimate::learned_continuous::parse_learned_continuous_target(name: &str) -> core::result::Result<(), antecedent_estimate::EstimationError>
@@ -37,6 +199,7 @@
 #[doc(hidden)] pub fn antecedent_estimate::temporal_history_fit::history_interval_candidate(panel: &antecedent_estimate::temporal_dependent_interval::TemporalUnitPanel, active: &[u32], control: core::option::Option<&[u32]>, law: &antecedent_estimate::temporal_initial_state::InitialStateLaw, config: &antecedent_estimate::temporal_dependent_interval::DependentIntervalConfig, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::temporal_dependent_interval::DependentInterval, antecedent_estimate::EstimationError>
 #[doc(hidden)] pub fn antecedent_estimate::temporal_transport::history_support(decision: &antecedent_identify::sid::temporal_sequence::TemporalSequenceDecision, data: &antecedent_expr::exact::transport::ExactTransportData) -> antecedent_estimate::temporal_transport::HistorySupportReport
 #[doc(hidden)] pub fn antecedent_estimate::transport_estimator_menu_with(id: &antecedent_identify::transport::TransportIdentification, query: &antecedent_core::query::transport::TransportQuery, context: &antecedent_estimate::MenuContext) -> antecedent_estimate::EstimatorMenu
+#[doc(hidden)] pub mod antecedent_estimate::forward_external
 #[doc(hidden)] pub struct antecedent_estimate::CellCounts
 #[doc(hidden)] pub struct antecedent_estimate::FunctionalCellLaw<'a>
 #[doc(hidden)] pub struct antecedent_estimate::SequentialFitReuse
@@ -45,8 +208,11 @@
 #[doc(hidden)] pub struct antecedent_estimate::scenario_covariance::BootstrapUnits<'a>
 #[doc(hidden)] pub struct antecedent_estimate::smoothed_dose::SmoothedDoseEvaluation
 #[doc(hidden)] pub type antecedent_estimate::categorical_treatment_posterior::ContrastIntervals = alloc::vec::Vec<(alloc::string::String, [f64; 2])>
+#[non_exhaustive] #[doc(hidden)] pub struct antecedent_estimate::forward_external::ForwardEffect
+#[non_exhaustive] #[doc(hidden)] pub struct antecedent_estimate::forward_external::OriginWindow
 #[non_exhaustive] pub enum antecedent_estimate::CapacityFaultKind
 #[non_exhaustive] pub enum antecedent_estimate::EstimationError
+#[non_exhaustive] pub enum antecedent_estimate::IntervalConstruction
 #[non_exhaustive] pub enum antecedent_estimate::IvBoundsIntervalMethod
 #[non_exhaustive] pub enum antecedent_estimate::ResampleBufferFault
 #[non_exhaustive] pub enum antecedent_estimate::TemporalMediationUncertainty
@@ -190,6 +356,7 @@ impl core::clone::Clone for antecedent_estimate::CounterfactualTransportEvidence
 impl core::clone::Clone for antecedent_estimate::CounterfactualTransportPoint
 impl core::clone::Clone for antecedent_estimate::CrossfitCacheStats
 impl core::clone::Clone for antecedent_estimate::CrossfitRecord
+impl core::clone::Clone for antecedent_estimate::DeclaredInterval
 impl core::clone::Clone for antecedent_estimate::DeclaredTreatmentLevels
 impl core::clone::Clone for antecedent_estimate::DeclaredUnits
 impl core::clone::Clone for antecedent_estimate::DependenceScope
@@ -244,6 +411,7 @@ impl core::clone::Clone for antecedent_estimate::IndependenceUnit
 impl core::clone::Clone for antecedent_estimate::InferenceSpec
 impl core::clone::Clone for antecedent_estimate::InterferenceEstimate
 impl core::clone::Clone for antecedent_estimate::InterferenceExposureProbabilities
+impl core::clone::Clone for antecedent_estimate::IntervalConstruction
 impl core::clone::Clone for antecedent_estimate::IntervalRequest
 impl core::clone::Clone for antecedent_estimate::InterventionalDistributionEstimate
 impl core::clone::Clone for antecedent_estimate::IpwTarget
@@ -292,6 +460,7 @@ impl core::clone::Clone for antecedent_estimate::ObservationMechanismEstimator
 impl core::clone::Clone for antecedent_estimate::ObservationPattern
 impl core::clone::Clone for antecedent_estimate::ObservationRow
 impl core::clone::Clone for antecedent_estimate::ObservationalExposureEstimate
+impl core::clone::Clone for antecedent_estimate::ObservedExposureSupport
 impl core::clone::Clone for antecedent_estimate::OrderingSensitivity
 impl core::clone::Clone for antecedent_estimate::OtherLevels
 impl core::clone::Clone for antecedent_estimate::OutcomeKind
@@ -628,6 +797,8 @@ impl core::clone::Clone for antecedent_estimate::external_cyclic_fit::ExternalFe
 impl core::clone::Clone for antecedent_estimate::external_cyclic_fit::ExternalFitPolicy
 impl core::clone::Clone for antecedent_estimate::factorial_bernoulli::BernoulliFactorial2x2
 impl core::clone::Clone for antecedent_estimate::factorial_bernoulli::BernoulliFactorialCells
+impl core::clone::Clone for antecedent_estimate::forward_external::ForwardEffect
+impl core::clone::Clone for antecedent_estimate::forward_external::OriginWindow
 impl core::clone::Clone for antecedent_estimate::frontdoor::CheckedFrontDoorProcedure
 impl core::clone::Clone for antecedent_estimate::functional_distribution::EmpiricalDistributionFactorSnapshot
 impl core::clone::Clone for antecedent_estimate::functional_distribution::EmpiricalProviderProvenance
@@ -1269,6 +1440,7 @@ impl core::cmp::Eq for antecedent_estimate::GappedAlignedRows
 impl core::cmp::Eq for antecedent_estimate::HistoryOperatorFault
 impl core::cmp::Eq for antecedent_estimate::HydrateMapping
 impl core::cmp::Eq for antecedent_estimate::IndependenceUnit
+impl core::cmp::Eq for antecedent_estimate::IntervalConstruction
 impl core::cmp::Eq for antecedent_estimate::IpwTarget
 impl core::cmp::Eq for antecedent_estimate::IvBoundsIntervalMethod
 impl core::cmp::Eq for antecedent_estimate::JointContrast
@@ -1281,6 +1453,7 @@ impl core::cmp::Eq for antecedent_estimate::NuisanceFallback
 impl core::cmp::Eq for antecedent_estimate::NuisanceScopeUse
 impl core::cmp::Eq for antecedent_estimate::ObservationPattern
 impl core::cmp::Eq for antecedent_estimate::ObservationRow
+impl core::cmp::Eq for antecedent_estimate::ObservedExposureSupport
 impl core::cmp::Eq for antecedent_estimate::OtherLevels
 impl core::cmp::Eq for antecedent_estimate::OutcomeKind
 impl core::cmp::Eq for antecedent_estimate::PreparationSummary
@@ -1353,6 +1526,7 @@ impl core::cmp::Eq for antecedent_estimate::experimental_fit::ConstraintWeightin
 impl core::cmp::Eq for antecedent_estimate::experimental_fit::DisturbanceDivisor
 impl core::cmp::Eq for antecedent_estimate::experimental_fit::DrawLawMeaning
 impl core::cmp::Eq for antecedent_estimate::experimental_fit::ExperimentalFitOptions
+impl core::cmp::Eq for antecedent_estimate::forward_external::OriginWindow
 impl core::cmp::Eq for antecedent_estimate::frontdoor::CheckedFrontDoorProcedure
 impl core::cmp::Eq for antecedent_estimate::functional_distribution::EmpiricalProviderProvenance
 impl core::cmp::Eq for antecedent_estimate::heterogeneity_robust_did::CohortSupport
@@ -1571,6 +1745,7 @@ impl core::cmp::PartialEq for antecedent_estimate::ContinuousResponseOptions
 impl core::cmp::PartialEq for antecedent_estimate::CounterfactualTransportEvidence
 impl core::cmp::PartialEq for antecedent_estimate::CounterfactualTransportPoint
 impl core::cmp::PartialEq for antecedent_estimate::CrossfitCacheStats
+impl core::cmp::PartialEq for antecedent_estimate::DeclaredInterval
 impl core::cmp::PartialEq for antecedent_estimate::DeclaredTreatmentLevels
 impl core::cmp::PartialEq for antecedent_estimate::DeclaredUnits
 impl core::cmp::PartialEq for antecedent_estimate::DependenceScope
@@ -1604,6 +1779,7 @@ impl core::cmp::PartialEq for antecedent_estimate::HydrateMapping
 impl core::cmp::PartialEq for antecedent_estimate::IndependenceUnit
 impl core::cmp::PartialEq for antecedent_estimate::InterferenceEstimate
 impl core::cmp::PartialEq for antecedent_estimate::InterferenceExposureProbabilities
+impl core::cmp::PartialEq for antecedent_estimate::IntervalConstruction
 impl core::cmp::PartialEq for antecedent_estimate::IntervalRequest
 impl core::cmp::PartialEq for antecedent_estimate::IpwTarget
 impl core::cmp::PartialEq for antecedent_estimate::IvBoundsEstimate
@@ -1641,6 +1817,7 @@ impl core::cmp::PartialEq for antecedent_estimate::ObservationMechanismEstimator
 impl core::cmp::PartialEq for antecedent_estimate::ObservationPattern
 impl core::cmp::PartialEq for antecedent_estimate::ObservationRow
 impl core::cmp::PartialEq for antecedent_estimate::ObservationalExposureEstimate
+impl core::cmp::PartialEq for antecedent_estimate::ObservedExposureSupport
 impl core::cmp::PartialEq for antecedent_estimate::OrderingSensitivity
 impl core::cmp::PartialEq for antecedent_estimate::OtherLevels
 impl core::cmp::PartialEq for antecedent_estimate::OutcomeKind
@@ -1919,6 +2096,8 @@ impl core::cmp::PartialEq for antecedent_estimate::external_cyclic_fit::External
 impl core::cmp::PartialEq for antecedent_estimate::external_cyclic_fit::ExternalFitPolicy
 impl core::cmp::PartialEq for antecedent_estimate::factorial_bernoulli::BernoulliFactorial2x2
 impl core::cmp::PartialEq for antecedent_estimate::factorial_bernoulli::BernoulliFactorialCells
+impl core::cmp::PartialEq for antecedent_estimate::forward_external::ForwardEffect
+impl core::cmp::PartialEq for antecedent_estimate::forward_external::OriginWindow
 impl core::cmp::PartialEq for antecedent_estimate::frontdoor::CheckedFrontDoorProcedure
 impl core::cmp::PartialEq for antecedent_estimate::functional_distribution::EmpiricalDistributionFactorSnapshot
 impl core::cmp::PartialEq for antecedent_estimate::functional_distribution::EmpiricalProviderProvenance
@@ -2578,6 +2757,7 @@ impl core::default::Default for antecedent_estimate::FunctionalEffect
 impl core::default::Default for antecedent_estimate::GlmAdjustmentAte
 impl core::default::Default for antecedent_estimate::GlmAdjustmentWorkspace
 impl core::default::Default for antecedent_estimate::InferenceSpec
+impl core::default::Default for antecedent_estimate::IntervalConstruction
 impl core::default::Default for antecedent_estimate::IntervalRequest
 impl core::default::Default for antecedent_estimate::IvBoundsEstimator
 impl core::default::Default for antecedent_estimate::JointRecord
@@ -2757,6 +2937,7 @@ impl core::fmt::Debug for antecedent_estimate::CounterfactualTransportPoint
 impl core::fmt::Debug for antecedent_estimate::CrossfitCacheStats
 impl core::fmt::Debug for antecedent_estimate::CrossfitNuisanceCache
 impl core::fmt::Debug for antecedent_estimate::CrossfitRecord
+impl core::fmt::Debug for antecedent_estimate::DeclaredInterval
 impl core::fmt::Debug for antecedent_estimate::DeclaredTreatmentLevels
 impl core::fmt::Debug for antecedent_estimate::DeclaredUnits
 impl core::fmt::Debug for antecedent_estimate::DependenceScope
@@ -2811,6 +2992,7 @@ impl core::fmt::Debug for antecedent_estimate::IndependenceUnit
 impl core::fmt::Debug for antecedent_estimate::InferenceSpec
 impl core::fmt::Debug for antecedent_estimate::InterferenceEstimate
 impl core::fmt::Debug for antecedent_estimate::InterferenceExposureProbabilities
+impl core::fmt::Debug for antecedent_estimate::IntervalConstruction
 impl core::fmt::Debug for antecedent_estimate::IntervalRequest
 impl core::fmt::Debug for antecedent_estimate::InterventionalDistributionEstimate
 impl core::fmt::Debug for antecedent_estimate::IpwTarget
@@ -2859,6 +3041,7 @@ impl core::fmt::Debug for antecedent_estimate::ObservationMechanismEstimator
 impl core::fmt::Debug for antecedent_estimate::ObservationPattern
 impl core::fmt::Debug for antecedent_estimate::ObservationRow
 impl core::fmt::Debug for antecedent_estimate::ObservationalExposureEstimate
+impl core::fmt::Debug for antecedent_estimate::ObservedExposureSupport
 impl core::fmt::Debug for antecedent_estimate::OrderingSensitivity
 impl core::fmt::Debug for antecedent_estimate::OtherLevels
 impl core::fmt::Debug for antecedent_estimate::OutcomeKind
@@ -3198,6 +3381,8 @@ impl core::fmt::Debug for antecedent_estimate::external_cyclic_fit::ExternalFeed
 impl core::fmt::Debug for antecedent_estimate::external_cyclic_fit::ExternalFitPolicy
 impl core::fmt::Debug for antecedent_estimate::factorial_bernoulli::BernoulliFactorial2x2
 impl core::fmt::Debug for antecedent_estimate::factorial_bernoulli::BernoulliFactorialCells
+impl core::fmt::Debug for antecedent_estimate::forward_external::ForwardEffect
+impl core::fmt::Debug for antecedent_estimate::forward_external::OriginWindow
 impl core::fmt::Debug for antecedent_estimate::frontdoor::CheckedFrontDoorProcedure
 impl core::fmt::Debug for antecedent_estimate::functional_distribution::EmpiricalDistributionFactorSnapshot
 impl core::fmt::Debug for antecedent_estimate::functional_distribution::EmpiricalFactorCache
@@ -3852,6 +4037,7 @@ impl core::hash::Hash for antecedent_estimate::CircularBlockFamily
 impl core::hash::Hash for antecedent_estimate::ClusterDml
 impl core::hash::Hash for antecedent_estimate::HydrateMapping
 impl core::hash::Hash for antecedent_estimate::IndependenceUnit
+impl core::hash::Hash for antecedent_estimate::IntervalConstruction
 impl core::hash::Hash for antecedent_estimate::Modality
 impl core::hash::Hash for antecedent_estimate::ObservationPattern
 impl core::hash::Hash for antecedent_estimate::OutcomeKind
@@ -3918,6 +4104,7 @@ impl core::marker::Copy for antecedent_estimate::CompiledGCompAte
 impl core::marker::Copy for antecedent_estimate::ConditionalOddsRatio
 impl core::marker::Copy for antecedent_estimate::ConjugateCell
 impl core::marker::Copy for antecedent_estimate::CrossfitCacheStats
+impl core::marker::Copy for antecedent_estimate::DeclaredInterval
 impl core::marker::Copy for antecedent_estimate::DeclaredTreatmentLevels
 impl core::marker::Copy for antecedent_estimate::DescriptiveComparison
 impl core::marker::Copy for antecedent_estimate::DmlScore
@@ -3932,6 +4119,7 @@ impl core::marker::Copy for antecedent_estimate::FrontDoorDerivativeInference
 impl core::marker::Copy for antecedent_estimate::FrontDoorOutcomeModel
 impl core::marker::Copy for antecedent_estimate::HeldOutCase
 impl core::marker::Copy for antecedent_estimate::IndependenceUnit
+impl core::marker::Copy for antecedent_estimate::IntervalConstruction
 impl core::marker::Copy for antecedent_estimate::IntervalRequest
 impl core::marker::Copy for antecedent_estimate::IpwTarget
 impl core::marker::Copy for antecedent_estimate::IvBoundsInterval
@@ -3954,6 +4142,7 @@ impl core::marker::Copy for antecedent_estimate::ObservationEstimatorOptions
 impl core::marker::Copy for antecedent_estimate::ObservationMechanismEstimator
 impl core::marker::Copy for antecedent_estimate::ObservationPattern
 impl core::marker::Copy for antecedent_estimate::ObservationRow
+impl core::marker::Copy for antecedent_estimate::ObservedExposureSupport
 impl core::marker::Copy for antecedent_estimate::OtherLevels
 impl core::marker::Copy for antecedent_estimate::OutcomeKind
 impl core::marker::Copy for antecedent_estimate::OverlapPolicy
@@ -4061,6 +4250,7 @@ impl core::marker::Copy for antecedent_estimate::experimental_fit::FitFlag
 impl core::marker::Copy for antecedent_estimate::experimental_fit::PriorFault
 impl core::marker::Copy for antecedent_estimate::experimental_fit::ResidualCorrelation
 impl core::marker::Copy for antecedent_estimate::external_cyclic_fit::ExternalFitPolicy
+impl core::marker::Copy for antecedent_estimate::forward_external::ForwardEffect
 impl core::marker::Copy for antecedent_estimate::frontdoor::CheckedFrontDoorProcedure
 impl core::marker::Copy for antecedent_estimate::gaussian_linear_posterior::PosteriorSummary
 impl core::marker::Copy for antecedent_estimate::gaussian_linear_posterior::StudentPosterior
@@ -4320,6 +4510,7 @@ impl core::marker::Freeze for antecedent_estimate::CounterfactualTransportEviden
 impl core::marker::Freeze for antecedent_estimate::CounterfactualTransportPoint [auto]
 impl core::marker::Freeze for antecedent_estimate::CrossfitCacheStats [auto]
 impl core::marker::Freeze for antecedent_estimate::CrossfitRecord [auto]
+impl core::marker::Freeze for antecedent_estimate::DeclaredInterval [auto]
 impl core::marker::Freeze for antecedent_estimate::DeclaredTreatmentLevels [auto]
 impl core::marker::Freeze for antecedent_estimate::DeclaredUnits [auto]
 impl core::marker::Freeze for antecedent_estimate::DependenceScope [auto]
@@ -4374,6 +4565,7 @@ impl core::marker::Freeze for antecedent_estimate::IndependenceUnit [auto]
 impl core::marker::Freeze for antecedent_estimate::InferenceSpec [auto]
 impl core::marker::Freeze for antecedent_estimate::InterferenceEstimate [auto]
 impl core::marker::Freeze for antecedent_estimate::InterferenceExposureProbabilities [auto]
+impl core::marker::Freeze for antecedent_estimate::IntervalConstruction [auto]
 impl core::marker::Freeze for antecedent_estimate::IntervalRequest [auto]
 impl core::marker::Freeze for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::marker::Freeze for antecedent_estimate::IpwTarget [auto]
@@ -4422,6 +4614,7 @@ impl core::marker::Freeze for antecedent_estimate::ObservationMechanismEstimator
 impl core::marker::Freeze for antecedent_estimate::ObservationPattern [auto]
 impl core::marker::Freeze for antecedent_estimate::ObservationRow [auto]
 impl core::marker::Freeze for antecedent_estimate::ObservationalExposureEstimate [auto]
+impl core::marker::Freeze for antecedent_estimate::ObservedExposureSupport [auto]
 impl core::marker::Freeze for antecedent_estimate::OrderingSensitivity [auto]
 impl core::marker::Freeze for antecedent_estimate::OtherLevels [auto]
 impl core::marker::Freeze for antecedent_estimate::OutcomeKind [auto]
@@ -5450,6 +5643,7 @@ impl core::marker::Send for antecedent_estimate::CounterfactualTransportPoint [a
 impl core::marker::Send for antecedent_estimate::CrossfitCacheStats [auto]
 impl core::marker::Send for antecedent_estimate::CrossfitNuisanceCache [auto]
 impl core::marker::Send for antecedent_estimate::CrossfitRecord [auto]
+impl core::marker::Send for antecedent_estimate::DeclaredInterval [auto]
 impl core::marker::Send for antecedent_estimate::DeclaredTreatmentLevels [auto]
 impl core::marker::Send for antecedent_estimate::DeclaredUnits [auto]
 impl core::marker::Send for antecedent_estimate::DependenceScope [auto]
@@ -5504,6 +5698,7 @@ impl core::marker::Send for antecedent_estimate::IndependenceUnit [auto]
 impl core::marker::Send for antecedent_estimate::InferenceSpec [auto]
 impl core::marker::Send for antecedent_estimate::InterferenceEstimate [auto]
 impl core::marker::Send for antecedent_estimate::InterferenceExposureProbabilities [auto]
+impl core::marker::Send for antecedent_estimate::IntervalConstruction [auto]
 impl core::marker::Send for antecedent_estimate::IntervalRequest [auto]
 impl core::marker::Send for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::marker::Send for antecedent_estimate::IpwTarget [auto]
@@ -5552,6 +5747,7 @@ impl core::marker::Send for antecedent_estimate::ObservationMechanismEstimator [
 impl core::marker::Send for antecedent_estimate::ObservationPattern [auto]
 impl core::marker::Send for antecedent_estimate::ObservationRow [auto]
 impl core::marker::Send for antecedent_estimate::ObservationalExposureEstimate [auto]
+impl core::marker::Send for antecedent_estimate::ObservedExposureSupport [auto]
 impl core::marker::Send for antecedent_estimate::OrderingSensitivity [auto]
 impl core::marker::Send for antecedent_estimate::OtherLevels [auto]
 impl core::marker::Send for antecedent_estimate::OutcomeKind [auto]
@@ -6561,6 +6757,7 @@ impl core::marker::StructuralPartialEq for antecedent_estimate::ContinuousRespon
 impl core::marker::StructuralPartialEq for antecedent_estimate::CounterfactualTransportEvidence
 impl core::marker::StructuralPartialEq for antecedent_estimate::CounterfactualTransportPoint
 impl core::marker::StructuralPartialEq for antecedent_estimate::CrossfitCacheStats
+impl core::marker::StructuralPartialEq for antecedent_estimate::DeclaredInterval
 impl core::marker::StructuralPartialEq for antecedent_estimate::DeclaredTreatmentLevels
 impl core::marker::StructuralPartialEq for antecedent_estimate::DeclaredUnits
 impl core::marker::StructuralPartialEq for antecedent_estimate::DependenceScope
@@ -6592,6 +6789,7 @@ impl core::marker::StructuralPartialEq for antecedent_estimate::HydrateMapping
 impl core::marker::StructuralPartialEq for antecedent_estimate::IndependenceUnit
 impl core::marker::StructuralPartialEq for antecedent_estimate::InterferenceEstimate
 impl core::marker::StructuralPartialEq for antecedent_estimate::InterferenceExposureProbabilities
+impl core::marker::StructuralPartialEq for antecedent_estimate::IntervalConstruction
 impl core::marker::StructuralPartialEq for antecedent_estimate::IntervalRequest
 impl core::marker::StructuralPartialEq for antecedent_estimate::IpwTarget
 impl core::marker::StructuralPartialEq for antecedent_estimate::IvBoundsEstimate
@@ -6629,6 +6827,7 @@ impl core::marker::StructuralPartialEq for antecedent_estimate::ObservationMecha
 impl core::marker::StructuralPartialEq for antecedent_estimate::ObservationPattern
 impl core::marker::StructuralPartialEq for antecedent_estimate::ObservationRow
 impl core::marker::StructuralPartialEq for antecedent_estimate::ObservationalExposureEstimate
+impl core::marker::StructuralPartialEq for antecedent_estimate::ObservedExposureSupport
 impl core::marker::StructuralPartialEq for antecedent_estimate::OrderingSensitivity
 impl core::marker::StructuralPartialEq for antecedent_estimate::OtherLevels
 impl core::marker::StructuralPartialEq for antecedent_estimate::OutcomeKind
@@ -6906,6 +7105,8 @@ impl core::marker::StructuralPartialEq for antecedent_estimate::external_cyclic_
 impl core::marker::StructuralPartialEq for antecedent_estimate::external_cyclic_fit::ExternalFitPolicy
 impl core::marker::StructuralPartialEq for antecedent_estimate::factorial_bernoulli::BernoulliFactorial2x2
 impl core::marker::StructuralPartialEq for antecedent_estimate::factorial_bernoulli::BernoulliFactorialCells
+impl core::marker::StructuralPartialEq for antecedent_estimate::forward_external::ForwardEffect
+impl core::marker::StructuralPartialEq for antecedent_estimate::forward_external::OriginWindow
 impl core::marker::StructuralPartialEq for antecedent_estimate::frontdoor::CheckedFrontDoorProcedure
 impl core::marker::StructuralPartialEq for antecedent_estimate::functional_distribution::EmpiricalDistributionFactorSnapshot
 impl core::marker::StructuralPartialEq for antecedent_estimate::functional_distribution::EmpiricalProviderProvenance
@@ -7528,6 +7729,7 @@ impl core::marker::Sync for antecedent_estimate::CounterfactualTransportPoint [a
 impl core::marker::Sync for antecedent_estimate::CrossfitCacheStats [auto]
 impl core::marker::Sync for antecedent_estimate::CrossfitNuisanceCache [auto]
 impl core::marker::Sync for antecedent_estimate::CrossfitRecord [auto]
+impl core::marker::Sync for antecedent_estimate::DeclaredInterval [auto]
 impl core::marker::Sync for antecedent_estimate::DeclaredTreatmentLevels [auto]
 impl core::marker::Sync for antecedent_estimate::DeclaredUnits [auto]
 impl core::marker::Sync for antecedent_estimate::DependenceScope [auto]
@@ -7582,6 +7784,7 @@ impl core::marker::Sync for antecedent_estimate::IndependenceUnit [auto]
 impl core::marker::Sync for antecedent_estimate::InferenceSpec [auto]
 impl core::marker::Sync for antecedent_estimate::InterferenceEstimate [auto]
 impl core::marker::Sync for antecedent_estimate::InterferenceExposureProbabilities [auto]
+impl core::marker::Sync for antecedent_estimate::IntervalConstruction [auto]
 impl core::marker::Sync for antecedent_estimate::IntervalRequest [auto]
 impl core::marker::Sync for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::marker::Sync for antecedent_estimate::IpwTarget [auto]
@@ -7630,6 +7833,7 @@ impl core::marker::Sync for antecedent_estimate::ObservationMechanismEstimator [
 impl core::marker::Sync for antecedent_estimate::ObservationPattern [auto]
 impl core::marker::Sync for antecedent_estimate::ObservationRow [auto]
 impl core::marker::Sync for antecedent_estimate::ObservationalExposureEstimate [auto]
+impl core::marker::Sync for antecedent_estimate::ObservedExposureSupport [auto]
 impl core::marker::Sync for antecedent_estimate::OrderingSensitivity [auto]
 impl core::marker::Sync for antecedent_estimate::OtherLevels [auto]
 impl core::marker::Sync for antecedent_estimate::OutcomeKind [auto]
@@ -8664,6 +8868,7 @@ impl core::marker::Unpin for antecedent_estimate::CounterfactualTransportPoint [
 impl core::marker::Unpin for antecedent_estimate::CrossfitCacheStats [auto]
 impl core::marker::Unpin for antecedent_estimate::CrossfitNuisanceCache [auto]
 impl core::marker::Unpin for antecedent_estimate::CrossfitRecord [auto]
+impl core::marker::Unpin for antecedent_estimate::DeclaredInterval [auto]
 impl core::marker::Unpin for antecedent_estimate::DeclaredTreatmentLevels [auto]
 impl core::marker::Unpin for antecedent_estimate::DeclaredUnits [auto]
 impl core::marker::Unpin for antecedent_estimate::DependenceScope [auto]
@@ -8718,6 +8923,7 @@ impl core::marker::Unpin for antecedent_estimate::IndependenceUnit [auto]
 impl core::marker::Unpin for antecedent_estimate::InferenceSpec [auto]
 impl core::marker::Unpin for antecedent_estimate::InterferenceEstimate [auto]
 impl core::marker::Unpin for antecedent_estimate::InterferenceExposureProbabilities [auto]
+impl core::marker::Unpin for antecedent_estimate::IntervalConstruction [auto]
 impl core::marker::Unpin for antecedent_estimate::IntervalRequest [auto]
 impl core::marker::Unpin for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::marker::Unpin for antecedent_estimate::IpwTarget [auto]
@@ -8766,6 +8972,7 @@ impl core::marker::Unpin for antecedent_estimate::ObservationMechanismEstimator 
 impl core::marker::Unpin for antecedent_estimate::ObservationPattern [auto]
 impl core::marker::Unpin for antecedent_estimate::ObservationRow [auto]
 impl core::marker::Unpin for antecedent_estimate::ObservationalExposureEstimate [auto]
+impl core::marker::Unpin for antecedent_estimate::ObservedExposureSupport [auto]
 impl core::marker::Unpin for antecedent_estimate::OrderingSensitivity [auto]
 impl core::marker::Unpin for antecedent_estimate::OtherLevels [auto]
 impl core::marker::Unpin for antecedent_estimate::OutcomeKind [auto]
@@ -9803,6 +10010,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::Counterfac
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CrossfitCacheStats [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CrossfitNuisanceCache [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CrossfitRecord [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::DeclaredInterval [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::DeclaredTreatmentLevels [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::DeclaredUnits [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::DependenceScope [auto]
@@ -9857,6 +10065,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::Independen
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::InferenceSpec [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::InterferenceEstimate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::InterferenceExposureProbabilities [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::IntervalConstruction [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::IntervalRequest [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::IpwTarget [auto]
@@ -9905,6 +10114,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::Observatio
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::ObservationPattern [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::ObservationRow [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::ObservationalExposureEstimate [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::ObservedExposureSupport [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::OrderingSensitivity [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::OtherLevels [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::OutcomeKind [auto]
@@ -10938,6 +11148,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::Counterfactua
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CrossfitCacheStats [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CrossfitNuisanceCache [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CrossfitRecord [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::DeclaredInterval [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::DeclaredTreatmentLevels [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::DeclaredUnits [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::DependenceScope [auto]
@@ -10992,6 +11203,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::IndependenceU
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::InferenceSpec [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::InterferenceEstimate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::InterferenceExposureProbabilities [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::IntervalConstruction [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::IntervalRequest [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::IpwTarget [auto]
@@ -11040,6 +11252,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::ObservationMe
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::ObservationPattern [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::ObservationRow [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::ObservationalExposureEstimate [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::ObservedExposureSupport [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::OrderingSensitivity [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::OtherLevels [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::OutcomeKind [auto]
@@ -13234,6 +13447,7 @@ pub const <antecedent_estimate::temporal_dependent_interval::ObservedStateSequen
 pub const <antecedent_estimate::temporal_initial_state::FixedStateEffect>::LABEL: &'static str
 pub const <antecedent_estimate::temporal_initial_state::MarginalizedEffect>::LABEL: &'static str
 pub const antecedent_estimate::CLUSTER_DIRICHLET_MIN_ARM_CLUSTERS: usize
+pub const antecedent_estimate::DECLARED_INTERVAL_LEVEL: f64
 pub const antecedent_estimate::DEFAULT_AIPW_FOLDS: usize
 pub const antecedent_estimate::DEFAULT_MIN_CLUSTERS: usize
 pub const antecedent_estimate::DEFAULT_MIN_COMPONENTS_PER_FOLD: usize
@@ -13270,8 +13484,6 @@ pub const antecedent_estimate::POSTERIOR_EQUAL_TAIL: &str
 pub const antecedent_estimate::PROPENSITY_FIT_STAGE: &str
 pub const antecedent_estimate::REFIT_BOOTSTRAP_UNCERTAINTY_KIND: &str
 pub const antecedent_estimate::RESPONSE_SHORT_SERIES_ROWS: f64
-pub const antecedent_estimate::SAMPLED_RECOVERY_MAX_BINARY_VARIABLES: usize
-pub const antecedent_estimate::SAMPLED_RECOVERY_MAX_ROWS: usize
 pub const antecedent_estimate::SELECTION_RULE: &str
 pub const antecedent_estimate::SIMULTANEOUS_BAND_CRITICAL: &str
 pub const antecedent_estimate::SIMULTANEOUS_BAND_LOWER: &str
@@ -13348,15 +13560,10 @@ pub const antecedent_estimate::cohort_linear_effect::FIT_WIDTH_VARIABLE: &str
 pub const antecedent_estimate::cohort_linear_effect::FUNCTIONAL_ID: &str
 pub const antecedent_estimate::cohort_linear_effect::INTERVAL_METHOD: &str
 pub const antecedent_estimate::cohort_linear_effect::INTERVAL_SCOPE: &str
-pub const antecedent_estimate::cohort_linear_effect::MAX_FIT_FEATURES: usize
-pub const antecedent_estimate::cohort_linear_effect::MAX_FIT_ROWS: usize
 pub const antecedent_estimate::count_fitted_posterior::ESTIMATOR_ID: &str
 pub const antecedent_estimate::count_fitted_posterior::FUNCTIONAL_ID: &str
 pub const antecedent_estimate::count_fitted_posterior::INTERVAL_METHOD: &str
-pub const antecedent_estimate::count_fitted_posterior::MAX_ASSIGNMENTS: usize
-pub const antecedent_estimate::count_fitted_posterior::MAX_DRAWS: usize
 pub const antecedent_estimate::count_fitted_posterior::MAX_ENDPOINT_MCSE_FRACTION: f64
-pub const antecedent_estimate::count_fitted_posterior::MAX_ENUMERATION_WORK: usize
 pub const antecedent_estimate::count_fitted_posterior::MEASURED_DRAW_CLASSES: [u32; 2]
 pub const antecedent_estimate::counterfactual_transport_sampled::DETAIL_INTERVAL_NOT_COMPUTABLE: &str
 pub const antecedent_estimate::counterfactual_transport_sampled::LABEL_ENVELOPE_ONLY: &str
@@ -13382,7 +13589,6 @@ pub const antecedent_estimate::counterfactual_transport_sampled::SAMPLED_TRANSPO
 pub const antecedent_estimate::counterfactual_transport_sampled::SAMPLED_TRANSPORT_UNCERTAINTY_METHOD: &str
 pub const antecedent_estimate::counterfactual_transport_sampled::STRUCTURAL_ENVELOPE_LABEL: &str
 pub const antecedent_estimate::counterfactual_transport_sampled::UNCALIBRATED_STANDARD_ERROR: &str
-pub const antecedent_estimate::dose_basis_regression::MAX_BASIS_DRAWS: usize
 pub const antecedent_estimate::dose_basis_regression::MIN_BASIS_DRAWS: usize
 pub const antecedent_estimate::effect_constancy::EFFECT_CONSTANCY_INFERENCE_CLAIM: &str
 pub const antecedent_estimate::effect_constancy::EFFECT_CONSTANCY_MAX_PARTITIONS: usize
@@ -13467,7 +13673,6 @@ pub const antecedent_estimate::mechanism_discrepancy::Z_POWER_80: f64
 pub const antecedent_estimate::multiple_imputation::DECLARE_COMPLETE_CASE: antecedent_core::refusal::NextAttempt
 pub const antecedent_estimate::multiple_imputation::IMPUTATION_OPERATION: u64
 pub const antecedent_estimate::multiple_imputation::MAX_IMPUTATION_VARIABLES: usize
-pub const antecedent_estimate::multiple_imputation::MULTIPLE_IMPUTATION_NEXT_ATTEMPTS: [antecedent_core::refusal::NextAttempt; 5]
 pub const antecedent_estimate::multiple_imputation::SENSITIVITY_ANALYSIS: antecedent_core::refusal::NextAttempt
 pub const antecedent_estimate::multiple_imputation::SUPPLY_CLUSTER_LABELS: antecedent_core::refusal::NextAttempt
 pub const antecedent_estimate::multiple_imputation::TEMPORAL_COMPLETE_CASE: antecedent_core::refusal::NextAttempt
@@ -13485,7 +13690,7 @@ pub const antecedent_estimate::observational_policy::MIN_EVALUATION_ROWS: usize
 pub const antecedent_estimate::observational_survival::DEFAULT_MIN_CENSORING_SURVIVAL: f64
 pub const antecedent_estimate::observational_survival::DEFAULT_SURVIVAL_FOLDS: usize
 pub const antecedent_estimate::observational_survival::DEFAULT_SURVIVAL_MIN_PROPENSITY: f64
-pub const antecedent_estimate::quantile_posterior::MAX_QUANTILE_POSTERIOR_DRAWS: usize
+pub const antecedent_estimate::policy_value::DEFAULT_MAX_UPLIFT_BINS: usize
 pub const antecedent_estimate::quantile_posterior::MAX_UNRESOLVED_QUANTILE_SHARE: f64
 pub const antecedent_estimate::quantile_posterior::MIN_QUANTILE_POSTERIOR_DRAWS: usize
 pub const antecedent_estimate::randomized_joint::MIN_UNITS_PER_ARM_FOR_INTERVAL: usize
@@ -13518,19 +13723,14 @@ pub const antecedent_estimate::smoothed_dose::SMOOTHED_DOSE_MAX_ROWS: usize
 pub const antecedent_estimate::smoothed_dose::SMOOTHED_DOSE_MAX_WORKSPACE_BYTES: u64
 pub const antecedent_estimate::smoothed_dose::SMOOTHED_DOSE_MIN_BOOTSTRAP: u32
 pub const antecedent_estimate::smoothed_dose::SMOOTHED_DOSE_QUADRATURE_NODES: [usize; 2]
-pub const antecedent_estimate::survival_posterior::MAX_HAZARD_POSTERIOR_DRAWS: usize
 pub const antecedent_estimate::survival_posterior::MIN_HAZARD_POSTERIOR_DRAWS: usize
 pub const antecedent_estimate::switchback_posterior::SWITCHBACK_POSTERIOR_ESTIMAND: &str
 pub const antecedent_estimate::temporal_dependent_interval::INTERVAL_CLAIM: &str
-pub const antecedent_estimate::temporal_dependent_interval::INTERVAL_MAX_REPLICATES: usize
-pub const antecedent_estimate::temporal_dependent_interval::INTERVAL_MAX_UNITS: usize
 pub const antecedent_estimate::temporal_dependent_interval::INTERVAL_MIN_REPLICATES: usize
 pub const antecedent_estimate::temporal_dependent_interval::TEMPORAL_INTERVAL_TOO_FEW_UNITS: &str
 pub const antecedent_estimate::temporal_dependent_interval::TEMPORAL_INTERVAL_TOO_MANY_REPLICATES: &str
 pub const antecedent_estimate::temporal_dependent_interval::TEMPORAL_INTERVAL_UNSUPPORTED_HISTORY: &str
 pub const antecedent_estimate::temporal_design::DEFAULT_BAND_REPLICATES: usize
-pub const antecedent_estimate::temporal_design::MAX_BAND_REPLICATES: usize
-pub const antecedent_estimate::temporal_design::MAX_BAND_WORK: u128
 pub const antecedent_estimate::temporal_design::MIN_CLUSTERS: usize
 pub const antecedent_estimate::temporal_design::NOMINAL_LEVEL: f64
 pub const antecedent_estimate::temporal_design::dose::MIN_LOCAL_ESS: f64
@@ -13776,6 +13976,8 @@ pub field antecedent_estimate::AipwAte::cluster_dml: core::option::Option<antece
 pub field antecedent_estimate::AipwAte::cluster_ids_second: core::option::Option<alloc::vec::Vec<u32>>
 pub field antecedent_estimate::AipwAte::glm_options: antecedent_stats::glm::GlmOptions
 pub field antecedent_estimate::AipwAte::inference: antecedent_estimate::InferenceSpec
+pub field antecedent_estimate::AipwAte::interval_construction: antecedent_estimate::IntervalConstruction
+pub field antecedent_estimate::AipwAte::interval_level: f64
 pub field antecedent_estimate::AipwAte::other_levels: antecedent_estimate::OtherLevels
 pub field antecedent_estimate::AipwAte::outcome_prior: core::option::Option<antecedent_estimate::OutcomePriorSource>
 pub field antecedent_estimate::AipwAte::overlap: antecedent_estimate::OverlapPolicy
@@ -14052,6 +14254,10 @@ pub field antecedent_estimate::CrossfitRecord::learner_provenance: alloc::vec::V
 pub field antecedent_estimate::CrossfitRecord::outcome_oof_r2: core::option::Option<f64>
 pub field antecedent_estimate::CrossfitRecord::seed: core::option::Option<u64>
 pub field antecedent_estimate::CrossfitRecord::treatment_oof_logloss: core::option::Option<f64>
+pub field antecedent_estimate::DeclaredInterval::construction: antecedent_estimate::IntervalConstruction
+pub field antecedent_estimate::DeclaredInterval::level: f64
+pub field antecedent_estimate::DeclaredInterval::lower: f64
+pub field antecedent_estimate::DeclaredInterval::upper: f64
 pub field antecedent_estimate::DeclaredTreatmentLevels::active: f64
 pub field antecedent_estimate::DeclaredTreatmentLevels::control: f64
 pub field antecedent_estimate::DeclaredTreatmentLevels::excluded_rows: u64
@@ -14079,6 +14285,8 @@ pub field antecedent_estimate::DistributionAtom::conditioning: alloc::sync::Arc<
 pub field antecedent_estimate::DistributionAtom::outcomes: alloc::sync::Arc<[(antecedent_core::ids::VariableId, antecedent_core::value::Value)]>
 pub field antecedent_estimate::DistributionAtom::probability: f64
 pub field antecedent_estimate::DmlAte::folds: usize
+pub field antecedent_estimate::DmlAte::interval_construction: antecedent_estimate::IntervalConstruction
+pub field antecedent_estimate::DmlAte::interval_level: f64
 pub field antecedent_estimate::DmlAte::other_levels: antecedent_estimate::OtherLevels
 pub field antecedent_estimate::DmlAte::outcome: antecedent_learn::spec::LearnerSpec
 pub field antecedent_estimate::DmlAte::outcome_prior: core::option::Option<antecedent_estimate::OutcomePriorSource>
@@ -14092,8 +14300,11 @@ pub field antecedent_estimate::DoseBasis::interactions: bool
 pub field antecedent_estimate::DoseBasis::knots: alloc::vec::Vec<f64>
 pub field antecedent_estimate::DrLearner::final_learner: antecedent_learn::spec::LearnerSpec
 pub field antecedent_estimate::DrLearner::folds: usize
+pub field antecedent_estimate::DrLearner::interval_construction: antecedent_estimate::IntervalConstruction
+pub field antecedent_estimate::DrLearner::interval_level: f64
 pub field antecedent_estimate::DrLearner::outcome: antecedent_learn::spec::LearnerSpec
 pub field antecedent_estimate::DrLearner::overlap: antecedent_estimate::OverlapPolicy
+pub field antecedent_estimate::DrLearner::pointwise_profiles: alloc::vec::Vec<antecedent_estimate::CateProfile>
 pub field antecedent_estimate::DrLearner::sampling_weights: core::option::Option<antecedent_estimate::SamplingWeights>
 pub field antecedent_estimate::DrLearner::treatment: antecedent_learn::spec::LearnerSpec
 pub field antecedent_estimate::DrLearner::units: antecedent_estimate::DeclaredUnits
@@ -14133,6 +14344,7 @@ pub field antecedent_estimate::EstimateHeterogeneity::cate: core::option::Option
 pub field antecedent_estimate::EstimateHeterogeneity::cate_leaf_dispersion: core::option::Option<alloc::sync::Arc<[f64]>>
 pub field antecedent_estimate::EstimateHeterogeneity::cate_se: core::option::Option<alloc::sync::Arc<[f64]>>
 pub field antecedent_estimate::EstimateHeterogeneity::fitted_effect: core::option::Option<alloc::sync::Arc<antecedent_learn::fitted_effect::FittedEffect>>
+pub field antecedent_estimate::EstimateHeterogeneity::pointwise: core::option::Option<alloc::sync::Arc<[antecedent_estimate::PointwiseCateEstimate]>>
 pub field antecedent_estimate::EstimateHeterogeneity::unit_effects_homogeneous: bool
 pub field antecedent_estimate::EstimateProvenance::assumptions: antecedent_core::assumption::AssumptionSet
 pub field antecedent_estimate::EstimateProvenance::n_obs: core::option::Option<u64>
@@ -14145,6 +14357,7 @@ pub field antecedent_estimate::EstimateScores::table: core::option::Option<antec
 pub field antecedent_estimate::EstimateUncertainty::analytic: antecedent_estimate::AnalyticSe
 pub field antecedent_estimate::EstimateUncertainty::block: antecedent_estimate::BlockSeRecord
 pub field antecedent_estimate::EstimateUncertainty::bootstrap: antecedent_estimate::BootstrapAccounting
+pub field antecedent_estimate::EstimateUncertainty::declared_interval: core::option::Option<antecedent_estimate::DeclaredInterval>
 pub field antecedent_estimate::EstimationWorkspace::ols: antecedent_stats::linalg::LeastSquaresWorkspace
 pub field antecedent_estimate::EstimatorMenu::entries: alloc::vec::Vec<antecedent_estimate::EstimatorMenuEntry>
 pub field antecedent_estimate::EstimatorMenu::selection: alloc::string::String
@@ -14478,6 +14691,10 @@ pub field antecedent_estimate::ObservationalExposureSpec::propensity_from: &'a [
 pub field antecedent_estimate::ObservationalExposureSpec::propensity_provenance: antecedent_core::query::interference::ExposurePropensityProvenance
 pub field antecedent_estimate::ObservationalExposureSpec::propensity_to: &'a [f64]
 pub field antecedent_estimate::ObservationalExposureSpec::to: antecedent_core::query::interference::ExposureLevel
+pub field antecedent_estimate::ObservedExposureSupport::from_clusters: core::option::Option<usize>
+pub field antecedent_estimate::ObservedExposureSupport::from_rows: usize
+pub field antecedent_estimate::ObservedExposureSupport::to_clusters: core::option::Option<usize>
+pub field antecedent_estimate::ObservedExposureSupport::to_rows: usize
 pub field antecedent_estimate::OrderingSensitivity::cells: alloc::vec::Vec<antecedent_estimate::CellOrderingSpread>
 pub field antecedent_estimate::OrderingSensitivity::disagreement: bool
 pub field antecedent_estimate::OrderingSensitivity::orderings: alloc::vec::Vec<alloc::vec::Vec<usize>>
@@ -14514,10 +14731,13 @@ pub field antecedent_estimate::PenalizedVarianceReport::replicates_requested: u3
 pub field antecedent_estimate::PenalizedVarianceReport::uncertainty_kind: &'static str
 pub field antecedent_estimate::PointwiseCateEstimate::control_count: usize
 pub field antecedent_estimate::PointwiseCateEstimate::estimate: f64
+pub field antecedent_estimate::PointwiseCateEstimate::level: f64
+pub field antecedent_estimate::PointwiseCateEstimate::lower: f64
 pub field antecedent_estimate::PointwiseCateEstimate::lower_95: f64
 pub field antecedent_estimate::PointwiseCateEstimate::profile: antecedent_estimate::CateProfile
 pub field antecedent_estimate::PointwiseCateEstimate::standard_error: f64
 pub field antecedent_estimate::PointwiseCateEstimate::treated_count: usize
+pub field antecedent_estimate::PointwiseCateEstimate::upper: f64
 pub field antecedent_estimate::PointwiseCateEstimate::upper_95: f64
 pub field antecedent_estimate::PopulationLinearVariance::noise: f64
 pub field antecedent_estimate::PopulationLinearVariance::noise_degrees_of_freedom: usize
@@ -14677,6 +14897,8 @@ pub field antecedent_estimate::PropensityWeighting::backend: antecedent_stats::f
 pub field antecedent_estimate::PropensityWeighting::covariate_balance: bool
 pub field antecedent_estimate::PropensityWeighting::glm_options: antecedent_stats::glm::GlmOptions
 pub field antecedent_estimate::PropensityWeighting::inference: antecedent_estimate::InferenceSpec
+pub field antecedent_estimate::PropensityWeighting::interval_construction: antecedent_estimate::IntervalConstruction
+pub field antecedent_estimate::PropensityWeighting::interval_level: f64
 pub field antecedent_estimate::PropensityWeighting::other_levels: antecedent_estimate::OtherLevels
 pub field antecedent_estimate::PropensityWeighting::overlap: antecedent_estimate::OverlapPolicy
 pub field antecedent_estimate::PropensityWeighting::population_registry: core::option::Option<antecedent_core::query::population::PopulationRegistry>
@@ -16024,6 +16246,11 @@ pub field antecedent_estimate::factorial_bernoulli::BernoulliFactorial2x2::inter
 pub field antecedent_estimate::factorial_bernoulli::BernoulliFactorial2x2::interaction_variance_bound: f64
 pub field antecedent_estimate::factorial_bernoulli::BernoulliFactorialCells::cell_variances: alloc::vec::Vec<f64>
 pub field antecedent_estimate::factorial_bernoulli::BernoulliFactorialCells::contrasts: antecedent_estimate::factorial_bernoulli::BernoulliFactorial2x2
+pub field antecedent_estimate::forward_external::ForwardEffect::point: f64
+pub field antecedent_estimate::forward_external::ForwardEffect::standard_error: f64
+pub field antecedent_estimate::forward_external::OriginWindow::history: alloc::vec::Vec<usize>
+pub field antecedent_estimate::forward_external::OriginWindow::origin: i64
+pub field antecedent_estimate::forward_external::OriginWindow::predict: alloc::vec::Vec<usize>
 pub field antecedent_estimate::four_cell_did::DidLevelPair::level: usize
 pub field antecedent_estimate::four_cell_did::DidLevelPair::rows: alloc::vec::Vec<usize>
 pub field antecedent_estimate::four_cell_did::DidLevelPair::treated: alloc::vec::Vec<bool>
@@ -18511,22 +18738,16 @@ pub fn <antecedent_estimate::AipwAte>::const fn with_glm_options(self, glm_optio
 pub fn <antecedent_estimate::AipwAte>::const fn with_other_levels(self, other_levels: antecedent_estimate::OtherLevels) -> Self
 pub fn <antecedent_estimate::AipwAte>::const fn with_overlap(self, overlap: antecedent_estimate::OverlapPolicy) -> Self
 pub fn <antecedent_estimate::AipwAte>::const fn with_se_kind(self, se_kind: antecedent_estimate::AnalyticSeKind) -> Self
-pub fn <antecedent_estimate::AipwAte>::fn attach_bootstrap(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::AipwAte>::fn estimate_streamed(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery, fold_seed: u64, batch_rows: usize, ceiling_bytes: u64) -> core::result::Result<antecedent_estimate::streamed_aipw::StreamedAipwEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::AipwAte>::fn fit(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::AipwAte>::fn fit_checked(&self, checked: &antecedent_estimate::CheckedAipwPreparation, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::AipwAte>::fn fit_checked_point(&self, checked: &antecedent_estimate::CheckedAipwPreparation, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::AipwAte>::fn fit_with_factories(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, outcome: &dyn antecedent_learn::learner::LearnerFactory, treatment: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::AipwAte>::fn has_second_units(&self) -> bool
 pub fn <antecedent_estimate::AipwAte>::fn new() -> Self
-pub fn <antecedent_estimate::AipwAte>::fn population_linear_atc_interval(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, level: f64) -> core::result::Result<antecedent_estimate::population_atc::PopulationAtcInterval, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::AipwAte>::fn population_linear_interval(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::AipwWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, level: f64) -> core::result::Result<antecedent_estimate::population_aipw::PopulationAipwInterval, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::AipwAte>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedPropensityProblem, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::AipwAte>::fn prepare_checked(&self, data: &antecedent_data::dataset::TabularData, identification: &antecedent_identify::result::IdentificationResult, estimand_index: usize) -> core::result::Result<antecedent_estimate::CheckedAipwPreparation, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::AipwAte>::fn rebind_checked(&self, checked: &antecedent_estimate::CheckedAipwPreparation, data: &antecedent_data::dataset::TabularData) -> core::result::Result<antecedent_estimate::CheckedAipwPreparation, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::AipwAte>::fn supports_streamed_reduction(&self) -> bool
 pub fn <antecedent_estimate::AipwAte>::fn unit_labels(&self, row_index: &[antecedent_data::global_index::GlobalId]) -> core::result::Result<(core::option::Option<alloc::vec::Vec<u32>>, core::option::Option<alloc::vec::Vec<u32>>), antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::AipwAte>::fn with_cluster_ids(self, cluster_ids: alloc::vec::Vec<u32>) -> Self
+pub fn <antecedent_estimate::AipwAte>::fn with_interval_construction(self, construction: antecedent_estimate::IntervalConstruction) -> Self
+pub fn <antecedent_estimate::AipwAte>::fn with_interval_level(self, level: f64) -> Self
 pub fn <antecedent_estimate::AipwAte>::fn with_multiway_ids(self, multiway_ids: alloc::vec::Vec<alloc::vec::Vec<u32>>) -> Self
 pub fn <antecedent_estimate::AipwAte>::fn with_outcome_prior(self, prior: antecedent_estimate::OutcomePriorSource) -> Self
 pub fn <antecedent_estimate::AipwAte>::fn with_panel_times(self, panel_times: alloc::vec::Vec<i64>) -> Self
@@ -18583,16 +18804,14 @@ pub fn <antecedent_estimate::CausalForest>::const fn with_max_cuts(self, max_cut
 pub fn <antecedent_estimate::CausalForest>::const fn with_max_depth(self, max_depth: usize) -> Self
 pub fn <antecedent_estimate::CausalForest>::const fn with_min_leaf(self, min_leaf: usize) -> Self
 pub fn <antecedent_estimate::CausalForest>::const fn with_n_trees(self, n_trees: usize) -> Self
-pub fn <antecedent_estimate::CausalForest>::fn fit(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::CausalForest>::fn fit_with_factories(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, outcome: &dyn antecedent_learn::learner::LearnerFactory, treatment: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::CausalForest>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedPropensityProblem, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::CausalForest>::fn score_table(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<core::option::Option<antecedent_estimate::ScoreTable>, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::CausalForest>::fn with_cluster_dml(self, spec: antecedent_estimate::ClusterDml) -> Self
 pub fn <antecedent_estimate::CausalForest>::fn with_cluster_ids(self, labels: alloc::vec::Vec<u32>) -> Self
 pub fn <antecedent_estimate::CausalForest>::fn with_source_cluster_ids(self, labels: alloc::vec::Vec<u32>) -> Self
 pub fn <antecedent_estimate::CausalPosterior>::fn effect_column(&self) -> core::option::Option<usize>
 pub fn <antecedent_estimate::CausalPosterior>::fn probability_below(&self, threshold: f64) -> core::result::Result<f64, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::CausalPosterior>::fn with_preparation(self, preparation: core::option::Option<alloc::sync::Arc<antecedent_estimate::PreparationSummary>>) -> Self
+pub fn <antecedent_estimate::CellCounts>::fn as_slice(&self) -> &[u64]
 pub fn <antecedent_estimate::CellCounts>::fn rows(&self) -> u64
 pub fn <antecedent_estimate::CellDispersion>::fn extend(&mut self, other: Self)
 pub fn <antecedent_estimate::CellDispersion>::fn from_influences(influences: &[alloc::vec::Vec<f64>], block: usize) -> Self
@@ -18602,9 +18821,6 @@ pub fn <antecedent_estimate::CellDispersion>::fn is_short_series(&self) -> bool
 pub fn <antecedent_estimate::CellDispersion>::fn max_factor(&self) -> f64
 pub fn <antecedent_estimate::CellDispersion>::fn min_effective_rows(&self) -> f64
 pub fn <antecedent_estimate::CellSaturatedAipw>::const fn with_fold_seed(self, fold_seed: u64) -> Self
-pub fn <antecedent_estimate::CellSaturatedAipw>::fn fit_scores(&self, data: &antecedent_data::dataset::TabularData, spec: &antecedent_estimate::CellScoreSpec<'_>) -> core::result::Result<antecedent_estimate::ScoreTable, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::CellSaturatedAipw>::fn fit_scores_sampling_weighted(&self, data: &antecedent_data::dataset::TabularData, spec: &antecedent_estimate::CellScoreSpec<'_>, shared: antecedent_estimate::SharedCellInputs<'_>) -> core::result::Result<(antecedent_estimate::ScoreTable, antecedent_estimate::RetainedSamplingWeights), antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::CellSaturatedAipw>::fn fit_scores_with_assignment(&self, data: &antecedent_data::dataset::TabularData, spec: &antecedent_estimate::CellScoreSpec<'_>, shared: antecedent_estimate::SharedCellInputs<'_>) -> core::result::Result<antecedent_estimate::ScoreTable, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::CellSaturatedAipw>::fn new() -> Self
 pub fn <antecedent_estimate::ChainPatternLaw>::const fn both(&self) -> &[[f64; 2]; 2]
 pub fn <antecedent_estimate::ChainPatternLaw>::const fn neither(&self) -> f64
@@ -18672,10 +18888,6 @@ pub fn <antecedent_estimate::ClusterDml>::fn reference_df(&self, first: &[u32], 
 pub fn <antecedent_estimate::ConditionalLinearAdjustment>::const fn with_fold_seed(self, fold_seed: u64) -> Self
 pub fn <antecedent_estimate::ConditionalLinearAdjustment>::const fn with_joint_modifiers(self) -> Self
 pub fn <antecedent_estimate::ConditionalLinearAdjustment>::const fn with_overlap(self, overlap: antecedent_estimate::OverlapPolicy) -> Self
-pub fn <antecedent_estimate::ConditionalLinearAdjustment>::fn estimate(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::ConditionalEffectQuery, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::ConditionalLinearAdjustment>::fn estimate_ate(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<(antecedent_estimate::EffectEstimate, [f64; 2], antecedent_estimate::ConditionalArmScores), antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::ConditionalLinearAdjustment>::fn estimate_with_arm_scores(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::ConditionalEffectQuery) -> core::result::Result<(antecedent_estimate::EffectEstimate, antecedent_estimate::ConditionalArmScores), antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::ConditionalLinearAdjustment>::fn estimate_with_means(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::ConditionalEffectQuery) -> core::result::Result<(antecedent_estimate::EffectEstimate, [f64; 2]), antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::ConditionalLinearAdjustment>::fn new() -> Self
 pub fn <antecedent_estimate::ConditionalOddsRatio>::fn log_odds_ratio_interval(&self, level: f64) -> core::option::Option<(f64, f64)>
 pub fn <antecedent_estimate::ConditionalOddsRatio>::fn log_standard_error(&self) -> f64
@@ -18711,7 +18923,6 @@ pub fn <antecedent_estimate::DistanceMatching>::const fn with_glm_options(self, 
 pub fn <antecedent_estimate::DistanceMatching>::const fn with_overlap(self, overlap: antecedent_estimate::OverlapPolicy) -> Self
 pub fn <antecedent_estimate::DistanceMatching>::const fn with_population_variance(self, enabled: bool) -> Self
 pub fn <antecedent_estimate::DistanceMatching>::const fn with_se_kind(self, se_kind: antecedent_estimate::AnalyticSeKind) -> Self
-pub fn <antecedent_estimate::DistanceMatching>::fn fit(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::DistanceMatching>::fn new() -> Self
 pub fn <antecedent_estimate::DistanceMatching>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedPropensityProblem, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::DistanceMatching>::fn with_cluster_ids(self, cluster_ids: alloc::vec::Vec<u32>) -> Self
@@ -18726,13 +18937,11 @@ pub fn <antecedent_estimate::DmlAte>::const fn with_outcome(self, spec: antecede
 pub fn <antecedent_estimate::DmlAte>::const fn with_overlap(self, overlap: antecedent_estimate::OverlapPolicy) -> Self
 pub fn <antecedent_estimate::DmlAte>::const fn with_score(self, score: antecedent_estimate::DmlScore) -> Self
 pub fn <antecedent_estimate::DmlAte>::const fn with_treatment(self, spec: antecedent_learn::spec::LearnerSpec) -> Self
-pub fn <antecedent_estimate::DmlAte>::fn fit(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::DmlAte>::fn fit_with_factories(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, outcome: &dyn antecedent_learn::learner::LearnerFactory, treatment: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::DmlAte>::fn population_linear_interval(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, level: f64) -> core::result::Result<antecedent_estimate::population_aipw::PopulationAipwInterval, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::DmlAte>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedPropensityProblem, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::DmlAte>::fn score_table(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<core::option::Option<antecedent_estimate::ScoreTable>, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::DmlAte>::fn with_cluster_dml(self, spec: antecedent_estimate::ClusterDml) -> Self
 pub fn <antecedent_estimate::DmlAte>::fn with_cluster_ids(self, labels: alloc::vec::Vec<u32>) -> Self
+pub fn <antecedent_estimate::DmlAte>::fn with_interval_construction(self, construction: antecedent_estimate::IntervalConstruction) -> Self
+pub fn <antecedent_estimate::DmlAte>::fn with_interval_level(self, level: f64) -> Self
 pub fn <antecedent_estimate::DmlAte>::fn with_outcome_prior(self, prior: antecedent_estimate::OutcomePriorSource) -> Self
 pub fn <antecedent_estimate::DmlAte>::fn with_sampling_weights(self, weights: antecedent_estimate::SamplingWeights) -> Self
 pub fn <antecedent_estimate::DmlAte>::fn with_second_cluster_ids(self, labels: alloc::vec::Vec<u32>) -> Self
@@ -18748,14 +18957,12 @@ pub fn <antecedent_estimate::DrLearner>::const fn with_learner(self, spec: antec
 pub fn <antecedent_estimate::DrLearner>::const fn with_outcome(self, spec: antecedent_learn::spec::LearnerSpec) -> Self
 pub fn <antecedent_estimate::DrLearner>::const fn with_overlap(self, overlap: antecedent_estimate::OverlapPolicy) -> Self
 pub fn <antecedent_estimate::DrLearner>::const fn with_treatment(self, spec: antecedent_learn::spec::LearnerSpec) -> Self
-pub fn <antecedent_estimate::DrLearner>::fn fit(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::DrLearner>::fn fit_pointwise_profiles(&self, problem: &antecedent_estimate::PreparedPropensityProblem, profiles: &[antecedent_estimate::CateProfile], ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<(antecedent_estimate::EffectEstimate, alloc::sync::Arc<[antecedent_estimate::PointwiseCateEstimate]>), antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::DrLearner>::fn fit_with_factories(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, outcome: &dyn antecedent_learn::learner::LearnerFactory, treatment: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::DrLearner>::fn population_linear_interval(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, level: f64) -> core::result::Result<antecedent_estimate::population_aipw::PopulationAipwInterval, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::DrLearner>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedPropensityProblem, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::DrLearner>::fn score_table(&self, problem: &antecedent_estimate::PreparedPropensityProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<core::option::Option<antecedent_estimate::ScoreTable>, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::DrLearner>::fn with_cluster_dml(self, spec: antecedent_estimate::ClusterDml) -> Self
 pub fn <antecedent_estimate::DrLearner>::fn with_cluster_ids(self, labels: alloc::vec::Vec<u32>) -> Self
+pub fn <antecedent_estimate::DrLearner>::fn with_interval_construction(self, construction: antecedent_estimate::IntervalConstruction) -> Self
+pub fn <antecedent_estimate::DrLearner>::fn with_interval_level(self, level: f64) -> Self
+pub fn <antecedent_estimate::DrLearner>::fn with_pointwise_profiles(self, profiles: alloc::vec::Vec<antecedent_estimate::CateProfile>) -> Self
 pub fn <antecedent_estimate::DrLearner>::fn with_sampling_weights(self, weights: antecedent_estimate::SamplingWeights) -> Self
 pub fn <antecedent_estimate::DrLearner>::fn with_second_cluster_ids(self, labels: alloc::vec::Vec<u32>) -> Self
 pub fn <antecedent_estimate::DrLearner>::fn with_source_cluster_ids(self, labels: alloc::vec::Vec<u32>) -> Self
@@ -18822,9 +19029,6 @@ pub fn <antecedent_estimate::FrontDoorFunctional>::fn with_sampling_design(self,
 pub fn <antecedent_estimate::FrontDoorTwoStage>::const fn with_bootstrap_replicates(self, replicates: u32) -> Self
 pub fn <antecedent_estimate::FrontDoorTwoStage>::const fn with_overlap(self, overlap: antecedent_estimate::OverlapPolicy) -> Self
 pub fn <antecedent_estimate::FrontDoorTwoStage>::const fn with_se_kind(self, se_kind: antecedent_estimate::AnalyticSeKind) -> Self
-pub fn <antecedent_estimate::FrontDoorTwoStage>::fn attach_bootstrap(&self, problem: &antecedent_estimate::PreparedFrontDoorProblem, workspace: &mut antecedent_estimate::FrontDoorWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::FrontDoorTwoStage>::fn fit(&self, problem: &antecedent_estimate::PreparedFrontDoorProblem, workspace: &mut antecedent_estimate::FrontDoorWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::FrontDoorTwoStage>::fn fit_checked(&self, checked: &antecedent_estimate::CheckedFrontDoorPreparation, workspace: &mut antecedent_estimate::FrontDoorWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::FrontDoorTwoStage>::fn new() -> Self
 pub fn <antecedent_estimate::FrontDoorTwoStage>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedFrontDoorProblem, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::FrontDoorTwoStage>::fn prepare_checked(&self, data: &antecedent_data::dataset::TabularData, identification: &antecedent_identify::result::IdentificationResult, estimand_index: usize) -> core::result::Result<antecedent_estimate::CheckedFrontDoorPreparation, antecedent_estimate::EstimationError>
@@ -18845,10 +19049,8 @@ pub fn <antecedent_estimate::FunctionalCellLaw<'a>>::fn over_union(prepared: &[&
 pub fn <antecedent_estimate::FunctionalCellLaw<'a>>::fn permute(&self, counts: &antecedent_estimate::CellCounts, rng: &mut antecedent_core::execution::rng::CausalRng) -> core::option::Option<antecedent_estimate::CellCounts>
 pub fn <antecedent_estimate::FunctionalCellLaw<'a>>::fn subset(&self, counts: &antecedent_estimate::CellCounts, kept: u64, rng: &mut antecedent_core::execution::rng::CausalRng) -> antecedent_estimate::CellCounts
 pub fn <antecedent_estimate::FunctionalCellLaw<'a>>::fn thin(&self, counts: &antecedent_estimate::CellCounts, keep: f64, rng: &mut antecedent_core::execution::rng::CausalRng) -> antecedent_estimate::CellCounts
-pub fn <antecedent_estimate::FunctionalCellLaw<'static>>::fn over_union_owned(prepared: alloc::vec::Vec<antecedent_estimate::PreparedFunctionalEffect>, permuted: core::option::Option<antecedent_core::ids::VariableId>) -> core::option::Option<Self>
 pub fn <antecedent_estimate::FunctionalCellLaw<'static>>::fn union_family(prepared: &[antecedent_estimate::PreparedFunctionalEffect], permuted: &[core::option::Option<antecedent_core::ids::VariableId>]) -> alloc::vec::Vec<core::option::Option<Self>>
 pub fn <antecedent_estimate::FunctionalDistribution>::const fn with_bootstrap_replicates(self, replicates: u32) -> Self
-pub fn <antecedent_estimate::FunctionalDistribution>::const fn with_confidence_level(self, level: f64) -> Self
 pub fn <antecedent_estimate::FunctionalDistribution>::const fn with_overlap(self, overlap: antecedent_estimate::OverlapPolicy) -> Self
 pub fn <antecedent_estimate::FunctionalDistribution>::const fn with_row_resampling(self, resampling: antecedent_estimate::RowResampling, design: antecedent_estimate::util::SamplingDeclaration) -> Self
 pub fn <antecedent_estimate::FunctionalDistribution>::fn estimate(&self, prepared: &antecedent_estimate::PreparedFunctionalDistribution, conditioning_values: &[(antecedent_core::ids::VariableId, antecedent_core::value::Value)], workspace: &mut antecedent_estimate::FunctionalDistributionWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::InterventionalDistributionEstimate, antecedent_estimate::EstimationError>
@@ -18878,8 +19080,6 @@ pub fn <antecedent_estimate::GlmAdjustmentAte>::const fn with_other_levels(self,
 pub fn <antecedent_estimate::GlmAdjustmentAte>::const fn with_overlap(self, overlap: antecedent_estimate::OverlapPolicy) -> Self
 pub fn <antecedent_estimate::GlmAdjustmentAte>::const fn with_se_kind(self, se_kind: antecedent_estimate::AnalyticSeKind) -> Self
 pub fn <antecedent_estimate::GlmAdjustmentAte>::const fn with_treatment_declaration(self, declaration: antecedent_estimate::TreatmentDeclaration) -> Self
-pub fn <antecedent_estimate::GlmAdjustmentAte>::fn attach_bootstrap(&self, problem: &antecedent_estimate::PreparedGlmProblem, workspace: &mut antecedent_estimate::GlmAdjustmentWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::GlmAdjustmentAte>::fn fit(&self, problem: &antecedent_estimate::PreparedGlmProblem, workspace: &mut antecedent_estimate::GlmAdjustmentWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::GlmAdjustmentAte>::fn new() -> Self
 pub fn <antecedent_estimate::GlmAdjustmentAte>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedGlmProblem, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::GlmAdjustmentAte>::fn with_cluster_ids(self, cluster_ids: alloc::vec::Vec<u32>) -> Self
@@ -18897,6 +19097,10 @@ pub fn <antecedent_estimate::InferenceSpec>::const fn new(bootstrap_replicates: 
 pub fn <antecedent_estimate::InterferenceExposureProbabilities>::const fn active(&self) -> &antecedent_stats::interference::ExposureProbabilities
 pub fn <antecedent_estimate::InterferenceExposureProbabilities>::const fn baseline(&self) -> &antecedent_stats::interference::ExposureProbabilities
 pub fn <antecedent_estimate::InterferenceExposureProbabilities>::fn is_exact(&self) -> bool
+pub fn <antecedent_estimate::IntervalConstruction>::const fn name(self) -> &'static str
+pub fn <antecedent_estimate::IntervalConstruction>::const fn statement(self) -> &'static str
+pub fn <antecedent_estimate::IntervalConstruction>::fn from_name(name: &str) -> core::option::Option<Self>
+pub fn <antecedent_estimate::IntervalConstruction>::fn is_formed_by(self, estimator: &str) -> bool
 pub fn <antecedent_estimate::IntervalRequest>::fn rule(&self, replicates: u32) -> antecedent_estimate::adaptive_resample_waves::WaveStoppingRule
 pub fn <antecedent_estimate::IpwTarget>::fn from_population(pop: &antecedent_core::query::target::TargetPopulation) -> core::result::Result<Self, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::IpwTarget>::fn weight(self, t: f64, e: f64) -> f64
@@ -18929,18 +19133,10 @@ pub fn <antecedent_estimate::LinearAdjustmentAte>::const fn with_se_kind(self, s
 pub fn <antecedent_estimate::LinearAdjustmentAte>::const fn with_treatment_declaration(self, declaration: antecedent_estimate::TreatmentDeclaration) -> Self
 pub fn <antecedent_estimate::LinearAdjustmentAte>::fn ate_on_row_indices(&self, problem: &antecedent_estimate::PreparedEstimationProblem, workspace: &mut antecedent_estimate::EstimationWorkspace, row_src: &[usize]) -> core::result::Result<f64, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::LinearAdjustmentAte>::fn ate_on_row_indices_into(&self, problem: &antecedent_estimate::PreparedEstimationProblem, workspace: &mut antecedent_estimate::EstimationWorkspace, row_src: &[usize], x_boot: &mut [f64], y_boot: &mut [f64]) -> core::result::Result<f64, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::LinearAdjustmentAte>::fn attach_bootstrap(&self, problem: &antecedent_estimate::PreparedEstimationProblem, workspace: &mut antecedent_estimate::EstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::LinearAdjustmentAte>::fn estimate_streamed(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery, batch_rows: usize, ceiling_bytes: u64) -> core::result::Result<antecedent_estimate::streamed_adjustment::StreamedAdjustmentEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::LinearAdjustmentAte>::fn fit(&self, problem: &antecedent_estimate::PreparedEstimationProblem, workspace: &mut antecedent_estimate::EstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::LinearAdjustmentAte>::fn fit_checked(&self, checked: &antecedent_estimate::CheckedLinearAdjustmentAte, workspace: &mut antecedent_estimate::EstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::LinearAdjustmentAte>::fn fit_point(&self, problem: &antecedent_estimate::PreparedEstimationProblem, workspace: &mut antecedent_estimate::EstimationWorkspace, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::LinearAdjustmentAte>::fn fit_point_with_ols_residuals(&self, problem: &antecedent_estimate::PreparedEstimationProblem, workspace: &mut antecedent_estimate::EstimationWorkspace, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<(antecedent_estimate::EffectEstimate, core::option::Option<alloc::vec::Vec<f64>>), antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::LinearAdjustmentAte>::fn new() -> Self
 pub fn <antecedent_estimate::LinearAdjustmentAte>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedEstimationProblem, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::LinearAdjustmentAte>::fn prepare_checked(&self, data: &antecedent_data::dataset::TabularData, identification: &antecedent_identify::result::IdentificationResult, estimand_index: usize) -> core::result::Result<antecedent_estimate::CheckedLinearAdjustmentAte, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::LinearAdjustmentAte>::fn prepare_checked_with_backend(&self, data: &antecedent_data::dataset::TabularData, identification: &antecedent_identify::result::IdentificationResult, estimand_index: usize, backend: antecedent_core::physical_choice::PhysicalAlternative) -> core::result::Result<antecedent_estimate::CheckedLinearAdjustmentAte, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::LinearAdjustmentAte>::fn rebind_checked(&self, checked: &antecedent_estimate::CheckedLinearAdjustmentAte, data: &antecedent_data::dataset::TabularData) -> core::result::Result<antecedent_estimate::CheckedLinearAdjustmentAte, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::LinearAdjustmentAte>::fn rebind_checked_with_backend(&self, checked: &antecedent_estimate::CheckedLinearAdjustmentAte, data: &antecedent_data::dataset::TabularData, backend: antecedent_core::physical_choice::PhysicalAlternative) -> core::result::Result<antecedent_estimate::CheckedLinearAdjustmentAte, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::LinearAdjustmentAte>::fn reject_stream(_scan: &antecedent_data::materialize::StreamingScan) -> antecedent_estimate::EstimationError
 pub fn <antecedent_estimate::LinearAdjustmentAte>::fn supports_streamed_reduction(&self) -> bool
 pub fn <antecedent_estimate::LinearAdjustmentAte>::fn with_cluster_ids(self, cluster_ids: alloc::vec::Vec<u32>) -> Self
@@ -18965,10 +19161,6 @@ pub fn <antecedent_estimate::ObservationAdjustedOutcome>::fn censoring_diagnosti
 pub fn <antecedent_estimate::ObservationEstimatorOptions>::const fn observation_floor_declared(&self) -> bool
 pub fn <antecedent_estimate::ObservationEstimatorOptions>::fn observation_floor(&self) -> f64
 pub fn <antecedent_estimate::ObservationMechanismEstimator>::const fn new(options: antecedent_estimate::ObservationEstimatorOptions) -> Self
-pub fn <antecedent_estimate::ObservationMechanismEstimator>::fn adjust_temporal_anchors(&self, data: &antecedent_data::dataset::TimeSeriesData, query: &antecedent_core::query::response::ResponseQuery, adjustment: &[antecedent_core::ids::VariableId], outcome_regressors: &[antecedent_core::temporal::TemporalNodeKey], anchors: &[usize]) -> core::result::Result<alloc::sync::Arc<[f64]>, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::ObservationMechanismEstimator>::fn adjust_temporal_series(&self, data: &antecedent_data::dataset::TimeSeriesData, query: &antecedent_core::query::response::ResponseQuery, adjustment: &[antecedent_core::ids::VariableId], outcome_regressors: &[antecedent_core::temporal::TemporalNodeKey]) -> core::result::Result<(antecedent_data::dataset::TimeSeriesData, antecedent_estimate::ObservationAdjustedOutcome), antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::ObservationMechanismEstimator>::fn adjusted_outcome(&self, data: &antecedent_data::dataset::TabularData, query: &antecedent_core::query::response::ResponseQuery, delayed_entry: core::option::Option<antecedent_core::ids::VariableId>) -> core::result::Result<antecedent_estimate::ObservationAdjustedOutcome, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::ObservationMechanismEstimator>::fn estimate_mean_curve(&self, response_estimator: &antecedent_estimate::ContinuousResponseEstimator, data: &antecedent_data::dataset::TabularData, query: &antecedent_core::query::response::ResponseQuery, delayed_entry: core::option::Option<antecedent_core::ids::VariableId>, identification_status: antecedent_core::identification::IdentificationStatus, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_core::response::CausalResponse, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::ObservationMechanismEstimator>::fn gaussian_log_likelihood(&self, data: &antecedent_data::dataset::TabularData, query: &antecedent_core::query::response::ResponseQuery, means: &[f64], sigma: f64) -> core::result::Result<f64, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::ObservationMechanismEstimator>::fn observation_row_lag(&self, query: &antecedent_core::query::response::ResponseQuery, outcome_regressors: &[antecedent_core::temporal::TemporalNodeKey]) -> core::result::Result<usize, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::OutcomeKind>::const fn as_str(self) -> &'static str
@@ -19032,7 +19224,6 @@ pub fn <antecedent_estimate::PropensityMatching>::const fn with_other_levels(sel
 pub fn <antecedent_estimate::PropensityMatching>::const fn with_overlap(self, overlap: antecedent_estimate::OverlapPolicy) -> Self
 pub fn <antecedent_estimate::PropensityMatching>::const fn with_population_variance(self, enabled: bool) -> Self
 pub fn <antecedent_estimate::PropensityMatching>::const fn with_se_kind(self, se_kind: antecedent_estimate::AnalyticSeKind) -> Self
-pub fn <antecedent_estimate::PropensityMatching>::fn fit(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::PropensityMatching>::fn new() -> Self
 pub fn <antecedent_estimate::PropensityMatching>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedPropensityProblem, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::PropensityMatching>::fn with_cluster_ids(self, cluster_ids: alloc::vec::Vec<u32>) -> Self
@@ -19063,10 +19254,7 @@ pub fn <antecedent_estimate::PropensityStratification>::const fn with_n_strata(s
 pub fn <antecedent_estimate::PropensityStratification>::const fn with_other_levels(self, other_levels: antecedent_estimate::OtherLevels) -> Self
 pub fn <antecedent_estimate::PropensityStratification>::const fn with_overlap(self, overlap: antecedent_estimate::OverlapPolicy) -> Self
 pub fn <antecedent_estimate::PropensityStratification>::const fn with_regression_adjustment(self, enabled: bool) -> Self
-pub fn <antecedent_estimate::PropensityStratification>::fn attach_bootstrap(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::PropensityStratification>::fn fit(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::PropensityStratification>::fn new() -> Self
-pub fn <antecedent_estimate::PropensityStratification>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedPropensityProblem, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::PropensityStratification>::fn with_cluster_ids(self, cluster_ids: alloc::vec::Vec<u32>) -> Self
 pub fn <antecedent_estimate::PropensityStratification>::fn with_sampling_design(self, design: antecedent_core::sampling_design::SamplingDesign) -> Self
 pub fn <antecedent_estimate::PropensityStratification>::fn with_sampling_weights(self, weights: antecedent_estimate::SamplingWeights) -> Self
@@ -19077,15 +19265,12 @@ pub fn <antecedent_estimate::PropensityWeighting>::const fn with_covariate_balan
 pub fn <antecedent_estimate::PropensityWeighting>::const fn with_glm_options(self, glm_options: antecedent_stats::glm::GlmOptions) -> Self
 pub fn <antecedent_estimate::PropensityWeighting>::const fn with_other_levels(self, other_levels: antecedent_estimate::OtherLevels) -> Self
 pub fn <antecedent_estimate::PropensityWeighting>::const fn with_overlap(self, overlap: antecedent_estimate::OverlapPolicy) -> Self
-pub fn <antecedent_estimate::PropensityWeighting>::fn attach_bootstrap(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, point: antecedent_estimate::EffectEstimate) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::PropensityWeighting>::fn estimate_streamed(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery, batch_rows: usize, ceiling_bytes: u64) -> core::result::Result<antecedent_estimate::streamed_propensity::StreamedPropensityEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::PropensityWeighting>::fn fit(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::PropensityWeighting>::fn new() -> Self
-pub fn <antecedent_estimate::PropensityWeighting>::fn population_linear_score_interval(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, level: f64) -> core::result::Result<antecedent_estimate::BalancedWeightingInterval, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::PropensityWeighting>::fn population_score_interval(&self, problem: &antecedent_estimate::PreparedPropensityProblem, workspace: &mut antecedent_estimate::PropensityEstimationWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet, level: f64) -> core::result::Result<antecedent_estimate::BalancedWeightingInterval, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::PropensityWeighting>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedPropensityProblem, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::PropensityWeighting>::fn supports_streamed_reduction(&self) -> bool
 pub fn <antecedent_estimate::PropensityWeighting>::fn with_cluster_ids(self, cluster_ids: alloc::vec::Vec<u32>) -> Self
+pub fn <antecedent_estimate::PropensityWeighting>::fn with_interval_construction(self, construction: antecedent_estimate::IntervalConstruction) -> Self
+pub fn <antecedent_estimate::PropensityWeighting>::fn with_interval_level(self, level: f64) -> Self
 pub fn <antecedent_estimate::PropensityWeighting>::fn with_sampling_design(self, design: antecedent_core::sampling_design::SamplingDesign) -> Self
 pub fn <antecedent_estimate::PropensityWeighting>::fn with_sampling_weights(self, weights: antecedent_estimate::SamplingWeights) -> Self
 pub fn <antecedent_estimate::PropensityWeighting>::fn with_source_cluster_ids(self, cluster_ids: alloc::vec::Vec<u32>) -> Self
@@ -19145,7 +19330,6 @@ pub fn <antecedent_estimate::SamplingWeights>::fn drop_zero_weight_rows(&self, r
 pub fn <antecedent_estimate::SamplingWeights>::fn new(weights: impl core::convert::Into<alloc::sync::Arc<[f64]>>) -> core::result::Result<Self, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::SamplingWeights>::fn require_rows(&self, source_rows: usize) -> core::result::Result<(), antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::SamplingWeights>::fn restrict(&self, row_mask: &mut [bool]) -> core::result::Result<antecedent_estimate::RetainedSamplingWeights, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::SamplingWeights>::fn retained(&self, row_mask: &[bool], zero_weight_rows: u64) -> core::result::Result<antecedent_estimate::RetainedSamplingWeights, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::SamplingWeights>::fn source(&self) -> &[f64]
 pub fn <antecedent_estimate::ScoreDependence>::const fn newey_west(lag: usize) -> Self
 pub fn <antecedent_estimate::ScoreDependence>::fn clusters(labels: impl core::convert::Into<alloc::sync::Arc<[u32]>>) -> Self
@@ -19219,19 +19403,10 @@ pub fn <antecedent_estimate::TemporalLinearAdjustment>::fn prepare_with_gaps(&se
 pub fn <antecedent_estimate::TemporalLinearAdjustment>::fn prepare_with_gaps_extras(&self, inputs: &antecedent_estimate::TemporalDesignInputs<'_>, extra_contemporaneous: &[antecedent_core::ids::VariableId]) -> core::result::Result<(antecedent_estimate::PreparedEstimationProblem, antecedent_estimate::GapSelection), antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::TemporalLinearAdjustment>::fn stack_panel_units(&self, units: &[&antecedent_estimate::PreparedEstimationProblem], cluster_ids: &[u32]) -> core::result::Result<(antecedent_estimate::PreparedEstimationProblem, alloc::vec::Vec<u32>, alloc::vec::Vec<i64>), antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::TemporalLinearAdjustment>::fn with_inner(self, inner: antecedent_estimate::LinearAdjustmentAte) -> Self
-pub fn <antecedent_estimate::TemporalLinearPredictor>::fn fit(data: &antecedent_data::dataset::TimeSeriesData, target: antecedent_core::ids::VariableId, parents: impl core::convert::Into<alloc::sync::Arc<[antecedent_data::sample::LaggedColumn]>>, policy: &antecedent_core::execution::budget::KernelPolicy) -> core::result::Result<Self, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::TemporalLinearPredictor>::fn predict_conditional(&self, data: &antecedent_data::dataset::TimeSeriesData, held_var: antecedent_core::ids::VariableId, level: f64, policy: &antecedent_core::execution::budget::KernelPolicy) -> core::result::Result<alloc::sync::Arc<[f64]>, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::TemporalMediationEstimator>::const fn with_allow_gaps(self, allow: bool) -> Self
 pub fn <antecedent_estimate::TemporalMediationEstimator>::const fn with_allow_iid_sobel_se(self, allow: bool) -> Self
 pub fn <antecedent_estimate::TemporalMediationEstimator>::const fn with_allow_natural_controlled_alias(self, allow: bool) -> Self
-pub fn <antecedent_estimate::TemporalMediationEstimator>::fn effect_surface(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::TemporalEffectSurface, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::TemporalMediationEstimator>::fn estimate(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::TemporalMediationEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::TemporalMediationEstimator>::fn estimate_with_adjustment(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, adjustment: &[antecedent_data::sample::LaggedColumn], extra: &[antecedent_core::ids::VariableId], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::TemporalMediationEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::TemporalMediationEstimator>::fn estimate_with_block_bootstrap(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, adjustment: &[antecedent_data::sample::LaggedColumn], bootstrap: antecedent_estimate::BlockBootstrap, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent_estimate::TemporalMediationEstimate, antecedent_estimate::TemporalMediationBlockSe), antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::TemporalMediationEstimator>::fn estimate_with_extras(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, extra: &[antecedent_core::ids::VariableId], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::TemporalMediationEstimate, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::TemporalMediationEstimator>::fn new() -> Self
-pub fn <antecedent_estimate::TemporalMediationEstimator>::fn prepare_shared(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, adjustment: &[antecedent_data::sample::LaggedColumn], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::PreparedTemporalMediation, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::TemporalMediationEstimator>::fn window_selection(&self, data: &antecedent_data::dataset::TimeSeriesData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::mediation::MediationQuery, adjustment: &[antecedent_data::sample::LaggedColumn], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::GapSelection, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::TemporalResponseEstimator>::const fn with_allow_gaps(self, allow_gaps: bool) -> Self
 pub fn <antecedent_estimate::TemporalResponseEstimator>::const fn with_block_weight_posterior(self, on: bool) -> Self
 pub fn <antecedent_estimate::TemporalResponseEstimator>::const fn with_bootstrap_replicates(self, replicates: u32) -> Self
@@ -19266,9 +19441,6 @@ pub fn <antecedent_estimate::TreatmentDeclaration>::const fn declared(self) -> c
 pub fn <antecedent_estimate::TwoStageLeastSquares>::const fn with_bootstrap_replicates(self, replicates: u32) -> Self
 pub fn <antecedent_estimate::TwoStageLeastSquares>::const fn with_overlap(self, overlap: antecedent_estimate::OverlapPolicy) -> Self
 pub fn <antecedent_estimate::TwoStageLeastSquares>::const fn with_se_kind(self, se_kind: antecedent_estimate::AnalyticSeKind) -> Self
-pub fn <antecedent_estimate::TwoStageLeastSquares>::fn estimate_streamed(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery, batch_rows: usize, ceiling_bytes: u64) -> core::result::Result<antecedent_estimate::streamed_iv::StreamedIvEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::TwoStageLeastSquares>::fn fit(&self, problem: &antecedent_estimate::PreparedIvProblem, workspace: &mut antecedent_estimate::TwoStageLeastSquaresWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::TwoStageLeastSquares>::fn fit_checked(&self, checked: &antecedent_estimate::CheckedIvPreparation, workspace: &mut antecedent_estimate::TwoStageLeastSquaresWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::TwoStageLeastSquares>::fn new() -> Self
 pub fn <antecedent_estimate::TwoStageLeastSquares>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedIvProblem, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::TwoStageLeastSquares>::fn prepare_checked(&self, data: &antecedent_data::dataset::TabularData, identification: &antecedent_identify::result::IdentificationResult, estimand_index: usize) -> core::result::Result<antecedent_estimate::CheckedIvPreparation, antecedent_estimate::EstimationError>
@@ -19280,8 +19452,6 @@ pub fn <antecedent_estimate::TwoStageLeastSquares>::fn with_panel_times(self, pa
 pub fn <antecedent_estimate::WaldIv>::const fn with_bootstrap_replicates(self, replicates: u32) -> Self
 pub fn <antecedent_estimate::WaldIv>::const fn with_overlap(self, overlap: antecedent_estimate::OverlapPolicy) -> Self
 pub fn <antecedent_estimate::WaldIv>::const fn with_se_kind(self, se_kind: antecedent_estimate::AnalyticSeKind) -> Self
-pub fn <antecedent_estimate::WaldIv>::fn fit(&self, problem: &antecedent_estimate::PreparedIvProblem, ctx: &antecedent_core::execution::context::ExecutionContext, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::WaldIv>::fn fit_checked(&self, checked: &antecedent_estimate::CheckedIvPreparation, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::WaldIv>::fn new() -> Self
 pub fn <antecedent_estimate::WaldIv>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedIvProblem, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::WaldIv>::fn prepare_checked(&self, data: &antecedent_data::dataset::TabularData, identification: &antecedent_identify::result::IdentificationResult, estimand_index: usize) -> core::result::Result<antecedent_estimate::CheckedIvPreparation, antecedent_estimate::EstimationError>
@@ -19393,7 +19563,6 @@ pub fn <antecedent_estimate::experimental_fit::RecoveredEstimate>::const fn orig
 pub fn <antecedent_estimate::experimental_fit::RecoveredEstimate>::fn draw_status(&self) -> &[antecedent_estimate::experimental_fit::DrawStatus]
 pub fn <antecedent_estimate::experimental_fit::RecoveredEstimate>::fn failed_mass(&self) -> f64
 pub fn <antecedent_estimate::experimental_fit::RecoveredEstimate>::fn identified_posteriors(&self) -> &[antecedent_estimate::experimental_fit::IdentifiedPosteriorBlock]
-pub fn <antecedent_estimate::experimental_fit::RecoveredEstimate>::fn into_law(self) -> antecedent_identify::experimental_recovery::draw::RecoveredCoefficientUncertainty
 pub fn <antecedent_estimate::experimental_fit::RecoveredEstimate>::fn supplied(law: antecedent_identify::experimental_recovery::draw::RecoveredCoefficientUncertainty) -> Self
 pub fn <antecedent_estimate::experimental_fit::SystemStability>::fn weakly_stable(&self) -> bool
 pub fn <antecedent_estimate::four_cell_did::CategoricalDidGroups>::fn new(groups: &[usize], levels: usize, reference: usize) -> core::result::Result<Self, &'static str>
@@ -19438,8 +19607,6 @@ pub fn <antecedent_estimate::joint_design::JointDesignPosterior>::fn from_draws(
 pub fn <antecedent_estimate::joint_design::compiled::JointDesignLaw>::fn estimate(&self) -> &antecedent_estimate::joint_design::JointDesignEstimate
 pub fn <antecedent_estimate::joint_design::compiled::JointDesignLaw>::fn frequentist_failures(&self) -> core::option::Option<&[core::option::Option<alloc::string::String>]>
 pub fn <antecedent_estimate::joint_design::compiled::JointDesignLaw>::fn frequentist_realizations(&self) -> core::option::Option<&[core::option::Option<alloc::vec::Vec<f64>>]>
-pub fn <antecedent_estimate::joint_design::compiled::JointDesignRecipe>::fn execute(&self, inference: &antecedent_estimate::joint_design::compiled::JointDesignInference, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::joint_design::compiled::JointDesignLaw, alloc::string::String>
-pub fn <antecedent_estimate::joint_design::compiled::JointDesignRecipe>::fn execute_native(&self, inference: &antecedent_estimate::joint_design::compiled::JointDesignInference, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::joint_design::compiled::JointNativeDesignLaw, alloc::string::String>
 pub fn <antecedent_estimate::joint_design::compiled::JointDesignRecipe>::fn functional(&self) -> &'static str
 pub fn <antecedent_estimate::joint_design::compiled::JointDesignRecipe>::fn method(&self) -> &'static str
 pub fn <antecedent_estimate::joint_design::compiled::JointDesignRecipe>::fn target_kind(&self) -> &'static str
@@ -19879,7 +20046,6 @@ pub fn <antecedent_estimate::transport_scenarios::PreparedScenarioSet>::const fn
 pub fn <antecedent_estimate::transport_scenarios::PreparedScenarioSet>::const fn provider(&self) -> &'static str
 pub fn <antecedent_estimate::transport_scenarios::PreparedScenarioSet>::const fn request(&self) -> &antecedent_expr::provider::Assignment
 pub fn <antecedent_estimate::transport_scenarios::PreparedScenarioSet>::fn empirical_input(&self) -> core::option::Option<&antecedent_estimate::StatisticalTransportInput>
-pub fn <antecedent_estimate::transport_scenarios::PreparedScenarioSet>::fn evaluate(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::transport_scenarios::ScenarioSetReport, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::transport_scenarios::PreparedScenarioSet>::fn invariance_report(&self, report: &antecedent_estimate::transport_scenarios::ScenarioSetReport) -> core::result::Result<antecedent_estimate::scenario_invariance_report::ScenarioSetInvarianceReport, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::transport_scenarios::PreparedScenarioSet>::fn plan_summary(&self) -> alloc::vec::Vec<(alloc::sync::Arc<str>, alloc::string::String)>
 pub fn <antecedent_estimate::transport_scenarios::PreparedScenarioSet>::fn refresh(&self, data: antecedent_expr::exact::transport::ExactTransportData, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_estimate::EstimationError>
@@ -20018,7 +20184,6 @@ pub fn antecedent_estimate::count_fitted_posterior::calibration_basis(rows: u64,
 pub fn antecedent_estimate::count_fitted_posterior::draw_class(draws: u32) -> u32
 pub fn antecedent_estimate::count_fitted_posterior::endpoint_mcse_width_fraction(lower_mcse: f64, upper_mcse: f64, width: f64) -> f64
 pub fn antecedent_estimate::count_fitted_posterior::quantile_mcse(sorted: &[f64], p: f64) -> f64
-pub fn antecedent_estimate::counterfactual_transport_sampled::cited_identities(derivation: &antecedent_identify::sid::counterfactual_transport::CounterfactualTransportDerivation) -> alloc::vec::Vec<(alloc::sync::Arc<str>, antecedent_core::ids::RegimeId)>
 pub fn antecedent_estimate::counterfactual_transport_sampled::estimate_sampled_counterfactual_transport(derivation: &antecedent_identify::sid::counterfactual_transport::CounterfactualTransportDerivation, request: &antecedent_estimate::counterfactual_transport_sampled::SampledTransportRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::counterfactual_transport_sampled::SampledCounterfactualTransportEstimate, antecedent_estimate::EstimationError>
 pub fn antecedent_estimate::counterfactual_transport_sampled::estimate_sampled_counterfactual_transport_contrast(active: &antecedent_identify::sid::counterfactual_transport::CounterfactualTransportDerivation, baseline: &antecedent_identify::sid::counterfactual_transport::CounterfactualTransportDerivation, request: &antecedent_estimate::counterfactual_transport_sampled::SampledTransportRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::counterfactual_transport_sampled::SampledTransportContrastEstimate, antecedent_estimate::EstimationError>
 pub fn antecedent_estimate::counterfactual_transport_sampled::sampled_transport_interval(derivation: &antecedent_identify::sid::counterfactual_transport::CounterfactualTransportDerivation, estimate: &antecedent_estimate::counterfactual_transport_sampled::SampledCounterfactualTransportEstimate, level: f64) -> core::result::Result<antecedent_estimate::counterfactual_transport_sampled::SampledTransportInterval, &'static str>
@@ -20290,6 +20455,7 @@ pub fn antecedent_estimate::nonlinear_sde_fit::sde_quasi_log_likelihood(compiled
 pub fn antecedent_estimate::nonlinear_sde_fit::sde_report(compiled: &antecedent_model::nonlinear_sde::CompiledSde, fit: core::option::Option<antecedent_estimate::nonlinear_sde_fit::SdeFit>, initial: &[f64], policy: &antecedent_model::nonlinear_sde::SdeSimulationPolicy, worlds: &[antecedent_model::nonlinear_sde::world::SdeWorld], contrasts: &[antecedent_model::nonlinear_sde::world::SdeContrast], parameter_draws: usize, parameter_seed: u64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::nonlinear_sde_fit::SdeReport, antecedent_estimate::nonlinear_sde_fit::SdeFitError>
 pub fn antecedent_estimate::normal_equation_scores(matrix: &[f64], rows: usize, cols: usize, outcome: &[f64]) -> core::option::Option<alloc::vec::Vec<alloc::vec::Vec<f64>>>
 pub fn antecedent_estimate::normal_equation_scores_of_residuals(matrix: &[f64], rows: usize, cols: usize, residuals: &[f64]) -> alloc::vec::Vec<alloc::vec::Vec<f64>>
+pub fn antecedent_estimate::observed_exposure_support(query: &antecedent_core::query::interference::InterferenceQuery, data: &antecedent_data::network::NetworkData, assignment: &[bool], clusters: core::option::Option<&[i64]>) -> core::result::Result<antecedent_estimate::ObservedExposureSupport, antecedent_estimate::EstimationError>
 pub fn antecedent_estimate::orderings_for(k: usize, declared: &[usize], all_permutations: bool) -> core::result::Result<alloc::vec::Vec<alloc::vec::Vec<usize>>, antecedent_estimate::EstimationError>
 pub fn antecedent_estimate::ou_mechanisms::fit_ou_mechanisms(template: &antecedent_estimate::ou_mechanisms::OuMechanisms, coordinates: &[antecedent_estimate::ou_mechanisms::OuMechanismParameter], regimes: &[antecedent_estimate::ou_mechanisms::OuMechanismRegime], policy: antecedent_estimate::cyclic_gradient::CyclicGradientPolicy, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::ou_mechanisms::OuMechanismFit, antecedent_model::nonlinear_equilibrium::EquilibriumError>
 pub fn antecedent_estimate::ou_mechanisms::ou_mechanism_likelihood_score(model: &antecedent_estimate::ou_mechanisms::OuMechanisms, regimes: &[antecedent_estimate::ou_mechanisms::OuMechanismRegime], coordinates: &[antecedent_estimate::ou_mechanisms::OuMechanismParameter], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(f64, alloc::vec::Vec<f64>), antecedent_model::nonlinear_equilibrium::EquilibriumError>
@@ -20304,7 +20470,10 @@ pub fn antecedent_estimate::parse_matched_sampling(name: &str) -> core::result::
 pub fn antecedent_estimate::penalized_propensity_posterior::weighting_effect_posterior_refusal() -> antecedent_estimate::EstimationError
 pub fn antecedent_estimate::percentile_interval(values: &[f64], level: f64) -> core::option::Option<(f64, f64)>
 pub fn antecedent_estimate::plan_from_response_query(query: &antecedent_core::query::response::ResponseQuery, budget: &mut antecedent_core::intervention::TemporalBudget, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<core::option::Option<antecedent_estimate::TemporalInterventionPlan>, antecedent_estimate::EstimationError>
+pub fn antecedent_estimate::policy_value::argmax_available_actions(scores: &[f64], available: core::option::Option<&[bool]>, actions: usize) -> core::result::Result<alloc::vec::Vec<usize>, &'static str>
 pub fn antecedent_estimate::policy_value::binary_policy_row_scores(outcome: &[f64], design: &antecedent_estimate::policy_value::BinaryPolicyDesign<'_>, nuisance: core::option::Option<(&[f64], &[f64])>) -> core::result::Result<antecedent_estimate::policy_value::BinaryPolicyRowScores, &'static str>
+pub fn antecedent_estimate::policy_value::default_uplift_bin_count(rows: usize) -> usize
+pub fn antecedent_estimate::policy_value::descending_score_bins(scores: &[f64], bins: usize) -> core::result::Result<alloc::vec::Vec<usize>, &'static str>
 pub fn antecedent_estimate::policy_value::evaluate_binary_ipw_policy(outcome: &[f64], design: &antecedent_estimate::policy_value::BinaryIpwDesign<'_>, limits: &antecedent_estimate::policy_value::BinaryPolicyLimits) -> core::result::Result<antecedent_estimate::policy_value::BinaryIpwPolicy, &'static str>
 pub fn antecedent_estimate::policy_value::evaluate_fixed_candidate_regret(outcome: &[f64], assignment: &[bool], propensity: &[f64], candidates: &[alloc::vec::Vec<bool>], selected_index: usize, treatment_cost: &[f64], held_out_from_selection: bool) -> core::result::Result<antecedent_estimate::policy_value::FixedCandidateRegret, &'static str>
 pub fn antecedent_estimate::policy_value::evaluate_multi_action_cate(outcome: &[f64], policy: &antecedent_core::query::policy_value::MultiActionPolicyInputs) -> core::result::Result<alloc::vec::Vec<antecedent_estimate::policy_value::MultiActionCatePoint>, &'static str>
@@ -20314,6 +20483,7 @@ pub fn antecedent_estimate::policy_value::evaluate_policy_value_ipw_scores(outco
 pub fn antecedent_estimate::policy_value::evaluate_policy_value_scores(outcome: &[f64], design: &antecedent_estimate::policy_value::BinaryPolicyDesign<'_>, mu0: &[f64], mu1: &[f64]) -> core::result::Result<antecedent_estimate::policy_value::PolicyValueScores, &'static str>
 pub fn antecedent_estimate::policy_value::evaluate_uplift_bins(outcome: &[f64], assignment: &[bool], propensity: &[f64], score_bins: &[usize], bin_count: usize) -> core::result::Result<alloc::vec::Vec<antecedent_estimate::policy_value::UpliftBinScore>, &'static str>
 pub fn antecedent_estimate::policy_value::pointwise_intervals_95(scores: &antecedent_estimate::policy_value::PolicyValueScores, evaluation_rows: usize, policy_matches: usize, reference_matches: usize) -> core::option::Option<antecedent_estimate::policy_value::PolicyValueIntervals95>
+pub fn antecedent_estimate::policy_value::top_k_actions(scores: &[f64], k: usize, available: core::option::Option<&[bool]>) -> core::result::Result<alloc::vec::Vec<bool>, &'static str>
 pub fn antecedent_estimate::policy_value::uplift_by_score_bin(outcome: &[f64], assignment: &[bool], score_bin: &[usize], propensity: &[f64], bin_count: usize) -> core::result::Result<alloc::vec::Vec<antecedent_estimate::policy_value::ScoreBinUplift>, &'static str>
 pub fn antecedent_estimate::policy_value_posterior::bayesian_binary_policy_value(outcome: &[f64], design: &antecedent_estimate::policy_value::BinaryPolicyDesign<'_>, nuisance: core::option::Option<(&[f64], &[f64])>, options: antecedent_estimate::score_posterior::ScorePosteriorOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::policy_value_posterior::BinaryPolicyValuePosterior, antecedent_estimate::EstimationError>
 pub fn antecedent_estimate::policy_value_posterior::bayesian_sequential_regime_value(outcomes: &[f64], histories: &antecedent_stats::longitudinal_regime::SubjectHistories<'_>, sequential: &antecedent_stats::longitudinal_regime::SequentialDrInputs<'_>, options: antecedent_estimate::score_posterior::ScorePosteriorOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::policy_value_posterior::SequentialRegimeValuePosterior, antecedent_estimate::EstimationError>
@@ -20394,7 +20564,6 @@ pub fn antecedent_estimate::retarget::weighted_overlap_fields(table: &antecedent
 pub fn antecedent_estimate::retarget::weighted_support_fields(arms: &[u32], support: &antecedent_estimate::WeightedSupport) -> antecedent_estimate::RefusalFields
 pub fn antecedent_estimate::rollout_resampling::block_draws(draws: &[core::option::Option<alloc::vec::Vec<f64>>], range: core::ops::range::Range<usize>) -> alloc::vec::Vec<core::option::Option<alloc::vec::Vec<f64>>>
 pub fn antecedent_estimate::rollout_resampling::cube_root_block_length(n: usize) -> usize
-pub fn antecedent_estimate::rollout_resampling::moving_block_starts(length: usize, block: usize, rng: &mut antecedent_core::execution::rng::CausalRng) -> alloc::vec::Vec<usize>
 pub fn antecedent_estimate::rollout_resampling::quantile_sorted(sorted: &[f64], probability: f64) -> f64
 pub fn antecedent_estimate::rollout_resampling::replicate_stream(operation: u64, index: usize, seed: u64) -> antecedent_core::execution::rng::CausalRng
 pub fn antecedent_estimate::rollout_resampling::resample_draws<F>(ctx: &antecedent_core::execution::context::ExecutionContext, operation: u64, replicates: u32, width: usize, procedure: F) -> core::result::Result<alloc::vec::Vec<core::option::Option<alloc::vec::Vec<f64>>>, antecedent_estimate::EstimationError> where F: core::ops::function::Fn(&mut antecedent_core::execution::rng::CausalRng) -> core::option::Option<alloc::vec::Vec<f64>> + core::marker::Sync
@@ -20808,6 +20977,7 @@ pub struct antecedent_estimate::CounterfactualTransportPoint
 pub struct antecedent_estimate::CrossfitCacheStats
 pub struct antecedent_estimate::CrossfitNuisanceCache
 pub struct antecedent_estimate::CrossfitNuisanceCache has private fields
+pub struct antecedent_estimate::DeclaredInterval
 pub struct antecedent_estimate::DeclaredTreatmentLevels
 pub struct antecedent_estimate::DeclaredUnits
 pub struct antecedent_estimate::DescriptiveComparison
@@ -20890,6 +21060,7 @@ pub struct antecedent_estimate::ObservationPattern
 pub struct antecedent_estimate::ObservationRow
 pub struct antecedent_estimate::ObservationalExposureEstimate
 pub struct antecedent_estimate::ObservationalExposureSpec<'a>
+pub struct antecedent_estimate::ObservedExposureSupport
 pub struct antecedent_estimate::OrderingSensitivity
 pub struct antecedent_estimate::OutcomePriorSource
 pub struct antecedent_estimate::OverlapReport
@@ -22038,6 +22209,7 @@ pub use antecedent_estimate::linear_path_product_restriction = antecedent_estima
 pub use antecedent_estimate::logit_probability_interval = antecedent_estimate::functional_distribution::logit_probability_interval
 pub use antecedent_estimate::longitudinal_policy = antecedent_stats::longitudinal_policy
 pub use antecedent_estimate::longitudinal_regime = antecedent_stats::longitudinal_regime
+pub use antecedent_estimate::mean_and_sample_variance = antecedent_stats::mean_and_sample_variance
 pub use antecedent_estimate::measurement::SimexExtrapolant = continuous::SimexExtrapolant
 pub use antecedent_estimate::measurement::SimexFit = continuous::SimexFit
 pub use antecedent_estimate::measurement::binary::CorrectedBinaryPrevalence = antecedent_estimate::measurement::CorrectedBinaryPrevalence
@@ -22398,6 +22570,11 @@ pub variant antecedent_estimate::HydrateMapping::IdenticalCoefficientSubspace
 pub variant antecedent_estimate::HydrateMapping::NamedParameters { pairs: alloc::vec::Vec<(alloc::string::String, alloc::string::String)> }
 pub variant antecedent_estimate::IndependenceUnit::Cluster
 pub variant antecedent_estimate::IndependenceUnit::Dyad
+pub variant antecedent_estimate::IntervalConstruction::Default
+pub variant antecedent_estimate::IntervalConstruction::PopulationLinear
+pub variant antecedent_estimate::IntervalConstruction::PopulationLinearAtc
+pub variant antecedent_estimate::IntervalConstruction::PopulationLinearScore
+pub variant antecedent_estimate::IntervalConstruction::PopulationScore
 pub variant antecedent_estimate::IpwTarget::Atc
 pub variant antecedent_estimate::IpwTarget::Ate
 pub variant antecedent_estimate::IpwTarget::Att

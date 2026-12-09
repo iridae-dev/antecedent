@@ -1,7 +1,30 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[deprecated(since = "3.1.0")] pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MAX_ATOMS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MAX_CONTROLLABLE: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MAX_NODES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MAX_REGIMES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MAX_SOURCES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MAX_SUM_CELLS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MAX_WORLDS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_identify::MIXED_SOURCE_MAX_DISTRIBUTIONS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_identify::MIXED_SOURCE_MAX_OBSERVED: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_identify::MZ_TRANSPORT_MAX_CANDIDATE_REGIMES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_identify::MZ_TRANSPORT_MAX_CONTROLLABLE_PER_SOURCE: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_identify::MZ_TRANSPORT_MAX_SOURCES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_identify::RECOVERY_MAX_OBSERVED_CELLS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_identify::STUDY_PLAN_MAX_REGIMES_PER_CANDIDATE: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_identify::STUDY_PLAN_MAX_SUBSET: usize
+#[deprecated(since = "3.1.0")] pub fn <antecedent_identify::ClassicalTransportDerivation>::fn bind_catalog_with_context(&self, catalog: &antecedent_core::query::transport_catalog::EvidenceCatalog, limits: antecedent_identify::SidLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::BoundTransportFunctional, antecedent_identify::IdentificationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_identify::ClassicalTransportDerivation>::fn search_catalog(&self, diagram: &antecedent_graph::selection::SelectionDiagram, catalog: &antecedent_core::query::transport_catalog::EvidenceCatalog, limits: antecedent_identify::SidLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::CatalogTransportResult, antecedent_identify::IdentificationError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_identify::TransportIdentifier>::fn identify_with_context(&self, diagram: &antecedent_graph::selection::SelectionDiagram, query: &antecedent_core::query::transport::TransportQuery, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::TransportIdentification, antecedent_identify::IdentificationError>
+#[doc(hidden)] pub fn <antecedent_identify::ClassicalTransportDerivation>::fn bind_catalog_with_context_kernel(&self, catalog: &antecedent_core::query::transport_catalog::EvidenceCatalog, limits: antecedent_identify::SidLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::BoundTransportFunctional, antecedent_identify::IdentificationError>
+#[doc(hidden)] pub fn <antecedent_identify::ClassicalTransportDerivation>::fn search_catalog_kernel(&self, diagram: &antecedent_graph::selection::SelectionDiagram, catalog: &antecedent_core::query::transport_catalog::EvidenceCatalog, limits: antecedent_identify::SidLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::CatalogTransportResult, antecedent_identify::IdentificationError>
 #[doc(hidden)] pub fn <antecedent_identify::IdentificationResult>::fn retain_temporal_lease(&mut self, lease: alloc::sync::Arc<antecedent_core::execution::admission::AdmissionLease>)
+#[doc(hidden)] pub fn <antecedent_identify::TemporalMediationIdentifier>::fn adjustment_nodes(template: &antecedent_graph::temporal::TemporalDag, query: &antecedent_core::query::mediation::MediationQuery) -> core::result::Result<antecedent_identify::temporal_mediation::AdmittedTemporalAdjustmentNodes, antecedent_identify::IdentificationError>
+#[doc(hidden)] pub fn <antecedent_identify::TemporalMediationIdentifier>::fn adjustment_nodes_within(template: &antecedent_graph::temporal::TemporalDag, query: &antecedent_core::query::mediation::MediationQuery, budget: &mut antecedent_core::intervention::TemporalBudget, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::temporal_mediation::AdmittedTemporalAdjustmentNodes, antecedent_identify::IdentificationError>
+#[doc(hidden)] pub fn <antecedent_identify::TransportIdentifier>::fn identify_with_context_kernel(&self, diagram: &antecedent_graph::selection::SelectionDiagram, query: &antecedent_core::query::transport::TransportQuery, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::TransportIdentification, antecedent_identify::IdentificationError>
 #[doc(hidden)] pub fn antecedent_identify::admg_conditional_refusal(error: &antecedent_identify::IdentificationError) -> core::option::Option<(&'static str, &'static str)>
 #[doc(hidden)] pub fn antecedent_identify::counterfactual_id::evaluate_counterfactual_functional(problem: &antecedent_identify::counterfactual_id::CounterfactualIdProblem, derivation: &antecedent_identify::counterfactual_id::CounterfactualIdDerivation, law: &antecedent_expr::exact::ExactDiscreteLaw, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::counterfactual_id::CounterfactualIdPoint, antecedent_identify::counterfactual_id::CounterfactualIdRefusal>
 #[doc(hidden)] pub fn antecedent_identify::counterfactual_transport_refusal(error: &antecedent_identify::IdentificationError) -> core::option::Option<(&'static str, &'static str)>
@@ -3960,28 +3983,16 @@ pub const antecedent_identify::CONDITIONAL_WITNESS_MAX_LATENT_LEVELS: usize
 pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_CONTRACT: &str
 pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_DEFAULT_LIMITS: antecedent_core::search::SearchLimits
 pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MASK_VARIABLES: usize
-pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MAX_ATOMS: usize
-pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MAX_CONTROLLABLE: usize
 pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MAX_LIMITS: antecedent_core::search::SearchLimits
-pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MAX_NODES: usize
-pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MAX_REGIMES: usize
-pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MAX_SOURCES: usize
-pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MAX_SUM_CELLS: usize
-pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MAX_WORLDS: usize
 pub const antecedent_identify::COUNTERFACTUAL_TRANSPORT_MEMORY_BYTES: u64
 pub const antecedent_identify::JOINT_SEARCH_BOUNDED_DIAGNOSTIC_CODE: &str
 pub const antecedent_identify::LATENT_VARIABLE_EXPANSION_ATTEMPT: &str
 pub const antecedent_identify::MAG_SEARCH_BOUNDED_DIAGNOSTIC_CODE: &str
 pub const antecedent_identify::MIXED_SOURCE_DEFAULT_LIMITS: antecedent_core::search::SearchLimits
-pub const antecedent_identify::MIXED_SOURCE_MAX_DISTRIBUTIONS: usize
 pub const antecedent_identify::MIXED_SOURCE_MAX_DO: usize
 pub const antecedent_identify::MIXED_SOURCE_MAX_MOVE: usize
-pub const antecedent_identify::MIXED_SOURCE_MAX_OBSERVED: usize
 pub const antecedent_identify::MIXED_SOURCE_RULE_SET: &str
 pub const antecedent_identify::MZ_TRANSPORT_DEFAULT_LIMITS: antecedent_core::search::SearchLimits
-pub const antecedent_identify::MZ_TRANSPORT_MAX_CANDIDATE_REGIMES: usize
-pub const antecedent_identify::MZ_TRANSPORT_MAX_CONTROLLABLE_PER_SOURCE: usize
-pub const antecedent_identify::MZ_TRANSPORT_MAX_SOURCES: usize
 pub const antecedent_identify::MZ_TRANSPORT_MEMORY_BYTES: u64
 pub const antecedent_identify::NO_LATENT_TO_OUTCOME: &str
 pub const antecedent_identify::PAG_ADMG_SEARCH_BOUNDED_DIAGNOSTIC_CODE: &str
@@ -3989,15 +4000,12 @@ pub const antecedent_identify::PAG_TRANSPORT_SEARCH_BOUNDED_DIAGNOSTIC_CODE: &st
 pub const antecedent_identify::PARENT_ADJUSTMENT_RULE: &str
 pub const antecedent_identify::PRIOR_REGULARIZATION_ATTEMPT: &str
 pub const antecedent_identify::RECOVERY_DEFAULT_LIMITS: antecedent_identify::RecoveryLimits
-pub const antecedent_identify::RECOVERY_MAX_OBSERVED_CELLS: usize
 pub const antecedent_identify::RECOVERY_RULE_VERSION: &str
 pub const antecedent_identify::REPAIR_MASK_OR_PREMISE: &str
 pub const antecedent_identify::REPAIR_MASK_OR_PREMISE_ATTEMPT: antecedent_core::refusal::NextAttempt
 pub const antecedent_identify::STUDY_PLAN_DEFAULT_LIMITS: antecedent_core::search::SearchLimits
 pub const antecedent_identify::STUDY_PLAN_MAX_CANDIDATES: usize
 pub const antecedent_identify::STUDY_PLAN_MAX_PROPOSALS: usize
-pub const antecedent_identify::STUDY_PLAN_MAX_REGIMES_PER_CANDIDATE: usize
-pub const antecedent_identify::STUDY_PLAN_MAX_SUBSET: usize
 pub const antecedent_identify::STUDY_PLAN_MEMORY_BYTES: u64
 pub const antecedent_identify::STUDY_PLAN_RANKING: &str
 pub const antecedent_identify::TEMPORAL_PAG_WINDOW_NOT_MAG_DIAGNOSTIC_CODE: &str
@@ -5089,11 +5097,9 @@ pub fn <antecedent_identify::ClassicalTransportDerivation>::const fn arena(&self
 pub fn <antecedent_identify::ClassicalTransportDerivation>::const fn query(&self) -> &antecedent_identify::ClassicalTransportQuery
 pub fn <antecedent_identify::ClassicalTransportDerivation>::const fn root(&self) -> antecedent_expr::ExprId
 pub fn <antecedent_identify::ClassicalTransportDerivation>::fn bind_catalog(&self, catalog: &antecedent_core::query::transport_catalog::EvidenceCatalog) -> core::result::Result<antecedent_identify::BoundTransportFunctional, antecedent_identify::IdentificationError>
-pub fn <antecedent_identify::ClassicalTransportDerivation>::fn bind_catalog_with_context(&self, catalog: &antecedent_core::query::transport_catalog::EvidenceCatalog, limits: antecedent_identify::SidLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::BoundTransportFunctional, antecedent_identify::IdentificationError>
 pub fn <antecedent_identify::ClassicalTransportDerivation>::fn evidence_setting(&self) -> &'static str
 pub fn <antecedent_identify::ClassicalTransportDerivation>::fn from_record_checked(record: antecedent_identify::sid::SidDerivationRecord, arena: antecedent_expr::CausalExprArena, diagram: &antecedent_graph::selection::SelectionDiagram, query: &antecedent_identify::ClassicalTransportQuery, limits: antecedent_identify::SidLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_identify::IdentificationError>
 pub fn <antecedent_identify::ClassicalTransportDerivation>::fn rules(&self) -> alloc::vec::Vec<&'static str>
-pub fn <antecedent_identify::ClassicalTransportDerivation>::fn search_catalog(&self, diagram: &antecedent_graph::selection::SelectionDiagram, catalog: &antecedent_core::query::transport_catalog::EvidenceCatalog, limits: antecedent_identify::SidLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::CatalogTransportResult, antecedent_identify::IdentificationError>
 pub fn <antecedent_identify::ClassicalTransportDerivation>::fn sources(&self) -> &[antecedent_identify::MetaSource]
 pub fn <antecedent_identify::ClassicalTransportDerivation>::fn theorem_scope(&self) -> antecedent_core::query::transport_contract::TheoremScope
 pub fn <antecedent_identify::ClassicalTransportDerivation>::fn to_record(&self) -> antecedent_identify::sid::SidDerivationRecord
@@ -5400,8 +5406,6 @@ pub fn <antecedent_identify::TemporalCompletionGraph>::fn sequential_dag(&self) 
 pub fn <antecedent_identify::TemporalIvIdentifier>::fn identify_temporal_iv(&self, template: &antecedent_graph::temporal::TemporalDag, query: &antecedent_core::query::temporal::TemporalEffectQuery) -> core::result::Result<antecedent_identify::TemporalIvResult, antecedent_identify::IdentificationError>
 pub fn <antecedent_identify::TemporalIvIdentifier>::fn identify_temporal_iv_within(&self, template: &antecedent_graph::temporal::TemporalDag, query: &antecedent_core::query::temporal::TemporalEffectQuery, budget: &mut antecedent_core::intervention::TemporalBudget, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::TemporalIvResult, antecedent_identify::IdentificationError>
 pub fn <antecedent_identify::TemporalIvIdentifier>::fn new() -> Self
-pub fn <antecedent_identify::TemporalMediationIdentifier>::fn adjustment_nodes(template: &antecedent_graph::temporal::TemporalDag, query: &antecedent_core::query::mediation::MediationQuery) -> core::result::Result<antecedent_identify::temporal_mediation::AdmittedTemporalAdjustmentNodes, antecedent_identify::IdentificationError>
-pub fn <antecedent_identify::TemporalMediationIdentifier>::fn adjustment_nodes_within(template: &antecedent_graph::temporal::TemporalDag, query: &antecedent_core::query::mediation::MediationQuery, budget: &mut antecedent_core::intervention::TemporalBudget, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::temporal_mediation::AdmittedTemporalAdjustmentNodes, antecedent_identify::IdentificationError>
 pub fn <antecedent_identify::TemporalMediationIdentifier>::fn identify(&self, template: &antecedent_graph::temporal::TemporalDag, query: &antecedent_core::query::mediation::MediationQuery) -> core::result::Result<antecedent_identify::IdentificationResult, antecedent_identify::IdentificationError>
 pub fn <antecedent_identify::TemporalMediationIdentifier>::fn identify_with_horizon(&self, template: &antecedent_graph::temporal::TemporalDag, mediation: &antecedent_core::query::mediation::MediationQuery, horizon_steps: u32) -> core::result::Result<(antecedent_identify::IdentificationResult, antecedent_identify::TemporalIdentificationResult), antecedent_identify::IdentificationError>
 pub fn <antecedent_identify::TemporalMediationIdentifier>::fn new() -> Self
@@ -5410,7 +5414,6 @@ pub fn <antecedent_identify::TemporalPagMediationWindow>::fn with_contrast(&self
 pub fn <antecedent_identify::TransportIdentification>::fn outcome(&self) -> antecedent_core::query::transport_contract::TransportOutcome
 pub fn <antecedent_identify::TransportIdentifier>::const fn new() -> Self
 pub fn <antecedent_identify::TransportIdentifier>::fn identify(&self, diagram: &antecedent_graph::selection::SelectionDiagram, query: &antecedent_core::query::transport::TransportQuery) -> core::result::Result<antecedent_identify::TransportIdentification, antecedent_identify::IdentificationError>
-pub fn <antecedent_identify::TransportIdentifier>::fn identify_with_context(&self, diagram: &antecedent_graph::selection::SelectionDiagram, query: &antecedent_core::query::transport::TransportQuery, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::TransportIdentification, antecedent_identify::IdentificationError>
 pub fn <antecedent_identify::TwoSourceZTransportDecision>::const fn identification_status(&self) -> antecedent_core::query::transport_contract::TransportOutcomeKind
 pub fn <antecedent_identify::UnresolvedObligation>::fn code(&self) -> &str
 pub fn <antecedent_identify::UnresolvedObligation>::fn detail(&self) -> &str

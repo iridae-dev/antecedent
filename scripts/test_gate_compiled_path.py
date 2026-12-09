@@ -1066,10 +1066,7 @@ class RustSourceScans(unittest.TestCase):
 class DirectProducers(unittest.TestCase):
     """The producer and its exact native publication join in both directions."""
 
-    EXACT = (
-        "@_direct_evidence.producer(native=('exact_bridge',), "
-        "calibration_reason='no_interval_reported')\n"
-    )
+    EXACT = "@_direct_evidence.producer(native=('exact_bridge',))\n"
 
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -1112,9 +1109,9 @@ class DirectProducers(unittest.TestCase):
         _, issues = self.producer(self.EXACT.replace("'exact_bridge'", "'other_bridge'"))
         self.assertIn("differs from the calls", issues[0])
 
-    def test_an_unknown_calibration_reason_is_refused(self):
-        _, issues = self.producer(self.EXACT.replace("no_interval_reported", "because"))
-        self.assertIn("calibration reason", issues[0])
+    def test_a_declared_calibration_reason_is_refused(self):
+        _, issues = self.producer(self.EXACT.replace("',))", "',), calibration_reason='x')"))
+        self.assertIn("unexpected producer metadata", issues[0])
 
 
 class NonDirectForwarders(unittest.TestCase):

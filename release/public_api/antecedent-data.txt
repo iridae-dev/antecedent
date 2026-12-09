@@ -1,6 +1,19 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[deprecated(since = "3.1.0")] pub const antecedent_data::unbalanced_panel::PANEL_PREPARATION_NEXT_ATTEMPTS: [antecedent_core::refusal::NextAttempt; 6]
+#[deprecated(since = "3.1.0")] pub fn <antecedent_data::ArrowCColumn>::fn into_array(self) -> core::result::Result<arrow_array::array::ArrayRef, antecedent_data::DataError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_data::ArrowFrameView>::fn from_stream_within(stream: antecedent_data::arrow_ffi::ArrowCStream, max_bytes: u64) -> core::result::Result<Self, antecedent_data::DataError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_data::LagMap>::fn fill_row_indexes(&self, lag: antecedent_core::ids::Lag, out: &mut [usize]) -> core::result::Result<(), antecedent_data::DataError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_data::LaggedSamplePlan>::fn lag_map_arc(&self) -> &alloc::sync::Arc<antecedent_data::LagMap>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_data::LaggedSamplePlan>::fn with_shared(lag_map: alloc::sync::Arc<antecedent_data::LagMap>, columns: alloc::sync::Arc<[antecedent_data::LaggedColumn]>) -> core::result::Result<Self, antecedent_data::DataError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_data::ValidityBitmap>::const fn as_row_mask(&self) -> &antecedent_core::row_mask::RowMask
+#[deprecated(since = "3.1.0")] pub fn <antecedent_data::VectorVariableGroups>::fn logical_ids(&self) -> alloc::vec::Vec<antecedent_core::ids::VariableId>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_data::file_source::FileChunk>::fn local_index(&self, row: antecedent_data::GlobalId) -> core::result::Result<antecedent_data::ChunkIndex, antecedent_data::file_source::FileSourceError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_data::file_source::TableChunkReader>::const fn is_exhausted(&self) -> bool
+#[deprecated(since = "3.1.0")] pub fn <antecedent_data::materialize::PreparationBudget>::fn from_lease(lease: &antecedent_core::execution::admission::AdmissionLease) -> Self
+#[deprecated(since = "3.1.0")] pub mod antecedent_data::aligned_buffer
+#[doc(hidden)] pub fn <antecedent_data::file_source::TableFile>::fn open_stamps(&self) -> alloc::vec::Vec<(u64, core::option::Option<u128>, core::option::Option<u64>)>
 #[non_exhaustive] pub enum antecedent_data::DataError
 #[non_exhaustive] pub enum antecedent_data::ImputationModel
 #[non_exhaustive] pub enum antecedent_data::MaskPolicy
@@ -1874,7 +1887,6 @@ pub const antecedent_data::unbalanced_panel::BALANCE_BEFORE_NUISANCE: antecedent
 pub const antecedent_data::unbalanced_panel::DECLARE_AVAILABLE_CASE: antecedent_core::refusal::NextAttempt
 pub const antecedent_data::unbalanced_panel::DECLARE_BALANCED_PANEL: antecedent_core::refusal::NextAttempt
 pub const antecedent_data::unbalanced_panel::LAG_INSIDE_CONTIGUOUS_RUNS: antecedent_core::refusal::NextAttempt
-pub const antecedent_data::unbalanced_panel::PANEL_PREPARATION_NEXT_ATTEMPTS: [antecedent_core::refusal::NextAttempt; 6]
 pub const antecedent_data::unbalanced_panel::RESTRICT_TO_COMMON_WINDOW: antecedent_core::refusal::NextAttempt
 pub const antecedent_data::unbalanced_panel::SUBMIT_REGULAR_GRID: antecedent_core::refusal::NextAttempt
 pub enum antecedent_data::BalanceRequirement
@@ -2116,7 +2128,6 @@ pub field antecedent_data::source::SnapshotContract::validity: antecedent_data::
 pub field antecedent_data::source::SplitSpan::label: alloc::sync::Arc<str>
 pub field antecedent_data::source::SplitSpan::rows: core::ops::range::Range<usize>
 pub fn <antecedent_data::ArrowCColumn>::fn from_arrow_array(name: impl core::convert::Into<alloc::string::String>, array: &dyn arrow_array::array::Array) -> core::result::Result<Self, antecedent_data::DataError>
-pub fn <antecedent_data::ArrowCColumn>::fn into_array(self) -> core::result::Result<arrow_array::array::ArrayRef, antecedent_data::DataError>
 pub fn <antecedent_data::ArrowCColumn>::fn into_chunk_arrays(self) -> core::result::Result<alloc::vec::Vec<arrow_array::array::ArrayRef>, antecedent_data::DataError>
 pub fn <antecedent_data::ArrowCColumn>::fn n_chunks(&self) -> usize
 pub fn <antecedent_data::ArrowCColumn>::fn row_count(&self) -> core::result::Result<usize, antecedent_data::DataError>
@@ -2128,7 +2139,6 @@ pub fn <antecedent_data::ArrowFrameView>::fn freeze(&self) -> core::result::Resu
 pub fn <antecedent_data::ArrowFrameView>::fn from_c_columns(columns: alloc::vec::Vec<antecedent_data::ArrowCColumn>) -> core::result::Result<Self, antecedent_data::DataError>
 pub fn <antecedent_data::ArrowFrameView>::fn from_record_batches(batches: alloc::vec::Vec<arrow_array::record_batch::RecordBatch>) -> core::result::Result<Self, antecedent_data::DataError>
 pub fn <antecedent_data::ArrowFrameView>::fn from_stream(stream: antecedent_data::arrow_ffi::ArrowCStream) -> core::result::Result<Self, antecedent_data::DataError>
-pub fn <antecedent_data::ArrowFrameView>::fn from_stream_within(stream: antecedent_data::arrow_ffi::ArrowCStream, max_bytes: u64) -> core::result::Result<Self, antecedent_data::DataError>
 pub fn <antecedent_data::ArrowFrameView>::fn n_chunks(&self) -> usize
 pub fn <antecedent_data::ArrowFrameView>::fn n_columns(&self) -> usize
 pub fn <antecedent_data::ArrowFrameView>::fn names(&self) -> impl core::iter::traits::iterator::Iterator<Item = &str>
@@ -2226,7 +2236,6 @@ pub fn <antecedent_data::LagMap>::const fn max_lag(&self) -> u32
 pub fn <antecedent_data::LagMap>::const fn n_effective(&self) -> usize
 pub fn <antecedent_data::LagMap>::const fn reference(&self) -> antecedent_data::ReferencePointPolicy
 pub fn <antecedent_data::LagMap>::const fn series_len(&self) -> usize
-pub fn <antecedent_data::LagMap>::fn fill_row_indexes(&self, lag: antecedent_core::ids::Lag, out: &mut [usize]) -> core::result::Result<(), antecedent_data::DataError>
 pub fn <antecedent_data::LagMap>::fn new(series_len: usize, max_lag: u32) -> core::result::Result<Self, antecedent_data::DataError>
 pub fn <antecedent_data::LagMap>::fn row_index(&self, lag: antecedent_core::ids::Lag, sample_i: usize) -> usize
 pub fn <antecedent_data::LagMap>::fn with_reference(series_len: usize, max_lag: u32, reference: antecedent_data::ReferencePointPolicy) -> core::result::Result<Self, antecedent_data::DataError>
@@ -2253,14 +2262,12 @@ pub fn <antecedent_data::LaggedSamplePlan>::fn borrow_columns<'a>(&self, data: &
 pub fn <antecedent_data::LaggedSamplePlan>::fn columns(&self) -> &[antecedent_data::LaggedColumn]
 pub fn <antecedent_data::LaggedSamplePlan>::fn columns_arc(&self) -> &alloc::sync::Arc<[antecedent_data::LaggedColumn]>
 pub fn <antecedent_data::LaggedSamplePlan>::fn lag_map(&self) -> &antecedent_data::LagMap
-pub fn <antecedent_data::LaggedSamplePlan>::fn lag_map_arc(&self) -> &alloc::sync::Arc<antecedent_data::LagMap>
 pub fn <antecedent_data::LaggedSamplePlan>::fn n_effective(&self) -> usize
 pub fn <antecedent_data::LaggedSamplePlan>::fn new(series_len: usize, max_lag: u32, columns: impl core::convert::Into<alloc::sync::Arc<[antecedent_data::LaggedColumn]>>) -> core::result::Result<Self, antecedent_data::DataError>
 pub fn <antecedent_data::LaggedSamplePlan>::fn prepare<'a>(self: &'a Self, data: &antecedent_data::TimeSeriesData, workspace: &'a mut antecedent_data::LaggedSampleWorkspace, policy: &antecedent_core::execution::budget::KernelPolicy) -> core::result::Result<antecedent_data::LaggedPreparedSample<'a>, antecedent_data::DataError>
 pub fn <antecedent_data::LaggedSamplePlan>::fn prepare_complete_windows<'a>(self: &'a Self, data: &antecedent_data::TimeSeriesData, workspace: &'a mut antecedent_data::LaggedSampleWorkspace, policy: &antecedent_core::execution::budget::KernelPolicy) -> core::result::Result<(antecedent_data::LaggedPreparedSample<'a>, alloc::vec::Vec<bool>), antecedent_data::DataError>
 pub fn <antecedent_data::LaggedSamplePlan>::fn prepare_with_gaps<'a>(self: &'a Self, data: &antecedent_data::TimeSeriesData, workspace: &'a mut antecedent_data::LaggedSampleWorkspace, policy: &antecedent_core::execution::budget::KernelPolicy) -> core::result::Result<antecedent_data::GappedSample<'a>, antecedent_data::DataError>
 pub fn <antecedent_data::LaggedSamplePlan>::fn with_reference(series_len: usize, max_lag: u32, reference: antecedent_data::ReferencePointPolicy, columns: impl core::convert::Into<alloc::sync::Arc<[antecedent_data::LaggedColumn]>>) -> core::result::Result<Self, antecedent_data::DataError>
-pub fn <antecedent_data::LaggedSamplePlan>::fn with_shared(lag_map: alloc::sync::Arc<antecedent_data::LagMap>, columns: alloc::sync::Arc<[antecedent_data::LaggedColumn]>) -> core::result::Result<Self, antecedent_data::DataError>
 pub fn <antecedent_data::LaggedSampleWorkspace>::const fn capacity_cols(&self) -> usize
 pub fn <antecedent_data::LaggedSampleWorkspace>::const fn capacity_n(&self) -> usize
 pub fn <antecedent_data::LaggedSampleWorkspace>::fn prepare(&mut self, n: usize, ncols: usize)
@@ -2411,7 +2418,6 @@ pub fn <antecedent_data::UnitKey>::fn codes_digest(&self) -> &str
 pub fn <antecedent_data::UnitKey>::fn from_row_labels<S: core::convert::AsRef<str>>(labels: impl core::iter::traits::collect::IntoIterator<Item = S>) -> core::result::Result<Self, antecedent_data::DataError>
 pub fn <antecedent_data::UnitKey>::fn labels_digest(&self) -> &str
 pub fn <antecedent_data::UnitKey>::fn new(rows: usize, labels: impl core::convert::Into<alloc::string::String>, codes: impl core::convert::Into<alloc::string::String>) -> Self
-pub fn <antecedent_data::ValidityBitmap>::const fn as_row_mask(&self) -> &antecedent_core::row_mask::RowMask
 pub fn <antecedent_data::ValidityBitmap>::const fn is_empty(&self) -> bool
 pub fn <antecedent_data::ValidityBitmap>::const fn len(&self) -> usize
 pub fn <antecedent_data::ValidityBitmap>::fn all_valid(len: usize) -> Self
@@ -2433,7 +2439,6 @@ pub fn <antecedent_data::VectorVariableGroups>::fn empty() -> Self
 pub fn <antecedent_data::VectorVariableGroups>::fn filter_search_variables(&self, variables: &[antecedent_core::ids::VariableId]) -> alloc::vec::Vec<antecedent_core::ids::VariableId>
 pub fn <antecedent_data::VectorVariableGroups>::fn groups(&self) -> &[alloc::sync::Arc<[antecedent_core::ids::VariableId]>]
 pub fn <antecedent_data::VectorVariableGroups>::fn is_empty(&self) -> bool
-pub fn <antecedent_data::VectorVariableGroups>::fn logical_ids(&self) -> alloc::vec::Vec<antecedent_core::ids::VariableId>
 pub fn <antecedent_data::VectorVariableGroups>::fn secondary_component_ids(&self) -> alloc::vec::Vec<antecedent_core::ids::VariableId>
 pub fn <antecedent_data::VectorVariableGroups>::fn try_new(groups: impl core::convert::Into<alloc::sync::Arc<[alloc::sync::Arc<[antecedent_core::ids::VariableId]>]>>) -> core::result::Result<Self, antecedent_data::DataError>
 pub fn <antecedent_data::arrow_adapter::FrozenArrowStudy>::fn bind_foreign_alias(&self, alias: antecedent_data::ArrowCColumn) -> core::result::Result<(), antecedent_data::DataError>
@@ -2496,7 +2501,6 @@ pub fn <antecedent_data::file_source::FileChunk>::const fn start(&self) -> antec
 pub fn <antecedent_data::file_source::FileChunk>::fn column(&self, name: &str) -> core::option::Option<&antecedent_data::OwnedColumn>
 pub fn <antecedent_data::file_source::FileChunk>::fn columns(&self) -> &[antecedent_data::OwnedColumn]
 pub fn <antecedent_data::file_source::FileChunk>::fn held_bytes(&self) -> u64
-pub fn <antecedent_data::file_source::FileChunk>::fn local_index(&self, row: antecedent_data::GlobalId) -> core::result::Result<antecedent_data::ChunkIndex, antecedent_data::file_source::FileSourceError>
 pub fn <antecedent_data::file_source::FileChunk>::fn names(&self) -> &[alloc::sync::Arc<str>]
 pub fn <antecedent_data::file_source::FileColumnKind>::const fn as_str(&self) -> &'static str
 pub fn <antecedent_data::file_source::FileColumnKind>::const fn owned_width_bytes(&self) -> core::option::Option<u64>
@@ -2546,7 +2550,6 @@ pub fn <antecedent_data::file_source::ScanReceipt>::const fn peak_chunk_bytes(&s
 pub fn <antecedent_data::file_source::ScanReceipt>::const fn rows(&self) -> antecedent_data::GlobalId
 pub fn <antecedent_data::file_source::ScanReceipt>::fn columns(&self) -> &[antecedent_data::file_source::FileColumn]
 pub fn <antecedent_data::file_source::ScanReceipt>::fn levels(&self, position: usize) -> &[alloc::sync::Arc<str>]
-pub fn <antecedent_data::file_source::TableChunkReader>::const fn is_exhausted(&self) -> bool
 pub fn <antecedent_data::file_source::TableChunkReader>::const fn position(&self) -> antecedent_data::GlobalId
 pub fn <antecedent_data::file_source::TableChunkReader>::fn finish(&mut self) -> core::result::Result<antecedent_data::file_source::ScanReceipt, antecedent_data::file_source::FileSourceError>
 pub fn <antecedent_data::file_source::TableChunkReader>::fn next_chunk(&mut self) -> core::result::Result<core::option::Option<antecedent_data::file_source::FileChunk>, antecedent_data::file_source::FileSourceError>
@@ -2592,7 +2595,6 @@ pub fn <antecedent_data::lazy_identity::LazyViewIdentity>::fn is_current_for(&se
 pub fn <antecedent_data::materialize::AdmissionRecord>::const fn materialized_bytes(self) -> core::option::Option<u64>
 pub fn <antecedent_data::materialize::PreparationBudget>::const fn bytes(self) -> u64
 pub fn <antecedent_data::materialize::PreparationBudget>::const fn new(bytes: u64) -> Self
-pub fn <antecedent_data::materialize::PreparationBudget>::fn from_lease(lease: &antecedent_core::execution::admission::AdmissionLease) -> Self
 pub fn <antecedent_data::materialize::PreparationBudget>::fn from_limits(ctx: &antecedent_core::execution::context::ExecutionContext) -> Self
 pub fn <antecedent_data::materialize::PreparationControls>::const fn finite_resident() -> Self
 pub fn <antecedent_data::materialize::PreparationControls>::const fn finite_within(budget: antecedent_data::materialize::PreparationBudget) -> Self
@@ -2695,7 +2697,6 @@ pub fn antecedent_data::resample::resample_timeseries(data: &antecedent_data::Ti
 pub fn antecedent_data::source::schema_digest(schema: &antecedent_core::schema::CausalSchema) -> [u8; 32]
 pub fn antecedent_data::surrogate::surrogate_permute_columns(data: &antecedent_data::TimeSeriesData, rng: &mut antecedent_core::execution::rng::CausalRng) -> core::result::Result<antecedent_data::TimeSeriesData, antecedent_data::DataError>
 pub fn antecedent_data::surrogate::surrogate_phase_randomize(data: &antecedent_data::TimeSeriesData, rng: &mut antecedent_core::execution::rng::CausalRng) -> core::result::Result<antecedent_data::TimeSeriesData, antecedent_data::DataError>
-pub mod antecedent_data::aligned_buffer
 pub mod antecedent_data::arrow_adapter
 pub mod antecedent_data::arrow_ffi
 pub mod antecedent_data::backend_boundary

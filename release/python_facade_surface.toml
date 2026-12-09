@@ -412,31 +412,25 @@ status = "missing"
 reason = "No Python entry calls it: only Rust tests do. python/src/mechanism_discrepancy_api.rs calls run_mechanism_discrepancy directly, which this function wraps with a support publication."
 
 [[entry]]
-rust = "antecedent::analysis::mechanism_revision::consume_mechanism_revision_artifact"
-kind = "fn"
-status = "bound"
-python = "antecedent.mechanism_revision.consume_mechanism_revision_artifact"
-
-[[entry]]
-rust = "antecedent::analysis::mechanism_revision::PooledMechanismSet::joint"
+rust = "antecedent::PooledMechanismSet::joint"
 kind = "method"
 status = "bound"
 python = "antecedent.mechanism_revision.JointPosterior"
 
 [[entry]]
-rust = "antecedent::analysis::mechanism_revision::PooledMechanismSet::joint_law"
+rust = "antecedent::PooledMechanismSet::joint_law"
 kind = "method"
 status = "bound"
 python = "antecedent.mechanism_revision.PooledMechanisms.joint_law"
 
 [[entry]]
-rust = "antecedent::analysis::mechanism_revision::PooledMechanismSet::member_mechanisms"
+rust = "antecedent::PooledMechanismSet::member_mechanisms"
 kind = "method"
 status = "bound"
 python = "antecedent.mechanism_revision.PooledMechanisms.member_mechanisms"
 
 [[entry]]
-rust = "antecedent::analysis::mechanism_revision::PooledMechanismSet::dependence_for"
+rust = "antecedent::PooledMechanismSet::dependence_for"
 kind = "method"
 status = "bound"
 python = "antecedent.mechanism_revision.PooledMechanisms.dependence"
@@ -2723,12 +2717,6 @@ rust = "antecedent::EvidenceLedgerSession"
 kind = "type"
 status = "bound"
 python = "antecedent.evidence_ledger.EvidenceLedger"
-
-[[entry]]
-rust = "antecedent::analysis::mechanism_revision::MechanismRevisionSession"
-kind = "type"
-status = "bound"
-python = "antecedent.mechanism_revision.MechanismRevisionSession"
 
 [[entry]]
 rust = "antecedent::gcm::PreparedPolicy"
@@ -6841,12 +6829,6 @@ status = "bound"
 python = "native:python/src/data_snapshot.rs"
 
 [[entry]]
-rust = "antecedent::analysis::adaptive_choice_arrival::adaptive_choice_posterior"
-kind = "fn"
-status = "internal"
-reason = "the posterior is reached through checked_adaptive_choice_proposal_arrival_decision"
-
-[[entry]]
 rust = "antecedent::analysis::adaptive_arrival_adapter::aligned_arrival_posterior"
 kind = "fn"
 status = "internal"
@@ -6875,3 +6857,195 @@ rust = "antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPo
 kind = "method"
 status = "bound"
 python = "antecedent.sequential_evaluation.rollout"
+
+[[entry]]
+rust = "antecedent::MechanismRevisionSession"
+kind = "type"
+status = "bound"
+python = "antecedent.mechanism_revision.MechanismRevisionSession"
+
+[[entry]]
+rust = "antecedent::analysis::api::consume_mechanism_revision_artifact"
+kind = "fn"
+status = "bound"
+python = "antecedent.mechanism_revision.consume_mechanism_revision_artifact"
+
+[[entry]]
+rust = "antecedent::analysis::mechanism_revision::consume_mechanism_revision_artifact_expecting"
+kind = "fn"
+status = "internal"
+reason = "the expecting form of consume_mechanism_revision_artifact; Python passes expected_identity"
+
+[[entry]]
+rust = "antecedent::analysis::cohort_decision::evaluate_cohort_decision_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of evaluate_cohort_decision; Python passes execution to Contract.evaluate"
+
+[[entry]]
+rust = "antecedent::analysis::composition::mean_decision_bytes_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of the composition mean decision; Python reaches it through the composition entry with execution"
+
+[[entry]]
+rust = "antecedent::analysis::design_ranking::consume_in_expecting"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of the design ranking consumer; Python passes execution and expected identity"
+
+[[entry]]
+rust = "antecedent::analysis::discovery_validation::validate_synthetic_null"
+kind = "fn"
+status = "bound"
+python = "antecedent.validation.validate_synthetic_null_calibration"
+
+[[entry]]
+rust = "antecedent::analysis::horizon_composition::compose_horizons_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of compose_horizons; Python passes execution"
+
+[[entry]]
+rust = "antecedent::analysis::horizon_composition::horizon_composition_interval_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of the horizon composition interval; Python passes execution"
+
+[[entry]]
+rust = "antecedent::analysis::inverse_query::consume_within"
+kind = "fn"
+status = "internal"
+reason = "the memory-limited form of the inverse query consumer; Python passes execution"
+
+[[entry]]
+rust = "antecedent::analysis::joint_law_propagation::consume_joint_distribution_expecting_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of the joint distribution consumer; Python passes execution and expected identity"
+
+[[entry]]
+rust = "antecedent::analysis::joint_law_propagation::consume_joint_distribution_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of the joint distribution consumer; Python passes execution"
+
+[[entry]]
+rust = "antecedent::analysis::legacy_posterior::convert_legacy_posterior_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of convert_legacy_posterior; Python passes execution"
+
+[[entry]]
+rust = "antecedent::analysis::mnar_sensitivity::mnar_sensitivity_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of mnar_sensitivity; Python passes execution"
+
+[[entry]]
+rust = "antecedent::analysis::model_operation::model_operation_on_fit"
+kind = "fn"
+status = "internal"
+reason = "the retained-fit form of model_operation; Python reaches it through the retained model methods"
+
+[[entry]]
+rust = "antecedent::analysis::posterior_boundaries::trajectory_survival_contrast_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of trajectory_survival_contrast; Python passes execution"
+
+[[entry]]
+rust = "antecedent::analysis::preference_decision::joint_law_of_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of joint_law_of; Python passes execution"
+
+[[entry]]
+rust = "antecedent::analysis::preference_decision::structure_claims_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of structure_claims; Python passes execution"
+
+[[entry]]
+rust = "antecedent::analysis::randomized_missing::responder_weighted_itt_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of responder_weighted_itt; Python passes execution"
+
+[[entry]]
+rust = "antecedent::analysis::selective_discovery::SelectiveDiscoverySession"
+kind = "type"
+status = "bound"
+python = "native:python/src/selective_discovery_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::selective_discovery::check_scope_independence"
+kind = "fn"
+status = "bound"
+python = "native:python/src/selective_discovery_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::selective_discovery::scoped_static_search"
+kind = "fn"
+status = "bound"
+python = "native:python/src/selective_discovery_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::transported_measurement::transport_measurement_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of transport_measurement; Python passes execution"
+
+[[entry]]
+rust = "antecedent::decision_evidence::derive_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of derive; Python passes execution"
+
+[[entry]]
+rust = "antecedent::design::proposal_receipt::build_bundle_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of build_bundle; Python passes execution"
+
+[[entry]]
+rust = "antecedent::design::proposal_receipt::verify_in"
+kind = "fn"
+status = "internal"
+reason = "the execution-context form of verify; Python passes execution"
+
+[[entry]]
+rust = "antecedent::design::rollout_artifact::consume_expecting_within"
+kind = "fn"
+status = "internal"
+reason = "the memory-limited form of the rollout consumer; Python passes execution and expected identity"
+
+[[entry]]
+rust = "antecedent::design::rollout_artifact::consume_within"
+kind = "fn"
+status = "internal"
+reason = "the memory-limited form of the rollout consumer; Python passes execution"
+
+[[entry]]
+rust = "antecedent::inference::beta_binomial_posterior_hyperparameters"
+kind = "fn"
+status = "bound"
+python = "native:python/src/prior_bank.rs"
+
+[[entry]]
+rust = "antecedent::inference::beta_binomial_prior"
+kind = "fn"
+status = "internal"
+reason = "the prior constructor Python reads through the prior bank and beta_binomial_posterior"
+
+[[entry]]
+rust = "antecedent::inference::gamma_poisson_posterior_hyperparameters"
+kind = "fn"
+status = "bound"
+python = "native:python/src/prior_bank.rs"
+
+[[entry]]
+rust = "antecedent::inference::gamma_poisson_prior"
+kind = "fn"
+status = "internal"
+reason = "the prior constructor Python reads through the prior bank and gamma_poisson_posterior"

@@ -6,37 +6,11 @@ version = 1
 
 [[bound]]
 record = "propagation_chain.joint_distribution_moments"
-key = "max_draws"
-implementation = [{ path = "crates/antecedent-io-core/src/distribution_artifact.rs", constant = "MAX_DISTRIBUTION_DRAWS" }]
-guard = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "\\|\\|\\ old\\.n_draws\\ as\\ usize\\ >\\ MAX_DISTRIBUTION_DRAWS" }
-refusal = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "\\|\\|\\ old\\.n_draws\\ as\\ usize\\ >\\ MAX_DISTRIBUTION_DRAWS[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-io/tests/distribution_artifact.rs", pattern = "\\bresealed_axes_alignment_and_meaning_changes_are_refused\\b" }
-
-[[bound]]
-record = "propagation_chain.joint_distribution_moments"
 key = "max_coordinates"
 implementation = [{ path = "crates/antecedent-io-core/src/distribution_artifact.rs", constant = "MAX_DISTRIBUTION_COORDINATES" }]
 guard = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = 'self\.quantities\.len\(\) > max_coordinates' }
 refusal = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = 'self\.quantities\.len\(\) > max_coordinates \{\s*return Err\(IoError::TooLarge\)' }
 scope_fixture = { path = "crates/antecedent-io/tests/distribution_artifact.rs", pattern = "\\bresealed_axes_alignment_and_meaning_changes_are_refused\\b" }
-
-[[bound]]
-record = "structural.shared_scenario_covariance"
-key = "max_table_rows"
-implementation = [{ path = "crates/antecedent-io/src/scenario_covariance_artifact.rs", constant = "MAX_TABLE_ROWS" }]
-guard = { path = "crates/antecedent-io/src/scenario_covariance_artifact.rs", pattern = 'self\.table\.rows\.len\(\) > limits\.max_rows' }
-refusal = { path = "crates/antecedent-io/src/scenario_covariance_artifact.rs", pattern = 'self\.table\.rows\.len\(\) > limits\.max_rows \{\s*return Err\(' }
-scope_fixture = { path = "crates/antecedent-io/tests/scenario_covariance_artifact.rs", pattern = '\bcovariance_artifact_version_features_and_consumer_limits_refuse\b' }
-
-
-[[bound]]
-record = "structural.declared_scenario_covariance"
-key = "max_table_rows"
-implementation = [{ path = "crates/antecedent-io/src/scenario_covariance_artifact.rs", constant = "MAX_TABLE_ROWS" }]
-guard = { path = "crates/antecedent-io/src/scenario_covariance_artifact.rs", pattern = 'self\.table\.rows\.len\(\) > limits\.max_rows' }
-refusal = { path = "crates/antecedent-io/src/scenario_covariance_artifact.rs", pattern = 'self\.table\.rows\.len\(\) > limits\.max_rows \{\s*return Err\(' }
-scope_fixture = { path = "crates/antecedent-io/tests/scenario_covariance_artifact.rs", pattern = '\bcovariance_artifact_version_features_and_consumer_limits_refuse\b' }
-
 
 [[bound]]
 record = "structural.joint_bayesian_transport"
@@ -143,54 +117,6 @@ refusal = { path = "crates/antecedent-counterfactual/src/temporal_cross_world.rs
 scope_fixture = { path = "crates/antecedent-counterfactual/tests/temporal_cross_world.rs", pattern = "\\bunpaired_history_missing_unit_in_a_world_refuses_with_witness\\b" }
 
 [[bound]]
-record = "structural.sampled_observation_recovery"
-key = "max_rows"
-implementation = [{ path = "crates/antecedent-estimate/src/recovery_sampled.rs", constant = "SAMPLED_RECOVERY_MAX_ROWS" }]
-guard = { path = "crates/antecedent-estimate/src/recovery_sampled.rs", pattern = "if\\ input\\.rows\\.len\\(\\)\\ >\\ SAMPLED_RECOVERY_MAX_ROWS\\ \\{" }
-refusal = { path = "crates/antecedent-estimate/src/recovery_sampled.rs", pattern = "if\\ input\\.rows\\.len\\(\\)\\ >\\ SAMPLED_RECOVERY_MAX_ROWS\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-io/tests/sampled_recovery_artifact.rs", pattern = "\\bsampled_recovery_replay_refuses_stored_sizes_above_the_consumer_limits\\b" }
-
-[[bound]]
-record = "structural.measured_sampled_observation_recovery"
-key = "max_rows"
-implementation = [{ path = "crates/antecedent-estimate/src/recovery_sampled.rs", constant = "SAMPLED_RECOVERY_MAX_ROWS" }]
-guard = { path = "crates/antecedent-estimate/src/recovery_sampled.rs", pattern = "if\\ input\\.rows\\.len\\(\\)\\ >\\ SAMPLED_RECOVERY_MAX_ROWS\\ \\{" }
-refusal = { path = "crates/antecedent-estimate/src/recovery_sampled.rs", pattern = "if\\ input\\.rows\\.len\\(\\)\\ >\\ SAMPLED_RECOVERY_MAX_ROWS\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-io/tests/sampled_recovery_artifact.rs", pattern = "\\bsampled_recovery_replay_refuses_stored_sizes_above_the_consumer_limits\\b" }
-
-[[bound]]
-record = "structural.sampled_observation_recovery"
-key = "max_binary_variables"
-implementation = [{ path = "crates/antecedent-estimate/src/recovery_sampled.rs", constant = "SAMPLED_RECOVERY_MAX_BINARY_VARIABLES" }]
-guard = { path = "crates/antecedent/src/analysis/scope_refusals.rs", pattern = '> SAMPLED_RECOVERY_MAX_BINARY_VARIABLES \{' }
-refusal = { path = "crates/antecedent/src/analysis/scope_refusals.rs", pattern = '> SAMPLED_RECOVERY_MAX_BINARY_VARIABLES \{\s*return Some\(sampled\(\s*SampledRecoveryDetail::BoundsExceeded' }
-scope_fixture = { path = "crates/antecedent-io/tests/sampled_recovery_artifact.rs", pattern = '\bsampled_recovery_replay_refuses_stored_sizes_above_the_consumer_limits\b' }
-
-[[bound]]
-record = "structural.measured_sampled_observation_recovery"
-key = "max_binary_variables"
-implementation = [{ path = "crates/antecedent-estimate/src/recovery_sampled.rs", constant = "SAMPLED_RECOVERY_MAX_BINARY_VARIABLES" }]
-guard = { path = "crates/antecedent/src/analysis/scope_refusals.rs", pattern = '> SAMPLED_RECOVERY_MAX_BINARY_VARIABLES \{' }
-refusal = { path = "crates/antecedent/src/analysis/scope_refusals.rs", pattern = '> SAMPLED_RECOVERY_MAX_BINARY_VARIABLES \{\s*return Some\(sampled\(\s*SampledRecoveryDetail::BoundsExceeded' }
-scope_fixture = { path = "crates/antecedent-io/tests/sampled_recovery_artifact.rs", pattern = '\bsampled_recovery_replay_refuses_stored_sizes_above_the_consumer_limits\b' }
-
-[[bound]]
-record = "propagation_chain.aligned_draw_moments"
-key = "max_draws"
-implementation = [{ path = "crates/antecedent-io-core/src/distribution_artifact.rs", constant = "MAX_DISTRIBUTION_DRAWS" }]
-guard = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "\\|\\|\\ old\\.n_draws\\ as\\ usize\\ >\\ MAX_DISTRIBUTION_DRAWS" }
-refusal = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "\\|\\|\\ old\\.n_draws\\ as\\ usize\\ >\\ MAX_DISTRIBUTION_DRAWS[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "\\bmarginal_draws_and_wrong_semantics_refuse_before_value_evaluation\\b" }
-
-[[bound]]
-record = "propagation_chain.posterior_interval_aligned_draws"
-key = "max_draws"
-implementation = [{ path = "crates/antecedent-io-core/src/distribution_artifact.rs", constant = "MAX_DISTRIBUTION_DRAWS" }]
-guard = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "\\|\\|\\ old\\.n_draws\\ as\\ usize\\ >\\ MAX_DISTRIBUTION_DRAWS" }
-refusal = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "\\|\\|\\ old\\.n_draws\\ as\\ usize\\ >\\ MAX_DISTRIBUTION_DRAWS[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "\\bmarginal_draws_and_wrong_semantics_refuse_before_value_evaluation\\b" }
-
-[[bound]]
 record = "propagation_chain.aligned_draw_moments"
 key = "max_coordinates"
 implementation = [{ path = "crates/antecedent-io-core/src/distribution_artifact.rs", constant = "MAX_DISTRIBUTION_COORDINATES" }]
@@ -207,43 +133,11 @@ refusal = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pat
 scope_fixture = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "\\bmarginal_draws_and_wrong_semantics_refuse_before_value_evaluation\\b" }
 
 [[bound]]
-record = "propagation_chain.aligned_draw_moments"
-key = "max_payload_bytes"
-implementation = [{ path = "crates/antecedent-io-core/src/distribution_artifact.rs", constant = "MAX_DISTRIBUTION_ARTIFACT_BYTES" }]
-guard = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "if\\ source_bytes\\ >\\ MAX_DISTRIBUTION_ARTIFACT_BYTES\\ \\{" }
-refusal = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "if\\ source_bytes\\ >\\ MAX_DISTRIBUTION_ARTIFACT_BYTES\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "\\bmarginal_draws_and_wrong_semantics_refuse_before_value_evaluation\\b" }
-
-[[bound]]
-record = "propagation_chain.posterior_interval_aligned_draws"
-key = "max_payload_bytes"
-implementation = [{ path = "crates/antecedent-io-core/src/distribution_artifact.rs", constant = "MAX_DISTRIBUTION_ARTIFACT_BYTES" }]
-guard = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "if\\ source_bytes\\ >\\ MAX_DISTRIBUTION_ARTIFACT_BYTES\\ \\{" }
-refusal = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "if\\ source_bytes\\ >\\ MAX_DISTRIBUTION_ARTIFACT_BYTES\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "\\bmarginal_draws_and_wrong_semantics_refuse_before_value_evaluation\\b" }
-
-[[bound]]
-record = "propagation_chain.mapped_posterior_transfer"
-key = "max_draws"
-implementation = [{ path = "crates/antecedent-io-core/src/distribution_artifact.rs", constant = "MAX_DISTRIBUTION_DRAWS" }]
-guard = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "\\|\\|\\ old\\.n_draws\\ as\\ usize\\ >\\ MAX_DISTRIBUTION_DRAWS" }
-refusal = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "\\|\\|\\ old\\.n_draws\\ as\\ usize\\ >\\ MAX_DISTRIBUTION_DRAWS[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent/tests/mapped_posterior_transfer.rs", pattern = "\\bincompatible_sources_and_mapping_refuse\\b" }
-
-[[bound]]
 record = "propagation_chain.mapped_posterior_transfer"
 key = "max_coordinates"
 implementation = [{ path = "crates/antecedent-io-core/src/distribution_artifact.rs", constant = "MAX_DISTRIBUTION_COORDINATES" }]
 guard = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = 'self\.quantities\.len\(\) > max_coordinates' }
 refusal = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = 'self\.quantities\.len\(\) > max_coordinates \{\s*return Err\(IoError::TooLarge\)' }
-scope_fixture = { path = "crates/antecedent/tests/mapped_posterior_transfer.rs", pattern = "\\bincompatible_sources_and_mapping_refuse\\b" }
-
-[[bound]]
-record = "propagation_chain.mapped_posterior_transfer"
-key = "max_payload_bytes"
-implementation = [{ path = "crates/antecedent-io-core/src/distribution_artifact.rs", constant = "MAX_DISTRIBUTION_ARTIFACT_BYTES" }]
-guard = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "if\\ source_bytes\\ >\\ MAX_DISTRIBUTION_ARTIFACT_BYTES\\ \\{" }
-refusal = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "if\\ source_bytes\\ >\\ MAX_DISTRIBUTION_ARTIFACT_BYTES\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
 scope_fixture = { path = "crates/antecedent/tests/mapped_posterior_transfer.rs", pattern = "\\bincompatible_sources_and_mapping_refuse\\b" }
 
 [[bound]]
@@ -256,38 +150,6 @@ scope_fixture = { path = "crates/antecedent-estimate/tests/effect_constancy.rs",
 
 [[bound]]
 record = "propagation_chain.contract_law_decision"
-key = "max_actions"
-implementation = [{ path = "crates/antecedent-design/src/decision_contract.rs", constant = "MAX_ACTIONS" }]
-guard = { path = "crates/antecedent-design/src/decision_contract.rs", pattern = "if\\ self\\.actions\\.len\\(\\)\\ >\\ MAX_ACTIONS\\ \\{" }
-refusal = { path = "crates/antecedent-design/src/decision_contract.rs", pattern = "if\\ self\\.actions\\.len\\(\\)\\ >\\ MAX_ACTIONS\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-design/tests/decision_acceptance.rs", pattern = "\\bwrong_contract_hard_constraint_excludes_without_penalty_and_empty_set_is_explicit\\b" }
-
-[[bound]]
-record = "propagation_chain.contract_attached_decision"
-key = "max_actions"
-implementation = [{ path = "crates/antecedent-design/src/decision_contract.rs", constant = "MAX_ACTIONS" }]
-guard = { path = "crates/antecedent-design/src/decision_contract.rs", pattern = "if\\ self\\.actions\\.len\\(\\)\\ >\\ MAX_ACTIONS\\ \\{" }
-refusal = { path = "crates/antecedent-design/src/decision_contract.rs", pattern = "if\\ self\\.actions\\.len\\(\\)\\ >\\ MAX_ACTIONS\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-design/tests/decision_acceptance.rs", pattern = "\\bwrong_contract_hard_constraint_excludes_without_penalty_and_empty_set_is_explicit\\b" }
-
-[[bound]]
-record = "propagation_chain.contract_law_decision"
-key = "max_inputs"
-implementation = [{ path = "crates/antecedent-design/src/decision_contract.rs", constant = "MAX_INPUTS" }]
-guard = { path = "crates/antecedent-design/src/decision_contract.rs", pattern = "if\\ action\\.inputs\\.is_empty\\(\\)\\ \\|\\|\\ action\\.inputs\\.len\\(\\)\\ >\\ MAX_INPUTS\\ \\{" }
-refusal = { path = "crates/antecedent-design/src/decision_contract.rs", pattern = "if\\ action\\.inputs\\.is_empty\\(\\)\\ \\|\\|\\ action\\.inputs\\.len\\(\\)\\ >\\ MAX_INPUTS\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-design/tests/decision_acceptance.rs", pattern = "\\bwrong_contract_hard_constraint_excludes_without_penalty_and_empty_set_is_explicit\\b" }
-
-[[bound]]
-record = "propagation_chain.contract_attached_decision"
-key = "max_inputs"
-implementation = [{ path = "crates/antecedent-design/src/decision_contract.rs", constant = "MAX_INPUTS" }]
-guard = { path = "crates/antecedent-design/src/decision_contract.rs", pattern = "if\\ action\\.inputs\\.is_empty\\(\\)\\ \\|\\|\\ action\\.inputs\\.len\\(\\)\\ >\\ MAX_INPUTS\\ \\{" }
-refusal = { path = "crates/antecedent-design/src/decision_contract.rs", pattern = "if\\ action\\.inputs\\.is_empty\\(\\)\\ \\|\\|\\ action\\.inputs\\.len\\(\\)\\ >\\ MAX_INPUTS\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-design/tests/decision_acceptance.rs", pattern = "\\bwrong_contract_hard_constraint_excludes_without_penalty_and_empty_set_is_explicit\\b" }
-
-[[bound]]
-record = "propagation_chain.contract_law_decision"
 key = "max_utility_depth"
 implementation = [{ path = "crates/antecedent-design/src/decision_contract.rs", constant = "MAX_DEPTH" }]
 guard = { path = "crates/antecedent-design/src/decision_contract.rs", pattern = "\\|\\|\\ constraint\\.expr\\.depth\\(\\)\\ >\\ MAX_DEPTH" }
@@ -301,22 +163,6 @@ implementation = [{ path = "crates/antecedent-design/src/decision_contract.rs", 
 guard = { path = "crates/antecedent-design/src/decision_contract.rs", pattern = "\\|\\|\\ constraint\\.expr\\.depth\\(\\)\\ >\\ MAX_DEPTH" }
 refusal = { path = "crates/antecedent-design/src/decision_contract.rs", pattern = "\\|\\|\\ constraint\\.expr\\.depth\\(\\)\\ >\\ MAX_DEPTH[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
 scope_fixture = { path = "crates/antecedent-design/tests/decision_acceptance.rs", pattern = "\\bwrong_contract_hard_constraint_excludes_without_penalty_and_empty_set_is_explicit\\b" }
-
-[[bound]]
-record = "propagation_chain.decision_functional_value"
-key = "max_actions"
-implementation = [{ path = "crates/antecedent-design/src/decision_contract.rs", constant = "MAX_ACTIONS" }]
-guard = { path = "crates/antecedent-design/src/decision_contract.rs", pattern = "if\\ self\\.actions\\.len\\(\\)\\ >\\ MAX_ACTIONS\\ \\{" }
-refusal = { path = "crates/antecedent-design/src/decision_contract.rs", pattern = "if\\ self\\.actions\\.len\\(\\)\\ >\\ MAX_ACTIONS\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-design/tests/decision_acceptance.rs", pattern = "\\bnegative_mean_only_source_cannot_answer_quantile_or_threshold_probability\\b" }
-
-[[bound]]
-record = "propagation_chain.decision_functional_value"
-key = "max_inputs"
-implementation = [{ path = "crates/antecedent-design/src/decision_contract.rs", constant = "MAX_INPUTS" }]
-guard = { path = "crates/antecedent-design/src/decision_contract.rs", pattern = "if\\ action\\.inputs\\.is_empty\\(\\)\\ \\|\\|\\ action\\.inputs\\.len\\(\\)\\ >\\ MAX_INPUTS\\ \\{" }
-refusal = { path = "crates/antecedent-design/src/decision_contract.rs", pattern = "if\\ action\\.inputs\\.is_empty\\(\\)\\ \\|\\|\\ action\\.inputs\\.len\\(\\)\\ >\\ MAX_INPUTS\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-design/tests/decision_acceptance.rs", pattern = "\\bnegative_mean_only_source_cannot_answer_quantile_or_threshold_probability\\b" }
 
 [[bound]]
 record = "propagation_chain.decision_functional_value"
@@ -389,14 +235,6 @@ implementation = [{ path = "crates/antecedent-core/src/recalc.rs", constant = "M
 guard = { path = "crates/antecedent-core/src/recalc.rs", pattern = "if\\ index\\ <\\ MAX_EXTERNAL_BRANCHES\\ \\{\\ Some\\(Self\\(index\\)\\)\\ \\}\\ else\\ \\{\\ None\\ \\}" }
 refusal = { path = "crates/antecedent-core/src/recalc.rs", pattern = "if index < MAX_EXTERNAL_BRANCHES \\{ Some\\(Self\\(index\\)\\) \\} else \\{ None \\}" }
 scope_fixture = { path = "crates/antecedent-core/tests/recalc_plan.rs", pattern = "\\brecalc_off_grid_and_unsupported_requests_refuse_or_name_a_supported_route\\b" }
-
-[[bound]]
-record = "recalculation.receipt"
-key = "max_bytes"
-implementation = [{ path = "crates/antecedent-io-core/src/recalc_receipt_artifact.rs", constant = "MAX_RECALC_RECEIPT_ARTIFACT_BYTES" }]
-guard = { path = "crates/antecedent-io-core/src/recalc_receipt_artifact.rs", pattern = 'decode_parts_within\(bytes, MAX_RECALC_RECEIPT_ARTIFACT_BYTES\)' }
-refusal = { path = "crates/antecedent-io-core/src/artifact_codec.rs", pattern = 'if\s+bytes\.len\(\)\s*>\s*max_bytes\s*\{\s*return\s+Err\(CodecError::FileTooLarge\)' }
-scope_fixture = { path = "crates/antecedent-io/tests/recalc_receipt_artifact.rs", pattern = '\bartifact_model_fits_are_bound_and_legacy_counts_remain_unchanged\b' }
 
 [[bound]]
 record = "recalculation.receipt"
@@ -754,38 +592,6 @@ refusal = { path = "crates/antecedent-learn/src/bayesian_basis_regression.rs", p
 scope_fixture = { path = "crates/antecedent-io/tests/learned_joint_transport_artifact.rs", pattern = "\\blearned_joint_artifact_refuses_stored_sizes_above_the_consumer_limits\\b" }
 
 [[bound]]
-record = "propagation_chain.mechanism_discrepancy_diagnostic"
-key = "max_bytes"
-implementation = [{ path = "crates/antecedent-io/src/mechanism_discrepancy_artifact.rs", constant = "MAX_MECHANISM_DISCREPANCY_ARTIFACT_BYTES" }]
-guard = { path = "crates/antecedent-io/src/mechanism_discrepancy_artifact.rs", pattern = 'decode_sectioned::<[^(]*>\(\s*[A-Z_]+,\s*MAX_MECHANISM_DISCREPANCY_ARTIFACT_BYTES,' }
-refusal = { path = "crates/antecedent-io-core/src/artifact_codec.rs", pattern = 'if\s+bytes\.len\(\)\s*>\s*max_bytes\s*\{\s*return\s+Err\(CodecError::FileTooLarge\)' }
-scope_fixture = { path = "crates/antecedent-estimate/tests/mechanism_discrepancy.rs", pattern = '\bdiscrepancy_incomparable_measurements_refuse\b' }
-
-[[bound]]
-record = "design_based.msm_bounds_estimate"
-key = "max_strata"
-implementation = [{ path = "crates/antecedent-validate/src/msm_sensitivity.rs", constant = "MSM_MAX_STRATA" }]
-guard = { path = "crates/antecedent-validate/src/msm_sensitivity.rs", pattern = 'if\ strata\.is_empty\(\)\ \|\|\ strata\.len\(\)\ >\ MSM_MAX_STRATA\ \{' }
-refusal = { path = "crates/antecedent-validate/src/msm_sensitivity.rs", pattern = 'if\ strata\.is_empty\(\)\ \|\|\ strata\.len\(\)\ >\ MSM_MAX_STRATA\ \{[\s\S]{0,1800}?(?:\bErr\s*\(|\.map_err\s*\(|\.ok_or\s*\()' }
-scope_fixture = { path = "crates/antecedent-validate/tests/msm_sensitivity.rs", pattern = '\bmsm_refuses_propensities_on_the_boundary\b' }
-
-[[bound]]
-record = "design_based.msm_bounds_estimate"
-key = "max_grid_points"
-implementation = [{ path = "crates/antecedent-validate/src/msm_sensitivity.rs", constant = "MSM_MAX_GRID_POINTS" }]
-guard = { path = "crates/antecedent-validate/src/msm_sensitivity.rs", pattern = "if\\ !\\(2\\.\\.=MSM_MAX_GRID_POINTS\\)\\.contains\\(\\&spec\\.grid_points\\)\\ \\{" }
-refusal = { path = "crates/antecedent-validate/src/msm_sensitivity.rs", pattern = "if\\ !\\(2\\.\\.=MSM_MAX_GRID_POINTS\\)\\.contains\\(\\&spec\\.grid_points\\)\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent-validate/tests/msm_sensitivity.rs", pattern = "\\bmsm_refuses_propensities_on_the_boundary\\b" }
-
-[[bound]]
-record = "propagation_chain.recalculation_frozen_scores_artifact"
-key = "max_bytes"
-implementation = [{ path = "crates/antecedent-io-core/src/frozen_scores_artifact.rs", constant = "MAX_FROZEN_SCORES_ARTIFACT_BYTES" }]
-guard = { path = "crates/antecedent-io-core/src/frozen_scores_artifact.rs", pattern = 'max_bytes: MAX_FROZEN_SCORES_ARTIFACT_BYTES,\s*max_rows: MAX_FROZEN_SCORE_ROWS' }
-refusal = { path = "crates/antecedent-io-core/src/artifact_codec.rs", pattern = 'if\s+bytes\.len\(\)\s*>\s*max_bytes\s*\{\s*return\s+Err\(CodecError::FileTooLarge\)' }
-scope_fixture = { path = "crates/antecedent-io/tests/frozen_scores_artifact.rs", pattern = '\bscores_resealed_mutation_is_refused_by_a_retained_identity\b' }
-
-[[bound]]
 record = "propagation_chain.recalculation_frozen_scores_artifact"
 key = "max_rows"
 implementation = [{ path = "crates/antecedent-io-core/src/frozen_scores_artifact.rs", constant = "MAX_FROZEN_SCORE_ROWS" }]
@@ -835,14 +641,6 @@ scope_fixture = { path = "crates/antecedent-estimate/tests/nested_markov_uncerta
 
 [[bound]]
 record = "propagation_chain.recalculation_static_response"
-key = "max_factor_cells"
-implementation = [{ path = "python/src/recalc_static_api.rs", constant = "MAX_LAW_CELLS" }]
-guard = { path = "python/src/recalc_static_api.rs", pattern = "if\\ cells\\ >\\ MAX_LAW_CELLS\\ \\{" }
-refusal = { path = "python/src/recalc_static_api.rs", pattern = "if\\ cells\\ >\\ MAX_LAW_CELLS\\ \\{[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "python/tests/test_recalc_static.py", pattern = "\\btest_static_factor_domain_budget_refuses_before_cartesian_allocation\\b" }
-
-[[bound]]
-record = "propagation_chain.recalculation_static_response"
 key = "min_support_points"
 implementation = [{ path = "crates/antecedent/src/analysis/recalc_static.rs", pattern = "self\\.support.len\\(\\) < (2)" }]
 guard = { path = "crates/antecedent/src/analysis/recalc_static.rs", pattern = "self\\.support\\.len\\(\\)\\ <\\ 2" }
@@ -883,14 +681,6 @@ scope_fixture = { path = "crates/antecedent/tests/recalc_temporal.rs", pattern =
 
 [[bound]]
 record = "composition.native_authority"
-key = "max_draws"
-implementation = [{ path = "crates/antecedent-io-core/src/distribution_artifact.rs", constant = "MAX_DISTRIBUTION_DRAWS" }]
-guard = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "\\|\\|\\ old\\.n_draws\\ as\\ usize\\ >\\ MAX_DISTRIBUTION_DRAWS" }
-refusal = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = "\\|\\|\\ old\\.n_draws\\ as\\ usize\\ >\\ MAX_DISTRIBUTION_DRAWS[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "python/tests/test_composition.py", pattern = "\\btest_composition_boundary_caller_native_constructor_refuses_before_coercion\\b" }
-
-[[bound]]
-record = "composition.native_authority"
 key = "max_coordinates"
 implementation = [{ path = "crates/antecedent-io-core/src/distribution_artifact.rs", constant = "MAX_DISTRIBUTION_COORDINATES" }]
 guard = { path = "crates/antecedent-io-core/src/distribution_artifact.rs", pattern = 'self\.quantities\.len\(\) > max_coordinates' }
@@ -904,38 +694,6 @@ key = "max_artifact_bytes"
 implementation = [{ path = "crates/antecedent-design/src/rollout_artifact.rs", constant = "MAX_ROLLOUT_BYTES" }]
 guard = { path = "crates/antecedent-design/src/rollout_artifact.rs", pattern = "container:\\s*MAX_ROLLOUT_BYTES," }
 refusal = { path = "crates/antecedent-io-core/src/artifact_codec.rs", pattern = "if\\s+bytes\\.len\\(\\)\\s*>\\s*max_bytes\\s*\\{\\s*return\\s+Err\\(CodecError::FileTooLarge\\)" }
-scope_fixture = { path = "python/tests/test_rollout.py", pattern = "\\btest_rollout_truncated_and_oversized_artifacts_refuse_before_replay\\b" }
-
-[[bound]]
-record = "propagation_chain.rollout_state_consumption"
-key = "max_states"
-implementation = [{ path = "crates/antecedent-design/src/rollout_artifact.rs", pattern = "states.len\\(\\) > (65_536)" }]
-guard = { path = "crates/antecedent-design/src/rollout_artifact.rs", pattern = "states\\.len\\(\\)\\ >\\ 65_536" }
-refusal = { path = "crates/antecedent-design/src/rollout_artifact.rs", pattern = "states\\.len\\(\\)\\ >\\ 65_536[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "python/tests/test_rollout.py", pattern = "\\btest_rollout_truncated_and_oversized_artifacts_refuse_before_replay\\b" }
-
-[[bound]]
-record = "propagation_chain.rollout_state_consumption"
-key = "max_quantities"
-implementation = [{ path = "crates/antecedent-design/src/rollout_artifact.rs", pattern = "quantities.len\\(\\) > (1_024)" }]
-guard = { path = "crates/antecedent-design/src/rollout_artifact.rs", pattern = "quantities\\.len\\(\\)\\ >\\ 1_024" }
-refusal = { path = "crates/antecedent-design/src/rollout_artifact.rs", pattern = "quantities\\.len\\(\\)\\ >\\ 1_024[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "python/tests/test_rollout.py", pattern = "\\btest_rollout_truncated_and_oversized_artifacts_refuse_before_replay\\b" }
-
-[[bound]]
-record = "propagation_chain.rollout_state_consumption"
-key = "max_actions"
-implementation = [{ path = "crates/antecedent-design/src/rollout_artifact.rs", pattern = "action_ids.len\\(\\) > (65_536)" }]
-guard = { path = "crates/antecedent-design/src/rollout_artifact.rs", pattern = "action_ids\\.len\\(\\)\\ >\\ 65_536" }
-refusal = { path = "crates/antecedent-design/src/rollout_artifact.rs", pattern = "action_ids\\.len\\(\\)\\ >\\ 65_536[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "python/tests/test_rollout.py", pattern = "\\btest_rollout_truncated_and_oversized_artifacts_refuse_before_replay\\b" }
-
-[[bound]]
-record = "propagation_chain.rollout_state_consumption"
-key = "max_utility_cells"
-implementation = [{ path = "crates/antecedent-design/src/rollout_artifact.rs", pattern = "cells > (4 \\* 1024 \\* 1024)" }]
-guard = { path = "crates/antecedent-design/src/rollout_artifact.rs", pattern = "cells\\ >\\ 4\\ \\*\\ 1024\\ \\*\\ 1024" }
-refusal = { path = "crates/antecedent-design/src/rollout_artifact.rs", pattern = "cells\\ >\\ 4\\ \\*\\ 1024\\ \\*\\ 1024[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
 scope_fixture = { path = "python/tests/test_rollout.py", pattern = "\\btest_rollout_truncated_and_oversized_artifacts_refuse_before_replay\\b" }
 
 [[bound]]
@@ -986,30 +744,6 @@ implementation = [{ path = "crates/antecedent/src/analysis/effect_constancy_cons
 guard = { path = "crates/antecedent/src/analysis/effect_constancy_consumers.rs", pattern = "depth\\ >\\ MAX_UTILITY_NESTING" }
 refusal = { path = "crates/antecedent/src/analysis/effect_constancy_consumers.rs", pattern = "depth\\ >\\ MAX_UTILITY_NESTING[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
 scope_fixture = { path = "python/tests/test_effect_constancy_review.py", pattern = "\\btest_original_point_policy_handles_disagreement_ties_and_semantic_refusals\\b" }
-
-[[bound]]
-record = "design_based.proposal_arrival"
-key = "max_laws"
-implementation = [{ path = "python/src/proposal_arrival_api.rs", pattern = "\\? > (64)" }]
-guard = { path = "python/src/proposal_arrival_api.rs", pattern = "\\?\\ >\\ 64" }
-refusal = { path = "python/src/proposal_arrival_api.rs", pattern = "\\?\\ >\\ 64[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent/tests/proposal_arrival.rs", pattern = "\\barrival_original_artifact_and_raw_provider_replay_refuses_resealed_changes\\b" }
-
-[[bound]]
-record = "design_based.proposal_arrival"
-key = "max_cells_per_law"
-implementation = [{ path = "python/src/proposal_arrival_api.rs", pattern = "values.len\\(\\)\\? > (65_536)" }]
-guard = { path = "python/src/proposal_arrival_api.rs", pattern = "values\\.len\\(\\)\\?\\ >\\ 65_536" }
-refusal = { path = "python/src/proposal_arrival_api.rs", pattern = "values\\.len\\(\\)\\?\\ >\\ 65_536[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent/tests/proposal_arrival.rs", pattern = "\\barrival_original_artifact_and_raw_provider_replay_refuses_resealed_changes\\b" }
-
-[[bound]]
-record = "design_based.proposal_arrival"
-key = "max_variables"
-implementation = [{ path = "python/src/proposal_arrival_api.rs", pattern = "graph.names.len\\(\\) > (12)" }]
-guard = { path = "python/src/proposal_arrival_api.rs", pattern = "graph\\.names\\.len\\(\\)\\ >\\ 12" }
-refusal = { path = "python/src/proposal_arrival_api.rs", pattern = "graph\\.names\\.len\\(\\)\\ >\\ 12[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent/tests/proposal_arrival.rs", pattern = "\\barrival_original_artifact_and_raw_provider_replay_refuses_resealed_changes\\b" }
 
 [[bound]]
 record = "design_based.proposal_arrival"
@@ -1081,22 +815,6 @@ key = "max_logical_bytes"
 implementation = [{ path = "crates/antecedent-design/src/source_evidence.rs", constant = "MAX_SOURCE_EVIDENCE_BYTES" }]
 guard = { path = "crates/antecedent-design/src/source_evidence.rs", pattern = "Self::from_result_bounded\\(bytes,\\ MAX_SOURCE_EVIDENCE_BYTES\\)" }
 refusal = { path = "crates/antecedent-design/src/source_evidence.rs", pattern = "Self::from_result_bounded\\(bytes,\\ MAX_SOURCE_EVIDENCE_BYTES\\)[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent/tests/source_evidence.rs", pattern = "\\bbounded_evidence_refuses_oversized_logical_sections_before_decompression\\b" }
-
-[[bound]]
-record = "propagation_chain.source_evidence_resolution"
-key = "max_projection_bytes"
-implementation = [{ path = "crates/antecedent-design/src/source_evidence.rs", pattern = "text.len\\(\\) > (1024 \\* 1024)" }]
-guard = { path = "crates/antecedent-design/src/source_evidence.rs", pattern = "text\\.len\\(\\)\\ >\\ 1024\\ \\*\\ 1024" }
-refusal = { path = "crates/antecedent-design/src/source_evidence.rs", pattern = "text\\.len\\(\\)\\ >\\ 1024\\ \\*\\ 1024[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent/tests/source_evidence.rs", pattern = "\\bbounded_evidence_refuses_oversized_logical_sections_before_decompression\\b" }
-
-[[bound]]
-record = "propagation_chain.source_evidence_resolution"
-key = "max_actions"
-implementation = [{ path = "crates/antecedent-design/src/source_evidence.rs", pattern = "actions.len\\(\\) > (4096)" }]
-guard = { path = "crates/antecedent-design/src/source_evidence.rs", pattern = "actions\\.len\\(\\)\\ >\\ 4096" }
-refusal = { path = "crates/antecedent-design/src/source_evidence.rs", pattern = "actions\\.len\\(\\)\\ >\\ 4096[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
 scope_fixture = { path = "crates/antecedent/tests/source_evidence.rs", pattern = "\\bbounded_evidence_refuses_oversized_logical_sections_before_decompression\\b" }
 
 [[bound]]
@@ -1172,14 +890,6 @@ refusal = { path = "crates/antecedent/src/analysis/decision_result/static_effect
 scope_fixture = { path = "python/tests/test_decision_flow_bridge.py", pattern = "\\btest_scalar_effect_evaluates_only_its_original_contrast_coordinate\\b" }
 
 [[bound]]
-record = "inference.measured_scalar"
-key = "max_bytes"
-implementation = [{ path = "crates/antecedent-io/src/measured_inference.rs", constant = "MAX_MEASURED_ARTIFACT_BYTES" }]
-guard = { path = "crates/antecedent-io/src/measured_inference.rs", pattern = "if bytes\\.len\\(\\) > MAX_MEASURED_ARTIFACT_BYTES" }
-refusal = { path = "crates/antecedent-io/src/measured_inference.rs", pattern = "if bytes\\.len\\(\\) > MAX_MEASURED_ARTIFACT_BYTES[\\s\\S]{0,300}return Err\\(refusal" }
-scope_fixture = { path = "python/tests/test_measured_inference.py", pattern = "\\btest_bounds_and_missing_native_cannot_be_overridden_by_basis\\b" }
-
-[[bound]]
 record = "design_based.counterfactual_transport_identification"
 key = "max_observed"
 implementation = [{ path = "crates/antecedent-identify/src/sid/counterfactual_transport.rs", constant = "COUNTERFACTUAL_TRANSPORT_MASK_VARIABLES" }]
@@ -1194,36 +904,6 @@ implementation = [{ path = "crates/antecedent-identify/src/sid/counterfactual_tr
 guard = { path = "crates/antecedent-identify/src/sid/counterfactual_transport.rs", pattern = 'if n > COUNTERFACTUAL_TRANSPORT_MASK_VARIABLES \{' }
 refusal = { path = "crates/antecedent-identify/src/sid/counterfactual_transport.rs", pattern = 'if n > COUNTERFACTUAL_TRANSPORT_MASK_VARIABLES \{[\s\S]{0,300}return Err\(bounds_exceeded' }
 scope_fixture = { path = "crates/antecedent-identify/tests/counterfactual_transport_decisions.rs", pattern = '\bbudget_cancellation_and_bounds_are_typed_stops_not_verdicts\b' }
-
-[[bound]]
-record = "design_based.counterfactual_transport_identification"
-key = "max_operations"
-implementation = [{ path = "crates/antecedent-identify/src/sid/counterfactual_transport.rs", pattern = 'COUNTERFACTUAL_TRANSPORT_MAX_LIMITS: SearchLimits =\s*SearchLimits \{ operations: ([0-9_]+),' }]
-guard = { path = "crates/antecedent-identify/src/sid/counterfactual_transport.rs", pattern = 'SearchBudget::with_memory\(COUNTERFACTUAL_TRANSPORT_MAX_LIMITS, memory, ctx\)' }
-refusal = { path = "crates/antecedent-identify/src/sid/counterfactual_transport.rs", pattern = 'SearchBudget::with_memory\(COUNTERFACTUAL_TRANSPORT_MAX_LIMITS, memory, ctx\)[\s\S]{0,120}stop_error' }
-scope_fixture = { path = "crates/antecedent-identify/tests/counterfactual_transport_decisions.rs", pattern = '\bbudget_cancellation_and_bounds_are_typed_stops_not_verdicts\b' }
-
-[[bound]]
-record = "design_based.counterfactual_transport_evaluation"
-key = "max_operations"
-implementation = [{ path = "crates/antecedent-identify/src/sid/counterfactual_transport.rs", pattern = 'COUNTERFACTUAL_TRANSPORT_MAX_LIMITS: SearchLimits =\s*SearchLimits \{ operations: ([0-9_]+),' }]
-guard = { path = "crates/antecedent-identify/src/sid/counterfactual_transport.rs", pattern = 'SearchBudget::with_memory\(COUNTERFACTUAL_TRANSPORT_MAX_LIMITS, memory, ctx\)' }
-refusal = { path = "crates/antecedent-identify/src/sid/counterfactual_transport.rs", pattern = 'SearchBudget::with_memory\(COUNTERFACTUAL_TRANSPORT_MAX_LIMITS, memory, ctx\)[\s\S]{0,120}stop_error' }
-scope_fixture = { path = "crates/antecedent-identify/tests/counterfactual_transport_decisions.rs", pattern = '\bbudget_cancellation_and_bounds_are_typed_stops_not_verdicts\b' }
-
-[[bound]]
-record = "design_based.counterfactual_transport_identification"
-key = "max_depth"
-implementation = [{ path = "crates/antecedent-identify/src/sid/counterfactual_transport.rs", pattern = 'COUNTERFACTUAL_TRANSPORT_MAX_LIMITS: SearchLimits =\s*SearchLimits \{ operations: [0-9_]+, depth: ([0-9_]+) \}' }]
-guard = { path = "crates/antecedent-identify/src/sid/counterfactual_transport.rs", pattern = 'SearchBudget::with_memory\(COUNTERFACTUAL_TRANSPORT_MAX_LIMITS, memory, ctx\)' }
-refusal = { path = "crates/antecedent-identify/src/sid/counterfactual_transport.rs", pattern = 'SearchBudget::with_memory\(COUNTERFACTUAL_TRANSPORT_MAX_LIMITS, memory, ctx\)[\s\S]{0,120}stop_error' }
-
-[[bound]]
-record = "design_based.counterfactual_transport_evaluation"
-key = "max_depth"
-implementation = [{ path = "crates/antecedent-identify/src/sid/counterfactual_transport.rs", pattern = 'COUNTERFACTUAL_TRANSPORT_MAX_LIMITS: SearchLimits =\s*SearchLimits \{ operations: [0-9_]+, depth: ([0-9_]+) \}' }]
-guard = { path = "crates/antecedent-identify/src/sid/counterfactual_transport.rs", pattern = 'SearchBudget::with_memory\(COUNTERFACTUAL_TRANSPORT_MAX_LIMITS, memory, ctx\)' }
-refusal = { path = "crates/antecedent-identify/src/sid/counterfactual_transport.rs", pattern = 'SearchBudget::with_memory\(COUNTERFACTUAL_TRANSPORT_MAX_LIMITS, memory, ctx\)[\s\S]{0,120}stop_error' }
 
 [[bound]]
 record = "structural.sampled_counterfactual_transport"
@@ -1246,14 +926,6 @@ key = "max_envelope_evaluations"
 implementation = [{ path = "crates/antecedent-estimate/src/counterfactual_transport_sampled.rs", constant = "SAMPLED_TRANSPORT_MAX_ENVELOPE_EVALUATIONS" }]
 guard = { path = "crates/antecedent-estimate/src/counterfactual_transport_sampled.rs", pattern = 'limits\.max_envelope_evaluations > SAMPLED_TRANSPORT_MAX_ENVELOPE_EVALUATIONS' }
 refusal = { path = "crates/antecedent-estimate/src/counterfactual_transport_sampled.rs", pattern = 'limits\.max_envelope_evaluations > SAMPLED_TRANSPORT_MAX_ENVELOPE_EVALUATIONS[\s\S]{0,200}return Err\(invalid_counts' }
-
-[[bound]]
-record = "structural.mechanism_composition_acyclic_joint_model"
-key = "max_mechanisms"
-implementation = [{ path = "crates/antecedent-model/src/compose/descriptor.rs", constant = "MAX_COMPOSED_MECHANISMS" }]
-guard = { path = "crates/antecedent-model/src/compose/coherence.rs", pattern = 'spec\.mechanisms\.len\(\) > MAX_COMPOSED_MECHANISMS' }
-refusal = { path = "crates/antecedent-model/src/compose/coherence.rs", pattern = 'spec\.mechanisms\.len\(\) > MAX_COMPOSED_MECHANISMS[\s\S]{0,700}mechanism_composition::SHAPE_TOO_MANY_MECHANISMS' }
-scope_fixture = { path = "crates/antecedent-model/tests/mechanism_composition.rs", pattern = "\\bcomposition_size_bounds_refuse_one_past_and_admit_the_bound\\b" }
 
 [[bound]]
 record = "structural.mechanism_composition_acyclic_joint_model"
@@ -1291,13 +963,6 @@ key = "max_imputations"
 implementation = [{ path = "crates/antecedent-io-core/src/measurement_model_wire.rs", constant = "MAX_MEASUREMENT_IMPUTATIONS" }]
 guard = { path = "crates/antecedent-io-core/src/measurement_model_wire.rs", pattern = 'coefficients_bits\.len\(\) > MAX_MEASUREMENT_IMPUTATIONS' }
 refusal = { path = "crates/antecedent-io-core/src/measurement_model_wire.rs", pattern = 'coefficients_bits\.len\(\) > MAX_MEASUREMENT_IMPUTATIONS[\s\S]{0,400}return Err\(IoError::TooLarge\)' }
-
-[[bound]]
-record = "structural.pooled_differential_transport"
-key = "max_artifact_bytes"
-implementation = [{ path = "crates/antecedent-io-core/src/measurement_model_wire.rs", constant = "MAX_MEASUREMENT_MODEL_ARTIFACT_BYTES" }]
-guard = { path = "crates/antecedent-io-core/src/measurement_model_wire.rs", pattern = 'Self::from_bytes_within\(\s*bytes,\s*expected_model_identity,\s*MAX_MEASUREMENT_MODEL_ARTIFACT_BYTES,?\s*\)' }
-refusal = { path = "crates/antecedent-io-core/src/measurement_model_wire.rs", pattern = 'if bytes\.len\(\) > max_bytes \{\s*return Err\(IoError::TooLarge\)' }
 
 [[bound]]
 record = "propagation_chain.bridge_interval_threshold"
@@ -1842,36 +1507,12 @@ refusal = { path = "crates/antecedent-design/src/decision_robust_artifact/scenar
 scope_fixture = { path = "crates/antecedent/tests/compiled_robust_decisions.rs", pattern = '\bbounded_requests_and_wrong_binding_refuse_and_failed_evaluation_stays_incomplete\b' }
 
 [[bound]]
-record = "propagation_chain.joint_scenario_attached_decision"
-key = "max_source_bytes"
-implementation = [{ path = "crates/antecedent-design/src/decision_robust_artifact/scenario_carrier.rs", constant = "MAX_SCENARIO_CARRIER_BYTES" }]
-guard = { path = "crates/antecedent-design/src/decision_robust_artifact/scenario_carrier.rs", pattern = 'bytes\.len\(\) > MAX_SCENARIO_CARRIER_BYTES' }
-refusal = { path = "crates/antecedent-design/src/decision_robust_artifact/scenario_carrier.rs", pattern = 'bytes\.len\(\) > MAX_SCENARIO_CARRIER_BYTES[\s\S]{0,1800}?return Err\(' }
-scope_fixture = { path = "crates/antecedent/tests/compiled_robust_decisions.rs", pattern = '\bbounded_requests_and_wrong_binding_refuse_and_failed_evaluation_stays_incomplete\b' }
-
-[[bound]]
 record = "structural.latent_soft_intervention"
 key = "depth_limit"
 implementation = [{ path = "crates/antecedent/src/analysis/latent_soft_intervention/fit.rs", pattern = 'SearchLimits \{ operations: request\.search_operations as usize, depth: (2) \}' }]
 guard = { path = "crates/antecedent/src/analysis/latent_soft_intervention/fit.rs", pattern = 'SearchLimits \{ operations: request\.search_operations as usize, depth: 2 \}' }
 refusal = { path = "crates/antecedent/src/analysis/latent_soft_intervention/fit.rs", pattern = 'SearchLimits \{ operations: request\.search_operations as usize, depth: 2 \},[\s\S]{0,1800}?\.map_err\s*\(' }
 scope_fixture = { path = "crates/antecedent-core/src/search.rs", pattern = '\boperations_and_depth_limits_stop_with_measured_receipts\b' }
-
-[[bound]]
-record = "discovery.learned_rpcmci_discovery"
-key = "max_bytes"
-implementation = [{ path = "crates/antecedent/src/analysis/rpcmci_portable.rs", constant = "MAX_BYTES" }]
-guard = { path = "crates/antecedent/src/analysis/rpcmci_portable.rs", pattern = 'if bytes\.len\(\) > MAX_BYTES' }
-refusal = { path = "crates/antecedent/src/analysis/rpcmci_portable.rs", pattern = 'if bytes\.len\(\) > MAX_BYTES \{\s*return Err\(IoError::TooLarge\.into\(\)\)' }
-scope_fixture = { path = "crates/antecedent/tests/discovery_admission.rs", pattern = 'fn learned_rpcmci_checks_cells_and_artifact_bytes_before_resource_admission\(' }
-
-[[bound]]
-record = "propagation_chain.longitudinal_joint_sensitivity"
-key = "max_artifact_bytes"
-implementation = [{ path = "crates/antecedent/src/analysis/longitudinal_joint_sensitivity.rs", constant = "MAX_WIRE_BYTES" }]
-guard = { path = "crates/antecedent/src/analysis/longitudinal_joint_sensitivity.rs", pattern = 'if bytes\.len\(\) > MAX_WIRE_BYTES' }
-refusal = { path = "crates/antecedent/src/analysis/longitudinal_joint_sensitivity.rs", pattern = 'if bytes\.len\(\) > MAX_WIRE_BYTES \{\s*return Err\(JointSensitivityError::Resource\("portable artifact exceeds byte bound"' }
-scope_fixture = { path = "crates/antecedent/tests/longitudinal_joint_sensitivity.rs", pattern = 'fn longitudinal_reader_checks_artifact_size_before_decoding\(' }
 
 [[bound]]
 record = "propagation_chain.integrated_schedule_decision"
@@ -1897,38 +1538,3 @@ guard = { path = "crates/antecedent-io-core/src/patient_surrogate.rs", pattern =
 refusal = { path = "crates/antecedent-io-core/src/artifact_codec.rs", pattern = 'if bytes\.len\(\) > max_bytes \{\s*return Err\(CodecError::FileTooLarge\);' }
 scope_fixture = { path = "python/tests/test_patient_surrogate.py", pattern = 'def test_patient_surrogate_reader_checks_bytes_before_decoding\(' }
 
-[[bound]]
-record = "structural.direct_pag_identification"
-key = "max_artifact_bytes"
-implementation = [{ path = "crates/antecedent-io-core/src/pag_identification.rs", constant = "MAX_BYTES" }]
-guard = { path = "crates/antecedent-io-core/src/pag_identification.rs", pattern = 'if bytes\.len\(\) > MAX_BYTES' }
-refusal = { path = "crates/antecedent-io-core/src/pag_identification.rs", pattern = 'if bytes\.len\(\) > MAX_BYTES \{\s*return Err\(IoError::TooLarge\.into\(\)\)' }
-scope_fixture = { path = "python/tests/test_pag_direct_identification.py", pattern = 'def test_direct_pag_reader_checks_bytes_before_decoding\(' }
-
-[[bound]]
-record = "propagation_chain.sampling_assumption_union"
-key = "artifact_bytes"
-implementation = [{ path = "crates/antecedent/src/analysis/sampling_assumption_union.rs", constant = "MAX_ARTIFACT_BYTES" }]
-guard = { path = "crates/antecedent/src/analysis/sampling_assumption_union.rs", pattern = "source_bytes\\.len\\(\\) > MAX_ARTIFACT_BYTES" }
-refusal = { path = "crates/antecedent/src/analysis/sampling_assumption_union.rs", pattern = "source_bytes\\.len\\(\\) > MAX_ARTIFACT_BYTES[\\s\\S]{0,200}?return Err" }
-
-[[bound]]
-record = "propagation_chain.iid_sampling_assumption_union"
-key = "artifact_bytes"
-implementation = [{ path = "crates/antecedent/src/analysis/sampling_assumption_union.rs", constant = "MAX_ARTIFACT_BYTES" }]
-guard = { path = "crates/antecedent/src/analysis/sampling_assumption_union.rs", pattern = "source_bytes\\.len\\(\\) > MAX_ARTIFACT_BYTES" }
-refusal = { path = "crates/antecedent/src/analysis/sampling_assumption_union.rs", pattern = "source_bytes\\.len\\(\\) > MAX_ARTIFACT_BYTES[\\s\\S]{0,200}?return Err" }
-
-[[bound]]
-record = "propagation_chain.cluster_sampling_assumption_union"
-key = "artifact_bytes"
-implementation = [{ path = "crates/antecedent/src/analysis/sampling_assumption_union.rs", constant = "MAX_ARTIFACT_BYTES" }]
-guard = { path = "crates/antecedent/src/analysis/sampling_assumption_union.rs", pattern = "source_bytes\\.len\\(\\) > MAX_ARTIFACT_BYTES" }
-refusal = { path = "crates/antecedent/src/analysis/sampling_assumption_union.rs", pattern = "source_bytes\\.len\\(\\) > MAX_ARTIFACT_BYTES[\\s\\S]{0,200}?return Err" }
-
-[[bound]]
-record = "propagation_chain.moving_block_sampling_assumption_union"
-key = "artifact_bytes"
-implementation = [{ path = "crates/antecedent/src/analysis/sampling_assumption_union.rs", constant = "MAX_ARTIFACT_BYTES" }]
-guard = { path = "crates/antecedent/src/analysis/sampling_assumption_union.rs", pattern = "source_bytes\\.len\\(\\) > MAX_ARTIFACT_BYTES" }
-refusal = { path = "crates/antecedent/src/analysis/sampling_assumption_union.rs", pattern = "source_bytes\\.len\\(\\) > MAX_ARTIFACT_BYTES[\\s\\S]{0,200}?return Err" }

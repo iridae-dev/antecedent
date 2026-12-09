@@ -1,6 +1,9 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[deprecated(since = "3.1.0")] pub fn <antecedent_state::ConjugateOlsSummary>::fn residual_variance_mean(&self) -> core::option::Option<f64>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_state::WeightedRow>::const fn is_masked(&self) -> bool
+#[deprecated] pub const antecedent_state::MAX_OLS_COLUMNS: usize
 #[non_exhaustive] pub enum antecedent_state::GraphScoreFamily
 #[non_exhaustive] pub enum antecedent_state::InvalidationReason
 #[non_exhaustive] pub enum antecedent_state::StateError
@@ -894,7 +897,6 @@ pub const <antecedent_state::retention::RetainedOperation>::ALL: [Self; 8]
 pub const <antecedent_state::retention::RetentionMode>::ALL: [Self; 3]
 pub const antecedent_state::DEFAULT_LOCAL_SCORE_CACHE_BYTES: u64
 pub const antecedent_state::DEFAULT_PARTICLE_BYTE_BUDGET: u64
-pub const antecedent_state::MAX_OLS_COLUMNS: usize
 pub const antecedent_state::MERGE_ABS_TOL: f64
 pub const antecedent_state::MERGE_REL_TOL: f64
 pub const antecedent_state::PARTICLE_BYTES: u64
@@ -1134,7 +1136,6 @@ pub fn <antecedent_state::ConjugateOlsPrior>::fn ncols(&self) -> usize
 pub fn <antecedent_state::ConjugateOlsPrior>::fn new(mean: alloc::vec::Vec<f64>, precision: alloc::vec::Vec<f64>, shape: f64, rate: f64) -> core::result::Result<Self, antecedent_state::StateError>
 pub fn <antecedent_state::ConjugateOlsPrior>::fn precision(&self) -> &[f64]
 pub fn <antecedent_state::ConjugateOlsPrior>::fn used_labels(&self) -> impl core::iter::traits::iterator::Iterator<Item = &str>
-pub fn <antecedent_state::ConjugateOlsSummary>::fn residual_variance_mean(&self) -> core::option::Option<f64>
 pub fn <antecedent_state::CovarianceRefresh>::const fn ledger(&self) -> antecedent_state::OlsLedgerState
 pub fn <antecedent_state::CovarianceRefresh>::const fn recomputes(&self) -> u64
 pub fn <antecedent_state::CovarianceRefresh>::const fn retention(&self) -> antecedent_state::retention::RetentionMode
@@ -1199,6 +1200,7 @@ pub fn <antecedent_state::LinearOlsSuffStats>::fn append_row(&mut self, row: &[f
 pub fn <antecedent_state::LinearOlsSuffStats>::fn apply_delta(&mut self, delta: antecedent_state::LinearOlsDelta<'_>) -> core::result::Result<(), antecedent_state::StateError>
 pub fn <antecedent_state::LinearOlsSuffStats>::fn merge(&mut self, other: &Self) -> core::result::Result<(), antecedent_state::StateError>
 pub fn <antecedent_state::LinearOlsSuffStats>::fn new(ncols: usize) -> core::result::Result<Self, antecedent_state::StateError>
+pub fn <antecedent_state::LinearOlsSuffStats>::fn new_in(ncols: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_state::StateError>
 pub fn <antecedent_state::LinearOlsSuffStats>::fn residual_sum_of_squares(&self, beta: &[f64]) -> core::option::Option<f64>
 pub fn <antecedent_state::LinearOlsSuffStats>::fn residual_variance(&self, beta: &[f64]) -> core::option::Option<f64>
 pub fn <antecedent_state::LinearOlsSuffStats>::fn solve_beta(&self) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_state::StateError>
@@ -1338,7 +1340,6 @@ pub fn <antecedent_state::WeightedOlsRefresh>::fn snapshot(&self) -> antecedent_
 pub fn <antecedent_state::WeightedOlsRefresh>::fn source(&self) -> &str
 pub fn <antecedent_state::WeightedOlsRefresh>::fn spill(&self, registry: &alloc::sync::Arc<antecedent_state::SpillRegistry>, key: &str) -> core::result::Result<antecedent_state::SpillHandle, antecedent_state::StateError>
 pub fn <antecedent_state::WeightedRow>::const fn id(&self) -> u64
-pub fn <antecedent_state::WeightedRow>::const fn is_masked(&self) -> bool
 pub fn <antecedent_state::WeightedRow>::const fn new(id: u64, x: alloc::vec::Vec<f64>, y: f64) -> Self
 pub fn <antecedent_state::WeightedRow>::const fn weight(&self) -> f64
 pub fn <antecedent_state::WeightedRow>::const fn weighted(id: u64, x: alloc::vec::Vec<f64>, y: f64, weight: f64) -> Self

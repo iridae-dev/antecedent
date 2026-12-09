@@ -1,6 +1,71 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[deprecated(since = "3.1.0")] pub const antecedent_discovery::PAG_MCMC_WORK_BUDGET: u128
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::CiScreenedPosterior>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::CiScreenedPosterior>::fn screen_then_exact_marginals(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], focus: &[antecedent_core::ids::VariableId], max_variables: usize, prior: &antecedent_discovery::GraphPrior, in_probability: f64, out_probability: f64, score_family: antecedent_state::graph_score::GraphScoreFamily, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::ScreenedMarginals, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::DbnPosterior>::fn run(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::DbnPosterior>::fn run_panel(&self, units: &[antecedent_data::dataset::TimeSeriesData], variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::DirectLingam>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::StaticDagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::ExactDagPosterior>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::Fci>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::StaticPagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::Ges>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::StaticCpdagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::Ges>::fn with_score_family(self, family: antecedent_state::graph_score::GraphScoreFamily) -> Self
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::JpcmciPlus>::fn run(&self, data: &antecedent_data::multi_env::MultiEnvironmentData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::CpdagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::Lpcmci>::fn run(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::PagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::Lpcmci>::fn run_panel(&self, units: &[antecedent_data::dataset::TimeSeriesData], variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::PagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::Notears>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::NotearsDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::OrderMcmc>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::Pc>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::StaticCpdagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::Pcmci>::fn run(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::DagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::Pcmci>::fn run_panel(&self, units: &[antecedent_data::dataset::TimeSeriesData], variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::DagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::PcmciPlus>::fn run(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::CpdagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::PcmciPlus>::fn run_panel(&self, units: &[antecedent_data::dataset::TimeSeriesData], variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::CpdagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::Rfci>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::StaticPagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::Rpcmci>::fn learn(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], options: antecedent_discovery::RpcmciLearning, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::RpcmciDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::Rpcmci>::fn run(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], assignments: &antecedent_discovery::RegimeAssignment, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::RpcmciDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::Rpcmci>::fn with_assignment(self, assignment: antecedent_discovery::RegimeAssignment) -> Self
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::StructureMcmc>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::selective::StaticSelectiveDiscovery>::fn resume(contract: &antecedent_discovery::selective::StaticDiscoveryContract, data: core::option::Option<&antecedent_data::dataset::TabularData>, state: &antecedent_discovery::selective::PortableDiscoveryState, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_discovery::selective::SelectiveRunReport), antecedent_discovery::selective::SelectiveDiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::selective::StaticSelectiveDiscovery>::fn run(&mut self, contract: &antecedent_discovery::selective::StaticDiscoveryContract, data: &antecedent_data::dataset::TabularData, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::selective::SelectiveRunReport, antecedent_discovery::selective::SelectiveDiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::selective::StructureEdge>::const fn is_resolved(&self) -> bool
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::selective::TemporalSelectiveDiscovery>::fn resume(contract: &antecedent_discovery::selective::TemporalDiscoveryContract, data: core::option::Option<&antecedent_data::dataset::TimeSeriesData>, state: &antecedent_discovery::selective::PortableDiscoveryState, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_discovery::selective::SelectiveRunReport), antecedent_discovery::selective::SelectiveDiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::selective::TemporalSelectiveDiscovery>::fn run(&mut self, contract: &antecedent_discovery::selective::TemporalDiscoveryContract, data: &antecedent_data::dataset::TimeSeriesData, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::selective::SelectiveRunReport, antecedent_discovery::selective::SelectiveDiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_discovery::selective::populations::PerPopulationDiscovery>::fn run(&mut self, contract: &antecedent_discovery::selective::StaticDiscoveryContract, populations: &[antecedent_discovery::selective::populations::PopulationRows<'_>], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<&antecedent_discovery::selective::populations::PerPopulationReport, antecedent_discovery::selective::SelectiveDiscoveryError>
+#[deprecated(since = "3.1.0")] pub fn antecedent_discovery::selective::adapter::run_scoped_static(scoped: &antecedent_discovery::selective::ScopedDiscoveryContract, data: &antecedent_data::dataset::TabularData, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent_discovery::selective::DiscoveryOutcome, antecedent_discovery::selective::SelectiveRunReport), antecedent_discovery::selective::SelectiveDiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::CiScreenedPosterior>::fn run_kernel(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::CiScreenedPosterior>::fn screen_then_exact_marginals_kernel(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], focus: &[antecedent_core::ids::VariableId], max_variables: usize, prior: &antecedent_discovery::GraphPrior, in_probability: f64, out_probability: f64, score_family: antecedent_state::graph_score::GraphScoreFamily, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::ScreenedMarginals, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::DbnPosterior>::fn run_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::DbnPosterior>::fn run_panel_kernel(&self, units: &[antecedent_data::dataset::TimeSeriesData], variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::DirectLingam>::fn run_kernel(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], _workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::StaticDagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::ExactDagPosterior>::fn run_kernel(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::Fci>::fn run_kernel(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::StaticPagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::Ges>::fn run_kernel(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::StaticCpdagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::JpcmciPlus>::fn run_kernel(&self, data: &antecedent_data::multi_env::MultiEnvironmentData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::CpdagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::Lpcmci>::fn run_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::PagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::Lpcmci>::fn run_panel_kernel(&self, units: &[antecedent_data::dataset::TimeSeriesData], variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::PagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::Notears>::fn run_kernel(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], _workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::NotearsDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::OrderMcmc>::fn run_kernel(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::Pc>::fn run_kernel(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::StaticCpdagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::Pcmci>::fn run_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::DagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::Pcmci>::fn run_panel_kernel(&self, units: &[antecedent_data::dataset::TimeSeriesData], variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::DagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::PcmciPlus>::fn run_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::CpdagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::PcmciPlus>::fn run_on_frame(&self, frame: &antecedent_data::lagged_frame::LaggedFrame, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::CpdagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::PcmciPlus>::fn run_panel_kernel(&self, units: &[antecedent_data::dataset::TimeSeriesData], variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::CpdagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::Rfci>::fn run_kernel(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::StaticPagDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::Rpcmci>::fn learn_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], options: antecedent_discovery::RpcmciLearning, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::RpcmciDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::Rpcmci>::fn run_kernel(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], assignments: &antecedent_discovery::RegimeAssignment, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::RpcmciDiscoveryResult, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::StructureMcmc>::fn run_kernel(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, _workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::selective::StaticSelectiveDiscovery>::fn resume_kernel(contract: &antecedent_discovery::selective::StaticDiscoveryContract, data: core::option::Option<&antecedent_data::dataset::TabularData>, state: &antecedent_discovery::selective::PortableDiscoveryState, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_discovery::selective::SelectiveRunReport), antecedent_discovery::selective::SelectiveDiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::selective::StaticSelectiveDiscovery>::fn resume_with_limits(contract: &antecedent_discovery::selective::StaticDiscoveryContract, data: core::option::Option<&antecedent_data::dataset::TabularData>, state: &antecedent_discovery::selective::PortableDiscoveryState, ctx: &antecedent_core::execution::context::ExecutionContext, limits: antecedent_discovery::selective::SelectiveLimits) -> core::result::Result<(Self, antecedent_discovery::selective::SelectiveRunReport), antecedent_discovery::selective::SelectiveDiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::selective::StaticSelectiveDiscovery>::fn run_kernel(&mut self, contract: &antecedent_discovery::selective::StaticDiscoveryContract, data: &antecedent_data::dataset::TabularData, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::selective::SelectiveRunReport, antecedent_discovery::selective::SelectiveDiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::selective::StructureEdge>::const fn is_settled(&self) -> bool
+#[doc(hidden)] pub fn <antecedent_discovery::selective::StructureEdge>::const fn middle_is_settled(middle: u8) -> bool
+#[doc(hidden)] pub fn <antecedent_discovery::selective::TemporalSelectiveDiscovery>::fn resume_kernel(contract: &antecedent_discovery::selective::TemporalDiscoveryContract, data: core::option::Option<&antecedent_data::dataset::TimeSeriesData>, state: &antecedent_discovery::selective::PortableDiscoveryState, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_discovery::selective::SelectiveRunReport), antecedent_discovery::selective::SelectiveDiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::selective::TemporalSelectiveDiscovery>::fn resume_with_limits(contract: &antecedent_discovery::selective::TemporalDiscoveryContract, data: core::option::Option<&antecedent_data::dataset::TimeSeriesData>, state: &antecedent_discovery::selective::PortableDiscoveryState, ctx: &antecedent_core::execution::context::ExecutionContext, limits: antecedent_discovery::selective::SelectiveLimits) -> core::result::Result<(Self, antecedent_discovery::selective::SelectiveRunReport), antecedent_discovery::selective::SelectiveDiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::selective::TemporalSelectiveDiscovery>::fn run_kernel(&mut self, contract: &antecedent_discovery::selective::TemporalDiscoveryContract, data: &antecedent_data::dataset::TimeSeriesData, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::selective::SelectiveRunReport, antecedent_discovery::selective::SelectiveDiscoveryError>
+#[doc(hidden)] pub fn <antecedent_discovery::selective::populations::PerPopulationDiscovery>::fn run_kernel(&mut self, contract: &antecedent_discovery::selective::StaticDiscoveryContract, populations: &[antecedent_discovery::selective::populations::PopulationRows<'_>], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<&antecedent_discovery::selective::populations::PerPopulationReport, antecedent_discovery::selective::SelectiveDiscoveryError>
+#[doc(hidden)] pub fn antecedent_discovery::selective::adapter::run_scoped_static_kernel(scoped: &antecedent_discovery::selective::ScopedDiscoveryContract, data: &antecedent_data::dataset::TabularData, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent_discovery::selective::DiscoveryOutcome, antecedent_discovery::selective::SelectiveRunReport), antecedent_discovery::selective::SelectiveDiscoveryError>
 #[non_exhaustive] pub enum antecedent_discovery::CiMaskType
 #[non_exhaustive] pub enum antecedent_discovery::DiscoveryError
 #[non_exhaustive] pub enum antecedent_discovery::GraphPosteriorAtomKind
@@ -25,6 +90,7 @@ impl !core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::PcmciPlu
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::Rfci [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::Rpcmci [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::CiTestSpec [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::ScopedDiscoveryContract [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::SelectiveCi [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::StaticDiscoveryContract [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::TemporalDiscoveryContract [auto]
@@ -41,6 +107,7 @@ impl !core::panic::unwind_safe::UnwindSafe for antecedent_discovery::PcmciPlus [
 impl !core::panic::unwind_safe::UnwindSafe for antecedent_discovery::Rfci [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent_discovery::Rpcmci [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::CiTestSpec [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::ScopedDiscoveryContract [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::SelectiveCi [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::StaticDiscoveryContract [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::TemporalDiscoveryContract [auto]
@@ -151,11 +218,16 @@ impl core::clone::Clone for antecedent_discovery::selective::DiscoveredStructure
 impl core::clone::Clone for antecedent_discovery::selective::DiscoveryOutcome
 impl core::clone::Clone for antecedent_discovery::selective::DiscoveryPlan
 impl core::clone::Clone for antecedent_discovery::selective::DiscoveryStage
+impl core::clone::Clone for antecedent_discovery::selective::FixedKind
+impl core::clone::Clone for antecedent_discovery::selective::FixedStatement
 impl core::clone::Clone for antecedent_discovery::selective::Mark
 impl core::clone::Clone for antecedent_discovery::selective::NativeResult
 impl core::clone::Clone for antecedent_discovery::selective::OrientationWork
 impl core::clone::Clone for antecedent_discovery::selective::PlannedStage
 impl core::clone::Clone for antecedent_discovery::selective::PortableDiscoveryState
+impl core::clone::Clone for antecedent_discovery::selective::ScopeJustification
+impl core::clone::Clone for antecedent_discovery::selective::ScopeReceipt
+impl core::clone::Clone for antecedent_discovery::selective::ScopedDiscoveryContract
 impl core::clone::Clone for antecedent_discovery::selective::SelectiveDiscoveryError
 impl core::clone::Clone for antecedent_discovery::selective::SelectiveLimits
 impl core::clone::Clone for antecedent_discovery::selective::SelectiveRunReport
@@ -209,9 +281,13 @@ impl core::cmp::Eq for antecedent_discovery::selective::DiscoveredStructure
 impl core::cmp::Eq for antecedent_discovery::selective::DiscoveredStructureRefusal
 impl core::cmp::Eq for antecedent_discovery::selective::DiscoveryPlan
 impl core::cmp::Eq for antecedent_discovery::selective::DiscoveryStage
+impl core::cmp::Eq for antecedent_discovery::selective::FixedKind
+impl core::cmp::Eq for antecedent_discovery::selective::FixedStatement
 impl core::cmp::Eq for antecedent_discovery::selective::Mark
 impl core::cmp::Eq for antecedent_discovery::selective::OrientationWork
 impl core::cmp::Eq for antecedent_discovery::selective::PlannedStage
+impl core::cmp::Eq for antecedent_discovery::selective::ScopeJustification
+impl core::cmp::Eq for antecedent_discovery::selective::ScopeReceipt
 impl core::cmp::Eq for antecedent_discovery::selective::SelectiveDiscoveryError
 impl core::cmp::Eq for antecedent_discovery::selective::SelectiveLimits
 impl core::cmp::Eq for antecedent_discovery::selective::StageDecision
@@ -274,9 +350,13 @@ impl core::cmp::PartialEq for antecedent_discovery::selective::DiscoveredStructu
 impl core::cmp::PartialEq for antecedent_discovery::selective::DiscoveredStructureRefusal
 impl core::cmp::PartialEq for antecedent_discovery::selective::DiscoveryPlan
 impl core::cmp::PartialEq for antecedent_discovery::selective::DiscoveryStage
+impl core::cmp::PartialEq for antecedent_discovery::selective::FixedKind
+impl core::cmp::PartialEq for antecedent_discovery::selective::FixedStatement
 impl core::cmp::PartialEq for antecedent_discovery::selective::Mark
 impl core::cmp::PartialEq for antecedent_discovery::selective::OrientationWork
 impl core::cmp::PartialEq for antecedent_discovery::selective::PlannedStage
+impl core::cmp::PartialEq for antecedent_discovery::selective::ScopeJustification
+impl core::cmp::PartialEq for antecedent_discovery::selective::ScopeReceipt
 impl core::cmp::PartialEq for antecedent_discovery::selective::SelectiveDiscoveryError
 impl core::cmp::PartialEq for antecedent_discovery::selective::SelectiveLimits
 impl core::cmp::PartialEq for antecedent_discovery::selective::StageDecision
@@ -464,11 +544,16 @@ impl core::fmt::Debug for antecedent_discovery::selective::DiscoveredStructureRe
 impl core::fmt::Debug for antecedent_discovery::selective::DiscoveryOutcome
 impl core::fmt::Debug for antecedent_discovery::selective::DiscoveryPlan
 impl core::fmt::Debug for antecedent_discovery::selective::DiscoveryStage
+impl core::fmt::Debug for antecedent_discovery::selective::FixedKind
+impl core::fmt::Debug for antecedent_discovery::selective::FixedStatement
 impl core::fmt::Debug for antecedent_discovery::selective::Mark
 impl core::fmt::Debug for antecedent_discovery::selective::NativeResult
 impl core::fmt::Debug for antecedent_discovery::selective::OrientationWork
 impl core::fmt::Debug for antecedent_discovery::selective::PlannedStage
 impl core::fmt::Debug for antecedent_discovery::selective::PortableDiscoveryState
+impl core::fmt::Debug for antecedent_discovery::selective::ScopeJustification
+impl core::fmt::Debug for antecedent_discovery::selective::ScopeReceipt
+impl core::fmt::Debug for antecedent_discovery::selective::ScopedDiscoveryContract
 impl core::fmt::Debug for antecedent_discovery::selective::SelectiveCi
 impl core::fmt::Debug for antecedent_discovery::selective::SelectiveDiscoveryError
 impl core::fmt::Debug for antecedent_discovery::selective::SelectiveLimits
@@ -654,10 +739,15 @@ impl core::marker::Freeze for antecedent_discovery::selective::DiscoveredStructu
 impl core::marker::Freeze for antecedent_discovery::selective::DiscoveredStructureRefusal [auto]
 impl core::marker::Freeze for antecedent_discovery::selective::DiscoveryPlan [auto]
 impl core::marker::Freeze for antecedent_discovery::selective::DiscoveryStage [auto]
+impl core::marker::Freeze for antecedent_discovery::selective::FixedKind [auto]
+impl core::marker::Freeze for antecedent_discovery::selective::FixedStatement [auto]
 impl core::marker::Freeze for antecedent_discovery::selective::Mark [auto]
 impl core::marker::Freeze for antecedent_discovery::selective::OrientationWork [auto]
 impl core::marker::Freeze for antecedent_discovery::selective::PlannedStage [auto]
 impl core::marker::Freeze for antecedent_discovery::selective::PortableDiscoveryState [auto]
+impl core::marker::Freeze for antecedent_discovery::selective::ScopeJustification [auto]
+impl core::marker::Freeze for antecedent_discovery::selective::ScopeReceipt [auto]
+impl core::marker::Freeze for antecedent_discovery::selective::ScopedDiscoveryContract [auto]
 impl core::marker::Freeze for antecedent_discovery::selective::SelectiveCi [auto]
 impl core::marker::Freeze for antecedent_discovery::selective::SelectiveDiscoveryError [auto]
 impl core::marker::Freeze for antecedent_discovery::selective::SelectiveLimits [auto]
@@ -779,11 +869,16 @@ impl core::marker::Send for antecedent_discovery::selective::DiscoveredStructure
 impl core::marker::Send for antecedent_discovery::selective::DiscoveryOutcome [auto]
 impl core::marker::Send for antecedent_discovery::selective::DiscoveryPlan [auto]
 impl core::marker::Send for antecedent_discovery::selective::DiscoveryStage [auto]
+impl core::marker::Send for antecedent_discovery::selective::FixedKind [auto]
+impl core::marker::Send for antecedent_discovery::selective::FixedStatement [auto]
 impl core::marker::Send for antecedent_discovery::selective::Mark [auto]
 impl core::marker::Send for antecedent_discovery::selective::NativeResult [auto]
 impl core::marker::Send for antecedent_discovery::selective::OrientationWork [auto]
 impl core::marker::Send for antecedent_discovery::selective::PlannedStage [auto]
 impl core::marker::Send for antecedent_discovery::selective::PortableDiscoveryState [auto]
+impl core::marker::Send for antecedent_discovery::selective::ScopeJustification [auto]
+impl core::marker::Send for antecedent_discovery::selective::ScopeReceipt [auto]
+impl core::marker::Send for antecedent_discovery::selective::ScopedDiscoveryContract [auto]
 impl core::marker::Send for antecedent_discovery::selective::SelectiveCi [auto]
 impl core::marker::Send for antecedent_discovery::selective::SelectiveDiscoveryError [auto]
 impl core::marker::Send for antecedent_discovery::selective::SelectiveLimits [auto]
@@ -855,9 +950,13 @@ impl core::marker::StructuralPartialEq for antecedent_discovery::selective::Disc
 impl core::marker::StructuralPartialEq for antecedent_discovery::selective::DiscoveredStructureRefusal
 impl core::marker::StructuralPartialEq for antecedent_discovery::selective::DiscoveryPlan
 impl core::marker::StructuralPartialEq for antecedent_discovery::selective::DiscoveryStage
+impl core::marker::StructuralPartialEq for antecedent_discovery::selective::FixedKind
+impl core::marker::StructuralPartialEq for antecedent_discovery::selective::FixedStatement
 impl core::marker::StructuralPartialEq for antecedent_discovery::selective::Mark
 impl core::marker::StructuralPartialEq for antecedent_discovery::selective::OrientationWork
 impl core::marker::StructuralPartialEq for antecedent_discovery::selective::PlannedStage
+impl core::marker::StructuralPartialEq for antecedent_discovery::selective::ScopeJustification
+impl core::marker::StructuralPartialEq for antecedent_discovery::selective::ScopeReceipt
 impl core::marker::StructuralPartialEq for antecedent_discovery::selective::SelectiveDiscoveryError
 impl core::marker::StructuralPartialEq for antecedent_discovery::selective::SelectiveLimits
 impl core::marker::StructuralPartialEq for antecedent_discovery::selective::StageDecision
@@ -971,11 +1070,16 @@ impl core::marker::Sync for antecedent_discovery::selective::DiscoveredStructure
 impl core::marker::Sync for antecedent_discovery::selective::DiscoveryOutcome [auto]
 impl core::marker::Sync for antecedent_discovery::selective::DiscoveryPlan [auto]
 impl core::marker::Sync for antecedent_discovery::selective::DiscoveryStage [auto]
+impl core::marker::Sync for antecedent_discovery::selective::FixedKind [auto]
+impl core::marker::Sync for antecedent_discovery::selective::FixedStatement [auto]
 impl core::marker::Sync for antecedent_discovery::selective::Mark [auto]
 impl core::marker::Sync for antecedent_discovery::selective::NativeResult [auto]
 impl core::marker::Sync for antecedent_discovery::selective::OrientationWork [auto]
 impl core::marker::Sync for antecedent_discovery::selective::PlannedStage [auto]
 impl core::marker::Sync for antecedent_discovery::selective::PortableDiscoveryState [auto]
+impl core::marker::Sync for antecedent_discovery::selective::ScopeJustification [auto]
+impl core::marker::Sync for antecedent_discovery::selective::ScopeReceipt [auto]
+impl core::marker::Sync for antecedent_discovery::selective::ScopedDiscoveryContract [auto]
 impl core::marker::Sync for antecedent_discovery::selective::SelectiveCi [auto]
 impl core::marker::Sync for antecedent_discovery::selective::SelectiveDiscoveryError [auto]
 impl core::marker::Sync for antecedent_discovery::selective::SelectiveLimits [auto]
@@ -1100,11 +1204,16 @@ impl core::marker::Unpin for antecedent_discovery::selective::DiscoveredStructur
 impl core::marker::Unpin for antecedent_discovery::selective::DiscoveryOutcome [auto]
 impl core::marker::Unpin for antecedent_discovery::selective::DiscoveryPlan [auto]
 impl core::marker::Unpin for antecedent_discovery::selective::DiscoveryStage [auto]
+impl core::marker::Unpin for antecedent_discovery::selective::FixedKind [auto]
+impl core::marker::Unpin for antecedent_discovery::selective::FixedStatement [auto]
 impl core::marker::Unpin for antecedent_discovery::selective::Mark [auto]
 impl core::marker::Unpin for antecedent_discovery::selective::NativeResult [auto]
 impl core::marker::Unpin for antecedent_discovery::selective::OrientationWork [auto]
 impl core::marker::Unpin for antecedent_discovery::selective::PlannedStage [auto]
 impl core::marker::Unpin for antecedent_discovery::selective::PortableDiscoveryState [auto]
+impl core::marker::Unpin for antecedent_discovery::selective::ScopeJustification [auto]
+impl core::marker::Unpin for antecedent_discovery::selective::ScopeReceipt [auto]
+impl core::marker::Unpin for antecedent_discovery::selective::ScopedDiscoveryContract [auto]
 impl core::marker::Unpin for antecedent_discovery::selective::SelectiveCi [auto]
 impl core::marker::Unpin for antecedent_discovery::selective::SelectiveDiscoveryError [auto]
 impl core::marker::Unpin for antecedent_discovery::selective::SelectiveLimits [auto]
@@ -1217,11 +1326,15 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::DiscoveryOutcome [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::DiscoveryPlan [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::DiscoveryStage [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::FixedKind [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::FixedStatement [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::Mark [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::NativeResult [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::OrientationWork [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::PlannedStage [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::PortableDiscoveryState [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::ScopeJustification [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::ScopeReceipt [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::SelectiveDiscoveryError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::SelectiveLimits [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_discovery::selective::SelectiveRunReport [auto]
@@ -1330,11 +1443,15 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::D
 impl core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::DiscoveryOutcome [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::DiscoveryPlan [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::DiscoveryStage [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::FixedKind [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::FixedStatement [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::Mark [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::NativeResult [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::OrientationWork [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::PlannedStage [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::PortableDiscoveryState [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::ScopeJustification [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::ScopeReceipt [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::SelectiveDiscoveryError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::SelectiveLimits [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_discovery::selective::SelectiveRunReport [auto]
@@ -1399,7 +1516,6 @@ pub const antecedent_discovery::EXACT_ENUM_MAX_NODES: usize
 pub const antecedent_discovery::EXACT_MARGINAL_MAX_NODES: usize
 pub const antecedent_discovery::PAG_ENUM_MAX_NODES: usize
 pub const antecedent_discovery::PAG_MCMC_MAX_NODES: usize
-pub const antecedent_discovery::PAG_MCMC_WORK_BUDGET: u128
 pub const antecedent_discovery::conflict_resolution::MAX_IMPLICATED_COLLIDERS: usize
 pub const antecedent_discovery::graph_mcmc::DEFAULT_TEMPERATURES: [f64; 4]
 pub const antecedent_discovery::selective::DEFAULT_STORE_CAPACITY: usize
@@ -1424,7 +1540,9 @@ pub enum antecedent_discovery::conflict_resolution::ConflictResolution
 pub enum antecedent_discovery::graph_imputation_enumeration::BoundedExactDagError
 pub enum antecedent_discovery::selective::CiTestSpec
 pub enum antecedent_discovery::selective::DiscoveryStage
+pub enum antecedent_discovery::selective::FixedKind
 pub enum antecedent_discovery::selective::Mark
+pub enum antecedent_discovery::selective::ScopeJustification
 pub enum antecedent_discovery::selective::StageDecision
 pub enum antecedent_discovery::selective::StaticAlgorithm
 pub enum antecedent_discovery::selective::StoreMode
@@ -1522,7 +1640,7 @@ pub field antecedent_discovery::Fci::ci: alloc::sync::Arc<dyn antecedent_stats::
 pub field antecedent_discovery::Fci::constraints: antecedent_discovery::DiscoveryConstraints
 pub field antecedent_discovery::Fci::discriminating_path_budget: antecedent_discovery::DiscriminatingPathBudget
 pub field antecedent_discovery::Fci::fdr: core::option::Option<antecedent_stats::fdr::FdrAdjustment>
-pub field antecedent_discovery::Fci::pds_max_nodes: usize
+pub field antecedent_discovery::Fci::pds_max_nodes: core::option::Option<usize>
 pub field antecedent_discovery::Ges::ci: alloc::sync::Arc<dyn antecedent_stats::ci::types::ConditionalIndependenceTest + core::marker::Send + core::marker::Sync>
 pub field antecedent_discovery::Ges::constraints: antecedent_discovery::DiscoveryConstraints
 pub field antecedent_discovery::Ges::fdr: core::option::Option<antecedent_stats::fdr::FdrAdjustment>
@@ -1716,6 +1834,10 @@ pub field antecedent_discovery::selective::DiscoveryOutcome::result_identity: an
 pub field antecedent_discovery::selective::DiscoveryOutcome::search_incomplete: bool
 pub field antecedent_discovery::selective::DiscoveryOutcome::structure: antecedent_discovery::selective::DiscoveredStructure
 pub field antecedent_discovery::selective::DiscoveryOutcome::structure_identity: antecedent_discovery::selective::Digest
+pub field antecedent_discovery::selective::FixedStatement::a: antecedent_core::ids::VariableId
+pub field antecedent_discovery::selective::FixedStatement::b: antecedent_core::ids::VariableId
+pub field antecedent_discovery::selective::FixedStatement::justification: antecedent_discovery::selective::ScopeJustification
+pub field antecedent_discovery::selective::FixedStatement::kind: antecedent_discovery::selective::FixedKind
 pub field antecedent_discovery::selective::OrientationWork::conflicts: u64
 pub field antecedent_discovery::selective::OrientationWork::fixed_point_runs: u64
 pub field antecedent_discovery::selective::OrientationWork::orientations_applied: u64
@@ -1737,6 +1859,8 @@ pub field antecedent_discovery::selective::PortableDiscoveryState::search_incomp
 pub field antecedent_discovery::selective::PortableDiscoveryState::structure: antecedent_discovery::selective::DiscoveredStructure
 pub field antecedent_discovery::selective::PortableDiscoveryState::variables: alloc::vec::Vec<u32>
 pub field antecedent_discovery::selective::PortableDiscoveryState::work: antecedent_discovery::selective::WorkUnits
+pub field antecedent_discovery::selective::ScopedDiscoveryContract::contract: antecedent_discovery::selective::StaticDiscoveryContract
+pub field antecedent_discovery::selective::ScopedDiscoveryContract::scope: antecedent_discovery::selective::ScopeReceipt
 pub field antecedent_discovery::selective::SelectiveLimits::max_portable_receipts: usize
 pub field antecedent_discovery::selective::SelectiveLimits::store_capacity: usize
 pub field antecedent_discovery::selective::SelectiveRunReport::outcome_changed: bool
@@ -1750,7 +1874,7 @@ pub field antecedent_discovery::selective::StaticDiscoveryContract::constraints:
 pub field antecedent_discovery::selective::StaticDiscoveryContract::discriminating_path_budget: antecedent_discovery::DiscriminatingPathBudget
 pub field antecedent_discovery::selective::StaticDiscoveryContract::fdr: core::option::Option<antecedent_stats::fdr::FdrAdjustment>
 pub field antecedent_discovery::selective::StaticDiscoveryContract::population: alloc::string::String
-pub field antecedent_discovery::selective::StaticDiscoveryContract::possible_d_sep_max_nodes: usize
+pub field antecedent_discovery::selective::StaticDiscoveryContract::possible_d_sep_max_nodes: core::option::Option<usize>
 pub field antecedent_discovery::selective::StaticDiscoveryContract::rng_seed: u64
 pub field antecedent_discovery::selective::StaticDiscoveryContract::variables: alloc::vec::Vec<antecedent_core::ids::VariableId>
 pub field antecedent_discovery::selective::StatisticReceipt::coordinate: antecedent_discovery::selective::Digest
@@ -1843,8 +1967,6 @@ pub fn <antecedent_discovery::CiMaskType>::const fn includes_y(self) -> bool
 pub fn <antecedent_discovery::CiMaskType>::const fn includes_z(self) -> bool
 pub fn <antecedent_discovery::CiMaskType>::fn parse(tag: &str) -> core::result::Result<Self, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::CiScreenedPosterior>::fn new() -> Self
-pub fn <antecedent_discovery::CiScreenedPosterior>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
-pub fn <antecedent_discovery::CiScreenedPosterior>::fn screen_then_exact_marginals(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], focus: &[antecedent_core::ids::VariableId], max_variables: usize, prior: &antecedent_discovery::GraphPrior, in_probability: f64, out_probability: f64, score_family: antecedent_state::graph_score::GraphScoreFamily, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::ScreenedMarginals, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::CiScreenedPosterior>::fn with_ci(self, ci: alloc::sync::Arc<dyn antecedent_stats::ci::types::ConditionalIndependenceTest + core::marker::Send + core::marker::Sync>) -> Self
 pub fn <antecedent_discovery::CiScreenedPosterior>::fn with_constraints(self, constraints: antecedent_discovery::DiscoveryConstraints) -> Self
 pub fn <antecedent_discovery::CiScreenedPosterior>::fn with_mcmc(self, mcmc: antecedent_discovery::StructureMcmc) -> Self
@@ -1853,13 +1975,10 @@ pub fn <antecedent_discovery::CiScreenedPosterior>::fn with_soft_weight(self, so
 pub fn <antecedent_discovery::CompiledConstraints>::fn allows(&self, link: antecedent_discovery::LaggedLink) -> bool
 pub fn <antecedent_discovery::CompiledConstraints>::fn requires(&self, link: antecedent_discovery::LaggedLink) -> bool
 pub fn <antecedent_discovery::DbnPosterior>::fn new(max_lag: u32) -> Self
-pub fn <antecedent_discovery::DbnPosterior>::fn run(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
-pub fn <antecedent_discovery::DbnPosterior>::fn run_panel(&self, units: &[antecedent_data::dataset::TimeSeriesData], variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::DbnPosterior>::fn with_force_mcmc(self, force: bool) -> Self
 pub fn <antecedent_discovery::DbnPosterior>::fn with_mcmc_schedule(self, n_chains: u32, n_warmup: u32, n_draws: u32) -> Self
 pub fn <antecedent_discovery::DbnPosterior>::fn with_template_limit(self, templates: u64) -> Self
 pub fn <antecedent_discovery::DirectLingam>::fn new() -> Self
-pub fn <antecedent_discovery::DirectLingam>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], _workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::StaticDagDiscoveryResult, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::DirectLingam>::fn with_constraints(self, constraints: antecedent_discovery::DiscoveryConstraints) -> Self
 pub fn <antecedent_discovery::DirectLingam>::fn with_prune_threshold(self, threshold: f64) -> Self
 pub fn <antecedent_discovery::DiscoveryConstraints>::fn candidate_sources(&self, variables: &[antecedent_core::ids::VariableId], target: antecedent_core::ids::VariableId) -> alloc::vec::Vec<(antecedent_core::ids::VariableId, antecedent_core::ids::Lag)>
@@ -1882,24 +2001,20 @@ pub fn <antecedent_discovery::EdgePriors>::fn new(edges: impl core::convert::Int
 pub fn <antecedent_discovery::EdgePriors>::fn with_default(self, probability: f64) -> Self
 pub fn <antecedent_discovery::ExactDagMarginals>::fn pooled_over_imputations(parts: &[Self]) -> core::result::Result<Self, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::ExactDagPosterior>::fn new() -> Self
-pub fn <antecedent_discovery::ExactDagPosterior>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::ExactDagPosterior>::fn with_max_nodes(self, max_nodes: usize) -> Self
 pub fn <antecedent_discovery::ExactDagPosterior>::fn with_route_larger(self, route_larger: bool) -> Self
 pub fn <antecedent_discovery::Fci>::fn new() -> Self
-pub fn <antecedent_discovery::Fci>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::StaticPagDiscoveryResult, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::Fci>::fn with_ci(self, ci: alloc::sync::Arc<dyn antecedent_stats::ci::types::ConditionalIndependenceTest + core::marker::Send + core::marker::Sync>) -> Self
 pub fn <antecedent_discovery::Fci>::fn with_constraints(self, constraints: antecedent_discovery::DiscoveryConstraints) -> Self
 pub fn <antecedent_discovery::Fci>::fn with_fdr(self, fdr: bool) -> Self
 pub fn <antecedent_discovery::Fci>::fn with_fdr_adjustment(self, fdr: core::option::Option<antecedent_stats::fdr::FdrAdjustment>) -> Self
 pub fn <antecedent_discovery::Ges>::fn new() -> Self
-pub fn <antecedent_discovery::Ges>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::StaticCpdagDiscoveryResult, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::Ges>::fn with_ci(self, ci: alloc::sync::Arc<dyn antecedent_stats::ci::types::ConditionalIndependenceTest + core::marker::Send + core::marker::Sync>) -> Self
 pub fn <antecedent_discovery::Ges>::fn with_constraints(self, constraints: antecedent_discovery::DiscoveryConstraints) -> Self
 pub fn <antecedent_discovery::Ges>::fn with_fdr(self, fdr: bool) -> Self
 pub fn <antecedent_discovery::Ges>::fn with_fdr_adjustment(self, fdr: core::option::Option<antecedent_stats::fdr::FdrAdjustment>) -> Self
 pub fn <antecedent_discovery::Ges>::fn with_max_subset(self, max_subset: core::option::Option<usize>) -> Self
 pub fn <antecedent_discovery::Ges>::fn with_pc_screening(self, screen: bool) -> Self
-pub fn <antecedent_discovery::Ges>::fn with_score_family(self, family: antecedent_state::graph_score::GraphScoreFamily) -> Self
 pub fn <antecedent_discovery::GraphPosterior>::fn adjacency_words(&self) -> core::option::Option<alloc::vec::Vec<u64>>
 pub fn <antecedent_discovery::GraphPosterior>::fn algorithm(&self) -> core::option::Option<&alloc::sync::Arc<str>>
 pub fn <antecedent_discovery::GraphPosterior>::fn atom_kind(&self) -> antecedent_discovery::GraphPosteriorAtomKind
@@ -1954,7 +2069,6 @@ pub fn <antecedent_discovery::JpcmciNodeRole>::const fn is_exogenous(self) -> bo
 pub fn <antecedent_discovery::JpcmciNodeRole>::const fn is_observed_context(self) -> bool
 pub fn <antecedent_discovery::JpcmciPlus>::fn engine(&self) -> &antecedent_discovery::PcmciEngine
 pub fn <antecedent_discovery::JpcmciPlus>::fn new() -> Self
-pub fn <antecedent_discovery::JpcmciPlus>::fn run(&self, data: &antecedent_data::multi_env::MultiEnvironmentData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::CpdagDiscoveryResult, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::JpcmciPlus>::fn with_ci(self, ci: alloc::sync::Arc<dyn antecedent_stats::ci::types::ConditionalIndependenceTest + core::marker::Send + core::marker::Sync>) -> Self
 pub fn <antecedent_discovery::JpcmciPlus>::fn with_constraints(self, constraints: antecedent_discovery::DiscoveryConstraints) -> Self
 pub fn <antecedent_discovery::JpcmciPlus>::fn with_fdr(self, fdr: bool) -> Self
@@ -1963,8 +2077,6 @@ pub fn <antecedent_discovery::KnowledgeFault>::fn message(&self) -> &str
 pub fn <antecedent_discovery::KnowledgeFault>::fn reason_code(&self) -> &'static str
 pub fn <antecedent_discovery::Lpcmci>::fn engine(&self) -> &antecedent_discovery::PcmciEngine
 pub fn <antecedent_discovery::Lpcmci>::fn new() -> Self
-pub fn <antecedent_discovery::Lpcmci>::fn run(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::PagDiscoveryResult, antecedent_discovery::DiscoveryError>
-pub fn <antecedent_discovery::Lpcmci>::fn run_panel(&self, units: &[antecedent_data::dataset::TimeSeriesData], variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::PagDiscoveryResult, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::Lpcmci>::fn with_ci(self, ci: alloc::sync::Arc<dyn antecedent_stats::ci::types::ConditionalIndependenceTest + core::marker::Send + core::marker::Sync>) -> Self
 pub fn <antecedent_discovery::Lpcmci>::fn with_constraints(self, constraints: antecedent_discovery::DiscoveryConstraints) -> Self
 pub fn <antecedent_discovery::Lpcmci>::fn with_fdr(self, fdr: bool) -> Self
@@ -1976,7 +2088,6 @@ pub fn <antecedent_discovery::MultiDatasetConstraints>::fn is_context(&self, v: 
 pub fn <antecedent_discovery::MultiDatasetConstraints>::fn is_dummy(&self, v: antecedent_core::ids::VariableId) -> bool
 pub fn <antecedent_discovery::MultiDatasetConstraints>::fn role_of(&self, v: antecedent_core::ids::VariableId) -> antecedent_discovery::JpcmciNodeRole
 pub fn <antecedent_discovery::Notears>::fn new() -> Self
-pub fn <antecedent_discovery::Notears>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], _workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::NotearsDiscoveryResult, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::Notears>::fn with_constraints(self, constraints: antecedent_discovery::DiscoveryConstraints) -> Self
 pub fn <antecedent_discovery::Notears>::fn with_lambda(self, lambda: f64) -> Self
 pub fn <antecedent_discovery::Notears>::fn with_max_iter(self, max_iter: u32) -> Self
@@ -1984,7 +2095,6 @@ pub fn <antecedent_discovery::Notears>::fn with_missing(self, policy: antecedent
 pub fn <antecedent_discovery::Notears>::fn with_standardize(self, standardize: bool) -> Self
 pub fn <antecedent_discovery::Notears>::fn with_threshold(self, threshold: f64) -> Self
 pub fn <antecedent_discovery::OrderMcmc>::fn new() -> Self
-pub fn <antecedent_discovery::OrderMcmc>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::OrderMcmc>::fn with_diagnostics_gate(self, require: bool) -> Self
 pub fn <antecedent_discovery::OrderMcmc>::fn with_schedule(self, n_chains: u32, n_warmup: u32, n_draws: u32, thin: u32) -> Self
 pub fn <antecedent_discovery::OrderMcmc>::fn with_temperatures(self, temperatures: impl core::convert::Into<alloc::vec::Vec<f64>>) -> Self
@@ -2002,15 +2112,12 @@ pub fn <antecedent_discovery::OrientationState>::fn record_conflict(&mut self, d
 pub fn <antecedent_discovery::OrientationState>::fn sepset(&self, a: antecedent_graph::types::DenseNodeId, b: antecedent_graph::types::DenseNodeId) -> core::option::Option<&[antecedent_graph::types::DenseNodeId]>
 pub fn <antecedent_discovery::OrientationState>::fn set_sepset(&mut self, a: antecedent_graph::types::DenseNodeId, b: antecedent_graph::types::DenseNodeId, sep: alloc::sync::Arc<[antecedent_graph::types::DenseNodeId]>)
 pub fn <antecedent_discovery::Pc>::fn new() -> Self
-pub fn <antecedent_discovery::Pc>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::StaticCpdagDiscoveryResult, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::Pc>::fn with_ci(self, ci: alloc::sync::Arc<dyn antecedent_stats::ci::types::ConditionalIndependenceTest + core::marker::Send + core::marker::Sync>) -> Self
 pub fn <antecedent_discovery::Pc>::fn with_constraints(self, constraints: antecedent_discovery::DiscoveryConstraints) -> Self
 pub fn <antecedent_discovery::Pc>::fn with_fdr(self, fdr: bool) -> Self
 pub fn <antecedent_discovery::Pc>::fn with_fdr_adjustment(self, fdr: core::option::Option<antecedent_stats::fdr::FdrAdjustment>) -> Self
 pub fn <antecedent_discovery::Pcmci>::fn engine(&self) -> &antecedent_discovery::PcmciEngine
 pub fn <antecedent_discovery::Pcmci>::fn new() -> Self
-pub fn <antecedent_discovery::Pcmci>::fn run(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::DagDiscoveryResult, antecedent_discovery::DiscoveryError>
-pub fn <antecedent_discovery::Pcmci>::fn run_panel(&self, units: &[antecedent_data::dataset::TimeSeriesData], variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::DagDiscoveryResult, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::Pcmci>::fn with_ci(self, ci: alloc::sync::Arc<dyn antecedent_stats::ci::types::ConditionalIndependenceTest + core::marker::Send + core::marker::Sync>) -> Self
 pub fn <antecedent_discovery::Pcmci>::fn with_constraints(self, constraints: antecedent_discovery::DiscoveryConstraints) -> Self
 pub fn <antecedent_discovery::Pcmci>::fn with_fdr(self, fdr: bool) -> Self
@@ -2026,9 +2133,6 @@ pub fn <antecedent_discovery::PcmciEngine>::fn with_column_blocks(self, column_b
 pub fn <antecedent_discovery::PcmciEngine>::fn with_constraints(self, constraints: antecedent_discovery::DiscoveryConstraints) -> Self
 pub fn <antecedent_discovery::PcmciPlus>::fn engine(&self) -> &antecedent_discovery::PcmciEngine
 pub fn <antecedent_discovery::PcmciPlus>::fn new() -> Self
-pub fn <antecedent_discovery::PcmciPlus>::fn run(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::CpdagDiscoveryResult, antecedent_discovery::DiscoveryError>
-pub fn <antecedent_discovery::PcmciPlus>::fn run_on_frame(&self, frame: &antecedent_data::lagged_frame::LaggedFrame, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::CpdagDiscoveryResult, antecedent_discovery::DiscoveryError>
-pub fn <antecedent_discovery::PcmciPlus>::fn run_panel(&self, units: &[antecedent_data::dataset::TimeSeriesData], variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::CpdagDiscoveryResult, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::PcmciPlus>::fn with_ci(self, ci: alloc::sync::Arc<dyn antecedent_stats::ci::types::ConditionalIndependenceTest + core::marker::Send + core::marker::Sync>) -> Self
 pub fn <antecedent_discovery::PcmciPlus>::fn with_constraints(self, constraints: antecedent_discovery::DiscoveryConstraints) -> Self
 pub fn <antecedent_discovery::PcmciPlus>::fn with_fdr(self, fdr: bool) -> Self
@@ -2042,16 +2146,12 @@ pub fn <antecedent_discovery::RegimeAssignment>::fn unique_regimes(&self) -> all
 pub fn <antecedent_discovery::RegimeCountPolicy>::const fn bounds(self) -> (u32, u32)
 pub fn <antecedent_discovery::RegimeGraphCollection>::fn get(&self, regime: antecedent_core::ids::RegimeId) -> core::option::Option<&antecedent_graph::cpdag::TemporalCpdag>
 pub fn <antecedent_discovery::Rfci>::fn new() -> Self
-pub fn <antecedent_discovery::Rfci>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::StaticPagDiscoveryResult, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::Rfci>::fn with_ci(self, ci: alloc::sync::Arc<dyn antecedent_stats::ci::types::ConditionalIndependenceTest + core::marker::Send + core::marker::Sync>) -> Self
 pub fn <antecedent_discovery::Rfci>::fn with_constraints(self, constraints: antecedent_discovery::DiscoveryConstraints) -> Self
 pub fn <antecedent_discovery::Rfci>::fn with_fdr(self, fdr: bool) -> Self
 pub fn <antecedent_discovery::Rfci>::fn with_fdr_adjustment(self, fdr: core::option::Option<antecedent_stats::fdr::FdrAdjustment>) -> Self
-pub fn <antecedent_discovery::Rpcmci>::fn learn(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], options: antecedent_discovery::RpcmciLearning, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::RpcmciDiscoveryResult, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::Rpcmci>::fn new() -> Self
-pub fn <antecedent_discovery::Rpcmci>::fn run(&self, data: &antecedent_data::dataset::TimeSeriesData, variables: &[antecedent_core::ids::VariableId], assignments: &antecedent_discovery::RegimeAssignment, workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::RpcmciDiscoveryResult, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::Rpcmci>::fn with_alternating_iters(self, alternating_iters: usize) -> Self
-pub fn <antecedent_discovery::Rpcmci>::fn with_assignment(self, assignment: antecedent_discovery::RegimeAssignment) -> Self
 pub fn <antecedent_discovery::Rpcmci>::fn with_ci(self, ci: alloc::sync::Arc<dyn antecedent_stats::ci::types::ConditionalIndependenceTest + core::marker::Send + core::marker::Sync>) -> Self
 pub fn <antecedent_discovery::Rpcmci>::fn with_min_regime_len(self, min_regime_len: usize) -> Self
 pub fn <antecedent_discovery::Rpcmci>::fn with_pcmci_plus(self, pcmci_plus: antecedent_discovery::PcmciPlus) -> Self
@@ -2062,7 +2162,6 @@ pub fn <antecedent_discovery::ScoredLink>::fn is_tested(&self) -> bool
 pub fn <antecedent_discovery::SoftTiers>::fn with_log_penalty(tiers: impl core::convert::Into<alloc::sync::Arc<[alloc::sync::Arc<[antecedent_core::ids::VariableId]>]>>, log_penalty: f64) -> Self
 pub fn <antecedent_discovery::SoftTiers>::fn with_odds_factor(tiers: impl core::convert::Into<alloc::sync::Arc<[alloc::sync::Arc<[antecedent_core::ids::VariableId]>]>>, factor: f64) -> core::result::Result<Self, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::StructureMcmc>::fn new() -> Self
-pub fn <antecedent_discovery::StructureMcmc>::fn run(&self, data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], prior: &antecedent_discovery::GraphPrior, score_family: antecedent_state::graph_score::GraphScoreFamily, _workspace: &mut antecedent_discovery::DiscoveryWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::GraphPosterior, antecedent_discovery::DiscoveryError>
 pub fn <antecedent_discovery::StructureMcmc>::fn with_candidate_pairs(self, pairs: impl core::convert::Into<alloc::sync::Arc<[(u32, u32)]>>) -> Self
 pub fn <antecedent_discovery::StructureMcmc>::fn with_diagnostics_gate(self, require: bool) -> Self
 pub fn <antecedent_discovery::StructureMcmc>::fn with_pair_move_probability(self, probability: f64) -> Self
@@ -2110,6 +2209,12 @@ pub fn <antecedent_discovery::selective::PortableDiscoveryState>::fn graph_ident
 pub fn <antecedent_discovery::selective::PortableDiscoveryState>::fn reseal(&mut self)
 pub fn <antecedent_discovery::selective::PortableDiscoveryState>::fn validate(&self) -> core::result::Result<(), antecedent_discovery::selective::SelectiveDiscoveryError>
 pub fn <antecedent_discovery::selective::PortableDiscoveryState>::fn validate_within(&self, max_receipts: usize) -> core::result::Result<(), antecedent_discovery::selective::SelectiveDiscoveryError>
+pub fn <antecedent_discovery::selective::ScopeReceipt>::const fn identity(&self) -> antecedent_discovery::selective::Digest
+pub fn <antecedent_discovery::selective::ScopeReceipt>::fn affected(&self) -> &[antecedent_core::ids::VariableId]
+pub fn <antecedent_discovery::selective::ScopeReceipt>::fn assumptions(&self) -> impl core::iter::traits::iterator::Iterator<Item = &antecedent_discovery::selective::FixedStatement>
+pub fn <antecedent_discovery::selective::ScopeReceipt>::fn fixed(&self) -> &[antecedent_discovery::selective::FixedStatement]
+pub fn <antecedent_discovery::selective::ScopeReceipt>::fn ledger_sources(&self) -> alloc::vec::Vec<antecedent_discovery::selective::Digest>
+pub fn <antecedent_discovery::selective::ScopeReceipt>::fn new(variables: &[antecedent_core::ids::VariableId], affected: alloc::vec::Vec<antecedent_core::ids::VariableId>, fixed: alloc::vec::Vec<antecedent_discovery::selective::FixedStatement>) -> core::result::Result<Self, antecedent_discovery::selective::SelectiveDiscoveryError>
 pub fn <antecedent_discovery::selective::SelectiveCi>::const fn store(&self) -> &alloc::sync::Arc<antecedent_discovery::selective::StatisticStore>
 pub fn <antecedent_discovery::selective::SelectiveCi>::fn new(inner: alloc::sync::Arc<dyn antecedent_stats::ci::types::ConditionalIndependenceTest + core::marker::Send + core::marker::Sync>, store: alloc::sync::Arc<antecedent_discovery::selective::StatisticStore>, test_identity: impl core::convert::Into<alloc::sync::Arc<str>>) -> Self
 pub fn <antecedent_discovery::selective::SelectiveDiscoveryError>::const fn code(&self) -> core::option::Option<&'static str>
@@ -2135,10 +2240,7 @@ pub fn <antecedent_discovery::selective::StaticSelectiveDiscovery>::fn export_st
 pub fn <antecedent_discovery::selective::StaticSelectiveDiscovery>::fn inputs(&self) -> core::option::Option<&antecedent_discovery::selective::StageInputs>
 pub fn <antecedent_discovery::selective::StaticSelectiveDiscovery>::fn outcome(&self) -> core::option::Option<&antecedent_discovery::selective::DiscoveryOutcome>
 pub fn <antecedent_discovery::selective::StaticSelectiveDiscovery>::fn plan(&self, contract: &antecedent_discovery::selective::StaticDiscoveryContract, data: &antecedent_data::dataset::TabularData, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::selective::DiscoveryPlan, antecedent_discovery::selective::SelectiveDiscoveryError>
-pub fn <antecedent_discovery::selective::StaticSelectiveDiscovery>::fn resume(contract: &antecedent_discovery::selective::StaticDiscoveryContract, data: core::option::Option<&antecedent_data::dataset::TabularData>, state: &antecedent_discovery::selective::PortableDiscoveryState, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_discovery::selective::SelectiveRunReport), antecedent_discovery::selective::SelectiveDiscoveryError>
-pub fn <antecedent_discovery::selective::StaticSelectiveDiscovery>::fn resume_with_limits(contract: &antecedent_discovery::selective::StaticDiscoveryContract, data: core::option::Option<&antecedent_data::dataset::TabularData>, state: &antecedent_discovery::selective::PortableDiscoveryState, ctx: &antecedent_core::execution::context::ExecutionContext, limits: antecedent_discovery::selective::SelectiveLimits) -> core::result::Result<(Self, antecedent_discovery::selective::SelectiveRunReport), antecedent_discovery::selective::SelectiveDiscoveryError>
 pub fn <antecedent_discovery::selective::StaticSelectiveDiscovery>::fn retained_statistics(&self) -> usize
-pub fn <antecedent_discovery::selective::StaticSelectiveDiscovery>::fn run(&mut self, contract: &antecedent_discovery::selective::StaticDiscoveryContract, data: &antecedent_data::dataset::TabularData, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::selective::SelectiveRunReport, antecedent_discovery::selective::SelectiveDiscoveryError>
 pub fn <antecedent_discovery::selective::StatisticReceipt>::fn is_valid(&self) -> bool
 pub fn <antecedent_discovery::selective::StatisticStore>::const fn mode(&self) -> antecedent_discovery::selective::StoreMode
 pub fn <antecedent_discovery::selective::StatisticStore>::fn counters(&self) -> antecedent_discovery::selective::StoreCounters
@@ -2158,7 +2260,6 @@ pub fn <antecedent_discovery::selective::StructureClass>::const fn as_str(self) 
 pub fn <antecedent_discovery::selective::StructureClass>::const fn is_equivalence_class(self) -> bool
 pub fn <antecedent_discovery::selective::StructureClass>::fn from_name(name: &str) -> core::option::Option<Self>
 pub fn <antecedent_discovery::selective::StructureEdge>::const fn is_directed(&self) -> bool
-pub fn <antecedent_discovery::selective::StructureEdge>::const fn is_resolved(&self) -> bool
 pub fn <antecedent_discovery::selective::StructureEdge>::const fn unresolved_reason(&self) -> core::option::Option<&'static str>
 pub fn <antecedent_discovery::selective::StructureNode>::const fn variable_id(self) -> antecedent_core::ids::VariableId
 pub fn <antecedent_discovery::selective::StructureNode>::fn from_node_ref(node: antecedent_core::node::NodeRef) -> Self
@@ -2176,15 +2277,11 @@ pub fn <antecedent_discovery::selective::TemporalSelectiveDiscovery>::fn export_
 pub fn <antecedent_discovery::selective::TemporalSelectiveDiscovery>::fn inputs(&self) -> core::option::Option<&antecedent_discovery::selective::StageInputs>
 pub fn <antecedent_discovery::selective::TemporalSelectiveDiscovery>::fn outcome(&self) -> core::option::Option<&antecedent_discovery::selective::DiscoveryOutcome>
 pub fn <antecedent_discovery::selective::TemporalSelectiveDiscovery>::fn plan(&self, contract: &antecedent_discovery::selective::TemporalDiscoveryContract, data: &antecedent_data::dataset::TimeSeriesData, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::selective::DiscoveryPlan, antecedent_discovery::selective::SelectiveDiscoveryError>
-pub fn <antecedent_discovery::selective::TemporalSelectiveDiscovery>::fn resume(contract: &antecedent_discovery::selective::TemporalDiscoveryContract, data: core::option::Option<&antecedent_data::dataset::TimeSeriesData>, state: &antecedent_discovery::selective::PortableDiscoveryState, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_discovery::selective::SelectiveRunReport), antecedent_discovery::selective::SelectiveDiscoveryError>
-pub fn <antecedent_discovery::selective::TemporalSelectiveDiscovery>::fn resume_with_limits(contract: &antecedent_discovery::selective::TemporalDiscoveryContract, data: core::option::Option<&antecedent_data::dataset::TimeSeriesData>, state: &antecedent_discovery::selective::PortableDiscoveryState, ctx: &antecedent_core::execution::context::ExecutionContext, limits: antecedent_discovery::selective::SelectiveLimits) -> core::result::Result<(Self, antecedent_discovery::selective::SelectiveRunReport), antecedent_discovery::selective::SelectiveDiscoveryError>
 pub fn <antecedent_discovery::selective::TemporalSelectiveDiscovery>::fn retained_statistics(&self) -> usize
-pub fn <antecedent_discovery::selective::TemporalSelectiveDiscovery>::fn run(&mut self, contract: &antecedent_discovery::selective::TemporalDiscoveryContract, data: &antecedent_data::dataset::TimeSeriesData, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::selective::SelectiveRunReport, antecedent_discovery::selective::SelectiveDiscoveryError>
 pub fn <antecedent_discovery::selective::WorkUnits>::const fn is_pure_reuse(&self) -> bool
 pub fn <antecedent_discovery::selective::populations::PerPopulationDiscovery>::const fn report(&self) -> core::option::Option<&antecedent_discovery::selective::populations::PerPopulationReport>
 pub fn <antecedent_discovery::selective::populations::PerPopulationDiscovery>::fn adapter(&self, population: &str) -> core::option::Option<&antecedent_discovery::selective::StaticSelectiveDiscovery>
 pub fn <antecedent_discovery::selective::populations::PerPopulationDiscovery>::fn new() -> Self
-pub fn <antecedent_discovery::selective::populations::PerPopulationDiscovery>::fn run(&mut self, contract: &antecedent_discovery::selective::StaticDiscoveryContract, populations: &[antecedent_discovery::selective::populations::PopulationRows<'_>], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<&antecedent_discovery::selective::populations::PerPopulationReport, antecedent_discovery::selective::SelectiveDiscoveryError>
 pub fn <antecedent_discovery::selective::populations::PerPopulationReport>::fn differing_edges(&self) -> alloc::vec::Vec<&antecedent_discovery::selective::populations::PopulationEdgeComparison>
 pub fn <antecedent_discovery::selective::populations::PopulationEdgeComparison>::fn agrees(&self) -> bool
 pub fn <antecedent_discovery::selective::reuse::SampleSplitReceipt>::fn assigned_rows(&self) -> core::result::Result<(alloc::vec::Vec<usize>, alloc::vec::Vec<usize>), antecedent_discovery::selective::SelectiveDiscoveryError>
@@ -2253,6 +2350,7 @@ pub fn antecedent_discovery::orientation::run_orientation_to_fixed_point<G: ante
 pub fn antecedent_discovery::possible_d_sep<G: antecedent_discovery::PagOps>(graph: &G, from: antecedent_graph::types::DenseNodeId, wrt: antecedent_graph::types::DenseNodeId, max_nodes: usize) -> core::result::Result<alloc::vec::Vec<antecedent_graph::types::DenseNodeId>, antecedent_discovery::PossibleDSepBudget>
 pub fn antecedent_discovery::rpcmci::two_regime_half_split(series_len: usize) -> antecedent_discovery::RegimeAssignment
 pub fn antecedent_discovery::rule_scheduling::run_lpcmci_orientation(graph: &mut antecedent_graph::temporal_pag::TemporalPag, rules: &[&dyn antecedent_discovery::LpcmciOrientationRule], state: &mut antecedent_discovery::OrientationState) -> core::result::Result<antecedent_discovery::RuleDelta, antecedent_discovery::OrientationError>
+pub fn antecedent_discovery::selective::adapter::lower_scope(scope: &antecedent_discovery::selective::ScopeReceipt, contract: &antecedent_discovery::selective::StaticDiscoveryContract) -> core::result::Result<(), antecedent_discovery::selective::SelectiveDiscoveryError>
 pub fn antecedent_discovery::selective::background_knowledge_digest(c: &antecedent_discovery::DiscoveryConstraints) -> antecedent_discovery::selective::Digest
 pub fn antecedent_discovery::selective::background_knowledge_identity(c: &antecedent_discovery::DiscoveryConstraints) -> antecedent_discovery::selective::Digest
 pub fn antecedent_discovery::selective::claims::request_downstream_interval(_outcome: &antecedent_discovery::selective::DiscoveryOutcome) -> core::result::Result<core::convert::Infallible, antecedent_discovery::selective::SelectiveDiscoveryError>
@@ -2320,6 +2418,7 @@ pub mod antecedent_discovery::selective::populations
 pub mod antecedent_discovery::selective::portable
 pub mod antecedent_discovery::selective::refusal
 pub mod antecedent_discovery::selective::reuse
+pub mod antecedent_discovery::selective::scope
 pub mod antecedent_discovery::selective::stages
 pub mod antecedent_discovery::selective::store
 pub mod antecedent_discovery::selective::structure
@@ -2423,9 +2522,13 @@ pub struct antecedent_discovery::selective::DiscoveredStructureRefusal
 pub struct antecedent_discovery::selective::DiscoveryOutcome
 pub struct antecedent_discovery::selective::DiscoveryPlan
 pub struct antecedent_discovery::selective::DiscoveryPlan has private fields
+pub struct antecedent_discovery::selective::FixedStatement
 pub struct antecedent_discovery::selective::OrientationWork
 pub struct antecedent_discovery::selective::PlannedStage
 pub struct antecedent_discovery::selective::PortableDiscoveryState
+pub struct antecedent_discovery::selective::ScopeReceipt
+pub struct antecedent_discovery::selective::ScopeReceipt has private fields
+pub struct antecedent_discovery::selective::ScopedDiscoveryContract
 pub struct antecedent_discovery::selective::SelectiveCi
 pub struct antecedent_discovery::selective::SelectiveCi has private fields
 pub struct antecedent_discovery::selective::SelectiveLimits
@@ -2648,6 +2751,7 @@ pub use antecedent_discovery::selective::identity::Digest = antecedent_discovery
 pub use antecedent_discovery::selective::identity::column_digest = antecedent_discovery::selective::column_digest
 pub use antecedent_discovery::selective::identity::digest_from_hex = antecedent_discovery::selective::digest_from_hex
 pub use antecedent_discovery::selective::identity::digest_hex = antecedent_discovery::selective::digest_hex
+pub use antecedent_discovery::selective::lower_scope = antecedent_discovery::selective::adapter::lower_scope
 pub use antecedent_discovery::selective::outcome::DiscoveryOutcome = antecedent_discovery::selective::DiscoveryOutcome
 pub use antecedent_discovery::selective::outcome::NativeResult = antecedent_discovery::selective::NativeResult
 pub use antecedent_discovery::selective::portable::PortableDiscoveryState = antecedent_discovery::selective::PortableDiscoveryState
@@ -2655,6 +2759,13 @@ pub use antecedent_discovery::selective::refusal::SelectiveDiscoveryError = ante
 pub use antecedent_discovery::selective::request_downstream_interval = antecedent_discovery::selective::claims::request_downstream_interval
 pub use antecedent_discovery::selective::request_recovery_claim = antecedent_discovery::selective::claims::request_recovery_claim
 pub use antecedent_discovery::selective::request_score_search_reuse = antecedent_discovery::selective::claims::request_score_search_reuse
+pub use antecedent_discovery::selective::run_scoped_static = antecedent_discovery::selective::adapter::run_scoped_static
+pub use antecedent_discovery::selective::run_scoped_static_kernel = antecedent_discovery::selective::adapter::run_scoped_static_kernel
+pub use antecedent_discovery::selective::scope::FixedKind = antecedent_discovery::selective::FixedKind
+pub use antecedent_discovery::selective::scope::FixedStatement = antecedent_discovery::selective::FixedStatement
+pub use antecedent_discovery::selective::scope::ScopeJustification = antecedent_discovery::selective::ScopeJustification
+pub use antecedent_discovery::selective::scope::ScopeReceipt = antecedent_discovery::selective::ScopeReceipt
+pub use antecedent_discovery::selective::scope::ScopedDiscoveryContract = antecedent_discovery::selective::ScopedDiscoveryContract
 pub use antecedent_discovery::selective::stages::DiscoveryPlan = antecedent_discovery::selective::DiscoveryPlan
 pub use antecedent_discovery::selective::stages::DiscoveryStage = antecedent_discovery::selective::DiscoveryStage
 pub use antecedent_discovery::selective::stages::ORIENTATION_COMPONENTS = antecedent_discovery::selective::ORIENTATION_COMPONENTS
@@ -2769,6 +2880,8 @@ pub variant antecedent_discovery::selective::DiscoveryStage::GraphOutput
 pub variant antecedent_discovery::selective::DiscoveryStage::Orientation
 pub variant antecedent_discovery::selective::DiscoveryStage::Search
 pub variant antecedent_discovery::selective::DiscoveryStage::Statistics
+pub variant antecedent_discovery::selective::FixedKind::Absent { separating_set: core::option::Option<alloc::vec::Vec<antecedent_core::ids::VariableId>> }
+pub variant antecedent_discovery::selective::FixedKind::Present
 pub variant antecedent_discovery::selective::Mark::Arrow
 pub variant antecedent_discovery::selective::Mark::Circle
 pub variant antecedent_discovery::selective::Mark::Conflict
@@ -2777,6 +2890,8 @@ pub variant antecedent_discovery::selective::NativeResult::StaticCpdag(anteceden
 pub variant antecedent_discovery::selective::NativeResult::StaticPag(antecedent_discovery::StaticPagDiscoveryResult)
 pub variant antecedent_discovery::selective::NativeResult::TemporalCpdag(antecedent_discovery::CpdagDiscoveryResult)
 pub variant antecedent_discovery::selective::NativeResult::TemporalDag(antecedent_discovery::DagDiscoveryResult)
+pub variant antecedent_discovery::selective::ScopeJustification::Assumption(alloc::string::String)
+pub variant antecedent_discovery::selective::ScopeJustification::LedgerSource(antecedent_discovery::selective::Digest)
 pub variant antecedent_discovery::selective::SelectiveDiscoveryError::Discovery(antecedent_discovery::DiscoveryError)
 pub variant antecedent_discovery::selective::SelectiveDiscoveryError::Refused { code: &'static str, detail: &'static str, remedy: alloc::string::String }
 pub variant antecedent_discovery::selective::StageDecision::Recomputed { because: alloc::vec::Vec<&'static str> }

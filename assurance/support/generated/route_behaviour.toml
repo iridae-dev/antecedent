@@ -1053,7 +1053,6 @@ refusals = [
   { code = "effect_not_identified", detail = "nested_markov.identification_unavailable" },
   { code = "invalid_argument", detail = "nested_markov.bayesian" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_artifact" },
-  { code = "invalid_argument", detail = "nested_markov.bayesian_artifact_limits" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_identity_mismatch" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_invalid_prior" },
   { code = "route_not_supported", detail = "nested_markov.bayesian_sampler_scope" },
@@ -1090,7 +1089,6 @@ refusals = [
   { code = "effect_not_identified", detail = "nested_markov.identification_unavailable" },
   { code = "invalid_argument", detail = "nested_markov.bayesian" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_artifact" },
-  { code = "invalid_argument", detail = "nested_markov.bayesian_artifact_limits" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_identity_mismatch" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_invalid_prior" },
   { code = "route_not_supported", detail = "nested_markov.bayesian_sampler_scope" },
@@ -4202,7 +4200,6 @@ refusals = [
   { code = "effect_not_identified", detail = "nested_markov.identification_unavailable" },
   { code = "invalid_argument", detail = "nested_markov.bayesian" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_artifact" },
-  { code = "invalid_argument", detail = "nested_markov.bayesian_artifact_limits" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_identity_mismatch" },
   { code = "invalid_argument", detail = "nested_markov.bayesian_invalid_prior" },
   { code = "route_not_supported", detail = "nested_markov.bayesian_sampler_scope" },
@@ -6427,7 +6424,6 @@ lowered = true
 refusals = [
   { code = "invalid_argument", detail = "observation_query.blank_field" },
   { code = "invalid_argument", detail = "observation_query.count_fitted_refused" },
-  { code = "invalid_argument", detail = "observation_query.count_fitted_bounds_exceeded" },
   { code = "invalid_argument", detail = "observation_query.invalid_request" },
   { code = "quantity_semantics_mismatch", detail = "observation_query.intervention_in_conditioning_slot" },
   { code = "route_not_supported", detail = "observation_query.mixed_conditioning_and_intervention" },
@@ -6522,7 +6518,6 @@ lowered = true
 refusals = [
   { code = "invalid_argument", detail = "observation_query.blank_field" },
   { code = "invalid_argument", detail = "observation_query.count_fitted_refused" },
-  { code = "invalid_argument", detail = "observation_query.count_fitted_bounds_exceeded" },
   { code = "invalid_argument", detail = "observation_query.invalid_request" },
   { code = "quantity_semantics_mismatch", detail = "observation_query.intervention_in_conditioning_slot" },
   { code = "route_not_supported", detail = "observation_query.mixed_conditioning_and_intervention" },
@@ -6617,7 +6612,6 @@ lowered = true
 refusals = [
   { code = "invalid_argument", detail = "observation_query.blank_field" },
   { code = "invalid_argument", detail = "observation_query.count_fitted_refused" },
-  { code = "invalid_argument", detail = "observation_query.count_fitted_bounds_exceeded" },
   { code = "invalid_argument", detail = "observation_query.invalid_request" },
   { code = "quantity_semantics_mismatch", detail = "observation_query.intervention_in_conditioning_slot" },
   { code = "route_not_supported", detail = "observation_query.mixed_conditioning_and_intervention" },
@@ -6712,7 +6706,6 @@ lowered = true
 refusals = [
   { code = "invalid_argument", detail = "observation_query.blank_field" },
   { code = "invalid_argument", detail = "observation_query.count_fitted_refused" },
-  { code = "invalid_argument", detail = "observation_query.count_fitted_bounds_exceeded" },
   { code = "invalid_argument", detail = "observation_query.invalid_request" },
   { code = "quantity_semantics_mismatch", detail = "observation_query.intervention_in_conditioning_slot" },
   { code = "route_not_supported", detail = "observation_query.mixed_conditioning_and_intervention" },
@@ -11281,7 +11274,7 @@ refusals = [
 ]
 routes = [
   { route = "antecedent.analysis.temporal_path_transport.compile_sampled_temporal_path_transport", stage = "prepare", status = "supported", claim = "point_only" },
-  { route = "antecedent.analysis.temporal_path_transport.CompiledSampledTemporalPathTransport.execute", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.analysis.temporal_path_transport.CompiledSampledTemporalPathTransport.execute", stage = "evaluate", status = "supported", claim = "interval" },
   { route = "antecedent.analysis.temporal_path_transport.consume_sampled_temporal_path_transport", stage = "consume", status = "supported", claim = "point_only" },
 ]
 

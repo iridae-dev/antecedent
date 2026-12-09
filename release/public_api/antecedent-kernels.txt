@@ -1,6 +1,8 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[deprecated(since = "3.1.0")] pub fn <antecedent_kernels::F64MatrixView<'a>>::fn as_column_major_slice(self) -> core::option::Option<&'a [f64]>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_kernels::Welford>::const fn mass_squared(&self) -> f64
 #[doc(hidden)] pub fn antecedent_kernels::gram::solve_square(a_in: &[f64], n: usize, b: &[f64]) -> core::option::Option<alloc::vec::Vec<f64>>
 #[non_exhaustive] pub enum antecedent_kernels::ViewError
 impl antecedent_core::measurement_record::ResourceProbe for antecedent_kernels::native_probe::NativeProbe
@@ -268,7 +270,6 @@ pub fn <antecedent_kernels::CategoricalSampler>::fn new(weights: &[f64]) -> core
 pub fn <antecedent_kernels::CategoricalSampler>::fn sample(&self, rng: &mut antecedent_core::execution::rng::CausalRng) -> usize
 pub fn <antecedent_kernels::F64MatrixView<'a>>::const fn ncols(self) -> usize
 pub fn <antecedent_kernels::F64MatrixView<'a>>::const fn nrows(self) -> usize
-pub fn <antecedent_kernels::F64MatrixView<'a>>::fn as_column_major_slice(self) -> core::option::Option<&'a [f64]>
 pub fn <antecedent_kernels::F64MatrixView<'a>>::fn column(self, j: usize) -> core::result::Result<antecedent_kernels::F64VectorView<'a>, antecedent_kernels::ViewError>
 pub fn <antecedent_kernels::F64MatrixView<'a>>::fn column_major(data: &'a [f64], nrows: usize, ncols: usize) -> core::result::Result<Self, antecedent_kernels::ViewError>
 pub fn <antecedent_kernels::F64MatrixView<'a>>::fn get(self, row: usize, col: usize) -> core::result::Result<f64, antecedent_kernels::ViewError>
@@ -288,7 +289,6 @@ pub fn <antecedent_kernels::ParCorrWorkspace>::fn prepare(&mut self, n: usize, p
 pub fn <antecedent_kernels::Welford>::const fn count(&self) -> u64
 pub fn <antecedent_kernels::Welford>::const fn m2(&self) -> f64
 pub fn <antecedent_kernels::Welford>::const fn mass(&self) -> f64
-pub fn <antecedent_kernels::Welford>::const fn mass_squared(&self) -> f64
 pub fn <antecedent_kernels::Welford>::const fn mean(&self) -> f64
 pub fn <antecedent_kernels::Welford>::const fn new() -> Self
 pub fn <antecedent_kernels::Welford>::fn effective_sample_size(&self) -> core::option::Option<f64>

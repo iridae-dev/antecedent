@@ -1,6 +1,10 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[deprecated(since = "3.1.0")] pub fn <antecedent_graph::Cpdag>::fn children_iter(&self, id: antecedent_graph::DenseNodeId) -> impl core::iter::traits::iterator::Iterator<Item = antecedent_graph::DenseNodeId> + '_
+#[deprecated(since = "3.1.0")] pub fn <antecedent_graph::TemporalAdmg>::fn unroll_window(&self, periods: u32) -> core::result::Result<antecedent_graph::UnrolledTemporalAdmg, antecedent_graph::GraphError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_graph::TemporalCpdag>::fn children_iter(&self, id: antecedent_graph::DenseNodeId) -> impl core::iter::traits::iterator::Iterator<Item = antecedent_graph::DenseNodeId> + '_
+#[deprecated(since = "3.1.0")] pub fn antecedent_graph::completion::audit_finite_mag_equivalence(graphs: &[antecedent_graph::Pag]) -> core::option::Option<bool>
 #[doc(hidden)] pub fn <antecedent_graph::TemporalPagCompletionSampler>::fn next_with_window(&mut self) -> core::option::Option<(antecedent_graph::TemporalPagCompletion, antecedent_graph::TemporalPagWindow)>
 #[doc(hidden)] pub fn <antecedent_graph::TemporalPagWindow>::fn admit(self, graph: &antecedent_graph::TemporalPag, budget: &mut antecedent_core::intervention::TemporalBudget, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_graph::UnfoldedTemporalPag, antecedent_graph::GraphError>
 #[doc(hidden)] pub fn antecedent_graph::completion::mags_markov_equivalent(g: &antecedent_graph::Pag, h: &antecedent_graph::Pag) -> bool
@@ -876,7 +880,6 @@ pub fn <antecedent_graph::Condensation>::fn len(&self) -> usize
 pub fn <antecedent_graph::Cpdag>::fn add_node(&mut self, node: antecedent_core::node::NodeRef) -> core::result::Result<antecedent_graph::DenseNodeId, antecedent_graph::GraphError>
 pub fn <antecedent_graph::Cpdag>::fn adjacent(&self, id: antecedent_graph::DenseNodeId) -> alloc::vec::Vec<antecedent_graph::DenseNodeId>
 pub fn <antecedent_graph::Cpdag>::fn children(&self, id: antecedent_graph::DenseNodeId) -> alloc::vec::Vec<antecedent_graph::DenseNodeId>
-pub fn <antecedent_graph::Cpdag>::fn children_iter(&self, id: antecedent_graph::DenseNodeId) -> impl core::iter::traits::iterator::Iterator<Item = antecedent_graph::DenseNodeId> + '_
 pub fn <antecedent_graph::Cpdag>::fn conflict_edge_count(&self) -> usize
 pub fn <antecedent_graph::Cpdag>::fn directed_edge_count(&self) -> usize
 pub fn <antecedent_graph::Cpdag>::fn edge_between(&self, a: antecedent_graph::DenseNodeId, b: antecedent_graph::DenseNodeId) -> core::option::Option<antecedent_graph::MarkedEdge>
@@ -1083,14 +1086,12 @@ pub fn <antecedent_graph::TemporalAdmg>::fn nodes(&self) -> &[antecedent_core::n
 pub fn <antecedent_graph::TemporalAdmg>::fn parents(&self, id: antecedent_graph::DenseNodeId) -> &[antecedent_graph::DenseNodeId]
 pub fn <antecedent_graph::TemporalAdmg>::fn project_preserving_functional(&self) -> core::result::Result<antecedent_graph::Admg, antecedent_graph::GraphError>
 pub fn <antecedent_graph::TemporalAdmg>::fn temporal_key(&self, id: antecedent_graph::DenseNodeId) -> core::option::Option<antecedent_core::temporal::TemporalNodeKey>
-pub fn <antecedent_graph::TemporalAdmg>::fn unroll_window(&self, periods: u32) -> core::result::Result<antecedent_graph::UnrolledTemporalAdmg, antecedent_graph::GraphError>
 pub fn <antecedent_graph::TemporalAdmg>::fn unroll_window_over(&self, periods: u32, variable_count: u32) -> core::result::Result<antecedent_graph::UnrolledTemporalAdmg, antecedent_graph::GraphError>
 pub fn <antecedent_graph::TemporalAdmg>::fn unroll_window_over_within(&self, periods: u32, variable_count: u32, budget: &mut antecedent_core::intervention::TemporalBudget, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_graph::UnrolledTemporalAdmg, antecedent_graph::GraphError>
 pub fn <antecedent_graph::TemporalCpdag>::fn add_context(&mut self, variable: antecedent_core::ids::VariableId, environment: core::option::Option<antecedent_core::ids::EnvironmentId>) -> core::result::Result<antecedent_graph::DenseNodeId, antecedent_graph::GraphError>
 pub fn <antecedent_graph::TemporalCpdag>::fn add_lagged(&mut self, variable: antecedent_core::ids::VariableId, lag: antecedent_core::ids::Lag) -> core::result::Result<antecedent_graph::DenseNodeId, antecedent_graph::GraphError>
 pub fn <antecedent_graph::TemporalCpdag>::fn add_node(&mut self, node: antecedent_core::node::NodeRef) -> core::result::Result<antecedent_graph::DenseNodeId, antecedent_graph::GraphError>
 pub fn <antecedent_graph::TemporalCpdag>::fn children(&self, id: antecedent_graph::DenseNodeId) -> alloc::vec::Vec<antecedent_graph::DenseNodeId>
-pub fn <antecedent_graph::TemporalCpdag>::fn children_iter(&self, id: antecedent_graph::DenseNodeId) -> impl core::iter::traits::iterator::Iterator<Item = antecedent_graph::DenseNodeId> + '_
 pub fn <antecedent_graph::TemporalCpdag>::fn conflict_edge_count(&self) -> usize
 pub fn <antecedent_graph::TemporalCpdag>::fn directed_edge_count(&self) -> usize
 pub fn <antecedent_graph::TemporalCpdag>::fn edge_between(&self, a: antecedent_graph::DenseNodeId, b: antecedent_graph::DenseNodeId) -> core::option::Option<antecedent_graph::MarkedEdge>
@@ -1216,7 +1217,6 @@ pub fn antecedent_graph::algo::components_by<I: core::iter::traits::collect::Int
 pub fn antecedent_graph::algo::implicit_closure<N: core::cmp::Ord + core::clone::Clone, I: core::iter::traits::collect::IntoIterator<Item = N>>(seeds: impl core::iter::traits::collect::IntoIterator<Item = N>, expand: impl core::ops::function::FnMut(&N) -> I) -> alloc::collections::btree::set::BTreeSet<N>
 pub fn antecedent_graph::algo::is_dag(parents: &[alloc::vec::Vec<antecedent_graph::DenseNodeId>], children: &[alloc::vec::Vec<antecedent_graph::DenseNodeId>]) -> bool
 pub fn antecedent_graph::algo::mask_closure<M: antecedent_graph::algo::MaskWord>(seeds: M, next: &[M], frozen: M) -> M
-pub fn antecedent_graph::completion::audit_finite_mag_equivalence(graphs: &[antecedent_graph::Pag]) -> core::option::Option<bool>
 pub fn antecedent_graph::completion::audit_finite_mag_equivalence_refs(graphs: &[&antecedent_graph::Pag]) -> core::option::Option<bool>
 pub fn antecedent_graph::completion::audit_finite_mag_equivalence_refs_within(graphs: &[&antecedent_graph::Pag], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<core::option::Option<bool>, antecedent_graph::GraphError>
 pub fn antecedent_graph::completion::is_mag_completion(g: &antecedent_graph::Pag) -> bool

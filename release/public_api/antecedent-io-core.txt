@@ -1,7 +1,50 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::adaptive_monitoring_contract_artifact::MAX_ADAPTIVE_MONITORING_CONTRACT_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::bayesian_prior_recalc_artifact::BOUND_PRIOR_MAX_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::bridge_artifact::MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::canonical_json::MAX_CANONICAL_JSON_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::cohort_decision::MAX_COHORT_DECISION_ARTIFACT_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::cross_world_execution_artifact::MAX_CROSS_WORLD_EXECUTION_ARTIFACT_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::distribution_artifact::MAX_DISTRIBUTION_COORDINATES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::distribution_artifact::MAX_DISTRIBUTION_DRAWS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::evidence_ledger_artifact::MAX_EVIDENCE_LEDGER_ARTIFACT_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::external_callback_artifact::MAX_CALLBACK_ARTIFACT_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::external_column_claim_artifact::MAX_EXTERNAL_COLUMN_ROWS: u64
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::frozen_scores_artifact::MAX_FROZEN_SCORES_ARTIFACT_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::interface_contract_artifact::MAX_INTERFACE_CONTRACT_ARTIFACT_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::measurement_model_wire::MAX_MEASUREMENT_MODEL_ARTIFACT_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::observation_query_artifact::OBSERVATION_QUERY_MAX_RETAINED_ROWS: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::propagation_chain_record::MAX_PROPAGATION_CHAIN_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::recalc_receipt_artifact::MAX_RECALC_RECEIPT_ARTIFACT_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::selective_discovery_artifact::MAX_SELECTIVE_DISCOVERY_ARTIFACT_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::staleness_artifact::STALENESS_BASELINE_MAX_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::temporal_counterfactual_artifact::MAX_TEMPORAL_COUNTERFACTUAL_ARTIFACT_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::temporal_counterfactual_general_artifact::MAX_GENERAL_TEMPORAL_COUNTERFACTUAL_ARTIFACT_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::transport_revalidation_artifact::MAX_TRANSPORT_REVALIDATION_ARTIFACT_BYTES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_io_core::transported_counterfactual_artifact::MAX_TRANSPORTED_COUNTERFACTUAL_ARTIFACT_BYTES: usize
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::ArtifactManifest>::fn development_entries(&self) -> alloc::vec::Vec<&str>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::ArtifactReader<R>>::fn into_encoded_artifact(self) -> core::result::Result<antecedent_io_core::EncodedArtifact, antecedent_io_core::IoError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::ArtifactReader<R>>::fn load_sections(&mut self, ids: &[&str]) -> core::result::Result<alloc::vec::Vec<(alloc::string::String, antecedent_io_core::SectionAccess)>, antecedent_io_core::IoError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::PropagationChainRecordWire>::fn seal(draft: Self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::PropagationChainRecordWire>::fn with_change(&self, change: antecedent_io_core::ChainChangeWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn from_bytes_with_source_expecting(bytes: &[u8], expected_identity: &str, expected_source: &str, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::bridge_image_artifact::BridgeImageRequest>::fn evaluate(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_image_artifact::BridgeImageResult, antecedent_io_core::bridge_image_artifact::BridgeImageError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::bridge_joint_outcomes::JointOutcomeMap>::fn apply(&self, source: &antecedent_io_core::distribution_artifact::DistributionArtifact, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_joint_outcomes::JointOutcomeImage, antecedent_io_core::bridge_joint_outcomes::JointOutcomeBridgeError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::bridge_posterior_interval::PosteriorAffineBridge>::fn interval(&self, source: &antecedent_io_core::distribution_artifact::DistributionArtifact, level: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_posterior_interval::PosteriorBridgeInterval, antecedent_io_core::bridge_joint_outcomes::JointOutcomeBridgeError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::bridge_trial_interval::TrialBridgeExperiment>::fn construct(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_trial_interval::ConstructedTrialBridgeInterval, antecedent_io_core::bridge_joint_outcomes::JointOutcomeBridgeError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::bridge_trial_interval::TrialBridgeExperiment>::fn interval(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_trial_interval::TrialBridgeConfidenceInterval, antecedent_io_core::bridge_joint_outcomes::JointOutcomeBridgeError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::callback_result_artifact::CallbackResultArtifact>::fn contract_operations(&self) -> alloc::collections::btree::set::BTreeSet<antecedent_contract::interface_contract::declaration::ContractOperation>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::cohort_decision::CohortDecisionSource>::fn build(model: &antecedent_io_core::cohort_decision::RetainedEffectModel, cohort: &antecedent_io_core::cohort_decision::CohortBinding, outcome_units: &str, options: &antecedent_io_core::cohort_decision::CohortOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::cohort_decision::CohortRefusal>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::container::StreamWork<'a>>::const fn with_decoder_window_log_max(self, decoder_window_log_max: u32) -> Self
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::fn seal(request: &antecedent_counterfactual::selective::finite_executor::FiniteExecutionRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifactError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::fn execute(problem: antecedent_io_core::pag_identification::PagIdentificationProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::pag_identification::PagReplayError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::fn execute_retaining_stop(problem: antecedent_io_core::pag_identification::PagIdentificationProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::pag_identification::PagReplayError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::patient_surrogate::PatientSurrogateRequest>::fn evaluate(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::patient_surrogate::PatientSurrogateResult, antecedent_io_core::patient_surrogate::PatientSurrogateError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn seal(request: &antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifactError>
 #[deprecated(since = "3.1.0")] pub fn antecedent_io_core::accept_claim(bytes: &[u8], profile: &antecedent_contract::claim::ConsumerProfile) -> core::result::Result<(antecedent_io_core::AnalysisResultConsumption, antecedent_contract::claim::HandoffReceipt), antecedent_io_core::IoError>
+#[deprecated(since = "3.1.0")] pub fn antecedent_io_core::graph_networkx::dag_wire_from_networkx_node_link(json: &str) -> core::result::Result<antecedent_io_core::DagWire, antecedent_io_core::IoError>
 #[doc(hidden)] pub const antecedent_io_core::graphless_support::INCIDENCE_MIN_EVENT_RISK_SET: usize
 #[doc(hidden)] pub const antecedent_io_core::graphless_support::STANDARDIZED_CONDITIONAL_SURVIVAL_BAND: antecedent_io_core::graphless_support::GraphlessSupportKey<'static>
 #[doc(hidden)] pub const antecedent_io_core::graphless_support::UNIT_STATUS: &str
@@ -10,6 +53,11 @@
 #[doc(hidden)] pub const fn antecedent_io_core::graphless_support::survival_band_key(delayed_entry: bool, fixed_known_censoring: bool, competing_incidence: bool) -> core::option::Option<antecedent_io_core::graphless_support::GraphlessSupportKey<'static>>
 #[doc(hidden)] pub const fn antecedent_io_core::graphless_support::survival_pointwise_key(delayed_entry: bool, fixed_known_censoring: bool, competing_incidence: bool) -> core::option::Option<antecedent_io_core::graphless_support::GraphlessSupportKey<'static>>
 #[doc(hidden)] pub enum antecedent_io_core::graphless_support::ThresholdValue
+#[doc(hidden)] pub fn <antecedent_io_core::ObservationResultWire>::fn evidence_reading(&self, query: core::option::Option<&antecedent_io_core::ObservationQueryWire>) -> core::option::Option<antecedent_io_core::observation_query_artifact::EvidenceReading>
+#[doc(hidden)] pub fn <antecedent_io_core::PropagationChainRecordWire>::fn seal_kernel(draft: Self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
+#[doc(hidden)] pub fn <antecedent_io_core::PropagationChainRecordWire>::fn seal_within(draft: Self, ctx: &antecedent_core::execution::context::ExecutionContext, limits: &antecedent_io_core::propagation_chain_record::PropagationChainLimits) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
+#[doc(hidden)] pub fn <antecedent_io_core::PropagationChainRecordWire>::fn with_change_kernel(&self, change: antecedent_io_core::ChainChangeWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
+#[doc(hidden)] pub fn <antecedent_io_core::PropagationChainRecordWire>::fn with_change_within(&self, change: antecedent_io_core::ChainChangeWire, ctx: &antecedent_core::execution::context::ExecutionContext, limits: &antecedent_io_core::propagation_chain_record::PropagationChainLimits) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
 #[doc(hidden)] pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn decode_unchecked(bytes: &[u8]) -> core::result::Result<antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta, antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
 #[doc(hidden)] pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn from_meta(meta: &antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta, expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
 #[doc(hidden)] pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn reseal_identity(meta: &mut antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta)
@@ -17,15 +65,23 @@
 #[doc(hidden)] pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeArtifact>::fn reseal_identity(meta: &mut antecedent_io_core::bridge_artifact::ScientificBridgeMeta)
 #[doc(hidden)] pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeDrawsArtifact>::fn from_meta(meta: &antecedent_io_core::bridge_artifact::ScientificBridgeMeta, source_draws: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeDrawsArtifact>::fn reseal_identity(meta: &mut antecedent_io_core::bridge_artifact::ScientificBridgeMeta)
+#[doc(hidden)] pub fn <antecedent_io_core::bridge_image_artifact::BridgeImageRequest>::fn evaluate_kernel(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_image_artifact::BridgeImageResult, antecedent_io_core::bridge_image_artifact::BridgeImageError>
 #[doc(hidden)] pub fn <antecedent_io_core::bridge_image_artifact::BridgeImageRequest>::fn replay_image(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_image_artifact::BridgeImageResult, antecedent_io_core::bridge_image_artifact::BridgeImageError>
 #[doc(hidden)] pub fn <antecedent_io_core::bridge_image_artifact::BridgeImageResult>::fn admit_readout(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_core::execution::admission::AdmissionLease, antecedent_io_core::bridge_image_artifact::BridgeImageError>
+#[doc(hidden)] pub fn <antecedent_io_core::bridge_joint_outcomes::JointOutcomeMap>::fn apply_kernel(&self, source: &antecedent_io_core::distribution_artifact::DistributionArtifact, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_joint_outcomes::JointOutcomeImage, antecedent_io_core::bridge_joint_outcomes::JointOutcomeBridgeError>
+#[doc(hidden)] pub fn <antecedent_io_core::bridge_posterior_interval::PosteriorAffineBridge>::fn interval_kernel(&self, source: &antecedent_io_core::distribution_artifact::DistributionArtifact, level: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_posterior_interval::PosteriorBridgeInterval, antecedent_io_core::bridge_joint_outcomes::JointOutcomeBridgeError>
+#[doc(hidden)] pub fn <antecedent_io_core::bridge_trial_interval::TrialBridgeExperiment>::fn construct_kernel(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_trial_interval::ConstructedTrialBridgeInterval, antecedent_io_core::bridge_joint_outcomes::JointOutcomeBridgeError>
+#[doc(hidden)] pub fn <antecedent_io_core::bridge_trial_interval::TrialBridgeExperiment>::fn interval_kernel(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_trial_interval::TrialBridgeConfidenceInterval, antecedent_io_core::bridge_joint_outcomes::JointOutcomeBridgeError>
 #[doc(hidden)] pub fn <antecedent_io_core::callback_result_artifact::CallbackResultArtifact>::fn from_meta(meta: &antecedent_io_core::callback_result_artifact::CallbackResultMeta, values: &[f64], expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::callback_result_artifact::CallbackResultArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::callback_result_artifact::CallbackResultArtifact>::fn meta_to_bytes(meta: &antecedent_io_core::callback_result_artifact::CallbackResultMeta, values: &[f64], artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::callback_result_artifact::CallbackResultArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::callback_result_artifact::CallbackResultArtifact>::fn reseal_identity(meta: &mut antecedent_io_core::callback_result_artifact::CallbackResultMeta)
+#[doc(hidden)] pub fn <antecedent_io_core::cohort_decision::CohortDecisionSource>::fn build_kernel(model: &antecedent_io_core::cohort_decision::RetainedEffectModel, cohort: &antecedent_io_core::cohort_decision::CohortBinding, outcome_units: &str, options: &antecedent_io_core::cohort_decision::CohortOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::cohort_decision::CohortRefusal>
+#[doc(hidden)] pub fn <antecedent_io_core::cohort_decision::CohortDecisionSource>::fn build_within(model: &antecedent_io_core::cohort_decision::RetainedEffectModel, cohort: &antecedent_io_core::cohort_decision::CohortBinding, outcome_units: &str, options: &antecedent_io_core::cohort_decision::CohortOptions, ctx: &antecedent_core::execution::context::ExecutionContext, limits: &antecedent_io_core::cohort_decision::CohortIntakeLimits) -> core::result::Result<Self, antecedent_io_core::cohort_decision::CohortRefusal>
 #[doc(hidden)] pub fn <antecedent_io_core::cohort_decision::CohortDecisionSource>::fn inspect_for_bundle(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext, limits: &antecedent_io_core::cohort_decision::CohortIntakeLimits) -> core::result::Result<Self, antecedent_io_core::cohort_decision::CohortRefusal>
 #[doc(hidden)] pub fn <antecedent_io_core::compact_export::CompactExport>::fn inspect_for_bundle(bytes: &[u8], limits: &antecedent_io_core::compact_export::ExportLimits) -> core::result::Result<Self, antecedent_io_core::compact_export::ExportRefusal>
 #[doc(hidden)] pub fn <antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifact>::fn from_meta(meta: &antecedent_io_core::composition_verification_artifact::CompositionVerificationMeta, expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifact>::fn reseal_identity(meta: &mut antecedent_io_core::composition_verification_artifact::CompositionVerificationMeta)
+#[doc(hidden)] pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::fn seal_kernel(request: &antecedent_counterfactual::selective::finite_executor::FiniteExecutionRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn with_method_provenance(self, provenance: antecedent_io_core::MethodProvenanceWire) -> Self
 #[doc(hidden)] pub fn <antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact>::fn from_meta(meta: &antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerMeta, expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact>::fn reseal_identity(meta: &mut antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerMeta)
@@ -34,9 +90,13 @@
 #[doc(hidden)] pub fn <antecedent_io_core::interface_contract_artifact::InterfaceContractArtifact>::fn from_meta(meta: &antecedent_io_core::interface_contract_artifact::InterfaceContractMeta, expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::interface_contract_artifact::InterfaceContractArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::interface_contract_artifact::InterfaceContractArtifact>::fn meta_to_bytes(meta: &antecedent_io_core::interface_contract_artifact::InterfaceContractMeta, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::interface_contract_artifact::InterfaceContractArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::interface_contract_artifact::InterfaceContractArtifact>::fn reseal_identity(meta: &mut antecedent_io_core::interface_contract_artifact::InterfaceContractMeta)
+#[doc(hidden)] pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::fn execute_kernel(problem: antecedent_io_core::pag_identification::PagIdentificationProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::pag_identification::PagReplayError>
+#[doc(hidden)] pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::fn execute_retaining_stop_kernel(problem: antecedent_io_core::pag_identification::PagIdentificationProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::pag_identification::PagReplayError>
+#[doc(hidden)] pub fn <antecedent_io_core::patient_surrogate::PatientSurrogateRequest>::fn evaluate_kernel(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::patient_surrogate::PatientSurrogateResult, antecedent_io_core::patient_surrogate::PatientSurrogateError>
 #[doc(hidden)] pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn from_meta(meta: &antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryMeta, expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn meta_to_bytes(meta: &antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryMeta, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn reseal_identity(meta: &mut antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryMeta)
+#[doc(hidden)] pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn seal_kernel(request: &antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::temporal_recalc_artifact::TemporalRecalcArtifactWire>::fn premises_digest_v1(&self) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 #[doc(hidden)] pub fn <antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifact>::fn from_meta(meta: &antecedent_io_core::transport_handoff_artifact::TransportHandoffMeta, expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifact>::fn meta_to_bytes(meta: &antecedent_io_core::transport_handoff_artifact::TransportHandoffMeta, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifactError>
@@ -73,8 +133,10 @@
 #[doc(hidden)] pub fn antecedent_io_core::identity::temporal_observation_binding_matches(binding: &serde_json::value::Value, periods: usize, subject_ids: &[alloc::string::String], censoring_probabilities: &[f64], outcome_observed: &[bool], observation_history: &[bool]) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::identity::temporal_sequential_binding_matches(declaration: &serde_json::value::Value, outcome: &str, first_treatment: &str, second_treatment: &str, baseline: &[&str], intermediate: &[&str]) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::identity::temporal_survival_binding_matches(declaration: &serde_json::value::Value, duration: &str, event: &str, treatment: &str, tau: f64, delayed_entry: bool) -> bool
+#[doc(hidden)] pub fn antecedent_io_core::observation_query_artifact::bayes_factor_range_status(factor: f64) -> &'static str
 #[doc(hidden)] pub fn antecedent_io_core::recalc_receipt_artifact::decode_parts(bytes: &[u8]) -> core::result::Result<antecedent_io_core::recalc_receipt_artifact::RecalcReceiptMeta, antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifactError>
 #[doc(hidden)] pub mod antecedent_io_core::unit_support
+#[doc(hidden)] pub struct antecedent_io_core::observation_query_artifact::EvidenceReading
 #[doc(hidden)] pub trait antecedent_io_core::artifact_codec::CanonicalSize
 #[non_exhaustive] pub enum antecedent_io_core::ArtifactCheckError
 #[non_exhaustive] pub enum antecedent_io_core::IoError
@@ -871,6 +933,7 @@ impl core::clone::Clone for antecedent_io_core::native_execution_wire::NativeExe
 impl core::clone::Clone for antecedent_io_core::native_execution_wire::NativeExecutionWire
 impl core::clone::Clone for antecedent_io_core::native_execution_wire::NativeOutputRetention
 impl core::clone::Clone for antecedent_io_core::observation_query_artifact::DependentMeasurementWire
+impl core::clone::Clone for antecedent_io_core::observation_query_artifact::EvidenceReading
 impl core::clone::Clone for antecedent_io_core::pag_identification::PagIdentificationArtifact
 impl core::clone::Clone for antecedent_io_core::pag_identification::PagIdentificationProblem
 impl core::clone::Clone for antecedent_io_core::pag_identification::PagIdentificationProof
@@ -2285,6 +2348,7 @@ impl core::cmp::PartialEq for antecedent_io_core::native_execution_wire::NativeE
 impl core::cmp::PartialEq for antecedent_io_core::native_execution_wire::NativeExecutionWire
 impl core::cmp::PartialEq for antecedent_io_core::native_execution_wire::NativeOutputRetention
 impl core::cmp::PartialEq for antecedent_io_core::observation_query_artifact::DependentMeasurementWire
+impl core::cmp::PartialEq for antecedent_io_core::observation_query_artifact::EvidenceReading
 impl core::cmp::PartialEq for antecedent_io_core::pag_identification::PagIdentificationProblem
 impl core::cmp::PartialEq for antecedent_io_core::pag_identification::PagIdentificationProof
 impl core::cmp::PartialEq for antecedent_io_core::pag_identification::PagResourceStop
@@ -3423,6 +3487,7 @@ impl core::fmt::Debug for antecedent_io_core::native_execution_wire::NativeExecu
 impl core::fmt::Debug for antecedent_io_core::native_execution_wire::NativeExecutionWire
 impl core::fmt::Debug for antecedent_io_core::native_execution_wire::NativeOutputRetention
 impl core::fmt::Debug for antecedent_io_core::observation_query_artifact::DependentMeasurementWire
+impl core::fmt::Debug for antecedent_io_core::observation_query_artifact::EvidenceReading
 impl core::fmt::Debug for antecedent_io_core::pag_identification::PagIdentificationArtifact
 impl core::fmt::Debug for antecedent_io_core::pag_identification::PagIdentificationProblem
 impl core::fmt::Debug for antecedent_io_core::pag_identification::PagIdentificationProof
@@ -3845,6 +3910,7 @@ impl core::marker::Copy for antecedent_io_core::mechanism_wire::BasisTermWire
 impl core::marker::Copy for antecedent_io_core::native_execution_wire::NativeExecutionFormat
 impl core::marker::Copy for antecedent_io_core::native_execution_wire::NativeExecutionStatus
 impl core::marker::Copy for antecedent_io_core::native_execution_wire::NativeOutputRetention
+impl core::marker::Copy for antecedent_io_core::observation_query_artifact::EvidenceReading
 impl core::marker::Copy for antecedent_io_core::pag_identification::PagResourceStop
 impl core::marker::Copy for antecedent_io_core::patient_surrogate::PatientSurrogateReading
 impl core::marker::Copy for antecedent_io_core::patient_surrogate::SurrogateThresholdReading
@@ -6462,6 +6528,7 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::native_execution_
 impl core::marker::StructuralPartialEq for antecedent_io_core::native_execution_wire::NativeExecutionWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::native_execution_wire::NativeOutputRetention
 impl core::marker::StructuralPartialEq for antecedent_io_core::observation_query_artifact::DependentMeasurementWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::observation_query_artifact::EvidenceReading
 impl core::marker::StructuralPartialEq for antecedent_io_core::pag_identification::PagIdentificationProblem
 impl core::marker::StructuralPartialEq for antecedent_io_core::pag_identification::PagIdentificationProof
 impl core::marker::StructuralPartialEq for antecedent_io_core::pag_identification::PagResourceStop
@@ -12195,14 +12262,12 @@ pub const antecedent_io_core::SUPPORTED_SOURCE_FORMATS: &[antecedent_io_core::Fo
 pub const antecedent_io_core::adaptive_monitoring_contract_artifact::ADAPTIVE_MONITORING_CONTRACT_FEATURE: &str
 pub const antecedent_io_core::adaptive_monitoring_contract_artifact::ADAPTIVE_MONITORING_CONTRACT_VERSION: u16
 pub const antecedent_io_core::adaptive_monitoring_contract_artifact::BOUNDARY_REPLAY_TOLERANCE: f64
-pub const antecedent_io_core::adaptive_monitoring_contract_artifact::MAX_ADAPTIVE_MONITORING_CONTRACT_BYTES: usize
 pub const antecedent_io_core::adaptive_monitoring_contract_artifact::PROCEDURE_KIND: &str
 pub const antecedent_io_core::analysis_result_artifact::rollout_support::STUDENT_REFERENCE_DIAGNOSTIC: &str
 pub const antecedent_io_core::analysis_result_artifact::stated_section_rows::HISTORY_MATCH_FIXED_B_UNCERTAINTY: &str
+pub const antecedent_io_core::artifact_admission::DEFAULT_UNTRUSTED_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::bayesian_prior_recalc_artifact::BOUND_PRIOR_MAGIC: &[u8]
-pub const antecedent_io_core::bayesian_prior_recalc_artifact::BOUND_PRIOR_MAX_BYTES: usize
 pub const antecedent_io_core::bound_identity::CYCLIC_SOLUTION_CONTRACT: &str
-pub const antecedent_io_core::bridge_artifact::MAX_SCIENTIFIC_BRIDGE_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::bridge_artifact::MAX_SOURCE_EVIDENCE_ITEMS: usize
 pub const antecedent_io_core::bridge_artifact::SCIENTIFIC_BRIDGE_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::bridge_artifact::SCIENTIFIC_BRIDGE_ARTIFACT_VERSION: u16
@@ -12230,7 +12295,6 @@ pub const antecedent_io_core::callback_result_artifact::CALLBACK_RESULT_ARTIFACT
 pub const antecedent_io_core::callback_result_artifact::MAX_CALLBACK_RESULT_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::callback_result_artifact::MAX_CALLBACK_RESULT_VALUES: usize
 pub const antecedent_io_core::callback_result_artifact::MAX_CALLBACK_WIRE_EVIDENCE: usize
-pub const antecedent_io_core::canonical_json::MAX_CANONICAL_JSON_BYTES: usize
 pub const antecedent_io_core::canonical_json::MAX_CANONICAL_JSON_DEPTH: usize
 pub const antecedent_io_core::capacity_account::DECOMPRESSION_CAP: usize
 pub const antecedent_io_core::catalog_role::CALLBACK_DECLARATION: &str
@@ -12260,7 +12324,6 @@ pub const antecedent_io_core::cohort_decision::COHORT_DECISION_SECTION: &str
 pub const antecedent_io_core::cohort_decision::COHORT_DECISION_VERSION: u16
 pub const antecedent_io_core::cohort_decision::COHORT_FUNCTIONAL_ID: &str
 pub const antecedent_io_core::cohort_decision::COVARIATE_SHIFT_ASSUMPTION: &str
-pub const antecedent_io_core::cohort_decision::MAX_COHORT_DECISION_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::cohort_decision::MAX_COHORT_ROWS: usize
 pub const antecedent_io_core::cohort_decision::POINT_SCOPE: &str
 pub const antecedent_io_core::cohort_decision::STANDARD_ERROR_BASIS: &str
@@ -12308,32 +12371,25 @@ pub const antecedent_io_core::cross_world_artifact::CROSS_WORLD_MAX_ROWS: usize
 pub const antecedent_io_core::cross_world_execution_artifact::CROSS_WORLD_EXECUTION_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::cross_world_execution_artifact::CROSS_WORLD_EXECUTION_ARTIFACT_VERSION: u16
 pub const antecedent_io_core::cross_world_execution_artifact::CROSS_WORLD_EXECUTION_INFERENCE_CLAIM: &str
-pub const antecedent_io_core::cross_world_execution_artifact::MAX_CROSS_WORLD_EXECUTION_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::distribution_artifact::MAX_DISTRIBUTION_ARTIFACT_BYTES: usize
-pub const antecedent_io_core::distribution_artifact::MAX_DISTRIBUTION_COORDINATES: usize
-pub const antecedent_io_core::distribution_artifact::MAX_DISTRIBUTION_DRAWS: usize
 pub const antecedent_io_core::distribution_replay::FACTOR_LAWS_FORMAT: u16
 pub const antecedent_io_core::distribution_replay::MAX_REPLAY_CELLS: usize
 pub const antecedent_io_core::distribution_replay::MAX_REPLAY_OPERATIONS: usize
 pub const antecedent_io_core::evidence_ledger_artifact::EVIDENCE_LEDGER_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::evidence_ledger_artifact::EVIDENCE_LEDGER_ARTIFACT_VERSION: u16
-pub const antecedent_io_core::evidence_ledger_artifact::MAX_EVIDENCE_LEDGER_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::evidence_ledger_artifact::MAX_LEDGER_SYNTHESES: usize
 pub const antecedent_io_core::evidence_ledger_artifact::SYNTHESIS_REPLAY_TOLERANCE: f64
 pub const antecedent_io_core::external_binding_wire::CONTRACT_PREMISES_DOMAIN: &str
 pub const antecedent_io_core::external_binding_wire::MAX_BINDING_WIRE_BYTES: usize
-pub const antecedent_io_core::external_callback_artifact::MAX_CALLBACK_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::external_claim_artifact::EXTERNAL_CLAIM_METADATA_VERSION: u16
 pub const antecedent_io_core::external_claim_artifact::MAX_EXTERNAL_CLAIM_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::external_claim_artifact::MAX_EXTERNAL_CLAIM_CAPABILITIES: usize
 pub const antecedent_io_core::external_claim_artifact::MAX_EXTERNAL_CLAIM_COORDINATES: usize
 pub const antecedent_io_core::external_claim_artifact::MAX_EXTERNAL_CLAIM_LIST_ITEMS: usize
 pub const antecedent_io_core::external_column_claim_artifact::MAX_EXTERNAL_COLUMN_CLAIM_ARTIFACT_BYTES: usize
-pub const antecedent_io_core::external_column_claim_artifact::MAX_EXTERNAL_COLUMN_ROWS: u64
 pub const antecedent_io_core::feature_version::MIGRATION_SOURCE_MINORS: core::ops::range::RangeInclusive<u16>
 pub const antecedent_io_core::frozen_scores_artifact::FROZEN_SCORES_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::frozen_scores_artifact::FROZEN_SCORES_ARTIFACT_VERSION: u16
-pub const antecedent_io_core::frozen_scores_artifact::MAX_FROZEN_SCORES_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::frozen_scores_artifact::MAX_FROZEN_SCORE_ROWS: usize
 pub const antecedent_io_core::frozen_scores_artifact::MAX_FROZEN_SCORE_STAGES: usize
 pub const antecedent_io_core::frozen_scores_artifact::MAX_FROZEN_SCORE_VALUES: usize
@@ -12357,17 +12413,14 @@ pub const antecedent_io_core::graphless_support::TEMPORAL_DESIGN_ROW_CODE: &str
 pub const antecedent_io_core::interface_contract_artifact::INTERFACE_CONTRACT_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::interface_contract_artifact::INTERFACE_CONTRACT_ARTIFACT_TAG: &str
 pub const antecedent_io_core::interface_contract_artifact::INTERFACE_CONTRACT_ARTIFACT_VERSION: u16
-pub const antecedent_io_core::interface_contract_artifact::MAX_INTERFACE_CONTRACT_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::joint_law_propagation_artifact::MAX_JOINT_LAW_PROPAGATION_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::joint_law_propagation_artifact::MAX_JOINT_LAW_PROPAGATION_SHARED_EVIDENCE: usize
 pub const antecedent_io_core::joint_law_propagation_artifact::MAX_JOINT_LAW_PROPAGATION_TEXT_BYTES: usize
 pub const antecedent_io_core::measurement_model_wire::MAX_MEASUREMENT_IMPUTATIONS: usize
-pub const antecedent_io_core::measurement_model_wire::MAX_MEASUREMENT_MODEL_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::measurement_model_wire::MEASUREMENT_MODEL_ARTIFACT_VERSION: u16
 pub const antecedent_io_core::mechanism_revision_artifact::JOINT_POOLING_NUMERICS: &str
 pub const antecedent_io_core::observation_query_artifact::OBSERVATION_QUERY_DEPENDENT_MEASURED_FEATURE: &str
 pub const antecedent_io_core::observation_query_artifact::OBSERVATION_QUERY_DEPENDENT_MEASURED_VERSION: u32
-pub const antecedent_io_core::observation_query_artifact::OBSERVATION_QUERY_MAX_RETAINED_ROWS: usize
 pub const antecedent_io_core::patient_surrogate::PATIENT_SURROGATE_ARTIFACT_KIND: &str
 pub const antecedent_io_core::policy_program_artifact::POLICY_PROGRAM_MAGIC: &[u8]
 pub const antecedent_io_core::policy_program_artifact::POLICY_PROGRAM_MAX_BYTES: usize
@@ -12377,7 +12430,6 @@ pub const antecedent_io_core::policy_program_artifact::POLICY_PROGRAM_SUPPORTED_
 pub const antecedent_io_core::policy_program_artifact::POLICY_PROGRAM_VERSION: u16
 pub const antecedent_io_core::propagation_chain_record::DEFERRED_MOMENT_MATCHED_NORMAL: &str
 pub const antecedent_io_core::propagation_chain_record::DEFERRED_SOURCE_UNBOUND: &str
-pub const antecedent_io_core::propagation_chain_record::MAX_PROPAGATION_CHAIN_BYTES: usize
 pub const antecedent_io_core::propagation_chain_record::MAX_PROPAGATION_CHAIN_CELLS: usize
 pub const antecedent_io_core::propagation_chain_record::MAX_PROPAGATION_CHAIN_CHANGES: usize
 pub const antecedent_io_core::propagation_chain_record::MAX_PROPAGATION_CHAIN_TEXT_BYTES: usize
@@ -12405,7 +12457,6 @@ pub const antecedent_io_core::randomized_ipow_wire::CLAIM: &str
 pub const antecedent_io_core::randomized_ipow_wire::ESTIMATOR: &str
 pub const antecedent_io_core::randomized_ipow_wire::METHOD: &str
 pub const antecedent_io_core::randomized_ipow_wire::TARGET: &str
-pub const antecedent_io_core::recalc_receipt_artifact::MAX_RECALC_RECEIPT_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::recalc_receipt_artifact::MAX_RECALC_RECEIPT_STAGES: usize
 pub const antecedent_io_core::recalc_receipt_artifact::RECALC_RECEIPT_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::recalc_receipt_artifact::RECALC_RECEIPT_ARTIFACT_VERSION: u16
@@ -12413,7 +12464,6 @@ pub const antecedent_io_core::recalc_receipt_artifact::RECALC_RECEIPT_REMOVAL_FI
 pub const antecedent_io_core::retained_artifact::ARTIFACT_IDENTITY_DOMAIN: &str
 pub const antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL: &str
 pub const antecedent_io_core::scientific_target_wire::SCIENTIFIC_TARGET_WIRE_VERSION: u16
-pub const antecedent_io_core::selective_discovery_artifact::MAX_SELECTIVE_DISCOVERY_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::selective_discovery_artifact::MAX_STRUCTURE_ITEMS: usize
 pub const antecedent_io_core::selective_discovery_artifact::SELECTIVE_DISCOVERY_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::selective_discovery_artifact::SELECTIVE_DISCOVERY_ARTIFACT_TAG: &str
@@ -12437,18 +12487,15 @@ pub const antecedent_io_core::staleness_artifact::NARROW_PATTERN_COLUMNS: usize
 pub const antecedent_io_core::staleness_artifact::STALENESS_BASELINE_FEATURE: &str
 pub const antecedent_io_core::staleness_artifact::STALENESS_BASELINE_KIND: &str
 pub const antecedent_io_core::staleness_artifact::STALENESS_BASELINE_MAGIC: &[u8]
-pub const antecedent_io_core::staleness_artifact::STALENESS_BASELINE_MAX_BYTES: usize
 pub const antecedent_io_core::staleness_artifact::STALENESS_BASELINE_VERSION: u32
 pub const antecedent_io_core::staleness_artifact::STALENESS_BASELINE_WIDE_VERSION: u32
 pub const antecedent_io_core::staleness_artifact::STALENESS_IMPLICATIONS_FEATURE: &str
-pub const antecedent_io_core::temporal_counterfactual_artifact::MAX_TEMPORAL_COUNTERFACTUAL_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::temporal_counterfactual_artifact::TEMPORAL_COUNTERFACTUAL_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::temporal_counterfactual_artifact::TEMPORAL_COUNTERFACTUAL_ARTIFACT_VERSION: u16
 pub const antecedent_io_core::temporal_counterfactual_artifact::TEMPORAL_COUNTERFACTUAL_INFERENCE_CLAIM: &str
 pub const antecedent_io_core::temporal_counterfactual_general_artifact::GENERAL_TEMPORAL_COUNTERFACTUAL_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::temporal_counterfactual_general_artifact::GENERAL_TEMPORAL_COUNTERFACTUAL_ARTIFACT_VERSION: u16
 pub const antecedent_io_core::temporal_counterfactual_general_artifact::GENERAL_TEMPORAL_COUNTERFACTUAL_INFERENCE_CLAIM: &str
-pub const antecedent_io_core::temporal_counterfactual_general_artifact::MAX_GENERAL_TEMPORAL_COUNTERFACTUAL_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::temporal_recalc_artifact::TEMPORAL_RECALC_FEATURE: &str
 pub const antecedent_io_core::temporal_recalc_artifact::TEMPORAL_RECALC_HORIZON_FEATURE: &str
 pub const antecedent_io_core::temporal_recalc_artifact::TEMPORAL_RECALC_HORIZON_VERSION: u32
@@ -12458,14 +12505,12 @@ pub const antecedent_io_core::transport_handoff_artifact::MAX_TRANSPORT_HANDOFF_
 pub const antecedent_io_core::transport_handoff_artifact::TRANSPORT_HANDOFF_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::transport_handoff_artifact::TRANSPORT_HANDOFF_ARTIFACT_TAG: &str
 pub const antecedent_io_core::transport_handoff_artifact::TRANSPORT_HANDOFF_ARTIFACT_VERSION: u16
-pub const antecedent_io_core::transport_revalidation_artifact::MAX_TRANSPORT_REVALIDATION_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::transport_revalidation_artifact::MAX_TRANSPORT_REVALIDATION_ITEMS: usize
 pub const antecedent_io_core::transport_revalidation_artifact::TRANSPORT_REVALIDATION_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::transport_revalidation_artifact::TRANSPORT_REVALIDATION_ARTIFACT_VERSION: u16
 pub const antecedent_io_core::transported_counterfactual_artifact::MAX_DECLARATIONS: usize
 pub const antecedent_io_core::transported_counterfactual_artifact::MAX_MECHANISMS: usize
 pub const antecedent_io_core::transported_counterfactual_artifact::MAX_SUPPORT_POINTS: usize
-pub const antecedent_io_core::transported_counterfactual_artifact::MAX_TRANSPORTED_COUNTERFACTUAL_ARTIFACT_BYTES: usize
 pub const antecedent_io_core::transported_counterfactual_artifact::TRANSPORTED_COUNTERFACTUAL_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::transported_counterfactual_artifact::TRANSPORTED_COUNTERFACTUAL_ARTIFACT_VERSION: u16
 pub const antecedent_io_core::transported_counterfactual_artifact::TRANSPORTED_COUNTERFACTUAL_INFERENCE_CLAIM: &str
@@ -12777,7 +12822,7 @@ pub field antecedent_io_core::AnalysisTraceWire::support_status: core::option::O
 pub field antecedent_io_core::ArtifactContainer::artifact_id: &'a str
 pub field antecedent_io_core::ArtifactContainer::kind: &'a str
 pub field antecedent_io_core::ArtifactContainer::library_version: &'a str
-pub field antecedent_io_core::ArtifactContainer::max_bytes: usize
+pub field antecedent_io_core::ArtifactContainer::max_bytes: core::option::Option<usize>
 pub field antecedent_io_core::ArtifactContainer::note: &'a str
 pub field antecedent_io_core::ArtifactManifest::artifact_id: alloc::string::String
 pub field antecedent_io_core::ArtifactManifest::artifact_kind: antecedent_io_core::ArtifactKind
@@ -13076,6 +13121,7 @@ pub field antecedent_io_core::ConsumedJointLawPropagation::route: alloc::string:
 pub field antecedent_io_core::ConsumedMechanismComposition::family: antecedent_model::compose::descriptor::MechanismFamily
 pub field antecedent_io_core::ConsumedMechanismComposition::premises_digest: alloc::string::String
 pub field antecedent_io_core::ConsumedMechanismComposition::result: antecedent_io_core::CompositionResultWire
+pub field antecedent_io_core::ConsumedMechanismRevision::history: alloc::vec::Vec<alloc::vec::Vec<antecedent_contract::mechanism_revision::membership::EvidenceMembership>>
 pub field antecedent_io_core::ConsumedMechanismRevision::lineage: antecedent_contract::mechanism_revision::lineage::MechanismLineage
 pub field antecedent_io_core::ConsumedMechanismRevision::memberships: alloc::vec::Vec<antecedent_contract::mechanism_revision::membership::EvidenceMembership>
 pub field antecedent_io_core::ConsumedMechanismRevision::payload: antecedent_io_core::ConsumedRevisionPayload
@@ -13223,6 +13269,7 @@ pub field antecedent_io_core::EstimatorConfigWire::fit_kind: core::option::Optio
 pub field antecedent_io_core::EstimatorConfigWire::folds: core::option::Option<u32>
 pub field antecedent_io_core::EstimatorConfigWire::glm: core::option::Option<antecedent_io_core::GlmOptionsWire>
 pub field antecedent_io_core::EstimatorConfigWire::honesty: core::option::Option<bool>
+pub field antecedent_io_core::EstimatorConfigWire::interval_construction: core::option::Option<alloc::string::String>
 pub field antecedent_io_core::EstimatorConfigWire::max_depth: core::option::Option<u32>
 pub field antecedent_io_core::EstimatorConfigWire::min_leaf: core::option::Option<u32>
 pub field antecedent_io_core::EstimatorConfigWire::multiway_ids: core::option::Option<antecedent_io_core::PayloadDigestWire>
@@ -13614,6 +13661,7 @@ pub field antecedent_io_core::MechanismNumbers::latent_loadings: alloc::vec::Vec
 pub field antecedent_io_core::MechanismNumbers::output_support: antecedent_model::compose::descriptor::Domain
 pub field antecedent_io_core::MechanismNumbers::parent_domains: alloc::vec::Vec<(alloc::string::String, antecedent_model::compose::descriptor::Domain)>
 pub field antecedent_io_core::MechanismNumbers::uncertainty: core::option::Option<antecedent_model::compose::descriptor::MechanismUncertainty>
+pub field antecedent_io_core::MechanismRevisionArtifactWire::history: alloc::vec::Vec<alloc::vec::Vec<antecedent_io_core::EvidenceMembershipWire>>
 pub field antecedent_io_core::MechanismRevisionArtifactWire::lineage: alloc::vec::Vec<antecedent_io_core::MechanismVersionWire>
 pub field antecedent_io_core::MechanismRevisionArtifactWire::lineage_identity: alloc::string::String
 pub field antecedent_io_core::MechanismRevisionArtifactWire::memberships: alloc::vec::Vec<antecedent_io_core::EvidenceMembershipWire>
@@ -15800,6 +15848,8 @@ pub field antecedent_io_core::observation_query_artifact::DependentMeasurementWi
 pub field antecedent_io_core::observation_query_artifact::DependentMeasurementWire::population_id: alloc::string::String
 pub field antecedent_io_core::observation_query_artifact::DependentMeasurementWire::probability_bits: alloc::vec::Vec<u64>
 pub field antecedent_io_core::observation_query_artifact::DependentMeasurementWire::regime_id: alloc::string::String
+pub field antecedent_io_core::observation_query_artifact::EvidenceReading::log_factor: core::option::Option<f64>
+pub field antecedent_io_core::observation_query_artifact::EvidenceReading::status: &'static str
 pub field antecedent_io_core::pag_identification::PagIdentificationProblem::actions: alloc::vec::Vec<u32>
 pub field antecedent_io_core::pag_identification::PagIdentificationProblem::given: alloc::vec::Vec<u32>
 pub field antecedent_io_core::pag_identification::PagIdentificationProblem::graph: antecedent_io_core::PagWire
@@ -16803,15 +16853,12 @@ pub field antecedent_io_core::wire::GraphCpdagWire::node_count: u32
 pub field antecedent_io_core::wire::GraphCpdagWire::undirected: alloc::vec::Vec<(u32, u32)>
 pub fn <antecedent_io_core::AnalysisResultLoad>::fn is_intact(&self) -> bool
 pub fn <antecedent_io_core::AnalysisResultLoad>::fn replay(&self, options: &antecedent_io_core::ReplayOptions) -> antecedent_io_core::ReplayReport
-pub fn <antecedent_io_core::ArtifactManifest>::fn development_entries(&self) -> alloc::vec::Vec<&str>
 pub fn <antecedent_io_core::ArtifactManifest>::fn is_development_build(&self) -> bool
 pub fn <antecedent_io_core::ArtifactManifest>::fn refuse_development(&self) -> core::result::Result<(), antecedent_io_core::IoError>
 pub fn <antecedent_io_core::ArtifactManifest>::fn stamp_development(&mut self, entries: &[antecedent_core::support_gate::WouldRefuse])
 pub fn <antecedent_io_core::ArtifactManifest>::fn without_development_stamp(&self) -> alloc::borrow::Cow<'_, Self>
 pub fn <antecedent_io_core::ArtifactReader<R>>::fn index(&self) -> &[antecedent_io_core::SectionIndexEntry]
-pub fn <antecedent_io_core::ArtifactReader<R>>::fn into_encoded_artifact(self) -> core::result::Result<antecedent_io_core::EncodedArtifact, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::ArtifactReader<R>>::fn load_section(&mut self, id: &str) -> core::result::Result<antecedent_io_core::SectionAccess, antecedent_io_core::IoError>
-pub fn <antecedent_io_core::ArtifactReader<R>>::fn load_sections(&mut self, ids: &[&str]) -> core::result::Result<alloc::vec::Vec<(alloc::string::String, antecedent_io_core::SectionAccess)>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::ArtifactReader<R>>::fn manifest(&self) -> &antecedent_io_core::ArtifactManifest
 pub fn <antecedent_io_core::ArtifactReader<R>>::fn open_seek(inner: R) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::ArtifactReader<R>>::fn open_seek_expecting(inner: R, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
@@ -16928,6 +16975,7 @@ pub fn <antecedent_io_core::JointLawPropagationArtifactWire>::fn consume(&self, 
 pub fn <antecedent_io_core::JointLawPropagationArtifactWire>::fn consume_within(&self, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext, limits: &antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationLimits) -> core::result::Result<antecedent_io_core::ConsumedJointLawPropagation, antecedent_io_core::JointLawPropagationArtifactError>
 pub fn <antecedent_io_core::JointLawPropagationArtifactWire>::fn decode(bytes: &[u8]) -> core::result::Result<Self, antecedent_io_core::JointLawPropagationArtifactError>
 pub fn <antecedent_io_core::JointLawPropagationArtifactWire>::fn decode_expecting(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::JointLawPropagationArtifactError>
+pub fn <antecedent_io_core::JointLawPropagationArtifactWire>::fn decode_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::JointLawPropagationArtifactError>
 pub fn <antecedent_io_core::JointLawPropagationArtifactWire>::fn decode_within(bytes: &[u8], limits: &antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationLimits) -> core::result::Result<Self, antecedent_io_core::JointLawPropagationArtifactError>
 pub fn <antecedent_io_core::JointLawPropagationArtifactWire>::fn decode_within_expecting(bytes: &[u8], limits: &antecedent_io_core::joint_law_propagation_artifact::JointLawPropagationLimits, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::JointLawPropagationArtifactError>
 pub fn <antecedent_io_core::JointLawPropagationArtifactWire>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::JointLawPropagationArtifactError>
@@ -16975,6 +17023,7 @@ pub fn <antecedent_io_core::MechanismRevisionArtifactWire>::fn export(&self) -> 
 pub fn <antecedent_io_core::MechanismRevisionArtifactWire>::fn seal_joint_pooling(lineage: &antecedent_contract::mechanism_revision::lineage::MechanismLineage, memberships: &[antecedent_contract::mechanism_revision::membership::EvidenceMembership], premises: antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::MechanismRevisionArtifactError>
 pub fn <antecedent_io_core::MechanismRevisionArtifactWire>::fn seal_pooling(lineage: &antecedent_contract::mechanism_revision::lineage::MechanismLineage, memberships: &[antecedent_contract::mechanism_revision::membership::EvidenceMembership], premises: antecedent_io_core::PoolingPremisesWire) -> core::result::Result<Self, antecedent_io_core::MechanismRevisionArtifactError>
 pub fn <antecedent_io_core::MechanismRevisionArtifactWire>::fn seal_stacked(lineage: &antecedent_contract::mechanism_revision::lineage::MechanismLineage, memberships: &[antecedent_contract::mechanism_revision::membership::EvidenceMembership], premises: antecedent_io_core::StackedPremisesWire, query: antecedent_io_core::StackedQueryWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::MechanismRevisionArtifactError>
+pub fn <antecedent_io_core::MechanismRevisionArtifactWire>::fn seal_stacked_after(lineage: &antecedent_contract::mechanism_revision::lineage::MechanismLineage, memberships: &[antecedent_contract::mechanism_revision::membership::EvidenceMembership], history: &[alloc::vec::Vec<antecedent_contract::mechanism_revision::membership::EvidenceMembership>], premises: antecedent_io_core::StackedPremisesWire, query: antecedent_io_core::StackedQueryWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::MechanismRevisionArtifactError>
 pub fn <antecedent_io_core::MethodProvenanceWire>::fn citations(&self) -> alloc::vec::Vec<antecedent_io_core::CitationWire>
 pub fn <antecedent_io_core::MethodProvenanceWire>::fn inherit<'a>(&mut self, inputs: impl core::iter::traits::collect::IntoIterator<Item = &'a Self>)
 pub fn <antecedent_io_core::MethodProvenanceWire>::fn is_empty(&self) -> bool
@@ -17034,6 +17083,7 @@ pub fn <antecedent_io_core::PropagationChainRecordWire>::fn consume(&self, expec
 pub fn <antecedent_io_core::PropagationChainRecordWire>::fn consume_within(&self, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext, limits: &antecedent_io_core::propagation_chain_record::PropagationChainLimits) -> core::result::Result<antecedent_io_core::ConsumedPropagationChain, antecedent_io_core::PropagationChainError>
 pub fn <antecedent_io_core::PropagationChainRecordWire>::fn decode(bytes: &[u8]) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
 pub fn <antecedent_io_core::PropagationChainRecordWire>::fn decode_expecting(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
+pub fn <antecedent_io_core::PropagationChainRecordWire>::fn decode_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
 pub fn <antecedent_io_core::PropagationChainRecordWire>::fn decode_within(bytes: &[u8], limits: &antecedent_io_core::propagation_chain_record::PropagationChainLimits) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
 pub fn <antecedent_io_core::PropagationChainRecordWire>::fn decode_within_expecting(bytes: &[u8], limits: &antecedent_io_core::propagation_chain_record::PropagationChainLimits, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
 pub fn <antecedent_io_core::PropagationChainRecordWire>::fn dependents_of(&self, source: &str) -> core::result::Result<alloc::vec::Vec<alloc::string::String>, antecedent_io_core::PropagationChainError>
@@ -17043,10 +17093,6 @@ pub fn <antecedent_io_core::PropagationChainRecordWire>::fn export_within(&self,
 pub fn <antecedent_io_core::PropagationChainRecordWire>::fn from_artifact(artifact: &antecedent_io_core::EncodedArtifact) -> core::result::Result<core::option::Option<Self>, antecedent_io_core::PropagationChainError>
 pub fn <antecedent_io_core::PropagationChainRecordWire>::fn plan(&self) -> core::result::Result<antecedent_contract::propagation_chain::ChainPlan, antecedent_io_core::PropagationChainError>
 pub fn <antecedent_io_core::PropagationChainRecordWire>::fn plan_within(&self, limits: &antecedent_io_core::propagation_chain_record::PropagationChainLimits) -> core::result::Result<antecedent_contract::propagation_chain::ChainPlan, antecedent_io_core::PropagationChainError>
-pub fn <antecedent_io_core::PropagationChainRecordWire>::fn seal(draft: Self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
-pub fn <antecedent_io_core::PropagationChainRecordWire>::fn seal_within(draft: Self, ctx: &antecedent_core::execution::context::ExecutionContext, limits: &antecedent_io_core::propagation_chain_record::PropagationChainLimits) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
-pub fn <antecedent_io_core::PropagationChainRecordWire>::fn with_change(&self, change: antecedent_io_core::ChainChangeWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
-pub fn <antecedent_io_core::PropagationChainRecordWire>::fn with_change_within(&self, change: antecedent_io_core::ChainChangeWire, ctx: &antecedent_core::execution::context::ExecutionContext, limits: &antecedent_io_core::propagation_chain_record::PropagationChainLimits) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
 pub fn <antecedent_io_core::PropagationChainRecordWire>::fn with_joint_outputs(self, outputs: alloc::vec::Vec<antecedent_io_core::propagation_chain_record::ChainJointOutputWire>) -> Self
 pub fn <antecedent_io_core::PropagationChainRecordWire>::fn with_output_quantity(self, quantity: antecedent_io_core::quantity_wire::ScientificQuantityWire) -> Self
 pub fn <antecedent_io_core::PropagationResultWire>::fn float_entries(&self) -> alloc::vec::Vec<(&'static str, u64)>
@@ -17109,8 +17155,9 @@ pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonit
 pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::const fn procedure_record(&self) -> core::option::Option<&antecedent_io_core::adaptive_monitoring_contract_artifact::ProcedureRecord>
 pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn from_bytes(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
 pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn from_bytes_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
+pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn from_bytes_in(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
 pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn from_bytes_with_source(bytes: &[u8], expected_identity: &str, expected_source: &str) -> core::result::Result<Self, antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
-pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn from_bytes_with_source_expecting(bytes: &[u8], expected_identity: &str, expected_source: &str, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
+pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn from_bytes_with_source_in(bytes: &[u8], expected_identity: &str, expected_source: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
 pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn identity(&self) -> &str
 pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn seal(contract: &antecedent_contract::adaptive_design::declaration::AdaptiveDesignContract, paradigm: antecedent_contract::adaptive_design::matrix::InferenceParadigm) -> core::result::Result<(Self, antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta), antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
 pub fn <antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact>::fn seal_with_procedure(contract: &antecedent_contract::adaptive_design::declaration::AdaptiveDesignContract, paradigm: antecedent_contract::adaptive_design::matrix::InferenceParadigm, procedure: &antecedent_stats::adaptive_inference::participant_procedure::ParticipantSpec) -> core::result::Result<(Self, antecedent_io_core::adaptive_monitoring_contract_artifact::MonitoringContractMeta), antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
@@ -17129,6 +17176,7 @@ pub fn <antecedent_io_core::analysis_result_artifact::QuasiRolloutWire>::fn diag
 pub fn <antecedent_io_core::analysis_wire::BorrowedIdentificationWire<'a>>::fn new(result: &'a antecedent_identify::result::IdentificationResult, source: &'a antecedent_core::query::variants::CausalQuery, encoded: &'a antecedent_io_core::CausalQueryWire) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::bayesian_prior_recalc_artifact::BoundBayesianPriorWire>::fn decode(bytes: &[u8]) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::bayesian_prior_recalc_artifact::BoundBayesianPriorWire>::fn decode_expecting(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::bayesian_prior_recalc_artifact::BoundBayesianPriorWire>::fn decode_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::bayesian_prior_recalc_artifact::BoundBayesianPriorWire>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::bound_identity::BoundIdentity>::const fn artifact(artifact_digest: antecedent_core::identity::SemanticDigest) -> Self
 pub fn <antecedent_io_core::bound_identity::BoundIdentity>::const fn claim(claim_id: antecedent_core::identity::SemanticDigest) -> Self
@@ -17140,15 +17188,18 @@ pub fn <antecedent_io_core::bridge_artifact::FullBridgeContractWire>::fn from_do
 pub fn <antecedent_io_core::bridge_artifact::FullBridgeContractWire>::fn to_domain(&self) -> core::result::Result<antecedent_contract::bridge::contract::BridgeContract, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeAny>::fn from_bytes(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeAny>::fn from_bytes_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
+pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeAny>::fn from_bytes_in(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeAny>::fn from_bytes_within(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize, draws_limits: &antecedent_io_core::distribution_artifact::DistributionIntakeLimits) -> core::result::Result<Self, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeAny>::fn from_bytes_within_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize, draws_limits: &antecedent_io_core::distribution_artifact::DistributionIntakeLimits, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeAny>::fn identity(&self) -> &str
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeAny>::fn shape(bytes: &[u8]) -> core::result::Result<&'static str, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
+pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeAny>::fn shape_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<&'static str, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeAny>::fn shape_within(bytes: &[u8], max_bytes: usize) -> core::result::Result<&'static str, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeArtifact>::const fn bridged(&self) -> &antecedent_contract::bridge::claim::BridgedClaim
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeArtifact>::const fn source_claim(&self) -> &antecedent_contract::claim::ClaimEnvelope
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeArtifact>::fn from_bytes(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeArtifact>::fn from_bytes_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
+pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeArtifact>::fn from_bytes_in(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeArtifact>::fn from_bytes_within(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize) -> core::result::Result<Self, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeArtifact>::fn from_bytes_within_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeArtifact>::fn identity(&self) -> &str
@@ -17159,6 +17210,7 @@ pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>::fn 
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeDrawsArtifact>::const fn bridged(&self) -> &antecedent_io_core::bridge_distribution::BridgedDistribution
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeDrawsArtifact>::fn from_bytes(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeDrawsArtifact>::fn from_bytes_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
+pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeDrawsArtifact>::fn from_bytes_in(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeDrawsArtifact>::fn from_bytes_within(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize, draws_limits: &antecedent_io_core::distribution_artifact::DistributionIntakeLimits) -> core::result::Result<Self, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeDrawsArtifact>::fn from_bytes_within_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize, draws_limits: &antecedent_io_core::distribution_artifact::DistributionIntakeLimits, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::bridge_artifact::ScientificBridgeArtifactError>
 pub fn <antecedent_io_core::bridge_artifact::ScientificBridgeDrawsArtifact>::fn identity(&self) -> &str
@@ -17182,7 +17234,6 @@ pub fn <antecedent_io_core::bridge_distribution::BridgedDistribution>::fn source
 pub fn <antecedent_io_core::bridge_image_artifact::BridgeImageError>::fn is_cancelled(&self) -> bool
 pub fn <antecedent_io_core::bridge_image_artifact::BridgeImageError>::fn is_resource_refusal(&self) -> bool
 pub fn <antecedent_io_core::bridge_image_artifact::BridgeImageReplayBinding>::fn verify(&self, program: antecedent_core::identity::SemanticDigest, result: &antecedent_io_core::bridge_image_artifact::BridgeImageResult) -> core::result::Result<(), antecedent_io_core::bridge_image_artifact::BridgeImageError>
-pub fn <antecedent_io_core::bridge_image_artifact::BridgeImageRequest>::fn evaluate(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_image_artifact::BridgeImageResult, antecedent_io_core::bridge_image_artifact::BridgeImageError>
 pub fn <antecedent_io_core::bridge_image_artifact::BridgeImageRequest>::fn export(&self, result: &antecedent_io_core::bridge_image_artifact::BridgeImageResult, program: antecedent_core::identity::SemanticDigest, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::bridge_image_artifact::BridgeImageError>
 pub fn <antecedent_io_core::bridge_image_artifact::BridgeImageRequest>::fn input_identity(&self) -> core::result::Result<antecedent_core::identity::SemanticDigest, antecedent_io_core::bridge_image_artifact::BridgeImageError>
 pub fn <antecedent_io_core::bridge_image_artifact::BridgeImageRequest>::fn require_interval(&self) -> core::result::Result<(), antecedent_io_core::bridge_image_artifact::BridgeImageError>
@@ -17198,11 +17249,7 @@ pub fn <antecedent_io_core::bridge_image_artifact::StoredBridgeImage>::fn open_e
 pub fn <antecedent_io_core::bridge_image_artifact::StoredBridgeImage>::fn open_with_context(bytes: &[u8], program: antecedent_core::identity::SemanticDigest, result: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::bridge_image_artifact::BridgeImageError>
 pub fn <antecedent_io_core::bridge_image_artifact::StoredBridgeImage>::fn open_with_context_expecting(bytes: &[u8], program: antecedent_core::identity::SemanticDigest, result: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::bridge_image_artifact::BridgeImageError>
 pub fn <antecedent_io_core::bridge_image_artifact::StoredBridgeImage>::fn verify(&self, program: antecedent_core::identity::SemanticDigest, result: &antecedent_io_core::bridge_image_artifact::BridgeImageResult) -> core::result::Result<(), antecedent_io_core::bridge_image_artifact::BridgeImageError>
-pub fn <antecedent_io_core::bridge_joint_outcomes::JointOutcomeMap>::fn apply(&self, source: &antecedent_io_core::distribution_artifact::DistributionArtifact, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_joint_outcomes::JointOutcomeImage, antecedent_io_core::bridge_joint_outcomes::JointOutcomeBridgeError>
-pub fn <antecedent_io_core::bridge_posterior_interval::PosteriorAffineBridge>::fn interval(&self, source: &antecedent_io_core::distribution_artifact::DistributionArtifact, level: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_posterior_interval::PosteriorBridgeInterval, antecedent_io_core::bridge_joint_outcomes::JointOutcomeBridgeError>
 pub fn <antecedent_io_core::bridge_trial_interval::TrialBridgeConfidenceInterval>::fn is_calibrated(&self) -> bool
-pub fn <antecedent_io_core::bridge_trial_interval::TrialBridgeExperiment>::fn construct(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_trial_interval::ConstructedTrialBridgeInterval, antecedent_io_core::bridge_joint_outcomes::JointOutcomeBridgeError>
-pub fn <antecedent_io_core::bridge_trial_interval::TrialBridgeExperiment>::fn interval(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_trial_interval::TrialBridgeConfidenceInterval, antecedent_io_core::bridge_joint_outcomes::JointOutcomeBridgeError>
 pub fn <antecedent_io_core::bridge_trial_interval::TrialBridgeReleaseDesign>::const fn as_str(self) -> &'static str
 pub fn <antecedent_io_core::byte_cursor::ByteCursor<'a, E>>::const fn new(bytes: &'a [u8], short: fn() -> E) -> Self
 pub fn <antecedent_io_core::byte_cursor::ByteCursor<'a, E>>::const fn remaining(&self) -> usize
@@ -17223,10 +17270,10 @@ pub fn <antecedent_io_core::calibration::CalibrationInference>::fn from_label(la
 pub fn <antecedent_io_core::calibration::CalibrationStructure>::const fn as_str(self) -> &'static str
 pub fn <antecedent_io_core::calibration::CalibrationStructure>::fn from_axis(name: &str) -> Self
 pub fn <antecedent_io_core::callback_result_artifact::CallbackResultArtifact>::const fn record(&self) -> &antecedent_io_core::callback_result_artifact::CallbackResultRecord
-pub fn <antecedent_io_core::callback_result_artifact::CallbackResultArtifact>::fn contract_operations(&self) -> alloc::collections::btree::set::BTreeSet<antecedent_contract::interface_contract::declaration::ContractOperation>
 pub fn <antecedent_io_core::callback_result_artifact::CallbackResultArtifact>::fn declaration_identity(&self) -> &str
 pub fn <antecedent_io_core::callback_result_artifact::CallbackResultArtifact>::fn from_bytes(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::callback_result_artifact::CallbackResultArtifactError>
 pub fn <antecedent_io_core::callback_result_artifact::CallbackResultArtifact>::fn from_bytes_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::callback_result_artifact::CallbackResultArtifactError>
+pub fn <antecedent_io_core::callback_result_artifact::CallbackResultArtifact>::fn from_bytes_in(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::callback_result_artifact::CallbackResultArtifactError>
 pub fn <antecedent_io_core::callback_result_artifact::CallbackResultArtifact>::fn from_bytes_within(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize) -> core::result::Result<Self, antecedent_io_core::callback_result_artifact::CallbackResultArtifactError>
 pub fn <antecedent_io_core::callback_result_artifact::CallbackResultArtifact>::fn from_bytes_within_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::callback_result_artifact::CallbackResultArtifactError>
 pub fn <antecedent_io_core::callback_result_artifact::CallbackResultArtifact>::fn identity(&self) -> &str
@@ -17290,11 +17337,10 @@ pub fn <antecedent_io_core::cohort_decision::CohortBinding>::fn validate(&self) 
 pub fn <antecedent_io_core::cohort_decision::CohortBinding>::fn validate_within(&self, limits: &antecedent_io_core::cohort_decision::CohortIntakeLimits) -> core::result::Result<(), antecedent_io_core::cohort_decision::CohortRefusal>
 pub fn <antecedent_io_core::cohort_decision::CohortBinding>::fn weights(&self) -> &[f64]
 pub fn <antecedent_io_core::cohort_decision::CohortDecisionSource>::fn assumptions(&self) -> alloc::vec::Vec<alloc::string::String>
-pub fn <antecedent_io_core::cohort_decision::CohortDecisionSource>::fn build(model: &antecedent_io_core::cohort_decision::RetainedEffectModel, cohort: &antecedent_io_core::cohort_decision::CohortBinding, outcome_units: &str, options: &antecedent_io_core::cohort_decision::CohortOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::cohort_decision::CohortRefusal>
-pub fn <antecedent_io_core::cohort_decision::CohortDecisionSource>::fn build_within(model: &antecedent_io_core::cohort_decision::RetainedEffectModel, cohort: &antecedent_io_core::cohort_decision::CohortBinding, outcome_units: &str, options: &antecedent_io_core::cohort_decision::CohortOptions, ctx: &antecedent_core::execution::context::ExecutionContext, limits: &antecedent_io_core::cohort_decision::CohortIntakeLimits) -> core::result::Result<Self, antecedent_io_core::cohort_decision::CohortRefusal>
 pub fn <antecedent_io_core::cohort_decision::CohortDecisionSource>::fn cohort(&self) -> &antecedent_io_core::cohort_decision::CohortBinding
 pub fn <antecedent_io_core::cohort_decision::CohortDecisionSource>::fn consume(bytes: &[u8], expectation: &antecedent_io_core::cohort_decision::CohortExpectation) -> core::result::Result<Self, antecedent_io_core::cohort_decision::CohortRefusal>
 pub fn <antecedent_io_core::cohort_decision::CohortDecisionSource>::fn consume_expecting(bytes: &[u8], expectation: &antecedent_io_core::cohort_decision::CohortExpectation, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::cohort_decision::CohortRefusal>
+pub fn <antecedent_io_core::cohort_decision::CohortDecisionSource>::fn consume_in(bytes: &[u8], expectation: &antecedent_io_core::cohort_decision::CohortExpectation, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::cohort_decision::CohortRefusal>
 pub fn <antecedent_io_core::cohort_decision::CohortDecisionSource>::fn consume_with(bytes: &[u8], expectation: &antecedent_io_core::cohort_decision::CohortExpectation, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::cohort_decision::CohortRefusal>
 pub fn <antecedent_io_core::cohort_decision::CohortDecisionSource>::fn consume_with_expecting(bytes: &[u8], expectation: &antecedent_io_core::cohort_decision::CohortExpectation, ctx: &antecedent_core::execution::context::ExecutionContext, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::cohort_decision::CohortRefusal>
 pub fn <antecedent_io_core::cohort_decision::CohortDecisionSource>::fn consume_with_limits(bytes: &[u8], expectation: &antecedent_io_core::cohort_decision::CohortExpectation, ctx: &antecedent_core::execution::context::ExecutionContext, limits: &antecedent_io_core::cohort_decision::CohortIntakeLimits) -> core::result::Result<Self, antecedent_io_core::cohort_decision::CohortRefusal>
@@ -17318,6 +17364,7 @@ pub fn <antecedent_io_core::cohort_decision::CohortDecisionSource>::fn to_bytes(
 pub fn <antecedent_io_core::cohort_decision::CohortDecisionSource>::fn to_bytes_within(&self, artifact_id: &str, max_bytes: usize) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::cohort_decision::CohortRefusal>
 pub fn <antecedent_io_core::cohort_decision::CohortDecisionSource>::fn uncalibrated_standard_error(&self) -> core::option::Option<antecedent_io_core::cohort_decision::UncalibratedStandardError>
 pub fn <antecedent_io_core::cohort_decision::CohortExpectation>::fn for_identity(identity: impl core::convert::Into<alloc::string::String>) -> Self
+pub fn <antecedent_io_core::cohort_decision::CohortIntakeLimits>::fn in_context(ctx: &antecedent_core::execution::context::ExecutionContext) -> Self
 pub fn <antecedent_io_core::cohort_decision::CohortRefusal>::fn to_refusal(&self) -> antecedent_contract::external_refusal::ExternalRefusal
 pub fn <antecedent_io_core::cohort_decision::ContrastDeclaration>::fn regime_of(treatment: &str, active: f64, control: f64) -> alloc::string::String
 pub fn <antecedent_io_core::cohort_decision::CovariateShiftDeclaration>::fn new(source_population: &str, target_population: &str, modifiers: &[&str]) -> Self
@@ -17359,6 +17406,7 @@ pub fn <antecedent_io_core::composition_verification_artifact::CompositionVerifi
 pub fn <antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifact>::fn export(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifactError>
 pub fn <antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifact>::fn from_bytes(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifactError>
 pub fn <antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifact>::fn from_bytes_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifactError>
+pub fn <antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifact>::fn from_bytes_in(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifactError>
 pub fn <antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifact>::fn from_bytes_within(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize) -> core::result::Result<Self, antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifactError>
 pub fn <antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifact>::fn from_bytes_within_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifactError>
 pub fn <antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifact>::fn identity(&self) -> &str
@@ -17375,7 +17423,6 @@ pub fn <antecedent_io_core::container::StreamLease>::const fn bytes(&self) -> u6
 pub fn <antecedent_io_core::container::StreamLease>::fn buffer(&mut self) -> &mut [u8]
 pub fn <antecedent_io_core::container::StreamWork<'a>>::const fn new(ctx: &'a antecedent_core::execution::context::ExecutionContext) -> Self
 pub fn <antecedent_io_core::container::StreamWork<'a>>::const fn with_chunk_bytes(self, chunk_bytes: usize) -> Self
-pub fn <antecedent_io_core::container::StreamWork<'a>>::const fn with_decoder_window_log_max(self, decoder_window_log_max: u32) -> Self
 pub fn <antecedent_io_core::container::StreamWork<'a>>::const fn with_max_section_bytes(self, max_section_bytes: usize) -> Self
 pub fn <antecedent_io_core::container::StreamWork<'a>>::fn admit(&self, codec_bytes: u64) -> core::result::Result<antecedent_io_core::container::StreamLease, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::container::StreamWork<'a>>::fn decoder_workspace_bytes(&self) -> u64
@@ -17428,6 +17475,7 @@ pub fn <antecedent_io_core::cross_world_artifact::CrossWorldQueryWire>::fn to_qu
 pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::fn executor_mut(&mut self) -> &mut antecedent_counterfactual::selective::finite_executor::FiniteScmExecutor
 pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::fn from_bytes(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifactError>
 pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::fn from_bytes_expecting(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifactError>
+pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::fn from_bytes_in(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifactError>
 pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::fn from_bytes_within(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext, max_bytes: usize) -> core::result::Result<Self, antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifactError>
 pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::fn from_bytes_within_expecting(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext, max_bytes: usize, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifactError>
 pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::fn identity(&self) -> &antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionIdentity
@@ -17435,7 +17483,6 @@ pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionA
 pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::fn meta(&self) -> &antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionMeta
 pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::fn request(&self) -> &antecedent_counterfactual::selective::finite_executor::FiniteExecutionRequest
 pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::fn result(&self) -> &antecedent_counterfactual::selective::finite_executor::FiniteExecutionResult
-pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::fn seal(request: &antecedent_counterfactual::selective::finite_executor::FiniteExecutionRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifactError>
 pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact>::fn to_bytes(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifactError>
 pub fn <antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifactError>::fn refusal(&self) -> core::option::Option<antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionRefusalWire>
 pub fn <antecedent_io_core::dependency_key::DependencyClass>::const fn as_str(self) -> &'static str
@@ -17449,6 +17496,7 @@ pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn cov
 pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn draws(&self) -> &[f64]
 pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn from_bytes(bytes: &[u8], expected: &antecedent_io_core::distribution_artifact::DistributionIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn from_bytes_expecting(bytes: &[u8], expected: &antecedent_io_core::distribution_artifact::DistributionIdentity, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn from_bytes_in(bytes: &[u8], expected: &antecedent_io_core::distribution_artifact::DistributionIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn from_bytes_within(bytes: &[u8], expected: &antecedent_io_core::distribution_artifact::DistributionIdentity, limits: &antecedent_io_core::distribution_artifact::DistributionIntakeLimits) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn from_bytes_within_expecting(bytes: &[u8], expected: &antecedent_io_core::distribution_artifact::DistributionIdentity, limits: &antecedent_io_core::distribution_artifact::DistributionIntakeLimits, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn input_alignment(&self) -> core::result::Result<antecedent_contract::joint_law_rule::InputAlignment, antecedent_io_core::IoError>
@@ -17466,10 +17514,13 @@ pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn sha
 pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn to_bytes(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::distribution_artifact::DistributionArtifact>::fn to_bytes_within(&self, artifact_id: &str, limits: &antecedent_io_core::distribution_artifact::DistributionIntakeLimits) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::distribution_artifact::DistributionIdentity>::fn new(semantic: antecedent_io_core::quantity_wire::DistributionMeaningWire, quantities: &[antecedent_contract::quantity::ScientificQuantity], alignment: antecedent_io_core::distribution_artifact::DrawAlignment, provenance: antecedent_io_core::distribution_artifact::DistributionProvenance) -> core::result::Result<Self, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::distribution_artifact::DistributionIntakeLimits>::fn from_byte_ceiling(max_bytes: usize) -> Self
+pub fn <antecedent_io_core::distribution_artifact::DistributionIntakeLimits>::fn in_context(ctx: &antecedent_core::execution::context::ExecutionContext) -> Self
 pub fn <antecedent_io_core::distribution_artifact::DistributionProvenance>::fn from_provider(identity: &antecedent_contract::external::ProviderObjectIdentity, source_id: impl core::convert::Into<alloc::string::String>, rng_id: impl core::convert::Into<alloc::string::String>, causal_contract_id: impl core::convert::Into<alloc::string::String>) -> Self
 pub fn <antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact>::const fn ledger(&self) -> &antecedent_contract::evidence_ledger::ledger::EvidenceLedger
 pub fn <antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact>::fn from_bytes(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifactError>
 pub fn <antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact>::fn from_bytes_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifactError>
+pub fn <antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact>::fn from_bytes_in(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifactError>
 pub fn <antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact>::fn from_bytes_within(bytes: &[u8], expected_identity: core::option::Option<&str>, limits: &antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerIntakeLimits) -> core::result::Result<Self, antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifactError>
 pub fn <antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact>::fn from_bytes_within_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, limits: &antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerIntakeLimits, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifactError>
 pub fn <antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact>::fn identity(&self) -> &str
@@ -17477,6 +17528,7 @@ pub fn <antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact>::f
 pub fn <antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact>::fn syntheses(&self) -> &[antecedent_io_core::evidence_ledger_artifact::ComputedSynthesis]
 pub fn <antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact>::fn to_bytes(ledger: &antecedent_contract::evidence_ledger::ledger::EvidenceLedger, syntheses: &[antecedent_io_core::evidence_ledger_artifact::SynthesisRecord], artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifactError>
 pub fn <antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifactError>::fn refusal(&self) -> core::option::Option<(&'static str, &'static str, alloc::string::String)>
+pub fn <antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerIntakeLimits>::fn in_context(ctx: &antecedent_core::execution::context::ExecutionContext) -> Self
 pub fn <antecedent_io_core::exact_law_wire::ExactLawWire>::fn from_law(law: &antecedent_expr::exact::ExactDiscreteLaw) -> Self
 pub fn <antecedent_io_core::exact_law_wire::ExactLawWire>::fn metadata(law: &antecedent_expr::exact::ExactDiscreteLaw) -> Self
 pub fn <antecedent_io_core::exact_law_wire::ExactLawWire>::fn to_law(&self) -> core::result::Result<antecedent_expr::exact::ExactDiscreteLaw, antecedent_io_core::IoError>
@@ -17484,15 +17536,18 @@ pub fn <antecedent_io_core::expr_wire::BorrowedExprArenaWire<'a>>::fn new(arena:
 pub fn <antecedent_io_core::external_callback_artifact::ExternalCallbackArtifact>::fn artifact_id(&self) -> alloc::string::String
 pub fn <antecedent_io_core::external_callback_artifact::ExternalCallbackArtifact>::fn consume(bytes: &[u8], request: &[u8; 32], provider: &[u8; 32]) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_callback_artifact::ExternalCallbackArtifact>::fn consume_expecting(bytes: &[u8], request: &[u8; 32], provider: &[u8; 32], retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::external_callback_artifact::ExternalCallbackArtifact>::fn consume_in(bytes: &[u8], request: &[u8; 32], provider: &[u8; 32], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_callback_artifact::ExternalCallbackArtifact>::fn consume_within(bytes: &[u8], request: &[u8; 32], provider: &[u8; 32], max_bytes: usize) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_callback_artifact::ExternalCallbackArtifact>::fn consume_within_expecting(bytes: &[u8], request: &[u8; 32], provider: &[u8; 32], max_bytes: usize, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_callback_artifact::ExternalCallbackArtifact>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_callback_artifact::ExternalCallbackArtifact>::fn inspect(bytes: &[u8]) -> core::result::Result<Self, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::external_callback_artifact::ExternalCallbackArtifact>::fn inspect_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_callback_artifact::ExternalCallbackArtifact>::fn inspect_within(bytes: &[u8], max_bytes: usize) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_callback_artifact::ExternalCallbackArtifact>::fn recognizes(bytes: &[u8]) -> bool
 pub fn <antecedent_io_core::external_claim_artifact::ExternalClaimArtifact>::fn from_bound_claim(claim: &antecedent_contract::external_binding::BoundExternalClaim, causal_contract_id: &str) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_claim_artifact::ExternalClaimArtifact>::fn from_bytes(bytes: &[u8], expected: &antecedent_io_core::external_claim_artifact::ExternalClaimIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_claim_artifact::ExternalClaimArtifact>::fn from_bytes_expecting(bytes: &[u8], expected: &antecedent_io_core::external_claim_artifact::ExternalClaimIdentity, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::external_claim_artifact::ExternalClaimArtifact>::fn from_bytes_in(bytes: &[u8], expected: &antecedent_io_core::external_claim_artifact::ExternalClaimIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_claim_artifact::ExternalClaimArtifact>::fn from_bytes_within(bytes: &[u8], expected: &antecedent_io_core::external_claim_artifact::ExternalClaimIdentity, max_bytes: usize) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_claim_artifact::ExternalClaimArtifact>::fn from_bytes_within_expecting(bytes: &[u8], expected: &antecedent_io_core::external_claim_artifact::ExternalClaimIdentity, max_bytes: usize, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_claim_artifact::ExternalClaimArtifact>::fn metadata(&self) -> &antecedent_io_core::external_claim_artifact::ExternalClaimMetadata
@@ -17508,6 +17563,7 @@ pub fn <antecedent_io_core::external_column_claim_artifact::ExternalColumnClaimA
 pub fn <antecedent_io_core::external_column_claim_artifact::ExternalColumnClaimArtifact>::fn from_bound_claim_with_limits(claim: &antecedent_contract::external_binding::BoundExternalClaim, causal_contract_id: &str, limits: &antecedent_io_core::external_column_claim_artifact::ExternalColumnIntakeLimits) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_column_claim_artifact::ExternalColumnClaimArtifact>::fn from_bytes(bytes: &[u8], expected: &antecedent_io_core::external_column_claim_artifact::ExternalColumnIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_column_claim_artifact::ExternalColumnClaimArtifact>::fn from_bytes_expecting(bytes: &[u8], expected: &antecedent_io_core::external_column_claim_artifact::ExternalColumnIdentity, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::external_column_claim_artifact::ExternalColumnClaimArtifact>::fn from_bytes_in(bytes: &[u8], expected: &antecedent_io_core::external_column_claim_artifact::ExternalColumnIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_column_claim_artifact::ExternalColumnClaimArtifact>::fn from_bytes_with_limits(bytes: &[u8], expected: &antecedent_io_core::external_column_claim_artifact::ExternalColumnIdentity, limits: &antecedent_io_core::external_column_claim_artifact::ExternalColumnIntakeLimits) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_column_claim_artifact::ExternalColumnClaimArtifact>::fn from_bytes_with_limits_expecting(bytes: &[u8], expected: &antecedent_io_core::external_column_claim_artifact::ExternalColumnIdentity, limits: &antecedent_io_core::external_column_claim_artifact::ExternalColumnIntakeLimits, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_column_claim_artifact::ExternalColumnClaimArtifact>::fn from_bytes_within(bytes: &[u8], expected: &antecedent_io_core::external_column_claim_artifact::ExternalColumnIdentity, max_bytes: usize) -> core::result::Result<Self, antecedent_io_core::IoError>
@@ -17516,6 +17572,7 @@ pub fn <antecedent_io_core::external_column_claim_artifact::ExternalColumnClaimA
 pub fn <antecedent_io_core::external_column_claim_artifact::ExternalColumnClaimArtifact>::fn provenance_label(&self) -> alloc::string::String
 pub fn <antecedent_io_core::external_column_claim_artifact::ExternalColumnClaimArtifact>::fn to_bytes(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::external_column_claim_artifact::ExternalColumnClaimArtifact>::fn to_bytes_with_limits(&self, artifact_id: &str, limits: &antecedent_io_core::external_column_claim_artifact::ExternalColumnIntakeLimits) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::external_column_claim_artifact::ExternalColumnIntakeLimits>::fn in_context(ctx: &antecedent_core::execution::context::ExecutionContext) -> Self
 pub fn <antecedent_io_core::frozen_scores_artifact::FrozenScoreTable>::const fn input_rows(&self) -> u64
 pub fn <antecedent_io_core::frozen_scores_artifact::FrozenScoreTable>::const fn meta(&self) -> &antecedent_io_core::frozen_scores_artifact::FrozenScoresMeta
 pub fn <antecedent_io_core::frozen_scores_artifact::FrozenScoreTable>::fn declared(&self) -> core::result::Result<antecedent_core::recalc::StageIdentities, antecedent_io_core::frozen_scores_artifact::FrozenScoresArtifactError>
@@ -17523,6 +17580,7 @@ pub fn <antecedent_io_core::frozen_scores_artifact::FrozenScoreTable>::fn estima
 pub fn <antecedent_io_core::frozen_scores_artifact::FrozenScoreTable>::fn fit_identity(&self) -> core::result::Result<antecedent_core::recalc::StageIdentity, antecedent_io_core::frozen_scores_artifact::FrozenScoresArtifactError>
 pub fn <antecedent_io_core::frozen_scores_artifact::FrozenScoreTable>::fn from_bytes(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::frozen_scores_artifact::FrozenScoresArtifactError>
 pub fn <antecedent_io_core::frozen_scores_artifact::FrozenScoreTable>::fn from_bytes_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::frozen_scores_artifact::FrozenScoresArtifactError>
+pub fn <antecedent_io_core::frozen_scores_artifact::FrozenScoreTable>::fn from_bytes_in(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::frozen_scores_artifact::FrozenScoresArtifactError>
 pub fn <antecedent_io_core::frozen_scores_artifact::FrozenScoreTable>::fn from_bytes_within(bytes: &[u8], expected_identity: core::option::Option<&str>, limits: &antecedent_io_core::frozen_scores_artifact::FrozenScoresIntakeLimits) -> core::result::Result<Self, antecedent_io_core::frozen_scores_artifact::FrozenScoresArtifactError>
 pub fn <antecedent_io_core::frozen_scores_artifact::FrozenScoreTable>::fn from_bytes_within_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, limits: &antecedent_io_core::frozen_scores_artifact::FrozenScoresIntakeLimits, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::frozen_scores_artifact::FrozenScoresArtifactError>
 pub fn <antecedent_io_core::frozen_scores_artifact::FrozenScoreTable>::fn identity(&self) -> &str
@@ -17531,6 +17589,7 @@ pub fn <antecedent_io_core::frozen_scores_artifact::FrozenScoreTable>::fn snapsh
 pub fn <antecedent_io_core::frozen_scores_artifact::FrozenScoreTable>::fn table_wire(&self) -> antecedent_io_core::score_wire::ScoreTableWire
 pub fn <antecedent_io_core::frozen_scores_artifact::FrozenScoreTable>::fn to_bytes(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::frozen_scores_artifact::FrozenScoresArtifactError>
 pub fn <antecedent_io_core::frozen_scores_artifact::FrozenScoresArtifactError>::fn refusal(&self) -> core::option::Option<(&'static str, &'static str, alloc::string::String)>
+pub fn <antecedent_io_core::frozen_scores_artifact::FrozenScoresIntakeLimits>::fn in_context(ctx: &antecedent_core::execution::context::ExecutionContext) -> Self
 pub fn <antecedent_io_core::graphless_support::GraphlessRouteRow>::const fn support_key(&self) -> antecedent_io_core::graphless_support::GraphlessSupportKey<'static>
 pub fn <antecedent_io_core::graphless_support::GraphlessRouteRow>::fn id(&self) -> alloc::string::String
 pub fn <antecedent_io_core::graphless_support::GraphlessThresholds>::fn admits(&self, observed: antecedent_io_core::graphless_support::GraphlessAssignmentSupport) -> bool
@@ -17553,6 +17612,7 @@ pub fn <antecedent_io_core::measurement_model_wire::BinaryObservationRows>::fn v
 pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::fn covers_data_identity(&self, identity: &antecedent_core::identity::SemanticDigest) -> bool
 pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::fn from_bytes(bytes: &[u8], expected_model_identity: &str) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::fn from_bytes_expecting(bytes: &[u8], expected_model_identity: &str, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::fn from_bytes_in(bytes: &[u8], expected_model_identity: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::fn from_bytes_within(bytes: &[u8], expected_model_identity: &str, max_bytes: usize) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::fn from_bytes_within_expecting(bytes: &[u8], expected_model_identity: &str, max_bytes: usize, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::fn metadata(&self) -> &antecedent_io_core::measurement_model_wire::MeasurementModelMetadata
@@ -17562,6 +17622,7 @@ pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::f
 pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::fn result(&self) -> core::result::Result<core::option::Option<antecedent_io_core::measurement_model_wire::MeasurementResult>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::fn to_bytes(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::fn validate_model_identity(bytes: &[u8]) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::measurement_model_wire::MeasurementModelArtifact>::fn validate_model_identity_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire>::fn coordinate_list(&self) -> alloc::vec::Vec<antecedent_contract::mechanism_revision::pooling::JointPoolingCoordinate>
 pub fn <antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire>::fn member_evidence(&self) -> core::result::Result<alloc::vec::Vec<alloc::vec::Vec<antecedent_contract::evidence_ledger::ids::SourceId>>, antecedent_io_core::MechanismRevisionArtifactError>
 pub fn <antecedent_io_core::mechanism_revision_artifact::JointPoolingPremisesWire>::fn new(admission: &antecedent_contract::mechanism_revision::pooling::JointPoolingAdmission, member_evidence: &[alloc::vec::Vec<antecedent_contract::evidence_ledger::ids::SourceId>], exchangeability: antecedent_model::compose::pooling::Exchangeability, between: &antecedent_model::compose::joint_pooling::JointBetween, meaning: antecedent_model::compose::descriptor::UncertaintyMeaning, within_declaration: alloc::vec::Vec<alloc::string::String>, units: &[antecedent_model::compose::joint_pooling::JointUnit]) -> core::result::Result<Self, antecedent_io_core::MechanismRevisionArtifactError>
@@ -17574,15 +17635,12 @@ pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::cons
 pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::fn consume(bytes: &[u8], expected: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::pag_identification::PagReplayError>
 pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::fn consume_expecting(bytes: &[u8], expected: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::pag_identification::PagReplayError>
 pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::fn evaluate(&self, joint: antecedent_expr::exact::ExactDiscreteLaw, bindings: &antecedent_expr::provider::Assignment, limits: antecedent_expr::exact_plan::ExactEvaluationLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_expr::exact_plan::ExactDistribution, antecedent_io_core::pag_identification::PagReplayError>
-pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::fn execute(problem: antecedent_io_core::pag_identification::PagIdentificationProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::pag_identification::PagReplayError>
-pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::fn execute_retaining_stop(problem: antecedent_io_core::pag_identification::PagIdentificationProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::pag_identification::PagReplayError>
 pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::fn identity(&self) -> &str
 pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::fn recognizes(bytes: &[u8]) -> bool
 pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::fn to_bytes(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::pag_identification::PagReplayError>
 pub fn <antecedent_io_core::pag_identification::PagIdentificationProblem>::fn identity(&self) -> core::result::Result<antecedent_core::identity::SemanticDigest, antecedent_io_core::pag_identification::PagReplayError>
 pub fn <antecedent_io_core::pag_identification::PagIdentificationProblem>::fn validate(&self) -> core::result::Result<(), antecedent_io_core::pag_identification::PagReplayError>
 pub fn <antecedent_io_core::patient_surrogate::PatientSurrogateReading>::const fn as_str(self) -> &'static str
-pub fn <antecedent_io_core::patient_surrogate::PatientSurrogateRequest>::fn evaluate(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::patient_surrogate::PatientSurrogateResult, antecedent_io_core::patient_surrogate::PatientSurrogateError>
 pub fn <antecedent_io_core::patient_surrogate::PatientSurrogateRequest>::fn export(&self, result: &antecedent_io_core::patient_surrogate::PatientSurrogateResult, program: antecedent_core::identity::SemanticDigest, artifact_id: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::patient_surrogate::PatientSurrogateError>
 pub fn <antecedent_io_core::patient_surrogate::PatientSurrogateRequest>::fn identity(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_core::identity::SemanticDigest, antecedent_io_core::patient_surrogate::PatientSurrogateError>
 pub fn <antecedent_io_core::patient_surrogate::PatientSurrogateRequest>::fn validate(&self) -> core::result::Result<(), antecedent_io_core::patient_surrogate::PatientSurrogateError>
@@ -17596,12 +17654,15 @@ pub fn <antecedent_io_core::patient_surrogate::PatientSurrogateResult>::fn ident
 pub fn <antecedent_io_core::patient_surrogate::PatientSurrogateResult>::fn point(&self) -> core::result::Result<f64, antecedent_io_core::patient_surrogate::PatientSurrogateError>
 pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn decode(bytes: &[u8]) -> core::result::Result<Self, antecedent_io_core::patient_surrogate::PatientSurrogateError>
 pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn decode_expecting(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::patient_surrogate::PatientSurrogateError>
+pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn decode_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::patient_surrogate::PatientSurrogateError>
 pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn open(bytes: &[u8], program: antecedent_core::identity::SemanticDigest, result: antecedent_core::identity::SemanticDigest) -> core::result::Result<Self, antecedent_io_core::patient_surrogate::PatientSurrogateError>
 pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn open_expecting(bytes: &[u8], program: antecedent_core::identity::SemanticDigest, result: antecedent_core::identity::SemanticDigest, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::patient_surrogate::PatientSurrogateError>
+pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn open_in(bytes: &[u8], program: antecedent_core::identity::SemanticDigest, result: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::patient_surrogate::PatientSurrogateError>
 pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn verify(&self, program: antecedent_core::identity::SemanticDigest, result: &antecedent_io_core::patient_surrogate::PatientSurrogateResult) -> core::result::Result<(), antecedent_io_core::patient_surrogate::PatientSurrogateError>
 pub fn <antecedent_io_core::propagation_chain_record::PropagationChainDraftWire>::fn plan(&self) -> core::result::Result<antecedent_contract::propagation_chain::ChainPlan, antecedent_io_core::PropagationChainError>
 pub fn <antecedent_io_core::propagation_chain_record::PropagationChainDraftWire>::fn plan_within(&self, limits: &antecedent_io_core::propagation_chain_record::PropagationChainLimits) -> core::result::Result<antecedent_contract::propagation_chain::ChainPlan, antecedent_io_core::PropagationChainError>
 pub fn <antecedent_io_core::provider_envelope::ProviderEnvelopeHeader>::fn artifact_id(&self) -> alloc::string::String
+pub fn <antecedent_io_core::provider_envelope::ProviderEnvelopeLimits>::fn within(ctx: &antecedent_core::execution::context::ExecutionContext) -> Self
 pub fn <antecedent_io_core::provider_replay::ProviderReplay>::const fn fresh_against(&self, previous: &Self) -> antecedent_io_core::provider_replay::ReplayFreshness
 pub fn <antecedent_io_core::provider_verification_artifact::ProviderVerificationReceiptWire>::fn into_receipt(self) -> core::result::Result<antecedent_contract::provider_verification::ProviderVerificationReceipt, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::query_wire::BorrowedRetainedQueryWire<'a>>::const fn new(query: &'a antecedent_core::query::variants::CausalQuery, source: &'a antecedent_core::query::variants::CausalQuery, encoded: &'a antecedent_io_core::CausalQueryWire) -> Self
@@ -17632,6 +17693,7 @@ pub fn <antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifact>::con
 pub fn <antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifact>::fn capabilities(&self) -> core::result::Result<antecedent_core::recalc::RecalcCapabilities, antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifactError>
 pub fn <antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifact>::fn from_bytes(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifactError>
 pub fn <antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifact>::fn from_bytes_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifactError>
+pub fn <antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifact>::fn from_bytes_in(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifactError>
 pub fn <antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifact>::fn from_bytes_within(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize) -> core::result::Result<Self, antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifactError>
 pub fn <antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifact>::fn from_bytes_within_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifactError>
 pub fn <antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifact>::fn plan_identity(&self) -> &str
@@ -17652,12 +17714,14 @@ pub fn <antecedent_io_core::score_wire::ScoreTableWire>::fn check(&self) -> core
 pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::const fn state(&self) -> &antecedent_discovery::selective::portable::PortableDiscoveryState
 pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn from_bytes(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifactError>
 pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn from_bytes_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifactError>
+pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn from_bytes_in(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifactError>
 pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn from_bytes_with_limits(bytes: &[u8], expected_identity: core::option::Option<&str>, limits: &antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryIntakeLimits) -> core::result::Result<Self, antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifactError>
 pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn from_bytes_with_limits_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, limits: &antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryIntakeLimits, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifactError>
 pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn from_bytes_within(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize) -> core::result::Result<Self, antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifactError>
 pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn from_bytes_within_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifactError>
 pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn identity(&self) -> &str
 pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn inspect(bytes: &[u8]) -> core::result::Result<antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryMeta, antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifactError>
+pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn inspect_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryMeta, antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifactError>
 pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn seal(state: &antecedent_discovery::selective::portable::PortableDiscoveryState) -> core::result::Result<(Self, antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryMeta), antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifactError>
 pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn seal_with_limits(state: &antecedent_discovery::selective::portable::PortableDiscoveryState, limits: &antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryIntakeLimits) -> core::result::Result<(Self, antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryMeta), antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifactError>
 pub fn <antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact>::fn to_bytes(state: &antecedent_discovery::selective::portable::PortableDiscoveryState, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifactError>
@@ -17671,6 +17735,7 @@ pub fn <antecedent_io_core::sensitivity_artifact::SensitivityArtifact>::fn coord
 pub fn <antecedent_io_core::sensitivity_artifact::SensitivityArtifact>::fn decision_outcome(&self, range: core::option::Option<(f64, f64)>) -> core::result::Result<antecedent_io_core::sensitivity_artifact::SensitivityOutcome, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::sensitivity_artifact::SensitivityArtifact>::fn from_bytes(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::sensitivity_artifact::SensitivityIdentity>) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::sensitivity_artifact::SensitivityArtifact>::fn from_bytes_expecting(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::sensitivity_artifact::SensitivityIdentity>, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::sensitivity_artifact::SensitivityArtifact>::fn from_bytes_in(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::sensitivity_artifact::SensitivityIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::sensitivity_artifact::SensitivityArtifact>::fn from_bytes_within(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::sensitivity_artifact::SensitivityIdentity>, limits: &antecedent_io_core::sensitivity_artifact::SensitivityLimits) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::sensitivity_artifact::SensitivityArtifact>::fn from_bytes_within_expecting(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::sensitivity_artifact::SensitivityIdentity>, limits: &antecedent_io_core::sensitivity_artifact::SensitivityLimits, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::sensitivity_artifact::SensitivityArtifact>::fn from_joint_result<R>(result: &R, effect: &antecedent_contract::quantity::ScientificQuantity, grid_points: usize, actions: alloc::vec::Vec<antecedent_io_core::sensitivity_artifact::ActionUtility>, causal_contract_id: &str) -> core::result::Result<Self, antecedent_io_core::IoError> where antecedent_io_core::sensitivity_artifact::JointSensitivityView: core::convert::From<&'a R>
@@ -17705,6 +17770,7 @@ pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn consu
 pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn consume_admitted(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::staleness_artifact::AdmittedStalenessBaseline, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn consume_admitted_expecting(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<antecedent_io_core::staleness_artifact::AdmittedStalenessBaseline, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn consume_expecting(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::IoError>
+pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn consume_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn expected_features(&self) -> alloc::vec::Vec<alloc::string::String>
 pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn expected_seal(&self) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
@@ -17712,6 +17778,7 @@ pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn seale
 pub fn <antecedent_io_core::staleness_artifact::StalenessBaselineWire>::fn verify(&self) -> core::result::Result<(), antecedent_io_core::IoError>
 pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifact>::fn from_bytes(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>
 pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifact>::fn from_bytes_expecting(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>
+pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifact>::fn from_bytes_in(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>
 pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifact>::fn from_bytes_within(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext, max_bytes: usize) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>
 pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifact>::fn from_bytes_within_expecting(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext, max_bytes: usize, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>
 pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifact>::fn identity(&self) -> &antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualIdentity
@@ -17724,12 +17791,12 @@ pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfac
 pub fn <antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>::fn refusal(&self) -> core::option::Option<antecedent_io_core::temporal_counterfactual_artifact::RefusalWire>
 pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn from_bytes(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifactError>
 pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn from_bytes_expecting(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifactError>
+pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn from_bytes_in(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifactError>
 pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn identity(&self) -> &antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalIdentity
 pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn meta(&self) -> &antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualMeta
 pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn report(&self) -> antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalReportWire
 pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn request(&self) -> &antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalRequestWire
 pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn result(&self) -> &antecedent_counterfactual::temporal_cross_world::general::GeneralTemporalResult
-pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn seal(request: &antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifactError>
 pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact>::fn to_bytes(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifactError>
 pub fn <antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifactError>::fn refusal(&self) -> core::option::Option<antecedent_io_core::temporal_counterfactual_artifact::RefusalWire>
 pub fn <antecedent_io_core::temporal_recalc_artifact::TemporalFunctionalWire>::fn sequences(&self) -> alloc::vec::Vec<alloc::vec::Vec<u32>>
@@ -17766,6 +17833,7 @@ pub fn <antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifact
 pub fn <antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifact>::fn consumed_port(&self) -> &str
 pub fn <antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifact>::fn from_bytes(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifactError>
 pub fn <antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifact>::fn from_bytes_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifactError>
+pub fn <antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifact>::fn from_bytes_in(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifactError>
 pub fn <antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifact>::fn from_bytes_within(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize) -> core::result::Result<Self, antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifactError>
 pub fn <antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifact>::fn from_bytes_within_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifactError>
 pub fn <antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifact>::fn handoff_identity(&self) -> alloc::string::String
@@ -17796,6 +17864,7 @@ pub fn <antecedent_io_core::transport_revalidation_artifact::TransportRevalidati
 pub fn <antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifact>::const fn revalidation(&self) -> &antecedent_contract::transport_revalidation::TransportRevalidation
 pub fn <antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifact>::fn from_bytes(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifactError>
 pub fn <antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifact>::fn from_bytes_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifactError>
+pub fn <antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifact>::fn from_bytes_in(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifactError>
 pub fn <antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifact>::fn from_bytes_within(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize) -> core::result::Result<Self, antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifactError>
 pub fn <antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifact>::fn from_bytes_within_expecting(bytes: &[u8], expected_identity: core::option::Option<&str>, max_bytes: usize, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifactError>
 pub fn <antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifact>::fn identity(&self) -> &str
@@ -17810,6 +17879,7 @@ pub fn <antecedent_io_core::transported_counterfactual_artifact::TransportedCoun
 pub fn <antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifact>::const fn result(&self) -> &antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire
 pub fn <antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifact>::fn from_bytes(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualIdentity>) -> core::result::Result<Self, antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError>
 pub fn <antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifact>::fn from_bytes_expecting(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualIdentity>, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError>
+pub fn <antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifact>::fn from_bytes_in(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError>
 pub fn <antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifact>::fn from_bytes_with_limits(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualIdentity>, limits: &antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualLimits) -> core::result::Result<Self, antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError>
 pub fn <antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifact>::fn from_bytes_with_limits_expecting(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualIdentity>, limits: &antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualLimits, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError>
 pub fn <antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifact>::fn from_bytes_within(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualIdentity>, max_bytes: usize) -> core::result::Result<Self, antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError>
@@ -17889,6 +17959,10 @@ pub fn antecedent_io_core::analysis_wire::identification_from_wire(w: &anteceden
 pub fn antecedent_io_core::analysis_wire::identification_to_wire(r: &antecedent_identify::result::IdentificationResult) -> core::result::Result<antecedent_io_core::IdentificationResultWire, antecedent_io_core::IoError>
 pub fn antecedent_io_core::analysis_wire::identification_to_wire_with_registry(r: &antecedent_identify::result::IdentificationResult, registry: core::option::Option<&antecedent_core::query::population::PopulationRegistry>) -> core::result::Result<antecedent_io_core::IdentificationResultWire, antecedent_io_core::IoError>
 pub fn antecedent_io_core::analysis_wire::validate_refutation_scope(scope: &antecedent_io_core::analysis_wire::RefutationScopeWire) -> core::result::Result<(), antecedent_io_core::IoError>
+pub fn antecedent_io_core::artifact_admission::admit_artifact_bytes(ctx: &antecedent_core::execution::context::ExecutionContext, len: usize) -> core::result::Result<antecedent_core::execution::admission::AdmissionLease, antecedent_io_core::IoError>
+pub fn antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx: &antecedent_core::execution::context::ExecutionContext) -> usize
+pub fn antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient() -> usize
+pub fn antecedent_io_core::artifact_admission::artifact_byte_ceiling_for(memory_limit: core::option::Option<u64>) -> usize
 pub fn antecedent_io_core::artifact_codec::container_kind(bytes: &[u8]) -> core::option::Option<alloc::string::String>
 pub fn antecedent_io_core::artifact_codec::decode_container(kind: &str, max_bytes: usize, section_ids: &[&str], bytes: &[u8]) -> core::result::Result<alloc::vec::Vec<alloc::vec::Vec<u8>>, antecedent_io_core::CodecError>
 pub fn antecedent_io_core::artifact_codec::decode_sectioned<E: antecedent_io_core::artifact_codec::ArtifactFamilyError, M: serde_core::de::DeserializeOwned>(kind: &str, max_bytes: usize, meta_section: &str, payload_sections: &[&str], supported_version: u16, bytes: &[u8]) -> core::result::Result<(M, alloc::vec::Vec<alloc::vec::Vec<u8>>), E>
@@ -17937,6 +18011,7 @@ pub fn antecedent_io_core::calibration::resolve_passing_range(record: &anteceden
 pub fn antecedent_io_core::callback_result_artifact::output_values_digest(values: &[f64]) -> alloc::string::String
 pub fn antecedent_io_core::canonical_dag_wire(dag: &antecedent_graph::dag::Dag) -> core::result::Result<antecedent_io_core::DagWire, antecedent_io_core::IoError>
 pub fn antecedent_io_core::canonical_json::canonical_json_digest(domain: &str, json: &str) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
+pub fn antecedent_io_core::canonical_json::canonical_json_digest_in(domain: &str, json: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn antecedent_io_core::canonical_json::canonical_json_digest_with(domain: &str, json: &str, limits: &antecedent_io_core::canonical_json::CanonicalJsonLimits) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn antecedent_io_core::canonical_json::canonical_json_value_digest(domain: &str, value: &serde_json::value::Value) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn antecedent_io_core::canonical_json::canonical_json_value_digest_with(domain: &str, value: &serde_json::value::Value, limits: &antecedent_io_core::canonical_json::CanonicalJsonLimits) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
@@ -18030,7 +18105,7 @@ pub fn antecedent_io_core::convert::schema_wire_from_v01(v01: &antecedent_io_cor
 pub fn antecedent_io_core::convert::to_cbor<T: serde_core::ser::Serialize>(value: &T) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
 pub fn antecedent_io_core::convert::vars_from_raw(raw: &[u32]) -> alloc::sync::Arc<[antecedent_core::ids::VariableId]>
 pub fn antecedent_io_core::convert::vars_to_raw(vars: &[antecedent_core::ids::VariableId]) -> alloc::vec::Vec<u32>
-pub fn antecedent_io_core::counterfactual_transport_wire::check_decision_inputs(problem: &antecedent_io_core::counterfactual_transport_wire::CounterfactualTransportProblemWire, query: &antecedent_io_core::counterfactual_transport_wire::CounterfactualTransportQueryWire, variable_names: &[alloc::string::String], _search: &antecedent_io_core::counterfactual_transport_wire::CounterfactualTransportSearchLimitsWire, catalog: &antecedent_io_core::transport_catalog_wire::EvidenceCatalogWire) -> core::result::Result<(), antecedent_io_core::counterfactual_transport_wire::DecisionInputFault>
+pub fn antecedent_io_core::counterfactual_transport_wire::check_decision_inputs(problem: &antecedent_io_core::counterfactual_transport_wire::CounterfactualTransportProblemWire, _query: &antecedent_io_core::counterfactual_transport_wire::CounterfactualTransportQueryWire, variable_names: &[alloc::string::String], _search: &antecedent_io_core::counterfactual_transport_wire::CounterfactualTransportSearchLimitsWire, _catalog: &antecedent_io_core::transport_catalog_wire::EvidenceCatalogWire) -> core::result::Result<(), antecedent_io_core::counterfactual_transport_wire::DecisionInputFault>
 pub fn antecedent_io_core::cpdag_from_dot(dot: &str) -> core::result::Result<antecedent_graph::cpdag::Cpdag, antecedent_io_core::IoError>
 pub fn antecedent_io_core::cpdag_from_gml(gml: &str) -> core::result::Result<antecedent_graph::cpdag::Cpdag, antecedent_io_core::IoError>
 pub fn antecedent_io_core::cpdag_from_json(json: &str) -> core::result::Result<antecedent_graph::cpdag::Cpdag, antecedent_io_core::IoError>
@@ -18078,6 +18153,7 @@ pub fn antecedent_io_core::digest_wire<T: serde_core::ser::Serialize>(domain: an
 pub fn antecedent_io_core::discovery_wire::temporal_dag_from_wire(w: &antecedent_io_core::TemporalGraphWire) -> core::result::Result<antecedent_graph::temporal::TemporalDag, antecedent_io_core::IoError>
 pub fn antecedent_io_core::discovery_wire::temporal_dag_to_wire(g: &antecedent_graph::temporal::TemporalDag) -> core::result::Result<antecedent_io_core::TemporalGraphWire, antecedent_io_core::IoError>
 pub fn antecedent_io_core::distribution_artifact::convert_legacy_posterior(legacy: &antecedent_io_core::EncodedArtifact, expected: antecedent_io_core::distribution_artifact::DistributionIdentity, bindings: &[antecedent_io_core::distribution_artifact::LegacyPosteriorBinding]) -> core::result::Result<antecedent_io_core::distribution_artifact::DistributionArtifact, antecedent_io_core::IoError>
+pub fn antecedent_io_core::distribution_artifact::convert_legacy_posterior_in(legacy: &antecedent_io_core::EncodedArtifact, expected: antecedent_io_core::distribution_artifact::DistributionIdentity, bindings: &[antecedent_io_core::distribution_artifact::LegacyPosteriorBinding], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::distribution_artifact::DistributionArtifact, antecedent_io_core::IoError>
 pub fn antecedent_io_core::encode_external_estimate_claim(attach: &antecedent_io_core::ExternalEstimateAttach) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
 pub fn antecedent_io_core::encode_posterior_artifact(meta: &antecedent_io_core::CausalPosteriorWire, draws_colmajor: &[f64], artifact_id: &str, library_version: &str) -> core::result::Result<antecedent_io_core::EncodedArtifact, antecedent_io_core::IoError>
 pub fn antecedent_io_core::encode_prior_source_meta(meta: &antecedent_io_core::PriorSourceMeta) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
@@ -18148,7 +18224,6 @@ pub fn antecedent_io_core::graph_mixed::pag_with_names_from_json(json: &str) -> 
 pub fn antecedent_io_core::graph_mixed::pag_with_names_from_json_with_limits(json: &str, limits: &antecedent_io_core::convert::GraphLimits) -> core::result::Result<(antecedent_graph::pag::Pag, alloc::vec::Vec<alloc::string::String>), antecedent_io_core::IoError>
 pub fn antecedent_io_core::graph_mixed::pag_with_names_from_networkx_node_link(json: &str) -> core::result::Result<(antecedent_graph::pag::Pag, alloc::vec::Vec<alloc::string::String>), antecedent_io_core::IoError>
 pub fn antecedent_io_core::graph_mixed::pag_with_names_from_networkx_node_link_with_limits(json: &str, limits: &antecedent_io_core::convert::GraphLimits) -> core::result::Result<(antecedent_graph::pag::Pag, alloc::vec::Vec<alloc::string::String>), antecedent_io_core::IoError>
-pub fn antecedent_io_core::graph_networkx::dag_wire_from_networkx_node_link(json: &str) -> core::result::Result<antecedent_io_core::DagWire, antecedent_io_core::IoError>
 pub fn antecedent_io_core::graph_networkx::dag_with_names_from_networkx_adjacency(json: &str) -> core::result::Result<(antecedent_graph::dag::Dag, alloc::vec::Vec<alloc::string::String>), antecedent_io_core::IoError>
 pub fn antecedent_io_core::graph_networkx::dag_with_names_from_networkx_adjacency_with_limits(json: &str, limits: &antecedent_io_core::convert::GraphLimits) -> core::result::Result<(antecedent_graph::dag::Dag, alloc::vec::Vec<alloc::string::String>), antecedent_io_core::IoError>
 pub fn antecedent_io_core::graph_networkx::dag_with_names_from_networkx_node_link(json: &str) -> core::result::Result<(antecedent_graph::dag::Dag, alloc::vec::Vec<alloc::string::String>), antecedent_io_core::IoError>
@@ -18212,6 +18287,7 @@ pub fn antecedent_io_core::measurement_model_wire::replay_values(model: &anteced
 pub fn antecedent_io_core::mechanism_composition_artifact::mechanism_composition_identity(premises: &antecedent_io_core::MechanismCompositionPremisesWire, query: &antecedent_io_core::CompositionQueryWire) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn antecedent_io_core::mechanism_composition_artifact::refusals_for_findings(findings: &[antecedent_model::compose::coherence::CoherenceFinding]) -> alloc::vec::Vec<antecedent_contract::external_refusal::ExternalRefusal>
 pub fn antecedent_io_core::mechanism_revision_artifact::mechanism_revision_identity(lineage: &[antecedent_io_core::MechanismVersionWire], lineage_identity: &str, memberships: &[antecedent_io_core::EvidenceMembershipWire], payload: &antecedent_io_core::RevisionPayloadWire) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
+pub fn antecedent_io_core::mechanism_revision_artifact::mechanism_revision_identity_with_history(lineage: &[antecedent_io_core::MechanismVersionWire], lineage_identity: &str, memberships: &[antecedent_io_core::EvidenceMembershipWire], history: &[alloc::vec::Vec<antecedent_io_core::EvidenceMembershipWire>], payload: &antecedent_io_core::RevisionPayloadWire) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn antecedent_io_core::mechanism_wire::mechanisms_from_wire(w: &antecedent_io_core::MechanismStoreWire) -> core::result::Result<antecedent_model::compile::CompiledMechanismStore, antecedent_io_core::IoError>
 pub fn antecedent_io_core::mechanism_wire::mechanisms_to_wire(store: &antecedent_model::compile::CompiledMechanismStore) -> core::result::Result<antecedent_io_core::MechanismStoreWire, antecedent_io_core::IoError>
 pub fn antecedent_io_core::method_provenance(identifier: core::option::Option<&str>, estimator: core::option::Option<&str>) -> antecedent_io_core::MethodProvenanceWire
@@ -18234,10 +18310,13 @@ pub fn antecedent_io_core::policy_program_artifact::decode_policy_program(bytes:
 pub fn antecedent_io_core::policy_program_artifact::decode_policy_program_expecting(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<alloc::vec::Vec<antecedent_core::intervention::Intervention>, antecedent_io_core::IoError>
 pub fn antecedent_io_core::policy_program_artifact::decode_policy_program_with(bytes: &[u8], supply: &dyn core::ops::function::Fn(&antecedent_core::callback::RecoveryRecord) -> core::option::Option<alloc::sync::Arc<dyn antecedent_core::callback::BatchCallback>>) -> core::result::Result<alloc::vec::Vec<antecedent_core::intervention::Intervention>, antecedent_io_core::IoError>
 pub fn antecedent_io_core::policy_program_artifact::decode_policy_program_with_expecting(bytes: &[u8], supply: &dyn core::ops::function::Fn(&antecedent_core::callback::RecoveryRecord) -> core::option::Option<alloc::sync::Arc<dyn antecedent_core::callback::BatchCallback>>, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<alloc::vec::Vec<antecedent_core::intervention::Intervention>, antecedent_io_core::IoError>
+pub fn antecedent_io_core::policy_program_artifact::decode_policy_program_with_within(bytes: &[u8], supply: &dyn core::ops::function::Fn(&antecedent_core::callback::RecoveryRecord) -> core::option::Option<alloc::sync::Arc<dyn antecedent_core::callback::BatchCallback>>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<antecedent_core::intervention::Intervention>, antecedent_io_core::IoError>
+pub fn antecedent_io_core::policy_program_artifact::decode_policy_program_within(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<antecedent_core::intervention::Intervention>, antecedent_io_core::IoError>
 pub fn antecedent_io_core::policy_program_artifact::encode_policy_program(interventions: &[antecedent_core::intervention::Intervention]) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
 pub fn antecedent_io_core::policy_program_artifact::interventions_from_named_json(text: &str, resolve: &dyn core::ops::function::Fn(&str) -> core::option::Option<u32>) -> core::result::Result<alloc::vec::Vec<antecedent_core::intervention::Intervention>, antecedent_io_core::IoError>
 pub fn antecedent_io_core::policy_program_artifact::named_json_from_interventions(interventions: &[antecedent_core::intervention::Intervention], names: &[alloc::string::String]) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn antecedent_io_core::policy_program_artifact::policy_program_callback_records(bytes: &[u8]) -> core::result::Result<alloc::vec::Vec<antecedent_core::callback::RecoveryRecord>, antecedent_io_core::IoError>
+pub fn antecedent_io_core::policy_program_artifact::policy_program_callback_records_within(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<antecedent_core::callback::RecoveryRecord>, antecedent_io_core::IoError>
 pub fn antecedent_io_core::policy_program_artifact::policy_program_identity(interventions: &[antecedent_core::intervention::Intervention]) -> core::result::Result<[u8; 32], antecedent_io_core::IoError>
 pub fn antecedent_io_core::policy_program_artifact::value_expression_identity(expr: &antecedent_core::value_expr::ValueExpr) -> core::result::Result<[u8; 32], antecedent_io_core::IoError>
 pub fn antecedent_io_core::posterior::validate_posterior_meta(meta: &antecedent_io_core::CausalPosteriorWire, draws: core::option::Option<&[f64]>) -> core::result::Result<(), antecedent_io_core::IoError>
@@ -18247,10 +18326,12 @@ pub fn antecedent_io_core::propagation_chain_record::propagation_chain_draft_ide
 pub fn antecedent_io_core::provenance_from_wire(w: &antecedent_io_core::ProvenanceGraphWire) -> antecedent_contract::provenance::ProvenanceGraph
 pub fn antecedent_io_core::provenance_to_wire(g: &antecedent_contract::provenance::ProvenanceGraph) -> antecedent_io_core::ProvenanceGraphWire
 pub fn antecedent_io_core::provider_envelope::inspect_provider_envelope(bytes: &[u8]) -> core::result::Result<antecedent_io_core::provider_envelope::ProviderEnvelope, alloc::string::String>
+pub fn antecedent_io_core::provider_envelope::inspect_provider_envelope_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::provider_envelope::ProviderEnvelope, alloc::string::String>
 pub fn antecedent_io_core::provider_envelope::inspect_provider_envelope_within(bytes: &[u8], limits: &antecedent_io_core::provider_envelope::ProviderEnvelopeLimits) -> core::result::Result<antecedent_io_core::provider_envelope::ProviderEnvelope, alloc::string::String>
 pub fn antecedent_io_core::provider_envelope::is_provider_envelope(bytes: &[u8]) -> bool
 pub fn antecedent_io_core::provider_envelope::open_provider_envelope(bytes: &[u8]) -> core::result::Result<antecedent_io_core::provider_envelope::ProviderEnvelope, alloc::string::String>
 pub fn antecedent_io_core::provider_envelope::open_provider_envelope_expecting(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<antecedent_io_core::provider_envelope::ProviderEnvelope, alloc::string::String>
+pub fn antecedent_io_core::provider_envelope::open_provider_envelope_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::provider_envelope::ProviderEnvelope, alloc::string::String>
 pub fn antecedent_io_core::provider_envelope::open_provider_envelope_within(bytes: &[u8], limits: &antecedent_io_core::provider_envelope::ProviderEnvelopeLimits) -> core::result::Result<antecedent_io_core::provider_envelope::ProviderEnvelope, alloc::string::String>
 pub fn antecedent_io_core::provider_envelope::open_provider_envelope_within_expecting(bytes: &[u8], limits: &antecedent_io_core::provider_envelope::ProviderEnvelopeLimits, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<antecedent_io_core::provider_envelope::ProviderEnvelope, alloc::string::String>
 pub fn antecedent_io_core::provider_envelope::open_verified_provider_envelope(bytes: &[u8], expected_spec_digest: &str, expected_request_digest: &str, expected_evidence_digest: &str) -> core::result::Result<antecedent_io_core::provider_envelope::ProviderEnvelope, alloc::string::String>
@@ -18259,6 +18340,7 @@ pub fn antecedent_io_core::provider_envelope::seal_provider_envelope(envelope: a
 pub fn antecedent_io_core::provider_envelope::seal_provider_envelope_within(envelope: antecedent_io_core::provider_envelope::ProviderEnvelope, limits: &antecedent_io_core::provider_envelope::ProviderEnvelopeLimits) -> core::result::Result<alloc::vec::Vec<u8>, alloc::string::String>
 pub fn antecedent_io_core::provider_verification_artifact::receipt_from_bytes(bytes: &[u8], expected_digest: &str) -> core::result::Result<antecedent_contract::provider_verification::ProviderVerificationReceipt, antecedent_io_core::IoError>
 pub fn antecedent_io_core::provider_verification_artifact::receipt_from_bytes_expecting(bytes: &[u8], expected_digest: &str, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<antecedent_contract::provider_verification::ProviderVerificationReceipt, antecedent_io_core::IoError>
+pub fn antecedent_io_core::provider_verification_artifact::receipt_from_bytes_in(bytes: &[u8], expected_digest: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_contract::provider_verification::ProviderVerificationReceipt, antecedent_io_core::IoError>
 pub fn antecedent_io_core::provider_verification_artifact::receipt_from_bytes_within(bytes: &[u8], expected_digest: &str, max_bytes: usize) -> core::result::Result<antecedent_contract::provider_verification::ProviderVerificationReceipt, antecedent_io_core::IoError>
 pub fn antecedent_io_core::provider_verification_artifact::receipt_from_bytes_within_expecting(bytes: &[u8], expected_digest: &str, max_bytes: usize, retained: &antecedent_io_core::RetainedArtifactIdentity) -> core::result::Result<antecedent_contract::provider_verification::ProviderVerificationReceipt, antecedent_io_core::IoError>
 pub fn antecedent_io_core::provider_verification_artifact::receipt_to_bytes(receipt: &antecedent_contract::provider_verification::ProviderVerificationReceipt, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
@@ -18312,6 +18394,7 @@ pub mod antecedent_io_core::analysis_result_artifact
 pub mod antecedent_io_core::analysis_result_artifact::rollout_support
 pub mod antecedent_io_core::analysis_result_artifact::stated_section_rows
 pub mod antecedent_io_core::analysis_wire
+pub mod antecedent_io_core::artifact_admission
 pub mod antecedent_io_core::artifact_codec
 pub mod antecedent_io_core::bayesian_prior_recalc_artifact
 pub mod antecedent_io_core::bound_identity
@@ -19667,6 +19750,7 @@ pub use antecedent_io_core::mechanism_revision_artifact::StackedPremisesWire = a
 pub use antecedent_io_core::mechanism_revision_artifact::StackedQueryWire = antecedent_io_core::StackedQueryWire
 pub use antecedent_io_core::mechanism_revision_artifact::StackedResultWire = antecedent_io_core::StackedResultWire
 pub use antecedent_io_core::mechanism_revision_identity = antecedent_io_core::mechanism_revision_artifact::mechanism_revision_identity
+pub use antecedent_io_core::mechanism_revision_identity_with_history = antecedent_io_core::mechanism_revision_artifact::mechanism_revision_identity_with_history
 pub use antecedent_io_core::mechanism_wire::MechanismSlotWire = antecedent_io_core::MechanismSlotWire
 pub use antecedent_io_core::mechanism_wire::MechanismStoreWire = antecedent_io_core::MechanismStoreWire
 pub use antecedent_io_core::mechanism_wire::ModelKindWire = antecedent_io_core::ModelKindWire
@@ -20542,7 +20626,7 @@ pub variant antecedent_io_core::MechanismSlotWire::ConditionalLinearGaussianStat
 pub variant antecedent_io_core::MechanismSlotWire::Constant { value: f64 }
 pub variant antecedent_io_core::MechanismSlotWire::Discrete { support: alloc::vec::Vec<f64>, probs: alloc::vec::Vec<f64>, logit_coeffs: core::option::Option<alloc::vec::Vec<f64>> }
 pub variant antecedent_io_core::MechanismSlotWire::DiscreteBasis { support: alloc::vec::Vec<f64>, probs: alloc::vec::Vec<f64>, basis: antecedent_io_core::mechanism_wire::ParentBasisWire, logit_coeffs: alloc::vec::Vec<f64> }
-pub variant antecedent_io_core::MechanismSlotWire::GaussianProcess { length_scale: f64, variance: f64, noise_std: f64, mean: f64, x_train: alloc::vec::Vec<f64>, n_train: usize, n_parents: usize, alpha: alloc::vec::Vec<f64> }
+pub variant antecedent_io_core::MechanismSlotWire::GaussianProcess { length_scale: f64, variance: f64, noise_std: f64, mean: f64, x_train: alloc::vec::Vec<f64>, n_train: usize, n_parents: usize, alpha: alloc::vec::Vec<f64>, inducing_points: bool }
 pub variant antecedent_io_core::MechanismSlotWire::HierarchicalLinear { intercept: f64, coeffs: alloc::vec::Vec<f64>, sigma: f64, shrinkage: f64 }
 pub variant antecedent_io_core::MechanismSlotWire::LinearBasis { intercept: f64, basis: antecedent_io_core::mechanism_wire::ParentBasisWire, coeffs: alloc::vec::Vec<f64>, sigma: f64 }
 pub variant antecedent_io_core::MechanismSlotWire::LinearGaussian { intercept: f64, coeffs: alloc::vec::Vec<f64>, sigma: f64 }
@@ -20738,6 +20822,7 @@ pub variant antecedent_io_core::StructuralWeightBasisWire::CallerSuppliedClassPr
 pub variant antecedent_io_core::StructuralWeightBasisWire::CompletionEnumeration
 pub variant antecedent_io_core::StructuralWeightBasisWire::PosteriorProbability
 pub variant antecedent_io_core::StructuralWeightBasisWire::PosteriorWithDeclaredClassPrior
+pub variant antecedent_io_core::StructuralWeightBasisWire::PredictiveStacking
 pub variant antecedent_io_core::StructuralWeightBasisWire::SampledClassMeasure
 pub variant antecedent_io_core::SupportStatusWire::Extrapolative
 pub variant antecedent_io_core::SupportStatusWire::MissingEvidence

@@ -672,6 +672,9 @@
   "discovery.sample_split_discovery": [
    "discovery.sample_split_discovery"
   ],
+  "discovery.scoped_static_search": [
+   "discovery.scoped_static_search"
+  ],
   "discovery.selective_reuse": [
    "discovery.selective_reuse"
   ],
@@ -1861,6 +1864,12 @@
   ],
   "structural.mechanism_partial_pooling": [
    "structural.mechanism_partial_pooling"
+  ],
+  "structural.mechanism_revision_discovery_proposals": [
+   "structural.mechanism_revision_discovery_proposals"
+  ],
+  "structural.mechanism_revision_interventional_stacking": [
+   "structural.mechanism_revision_interventional_stacking"
   ],
   "structural.mechanism_revision_stacked_composition": [
    "structural.mechanism_revision_stacked_composition"
@@ -3419,7 +3428,7 @@
    ],
    "digest": "38ae4a5063f27d52614459631529bb3088cd0125d70ecaae23fe743a27a5b59a",
    "id": "cohort_decision.law_valued_request",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3548,7 +3557,7 @@
    ],
    "digest": "232e3400d89cfb367a10448071c9cf14953e8d926e9705dbe25bc4809335f61a",
    "id": "counterfactual.aap",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the categorical posterior-noise path (a single rank-preserving draw, disclosed in the record), of LGSSM and discrete mechanisms, of ZeroFill prior imputation of absent columns, of nested counterfactuals beyond their existing unit tests, or of the temporal rollout"
    ],
@@ -3587,7 +3596,7 @@
    ],
    "digest": "914e7ef96a3be0171d5411a50eaf89d3fe3ad50da11f58aa5744e24c7b5de236",
    "id": "counterfactual.whole_path_uncertainty",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4097,7 +4106,7 @@
    ],
    "digest": "4bfb952fa6488dc835381370c22f6c5ab363532e5dc27975109c0f7820727da6",
    "id": "decision.admissibility",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4120,7 +4129,7 @@
    ],
    "digest": "768a89c3ba68611de53c9f5f238c21033b67b4b464da9d07131bbf5d6ffdd0b5",
    "id": "decision_reliability.combined_uncertainty",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4189,7 +4198,7 @@
    ],
    "digest": "6690a439a1622c5be2d578eabaad5fdcdd6d2aa487d3d1f8cecd49128cb0c8cd",
    "id": "decision_reliability.producer_carrier",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -5968,7 +5977,7 @@
    ],
    "digest": "c304dafdd05ab3efcf97b18602769f9141b1099e30afc521cd406763469608ee",
    "id": "design_based.proposal_arrival",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -6127,7 +6136,7 @@
    ],
    "digest": "f910b465e050186fbff84480fb866c3bf4e1c8bea59d0d8a3c68cc218ad36152",
    "id": "design_based.repair_search_receipt",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -7066,7 +7075,7 @@
    ],
    "digest": "5ae6796f99d5b703a84263ee2e8277a2dcd4f45b24c5be7d43b20cf56a6a8ef9",
    "id": "discovery.ci_screened_posterior",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -7520,7 +7529,7 @@
    ],
    "digest": "0d61213d1eb5751c73a28107ca25b251df3a0da29413489fcdd4a8c582cbc576",
    "id": "discovery.meek_rules",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of collider orientation from separating sets, of the contemporaneous/temporal scope predicates used by PCMCI+, of FCI/R1-R10 rules, or of the skeleton search that supplies the input"
    ],
@@ -7645,7 +7654,7 @@
    ],
    "digest": "12f1b063f3311cfd3fcf11887cff2e6dbf2f06a94b8803909178321fcb4e5c29",
    "id": "discovery.pcmci",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of any CI test's validity, of the FDR family beyond switching it off, of the panel variant, or of the vector-variable extensions"
    ],
@@ -7691,7 +7700,7 @@
    ],
    "digest": "7125b3b9ac3e77022e833a13c5e40a866cd166e8626d4df1e7f30485a855fd51",
    "id": "discovery.rfci",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the default conditioning bound, of five or more nodes, where RFCI may keep extra adjacencies that FCI removes, of the Lemma 3.2 check beyond the exercised graphs, of the discriminating-path budget, or of finite-sample CI errors"
    ],
@@ -7775,6 +7784,47 @@
    ]
   },
   {
+   "deviations": [
+    "A pair a scope fixes absent is removed without a test and its separating set is the one the caller declares. The route does not verify the set: if the earlier search that produced it was wrong, the orientation of the triples through the pair is wrong, and that shows as a structure that differs from the full search's.",
+    "A pair a scope fixes present is kept without a test and without a direction; it is not lowered to a required link, which would also fix an orientation. A fixed presence is refused when the contract caps the parents of a variable, because the cap could drop it.",
+    "The equality with the full search holds under true fixed statements and correct conditional-independence tests on a d-separation oracle; with finite-sample tests the scoped and full searches can differ because the pairs the scope fixes are not re-tested, and no error rate is stated for that difference.",
+    "A fixed absence without a separating set leaves each unshielded triple through the pair unresolved; it never defaults to a collider or a non-collider.",
+    "The run keeps no statistic store: the stage inputs of a retained state do not carry the scope, so reuse across scopes would be unsound. The saving is the observed number of conditional-independence tests."
+   ],
+   "digest": "720f29304f2e1bc860414c8e9fef5f06ebf4bbce3fc9afdd83c3d119fd9d7f70",
+   "id": "discovery.scoped_static_search",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "Peter Spirtes",
+      "Clark Glymour",
+      "Richard Scheines"
+     ],
+     "doi": "10.7551/mitpress/1754.001.0001",
+     "doi_verified": true,
+     "sections": [
+      "the PC algorithm: adjacency removal by conditional independence at growing conditioning-set size, and collider orientation from the recorded separating sets"
+     ],
+     "title": "Causation, Prediction, and Search",
+     "year": 2001
+    },
+    {
+     "authors": [
+      "Christopher Meek"
+     ],
+     "doi": "10.48550/arXiv.1302.4972",
+     "doi_verified": true,
+     "sections": [
+      "Background knowledge as required and forbidden edges, and the orientation rules that follow from it"
+     ],
+     "title": "Causal Inference and Causal Explanation with Background Knowledge",
+     "year": 2013
+    }
+   ]
+  },
+  {
    "covered_by": [
     "discovery.pc",
     "discovery.fci"
@@ -7786,7 +7836,7 @@
    ],
    "digest": "5c421bb3547b4525e09b37fc5a15de29db9a6df722fac9cf3e5e026ccf1e3fff",
    "id": "discovery.selective_reuse",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -7796,7 +7846,7 @@
    ],
    "digest": "dedc263cab743c0c92c3c8f5d0977d4eff0140bc72593aad1e783af12739d9ba",
    "id": "discovery.selective_reuse_unsupported_guarantees",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -7878,7 +7928,7 @@
    ],
    "digest": "e9c973832f6590a0271d6c9c0f6d11f81f9edc9e621c2439522d6ae600dd172a",
    "id": "estimate.aipw",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the optional outcome-nuisance prior branch (outcome_prior set: the prior-regularized per-arm outcome regression of the cross-fitted ATE, delegated to the DML prior route), whose configuration guard and dispatch are read here only to establish that with the prior unset the reviewed routes run unchanged and that every other route refuses a set prior",
     "not covered by the method review: the bootstrap, penalised propensities, cluster-DML, sampling weights, custom targets, or the cluster, multiway and HAC kinds"
@@ -8630,7 +8680,7 @@
    ],
    "digest": "b3abf9dd36eb49ff1dc601521b4869ea0aed7d989a26452b93e1b6f7e76b7767",
    "id": "estimate.causal.forest",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the generalized-random-forest weighting, local centering, a pointwise CATE standard error or interval (the product publishes none), or the facade handling of sampling weights"
    ],
@@ -8706,7 +8756,7 @@
    ],
    "digest": "66db77b211850b34e5393e4f7245dec91aa6e8694280173f3fe0006fb30ceff1",
    "id": "estimate.conditional",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the cross-fitted AIPW arm scores used for a 0/1 treatment, robust or clustered covariance, the Bayesian conditional estimator, or repeated-sampling coverage"
    ],
@@ -8735,7 +8785,7 @@
    ],
    "digest": "55500849ca4cd8aa35a2d2285bf6ad283d3d6aee94ecfc73997ceb47a194d745",
    "id": "estimate.distance_matching",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the diagnostic propensity fit beyond its use as a refusal, k-nearest matching, trimming, sampling weights or the population-variance option"
    ],
@@ -8772,7 +8822,7 @@
    ],
    "digest": "d548aec85fa2313d57098355bf08b82d26142ac5d8779bdad67af532dd392948",
    "id": "estimate.dml",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the optional outcome-nuisance prior (outcome_prior set: a prior-regularized per-arm outcome regression replacing the linear outcome learner), whose scope guard is read here only to establish that with the prior unset the reviewed route runs unchanged and that the partially linear score, whole-cluster folds and caller-supplied learner factories refuse a set prior",
     "not covered by the method review: the choice or tuning of a flexible learner, sampling weights, cluster-DML, the population interval, or the score table beyond its fold ids"
@@ -8806,7 +8856,7 @@
    ],
    "digest": "3b8e7445e1229db07d3db61bc36f9211bb96b958d9aea3a89258840a398a6f7d",
    "id": "estimate.dr.learner",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a penalised or nonlinear final stage, the cluster-DML publication, the population interval, or the weighted HC0 sandwich beyond the replication identity"
    ],
@@ -9053,7 +9103,7 @@
    ],
    "digest": "c57c6e060b7619cf49893e433c77f4cd630e3786eee24356f4f2923a9efaaa44",
    "id": "estimate.gcm.fit.bayesian",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the anomaly route (the per-draw mean anomaly score), the intrinsic-influence and root-cause fitted-model routes, the per-unit intervals, the categorical-noise posterior, or the mechanism-family selection"
    ],
@@ -9482,7 +9532,7 @@
    ],
    "digest": "90d6b09e3c89ef6f143958936d61fe0fb35bf6d409512598ef00f6898e30094b",
    "id": "estimate.iv_2sls",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the moment-accumulating streamed variant beyond the shared classifier, the bootstrap (not published), the local-average-effect interpretation, checked-lowering plumbing, or Bayesian IV"
    ],
@@ -9625,7 +9675,7 @@
    ],
    "digest": "8199403459296fcd48f49aff9635c6eded34b93eaf2c7e194eb122044e23a3d5",
    "id": "estimate.linear_adjustment",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the lasso fit, the Huber sandwich variants and cluster, multiway or Newey-West covariances, sampling weights, treated or untreated target populations, categorical contrasts, the bootstrap, or the preparation of the design from a table"
    ],
@@ -10168,7 +10218,7 @@
    ],
    "digest": "54b79e2e49717ad198a984b7624e5ec9c8645db34b6dac75ef91ccc4ff7add4f",
    "id": "estimate.propensity_matching",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the population-variance option, sampling weights, trimming, or the unsupported cluster, multiway and HAC kinds"
    ],
@@ -10900,7 +10950,7 @@
    ],
    "digest": "bc25f4e2001fb1b3c59a9aec5c72daed592d03743b2edf095a0eb01e194ec239",
    "id": "estimate.survival.bayesian",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the competing-risk cumulative incidence (refused), the choice of cut points or prior, informative censoring or entry, the product-limit summary it is compared with in the record, the equal-tailed interval convention beyond its use of the draws, or coverage"
    ],
@@ -11181,7 +11231,7 @@
    ],
    "digest": "40b7b92ad8863900718a7bfc8cc234f0bf575e863570c5be749d63b5497cffeb",
    "id": "estimate.temporal_linear_adjustment",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the block bootstrap, the dependence-honest intervals, the panel stacking, the conditional marginal effect, sampling-weighted windows or the multi-step schedules (refused by the module)"
    ],
@@ -11211,7 +11261,7 @@
    ],
    "digest": "3c03f7de4126423f36861a117bf2b19e442be99281c8b6ee4d5f5ef2be306612",
    "id": "estimate.temporal_mediation",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the block bootstrap, the shared multi-horizon bootstrap, the influence-score block-length rule, the effect surface, or the Bayesian and sensitivity routes"
    ],
@@ -11272,7 +11322,7 @@
    ],
    "digest": "60dc4e173a1f8a8a4e48b76f89eabf7f5a66211a09a90fb193084f7638028dc6",
    "id": "estimate.temporal_response.gcomp",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the bands, the Bayesian surface, gapped series, observation corrections or Sequence overlays"
    ],
@@ -11412,7 +11462,7 @@
    ],
    "digest": "b086eea827fc4dd0e90f8f08c9ead1f93526ec69ae080133e234cb831f0e7b8f",
    "id": "estimate.uncertainty",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11422,7 +11472,7 @@
    ],
    "digest": "65bc937346a0807d7dadeea790d365f3aa9dea3059da384bf91d1587518d16f3",
    "id": "evidence_ledger.evidence_reuse",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11433,7 +11483,7 @@
    ],
    "digest": "6711c044681a87edb66325df44f01dde565ac4716a7fee4fae536cb53f0e9a89",
    "id": "evidence_ledger.overlap_accounting",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11443,7 +11493,7 @@
    ],
    "digest": "de50b29a8c471f68f522ab986f612e85da7b8ee711805eb46533825d75a6c31c",
    "id": "evidence_ledger.repeated_observation_use",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11454,7 +11504,7 @@
    ],
    "digest": "bd58e298fb8ba36c582bfaacf10a4c82a2751ed81f4631f9f21757305ccc638c",
    "id": "evidence_ledger.revision",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11464,7 +11514,7 @@
    ],
    "digest": "90b2f7a39a04dfd3f03d97478835a92d2a7b32f801526aad5efc83efd4faf83a",
    "id": "evidence_ledger.transport_provenance",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -12254,7 +12304,7 @@
    ],
    "digest": "3caab8b25598316a35710475db7e5efc7d9742bc15d8ef67ed21560bcc40dc5b",
    "id": "inference.measured_scalar",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -12684,7 +12734,7 @@
    ],
    "digest": "ed82a9ee214b7f129e69cd93c05284efbddec4c5ded2f3823242eca56f4e08f5",
    "id": "planning.design_ranking_evaluation",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the canonical encoding and digest, the graded replay of externally attested laws and decision values, the rank and search receipts, the cost mapping, or the corruption and version handling, which the existing hand-constant tests cover"
    ],
@@ -17406,7 +17456,7 @@
    ],
    "digest": "5699aaece5d3e0c604bbed1e797daad662c500255b0bb0c56c9a89805299cc39",
    "id": "recalculation.receipt",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -19036,6 +19086,113 @@
   },
   {
    "deviations": [
+    "A proposal reads the marks at the two endpoints of each discovered edge and judges a combination of orientations of undirected edges as a member of the class by the Markov-equivalence test over the completions of the pattern, enumerated up to a bound; a pattern with an unsettled, bidirected or circle edge, or a bound reached, leaves the membership undecided and never member.",
+    "The lineage-wide rule is stricter than the within-step rule of the evidence roles: an observation used in any role of any earlier step is refused as validation of a later step. The paper on adaptive reuse of a holdout bounds the bias of reuse; this route refuses reuse and does not estimate or correct its bias.",
+    "A structure with a lagged node is refused: a composition holds one mechanism per variable and requires a parent to share its producer's horizon, so a lagged parent has no representation here.",
+    "An edge with a circle, a conflict or an unsettled adjacency proposes nothing; no member of its equivalence class is chosen."
+   ],
+   "digest": "ff22b5c1a20c51c015ba7f35794aa7ebd4768101f63f0f0dcfb44cb3b314f04e",
+   "id": "structural.mechanism_revision_discovery_proposals",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "Christopher Meek"
+     ],
+     "doi": "10.48550/arXiv.1302.4972",
+     "doi_verified": true,
+     "sections": [
+      "The rules that orient the edges of a pattern: an edge undirected in the completed graph is oriented differently in members of the class"
+     ],
+     "title": "Causal Inference and Causal Explanation with Background Knowledge",
+     "year": 2013
+    },
+    {
+     "authors": [
+      "Yuling Yao",
+      "Aki Vehtari",
+      "Daniel Simpson",
+      "Andrew Gelman"
+     ],
+     "doi": "10.1214/17-BA1091",
+     "doi_verified": true,
+     "sections": [
+      "Section 2: the weights maximize the held-out log score of the predictive mixture"
+     ],
+     "title": "Using Stacking to Average Bayesian Predictive Distributions (with Discussion)",
+     "year": 2018
+    },
+    {
+     "authors": [
+      "Cynthia Dwork",
+      "Vitaly Feldman",
+      "Moritz Hardt",
+      "Toniann Pitassi",
+      "Omer Reingold",
+      "Aaron Roth"
+     ],
+     "doi": "10.1126/science.aaa9375",
+     "doi_verified": true,
+     "sections": [
+      "Adaptive reuse of a holdout set invalidates the held-out estimate; the lineage rule refuses the reuse instead of correcting for it"
+     ],
+     "title": "The reusable holdout: Preserving validity in adaptive data analysis",
+     "year": 2015
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "A row contributes the density (or cell probability) of its non-intervened variables only; the value recorded for an intervened variable is not scored. The papers state the factorization for a known intervention target; the route requires the target and the values to be declared for each row and never infers them.",
+    "The stack is scored on the held-out interventional log score as the observational stack is, not on a leave-one-out score, and the weights stay a predictive mixture: they are not posterior probabilities of the structures, and the interventional Markov equivalence class of the papers is not computed.",
+    "The Bayesian BIC graph posterior of the interventional-structure-learning papers is not provided; structures enter as alternatives the caller declares.",
+    "Rows observed in a regime in which the alternatives agree separate nothing; the route does not choose regimes that would."
+   ],
+   "digest": "ff407d78ed064f2f98c3bf9043b12626d0301977caebc055785600def71b94d4",
+   "id": "structural.mechanism_revision_interventional_stacking",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "Gregory F. Cooper",
+      "Changwon Yoo"
+     ],
+     "doi": "10.48550/arXiv.1301.6686",
+     "doi_verified": true,
+     "sections": [
+      "The likelihood of a case in which a variable was set by intervention omits that variable's own conditional distribution and conditions the others on its set value"
+     ],
+     "title": "Causal Discovery from a Mixture of Experimental and Observational Data",
+     "year": 2013
+    },
+    {
+     "sections": [
+      "Interventional Markov equivalence: DAGs with the same observational law but different interventional laws are distinguished by interventions",
+      "The likelihood of interventional data factorizes over the variables not intervened on"
+     ],
+     "title": "Characterization and Greedy Learning of Interventional Markov Equivalence Classes of Directed Acyclic Graphs"
+    },
+    {
+     "authors": [
+      "Yuling Yao",
+      "Aki Vehtari",
+      "Daniel Simpson",
+      "Andrew Gelman"
+     ],
+     "doi": "10.1214/17-BA1091",
+     "doi_verified": true,
+     "sections": [
+      "Section 2: the weights maximize the held-out log score of the predictive mixture over the simplex"
+     ],
+     "title": "Using Stacking to Average Bayesian Predictive Distributions (with Discussion)",
+     "year": 2018
+    }
+   ]
+  },
+  {
+   "deviations": [
     "Stacking maximizes the held-out log score only: there is no leave-one-out cross-validation, no Pareto-smoothed importance sampling and no other scoring rule. The predictive densities are evaluated on validation rows that the evidence ledger shows to be disjoint from the fit, selection and proposal evidence, so the held-out score replaces the leave-one-out score of the paper.",
     "The stacked weights maximize the score by an expectation-maximization iteration started from the uniform weights; when the optimum is not unique the iteration returns the weights it reaches from that start, and the fit reports whether it converged.",
     "Weight uncertainty is a Bayesian bootstrap over the validation units (Dirichlet(1..1) unit weights renormalized to mean one, the stacking optimum recomputed for each draw); the paper stacks a single point weight vector and does not carry weight uncertainty this way. A replicate that does not converge is counted and reported, not dropped.",
@@ -20545,7 +20702,7 @@
    ],
    "digest": "6997e288c9dca8424c4a0aa9258c61f520bedebeae00e0e67e2f05bddd3b31ee",
    "id": "transport.handoff_artifact",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },

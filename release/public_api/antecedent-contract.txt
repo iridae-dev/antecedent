@@ -1,6 +1,14 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[deprecated(since = "3.1.0")] pub const antecedent_contract::bridge::MAX_JOINT_LAW_DIMENSION: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_contract::bridge::MAX_PROPAGATION_WORK: u64
+#[deprecated(since = "3.1.0")] pub const antecedent_contract::bridge::MAX_SIMULATION_DRAWS: usize
+#[deprecated(since = "3.1.0")] pub fn <antecedent_contract::callback_protocol::CallbackPhase>::const fn may_invoke(self) -> bool
+#[deprecated(since = "3.1.0")] pub fn <antecedent_contract::callback_protocol::CallbackPlan>::const fn is_reuse(&self) -> bool
+#[deprecated(since = "3.1.0")] pub fn <antecedent_contract::callback_protocol::ValidatedOutput>::fn into_output(self) -> antecedent_contract::callback_protocol::CallbackOutput
+#[deprecated(since = "3.1.0")] pub fn <antecedent_contract::mechanism_revision::RevisionOperation>::const fn creates_version(&self) -> bool
+#[deprecated(since = "3.1.0")] pub fn <antecedent_contract::transport_revalidation::TransportClaimRevalidation>::const fn graph_claim(&self) -> &antecedent_contract::composition_verification::ClaimRevalidation
 #[non_exhaustive] pub enum antecedent_contract::AlignedLaw
 #[non_exhaustive] pub enum antecedent_contract::ChainReading
 #[non_exhaustive] pub enum antecedent_contract::CheckedWorldPointError
@@ -75,7 +83,10 @@
 #[non_exhaustive] pub enum antecedent_contract::joint_alignment::ProducingLaw
 #[non_exhaustive] pub enum antecedent_contract::measurement::LatentPosteriorTrust
 #[non_exhaustive] pub enum antecedent_contract::measurement::MeasurementOperation
+#[non_exhaustive] pub enum antecedent_contract::mechanism_revision::ClassVerdict
+#[non_exhaustive] pub enum antecedent_contract::mechanism_revision::DiscoveredMark
 #[non_exhaustive] pub enum antecedent_contract::mechanism_revision::IdentificationObligation
+#[non_exhaustive] pub enum antecedent_contract::mechanism_revision::ProposalKind
 #[non_exhaustive] pub enum antecedent_contract::mechanism_revision::RevisionClass
 #[non_exhaustive] pub enum antecedent_contract::mechanism_revision::RevisionOperation
 #[non_exhaustive] pub enum antecedent_contract::mechanism_revision::RevisionReason
@@ -506,6 +517,11 @@ impl core::clone::Clone for antecedent_contract::measurement::LatentPosteriorTru
 impl core::clone::Clone for antecedent_contract::measurement::MeasurementInterfaceBasis
 impl core::clone::Clone for antecedent_contract::measurement::MeasurementOperation
 impl core::clone::Clone for antecedent_contract::measurement::MeasurementRouteCard
+impl core::clone::Clone for antecedent_contract::mechanism_revision::ClassVerdict
+impl core::clone::Clone for antecedent_contract::mechanism_revision::DiscoveredEdge
+impl core::clone::Clone for antecedent_contract::mechanism_revision::DiscoveredEndpoint
+impl core::clone::Clone for antecedent_contract::mechanism_revision::DiscoveredMark
+impl core::clone::Clone for antecedent_contract::mechanism_revision::DiscoveredStructureView
 impl core::clone::Clone for antecedent_contract::mechanism_revision::EvidenceMembership
 impl core::clone::Clone for antecedent_contract::mechanism_revision::EvidenceRole
 impl core::clone::Clone for antecedent_contract::mechanism_revision::Exchangeability
@@ -518,6 +534,8 @@ impl core::clone::Clone for antecedent_contract::mechanism_revision::JointPoolin
 impl core::clone::Clone for antecedent_contract::mechanism_revision::JointPoolingCoordinate
 impl core::clone::Clone for antecedent_contract::mechanism_revision::JointPoolingDeclaration
 impl core::clone::Clone for antecedent_contract::mechanism_revision::JointPoolingMember
+impl core::clone::Clone for antecedent_contract::mechanism_revision::LineageStep
+impl core::clone::Clone for antecedent_contract::mechanism_revision::LiveMechanism
 impl core::clone::Clone for antecedent_contract::mechanism_revision::MechanismLineage
 impl core::clone::Clone for antecedent_contract::mechanism_revision::MechanismPremises
 impl core::clone::Clone for antecedent_contract::mechanism_revision::MechanismRevision
@@ -529,6 +547,10 @@ impl core::clone::Clone for antecedent_contract::mechanism_revision::MechanismVe
 impl core::clone::Clone for antecedent_contract::mechanism_revision::MembershipReport
 impl core::clone::Clone for antecedent_contract::mechanism_revision::PoolingAdmission
 impl core::clone::Clone for antecedent_contract::mechanism_revision::PoolingMember
+impl core::clone::Clone for antecedent_contract::mechanism_revision::ProposalKind
+impl core::clone::Clone for antecedent_contract::mechanism_revision::ProposalReport
+impl core::clone::Clone for antecedent_contract::mechanism_revision::ProposedChange
+impl core::clone::Clone for antecedent_contract::mechanism_revision::ProposedMechanism
 impl core::clone::Clone for antecedent_contract::mechanism_revision::RetiredMembershipSource
 impl core::clone::Clone for antecedent_contract::mechanism_revision::ReuseRecord
 impl core::clone::Clone for antecedent_contract::mechanism_revision::RevisionClaim
@@ -539,6 +561,8 @@ impl core::clone::Clone for antecedent_contract::mechanism_revision::RevisionCla
 impl core::clone::Clone for antecedent_contract::mechanism_revision::RevisionContext
 impl core::clone::Clone for antecedent_contract::mechanism_revision::RevisionOperation
 impl core::clone::Clone for antecedent_contract::mechanism_revision::RevisionOutcome
+impl core::clone::Clone for antecedent_contract::mechanism_revision::RevisionProposal
+impl core::clone::Clone for antecedent_contract::mechanism_revision::RevisionProposalId
 impl core::clone::Clone for antecedent_contract::mechanism_revision::RevisionReason
 impl core::clone::Clone for antecedent_contract::mechanism_revision::RevisionRoute
 impl core::clone::Clone for antecedent_contract::mechanism_revision::UnresolvedRevisionIssue
@@ -863,6 +887,11 @@ impl core::cmp::Eq for antecedent_contract::joint_alignment::ProducingLaw
 impl core::cmp::Eq for antecedent_contract::measurement::LatentPosteriorTrust
 impl core::cmp::Eq for antecedent_contract::measurement::MeasurementOperation
 impl core::cmp::Eq for antecedent_contract::measurement::MeasurementRouteCard
+impl core::cmp::Eq for antecedent_contract::mechanism_revision::ClassVerdict
+impl core::cmp::Eq for antecedent_contract::mechanism_revision::DiscoveredEdge
+impl core::cmp::Eq for antecedent_contract::mechanism_revision::DiscoveredEndpoint
+impl core::cmp::Eq for antecedent_contract::mechanism_revision::DiscoveredMark
+impl core::cmp::Eq for antecedent_contract::mechanism_revision::DiscoveredStructureView
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::EvidenceMembership
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::EvidenceRole
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::Exchangeability
@@ -875,6 +904,8 @@ impl core::cmp::Eq for antecedent_contract::mechanism_revision::JointPoolingAdmi
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::JointPoolingCoordinate
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::JointPoolingDeclaration
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::JointPoolingMember
+impl core::cmp::Eq for antecedent_contract::mechanism_revision::LineageStep
+impl core::cmp::Eq for antecedent_contract::mechanism_revision::LiveMechanism
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::MechanismLineage
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::MechanismPremises
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::MechanismRevision
@@ -886,6 +917,10 @@ impl core::cmp::Eq for antecedent_contract::mechanism_revision::MechanismVersion
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::MembershipReport
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::PoolingAdmission
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::PoolingMember
+impl core::cmp::Eq for antecedent_contract::mechanism_revision::ProposalKind
+impl core::cmp::Eq for antecedent_contract::mechanism_revision::ProposalReport
+impl core::cmp::Eq for antecedent_contract::mechanism_revision::ProposedChange
+impl core::cmp::Eq for antecedent_contract::mechanism_revision::ProposedMechanism
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::RetiredMembershipSource
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::ReuseRecord
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::RevisionClaim
@@ -896,6 +931,8 @@ impl core::cmp::Eq for antecedent_contract::mechanism_revision::RevisionClassifi
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::RevisionContext
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::RevisionOperation
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::RevisionOutcome
+impl core::cmp::Eq for antecedent_contract::mechanism_revision::RevisionProposal
+impl core::cmp::Eq for antecedent_contract::mechanism_revision::RevisionProposalId
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::RevisionReason
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::RevisionRoute
 impl core::cmp::Eq for antecedent_contract::mechanism_revision::UnresolvedRevisionIssue
@@ -1009,14 +1046,18 @@ impl core::cmp::Ord for antecedent_contract::evidence_ledger::SourceId
 impl core::cmp::Ord for antecedent_contract::evidence_ledger::SourceKind
 impl core::cmp::Ord for antecedent_contract::interface_contract::ContractOperation
 impl core::cmp::Ord for antecedent_contract::joint_alignment::ProducingLaw
+impl core::cmp::Ord for antecedent_contract::mechanism_revision::ClassVerdict
+impl core::cmp::Ord for antecedent_contract::mechanism_revision::DiscoveredMark
 impl core::cmp::Ord for antecedent_contract::mechanism_revision::EvidenceRole
 impl core::cmp::Ord for antecedent_contract::mechanism_revision::IdentificationObligation
 impl core::cmp::Ord for antecedent_contract::mechanism_revision::JointPoolingCoordinate
 impl core::cmp::Ord for antecedent_contract::mechanism_revision::MechanismVersionId
+impl core::cmp::Ord for antecedent_contract::mechanism_revision::ProposalKind
 impl core::cmp::Ord for antecedent_contract::mechanism_revision::RevisionClaimKind
 impl core::cmp::Ord for antecedent_contract::mechanism_revision::RevisionClass
 impl core::cmp::Ord for antecedent_contract::mechanism_revision::RevisionContext
 impl core::cmp::Ord for antecedent_contract::mechanism_revision::RevisionOperation
+impl core::cmp::Ord for antecedent_contract::mechanism_revision::RevisionProposalId
 impl core::cmp::Ord for antecedent_contract::mechanism_revision::RevisionReason
 impl core::cmp::Ord for antecedent_contract::mechanism_revision::RevisionRoute
 impl core::cmp::Ord for antecedent_contract::mechanism_revision::UnresolvedRevisionIssue
@@ -1399,6 +1440,11 @@ impl core::cmp::PartialEq for antecedent_contract::measurement::LatentPosteriorT
 impl core::cmp::PartialEq for antecedent_contract::measurement::MeasurementInterfaceBasis
 impl core::cmp::PartialEq for antecedent_contract::measurement::MeasurementOperation
 impl core::cmp::PartialEq for antecedent_contract::measurement::MeasurementRouteCard
+impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::ClassVerdict
+impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::DiscoveredEdge
+impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::DiscoveredEndpoint
+impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::DiscoveredMark
+impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::DiscoveredStructureView
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::EvidenceMembership
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::EvidenceRole
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::Exchangeability
@@ -1411,6 +1457,8 @@ impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::JointPool
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::JointPoolingCoordinate
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::JointPoolingDeclaration
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::JointPoolingMember
+impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::LineageStep
+impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::LiveMechanism
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::MechanismLineage
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::MechanismPremises
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::MechanismRevision
@@ -1422,6 +1470,10 @@ impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::Mechanism
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::MembershipReport
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::PoolingAdmission
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::PoolingMember
+impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::ProposalKind
+impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::ProposalReport
+impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::ProposedChange
+impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::ProposedMechanism
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::RetiredMembershipSource
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::ReuseRecord
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::RevisionClaim
@@ -1432,6 +1484,8 @@ impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::RevisionC
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::RevisionContext
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::RevisionOperation
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::RevisionOutcome
+impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::RevisionProposal
+impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::RevisionProposalId
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::RevisionReason
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::RevisionRoute
 impl core::cmp::PartialEq for antecedent_contract::mechanism_revision::UnresolvedRevisionIssue
@@ -1553,14 +1607,18 @@ impl core::cmp::PartialOrd for antecedent_contract::evidence_ledger::SourceId
 impl core::cmp::PartialOrd for antecedent_contract::evidence_ledger::SourceKind
 impl core::cmp::PartialOrd for antecedent_contract::interface_contract::ContractOperation
 impl core::cmp::PartialOrd for antecedent_contract::joint_alignment::ProducingLaw
+impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::ClassVerdict
+impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::DiscoveredMark
 impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::EvidenceRole
 impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::IdentificationObligation
 impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::JointPoolingCoordinate
 impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::MechanismVersionId
+impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::ProposalKind
 impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::RevisionClaimKind
 impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::RevisionClass
 impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::RevisionContext
 impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::RevisionOperation
+impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::RevisionProposalId
 impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::RevisionReason
 impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::RevisionRoute
 impl core::cmp::PartialOrd for antecedent_contract::mechanism_revision::UnresolvedRevisionIssue
@@ -1585,6 +1643,8 @@ impl core::default::Default for antecedent_contract::ProvenanceGraph
 impl core::default::Default for antecedent_contract::composition_verification::CompositionGraph
 impl core::default::Default for antecedent_contract::evidence_ledger::EvidenceLedger
 impl core::default::Default for antecedent_contract::evidence_ledger::OperationEffect
+impl core::default::Default for antecedent_contract::mechanism_revision::DiscoveredStructureView
+impl core::default::Default for antecedent_contract::mechanism_revision::LineageStep
 impl core::default::Default for antecedent_contract::mechanism_revision::MechanismLineage
 impl core::default::Default for antecedent_contract::mechanism_revision::MembershipReport
 impl core::error::Error for antecedent_contract::ChainRefusal
@@ -1979,6 +2039,11 @@ impl core::fmt::Debug for antecedent_contract::measurement::LatentPosteriorTrust
 impl core::fmt::Debug for antecedent_contract::measurement::MeasurementInterfaceBasis
 impl core::fmt::Debug for antecedent_contract::measurement::MeasurementOperation
 impl core::fmt::Debug for antecedent_contract::measurement::MeasurementRouteCard
+impl core::fmt::Debug for antecedent_contract::mechanism_revision::ClassVerdict
+impl core::fmt::Debug for antecedent_contract::mechanism_revision::DiscoveredEdge
+impl core::fmt::Debug for antecedent_contract::mechanism_revision::DiscoveredEndpoint
+impl core::fmt::Debug for antecedent_contract::mechanism_revision::DiscoveredMark
+impl core::fmt::Debug for antecedent_contract::mechanism_revision::DiscoveredStructureView
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::EvidenceMembership
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::EvidenceRole
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::Exchangeability
@@ -1991,6 +2056,8 @@ impl core::fmt::Debug for antecedent_contract::mechanism_revision::JointPoolingA
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::JointPoolingCoordinate
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::JointPoolingDeclaration
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::JointPoolingMember
+impl core::fmt::Debug for antecedent_contract::mechanism_revision::LineageStep
+impl core::fmt::Debug for antecedent_contract::mechanism_revision::LiveMechanism
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::MechanismLineage
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::MechanismPremises
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::MechanismRevision
@@ -2002,6 +2069,10 @@ impl core::fmt::Debug for antecedent_contract::mechanism_revision::MechanismVers
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::MembershipReport
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::PoolingAdmission
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::PoolingMember
+impl core::fmt::Debug for antecedent_contract::mechanism_revision::ProposalKind
+impl core::fmt::Debug for antecedent_contract::mechanism_revision::ProposalReport
+impl core::fmt::Debug for antecedent_contract::mechanism_revision::ProposedChange
+impl core::fmt::Debug for antecedent_contract::mechanism_revision::ProposedMechanism
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::RetiredMembershipSource
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::ReuseRecord
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::RevisionClaim
@@ -2012,6 +2083,8 @@ impl core::fmt::Debug for antecedent_contract::mechanism_revision::RevisionClass
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::RevisionContext
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::RevisionOperation
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::RevisionOutcome
+impl core::fmt::Debug for antecedent_contract::mechanism_revision::RevisionProposal
+impl core::fmt::Debug for antecedent_contract::mechanism_revision::RevisionProposalId
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::RevisionReason
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::RevisionRoute
 impl core::fmt::Debug for antecedent_contract::mechanism_revision::UnresolvedRevisionIssue
@@ -2101,6 +2174,7 @@ impl core::fmt::Display for antecedent_contract::evidence_ledger::SourceId
 impl core::fmt::Display for antecedent_contract::joint_alignment::ProducingLaw
 impl core::fmt::Display for antecedent_contract::mechanism_revision::MechanismRevisionRefusal
 impl core::fmt::Display for antecedent_contract::mechanism_revision::MechanismVersionId
+impl core::fmt::Display for antecedent_contract::mechanism_revision::RevisionProposalId
 impl core::fmt::Display for antecedent_contract::mixed_module::CutFeedback
 impl core::fmt::Display for antecedent_contract::mixed_module::MixedModuleRefusal
 impl core::fmt::Display for antecedent_contract::mixed_module::ReconciliationRecord
@@ -2218,14 +2292,18 @@ impl core::hash::Hash for antecedent_contract::interface_contract::UncertaintyMe
 impl core::hash::Hash for antecedent_contract::interface_contract::UncertaintyParadigm
 impl core::hash::Hash for antecedent_contract::joint_alignment::ProducingLaw
 impl core::hash::Hash for antecedent_contract::measurement::MeasurementOperation
+impl core::hash::Hash for antecedent_contract::mechanism_revision::ClassVerdict
+impl core::hash::Hash for antecedent_contract::mechanism_revision::DiscoveredMark
 impl core::hash::Hash for antecedent_contract::mechanism_revision::EvidenceRole
 impl core::hash::Hash for antecedent_contract::mechanism_revision::IdentificationObligation
 impl core::hash::Hash for antecedent_contract::mechanism_revision::JointPoolingCoordinate
 impl core::hash::Hash for antecedent_contract::mechanism_revision::MechanismVersionId
+impl core::hash::Hash for antecedent_contract::mechanism_revision::ProposalKind
 impl core::hash::Hash for antecedent_contract::mechanism_revision::RevisionClaimKind
 impl core::hash::Hash for antecedent_contract::mechanism_revision::RevisionClass
 impl core::hash::Hash for antecedent_contract::mechanism_revision::RevisionContext
 impl core::hash::Hash for antecedent_contract::mechanism_revision::RevisionOperation
+impl core::hash::Hash for antecedent_contract::mechanism_revision::RevisionProposalId
 impl core::hash::Hash for antecedent_contract::mechanism_revision::RevisionReason
 impl core::hash::Hash for antecedent_contract::mechanism_revision::RevisionRoute
 impl core::hash::Hash for antecedent_contract::mechanism_revision::VersionStatus
@@ -2403,11 +2481,15 @@ impl core::marker::Copy for antecedent_contract::interface_contract::Uncertainty
 impl core::marker::Copy for antecedent_contract::measurement::LatentPosteriorTrust
 impl core::marker::Copy for antecedent_contract::measurement::MeasurementOperation
 impl core::marker::Copy for antecedent_contract::measurement::MeasurementRouteCard
+impl core::marker::Copy for antecedent_contract::mechanism_revision::ClassVerdict
+impl core::marker::Copy for antecedent_contract::mechanism_revision::DiscoveredMark
 impl core::marker::Copy for antecedent_contract::mechanism_revision::EvidenceRole
 impl core::marker::Copy for antecedent_contract::mechanism_revision::JointBetweenKind
 impl core::marker::Copy for antecedent_contract::mechanism_revision::MechanismVersionId
+impl core::marker::Copy for antecedent_contract::mechanism_revision::ProposalKind
 impl core::marker::Copy for antecedent_contract::mechanism_revision::RevisionClaimKind
 impl core::marker::Copy for antecedent_contract::mechanism_revision::RevisionClass
+impl core::marker::Copy for antecedent_contract::mechanism_revision::RevisionProposalId
 impl core::marker::Copy for antecedent_contract::mechanism_revision::RevisionRoute
 impl core::marker::Copy for antecedent_contract::mechanism_revision::VersionStatus
 impl core::marker::Copy for antecedent_contract::mixed_module::CutFeedback
@@ -2810,6 +2892,11 @@ impl core::marker::Freeze for antecedent_contract::measurement::LatentPosteriorT
 impl core::marker::Freeze for antecedent_contract::measurement::MeasurementInterfaceBasis [auto]
 impl core::marker::Freeze for antecedent_contract::measurement::MeasurementOperation [auto]
 impl core::marker::Freeze for antecedent_contract::measurement::MeasurementRouteCard [auto]
+impl core::marker::Freeze for antecedent_contract::mechanism_revision::ClassVerdict [auto]
+impl core::marker::Freeze for antecedent_contract::mechanism_revision::DiscoveredEdge [auto]
+impl core::marker::Freeze for antecedent_contract::mechanism_revision::DiscoveredEndpoint [auto]
+impl core::marker::Freeze for antecedent_contract::mechanism_revision::DiscoveredMark [auto]
+impl core::marker::Freeze for antecedent_contract::mechanism_revision::DiscoveredStructureView [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::EvidenceMembership [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::EvidenceRole [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::Exchangeability [auto]
@@ -2822,6 +2909,8 @@ impl core::marker::Freeze for antecedent_contract::mechanism_revision::JointPool
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::JointPoolingCoordinate [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::JointPoolingDeclaration [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::JointPoolingMember [auto]
+impl core::marker::Freeze for antecedent_contract::mechanism_revision::LineageStep [auto]
+impl core::marker::Freeze for antecedent_contract::mechanism_revision::LiveMechanism [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::MechanismLineage [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::MechanismPremises [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::MechanismRevision [auto]
@@ -2833,6 +2922,10 @@ impl core::marker::Freeze for antecedent_contract::mechanism_revision::Mechanism
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::MembershipReport [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::PoolingAdmission [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::PoolingMember [auto]
+impl core::marker::Freeze for antecedent_contract::mechanism_revision::ProposalKind [auto]
+impl core::marker::Freeze for antecedent_contract::mechanism_revision::ProposalReport [auto]
+impl core::marker::Freeze for antecedent_contract::mechanism_revision::ProposedChange [auto]
+impl core::marker::Freeze for antecedent_contract::mechanism_revision::ProposedMechanism [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::RetiredMembershipSource [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::ReuseRecord [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::RevisionClaim [auto]
@@ -2843,6 +2936,8 @@ impl core::marker::Freeze for antecedent_contract::mechanism_revision::RevisionC
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::RevisionContext [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::RevisionOperation [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::RevisionOutcome [auto]
+impl core::marker::Freeze for antecedent_contract::mechanism_revision::RevisionProposal [auto]
+impl core::marker::Freeze for antecedent_contract::mechanism_revision::RevisionProposalId [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::RevisionReason [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::RevisionRoute [auto]
 impl core::marker::Freeze for antecedent_contract::mechanism_revision::UnresolvedRevisionIssue [auto]
@@ -3281,6 +3376,11 @@ impl core::marker::Send for antecedent_contract::measurement::LatentPosteriorTru
 impl core::marker::Send for antecedent_contract::measurement::MeasurementInterfaceBasis [auto]
 impl core::marker::Send for antecedent_contract::measurement::MeasurementOperation [auto]
 impl core::marker::Send for antecedent_contract::measurement::MeasurementRouteCard [auto]
+impl core::marker::Send for antecedent_contract::mechanism_revision::ClassVerdict [auto]
+impl core::marker::Send for antecedent_contract::mechanism_revision::DiscoveredEdge [auto]
+impl core::marker::Send for antecedent_contract::mechanism_revision::DiscoveredEndpoint [auto]
+impl core::marker::Send for antecedent_contract::mechanism_revision::DiscoveredMark [auto]
+impl core::marker::Send for antecedent_contract::mechanism_revision::DiscoveredStructureView [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::EvidenceMembership [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::EvidenceRole [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::Exchangeability [auto]
@@ -3293,6 +3393,8 @@ impl core::marker::Send for antecedent_contract::mechanism_revision::JointPoolin
 impl core::marker::Send for antecedent_contract::mechanism_revision::JointPoolingCoordinate [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::JointPoolingDeclaration [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::JointPoolingMember [auto]
+impl core::marker::Send for antecedent_contract::mechanism_revision::LineageStep [auto]
+impl core::marker::Send for antecedent_contract::mechanism_revision::LiveMechanism [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::MechanismLineage [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::MechanismPremises [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::MechanismRevision [auto]
@@ -3304,6 +3406,10 @@ impl core::marker::Send for antecedent_contract::mechanism_revision::MechanismVe
 impl core::marker::Send for antecedent_contract::mechanism_revision::MembershipReport [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::PoolingAdmission [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::PoolingMember [auto]
+impl core::marker::Send for antecedent_contract::mechanism_revision::ProposalKind [auto]
+impl core::marker::Send for antecedent_contract::mechanism_revision::ProposalReport [auto]
+impl core::marker::Send for antecedent_contract::mechanism_revision::ProposedChange [auto]
+impl core::marker::Send for antecedent_contract::mechanism_revision::ProposedMechanism [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::RetiredMembershipSource [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::ReuseRecord [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::RevisionClaim [auto]
@@ -3314,6 +3420,8 @@ impl core::marker::Send for antecedent_contract::mechanism_revision::RevisionCla
 impl core::marker::Send for antecedent_contract::mechanism_revision::RevisionContext [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::RevisionOperation [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::RevisionOutcome [auto]
+impl core::marker::Send for antecedent_contract::mechanism_revision::RevisionProposal [auto]
+impl core::marker::Send for antecedent_contract::mechanism_revision::RevisionProposalId [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::RevisionReason [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::RevisionRoute [auto]
 impl core::marker::Send for antecedent_contract::mechanism_revision::UnresolvedRevisionIssue [auto]
@@ -3746,6 +3854,11 @@ impl core::marker::StructuralPartialEq for antecedent_contract::measurement::Lat
 impl core::marker::StructuralPartialEq for antecedent_contract::measurement::MeasurementInterfaceBasis
 impl core::marker::StructuralPartialEq for antecedent_contract::measurement::MeasurementOperation
 impl core::marker::StructuralPartialEq for antecedent_contract::measurement::MeasurementRouteCard
+impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::ClassVerdict
+impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::DiscoveredEdge
+impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::DiscoveredEndpoint
+impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::DiscoveredMark
+impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::DiscoveredStructureView
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::EvidenceMembership
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::EvidenceRole
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::Exchangeability
@@ -3758,6 +3871,8 @@ impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revisi
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::JointPoolingCoordinate
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::JointPoolingDeclaration
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::JointPoolingMember
+impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::LineageStep
+impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::LiveMechanism
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::MechanismLineage
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::MechanismPremises
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::MechanismRevision
@@ -3769,6 +3884,10 @@ impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revisi
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::MembershipReport
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::PoolingAdmission
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::PoolingMember
+impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::ProposalKind
+impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::ProposalReport
+impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::ProposedChange
+impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::ProposedMechanism
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::RetiredMembershipSource
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::ReuseRecord
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::RevisionClaim
@@ -3779,6 +3898,8 @@ impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revisi
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::RevisionContext
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::RevisionOperation
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::RevisionOutcome
+impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::RevisionProposal
+impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::RevisionProposalId
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::RevisionReason
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::RevisionRoute
 impl core::marker::StructuralPartialEq for antecedent_contract::mechanism_revision::UnresolvedRevisionIssue
@@ -4215,6 +4336,11 @@ impl core::marker::Sync for antecedent_contract::measurement::LatentPosteriorTru
 impl core::marker::Sync for antecedent_contract::measurement::MeasurementInterfaceBasis [auto]
 impl core::marker::Sync for antecedent_contract::measurement::MeasurementOperation [auto]
 impl core::marker::Sync for antecedent_contract::measurement::MeasurementRouteCard [auto]
+impl core::marker::Sync for antecedent_contract::mechanism_revision::ClassVerdict [auto]
+impl core::marker::Sync for antecedent_contract::mechanism_revision::DiscoveredEdge [auto]
+impl core::marker::Sync for antecedent_contract::mechanism_revision::DiscoveredEndpoint [auto]
+impl core::marker::Sync for antecedent_contract::mechanism_revision::DiscoveredMark [auto]
+impl core::marker::Sync for antecedent_contract::mechanism_revision::DiscoveredStructureView [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::EvidenceMembership [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::EvidenceRole [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::Exchangeability [auto]
@@ -4227,6 +4353,8 @@ impl core::marker::Sync for antecedent_contract::mechanism_revision::JointPoolin
 impl core::marker::Sync for antecedent_contract::mechanism_revision::JointPoolingCoordinate [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::JointPoolingDeclaration [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::JointPoolingMember [auto]
+impl core::marker::Sync for antecedent_contract::mechanism_revision::LineageStep [auto]
+impl core::marker::Sync for antecedent_contract::mechanism_revision::LiveMechanism [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::MechanismLineage [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::MechanismPremises [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::MechanismRevision [auto]
@@ -4238,6 +4366,10 @@ impl core::marker::Sync for antecedent_contract::mechanism_revision::MechanismVe
 impl core::marker::Sync for antecedent_contract::mechanism_revision::MembershipReport [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::PoolingAdmission [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::PoolingMember [auto]
+impl core::marker::Sync for antecedent_contract::mechanism_revision::ProposalKind [auto]
+impl core::marker::Sync for antecedent_contract::mechanism_revision::ProposalReport [auto]
+impl core::marker::Sync for antecedent_contract::mechanism_revision::ProposedChange [auto]
+impl core::marker::Sync for antecedent_contract::mechanism_revision::ProposedMechanism [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::RetiredMembershipSource [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::ReuseRecord [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::RevisionClaim [auto]
@@ -4248,6 +4380,8 @@ impl core::marker::Sync for antecedent_contract::mechanism_revision::RevisionCla
 impl core::marker::Sync for antecedent_contract::mechanism_revision::RevisionContext [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::RevisionOperation [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::RevisionOutcome [auto]
+impl core::marker::Sync for antecedent_contract::mechanism_revision::RevisionProposal [auto]
+impl core::marker::Sync for antecedent_contract::mechanism_revision::RevisionProposalId [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::RevisionReason [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::RevisionRoute [auto]
 impl core::marker::Sync for antecedent_contract::mechanism_revision::UnresolvedRevisionIssue [auto]
@@ -4686,6 +4820,11 @@ impl core::marker::Unpin for antecedent_contract::measurement::LatentPosteriorTr
 impl core::marker::Unpin for antecedent_contract::measurement::MeasurementInterfaceBasis [auto]
 impl core::marker::Unpin for antecedent_contract::measurement::MeasurementOperation [auto]
 impl core::marker::Unpin for antecedent_contract::measurement::MeasurementRouteCard [auto]
+impl core::marker::Unpin for antecedent_contract::mechanism_revision::ClassVerdict [auto]
+impl core::marker::Unpin for antecedent_contract::mechanism_revision::DiscoveredEdge [auto]
+impl core::marker::Unpin for antecedent_contract::mechanism_revision::DiscoveredEndpoint [auto]
+impl core::marker::Unpin for antecedent_contract::mechanism_revision::DiscoveredMark [auto]
+impl core::marker::Unpin for antecedent_contract::mechanism_revision::DiscoveredStructureView [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::EvidenceMembership [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::EvidenceRole [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::Exchangeability [auto]
@@ -4698,6 +4837,8 @@ impl core::marker::Unpin for antecedent_contract::mechanism_revision::JointPooli
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::JointPoolingCoordinate [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::JointPoolingDeclaration [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::JointPoolingMember [auto]
+impl core::marker::Unpin for antecedent_contract::mechanism_revision::LineageStep [auto]
+impl core::marker::Unpin for antecedent_contract::mechanism_revision::LiveMechanism [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::MechanismLineage [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::MechanismPremises [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::MechanismRevision [auto]
@@ -4709,6 +4850,10 @@ impl core::marker::Unpin for antecedent_contract::mechanism_revision::MechanismV
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::MembershipReport [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::PoolingAdmission [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::PoolingMember [auto]
+impl core::marker::Unpin for antecedent_contract::mechanism_revision::ProposalKind [auto]
+impl core::marker::Unpin for antecedent_contract::mechanism_revision::ProposalReport [auto]
+impl core::marker::Unpin for antecedent_contract::mechanism_revision::ProposedChange [auto]
+impl core::marker::Unpin for antecedent_contract::mechanism_revision::ProposedMechanism [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::RetiredMembershipSource [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::ReuseRecord [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::RevisionClaim [auto]
@@ -4719,6 +4864,8 @@ impl core::marker::Unpin for antecedent_contract::mechanism_revision::RevisionCl
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::RevisionContext [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::RevisionOperation [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::RevisionOutcome [auto]
+impl core::marker::Unpin for antecedent_contract::mechanism_revision::RevisionProposal [auto]
+impl core::marker::Unpin for antecedent_contract::mechanism_revision::RevisionProposalId [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::RevisionReason [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::RevisionRoute [auto]
 impl core::marker::Unpin for antecedent_contract::mechanism_revision::UnresolvedRevisionIssue [auto]
@@ -5157,6 +5304,11 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::measuremen
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::measurement::MeasurementInterfaceBasis [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::measurement::MeasurementOperation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::measurement::MeasurementRouteCard [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::ClassVerdict [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::DiscoveredEdge [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::DiscoveredEndpoint [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::DiscoveredMark [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::DiscoveredStructureView [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::EvidenceMembership [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::EvidenceRole [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::Exchangeability [auto]
@@ -5169,6 +5321,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::JointPoolingCoordinate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::JointPoolingDeclaration [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::JointPoolingMember [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::LineageStep [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::LiveMechanism [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::MechanismLineage [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::MechanismPremises [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::MechanismRevision [auto]
@@ -5180,6 +5334,10 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::MembershipReport [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::PoolingAdmission [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::PoolingMember [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::ProposalKind [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::ProposalReport [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::ProposedChange [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::ProposedMechanism [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::RetiredMembershipSource [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::ReuseRecord [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::RevisionClaim [auto]
@@ -5190,6 +5348,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::RevisionContext [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::RevisionOperation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::RevisionOutcome [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::RevisionProposal [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::RevisionProposalId [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::RevisionReason [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::RevisionRoute [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::UnresolvedRevisionIssue [auto]
@@ -5628,6 +5788,11 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::measurement::
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::measurement::MeasurementInterfaceBasis [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::measurement::MeasurementOperation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::measurement::MeasurementRouteCard [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::ClassVerdict [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::DiscoveredEdge [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::DiscoveredEndpoint [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::DiscoveredMark [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::DiscoveredStructureView [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::EvidenceMembership [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::EvidenceRole [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::Exchangeability [auto]
@@ -5640,6 +5805,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_rev
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::JointPoolingCoordinate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::JointPoolingDeclaration [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::JointPoolingMember [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::LineageStep [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::LiveMechanism [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::MechanismLineage [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::MechanismPremises [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::MechanismRevision [auto]
@@ -5651,6 +5818,10 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_rev
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::MembershipReport [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::PoolingAdmission [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::PoolingMember [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::ProposalKind [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::ProposalReport [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::ProposedChange [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::ProposedMechanism [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::RetiredMembershipSource [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::ReuseRecord [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::RevisionClaim [auto]
@@ -5661,6 +5832,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_rev
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::RevisionContext [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::RevisionOperation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::RevisionOutcome [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::RevisionProposal [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::RevisionProposalId [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::RevisionReason [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::RevisionRoute [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::UnresolvedRevisionIssue [auto]
@@ -5733,6 +5906,7 @@ impl<'a> core::clone::Clone for antecedent_contract::WorldPointParent<'a>
 impl<'a> core::clone::Clone for antecedent_contract::bridge::BridgeDrawsSource<'a>
 impl<'a> core::clone::Clone for antecedent_contract::bridge::BridgeSource<'a>
 impl<'a> core::clone::Clone for antecedent_contract::measurement::MeasurementRequest<'a>
+impl<'a> core::clone::Clone for antecedent_contract::mechanism_revision::ProposalInput<'a>
 impl<'a> core::clone::Clone for antecedent_contract::rewrite_legality::FrameRow<'a>
 impl<'a> core::cmp::Eq for antecedent_contract::ResponseCoordinateLabels<'a>
 impl<'a> core::cmp::Eq for antecedent_contract::rewrite_legality::FrameRow<'a>
@@ -5747,6 +5921,7 @@ impl<'a> core::fmt::Debug for antecedent_contract::WorldPointParent<'a>
 impl<'a> core::fmt::Debug for antecedent_contract::bridge::BridgeDrawsSource<'a>
 impl<'a> core::fmt::Debug for antecedent_contract::bridge::BridgeSource<'a>
 impl<'a> core::fmt::Debug for antecedent_contract::measurement::MeasurementRequest<'a>
+impl<'a> core::fmt::Debug for antecedent_contract::mechanism_revision::ProposalInput<'a>
 impl<'a> core::fmt::Debug for antecedent_contract::rewrite_legality::FrameRow<'a>
 impl<'a> core::marker::Copy for antecedent_contract::ObservationContext<'a>
 impl<'a> core::marker::Copy for antecedent_contract::ResponseCoordinateLabels<'a>
@@ -5754,6 +5929,7 @@ impl<'a> core::marker::Copy for antecedent_contract::VerificationSubject<'a>
 impl<'a> core::marker::Copy for antecedent_contract::WorldPointParent<'a>
 impl<'a> core::marker::Copy for antecedent_contract::bridge::BridgeDrawsSource<'a>
 impl<'a> core::marker::Copy for antecedent_contract::bridge::BridgeSource<'a>
+impl<'a> core::marker::Copy for antecedent_contract::mechanism_revision::ProposalInput<'a>
 impl<'a> core::marker::Copy for antecedent_contract::rewrite_legality::FrameRow<'a>
 impl<'a> core::marker::Freeze for antecedent_contract::ContinuousSlotsRequest<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_contract::ObservationContext<'a> [auto]
@@ -5764,6 +5940,7 @@ impl<'a> core::marker::Freeze for antecedent_contract::WorldPointParent<'a> [aut
 impl<'a> core::marker::Freeze for antecedent_contract::bridge::BridgeDrawsSource<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_contract::bridge::BridgeSource<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_contract::measurement::MeasurementRequest<'a> [auto]
+impl<'a> core::marker::Freeze for antecedent_contract::mechanism_revision::ProposalInput<'a> [auto]
 impl<'a> core::marker::Freeze for antecedent_contract::rewrite_legality::FrameRow<'a> [auto]
 impl<'a> core::marker::Send for antecedent_contract::ContinuousSlotsRequest<'a> [auto]
 impl<'a> core::marker::Send for antecedent_contract::ObservationContext<'a> [auto]
@@ -5774,6 +5951,7 @@ impl<'a> core::marker::Send for antecedent_contract::WorldPointParent<'a> [auto]
 impl<'a> core::marker::Send for antecedent_contract::bridge::BridgeDrawsSource<'a> [auto]
 impl<'a> core::marker::Send for antecedent_contract::bridge::BridgeSource<'a> [auto]
 impl<'a> core::marker::Send for antecedent_contract::measurement::MeasurementRequest<'a> [auto]
+impl<'a> core::marker::Send for antecedent_contract::mechanism_revision::ProposalInput<'a> [auto]
 impl<'a> core::marker::Send for antecedent_contract::rewrite_legality::FrameRow<'a> [auto]
 impl<'a> core::marker::StructuralPartialEq for antecedent_contract::ResponseCoordinateLabels<'a>
 impl<'a> core::marker::StructuralPartialEq for antecedent_contract::rewrite_legality::FrameRow<'a>
@@ -5786,6 +5964,7 @@ impl<'a> core::marker::Sync for antecedent_contract::WorldPointParent<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_contract::bridge::BridgeDrawsSource<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_contract::bridge::BridgeSource<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_contract::measurement::MeasurementRequest<'a> [auto]
+impl<'a> core::marker::Sync for antecedent_contract::mechanism_revision::ProposalInput<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_contract::rewrite_legality::FrameRow<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_contract::ContinuousSlotsRequest<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_contract::ObservationContext<'a> [auto]
@@ -5796,6 +5975,7 @@ impl<'a> core::marker::Unpin for antecedent_contract::WorldPointParent<'a> [auto
 impl<'a> core::marker::Unpin for antecedent_contract::bridge::BridgeDrawsSource<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_contract::bridge::BridgeSource<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_contract::measurement::MeasurementRequest<'a> [auto]
+impl<'a> core::marker::Unpin for antecedent_contract::mechanism_revision::ProposalInput<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_contract::rewrite_legality::FrameRow<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::ContinuousSlotsRequest<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::ObservationContext<'a> [auto]
@@ -5806,6 +5986,7 @@ impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::WorldP
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::bridge::BridgeDrawsSource<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::bridge::BridgeSource<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::measurement::MeasurementRequest<'a> [auto]
+impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::mechanism_revision::ProposalInput<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::rewrite_legality::FrameRow<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_contract::ContinuousSlotsRequest<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_contract::ObservationContext<'a> [auto]
@@ -5816,6 +5997,7 @@ impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_contract::WorldPoin
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_contract::bridge::BridgeDrawsSource<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_contract::bridge::BridgeSource<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_contract::measurement::MeasurementRequest<'a> [auto]
+impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_contract::mechanism_revision::ProposalInput<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_contract::rewrite_legality::FrameRow<'a> [auto]
 impl<T: core::clone::Clone> core::clone::Clone for antecedent_contract::SlotAvailability<T>
 impl<T: core::cmp::Eq> core::cmp::Eq for antecedent_contract::SlotAvailability<T>
@@ -5943,9 +6125,6 @@ pub const antecedent_contract::bridge::BRIDGE_IDENTITY_VERSION: u64
 pub const antecedent_contract::bridge::BRIDGE_SOURCE_PORT: &str
 pub const antecedent_contract::bridge::BRIDGE_TARGET_PORT: &str
 pub const antecedent_contract::bridge::MAX_BRIDGE_ASSUMPTIONS: usize
-pub const antecedent_contract::bridge::MAX_JOINT_LAW_DIMENSION: usize
-pub const antecedent_contract::bridge::MAX_PROPAGATION_WORK: u64
-pub const antecedent_contract::bridge::MAX_SIMULATION_DRAWS: usize
 pub const antecedent_contract::bridge::MAX_VALIDATION_TRIALS: usize
 pub const antecedent_contract::bridge::MIN_VALIDATION_TRIALS: u32
 pub const antecedent_contract::bridge::POINT_PROPAGATION_CALIBRATION: &str
@@ -7106,6 +7285,17 @@ pub field antecedent_contract::measurement::MeasurementRouteCard::allowed: &'sta
 pub field antecedent_contract::measurement::MeasurementRouteCard::assumptions: &'static [&'static str]
 pub field antecedent_contract::measurement::MeasurementRouteCard::refused: &'static [(antecedent_contract::measurement::MeasurementOperation, &'static str)]
 pub field antecedent_contract::measurement::MeasurementRouteCard::route: antecedent_core::measurement_model::MeasurementRoute
+pub field antecedent_contract::mechanism_revision::DiscoveredEdge::a: antecedent_contract::mechanism_revision::DiscoveredEndpoint
+pub field antecedent_contract::mechanism_revision::DiscoveredEdge::b: antecedent_contract::mechanism_revision::DiscoveredEndpoint
+pub field antecedent_contract::mechanism_revision::DiscoveredEdge::settled: bool
+pub field antecedent_contract::mechanism_revision::DiscoveredEndpoint::lag: u32
+pub field antecedent_contract::mechanism_revision::DiscoveredEndpoint::mark: antecedent_contract::mechanism_revision::DiscoveredMark
+pub field antecedent_contract::mechanism_revision::DiscoveredEndpoint::variable_id: alloc::string::String
+pub field antecedent_contract::mechanism_revision::DiscoveredStructureView::edges: alloc::vec::Vec<antecedent_contract::mechanism_revision::DiscoveredEdge>
+pub field antecedent_contract::mechanism_revision::DiscoveredStructureView::orientation_conflict: bool
+pub field antecedent_contract::mechanism_revision::DiscoveredStructureView::population_id: core::option::Option<alloc::string::String>
+pub field antecedent_contract::mechanism_revision::DiscoveredStructureView::search_incomplete: bool
+pub field antecedent_contract::mechanism_revision::DiscoveredStructureView::variables: alloc::vec::Vec<alloc::string::String>
 pub field antecedent_contract::mechanism_revision::EvidenceMembership::declared_reuse: bool
 pub field antecedent_contract::mechanism_revision::EvidenceMembership::role: antecedent_contract::mechanism_revision::EvidenceRole
 pub field antecedent_contract::mechanism_revision::EvidenceMembership::sources: alloc::vec::Vec<antecedent_contract::evidence_ledger::SourceId>
@@ -7125,6 +7315,9 @@ pub field antecedent_contract::mechanism_revision::JointPoolingMember::evidence:
 pub field antecedent_contract::mechanism_revision::JointPoolingMember::outputs: alloc::vec::Vec<antecedent_contract::ScientificQuantity>
 pub field antecedent_contract::mechanism_revision::JointPoolingMember::versions: alloc::vec::Vec<antecedent_contract::mechanism_revision::MechanismVersionId>
 pub field antecedent_contract::mechanism_revision::JointPoolingMember::within_declared: bool
+pub field antecedent_contract::mechanism_revision::LineageStep::memberships: alloc::vec::Vec<antecedent_contract::mechanism_revision::EvidenceMembership>
+pub field antecedent_contract::mechanism_revision::LiveMechanism::declaration: antecedent_contract::MechanismDeclaration
+pub field antecedent_contract::mechanism_revision::LiveMechanism::version: antecedent_contract::mechanism_revision::MechanismVersionId
 pub field antecedent_contract::mechanism_revision::MechanismRevisionRefusal::code: &'static str
 pub field antecedent_contract::mechanism_revision::MechanismRevisionRefusal::detail: &'static str
 pub field antecedent_contract::mechanism_revision::MechanismRevisionRefusal::expected: core::option::Option<alloc::string::String>
@@ -7132,7 +7325,9 @@ pub field antecedent_contract::mechanism_revision::MechanismRevisionRefusal::rem
 pub field antecedent_contract::mechanism_revision::MechanismRevisionRefusal::subject: alloc::string::String
 pub field antecedent_contract::mechanism_revision::MechanismRevisionRefusal::supplied: core::option::Option<alloc::string::String>
 pub field antecedent_contract::mechanism_revision::MechanismRevisionScene::claims: alloc::vec::Vec<antecedent_contract::mechanism_revision::RevisionClaim>
+pub field antecedent_contract::mechanism_revision::MechanismRevisionScene::evidence: alloc::collections::btree::map::BTreeMap<antecedent_contract::mechanism_revision::MechanismVersionId, alloc::vec::Vec<antecedent_contract::evidence_ledger::SourceId>>
 pub field antecedent_contract::mechanism_revision::MechanismRevisionScene::lineage: antecedent_contract::mechanism_revision::MechanismLineage
+pub field antecedent_contract::mechanism_revision::MechanismRevisionScene::structure: core::option::Option<antecedent_core::identity::SemanticDigest>
 pub field antecedent_contract::mechanism_revision::MechanismVersion::declaration: antecedent_contract::MechanismDeclaration
 pub field antecedent_contract::mechanism_revision::MechanismVersion::id: antecedent_contract::mechanism_revision::MechanismVersionId
 pub field antecedent_contract::mechanism_revision::MechanismVersion::operation: antecedent_contract::mechanism_revision::RevisionOperation
@@ -7145,6 +7340,19 @@ pub field antecedent_contract::mechanism_revision::PoolingAdmission::parent: ant
 pub field antecedent_contract::mechanism_revision::PoolingMember::evidence: alloc::vec::Vec<antecedent_contract::evidence_ledger::SourceId>
 pub field antecedent_contract::mechanism_revision::PoolingMember::output: antecedent_contract::ScientificQuantity
 pub field antecedent_contract::mechanism_revision::PoolingMember::version: antecedent_contract::mechanism_revision::MechanismVersionId
+pub field antecedent_contract::mechanism_revision::ProposalInput::live: &'a [antecedent_contract::mechanism_revision::LiveMechanism]
+pub field antecedent_contract::mechanism_revision::ProposalInput::prior_discovery_passes: u32
+pub field antecedent_contract::mechanism_revision::ProposalInput::sources: &'a [antecedent_contract::evidence_ledger::SourceId]
+pub field antecedent_contract::mechanism_revision::ProposalInput::structure: &'a antecedent_contract::mechanism_revision::DiscoveredStructureView
+pub field antecedent_contract::mechanism_revision::ProposedChange::classification: antecedent_contract::mechanism_revision::RevisionClassification
+pub field antecedent_contract::mechanism_revision::ProposedChange::from: antecedent_contract::mechanism_revision::MechanismVersionId
+pub field antecedent_contract::mechanism_revision::ProposedChange::obligations: alloc::vec::Vec<antecedent_contract::mechanism_revision::IdentificationObligation>
+pub field antecedent_contract::mechanism_revision::ProposedChange::proposed: antecedent_contract::mechanism_revision::ProposedMechanism
+pub field antecedent_contract::mechanism_revision::ProposedChange::variable_id: alloc::string::String
+pub field antecedent_contract::mechanism_revision::ProposedMechanism::conditioning_variable_ids: alloc::vec::Vec<alloc::string::String>
+pub field antecedent_contract::mechanism_revision::ProposedMechanism::latent_causes: alloc::vec::Vec<antecedent_contract::LatentCauseDeclaration>
+pub field antecedent_contract::mechanism_revision::ProposedMechanism::output: antecedent_contract::ScientificQuantity
+pub field antecedent_contract::mechanism_revision::ProposedMechanism::parents: alloc::vec::Vec<antecedent_contract::ScientificQuantity>
 pub field antecedent_contract::mechanism_revision::RetiredMembershipSource::role: antecedent_contract::mechanism_revision::EvidenceRole
 pub field antecedent_contract::mechanism_revision::RetiredMembershipSource::source: antecedent_contract::evidence_ledger::SourceId
 pub field antecedent_contract::mechanism_revision::RetiredMembershipSource::standing: &'static str
@@ -7774,8 +7982,6 @@ pub fn <antecedent_contract::callback_protocol::CallbackOutput>::fn value_count(
 pub fn <antecedent_contract::callback_protocol::CallbackOutput>::fn values(&self) -> alloc::vec::Vec<f64>
 pub fn <antecedent_contract::callback_protocol::CallbackOutput>::fn write_canonical(&self, writer: &mut antecedent_core::identity::CanonicalWriter)
 pub fn <antecedent_contract::callback_protocol::CallbackPhase>::const fn as_str(self) -> &'static str
-pub fn <antecedent_contract::callback_protocol::CallbackPhase>::const fn may_invoke(self) -> bool
-pub fn <antecedent_contract::callback_protocol::CallbackPlan>::const fn is_reuse(&self) -> bool
 pub fn <antecedent_contract::callback_protocol::CallbackQuery>::const fn operation(&self) -> antecedent_contract::callback_protocol::CallbackOperation
 pub fn <antecedent_contract::callback_protocol::CallbackQuery>::fn expected_values(&self) -> usize
 pub fn <antecedent_contract::callback_protocol::CallbackQuery>::fn validate(&self) -> core::result::Result<(), antecedent_contract::callback_protocol::CallbackRefusal>
@@ -7791,7 +7997,6 @@ pub fn <antecedent_contract::callback_protocol::ReplayContract>::const fn label(
 pub fn <antecedent_contract::callback_protocol::ResultStanding>::const fn as_str(self) -> &'static str
 pub fn <antecedent_contract::callback_protocol::ValidatedOutput>::const fn output(&self) -> &antecedent_contract::callback_protocol::CallbackOutput
 pub fn <antecedent_contract::callback_protocol::ValidatedOutput>::const fn query(&self) -> &antecedent_contract::callback_protocol::CallbackQuery
-pub fn <antecedent_contract::callback_protocol::ValidatedOutput>::fn into_output(self) -> antecedent_contract::callback_protocol::CallbackOutput
 pub fn <antecedent_contract::composition_verification::CalibrationState>::const fn as_str(self) -> &'static str
 pub fn <antecedent_contract::composition_verification::ClaimRevalidation>::fn refusal(&self) -> core::option::Option<antecedent_contract::ExternalRefusal>
 pub fn <antecedent_contract::composition_verification::ClaimRevalidation>::fn withdrawn_for(&self, kind: antecedent_contract::composition_verification::WithdrawalKind) -> bool
@@ -7979,6 +8184,8 @@ pub fn <antecedent_contract::joint_alignment::ProducingLaw>::fn replicate_stream
 pub fn <antecedent_contract::joint_alignment::ProducingLaw>::fn world(world_id: &str, display_name: &str) -> core::result::Result<Self, antecedent_contract::JointAlignmentError>
 pub fn <antecedent_contract::measurement::LatentPosteriorTrust>::const fn as_str(self) -> &'static str
 pub fn <antecedent_contract::measurement::MeasurementOperation>::const fn as_str(self) -> &'static str
+pub fn <antecedent_contract::mechanism_revision::ClassVerdict>::const fn as_str(self) -> &'static str
+pub fn <antecedent_contract::mechanism_revision::DiscoveredMark>::fn parse(text: &str) -> core::option::Option<Self>
 pub fn <antecedent_contract::mechanism_revision::EvidenceMembership>::fn new(role: antecedent_contract::mechanism_revision::EvidenceRole, sources: impl core::iter::traits::collect::IntoIterator<Item = antecedent_contract::evidence_ledger::SourceId>) -> Self
 pub fn <antecedent_contract::mechanism_revision::EvidenceMembership>::fn with_declared_reuse(self) -> Self
 pub fn <antecedent_contract::mechanism_revision::EvidenceRole>::const fn as_str(self) -> &'static str
@@ -7993,6 +8200,7 @@ pub fn <antecedent_contract::mechanism_revision::IdentificationReuse>::fn obliga
 pub fn <antecedent_contract::mechanism_revision::IdentificationReuse>::fn refusals(&self) -> alloc::vec::Vec<antecedent_contract::mechanism_revision::MechanismRevisionRefusal>
 pub fn <antecedent_contract::mechanism_revision::IdentificationReuse>::fn require_reusable(&self) -> core::result::Result<(), alloc::vec::Vec<antecedent_contract::mechanism_revision::MechanismRevisionRefusal>>
 pub fn <antecedent_contract::mechanism_revision::JointPoolingAdmission>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent_contract::mechanism_revision::LineageStep>::fn new(memberships: impl core::iter::traits::collect::IntoIterator<Item = antecedent_contract::mechanism_revision::EvidenceMembership>) -> Self
 pub fn <antecedent_contract::mechanism_revision::MechanismLineage>::fn apply(&mut self, revision: antecedent_contract::mechanism_revision::MechanismRevision) -> core::result::Result<antecedent_contract::mechanism_revision::MechanismVersionId, antecedent_contract::mechanism_revision::MechanismRevisionRefusal>
 pub fn <antecedent_contract::mechanism_revision::MechanismLineage>::fn from_versions(versions: alloc::vec::Vec<antecedent_contract::mechanism_revision::MechanismVersion>) -> core::result::Result<Self, alloc::vec::Vec<antecedent_contract::mechanism_revision::MechanismRevisionRefusal>>
 pub fn <antecedent_contract::mechanism_revision::MechanismLineage>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
@@ -8041,6 +8249,14 @@ pub fn <antecedent_contract::mechanism_revision::MembershipReport>::fn declared_
 pub fn <antecedent_contract::mechanism_revision::MembershipReport>::fn retired_sources(&self) -> &[antecedent_contract::mechanism_revision::RetiredMembershipSource]
 pub fn <antecedent_contract::mechanism_revision::MembershipReport>::fn unresolved(&self) -> &[antecedent_contract::mechanism_revision::UnresolvedRevisionIssue]
 pub fn <antecedent_contract::mechanism_revision::PoolingAdmission>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent_contract::mechanism_revision::ProposalKind>::const fn as_str(self) -> &'static str
+pub fn <antecedent_contract::mechanism_revision::ProposalReport>::const fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent_contract::mechanism_revision::ProposalReport>::fn not_searched(&self) -> &[alloc::string::String]
+pub fn <antecedent_contract::mechanism_revision::ProposalReport>::fn proposals(&self) -> &[antecedent_contract::mechanism_revision::RevisionProposal]
+pub fn <antecedent_contract::mechanism_revision::ProposalReport>::fn refusals(&self) -> alloc::vec::Vec<antecedent_contract::mechanism_revision::MechanismRevisionRefusal>
+pub fn <antecedent_contract::mechanism_revision::ProposalReport>::fn unchanged(&self) -> &[alloc::string::String]
+pub fn <antecedent_contract::mechanism_revision::ProposalReport>::fn unresolved(&self) -> &[antecedent_contract::mechanism_revision::UnresolvedRevisionIssue]
+pub fn <antecedent_contract::mechanism_revision::ProposedMechanism>::fn matches(&self, declaration: &antecedent_contract::MechanismDeclaration) -> bool
 pub fn <antecedent_contract::mechanism_revision::RevisionClaim>::fn new(key: impl core::convert::Into<alloc::string::String>, kind: antecedent_contract::mechanism_revision::RevisionClaimKind, identity: antecedent_core::identity::SemanticDigest, quantity: antecedent_core::identity::SemanticDigest, route: antecedent_contract::mechanism_revision::RevisionRoute) -> Self
 pub fn <antecedent_contract::mechanism_revision::RevisionClass>::const fn as_str(self) -> &'static str
 pub fn <antecedent_contract::mechanism_revision::RevisionClass>::const fn effect(self) -> antecedent_contract::TransformEffect
@@ -8053,10 +8269,20 @@ pub fn <antecedent_contract::mechanism_revision::RevisionClassification>::fn is_
 pub fn <antecedent_contract::mechanism_revision::RevisionClassification>::fn requires_reidentification(&self) -> bool
 pub fn <antecedent_contract::mechanism_revision::RevisionContext>::fn of(quantity: &antecedent_contract::ScientificQuantity) -> Self
 pub fn <antecedent_contract::mechanism_revision::RevisionOperation>::const fn as_str(&self) -> &'static str
-pub fn <antecedent_contract::mechanism_revision::RevisionOperation>::const fn creates_version(&self) -> bool
 pub fn <antecedent_contract::mechanism_revision::RevisionOutcome>::fn is_settled(&self) -> bool
 pub fn <antecedent_contract::mechanism_revision::RevisionOutcome>::fn refusals(&self) -> alloc::vec::Vec<antecedent_contract::mechanism_revision::MechanismRevisionRefusal>
 pub fn <antecedent_contract::mechanism_revision::RevisionOutcome>::fn with_issue(self, issue: antecedent_contract::mechanism_revision::UnresolvedRevisionIssue) -> Self
+pub fn <antecedent_contract::mechanism_revision::RevisionProposal>::const fn class_verdict(&self) -> core::option::Option<antecedent_contract::mechanism_revision::ClassVerdict>
+pub fn <antecedent_contract::mechanism_revision::RevisionProposal>::const fn context(&self) -> core::option::Option<&antecedent_contract::mechanism_revision::RevisionContext>
+pub fn <antecedent_contract::mechanism_revision::RevisionProposal>::const fn id(&self) -> antecedent_contract::mechanism_revision::RevisionProposalId
+pub fn <antecedent_contract::mechanism_revision::RevisionProposal>::const fn kind(&self) -> antecedent_contract::mechanism_revision::ProposalKind
+pub fn <antecedent_contract::mechanism_revision::RevisionProposal>::const fn prior_discovery_passes(&self) -> u32
+pub fn <antecedent_contract::mechanism_revision::RevisionProposal>::fn changes(&self) -> &[antecedent_contract::mechanism_revision::ProposedChange]
+pub fn <antecedent_contract::mechanism_revision::RevisionProposal>::fn equivalent(&self) -> &[antecedent_contract::mechanism_revision::RevisionProposalId]
+pub fn <antecedent_contract::mechanism_revision::RevisionProposal>::fn obligations(&self) -> alloc::vec::Vec<antecedent_contract::mechanism_revision::IdentificationObligation>
+pub fn <antecedent_contract::mechanism_revision::RevisionProposal>::fn sources(&self) -> &[antecedent_contract::evidence_ledger::SourceId]
+pub fn <antecedent_contract::mechanism_revision::RevisionProposalId>::const fn digest(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent_contract::mechanism_revision::RevisionProposalId>::fn to_hex(&self) -> alloc::string::String
 pub fn <antecedent_contract::mechanism_revision::RevisionReason>::const fn as_str(&self) -> &'static str
 pub fn <antecedent_contract::mechanism_revision::RevisionReason>::const fn is_withdrawal(&self) -> bool
 pub fn <antecedent_contract::mechanism_revision::UnresolvedRevisionIssue>::const fn as_str(&self) -> &'static str
@@ -8233,7 +8459,6 @@ pub fn <antecedent_contract::summary_observation::SummaryObservationModel>::fn t
 pub fn <antecedent_contract::summary_observation::SummaryObservationModel>::fn validate_use(&self, requested: antecedent_contract::summary_observation::SummaryUse) -> core::result::Result<antecedent_contract::summary_observation::LikelihoodUpdateAdmission, antecedent_contract::summary_observation::SummaryObservationError>
 pub fn <antecedent_contract::summary_observation::SummaryUse>::const fn as_str(self) -> &'static str
 pub fn <antecedent_contract::transport_revalidation::SceneClaim>::fn new(key: impl core::convert::Into<alloc::string::String>, kind: antecedent_contract::transport_revalidation::SceneClaimKind, identity: antecedent_core::identity::SemanticDigest, quantity: antecedent_core::identity::SemanticDigest) -> Self
-pub fn <antecedent_contract::transport_revalidation::TransportClaimRevalidation>::const fn graph_claim(&self) -> &antecedent_contract::composition_verification::ClaimRevalidation
 pub fn <antecedent_contract::transport_revalidation::TransportClaimRevalidation>::fn calibration_withdrawn(&self) -> bool
 pub fn <antecedent_contract::transport_revalidation::TransportClaimRevalidation>::fn refusal(&self) -> core::option::Option<antecedent_contract::ExternalRefusal>
 pub fn <antecedent_contract::transport_revalidation::TransportReason>::const fn as_str(&self) -> &'static str
@@ -8270,6 +8495,7 @@ pub fn antecedent_contract::bridge::preserved_support(contract: &antecedent_cont
 pub fn antecedent_contract::bridge::propagate_joint(law: &antecedent_contract::bridge::JointLaw, g: &dyn core::ops::function::Fn(&[f64]) -> f64, method: antecedent_contract::bridge::PropagationMethod, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_contract::bridge::JointPropagation, antecedent_contract::bridge::BridgeRefusal>
 pub fn antecedent_contract::bridge::propagate_nonlinear(contract: &antecedent_contract::bridge::BridgeContract, source_mean: f64, source_variance: f64, g: &dyn core::ops::function::Fn(f64, f64, f64) -> f64, method: antecedent_contract::bridge::PropagationMethod, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_contract::bridge::ContractNonlinearPropagation, antecedent_contract::bridge::BridgeRefusal>
 pub fn antecedent_contract::bridge::propagation_cancelled() -> antecedent_contract::bridge::BridgeRefusal
+pub fn antecedent_contract::bridge::propagation_work_limit(planned: u64, work_limit: u64) -> antecedent_contract::bridge::BridgeRefusal
 pub fn antecedent_contract::bridge::support_image(map: antecedent_contract::bridge::SupportMap, source: antecedent_contract::bridge::ValueInterval) -> core::result::Result<antecedent_contract::bridge::ValueInterval, antecedent_contract::bridge::BridgeRefusal>
 pub fn antecedent_contract::bridge::wrong_value_kind(requested: antecedent_contract::bridge::ValueKind, held: antecedent_contract::bridge::ValueKind) -> antecedent_contract::bridge::BridgeRefusal
 pub fn antecedent_contract::calibration_refusal() -> antecedent_contract::ExternalRefusal
@@ -8378,11 +8604,16 @@ pub fn antecedent_contract::mechanism_composition::reason_code_for_kind(kind_tag
 pub fn antecedent_contract::mechanism_revision::assess_revision(version: core::option::Option<antecedent_contract::mechanism_revision::MechanismVersionId>, previous: &antecedent_contract::MechanismDeclaration, next: &antecedent_contract::MechanismDeclaration, reuse: antecedent_contract::mechanism_revision::IdentificationReuse, memberships: core::option::Option<antecedent_contract::mechanism_revision::MembershipReport>) -> antecedent_contract::mechanism_revision::RevisionOutcome
 pub fn antecedent_contract::mechanism_revision::check_identification_reuse(previous_target: &[u8], previous_premises: antecedent_core::identity::SemanticDigest, next_target: &[u8], next_premises: antecedent_core::identity::SemanticDigest) -> antecedent_contract::mechanism_revision::IdentificationReuse
 pub fn antecedent_contract::mechanism_revision::check_joint_pooling_admission(ledger: &antecedent_contract::evidence_ledger::EvidenceLedger, parent: &antecedent_contract::mechanism_revision::JointPoolingMember, children: &[antecedent_contract::mechanism_revision::JointPoolingMember], exchangeability: &antecedent_contract::mechanism_revision::Exchangeability, declaration: &antecedent_contract::mechanism_revision::JointPoolingDeclaration) -> core::result::Result<antecedent_contract::mechanism_revision::JointPoolingAdmission, alloc::vec::Vec<antecedent_contract::mechanism_revision::MechanismRevisionRefusal>>
+pub fn antecedent_contract::mechanism_revision::check_lineage_memberships(ledger: &antecedent_contract::evidence_ledger::EvidenceLedger, history: &[antecedent_contract::mechanism_revision::LineageStep], next: &[antecedent_contract::mechanism_revision::EvidenceMembership]) -> core::result::Result<(), alloc::vec::Vec<antecedent_contract::mechanism_revision::MechanismRevisionRefusal>>
 pub fn antecedent_contract::mechanism_revision::check_memberships(ledger: &antecedent_contract::evidence_ledger::EvidenceLedger, memberships: &[antecedent_contract::mechanism_revision::EvidenceMembership]) -> core::result::Result<antecedent_contract::mechanism_revision::MembershipReport, alloc::vec::Vec<antecedent_contract::mechanism_revision::MechanismRevisionRefusal>>
 pub fn antecedent_contract::mechanism_revision::check_pooling_admission(ledger: &antecedent_contract::evidence_ledger::EvidenceLedger, parent: &antecedent_contract::mechanism_revision::PoolingMember, children: &[antecedent_contract::mechanism_revision::PoolingMember], exchangeability: &antecedent_contract::mechanism_revision::Exchangeability) -> core::result::Result<antecedent_contract::mechanism_revision::PoolingAdmission, alloc::vec::Vec<antecedent_contract::mechanism_revision::MechanismRevisionRefusal>>
 pub fn antecedent_contract::mechanism_revision::check_stacking_memberships(ledger: &antecedent_contract::evidence_ledger::EvidenceLedger, memberships: &[antecedent_contract::mechanism_revision::EvidenceMembership]) -> core::result::Result<antecedent_contract::mechanism_revision::MembershipReport, alloc::vec::Vec<antecedent_contract::mechanism_revision::MechanismRevisionRefusal>>
 pub fn antecedent_contract::mechanism_revision::classify_revision(previous: &antecedent_contract::MechanismDeclaration, next: &antecedent_contract::MechanismDeclaration) -> antecedent_contract::mechanism_revision::RevisionClassification
+pub fn antecedent_contract::mechanism_revision::declaration_obligations(variable: &str, previous: &antecedent_contract::MechanismDeclaration, next: &antecedent_contract::MechanismDeclaration) -> alloc::vec::Vec<antecedent_contract::mechanism_revision::IdentificationObligation>
+pub fn antecedent_contract::mechanism_revision::mechanism_structure_identity(declaration: &antecedent_contract::MechanismDeclaration) -> antecedent_core::identity::SemanticDigest
 pub fn antecedent_contract::mechanism_revision::mechanism_version_id(declaration: &antecedent_contract::MechanismDeclaration, parents: &[antecedent_contract::mechanism_revision::MechanismVersionId], operation: &antecedent_contract::mechanism_revision::RevisionOperation) -> antecedent_contract::mechanism_revision::MechanismVersionId
+pub fn antecedent_contract::mechanism_revision::propose_revisions(input: &antecedent_contract::mechanism_revision::ProposalInput<'_>) -> core::result::Result<antecedent_contract::mechanism_revision::ProposalReport, alloc::vec::Vec<antecedent_contract::mechanism_revision::MechanismRevisionRefusal>>
+pub fn antecedent_contract::mechanism_revision::propose_revisions_in_class(input: &antecedent_contract::mechanism_revision::ProposalInput<'_>, class: &dyn antecedent_contract::mechanism_revision::DiscoveredClass) -> core::result::Result<antecedent_contract::mechanism_revision::ProposalReport, alloc::vec::Vec<antecedent_contract::mechanism_revision::MechanismRevisionRefusal>>
 pub fn antecedent_contract::mechanism_revision::revalidate_mechanism_revision(previous: &antecedent_contract::mechanism_revision::MechanismRevisionScene, current: &antecedent_contract::mechanism_revision::MechanismRevisionScene, ledger: &antecedent_contract::evidence_ledger::EvidenceLedger, effects: &alloc::collections::btree::map::BTreeMap<alloc::string::String, antecedent_contract::composition_verification::ObservedEffect>) -> core::result::Result<antecedent_contract::mechanism_revision::MechanismRevisionRevalidation, antecedent_contract::composition_verification::GraphError>
 pub fn antecedent_contract::mechanism_revision::revision_graph_refusal(error: &antecedent_contract::composition_verification::GraphError) -> antecedent_contract::mechanism_revision::MechanismRevisionRefusal
 pub fn antecedent_contract::mechanism_revision::revision_intent(operation: &antecedent_contract::mechanism_revision::RevisionOperation, classification: &antecedent_contract::mechanism_revision::RevisionClassification) -> antecedent_contract::TransformIntent
@@ -8692,6 +8923,9 @@ pub struct antecedent_contract::interface_contract::UncertaintyMeaning
 pub struct antecedent_contract::measurement::MeasurementInterfaceBasis
 pub struct antecedent_contract::measurement::MeasurementRequest<'a>
 pub struct antecedent_contract::measurement::MeasurementRouteCard
+pub struct antecedent_contract::mechanism_revision::DiscoveredEdge
+pub struct antecedent_contract::mechanism_revision::DiscoveredEndpoint
+pub struct antecedent_contract::mechanism_revision::DiscoveredStructureView
 pub struct antecedent_contract::mechanism_revision::EvidenceMembership
 pub struct antecedent_contract::mechanism_revision::IdentificationBasis
 pub struct antecedent_contract::mechanism_revision::IdentificationBasis has private fields
@@ -8699,6 +8933,8 @@ pub struct antecedent_contract::mechanism_revision::JointPoolingAdmission
 pub struct antecedent_contract::mechanism_revision::JointPoolingCoordinate
 pub struct antecedent_contract::mechanism_revision::JointPoolingDeclaration
 pub struct antecedent_contract::mechanism_revision::JointPoolingMember
+pub struct antecedent_contract::mechanism_revision::LineageStep
+pub struct antecedent_contract::mechanism_revision::LiveMechanism
 pub struct antecedent_contract::mechanism_revision::MechanismLineage
 pub struct antecedent_contract::mechanism_revision::MechanismLineage has private fields
 pub struct antecedent_contract::mechanism_revision::MechanismPremises
@@ -8716,6 +8952,11 @@ pub struct antecedent_contract::mechanism_revision::MembershipReport
 pub struct antecedent_contract::mechanism_revision::MembershipReport has private fields
 pub struct antecedent_contract::mechanism_revision::PoolingAdmission
 pub struct antecedent_contract::mechanism_revision::PoolingMember
+pub struct antecedent_contract::mechanism_revision::ProposalInput<'a>
+pub struct antecedent_contract::mechanism_revision::ProposalReport
+pub struct antecedent_contract::mechanism_revision::ProposalReport has private fields
+pub struct antecedent_contract::mechanism_revision::ProposedChange
+pub struct antecedent_contract::mechanism_revision::ProposedMechanism
 pub struct antecedent_contract::mechanism_revision::RetiredMembershipSource
 pub struct antecedent_contract::mechanism_revision::ReuseRecord
 pub struct antecedent_contract::mechanism_revision::RevisionClaim
@@ -8724,6 +8965,10 @@ pub struct antecedent_contract::mechanism_revision::RevisionClassification
 pub struct antecedent_contract::mechanism_revision::RevisionClassification has private fields
 pub struct antecedent_contract::mechanism_revision::RevisionContext
 pub struct antecedent_contract::mechanism_revision::RevisionOutcome
+pub struct antecedent_contract::mechanism_revision::RevisionProposal
+pub struct antecedent_contract::mechanism_revision::RevisionProposal has private fields
+pub struct antecedent_contract::mechanism_revision::RevisionProposalId
+pub struct antecedent_contract::mechanism_revision::RevisionProposalId has private fields
 pub struct antecedent_contract::mixed_module::GaussianLaw
 pub struct antecedent_contract::mixed_module::ModularPosterior
 pub struct antecedent_contract::mixed_module::PoolingEnvelope
@@ -8783,6 +9028,8 @@ pub struct antecedent_contract::transport_revalidation::TransportClaimRevalidati
 pub struct antecedent_contract::transport_revalidation::TransportRevalidation
 pub struct antecedent_contract::transport_revalidation::TransportRevalidation has private fields
 pub struct antecedent_contract::transport_revalidation::TransportScene
+pub trait antecedent_contract::mechanism_revision::DiscoveredClass
+pub trait fn fn antecedent_contract::mechanism_revision::DiscoveredClass::admits(&self, orientations: &[(alloc::string::String, alloc::string::String)]) -> antecedent_contract::mechanism_revision::ClassVerdict
 pub type antecedent_contract::ArtifactId = alloc::sync::Arc<str>
 pub type antecedent_contract::StructuredRefusal = antecedent_contract::ExternalRefusal
 pub type antecedent_contract::bridge::BridgeRefusal = antecedent_contract::ExternalRefusal
@@ -9811,6 +10058,13 @@ pub variant antecedent_contract::measurement::MeasurementOperation::LinearFuncti
 pub variant antecedent_contract::measurement::MeasurementOperation::NonlinearOutcomeModel
 pub variant antecedent_contract::measurement::MeasurementOperation::RiskDifference
 pub variant antecedent_contract::measurement::MeasurementOperation::TransportToOtherPopulation
+pub variant antecedent_contract::mechanism_revision::ClassVerdict::Member
+pub variant antecedent_contract::mechanism_revision::ClassVerdict::Outside
+pub variant antecedent_contract::mechanism_revision::ClassVerdict::Undecided
+pub variant antecedent_contract::mechanism_revision::DiscoveredMark::Arrow
+pub variant antecedent_contract::mechanism_revision::DiscoveredMark::Circle
+pub variant antecedent_contract::mechanism_revision::DiscoveredMark::Conflict
+pub variant antecedent_contract::mechanism_revision::DiscoveredMark::Tail
 pub variant antecedent_contract::mechanism_revision::EvidenceRole::Fit
 pub variant antecedent_contract::mechanism_revision::EvidenceRole::Proposal
 pub variant antecedent_contract::mechanism_revision::EvidenceRole::Selection
@@ -9831,6 +10085,10 @@ pub variant antecedent_contract::mechanism_revision::JointBetweenKind::Estimated
 pub variant antecedent_contract::mechanism_revision::JointBetweenKind::Fixed
 pub variant antecedent_contract::mechanism_revision::JointEvidenceDependence::Declared { description: alloc::string::String }
 pub variant antecedent_contract::mechanism_revision::JointEvidenceDependence::Independent
+pub variant antecedent_contract::mechanism_revision::ProposalKind::AddedParent
+pub variant antecedent_contract::mechanism_revision::ProposalKind::LatentCause
+pub variant antecedent_contract::mechanism_revision::ProposalKind::RemovedParent
+pub variant antecedent_contract::mechanism_revision::ProposalKind::ReversedOrientation
 pub variant antecedent_contract::mechanism_revision::RevisionClaimKind::Decision
 pub variant antecedent_contract::mechanism_revision::RevisionClaimKind::Result
 pub variant antecedent_contract::mechanism_revision::RevisionClass::Context
@@ -9854,6 +10112,7 @@ pub variant antecedent_contract::mechanism_revision::RevisionReason::EvidenceSou
 pub variant antecedent_contract::mechanism_revision::RevisionReason::InputRetired { input: alloc::string::String }
 pub variant antecedent_contract::mechanism_revision::RevisionReason::MechanismAdded { version: antecedent_contract::mechanism_revision::MechanismVersionId }
 pub variant antecedent_contract::mechanism_revision::RevisionReason::MechanismRetired { version: antecedent_contract::mechanism_revision::MechanismVersionId }
+pub variant antecedent_contract::mechanism_revision::RevisionReason::MechanismStructureChanged { version: antecedent_contract::mechanism_revision::MechanismVersionId, classes: alloc::string::String }
 pub variant antecedent_contract::mechanism_revision::RevisionReason::MechanismSuperseded { version: antecedent_contract::mechanism_revision::MechanismVersionId }
 pub variant antecedent_contract::mechanism_revision::RevisionReason::ObservedStale { node: alloc::string::String }
 pub variant antecedent_contract::mechanism_revision::RevisionReason::RequiresReidentification { claim: alloc::string::String, classes: alloc::string::String }
@@ -9863,6 +10122,7 @@ pub variant antecedent_contract::mechanism_revision::UnresolvedRevisionIssue::Co
 pub variant antecedent_contract::mechanism_revision::UnresolvedRevisionIssue::EvidenceOverlap { first: antecedent_contract::mechanism_revision::EvidenceRole, second: antecedent_contract::mechanism_revision::EvidenceRole, sources: alloc::vec::Vec<antecedent_contract::evidence_ledger::SourceId> }
 pub variant antecedent_contract::mechanism_revision::UnresolvedRevisionIssue::IncompatibleJointLaw { detail: alloc::string::String }
 pub variant antecedent_contract::mechanism_revision::UnresolvedRevisionIssue::OpenIdentification { obligations: alloc::vec::Vec<antecedent_contract::mechanism_revision::IdentificationObligation> }
+pub variant antecedent_contract::mechanism_revision::UnresolvedRevisionIssue::UnresolvedStructure { edges: alloc::vec::Vec<alloc::string::String>, reason: alloc::string::String }
 pub variant antecedent_contract::mechanism_revision::UnresolvedRevisionIssue::UnsupportedSpecialization { context: antecedent_contract::mechanism_revision::RevisionContext, reason: alloc::string::String }
 pub variant antecedent_contract::mechanism_revision::VersionStatus::Live
 pub variant antecedent_contract::mechanism_revision::VersionStatus::Retired

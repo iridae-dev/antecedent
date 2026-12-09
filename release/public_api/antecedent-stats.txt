@@ -1,8 +1,18 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[deprecated(since = "3.1.0")] pub const antecedent_stats::synthesis::MAX_STUDIES: usize
+#[deprecated(since = "3.1.0")] pub const antecedent_stats::synthesis::MAX_TAU_SUPPORT: usize
+#[deprecated(since = "3.1.0")] pub fn <antecedent_stats::adaptive_inference::EstimatorLaw>::fn probability_at_most(&self, x: f64) -> f64
+#[deprecated(since = "3.1.0")] pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::const fn correlation_model(&self) -> antecedent_stats::adaptive_inference::CorrelationModel
+#[deprecated(since = "3.1.0")] pub fn antecedent_stats::adaptive_inference::procedure_repeated_measures::incomplete_reason_code() -> &'static str
+#[deprecated] pub const antecedent_stats::continuous_error::MAX_SIMEX_LAMBDAS: usize
+#[deprecated] pub const antecedent_stats::measurement_error::MAX_MEASUREMENT_CATEGORIES: usize
+#[deprecated] pub const antecedent_stats::measurement_error::MAX_MEASUREMENT_COVARIATES: usize
+#[deprecated] pub const antecedent_stats::measurement_error::MAX_MEASUREMENT_ROWS: usize
 #[doc(hidden)] pub fn <antecedent_stats::FaerBackend>::const fn shared_design_least_squares<'a>(&self, x_colmajor: &'a [f64], nrows: usize, ncols: usize) -> antecedent_stats::faer_backend::SharedDesignLeastSquares<'a>
 #[doc(hidden)] pub fn <antecedent_stats::FaerBackend>::fn least_squares_coefficients_and_rss(&self, x_colmajor: &[f64], nrows: usize, ncols: usize, y: &[f64]) -> core::result::Result<(alloc::vec::Vec<f64>, f64), antecedent_stats::StatsError>
+#[doc(hidden)] pub fn <antecedent_stats::PartialCorrelation>::fn test_one(&self, columns: &[&[f64]], z_flat: &[usize], significance: antecedent_stats::SignificanceMethod, workspace: &mut antecedent_stats::CiWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::CiResult, antecedent_stats::StatsError>
 #[doc(hidden)] pub fn <antecedent_stats::faer_backend::SharedDesignLeastSquares<'_>>::fn coefficients(&mut self, y: &[f64]) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_stats::StatsError>
 #[doc(hidden)] pub fn antecedent_stats::survival::bootstrap_support_count(draws: usize, requested: u32, minimum: u32, overflow_error: &'static str, support_error: &'static str) -> core::result::Result<u32, &'static str>
 #[doc(hidden)] pub fn antecedent_stats::survival::for_each_resampled_subject(arms: &[alloc::vec::Vec<usize>; 2], rng: &mut u64, visit: impl core::ops::function::FnMut(usize, bool))
@@ -3959,7 +3969,6 @@ pub const antecedent_stats::adaptive_inference::participant_posterior::MAX_JOINT
 pub const antecedent_stats::adaptive_inference::participant_posterior::MAX_RESPONSES: u32
 pub const antecedent_stats::continuous_error::DEFAULT_SIMEX_LAMBDAS: [f64; 4]
 pub const antecedent_stats::continuous_error::DEFAULT_SIMEX_REPLICATES: u32
-pub const antecedent_stats::continuous_error::MAX_SIMEX_LAMBDAS: usize
 pub const antecedent_stats::interference::EXPOSURE_PROBABILITY_MAX_WORK: u64
 pub const antecedent_stats::joint_law::MAX_COMPONENTS: usize
 pub const antecedent_stats::joint_law::MAX_LATTICE_CHECKS: usize
@@ -3967,9 +3976,6 @@ pub const antecedent_stats::joint_law::MAX_MARGINAL_ATOMS: usize
 pub const antecedent_stats::measurement_error::MAX_LATENT_CATEGORIES: usize
 pub const antecedent_stats::measurement_error::MAX_LATENT_CODINGS: usize
 pub const antecedent_stats::measurement_error::MAX_LATENT_LEVELS: usize
-pub const antecedent_stats::measurement_error::MAX_MEASUREMENT_CATEGORIES: usize
-pub const antecedent_stats::measurement_error::MAX_MEASUREMENT_COVARIATES: usize
-pub const antecedent_stats::measurement_error::MAX_MEASUREMENT_ROWS: usize
 pub const antecedent_stats::power::MAX_COMPARISONS: usize
 pub const antecedent_stats::propagation_chain::DECISION_BAND_LEVEL: f64
 pub const antecedent_stats::propagation_chain::MAX_CHAIN_CELLS: usize
@@ -3983,8 +3989,6 @@ pub const antecedent_stats::survival::DELAYED_ENTRY_BAND_MIN_RISK_SET: usize
 pub const antecedent_stats::survival::STRATIFIED_CENSORING_BAND: &str
 pub const antecedent_stats::survival::STRATIFIED_CENSORING_PROVENANCE: &str
 pub const antecedent_stats::survival::SURVIVAL_BAND_MIN_REPLICATES: u32
-pub const antecedent_stats::synthesis::MAX_STUDIES: usize
-pub const antecedent_stats::synthesis::MAX_TAU_SUPPORT: usize
 pub const antecedent_stats::synthesis_transport::MAX_TRANSPORTED_SUMMARIES: usize
 pub const fn antecedent_stats::longitudinal_policy::longitudinal_schedule_code(first: bool, second: bool) -> u8
 pub const fn antecedent_stats::survival::delayed_entry_band_min_arm(fixed_known_censoring: bool) -> usize
@@ -5282,7 +5286,6 @@ pub fn <antecedent_stats::PairStructure>::const fn as_str(self) -> &'static str
 pub fn <antecedent_stats::PairwiseMultivariateCi>::fn new() -> Self
 pub fn <antecedent_stats::PairwiseMultivariateCi>::fn with_column_blocks(column_blocks: alloc::sync::Arc<[alloc::sync::Arc<[usize]>]>) -> Self
 pub fn <antecedent_stats::PartialCorrelation>::fn new() -> Self
-pub fn <antecedent_stats::PartialCorrelation>::fn test_one(&self, columns: &[&[f64]], z_flat: &[usize], significance: antecedent_stats::SignificanceMethod, workspace: &mut antecedent_stats::CiWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::CiResult, antecedent_stats::StatsError>
 pub fn <antecedent_stats::PosteriorDependenceCi>::fn new() -> Self
 pub fn <antecedent_stats::PosteriorPredictiveCi>::const fn with_seed(self, seed: u64) -> Self
 pub fn <antecedent_stats::PosteriorPredictiveCi>::fn new(n_sims: u32) -> Self
@@ -5355,7 +5358,6 @@ pub fn <antecedent_stats::adaptive_inference::DirichletPosterior>::fn total(&sel
 pub fn <antecedent_stats::adaptive_inference::DirichletPosterior>::fn variance(&self) -> alloc::vec::Vec<f64>
 pub fn <antecedent_stats::adaptive_inference::EstimatorLaw>::fn defined_mass(&self) -> f64
 pub fn <antecedent_stats::adaptive_inference::EstimatorLaw>::fn mean(&self) -> core::option::Option<f64>
-pub fn <antecedent_stats::adaptive_inference::EstimatorLaw>::fn probability_at_most(&self, x: f64) -> f64
 pub fn <antecedent_stats::adaptive_inference::EstimatorLaw>::fn quantile(&self, q: f64) -> core::option::Option<f64>
 pub fn <antecedent_stats::adaptive_inference::EstimatorLaw>::fn variance(&self) -> core::option::Option<f64>
 pub fn <antecedent_stats::adaptive_inference::ExposureModel>::fn none(arms: usize) -> Self
@@ -5377,7 +5379,6 @@ pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::const fn anytime
 pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::const fn arms(&self) -> usize
 pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::const fn borrowing(&self) -> &antecedent_stats::adaptive_inference::BorrowingPlan
 pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::const fn correlation(&self) -> core::option::Option<f64>
-pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::const fn correlation_model(&self) -> antecedent_stats::adaptive_inference::CorrelationModel
 pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::const fn correlation_prior(&self) -> core::option::Option<antecedent_stats::adaptive_inference::CorrelationPrior>
 pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::const fn decisions(&self) -> &antecedent_stats::adaptive_inference::DecisionRules
 pub fn <antecedent_stats::adaptive_inference::ParticipantSpec>::const fn declaration(&self) -> &antecedent_stats::adaptive_inference::ParticipantDeclaration
@@ -5533,6 +5534,7 @@ pub fn <antecedent_stats::stacking::StackingBootstrapSummary>::fn quantiles(&sel
 pub fn <antecedent_stats::stacking::StackingBootstrapSummary>::fn std_dev(&self) -> &[f64]
 pub fn <antecedent_stats::stacking::StackingFit>::fn candidate_scores(&self) -> &[f64]
 pub fn <antecedent_stats::stacking::StackingFit>::fn converged(&self) -> bool
+pub fn <antecedent_stats::stacking::StackingFit>::fn indistinguishable_groups(&self) -> &[alloc::vec::Vec<usize>]
 pub fn <antecedent_stats::stacking::StackingFit>::fn iterations(&self) -> usize
 pub fn <antecedent_stats::stacking::StackingFit>::fn objective(&self) -> f64
 pub fn <antecedent_stats::stacking::StackingFit>::fn weights(&self) -> &[f64]
@@ -5592,7 +5594,6 @@ pub fn antecedent_stats::adaptive_inference::participant_procedure::simulate_par
 pub fn antecedent_stats::adaptive_inference::participant_procedure::simulate_participant_procedure_within(spec: &antecedent_stats::adaptive_inference::ParticipantSpec, truth: &[f64], request: &antecedent_stats::adaptive_inference::ParticipantSimulationRequest, budget: &antecedent_stats::adaptive_inference::ResourceBudget, cancelled: &dyn core::ops::function::Fn() -> bool) -> core::result::Result<antecedent_stats::adaptive_inference::ParticipantSimulation, antecedent_stats::adaptive_inference::AdaptiveInferenceError>
 pub fn antecedent_stats::adaptive_inference::posterior_mean_gaps(spec: &antecedent_stats::adaptive_inference::ProcedureSpec, priors: &[antecedent_stats::adaptive_inference::BetaPrior], cancelled: &dyn core::ops::function::Fn() -> bool) -> core::result::Result<alloc::vec::Vec<antecedent_stats::adaptive_inference::PosteriorMeanGap>, antecedent_stats::adaptive_inference::AdaptiveInferenceError>
 pub fn antecedent_stats::adaptive_inference::posterior_mean_gaps_in(spec: &antecedent_stats::adaptive_inference::ProcedureSpec, priors: &[antecedent_stats::adaptive_inference::BetaPrior], cancelled: &dyn core::ops::function::Fn() -> bool, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<antecedent_stats::adaptive_inference::PosteriorMeanGap>, antecedent_stats::adaptive_inference::AdaptiveInferenceError>
-pub fn antecedent_stats::adaptive_inference::procedure_repeated_measures::incomplete_reason_code() -> &'static str
 pub fn antecedent_stats::adaptive_inference::procedure_repeated_measures::invalid_reason_code() -> &'static str
 pub fn antecedent_stats::adaptive_inference::procedure_repeated_measures::premise_reason_code() -> &'static str
 pub fn antecedent_stats::adaptive_inference::procedure_repeated_measures::simulate_repeated_measures(spec: &antecedent_stats::adaptive_inference::RepeatedMeasuresSpec, arm_means: &[f64], request: &antecedent_stats::adaptive_inference::RepeatedMeasuresRequest, cancelled: &dyn core::ops::function::Fn() -> bool) -> core::result::Result<antecedent_stats::adaptive_inference::RepeatedMeasuresLaw, antecedent_stats::adaptive_inference::AdaptiveInferenceError>
@@ -5748,7 +5749,7 @@ pub fn antecedent_stats::identified_set::imbens_manski_critical_value(level: f64
 pub fn antecedent_stats::identified_set::imbens_manski_influence(points: &[f64], scores: &[&[f64]], level: f64) -> core::option::Option<antecedent_stats::IdentifiedSetInterval>
 pub fn antecedent_stats::identified_set::imbens_manski_posterior_draws(posterior_means: &[f64], draws: &[&[f64]], rows: usize, level: f64) -> core::option::Option<antecedent_stats::IdentifiedSetInterval>
 pub fn antecedent_stats::identified_set::imbens_manski_shared_replicates(points: &[f64], draws: &[alloc::vec::Vec<f64>], se_scale: f64, rows: usize, level: f64) -> core::option::Option<antecedent_stats::IdentifiedSetInterval>
-pub fn antecedent_stats::independent_product_table(columns: &[alloc::vec::Vec<f64>], max_rows: usize) -> core::result::Result<alloc::vec::Vec<alloc::vec::Vec<f64>>, antecedent_stats::ChainError>
+pub fn antecedent_stats::independent_product_table(columns: &[alloc::vec::Vec<f64>], max_rows: core::option::Option<usize>) -> core::result::Result<alloc::vec::Vec<alloc::vec::Vec<f64>>, antecedent_stats::ChainError>
 pub fn antecedent_stats::interference::admit_exposure_level_work(level_work: u64, levels: u64, extra: u64, limit: u64) -> core::result::Result<(), antecedent_stats::StatsError>
 pub fn antecedent_stats::interference::admit_exposure_probability_work(design: &antecedent_core::query::interference::AssignmentDesign, incoming: &[alloc::vec::Vec<(usize, f64)>], draws: u32, levels: u64, limit: u64) -> core::result::Result<(), antecedent_stats::StatsError>
 pub fn antecedent_stats::interference::admit_exposure_probability_work_for_shape(design: &antecedent_core::query::interference::AssignmentDesign, units: usize, edges: u64, draws: u32, levels: u64, limit: u64) -> core::result::Result<(), antecedent_stats::StatsError>
@@ -6976,6 +6977,7 @@ pub variant antecedent_stats::StatsError::Unsupported { message: &'static str }
 pub variant antecedent_stats::StatsError::WorkLimit { message: &'static str, required_work: u64, limit_work: u64 }
 pub variant antecedent_stats::SynthesisError::InvalidCorrelationRange(&'static str)
 pub variant antecedent_stats::SynthesisError::InvalidPrior(&'static str)
+pub variant antecedent_stats::SynthesisError::MemoryLimit { needed_bytes: u64, studies: usize }
 pub variant antecedent_stats::SynthesisError::NonFinite(&'static str)
 pub variant antecedent_stats::SynthesisError::NonPositiveVariance(&'static str)
 pub variant antecedent_stats::SynthesisError::NotConverged(&'static str)
@@ -6984,6 +6986,7 @@ pub variant antecedent_stats::SynthesisError::NotSymmetric { asymmetry: f64 }
 pub variant antecedent_stats::SynthesisError::Shape(&'static str)
 pub variant antecedent_stats::SynthesisError::Singular { min_eigenvalue: f64, max_eigenvalue: f64 }
 pub variant antecedent_stats::SynthesisError::TooFewStudies { needed: usize, got: usize }
+pub variant antecedent_stats::SynthesisError::WorkLimit { required_work: u128, limit_work: u64 }
 pub variant antecedent_stats::UnaryFn::Exp
 pub variant antecedent_stats::UnaryFn::ExponentialUtility { risk_aversion: f64 }
 pub variant antecedent_stats::UnaryFn::Log
@@ -7165,6 +7168,7 @@ pub variant antecedent_stats::measurement_error::MeasurementErrorError::Reliabil
 pub variant antecedent_stats::measurement_error::MeasurementErrorError::Shape(&'static str)
 pub variant antecedent_stats::measurement_error::MeasurementErrorError::SingularDesign
 pub variant antecedent_stats::measurement_error::MeasurementErrorError::TooFewRows { rows: usize, minimum: usize }
+pub variant antecedent_stats::measurement_error::MeasurementErrorError::WorkLimit { required_work: u64, limit_work: u64 }
 pub variant antecedent_stats::measurement_error::MeasurementErrorError::YoudenTooSmall { youden: f64, minimum: f64 }
 pub variant antecedent_stats::propagation_chain::MixedSource::Draws(&'a [f64])
 pub variant antecedent_stats::propagation_chain::MixedSource::Fixed(antecedent_stats::Enclosure)
