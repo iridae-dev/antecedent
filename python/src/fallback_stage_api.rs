@@ -78,9 +78,7 @@ impl FallbackDeclaration {
         let retained = candidates.clone();
         let limits = RepairLimits {
             search: SearchLimits { operations: self.max_operations, depth: self.max_depth },
-            memory_limit_bytes: self
-                .memory_bytes
-                .unwrap_or_else(|| RepairLimits::default().memory_limit_bytes),
+            memory_limit_bytes: crate::transport_common::search_memory_cap(self.memory_bytes),
         };
         let evidence = EvidencePlanRequest {
             candidates,

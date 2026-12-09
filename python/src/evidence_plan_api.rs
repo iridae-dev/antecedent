@@ -357,8 +357,7 @@ impl FailureStage {
             objective,
             limits: RepairLimits {
                 search: SearchLimits { operations: max_operations, depth: max_depth },
-                memory_limit_bytes: memory_bytes
-                    .unwrap_or_else(|| RepairLimits::default().memory_limit_bytes),
+                memory_limit_bytes: crate::transport_common::search_memory_cap(memory_bytes),
             },
             sensitivity: None,
             value,

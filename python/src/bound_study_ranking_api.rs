@@ -120,8 +120,7 @@ fn rank_studies_bound(
     let failure_route = routes[index].clone();
     let limits = RepairLimits {
         search: SearchLimits { operations: max_operations, depth: max_depth },
-        memory_limit_bytes: memory_bytes
-            .unwrap_or_else(|| RepairLimits::default().memory_limit_bytes),
+        memory_limit_bytes: crate::transport_common::search_memory_cap(memory_bytes),
     };
     let study = std::sync::Arc::clone(&prepared.inner);
     let (inputs, ranker, target) = catch_ffi(|| {

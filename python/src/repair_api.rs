@@ -439,8 +439,7 @@ impl RepairContractStage {
         let candidates = parse_candidates(&self.names, candidates_json)?;
         let limits = RepairLimits {
             search: SearchLimits { operations: max_operations, depth: max_depth },
-            memory_limit_bytes: memory_bytes
-                .unwrap_or_else(|| RepairLimits::default().memory_limit_bytes),
+            memory_limit_bytes: crate::transport_common::search_memory_cap(memory_bytes),
         };
         let contract = self.contract.clone();
         let declared = declared_labels(&candidates);

@@ -464,6 +464,20 @@ def test_a_lowered_fit_work_limit_reaches_the_repair_consumer():
     assert caught.value.detail == reason_details.repair_artifact.BOUNDS_EXCEEDED
 
 
+def test_an_execution_without_a_memory_limit_leaves_the_search_memory_unbounded():
+    from antecedent import Execution, ResourceLimits
+
+    unbounded = repair.repair(backdoor(), candidates(), execution=Execution())
+    # No hidden 256 MiB cap: the receipt records "none" as the largest representable limit.
+    assert unbounded.receipt.memory_limit_bytes == 2**64 - 1
+    capped = repair.repair(
+        backdoor(),
+        candidates(),
+        execution=Execution(limits=ResourceLimits(memory_bytes=10**9)),
+    )
+    assert capped.receipt.memory_limit_bytes == 10**9
+
+
 def test_the_producer_runs_inside_the_executions_scope():
     from unittest import mock
 
