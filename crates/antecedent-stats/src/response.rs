@@ -647,9 +647,7 @@ fn fit_local_quadratic(
     // A local quadratic spends three degrees of freedom; below that the residual
     // scale is not estimable and any interval would be invented rather than fitted.
     if weight_sum <= 3.0 || weight_sq_sum <= f64::EPSILON {
-        return Err(StatsError::Backend(
-            "local response window has too little effective weight for a local quadratic".into(),
-        ));
+        return Err(StatsError::InsufficientLocalWeight { order: 2 });
     }
     let inverse = inverse_3x3(gram).ok_or(StatsError::SingularLocalDesign { order: 2 })?;
     let beta = matvec(inverse, rhs);
@@ -921,10 +919,7 @@ fn robust_local_polynomial<const N: usize>(
         rows.push((w, row, yi));
     }
     if weight_sum <= N as f64 {
-        return Err(StatsError::Backend(format!(
-            "local response window has too little effective weight for a local polynomial of order {}",
-            N - 1
-        )));
+        return Err(StatsError::InsufficientLocalWeight { order: N - 1 });
     }
     let inverse = inverse_small(gram).ok_or(StatsError::SingularLocalDesign { order: N - 1 })?;
     let mut gamma: [f64; N] = std::array::from_fn(|j| (0..N).map(|k| inverse[j][k] * rhs[k]).sum());
