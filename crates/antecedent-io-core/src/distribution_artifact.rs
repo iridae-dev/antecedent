@@ -21,9 +21,17 @@ use crate::quantity_wire::{DistributionMeaningWire, ScientificQuantityWire};
 pub const MAX_DISTRIBUTION_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 /// Former intake default for the number of draws; intake bounds now derive from the byte
 /// ceiling (see [`DistributionIntakeLimits`]).
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the byte ceiling bounds the draw count; removed in 4.0"
+)]
 pub const MAX_DISTRIBUTION_DRAWS: usize = 100_000;
 /// Former intake default for the number of scalar coordinates; intake bounds now derive from
 /// the byte ceiling (see [`DistributionIntakeLimits`]).
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the byte ceiling bounds the coordinate count; removed in 4.0"
+)]
 pub const MAX_DISTRIBUTION_COORDINATES: usize = 1_024;
 
 /// Intake bounds for a distribution artifact. The defaults derive from the byte ceiling (the

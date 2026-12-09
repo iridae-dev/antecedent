@@ -1008,9 +1008,7 @@ fn finite_tables_that_cannot_compose_are_refused() {
 #[test]
 fn composition_size_bounds_refuse_one_past_and_admit_the_bound() {
     use antecedent_core::reason_details::mechanism_composition as reason;
-    use antecedent_model::compose::{
-        MAX_COMPOSED_LATENTS, MAX_COMPOSED_MECHANISMS, MAX_PARENTS_PER_MECHANISM,
-    };
+    use antecedent_model::compose::{MAX_COMPOSED_LATENTS, MAX_PARENTS_PER_MECHANISM};
     let count = |spec: &ComposedModelSpec, detail: &str| {
         check_composition(spec).iter().filter(|f| f.detail == detail).count()
     };
@@ -1018,13 +1016,17 @@ fn composition_size_bounds_refuse_one_past_and_admit_the_bound() {
     // Mechanisms: independent roots `m0000`, `m0001`, ...
     let roots =
         |n: usize| spec_of((0..n).map(|i| lg(&format!("m{i:05}"), 0.0, 1.0, &[])).collect());
-    assert_eq!(MAX_COMPOSED_MECHANISMS, 1024);
-    assert_eq!(count(&roots(MAX_COMPOSED_MECHANISMS), reason::SHAPE_TOO_MANY_MECHANISMS), 0);
-    let over = check_composition(&roots(MAX_COMPOSED_MECHANISMS + 1));
+    // No fixed count: the former bound of 1024 and one past it are both admitted by default.
+    assert_eq!(count(&roots(1024), reason::SHAPE_TOO_MANY_MECHANISMS), 0);
+    assert_eq!(count(&roots(1025), reason::SHAPE_TOO_MANY_MECHANISMS), 0);
+    // The pairwise check is charged to the composition work limit: 9 mechanisms cost 81.
+    let tight = antecedent_core::ExecutionContext::for_tests(1).with_composition_work_limit(80);
+    let over =
+        antecedent_core::numerical_admission::with_context(&tight, || check_composition(&roots(9)));
     let hit: Vec<_> =
         over.iter().filter(|f| f.detail == reason::SHAPE_TOO_MANY_MECHANISMS).collect();
     assert_eq!(hit.len(), 1);
-    assert_eq!(hit[0].supplied.as_deref(), Some("1025"));
+    assert_eq!(hit[0].supplied.as_deref(), Some("9"));
 
     // Parents per mechanism: one child with `n` sorted parent names.
     let parents = |n: usize| {

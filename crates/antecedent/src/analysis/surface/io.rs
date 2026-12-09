@@ -476,6 +476,7 @@ pub mod cyclic_system_artifact {
 }
 /// Items of `antecedent-io::distribution_artifact`.
 pub mod distribution_artifact {
+    #[allow(deprecated, reason = "the retired constants stay reachable until their removal")]
     pub use antecedent_io::distribution_artifact::{
         DistributionCalibration, DistributionIdentity, DistributionMetadata, DistributionTrust,
         DrawAlignment, MAX_DISTRIBUTION_ARTIFACT_BYTES, MAX_DISTRIBUTION_COORDINATES,
@@ -503,6 +504,7 @@ pub mod external_claim_artifact {
 }
 /// Items of `antecedent-io::external_column_claim_artifact`.
 pub mod external_column_claim_artifact {
+    #[allow(deprecated, reason = "the retired constant stays reachable until its removal")]
     pub use antecedent_io::external_column_claim_artifact::{
         ExternalColumnClaimArtifact, ExternalColumnIdentity,
         MAX_EXTERNAL_COLUMN_CLAIM_ARTIFACT_BYTES, MAX_EXTERNAL_COLUMN_ROWS,

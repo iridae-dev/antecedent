@@ -19,8 +19,12 @@
 /// Version of the descriptor semantics. Bumped whenever the meaning of a field
 /// changes, so a stored descriptor is never reread under newer semantics.
 pub const MECHANISM_DESCRIPTOR_VERSION: u32 = 1;
-/// Most mechanisms one composition may hold. A structural sanity bound on a declaration, not
-/// a work limit: only a finite enumeration is bounded by [`MAX_FINITE_STATES`].
+/// Former fixed bound on the mechanisms of one composition. No longer enforced: the pairwise
+/// coherence check is charged to the composition work limit.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the composition work limit bounds the mechanism count; removed in 4.0"
+)]
 pub const MAX_COMPOSED_MECHANISMS: usize = 1024;
 /// Most parents one mechanism may declare. Joint enumeration over those parents is separately
 /// bounded by [`MAX_FINITE_STATES`].

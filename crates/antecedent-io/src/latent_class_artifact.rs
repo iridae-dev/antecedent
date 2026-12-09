@@ -643,14 +643,14 @@ pub fn encode_parts(
     data: &[u8],
     artifact_id: &str,
 ) -> Result<Vec<u8>, LatentClassArtifactError> {
-    encode_parts_impl(meta, data, artifact_id, usize::MAX)
+    encode_parts_impl(meta, data, artifact_id, None)
 }
 
 fn encode_parts_impl(
     meta: &LatentClassMeta,
     data: &[u8],
     artifact_id: &str,
-    export_budget: usize,
+    export_budget: Option<usize>,
 ) -> Result<Vec<u8>, LatentClassArtifactError> {
     // No fixed ceiling applies to the uncompressed sections: a reader's context decides what it
     // admits, and the caller's budget bounds the container itself.
@@ -788,7 +788,7 @@ impl LatentClassArtifact {
     /// # Errors
     /// An empty id or an encoding failure.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, LatentClassArtifactError> {
-        self.to_bytes_within(artifact_id, usize::MAX)
+        self.to_bytes_within(artifact_id, None)
     }
 
     /// Serialize, embedding the dataset, when the whole artifact fits `export_budget` bytes.
@@ -801,7 +801,12 @@ impl LatentClassArtifact {
         artifact_id: &str,
         export_budget: usize,
     ) -> Result<Vec<u8>, LatentClassArtifactError> {
-        encode_parts_impl(&self.meta, &data_bytes(&self.request.data), artifact_id, export_budget)
+        encode_parts_impl(
+            &self.meta,
+            &data_bytes(&self.request.data),
+            artifact_id,
+            Some(export_budget),
+        )
     }
 
     /// Serialize the record without its dataset, bound to it by the digest
@@ -816,7 +821,7 @@ impl LatentClassArtifact {
     ) -> Result<Vec<u8>, LatentClassArtifactError> {
         let mut meta = self.meta.clone();
         meta.data_binding = Some(DATA_BOUND_BY_DIGEST.to_owned());
-        encode_parts_impl(&meta, &[], artifact_id, usize::MAX)
+        encode_parts_impl(&meta, &[], artifact_id, None)
     }
 
     /// Consume an artifact that embeds its dataset by refitting under the stored seed and

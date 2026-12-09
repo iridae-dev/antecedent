@@ -14,7 +14,6 @@ use antecedent::io::external_claim_artifact::{
 };
 use antecedent::io::external_column_claim_artifact::{
     ExternalColumnClaimArtifact, ExternalColumnIdentity, MAX_EXTERNAL_COLUMN_CLAIM_ARTIFACT_BYTES,
-    MAX_EXTERNAL_COLUMN_ROWS,
 };
 use numpy::ndarray::Array1;
 use numpy::{PyArray1, PyReadonlyArray1};

@@ -28,7 +28,6 @@ use antecedent_model::compose::{
     ComposedModelSpec, Domain, MechanismContext, MechanismDescriptor, MechanismForm,
     MechanismOrigin, MechanismProvenance, ParentBinding, PosteriorDependence, TabularRow,
 };
-use antecedent_model::observation_uncertainty::MAX_REDRAWS;
 
 const TOL: f64 = 1e-12;
 
@@ -1133,12 +1132,16 @@ fn a_redraw_refuses_a_draw_count_outside_its_range_and_oversized_data() {
         }
         other => panic!("unexpected {other:?}"),
     }
-    let error = ObservationQueryArtifactWire::seal(
-        Some(&spec),
-        redraw_query(1, MAX_REDRAWS + 1),
-        InferenceBasis::DeclaredModel,
-        &ctx(),
-    )
+    // No fixed draw cap: the fit work limit of the workflow bounds the redraw.
+    let tight = ctx().with_fit_work_limit(1_000);
+    let error = antecedent_core::numerical_admission::with_context(&tight, || {
+        ObservationQueryArtifactWire::seal(
+            Some(&spec),
+            redraw_query(1, 1_000_001),
+            InferenceBasis::DeclaredModel,
+            &tight,
+        )
+    })
     .unwrap_err();
     assert!(matches!(error, ObservationQueryArtifactError::LimitsExceeded(_)));
 }

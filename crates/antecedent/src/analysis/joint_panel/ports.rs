@@ -194,16 +194,6 @@ impl JointPanelResult {
         coordinates: &[ScientificQuantity],
         semantic: DistributionMeaningWire,
     ) -> Result<DistributionMetadata, JointPanelError> {
-        use antecedent_io::distribution_artifact::{
-            MAX_DISTRIBUTION_COORDINATES, MAX_DISTRIBUTION_DRAWS,
-        };
-        if self.draws.len() > MAX_DISTRIBUTION_DRAWS
-            || coordinates.len() > MAX_DISTRIBUTION_COORDINATES
-        {
-            return Err(JointPanelError::compile(
-                "projected law exceeds portable draw/coordinate bounds",
-            ));
-        }
         let identity = DistributionIdentity::new(
             semantic,
             coordinates,

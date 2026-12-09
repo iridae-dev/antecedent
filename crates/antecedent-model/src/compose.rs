@@ -53,6 +53,7 @@ pub use coherence::{
     COVARIANCE_TOLERANCE, CoherenceFinding, CoherenceKind, check_composition,
     is_positive_semidefinite, parameter_layout, parameter_terms, uncertainty_findings,
 };
+#[allow(deprecated, reason = "the retired constant stays reachable until its removal")]
 pub use descriptor::{
     ComposedModelSpec, Containment, ContextCoordinate, CrossCovarianceBlock, Domain,
     InvarianceDeclaration, LatentDependence, MAX_COMPOSED_LATENTS, MAX_COMPOSED_MECHANISMS,

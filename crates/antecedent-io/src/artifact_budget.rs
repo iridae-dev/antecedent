@@ -31,14 +31,14 @@ pub trait BudgetedTreatmentArtifact: Sized {
     /// The core fit's refusals, the format's bounds and the memory or cancellation refusals.
     fn seal_with(request: &Self::Request, ctx: &ExecutionContext) -> Result<Self, Self::Error>;
 
-    /// Serialize when the whole artifact fits `export_budget` bytes.
+    /// Serialize when the whole artifact fits `export_budget` bytes; `None` applies no ceiling.
     ///
     /// # Errors
     /// An empty id, an encoding failure or an export budget exceeded.
     fn to_bytes_within(
         &self,
         artifact_id: &str,
-        export_budget: usize,
+        export_budget: Option<usize>,
     ) -> Result<Vec<u8>, Self::Error>;
 
     /// Consume an artifact by recomputation within the replay budget of `ctx`. The bytes are
@@ -80,7 +80,7 @@ pub trait BudgetedTreatmentArtifact: Sized {
     /// # Errors
     /// As [`Self::to_bytes_within`].
     fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, Self::Error> {
-        self.to_bytes_within(artifact_id, usize::MAX)
+        self.to_bytes_within(artifact_id, None)
     }
 
     /// [`Self::from_bytes_with`] with no memory limit, reading at most the ambient memory ceiling.
@@ -205,9 +205,11 @@ pub(crate) fn admit_regression(
 pub(crate) fn admit_export(
     details: BudgetDetails,
     needed: usize,
-    budget: usize,
+    budget: Option<usize>,
 ) -> Result<(), BudgetRefusal> {
-    if needed > budget {
+    if let Some(budget) = budget
+        && needed > budget
+    {
         return Err((
             antecedent_core::reason_code!("route_not_supported"),
             details.export,

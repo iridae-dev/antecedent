@@ -355,9 +355,9 @@ fn checked_longitudinal_arrival(
         return Err(CheckedArrivalError::Cancelled);
     }
     let limits = super::proposal_arrival::ArrivalLimits::default();
-    if request.repair_artifact.len() > limits.max_source_artifact_bytes
-        || request.ranking_artifact.len() > limits.max_source_artifact_bytes
-        || request.artifact.len() > limits.max_bytes
+    if !limits.admits_source(request.repair_artifact.len())
+        || !limits.admits_source(request.ranking_artifact.len())
+        || !limits.admits_body(request.artifact.len())
     {
         return Err(CheckedArrivalError::Resource);
     }
@@ -481,9 +481,9 @@ fn checked_adaptive_arrival(
         return Err(CheckedArrivalError::Cancelled);
     }
     let limits = super::proposal_arrival::ArrivalLimits::default();
-    if request.repair_artifact.len() > limits.max_source_artifact_bytes
-        || request.ranking_artifact.len() > limits.max_source_artifact_bytes
-        || request.artifact.len() > limits.max_bytes
+    if !limits.admits_source(request.repair_artifact.len())
+        || !limits.admits_source(request.ranking_artifact.len())
+        || !limits.admits_body(request.artifact.len())
     {
         return Err(CheckedArrivalError::Resource);
     }
