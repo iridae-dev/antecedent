@@ -944,7 +944,11 @@ def _row_problems(
             problems.append(f"{where}: unit {row['unit']!r} does not name an owner or a route")
         if _direct(row) and require_snapshot and (line is None or "#[deprecated" not in line):
             problems.append(f"{where}: direct forwarder, but the snapshot shows no #[deprecated]")
-        if not _direct(row) and (strict_forwarders() if strict is None else strict):
+        if (
+            not _direct(row)
+            and not (fn is not None and fn.hidden)
+            and (strict_forwarders() if strict is None else strict)
+        ):
             problems.append(
                 f"{where}: forwarder without direct = true is a non-deprecated kernel item "
                 "reachable from the facade; deprecate it as a direct wrapper of its compiled "
