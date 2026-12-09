@@ -95,6 +95,9 @@ def test_a_discovered_collider_proposes_the_added_parent_and_accepts_it_as_an_al
     assert len(report.proposals) == 1 and not report.unresolved
     proposal = report.proposals[0]
     assert proposal.kind == "added_parent"
+    # The collider's edges are directed in the class, so the proposal orients no edge the class
+    # leaves undirected and the class verdict is not asked.
+    assert proposal.class_verdict is None
     assert [c.variable for c in proposal.changes] == ["Y"]
     assert proposal.changes[0].parents == ("X", "Z")
     assert [o["kind"] for o in proposal.obligations] == ["mechanism_parents_changed"]
@@ -151,26 +154,19 @@ def test_a_proposal_with_the_wrong_coordinates_is_refused_and_changes_nothing():
     assert world.session.lineage.identity == before
 
 
+def test_a_discovered_edge_states_whether_the_search_settled_it():
+    outcome = discovered()
+    assert outcome.edges and all(edge.settled for edge in outcome.edges)
+
+
 def test_an_edge_in_a_search_state_proposes_nothing_however_its_marks_read():
     from types import SimpleNamespace as ns
 
     world = World()
 
     def structure(middle: int) -> ns:
-        edge = ns(
-            a=ns(variable="Z", lag=None),
-            b=ns(variable="Y", lag=None),
-            at_a="tail",
-            at_b="arrow",
-            middle=middle,
-        )
-        kept = ns(
-            a=ns(variable="X", lag=None),
-            b=ns(variable="Y", lag=None),
-            at_a="tail",
-            at_b="arrow",
-            middle=4,
-        )
+        edge = sd.Edge(sd.Node("Z", None), sd.Node("Y", None), "tail", "arrow", middle, None)
+        kept = sd.Edge(sd.Node("X", None), sd.Node("Y", None), "tail", "arrow", 4, None)
         nodes = [ns(variable=v, lag=None) for v in ("X", "Z", "Y")]
         return ns(
             nodes=nodes, edges=[kept, edge], search_incomplete=False, orientation_conflict=False

@@ -53,6 +53,7 @@ use posterior::{
     finish_static_graph_posterior, insert_reuse_identities, require_prepared_names,
     take_supplied_posterior,
 };
+pub(crate) use prepare_posterior::class_prior_from;
 use prepare_request::{PrepareRequest, one_series};
 use routing::{
     StaticClassGraph, apply_estimator, bind_temporal_class, conditional_query, configured_spec,

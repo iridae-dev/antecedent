@@ -367,7 +367,8 @@ class Edge:
     """A marked edge between two nodes; ``unresolved_reason`` is ``None`` for a directed edge.
 
     ``at_a`` and ``at_b`` are the marks (``tail``, ``arrow``, ``circle``, ``conflict``) at ``a``
-    and ``b``.
+    and ``b``. ``settled`` is the search's own statement that the adjacency is definite; the
+    marks of an edge that is not settled are a search state, not a finding.
     """
 
     a: Node
@@ -376,6 +377,12 @@ class Edge:
     at_b: str
     middle: int
     unresolved_reason: str | None
+
+    @property
+    def settled(self) -> bool:
+        """Whether the search settled the adjacency (a definite edge, not a search state); the
+        library decides it from the edge's middle state."""
+        return bool(_native.selective_edge_middle_settled(self.middle))
 
     @property
     def is_directed(self) -> bool:

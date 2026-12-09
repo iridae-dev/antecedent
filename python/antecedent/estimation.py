@@ -208,7 +208,12 @@ from .results import (
     SupportReport,
     ValidationView,
 )
-from .results.response import IntervalInterpretation, SupportStatus, UncertaintyKind
+from .results.response import (
+    IntervalInterpretation,
+    StructuralWeightBasis,
+    SupportStatus,
+    UncertaintyKind,
+)
 from .survival import (
     CompetingRisksOutcome,
     SurvivalOutcome,
@@ -554,14 +559,7 @@ def _wrap_prepared_response(
             truncated_completions=int(raw.truncated_completions),
             enumeration_capped=bool(raw.enumeration_capped),
             mass_scope=cast(Literal["full_class", "examined_completions"], raw.mass_scope),
-            weight_basis=cast(
-                Literal[
-                    "posterior_probability",
-                    "completion_enumeration",
-                    "caller_supplied_class_prior",
-                ],
-                raw.weight_basis,
-            ),
+            weight_basis=cast(StructuralWeightBasis, raw.weight_basis),
             aggregation_policy=cast(
                 Literal[
                     "same_estimand_weighted_mean",

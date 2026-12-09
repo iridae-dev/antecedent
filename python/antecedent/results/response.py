@@ -35,6 +35,17 @@ UncertaintyKind = Literal["none", "pointwise", "simultaneous", "identified_set",
 #: deviation, and neither reading transfers to the other.
 IntervalInterpretation = Literal["confidence", "credible"]
 
+#: What the weights of structural atoms are; the names are the library's own
+#: (``antecedent._native.structural_weight_bases``).
+StructuralWeightBasis = Literal[
+    "posterior_probability",
+    "completion_enumeration",
+    "caller_supplied_class_prior",
+    "posterior_with_declared_class_prior",
+    "sampled_class_measure",
+    "predictive_stacking",
+]
+
 
 def _support_status(value: Any) -> Any:
     # Validate before Literal's schema so malformed native and user inputs keep
@@ -125,9 +136,7 @@ class ResponseEnvelopeView(ResultModel):
     truncated_completions: int = 0
     enumeration_capped: bool = False
     mass_scope: Literal["full_class", "examined_completions"] = "full_class"
-    weight_basis: Literal[
-        "posterior_probability", "completion_enumeration", "caller_supplied_class_prior"
-    ] = "completion_enumeration"
+    weight_basis: StructuralWeightBasis = "completion_enumeration"
     #: How identified graph atoms were combined: ``"same_estimand_weighted_mean"``,
     #: ``"identified_set_envelope"`` (the set, not a scalar mixture) or
     #: ``"graph_dependent_atoms"`` (different estimands: no mixture). ``None`` when the route
@@ -667,6 +676,7 @@ __all__ = [
     "ResponseValidationCheck",
     "ResponseValidationView",
     "SimultaneousBand",
+    "StructuralWeightBasis",
     "SupportDiagnostic",
     "SupportReport",
     "SupportStatus",

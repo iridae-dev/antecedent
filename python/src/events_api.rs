@@ -825,6 +825,14 @@ fn declared_structure(
         Some(provenance) => structure.with_provenance(Arc::clone(provenance)),
         None => structure,
     };
+    if let Ok(stack) =
+        graph.extract::<PyRef<'_, crate::mechanism_revision_api::DeclaredStructureHandle>>()
+    {
+        if weights.is_some() {
+            return Err(crate::errors::value_err("a stack's structure carries its own weights"));
+        }
+        return Ok(cite(stack.inner.clone()));
+    }
     if let Ok(posterior) = graph.extract::<PyRef<'_, crate::bayesian::PyGraphPosterior>>() {
         if weights.is_some() {
             return Err(crate::errors::value_err("a graph posterior carries its own weights"));

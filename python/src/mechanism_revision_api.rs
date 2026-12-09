@@ -17,7 +17,7 @@ use antecedent::PreparedMechanismComposition;
 use antecedent::analysis::evidence_ledger::SourceId;
 use antecedent::analysis::inverse_query::{AtomEvidence, DecisionContract};
 use antecedent::analysis::mechanism_revision::{
-    CandidateDependence, ConsumedRevisionPayload, ContinuityHandling, DiscoveredEdge,
+    CandidateDependence, ConsumedRevisionPayload, ContinuityHandling, DecisionArm, DiscoveredEdge,
     DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView, EvidenceMembership, EvidenceRole,
     FiniteValidationRows, JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec,
     MechanismPoolingRequest, MechanismRevisionReport, MechanismRevisionSession, MechanismVersionId,
@@ -34,18 +34,18 @@ use antecedent::identify::CompiledIdentificationProduct;
 use antecedent::io::compiled_identification_wire::CompiledIdentificationWire;
 use antecedent::io::quantity_wire::ScientificQuantityWire;
 use antecedent::io::scientific_target_wire::ScientificTargetWire;
-use antecedent::scientific::ScientificTarget;
 use antecedent::scientific::SemanticDigest;
+use antecedent::scientific::{ScientificQuantity, ScientificTarget};
 use antecedent::{EvidenceLedgerSession, MechanismCompositionRefusal, MechanismInput};
 use pyo3::prelude::*;
-use pyo3::types::PyBytes;
+use pyo3::types::{PyBytes, PyDict};
 use serde_json::{Map, Value as Json, json};
 
 use crate::bridge::external_refusal_json;
 use crate::distribution_api::PyJointDistributionArtifact;
 use crate::evidence_ledger_api::EvidenceLedgerHandle;
 use crate::measurement_model_api::{
-    flag, list, member, object, opt_flag, parse, present, text, texts,
+    flag, list, member, object, opt_flag, opt_text, parse, present, text, texts,
 };
 use crate::mechanism_composition_api::{
     PreparedCompositionHandle, borrowed, parse_contrast, parse_dependence,
@@ -205,6 +205,7 @@ struct ClaimSpec {
     identity: SemanticDigest,
     quantity: SemanticDigest,
     versions: Vec<MechanismVersionId>,
+    derivation: Option<SemanticDigest>,
 }
 
 fn parse_claims(text_json: &str) -> PyResult<Vec<ClaimSpec>> {
@@ -228,9 +229,29 @@ fn parse_claims(text_json: &str) -> PyResult<Vec<ClaimSpec>> {
                 .iter()
                 .map(|hex| version_id(hex))
                 .collect::<PyResult<Vec<_>>>()?,
+            derivation: opt_text(map, "derivation")?
+                .map(|hex| digest_of(&hex, "a claim derivation"))
+                .transpose()?,
         });
     }
     Ok(out)
+}
+
+/// A claim as the wire `scene` and `revalidate` read, on the named route (the type is the
+/// contract's).
+macro_rules! claim_wire {
+    ($claim:expr, $route:expr) => {{
+        let claim = $claim;
+        json!({
+            "key": claim.key,
+            "route": $route,
+            "identity": claim.identity.to_hex(),
+            "derivation": claim.derivation.map(|derivation| derivation.to_hex()),
+            "quantity": claim.quantity.to_hex(),
+            "versions": claim.versions.iter().map(MechanismVersionId::to_hex).collect::<Vec<_>>(),
+        })
+        .to_string()
+    }};
 }
 
 /// The claims of `specs` as the session builds them (the type is the contract's).
@@ -239,7 +260,7 @@ macro_rules! claims_of {
         $specs
             .iter()
             .map(|spec| {
-                if spec.graph_identified {
+                let mut claim = if spec.graph_identified {
                     $session.graph_identified_claim(&spec.key, spec.identity, spec.quantity)
                 } else {
                     $session.model_conditional_claim(
@@ -248,7 +269,9 @@ macro_rules! claims_of {
                         spec.quantity,
                         spec.versions.clone(),
                     )
-                }
+                };
+                claim.derivation = spec.derivation;
+                claim
             })
             .collect::<Vec<_>>()
     };
@@ -761,6 +784,37 @@ impl MechanismRevisionSessionHandle {
         })
     }
 
+    /// A claim whose route and derivation identity are read from the identification a
+    /// retained derivation holds, as the wire `scene` and `revalidate` read.
+    fn claim_from_derivation_json(
+        &self,
+        key: &str,
+        derivation_json: &str,
+        identity: &str,
+        quantity: &str,
+        versions: Vec<String>,
+    ) -> PyResult<Refused<String>> {
+        let (_, product, _) = parse_derivation(&parse(derivation_json, "derivation")?)?;
+        let versions = versions.iter().map(|hex| version_id(hex)).collect::<PyResult<Vec<_>>>()?;
+        let identity = digest_of(identity, "a claim identity")?;
+        let quantity = digest_of(quantity, "a claim quantity")?;
+        Ok(
+            match self.inner.claim_from_identification(key, identity, quantity, &product, versions)
+            {
+                Ok(claim) => {
+                    let graph = claim.route
+                        == self
+                            .inner
+                            .graph_identified_claim("", claim.identity, claim.quantity)
+                            .route;
+                    let route = if graph { "graph_identified" } else { "model_conditional" };
+                    (Some(claim_wire!(&claim, route)), None)
+                }
+                Err(refusal) => refused(&refusal),
+            },
+        )
+    }
+
     /// The lineage and the claims as one scene, to compare with a later one.
     fn scene(&self, claims_json: &str) -> PyResult<RevisionSceneHandle> {
         let claims = parse_claims(claims_json)?;
@@ -979,6 +1033,7 @@ fn proposals_json(report: &ProposalReport) -> Json {
                 "sources": proposal.sources().iter().map(SourceId::to_hex).collect::<Vec<_>>(),
                 "prior_discovery_passes": proposal.prior_discovery_passes(),
                 "equivalent": proposal.equivalent().iter().map(antecedent::RevisionProposalId::to_hex).collect::<Vec<_>>(),
+                "class_verdict": proposal.class_verdict().map(|verdict| verdict.as_str()),
                 "obligations": proposal.obligations().iter().map(|o| json!({
                     "kind": o.as_str(),
                     "variable": o.variable_id(),
@@ -1125,6 +1180,96 @@ fn dependence_of(name: &str) -> PyResult<CandidateDependence> {
         "declared_independent" => Ok(CandidateDependence::DeclaredIndependent),
         other => Err(crate::value_err(format!("unknown candidate dependence `{other}`"))),
     }
+}
+
+fn parse_outcome(text_json: &str) -> PyResult<ScientificQuantity> {
+    let wire: ScientificQuantityWire =
+        serde_json::from_value(parse(text_json, "decision outcome")?)
+            .map_err(|error| crate::value_err(format!("invalid outcome coordinate: {error}")))?;
+    ScientificQuantity::try_from(wire).map_err(crate::value_err)
+}
+
+/// The actions of a decision over a stack: `[{"regime_id": str, "interventions": [[name,
+/// value], ...]}, ...]`.
+fn parse_arms(text_json: &str) -> PyResult<Vec<DecisionArm>> {
+    let value = parse(text_json, "decision arms")?;
+    let entries =
+        value.as_array().ok_or_else(|| crate::value_err("decision arms must be a list"))?;
+    let mut arms = Vec::with_capacity(entries.len());
+    for entry in entries {
+        let map = object(entry, "decision arm")?;
+        let mut interventions = Vec::new();
+        for pair in list(map, "interventions")? {
+            let pair = pair
+                .as_array()
+                .filter(|pair| pair.len() == 2)
+                .ok_or_else(|| crate::value_err("an intervention is a `(variable, value)` pair"))?;
+            let name = pair[0]
+                .as_str()
+                .ok_or_else(|| crate::value_err("an intervention names its variable"))?;
+            let value = pair[1]
+                .as_f64()
+                .ok_or_else(|| crate::value_err("an intervention value is a number"))?;
+            interventions.push((name.to_owned(), value));
+        }
+        arms.push(DecisionArm { regime_id: text(map, "regime_id")?, interventions });
+    }
+    Ok(arms)
+}
+
+/// The evidence of each structure as the stack reads it.
+fn atom_evidence(
+    evidence: Vec<(String, Option<PyRef<'_, PyJointDistributionArtifact>>, Option<String>)>,
+) -> PyResult<Vec<AtomEvidence>> {
+    let mut atoms = Vec::with_capacity(evidence.len());
+    for (kind, law, reason) in evidence {
+        atoms.push(match (kind.as_str(), law, reason) {
+            ("evaluated", Some(law), _) => AtomEvidence::Evaluated(Box::new(law.inner().clone())),
+            ("unidentified", _, _) => AtomEvidence::Unidentified,
+            ("unevaluated", _, Some(reason)) => AtomEvidence::Unevaluated(reason),
+            _ => {
+                return Err(crate::value_err(
+                    "structure evidence is `evaluated` with a law, `unidentified`, or \
+                     `unevaluated` with a reason",
+                ));
+            }
+        });
+    }
+    Ok(atoms)
+}
+
+/// A decision over the structures of a stack as data. The weights of a stack are a fitted
+/// predictive mixture; the payload says so beside the weights it carries, and names the
+/// assumption of a declared class measure when one split the weight of indistinguishable
+/// candidates.
+fn decision_body(
+    result: &antecedent::design::decision_structural::StructuralDecisionResult,
+    measure: Option<&antecedent::ClassPrior>,
+) -> Json {
+    let mut body = crate::decision_api::structural_json(result);
+    body["weight_basis"] = json!(antecedent::StructuralWeightBasis::PredictiveStacking.as_str());
+    body["class_measure_assumption"] = json!(measure.and_then(antecedent::ClassPrior::assumption));
+    body
+}
+
+/// The structures of a stack as the declared-structure carrier the structural routes read.
+#[pyclass(name = "DeclaredStructureHandle", skip_from_py_object)]
+pub(crate) struct DeclaredStructureHandle {
+    pub(crate) inner: antecedent::analysis::structure_members::DeclaredStructure,
+}
+
+#[pymethods]
+impl DeclaredStructureHandle {
+    /// The identity of the structure: the graphs and the weights, never the labels.
+    fn identity(&self) -> PyResult<String> {
+        self.inner.identity().map(|digest| digest.to_hex()).map_err(crate::errors::py_err)
+    }
+}
+
+/// The names of every structural weight basis a result can carry.
+#[pyfunction]
+fn structural_weight_bases() -> Vec<String> {
+    antecedent::StructuralWeightBasis::ALL.iter().map(|basis| basis.as_str().to_owned()).collect()
 }
 
 /// A stacked predictive mixture of alternative compositions.
@@ -1355,44 +1500,171 @@ impl StackedHandle {
         })
     }
 
+    /// The identity of the composition each candidate was compiled to, in candidate order: the
+    /// snapshot identity the evidence under that candidate carries.
+    fn candidate_identities(&self) -> Vec<String> {
+        (0..self.inner.labels().len()).filter_map(|i| self.inner.candidate_identity(i)).collect()
+    }
+
+    /// The key a declared class measure gives each candidate, in candidate order.
+    fn class_keys(&self) -> Vec<u64> {
+        self.inner
+            .labels()
+            .into_iter()
+            .map(antecedent::analysis::mechanism_revision::candidate_class_key)
+            .collect()
+    }
+
+    /// The structures of the stack as the declared-structure carrier the structural routes
+    /// read: one graph per candidate with the stacking weights.
+    fn declared_structure(&self) -> Refused<DeclaredStructureHandle> {
+        match self.inner.declared_structure() {
+            Ok(inner) => (Some(DeclaredStructureHandle { inner }), None),
+            Err(refusal) => refused(&refusal),
+        }
+    }
+
+    /// The evidence under each structure drawn from that structure's own composition: for each
+    /// arm the outcome under the arm's hard interventions, one joint law per candidate.
+    #[pyo3(signature = (outcome_json, arms_json, draws, seed, *, cancel=None))]
+    fn arm_evidence(
+        &self,
+        py: Python<'_>,
+        outcome_json: &str,
+        arms_json: &str,
+        draws: usize,
+        seed: u64,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Refused<Vec<PyJointDistributionArtifact>>> {
+        let outcome = parse_outcome(outcome_json)?;
+        let arms = parse_arms(arms_json)?;
+        let inner = self.inner.clone();
+        let result = crate::detach_catch(py, move || {
+            let ctx = execution_context(seed, None, cancel);
+            Ok(inner.arm_evidence(&outcome, &arms, draws, &ctx))
+        })?;
+        Ok(match result {
+            Ok(evidence) => {
+                let mut laws = Vec::with_capacity(evidence.len());
+                for atom in evidence {
+                    match atom {
+                        AtomEvidence::Evaluated(artifact) => {
+                            laws.push(PyJointDistributionArtifact {
+                                artifact: *artifact,
+                                source_claim: None,
+                            })
+                        }
+                        _ => {
+                            return Err(crate::value_err(
+                                "the stack drew evidence that is not an evaluated law",
+                            ));
+                        }
+                    }
+                }
+                (Some(laws), None)
+            }
+            Err(refusal) => refused(&refusal),
+        })
+    }
+
     /// Evaluate a decision contract over the structures of the stack, each weighted by its
     /// stacking weight. `evidence` is one `(kind, law, reason)` per candidate, in candidate
     /// order: `evaluated` with the structure's joint law, `unidentified`, or `unevaluated`
-    /// with a reason.
+    /// with a reason. With `class_prior`, the split of weight inside a group of candidates the
+    /// validation evidence cannot tell apart is the declared measure's.
+    #[pyo3(signature = (contract_json, evidence, class_prior=None))]
     fn decide(
         &self,
         contract_json: &str,
         evidence: Vec<(String, Option<PyRef<'_, PyJointDistributionArtifact>>, Option<String>)>,
+        class_prior: Option<&Bound<'_, PyDict>>,
     ) -> PyResult<Refused<String>> {
         let contract: DecisionContract = match contract_from_json_refusal(contract_json) {
             Ok(contract) => contract,
             Err(refusal) => return Ok(refused_external(&refusal)),
         };
-        let mut atoms = Vec::with_capacity(evidence.len());
-        for (kind, law, reason) in evidence {
-            atoms.push(match (kind.as_str(), law, reason) {
-                ("evaluated", Some(law), _) => {
-                    AtomEvidence::Evaluated(Box::new(law.inner().clone()))
+        let atoms = atom_evidence(evidence)?;
+        let measure = class_prior.map(crate::prepared_api::class_prior_from).transpose()?;
+        let outcome = match &measure {
+            Some(measure) => self.inner.decide_with_class_measure(&contract, atoms, measure),
+            None => self.inner.decide(&contract, atoms),
+        };
+        Ok(match outcome {
+            Ok(result) => (Some(decision_body(&result, measure.as_ref()).to_string()), None),
+            Err(refusal) => refused(&refusal),
+        })
+    }
+
+    /// Evaluate a decision contract over the structures with the evidence of each drawn from
+    /// its own composition under each arm's interventions.
+    #[pyo3(signature = (contract_json, outcome_json, arms_json, draws, seed, class_prior=None, *, cancel=None))]
+    fn decide_over_arms(
+        &self,
+        py: Python<'_>,
+        contract_json: &str,
+        outcome_json: &str,
+        arms_json: &str,
+        draws: usize,
+        seed: u64,
+        class_prior: Option<&Bound<'_, PyDict>>,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Refused<String>> {
+        let contract: DecisionContract = match contract_from_json_refusal(contract_json) {
+            Ok(contract) => contract,
+            Err(refusal) => return Ok(refused_external(&refusal)),
+        };
+        let outcome = parse_outcome(outcome_json)?;
+        let arms = parse_arms(arms_json)?;
+        let measure = class_prior.map(crate::prepared_api::class_prior_from).transpose()?;
+        let inner = self.inner.clone();
+        let (decided, measure) = crate::detach_catch(py, move || {
+            let ctx = execution_context(seed, None, cancel);
+            let decided = match &measure {
+                Some(measure) => {
+                    inner.arm_evidence(&outcome, &arms, draws, &ctx).and_then(|evidence| {
+                        inner.decide_with_class_measure(&contract, evidence, measure)
+                    })
                 }
-                ("unidentified", _, _) => AtomEvidence::Unidentified,
-                ("unevaluated", _, Some(reason)) => AtomEvidence::Unevaluated(reason),
-                _ => {
-                    return Err(crate::value_err(
-                        "structure evidence is `evaluated` with a law, `unidentified`, or \
-                         `unevaluated` with a reason",
-                    ));
-                }
-            });
-        }
-        Ok(match self.inner.decide(&contract, atoms) {
-            Ok(result) => {
-                // The weights of a stack are a fitted predictive mixture; the payload says so
-                // beside the weights it carries.
-                let mut body = crate::decision_api::structural_json(&result);
-                body["weight_basis"] = serde_json::json!(
-                    antecedent::StructuralWeightBasis::PredictiveStacking.as_str()
-                );
-                (Some(body.to_string()), None)
+                None => inner.decide_over_arms(&contract, &outcome, &arms, draws, &ctx),
+            };
+            Ok((decided, measure))
+        })?;
+        Ok(match decided {
+            Ok(result) => (Some(decision_body(&result, measure.as_ref()).to_string()), None),
+            Err(refusal) => refused(&refusal),
+        })
+    }
+
+    /// The structures of the stack as weightless scenarios, one `(id, kind, law, reason)` per
+    /// candidate in candidate order: the form in which the structures enter the inverse query
+    /// and the robust adapters, which read no mass from a stacking weight.
+    fn structural_scenarios(
+        &self,
+        evidence: Vec<(String, Option<PyRef<'_, PyJointDistributionArtifact>>, Option<String>)>,
+    ) -> PyResult<Refused<Vec<(String, String, Option<PyJointDistributionArtifact>, Option<String>)>>>
+    {
+        let atoms = atom_evidence(evidence)?;
+        Ok(match self.inner.structural_scenarios(atoms) {
+            Ok(scenarios) => {
+                let wire = scenarios
+                    .into_iter()
+                    .map(|atom| match atom.evidence {
+                        AtomEvidence::Evaluated(artifact) => (
+                            atom.id,
+                            "evaluated".to_owned(),
+                            Some(PyJointDistributionArtifact {
+                                artifact: *artifact,
+                                source_claim: None,
+                            }),
+                            None,
+                        ),
+                        AtomEvidence::Unevaluated(reason) => {
+                            (atom.id, "unevaluated".to_owned(), None, Some(reason))
+                        }
+                        _ => (atom.id, "unidentified".to_owned(), None, None),
+                    })
+                    .collect();
+                (Some(wire), None)
             }
             Err(refusal) => refused(&refusal),
         })
@@ -1400,21 +1672,28 @@ impl StackedHandle {
 
     /// The structures of the stack as a belief over one scalar decision state. The value of
     /// information over it is the design ranking's, on the prior this belief becomes.
-    #[pyo3(signature = (state_json, config_json, seed, *, cancel=None))]
+    #[pyo3(signature = (state_json, config_json, seed, class_prior=None, *, cancel=None))]
     fn decision_prior(
         &self,
         py: Python<'_>,
         state_json: &str,
         config_json: &str,
         seed: u64,
+        class_prior: Option<&Bound<'_, PyDict>>,
         cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Refused<String>> {
         let state = parse_state(state_json)?;
         let config = parse_prior_config(config_json)?;
+        let measure = class_prior.map(crate::prepared_api::class_prior_from).transpose()?;
         let inner = self.inner.clone();
         let outcome = crate::detach_catch(py, move || {
             let ctx = execution_context(seed, None, cancel);
-            Ok(inner.decision_prior(&state, config, &ctx))
+            Ok(match &measure {
+                Some(measure) => {
+                    inner.decision_prior_with_class_measure(&state, config, measure, &ctx)
+                }
+                None => inner.decision_prior(&state, config, &ctx),
+            })
         })?;
         Ok(match outcome {
             Ok(prior) => (Some(prior_json(&prior).to_string()), None),
@@ -1425,15 +1704,7 @@ impl StackedHandle {
     /// A claim resting on this stack, as the wire `revalidate` and `scene` read.
     fn claim_json(&self, key: &str, quantity: &str) -> PyResult<String> {
         let quantity_digest = digest_of(quantity, "a claim quantity")?;
-        let claim = self.inner.claim(key, quantity_digest);
-        Ok(json!({
-            "key": claim.key,
-            "route": "model_conditional",
-            "identity": claim.identity.to_hex(),
-            "quantity": claim.quantity.to_hex(),
-            "versions": claim.versions.iter().map(MechanismVersionId::to_hex).collect::<Vec<_>>(),
-        })
-        .to_string())
+        Ok(claim_wire!(&self.inner.claim(key, quantity_digest), "model_conditional"))
     }
 
     /// Seal the stack's premises and one query into a `mechanism_revision_v1` artifact.
@@ -1872,17 +2143,24 @@ impl PooledHandle {
         self.inner.child_input(index).map(|input| mechanism_wire(&input).to_string())
     }
 
+    /// The `fit` membership of a revision that declares the pooled mechanisms: every source of
+    /// every member of the pooling.
+    fn fit_evidence_json(&self) -> String {
+        let membership = self.inner.fit_evidence();
+        json!({
+            "role": membership.role.as_str(),
+            "sources": membership.sources.iter().map(SourceId::to_hex).collect::<Vec<_>>(),
+            "declared_reuse": membership.declared_reuse,
+        })
+        .to_string()
+    }
+
     /// A claim resting on the pooled versions, as the wire `revalidate` and `scene` read.
     fn claim_json(&self, key: &str, quantity: &str) -> PyResult<String> {
-        let claim = self.inner.claim(key, digest_of(quantity, "a claim quantity")?);
-        Ok(json!({
-            "key": claim.key,
-            "route": "model_conditional",
-            "identity": claim.identity.to_hex(),
-            "quantity": claim.quantity.to_hex(),
-            "versions": claim.versions.iter().map(MechanismVersionId::to_hex).collect::<Vec<_>>(),
-        })
-        .to_string())
+        Ok(claim_wire!(
+            &self.inner.claim(key, digest_of(quantity, "a claim quantity")?),
+            "model_conditional"
+        ))
     }
 
     /// Seal the pooling's premises and its pooled mechanisms into a `mechanism_revision_v1`
@@ -1987,6 +2265,8 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<RevisionVerificationHandle>()?;
     module.add_class::<StackedHandle>()?;
     module.add_class::<PooledHandle>()?;
+    module.add_class::<DeclaredStructureHandle>()?;
+    module.add_function(wrap_pyfunction!(structural_weight_bases, module)?)?;
     module.add_function(wrap_pyfunction!(mechanism_revision_introduce, module)?)?;
     module.add_function(wrap_pyfunction!(mechanism_revision_consume, module)?)?;
     Ok(())

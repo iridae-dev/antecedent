@@ -10425,6 +10425,7 @@ def composition_freshness_effects(bindings_json: str) -> str: ...
 def composition_contract_effects(bindings_json: str) -> str: ...
 def composition_invalidation_effects(log_json: str, since: int, bindings_json: str) -> str: ...
 def composition_query_revalidation(log_json: str, query: int, since: int) -> str: ...
+def selective_edge_middle_settled(middle: int) -> bool: ...
 def selective_discovery_revalidate(
     previous_json: str, current_json: str
 ) -> tuple[str | None, str | None]: ...
@@ -10693,6 +10694,14 @@ class MechanismRevisionSessionHandle:
         options_json: str,
         ledger: EvidenceLedgerHandle | None = None,
     ) -> tuple[str | None, str | None]: ...
+    def claim_from_derivation_json(
+        self,
+        key: str,
+        derivation_json: str,
+        identity: str,
+        quantity: str,
+        versions: list[str],
+    ) -> tuple[str | None, str | None]: ...
     def scene(self, claims_json: str) -> RevisionSceneHandle: ...
     def revalidate(
         self, previous: RevisionSceneHandle, claims_json: str, ledger: EvidenceLedgerHandle
@@ -10770,16 +10779,47 @@ class StackedMechanismHandle:
         *,
         cancel: CancellationToken | None = None,
     ) -> tuple[str | None, str | None]: ...
+    def candidate_identities(self) -> list[str]: ...
+    def class_keys(self) -> list[int]: ...
+    def declared_structure(self) -> tuple[DeclaredStructureHandle | None, str | None]: ...
+    def arm_evidence(
+        self,
+        outcome_json: str,
+        arms_json: str,
+        draws: int,
+        seed: int,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[list[JointDistributionArtifact] | None, str | None]: ...
     def decide(
         self,
         contract_json: str,
         evidence: list[tuple[str, JointDistributionArtifact | None, str | None]],
+        class_prior: dict[str, Any] | None = None,
     ) -> tuple[str | None, str | None]: ...
+    def decide_over_arms(
+        self,
+        contract_json: str,
+        outcome_json: str,
+        arms_json: str,
+        draws: int,
+        seed: int,
+        class_prior: dict[str, Any] | None = None,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[str | None, str | None]: ...
+    def structural_scenarios(
+        self,
+        evidence: list[tuple[str, JointDistributionArtifact | None, str | None]],
+    ) -> tuple[
+        list[tuple[str, str, JointDistributionArtifact | None, str | None]] | None, str | None
+    ]: ...
     def decision_prior(
         self,
         state_json: str,
         config_json: str,
         seed: int,
+        class_prior: dict[str, Any] | None = None,
         *,
         cancel: CancellationToken | None = None,
     ) -> tuple[str | None, str | None]: ...
@@ -10788,7 +10828,13 @@ class StackedMechanismHandle:
         self, query_json: str, *, cancel: CancellationToken | None = None
     ) -> tuple[tuple[bytes, str] | None, str | None]: ...
 
+class DeclaredStructureHandle:
+    def identity(self) -> str: ...
+
+def structural_weight_bases() -> list[str]: ...
+
 class PooledMechanismHandle:
+    def fit_evidence_json(self) -> str: ...
     def admission_json(self) -> str: ...
     def terms_json(self) -> str: ...
     def parent_json(self) -> str: ...
