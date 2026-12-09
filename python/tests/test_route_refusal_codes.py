@@ -6,7 +6,7 @@ import antecedent
 import numpy as np
 import pandas as pd
 import pytest
-from antecedent.errors import CausalError
+from antecedent.errors import CausalError, StructuredRefusal
 from antecedent.observation import IndependentGiven
 from antecedent.outcomes import require_success
 
@@ -63,3 +63,40 @@ def test_admg_conditional_refuses_a_backdoor_identifier_with_a_strategy_code() -
             )
         )
     assert _reason(error) == "strategy_incompatible"
+
+
+def test_survival_missing_conditional_columns_carry_the_detail() -> None:
+    query = antecedent.survival.SurvivalOutcome(
+        "duration",
+        "event",
+        "treated",
+        tau=4,
+        randomized=True,
+        observation_assumption=IndependentGiven(("entry", "censor")),
+        stratified_censoring=antecedent.survival.StratifiedCensoringSurvival(
+            "entry", "censor", (0.5, 0.5), 0.05
+        ),
+    )
+    with pytest.raises(StructuredRefusal) as error:
+        require_success(antecedent.analyze(_survival_data(), query=query))
+    assert error.value.reason_code == "route_not_supported"
+    assert (
+        error.value.detail == "survival.conditional_observation_identification_inputs"
+    )
+
+
+def test_survival_missing_known_censoring_columns_are_refused() -> None:
+    query = antecedent.survival.SurvivalOutcome(
+        "duration",
+        "event",
+        "treated",
+        tau=4,
+        randomized=True,
+        observation_assumption=IndependentGiven(()),
+        known_censoring=antecedent.survival.KnownCensoringSurvival(
+            times=(0.0, 2.0, 4.0), columns=("c0", "c2", "c4"), minimum_probability=0.01
+        ),
+    )
+    with pytest.raises(CausalError, match="columns are missing") as error:
+        require_success(antecedent.analyze(_survival_data(), query=query))
+    assert _reason(error) == "route_not_supported"

@@ -2092,6 +2092,8 @@ class PreparedAnalysis:
         weighting: str = "observed",
         response_options: dict[str, Any] | None = None,
         graph: Any = None,
+        identifier: str | None = None,
+        estimator: str | None = None,
         accepted: bool = False,
         seed: int = 1,
         threads: int | None = None,

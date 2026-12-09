@@ -43,6 +43,39 @@ pub(super) fn require_class_strategy(
     ))
 }
 
+/// Refuse an identifier or estimator the response or derivative `kind` does not run.
+///
+/// A response on a Cpdag, Pag or ADMG (`class_graph`) is identified by one generalized
+/// adjustment set, otherwise by response backdoor adjustment. Each kind has one estimator; an
+/// intervention response also runs the Bayesian estimator under Bayesian inference, and the
+/// cell-AIPW estimator under frequentist inference.
+pub(super) fn require_response_strategy(
+    kind: &str,
+    class_graph: bool,
+    bayesian: bool,
+    identifier: Option<&str>,
+    estimator: Option<&str>,
+) -> PyResult<()> {
+    let expected_identifier =
+        if class_graph { "generalized.adjustment" } else { "response.backdoor" };
+    let expected = match kind {
+        "response_curve" | "point_derivative" | "elasticity" | "semi_elasticity" => {
+            "response.kennedy_dr"
+        }
+        "average_derivative" => "response.riesz_ade",
+        "directional_derivative" | "response_jacobian" => "response.gam_derivative",
+        "intervention_response" => "response.intervention_gcomp",
+        other => {
+            return Err(crate::value_err(format!("unknown response kind {other:?}")));
+        }
+    };
+    let mut allowed = vec![expected];
+    if kind == "intervention_response" {
+        allowed.push(if bayesian { "response.bayesian" } else { "cell.aipw" });
+    }
+    require_class_strategy(kind, expected_identifier, &allowed, identifier, estimator)
+}
+
 pub(super) fn parse_identifier(identifier: Option<String>) -> PyResult<Option<IdentifierId>> {
     identifier.map(|id| id.parse::<IdentifierId>().map_err(unknown_strategy_err)).transpose()
 }

@@ -82,6 +82,13 @@ impl PyPreparedAnalysis {
     ) -> PyResult<Self> {
         crate::catch_ffi(|| {
             let req = PrepareRequest::parse(names, options.as_ref(), seed, threads)?;
+            super::routing::require_response_strategy(
+                "response_curve",
+                false,
+                req.opts.inference.is_bayesian(),
+                identifier.as_deref(),
+                estimator.as_deref(),
+            )?;
             let response_options = parse_response_options(response_options.as_ref())?;
             let data = req.load_columns(py, columns)?;
             req.off_gil(py, move |req| {
@@ -530,22 +537,5 @@ impl PyPreparedAnalysis {
                 req.compile(builder, true)
             })
         })
-    }
-}
-  }
-}
-
-impl Inspect for CheckedBayesianConditionalOperation {
-    type Info = CheckedBayesianConditionalInfo;
-
-    fn info(&self) -> CheckedBayesianConditionalInfo {
-        CheckedBayesianConditionalInfo {
-            query: self.query().clone(),
-            inference: self.inference().clone(),
-            validation: self.validation(),
-            modifier_roles: Arc::from(self.modifier_roles()),
-            identification_status: self.identification().status,
-            estimand: self.estimand().clone(),
-        }
     }
 }

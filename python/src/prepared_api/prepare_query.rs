@@ -64,6 +64,13 @@ impl PyPreparedAnalysis {
         crate::catch_ffi(|| {
             let req = PrepareRequest::parse(names, options.as_ref(), seed, threads)?;
             req.refuse_prior("an InterventionResponse")?;
+            super::routing::require_response_strategy(
+                "intervention_response",
+                false,
+                req.opts.inference.is_bayesian(),
+                identifier.as_deref(),
+                estimator.as_deref(),
+            )?;
             let outcome_functional =
                 crate::ate_api::parse_outcome_functional(outcome_functional.as_ref())?;
             let data = req.load_columns(py, columns)?;
@@ -225,7 +232,11 @@ impl PyPreparedAnalysis {
                     estimator.as_deref(),
                 )?,
                 other => super::routing::require_class_strategy(
-                    if other.is_some() { "Cpdag/Pag ConditionalEffect" } else { "ConditionalEffect" },
+                    if other.is_some() {
+                        "Cpdag/Pag ConditionalEffect"
+                    } else {
+                        "ConditionalEffect"
+                    },
                     if other.is_some() { "generalized.adjustment" } else { "backdoor.adjustment" },
                     &[if req.opts.inference.is_bayesian() {
                         "conditional.bayesian"

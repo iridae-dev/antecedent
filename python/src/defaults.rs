@@ -107,6 +107,19 @@ mod tests {
                         *seen.entry(name).or_default() += 1;
                     }
                 }
+                // The conditioning cap is the engine default, or the screened searches' cap.
+                let caps = [
+                    antecedent::discovery_defaults::DEFAULT_MAX_COND_SIZE.to_string(),
+                    super::SCREENED_MAX_COND_SIZE.to_string(),
+                ];
+                for literal in keyword_literals(&attribute, "max_cond_size") {
+                    assert!(
+                        caps.contains(&literal),
+                        "{} has a max_cond_size default {literal} outside {caps:?}",
+                        entry.display()
+                    );
+                    *seen.entry("max_cond_size").or_default() += 1;
+                }
                 // NOTEARS is the one search that declares both an L1 penalty and a threshold.
                 if attribute.contains("l1=") {
                     for literal in keyword_literals(&attribute, "threshold") {
@@ -115,7 +128,7 @@ mod tests {
                 }
             }
         }
-        for (name, _) in &expected {
+        for name in expected.iter().map(|(name, _)| *name).chain(["max_cond_size"]) {
             assert!(seen.contains_key(name), "expected {name} literals in a signature");
         }
     }

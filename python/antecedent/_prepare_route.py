@@ -138,16 +138,6 @@ _DERIVATIVE_QUERIES = (
     DirectionalDerivative,
     ResponseJacobian,
 )
-_RESPONSE_ESTIMATORS = {
-    "response_curve": "response.kennedy_dr",
-    "point_derivative": "response.kennedy_dr",
-    "elasticity": "response.kennedy_dr",
-    "semi_elasticity": "response.kennedy_dr",
-    "average_derivative": "response.riesz_ade",
-    "directional_derivative": "response.gam_derivative",
-    "response_jacobian": "response.gam_derivative",
-    "intervention_response": "response.intervention_gcomp",
-}
 
 
 def _structure_prior_option(discovery: Any) -> dict[str, Any]:
@@ -162,43 +152,6 @@ def _structure_prior_option(discovery: Any) -> dict[str, Any]:
     if isinstance(discovery, ExactDagPosterior):
         options.update({f"exact_{key}": value for key, value in discovery._score_options().items()})
     return options
-
-
-def _check_response_strategy(
-    query: Any,
-    *,
-    graph: Any,
-    identifier: str | None,
-    estimator: str | None,
-    inference: Frequentist | Bayesian | None,
-) -> None:
-    if (
-        isinstance(query, InterventionResponse)
-        and estimator == "cell.aipw"
-        and not isinstance(inference, Bayesian)
-    ):
-        # A Dag cell-AIPW response identifies by response backdoor adjustment
-        # (the Rust response strategy table); a tiered background routes earlier.
-        if identifier not in (None, "response.backdoor"):
-            raise ValueError(
-                f"{query.kind} requires identifier='response.backdoor'; got {identifier!r}"
-            )
-        return
-    # A derivative on a class structure, ADMG or temporal ADMG is identified by one adjustment
-    # set valid in every member (a curve or level on a Cpdag, Pag or Admg routes earlier).
-    expected_identifier = (
-        "generalized.adjustment" if isinstance(graph, _STATIC_CLASS_GRAPHS) else "response.backdoor"
-    )
-    if identifier not in (None, expected_identifier):
-        raise ValueError(
-            f"{query.kind} requires identifier={expected_identifier!r}; got {identifier!r}"
-        )
-    expected = _RESPONSE_ESTIMATORS[query.kind]
-    allowed: tuple[str | None, ...] = (None, expected)
-    if isinstance(query, InterventionResponse) and isinstance(inference, Bayesian):
-        allowed = (None, expected, "response.bayesian")
-    if estimator not in allowed:
-        raise ValueError(f"{query.kind} requires estimator={expected!r}; got {estimator!r}")
 
 
 def _parse_response_estimator_config(
@@ -2678,13 +2631,6 @@ class _PrepareRoute:
             return self._class_response(response_options)
         if isinstance(query, InterventionResponse) and isinstance(graph, TieredBackground):
             return self._tiered_response()
-        _check_response_strategy(
-            query,
-            graph=graph,
-            identifier=self.identifier,
-            estimator=self.estimator,
-            inference=self.inference,
-        )
         if derivative and isinstance(graph, _STATIC_CLASS_GRAPHS):
             # Each completion of a class (or the ADMG itself) is identified by one adjustment
             # set; the class executor publishes a point or the completions' identified set.
@@ -2942,6 +2888,8 @@ class _PrepareRoute:
             **target,
             response_options=dict(response_options),
             graph=class_graph,
+            identifier=self.identifier,
+            estimator=self.estimator,
             accepted=self.accepted,
             **self._common(),
         )
