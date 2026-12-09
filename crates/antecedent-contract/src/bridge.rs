@@ -88,5 +88,5 @@ pub use mapping::{
 };
 pub use refusal::{
     BridgeRefusal, chain_stage_not_affine, draws_not_aligned, draws_outside_domain, draws_unusable,
-    interval_not_supported, propagation_cancelled, wrong_value_kind,
+    interval_not_supported, propagation_cancelled, propagation_work_limit, wrong_value_kind,
 };

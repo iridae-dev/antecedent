@@ -79,7 +79,7 @@ impl JointOutcomeMap {
         source: &DistributionArtifact,
         ctx: &ExecutionContext,
     ) -> Result<JointOutcomeImage, JointOutcomeBridgeError> {
-        let limits = DistributionIntakeLimits::default();
+        let limits = DistributionIntakeLimits::in_context(ctx);
         if source.metadata().identity.alignment
             != crate::distribution_artifact::DrawAlignment::Joint
         {
@@ -111,6 +111,11 @@ impl JointOutcomeMap {
         if n_outputs == 0 || n_outputs > limits.max_coordinates || output_bytes > limits.max_bytes {
             return Err(IoError::TooLarge.into());
         }
+        // Every output term is evaluated once per source draw.
+        crate::bridge_distribution::charge_bridge_work(
+            (term_count as u64).saturating_mul(source.n_draws() as u64),
+            ctx.fit_work_limit(),
+        )?;
         let workspace = (output_bytes as u64)
             .saturating_add((source.draws().len() as u64).saturating_mul(24))
             .saturating_add((term_count as u64).saturating_mul(64));

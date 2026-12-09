@@ -79,7 +79,7 @@ use std::sync::Arc;
 
 use crate::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
-    DistributionProvenance, DistributionTrust, DrawAlignment, MAX_DISTRIBUTION_DRAWS,
+    DistributionProvenance, DistributionTrust, DrawAlignment,
 };
 use crate::propagation_chain_record::{
     ChainCoefficientWire, ChainExprTermWire, ChainOpWire, ChainSourceWire, ChainStageWire,
@@ -707,8 +707,25 @@ fn map_affine(
     })
 }
 
+/// Refuse `planned` logical operations above the fit work `limit` with the typed work-limit
+/// refusal, before any of the work runs.
+///
+/// # Errors
+/// [`BridgeRefusal`] (`execution_resource_limit`) when `planned` exceeds `limit`.
+#[allow(clippy::result_large_err, reason = "bridge APIs share the structured refusal")]
+pub(crate) fn charge_bridge_work(planned: u64, limit: u64) -> Result<(), BridgeRefusal> {
+    if planned > limit {
+        return Err(antecedent_contract::bridge::propagation_work_limit(planned, limit));
+    }
+    Ok(())
+}
+
 /// The validation studies are unordered. Give each bootstrap index the same trial across
 /// declaration permutations and reuse one sample buffer throughout the experiment.
+///
+/// Construction charges `draws x trials` index draws to the fit work limit of the active
+/// workflow (the finite default outside one) and refuses with the typed work-limit refusal.
+/// No fixed draw count applies.
 struct TrialResamples {
     ordered: Vec<antecedent_contract::bridge::TrialEffectPair>,
     sample: antecedent_contract::bridge::TrialLevelValidation,
@@ -720,12 +737,15 @@ impl TrialResamples {
         validation: &antecedent_contract::bridge::TrialLevelValidation,
         draws: usize,
     ) -> Result<Self, BridgeRefusal> {
-        if draws == 0 || draws > MAX_DISTRIBUTION_DRAWS {
-            return Err(draws_unusable(
-                "validation trials",
-                "the trial refits exceed the bridge draw or work budget",
-            ));
+        if draws == 0 {
+            return Err(draws_unusable("validation trials", "request at least one trial refit"));
         }
+        // One index draw per trial per replicate, charged to the fit work limit of the active
+        // workflow (the finite default outside one).
+        charge_bridge_work(
+            (draws as u64).saturating_mul(validation.trials.len() as u64),
+            antecedent_core::numerical_admission::fit_work_limit(),
+        )?;
         let mut ordered = validation.trials.clone();
         ordered.sort_by_key(|t| (t.surrogate_effect.to_bits(), t.terminal_effect.to_bits()));
         Ok(Self { ordered, sample: validation.clone() })

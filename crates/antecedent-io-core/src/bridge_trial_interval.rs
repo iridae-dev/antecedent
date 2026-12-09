@@ -165,10 +165,16 @@ impl TrialBridgeExperiment {
         if source_size < 2 {
             return Err(draws_unusable(
                 "trial refit work",
-                "supply at least two source trials and a refit design within the work budget",
+                "supply at least two source trials and a refit design",
             )
             .into());
         }
+        // Every replicate refits over the validation trials and resamples the source trials;
+        // the product is charged to the context's fit work limit before any refit runs.
+        crate::bridge_distribution::charge_bridge_work(
+            (n.saturating_add(source_size) as u64).saturating_mul(u64::from(self.replicates)),
+            ctx.fit_work_limit(),
+        )?;
         let _lease = ctx
             .acquire_serial_numerical_admission(
                 (n.saturating_add(source_size) as u64)
