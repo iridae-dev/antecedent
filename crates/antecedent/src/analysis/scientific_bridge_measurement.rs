@@ -83,13 +83,8 @@ pub fn derive_measurement_bridge_expecting_in(
             antecedent_contract::measurement::MeasurementOperation::LatentPrevalence,
         )
         .map_err(|e| e.to_string())?;
-    let transported = transport_measurement_in(
-        models,
-        structure,
-        binding,
-        ctx,
-    )
-    .map_err(|e| e.to_string())?;
+    let transported =
+        transport_measurement_in(models, structure, binding, ctx).map_err(|e| e.to_string())?;
     if transported.receipt().identity.to_hex() != expected_transport
         || transported.model().identities().model.to_hex() != expected_model
         || measurement.model().identities().model.to_hex() != expected_model

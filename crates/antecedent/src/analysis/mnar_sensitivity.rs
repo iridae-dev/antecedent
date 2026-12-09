@@ -25,8 +25,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_core::{
-    AverageEffectQuery, CausalQuery, ExecutionContext, Intervention, OutcomeFunctional, TargetPopulation, VariableId,
-    reason_code,
+    AverageEffectQuery, CausalQuery, ExecutionContext, Intervention, OutcomeFunctional,
+    TargetPopulation, VariableId, reason_code,
 };
 use antecedent_data::TableView;
 use antecedent_identify::backdoor::check_joint_adjustment;
@@ -243,14 +243,7 @@ pub fn mnar_sensitivity_for_table_in<T: TableView>(
     };
     let covariates =
         covariates.iter().map(|name| id_of(name)).collect::<Result<Vec<VariableId>, _>>()?;
-    run_ids(
-        table,
-        id_of(treatment)?,
-        id_of(outcome)?,
-        &covariates,
-        spec,
-        ctx,
-    )
+    run_ids(table, id_of(treatment)?, id_of(outcome)?, &covariates, spec, ctx)
 }
 
 fn target_refusal(coordinates: &[&str]) -> MnarSensitivityError {
@@ -399,14 +392,7 @@ pub fn mnar_sensitivity_for_study_in(
         }
         Err(error) => return Err(not_valid(format!("the adjustment set is invalid: {error}"))),
     }
-    run_ids(
-        table,
-        query.treatment,
-        query.outcome,
-        adjustment,
-        spec,
-        ctx,
-    )
+    run_ids(table, query.treatment, query.outcome, adjustment, spec, ctx)
 }
 
 #[cfg(test)]

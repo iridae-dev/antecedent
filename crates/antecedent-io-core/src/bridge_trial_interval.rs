@@ -2,9 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use crate::IoError;
-use crate::bridge_distribution::{
-    bridge_draws_cancellable, shared_trial_bootstrap_source_cancellable,
-};
+use crate::bridge_distribution::{bridge_draws_in, shared_trial_bootstrap_source_in};
 use crate::bridge_joint_outcomes::JointOutcomeBridgeError;
 use crate::calibration::{
     CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire, capability_interval_slot,
@@ -199,8 +197,7 @@ impl TrialBridgeExperiment {
             )
             .into());
         }
-        let mapped =
-            bridge_draws_cancellable(&self.contract, &source, None, self.seed, &ctx.cancellation)?;
+        let mapped = bridge_draws_in(&self.contract, &source, None, self.seed, ctx)?;
         let bootstrap = mapped.distribution().clone();
         let mut values = bootstrap.draws().to_vec();
         values.sort_by(f64::total_cmp);
@@ -238,7 +235,7 @@ impl TrialBridgeExperiment {
                 key.text("shared");
                 let mut ordered: Vec<_> = validation.trials.iter().map(|t| t.surrogate_effect).collect();
                 ordered.sort_by(f64::total_cmp);
-                Ok(("shared_trial_mean", ordered.iter().sum::<f64>() / n as f64, shared_trial_bootstrap_source_cancellable(&self.contract, self.replicates as usize, self.seed, &ctx.cancellation)?))
+                Ok(("shared_trial_mean", ordered.iter().sum::<f64>() / n as f64, shared_trial_bootstrap_source_in(&self.contract, self.replicates as usize, self.seed, ctx)?))
             }
             (TrialMeanStudy::Independent { study_id, surrogate_effects }, Some(SourceMappingDependence::Independent { .. }))
                 if !study_id.trim().is_empty() && surrogate_effects.iter().all(|v| v.is_finite()) =>
