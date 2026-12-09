@@ -27,7 +27,8 @@ use antecedent_kernels::standard_normal;
 use antecedent_prob::{
     BayesLikelihood, ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior,
     GaussianVarianceModel, InvGammaPrior, PriorSensitivityFamily, PriorSensitivitySummary,
-    PriorSet, PriorSpec, compose_external_priors_with_alphas, sample_gamma, sample_inv_gamma,
+    PriorSet, PriorSpec, compose_external_priors_with_alphas_kernel, sample_gamma,
+    sample_inv_gamma,
 };
 use antecedent_stats::{CompiledDesign, GlmFamily};
 use serde_json::{Value, json};
@@ -944,7 +945,7 @@ fn composed_json(spec: &Value, p: usize) -> Vec<Value> {
         .into_iter()
         .map(|mult| {
             let scaled: Vec<f64> = applied.iter().map(|x| (x * mult).clamp(0.0, 1.0)).collect();
-            let composed = compose_external_priors_with_alphas(
+            let composed = compose_external_priors_with_alphas_kernel(
                 &sources,
                 &[1.0],
                 &scaled,

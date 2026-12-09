@@ -54,9 +54,12 @@ pub mod structure;
 pub mod transport;
 pub mod work;
 
+#[allow(deprecated)]
+pub use adapter::run_scoped_static;
+#[doc(hidden)]
+pub use adapter::run_scoped_static_kernel;
 pub use adapter::{
     SelectiveRunReport, StaticSelectiveDiscovery, TemporalSelectiveDiscovery, lower_scope,
-    run_scoped_static,
 };
 pub use claims::{request_downstream_interval, request_recovery_claim, request_score_search_reuse};
 pub use contract::{

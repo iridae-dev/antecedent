@@ -264,7 +264,22 @@ impl PropensityMatching {
     ///
     /// Unsupported target population, empty treated/control arm, no matches within the
     /// caliper, or GLM failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit(
+        &self,
+        problem: &PreparedPropensityProblem,
+        workspace: &mut PropensityEstimationWorkspace,
+        ctx: &ExecutionContext,
+        assumptions: AssumptionSet,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_kernel(problem, workspace, ctx, assumptions)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_kernel(
         &self,
         problem: &PreparedPropensityProblem,
         workspace: &mut PropensityEstimationWorkspace,

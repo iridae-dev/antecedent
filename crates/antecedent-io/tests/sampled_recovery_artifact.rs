@@ -490,7 +490,7 @@ fn original_weighted_candidate_remains_replayable_and_its_interval_is_not_measur
     // Original candidate proof, receipt and wire semantics are unchanged.
     let original = consume(&bytes).unwrap();
     assert_eq!(original.wire.export().unwrap(), bytes);
-    let measured = SampledRecoveryArtifactWire::measure(
+    let measured = SampledRecoveryArtifactWire::measure_kernel(
         &bytes,
         &SampledRecoveryExpectation {
             premises_digest: Some(wire.premises_digest.clone()),
@@ -529,7 +529,7 @@ fn original_unknown_or_clustered_row_design_reports_its_interval_as_not_measured
         let wire = wire_of(&f);
         let bytes = wire.export().unwrap();
         assert_eq!(consume(&bytes).unwrap().wire.export().unwrap(), bytes);
-        let measured = SampledRecoveryArtifactWire::measure(
+        let measured = SampledRecoveryArtifactWire::measure_kernel(
             &bytes,
             &SampledRecoveryExpectation {
                 premises_digest: Some(wire.premises_digest.clone()),

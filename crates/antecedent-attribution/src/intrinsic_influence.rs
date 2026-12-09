@@ -1075,7 +1075,7 @@ impl<'a> ReplicateBank<'a> {
         let mut batches = Vec::with_capacity(spec.replicates);
         for b in 0..spec.replicates {
             let replicate = first_replicate + b as u64;
-            let base = NoiseTable::sample(&view, n_rows, ctx)?;
+            let base = NoiseTable::sample_kernel(&view, n_rows, ctx)?;
             let mut fixed = base.clone();
             fixed.randomize(&view, &all_nodes, noise_draw(spec.seed, replicate, 0), ctx)?;
             let mut resampled = base;

@@ -788,14 +788,19 @@ pub fn native_cohort_interval_for(
             remedy: r.remedy,
         }
     })?;
-    let source =
-        CohortDecisionSource::build(&model, cohort, outcome_units, &CohortOptions::default(), ctx)
-            .map_err(|r| CohortIntervalRefusal {
-                code: r.code,
-                detail: r.detail,
-                subject: r.subject.clone(),
-                remedy: r.remedy,
-            })?;
+    let source = CohortDecisionSource::build_kernel(
+        &model,
+        cohort,
+        outcome_units,
+        &CohortOptions::default(),
+        ctx,
+    )
+    .map_err(|r| CohortIntervalRefusal {
+        code: r.code,
+        detail: r.detail,
+        subject: r.subject.clone(),
+        remedy: r.remedy,
+    })?;
     let interval = native_cohort_interval(native, &source, level)?;
     Ok((source, interval))
 }

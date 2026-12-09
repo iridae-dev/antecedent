@@ -499,7 +499,20 @@ impl JointScenarioCarrier {
     /// retaining per-scenario values and all probability masses as reported.
     /// # Errors
     /// Unsupported policy, incompatible quantities, invalid claims or admission failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled JointScenarioAttachedDecision route, which runs this kernel function with the same inputs"
+    )]
     pub fn evaluate(
+        &self,
+        contract: &AdmissibleDecisionContract,
+        ctx: &ExecutionContext,
+    ) -> Result<ScenarioDecision, IoError> {
+        self.evaluate_kernel(contract, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn evaluate_kernel(
         &self,
         contract: &AdmissibleDecisionContract,
         ctx: &ExecutionContext,
@@ -577,7 +590,7 @@ impl JointScenarioCarrier {
         program_identity: &str,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, IoError> {
-        let result = self.evaluate(contract, ctx)?;
+        let result = self.evaluate_kernel(contract, ctx)?;
         let wire = CompiledScenarioResultWire {
             version: 1,
             program_identity: program_identity.into(),

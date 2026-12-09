@@ -117,7 +117,20 @@ impl CellSaturatedAipw {
     /// No treatments, more joint cells than complete-case rows, empty cells needed for a requested contrast,
     /// a fold missing a cell that appears in the data, or a continuous cell
     /// (point CDE is unsupported).
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticResponseDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit_scores(
+        &self,
+        data: &TabularData,
+        spec: &CellScoreSpec<'_>,
+    ) -> Result<ScoreTable, EstimationError> {
+        self.fit_scores_kernel(data, spec)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_scores_kernel(
         &self,
         data: &TabularData,
         spec: &CellScoreSpec<'_>,
@@ -128,7 +141,7 @@ impl CellSaturatedAipw {
                 "cell-saturated AIPW requires at least one binary treatment",
             ));
         }
-        self.fit_scores_with_assignment(data, spec, SharedCellInputs::default())
+        self.fit_scores_with_assignment_kernel(data, spec, SharedCellInputs::default())
     }
 
     /// Fit cell scores using a caller-assigned fold vector and/or `[1 | Z…]` design.
@@ -138,7 +151,21 @@ impl CellSaturatedAipw {
     /// # Errors
     ///
     /// Same refusals as [`Self::fit_scores`], plus assignment shape mismatch.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticResponseDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit_scores_with_assignment(
+        &self,
+        data: &TabularData,
+        spec: &CellScoreSpec<'_>,
+        shared: SharedCellInputs<'_>,
+    ) -> Result<ScoreTable, EstimationError> {
+        self.fit_scores_with_assignment_kernel(data, spec, shared)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_scores_with_assignment_kernel(
         &self,
         data: &TabularData,
         spec: &CellScoreSpec<'_>,
@@ -168,7 +195,22 @@ impl CellSaturatedAipw {
     ///
     /// The refusals of [`Self::fit_scores`], and `sampling_weights_invalid` when the table
     /// carries no weights or none of the analysed rows has positive weight.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticResponseDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit_scores_sampling_weighted(
+        &self,
+        data: &TabularData,
+        spec: &CellScoreSpec<'_>,
+        shared: SharedCellInputs<'_>,
+    ) -> Result<(ScoreTable, crate::sampling_weights::RetainedSamplingWeights), EstimationError>
+    {
+        self.fit_scores_sampling_weighted_kernel(data, spec, shared)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_scores_sampling_weighted_kernel(
         &self,
         data: &TabularData,
         spec: &CellScoreSpec<'_>,

@@ -213,7 +213,7 @@ impl GeneralTemporalCounterfactual {
         request: &GeneralTemporalRequestWire,
         ctx: &ExecutionContext,
     ) -> Result<Self, GeneralTemporalCounterfactualArtifactError> {
-        Ok(Self { artifact: GeneralTemporalCounterfactualArtifact::seal(request, ctx)? })
+        Ok(Self { artifact: GeneralTemporalCounterfactualArtifact::seal_kernel(request, ctx)? })
     }
 
     /// Consume an exported artifact by recomputing every world.

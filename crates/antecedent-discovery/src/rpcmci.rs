@@ -204,7 +204,23 @@ impl Rpcmci {
     /// # Errors
     ///
     /// Length mismatch, empty regimes, or nested discovery failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoverTemporal route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &self,
+        data: &TimeSeriesData,
+        variables: &[VariableId],
+        assignments: &RegimeAssignment,
+        workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<RpcmciDiscoveryResult, DiscoveryError> {
+        self.run_kernel(data, variables, assignments, workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &self,
         data: &TimeSeriesData,
         variables: &[VariableId],

@@ -652,7 +652,19 @@ impl CyclicFamilyRequest {
         worlds::intervention_worlds(self, &report.answer)
     }
     /// Execute on the common resource/cancellation context, preserving family semantics.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled CyclicFamily route, which runs this kernel function with the same inputs"
+    )]
     pub fn execute(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<CyclicFamilyReport, CyclicArtifactError> {
+        self.execute_kernel(ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn execute_kernel(
         &self,
         ctx: &ExecutionContext,
     ) -> Result<CyclicFamilyReport, CyclicArtifactError> {
@@ -707,7 +719,19 @@ impl CyclicFamilyRequest {
         })
     }
     /// Execute and encode with the existing family-neutral artifact container.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled CyclicFamily route, which runs this kernel function with the same inputs"
+    )]
     pub fn export(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<(CyclicFamilyReport, Vec<u8>), CyclicArtifactError> {
+        self.export_kernel(ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn export_kernel(
         &self,
         ctx: &ExecutionContext,
     ) -> Result<(CyclicFamilyReport, Vec<u8>), CyclicArtifactError> {

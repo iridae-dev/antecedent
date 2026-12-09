@@ -589,7 +589,7 @@ fn single_window_predictive_checks(
     let mut predictive_checks = Vec::new();
     let mut posterior = None;
     let sims = crate::analysis::latency::predictive_check_sims(inputs.latency_mode);
-    let prior_rep = PriorPredictiveCheck::for_estimator(&bayes.inner, ctx)
+    let prior_rep = PriorPredictiveCheck::for_estimator_kernel(&bayes.inner, ctx)
         .with_n_sims(sims)
         .check_with_prior(bprep, &bayes.inner.prior_in_force(bprep.design.ncols), ctx)
         .map_err(CausalError::from)?;
@@ -597,7 +597,8 @@ fn single_window_predictive_checks(
     predictive_checks.push(prior_rep);
 
     // `full` adds the lag-1 residual-autocorrelation discrepancy.
-    let post_check = PosteriorPredictiveCheck::for_estimator(&bayes.inner, ctx).with_n_sims(sims);
+    let post_check =
+        PosteriorPredictiveCheck::for_estimator_kernel(&bayes.inner, ctx).with_n_sims(sims);
     let post_rep = if matches!(refute, RefuteSuite::Full) {
         post_check.check_temporal(bprep, post, ctx.rng.master_seed())
     } else {

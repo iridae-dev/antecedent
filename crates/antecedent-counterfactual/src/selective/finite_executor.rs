@@ -706,7 +706,20 @@ impl FiniteScmExecutor {
         clippy::float_cmp,
         reason = "exact equality preserves discrete values and normalization boundaries"
     )]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled CrossWorldFiniteExecution route, which runs this kernel function with the same inputs"
+    )]
     pub fn execute(
+        &mut self,
+        request: &FiniteExecutionRequest,
+        ctx: &ExecutionContext,
+    ) -> Result<FiniteExecutionResult, CrossWorldExecutionError> {
+        self.execute_kernel(request, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn execute_kernel(
         &mut self,
         request: &FiniteExecutionRequest,
         ctx: &ExecutionContext,
@@ -1075,7 +1088,7 @@ impl FiniteScmExecutor {
             let mut member = request.clone();
             member.scm = scm.clone();
             member.reading = RequestedReading::Point;
-            let out = self.execute(&member, ctx)?;
+            let out = self.execute_kernel(&member, ctx)?;
             if index == 0 {
                 unit_ranges = out
                     .units

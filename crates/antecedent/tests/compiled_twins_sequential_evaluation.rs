@@ -448,7 +448,7 @@ fn compiled_seal_matches_the_artifact_constructor() {
     let limits = EvaluationLimits::default();
     let direct_ctx = ctx();
     let compiled_ctx = ctx();
-    let direct = SequentialEvaluationArtifact::new(
+    let direct = SequentialEvaluationArtifact::new_kernel(
         &model,
         &policy,
         Some(&off_policy),

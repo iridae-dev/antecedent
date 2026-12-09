@@ -163,7 +163,8 @@ impl SelectiveDiscoverySession {
     ) -> Result<(Self, SelectiveRunReport), CausalError> {
         let mut session = Self::static_search();
         let Some(data) = data else {
-            StaticSelectiveDiscovery::resume(contract, None, state, ctx).map_err(session_error)?;
+            StaticSelectiveDiscovery::resume_kernel(contract, None, state, ctx)
+                .map_err(session_error)?;
             return Err(crate::compile_reason!("invalid_argument", "resume needs the raw data"));
         };
         let variables: Arc<[antecedent_core::VariableId]> =
@@ -188,7 +189,7 @@ impl SelectiveDiscoverySession {
     ) -> Result<(Self, SelectiveRunReport), CausalError> {
         let mut session = Self::temporal_search();
         let Some(data) = data else {
-            TemporalSelectiveDiscovery::resume(contract, None, state, ctx)
+            TemporalSelectiveDiscovery::resume_kernel(contract, None, state, ctx)
                 .map_err(session_error)?;
             return Err(crate::compile_reason!("invalid_argument", "resume needs the raw data"));
         };

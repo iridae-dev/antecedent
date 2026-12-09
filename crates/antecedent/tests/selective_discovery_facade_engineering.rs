@@ -17,7 +17,7 @@ use antecedent_core::{ExecutionContext, SemanticDigest, VariableId};
 use antecedent_data::TabularData;
 use antecedent_discovery::selective::{
     FixedKind, FixedStatement, ScopeJustification, ScopeReceipt, ScopedDiscoveryContract,
-    run_scoped_static,
+    run_scoped_static_kernel,
 };
 use antecedent_io::selective_discovery_artifact::SelectiveDiscoveryArtifact;
 use antecedent_stats::{
@@ -285,13 +285,15 @@ fn a_fresh_process_resumes_from_the_artifact_only_with_the_raw_data() {
 
     // Fresh consumer: bytes and retained identity only, then the raw data.
     let artifact = SelectiveDiscoveryArtifact::from_bytes(&bytes, Some(&retained)).unwrap();
-    let missing = StaticSelectiveDiscovery::resume(&contract, None, artifact.state(), &ctx());
+    let missing =
+        StaticSelectiveDiscovery::resume_kernel(&contract, None, artifact.state(), &ctx());
     assert_eq!(
         missing.unwrap_err().detail(),
         Some(antecedent_core::reason_details::selective_discovery::RAW_DATA_MISSING)
     );
     let (resumed, report) =
-        StaticSelectiveDiscovery::resume(&contract, Some(&data), artifact.state(), &ctx()).unwrap();
+        StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), artifact.state(), &ctx())
+            .unwrap();
     assert_eq!(report.work.ci_tests_attempted, 0);
     assert_eq!(
         resumed.outcome().unwrap().result_identity,
@@ -300,8 +302,9 @@ fn a_fresh_process_resumes_from_the_artifact_only_with_the_raw_data() {
 
     // Different raw data of the same shape: refused, not resumed.
     let other = table(250, 11);
-    let err = StaticSelectiveDiscovery::resume(&contract, Some(&other), artifact.state(), &ctx())
-        .unwrap_err();
+    let err =
+        StaticSelectiveDiscovery::resume_kernel(&contract, Some(&other), artifact.state(), &ctx())
+            .unwrap_err();
     assert_eq!(
         err.detail(),
         Some(antecedent_core::reason_details::selective_discovery::DATA_MISMATCH)
@@ -316,8 +319,9 @@ fn a_fresh_process_resumes_from_the_artifact_only_with_the_raw_data() {
     edited_state.reseal();
     let edited_bytes = SelectiveDiscoveryArtifact::to_bytes(&edited_state, "run-0001").unwrap();
     let edited = SelectiveDiscoveryArtifact::from_bytes(&edited_bytes, None).unwrap();
-    let err = StaticSelectiveDiscovery::resume(&contract, Some(&data), edited.state(), &ctx())
-        .unwrap_err();
+    let err =
+        StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), edited.state(), &ctx())
+            .unwrap_err();
     assert_eq!(
         err.detail(),
         Some(antecedent_core::reason_details::selective_discovery::REPLAY_DIVERGED)
@@ -366,7 +370,7 @@ fn a_scoped_oracle_search_equals_the_full_oracle_search_and_runs_fewer_tests() {
     let mut adapter = StaticSelectiveDiscovery::new();
     let full = adapter.run(&collider(), &data, &ctx()).unwrap();
     let scoped = ScopedDiscoveryContract { contract: collider(), scope: collider_scope() };
-    let (outcome, report) = run_scoped_static(&scoped, &data, &ctx()).unwrap();
+    let (outcome, report) = run_scoped_static_kernel(&scoped, &data, &ctx()).unwrap();
     assert_eq!(marked(&outcome), marked(adapter.outcome().unwrap()));
     assert!(report.work.ci_tests_attempted < full.work.ci_tests_attempted);
 }
@@ -375,8 +379,8 @@ fn a_scoped_oracle_search_equals_the_full_oracle_search_and_runs_fewer_tests() {
 fn a_scoped_search_is_deterministic_and_its_scope_changes_the_identity() {
     let data = table(50, 1);
     let scoped = ScopedDiscoveryContract { contract: collider(), scope: collider_scope() };
-    let (first, _) = run_scoped_static(&scoped, &data, &ctx()).unwrap();
-    let (second, _) = run_scoped_static(&scoped, &data, &ctx()).unwrap();
+    let (first, _) = run_scoped_static_kernel(&scoped, &data, &ctx()).unwrap();
+    let (second, _) = run_scoped_static_kernel(&scoped, &data, &ctx()).unwrap();
     assert_eq!(first.result_identity, second.result_identity);
     let other = ScopeReceipt::new(
         &vars(4),
@@ -443,7 +447,7 @@ fn a_scope_that_contradicts_the_contracts_own_knowledge_is_refused() {
     let mut contract = collider();
     contract.constraints.max_parents = Some(2);
     let scoped = ScopedDiscoveryContract { contract, scope: collider_scope() };
-    let error = run_scoped_static(&scoped, &table(50, 1), &ctx()).unwrap_err();
+    let error = run_scoped_static_kernel(&scoped, &table(50, 1), &ctx()).unwrap_err();
     assert_eq!(error.detail(), Some(detail::SCOPE_FIXED_CONTRADICTION));
 }
 
@@ -463,8 +467,8 @@ fn a_false_fixed_pair_changes_the_scoped_structure() {
     .unwrap();
     let true_run = ScopedDiscoveryContract { contract: collider(), scope: collider_scope() };
     let false_run = ScopedDiscoveryContract { contract: collider(), scope: false_scope };
-    let (kept, _) = run_scoped_static(&true_run, &data, &ctx()).unwrap();
-    let (dropped, _) = run_scoped_static(&false_run, &data, &ctx()).unwrap();
+    let (kept, _) = run_scoped_static_kernel(&true_run, &data, &ctx()).unwrap();
+    let (dropped, _) = run_scoped_static_kernel(&false_run, &data, &ctx()).unwrap();
     assert_ne!(marked(&kept), marked(&dropped));
     assert!(marked(&kept).iter().any(|e| (e.0, e.1) == (0, 2)));
     assert!(!marked(&dropped).iter().any(|e| (e.0, e.1) == (0, 2)));
@@ -485,7 +489,7 @@ fn the_order_of_fixed_statements_does_not_change_the_scoped_search() {
     .unwrap();
     let first = ScopedDiscoveryContract { contract: collider(), scope: collider_scope() };
     let second = ScopedDiscoveryContract { contract: collider(), scope: reordered };
-    let (a, _) = run_scoped_static(&first, &data, &ctx()).unwrap();
-    let (b, _) = run_scoped_static(&second, &data, &ctx()).unwrap();
+    let (a, _) = run_scoped_static_kernel(&first, &data, &ctx()).unwrap();
+    let (b, _) = run_scoped_static_kernel(&second, &data, &ctx()).unwrap();
     assert_eq!(a.result_identity, b.result_identity);
 }

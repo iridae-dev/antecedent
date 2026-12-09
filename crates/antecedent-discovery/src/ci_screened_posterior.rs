@@ -157,7 +157,24 @@ impl CiScreenedPosterior {
     /// # Errors
     ///
     /// PC, MCMC, or empty-skeleton failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoverStatic route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &self,
+        data: &TabularData,
+        variables: &[VariableId],
+        prior: &GraphPrior,
+        score_family: GraphScoreFamily,
+        workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<GraphPosterior, DiscoveryError> {
+        self.run_kernel(data, variables, prior, score_family, workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &self,
         data: &TabularData,
         variables: &[VariableId],
@@ -265,7 +282,39 @@ impl CiScreenedPosterior {
         clippy::too_many_lines,
         reason = "one screened question, stated field by field, screened and solved in one pass"
     )]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoverStatic route, which runs this kernel function with the same inputs"
+    )]
     pub fn screen_then_exact_marginals(
+        &self,
+        data: &TabularData,
+        variables: &[VariableId],
+        focus: &[VariableId],
+        max_variables: usize,
+        prior: &GraphPrior,
+        in_probability: f64,
+        out_probability: f64,
+        score_family: GraphScoreFamily,
+        workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<ScreenedMarginals, DiscoveryError> {
+        self.screen_then_exact_marginals_kernel(
+            data,
+            variables,
+            focus,
+            max_variables,
+            prior,
+            in_probability,
+            out_probability,
+            score_family,
+            workspace,
+            ctx,
+        )
+    }
+
+    #[doc(hidden)]
+    pub fn screen_then_exact_marginals_kernel(
         &self,
         data: &TabularData,
         variables: &[VariableId],

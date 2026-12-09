@@ -1228,7 +1228,21 @@ impl SampledCounterfactualTransportArtifactWire {
     /// Any replay refusal of the original artifact, or a design whose variance the delta
     /// method does not give (`route_not_supported`): a stratified table, tables sharing one
     /// dataset, or an estimate the interval construction cannot form.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled SampledCounterfactualTransportInterval route, which runs this kernel function with the same inputs"
+    )]
     pub fn measure(
+        bytes: &[u8],
+        expected: &SampledCounterfactualTransportExpectedIdentity,
+        limits: SampledCounterfactualTransportConsumeLimits,
+        ctx: &ExecutionContext,
+    ) -> Result<crate::measured_inference::MeasuredInference, IoError> {
+        Self::measure_kernel(bytes, expected, limits, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn measure_kernel(
         bytes: &[u8],
         expected: &SampledCounterfactualTransportExpectedIdentity,
         limits: SampledCounterfactualTransportConsumeLimits,
@@ -1296,7 +1310,7 @@ impl SampledCounterfactualTransportArtifactWire {
         ctx: &ExecutionContext,
     ) -> Result<crate::measured_inference::MeasuredInference, IoError> {
         let wire = crate::measured_inference::decode(bytes, expected)?;
-        let measured = Self::measure(
+        let measured = Self::measure_kernel(
             &wire.source,
             &SampledCounterfactualTransportExpectedIdentity {
                 premises_digest: Some(expected.premises_digest.clone()),

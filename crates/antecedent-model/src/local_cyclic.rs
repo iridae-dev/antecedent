@@ -191,7 +191,23 @@ impl LocalCyclicModel {
         jacobian
     }
     /// Damped Newton execution with bounded residual checks and no uniqueness claim.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled LocalCyclicCallback route, which runs this kernel function with the same inputs"
+    )]
     pub fn solve(
+        &self,
+        noise: &[f64],
+        clamps: &[Clamp],
+        initial: &[f64],
+        policy: LocalCyclicPolicy,
+        ctx: &ExecutionContext,
+    ) -> Result<EquilibriumResult, EquilibriumError> {
+        self.solve_kernel(noise, clamps, initial, policy, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn solve_kernel(
         &self,
         noise: &[f64],
         clamps: &[Clamp],
@@ -299,7 +315,21 @@ impl LocalCyclicModel {
         })
     }
     /// Exact additive abduction under the specified callbacks, without learning them.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled LocalCyclicCallback route, which runs this kernel function with the same inputs"
+    )]
     pub fn abduce(
+        &self,
+        factual: &[f64],
+        policy: LocalCyclicPolicy,
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<f64>, EquilibriumError> {
+        self.abduce_kernel(factual, policy, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn abduce_kernel(
         &self,
         factual: &[f64],
         policy: LocalCyclicPolicy,

@@ -137,7 +137,23 @@ impl Rpcmci {
     ///
     /// Invalid options, insufficient observations, non-finite input, no admissible fit,
     /// cancellation or discovery failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoverTemporal route, which runs this kernel function with the same inputs"
+    )]
     pub fn learn(
+        &self,
+        data: &TimeSeriesData,
+        variables: &[VariableId],
+        options: RpcmciLearning,
+        workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<RpcmciDiscoveryResult, DiscoveryError> {
+        self.learn_kernel(data, variables, options, workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn learn_kernel(
         &self,
         data: &TimeSeriesData,
         variables: &[VariableId],

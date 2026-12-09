@@ -185,7 +185,21 @@ impl PerPopulationDiscovery {
     /// Fewer than two populations, a blank or repeated label, a pooled search declaration,
     /// populations whose rows are content-identical (pooled-data confusion), a contract or
     /// data a single run refuses, or an algorithm failure or cancellation in one population.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled PerPopulationStructureSearch route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &mut self,
+        contract: &StaticDiscoveryContract,
+        populations: &[PopulationRows<'_>],
+        ctx: &ExecutionContext,
+    ) -> Result<&PerPopulationReport, SelectiveDiscoveryError> {
+        self.run_kernel(contract, populations, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &mut self,
         contract: &StaticDiscoveryContract,
         populations: &[PopulationRows<'_>],

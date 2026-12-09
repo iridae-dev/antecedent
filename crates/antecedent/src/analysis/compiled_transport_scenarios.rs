@@ -44,7 +44,8 @@ use crate::planner::PlanView;
 use crate::planner::lowered::{EvidenceRole, FunctionalKind, LoweredProgram, ProgramCell};
 
 const PLAN_ID: &str = "transport_scenario_set.v1";
-const EVALUATOR: &str = "antecedent_estimate::transport_scenarios::PreparedScenarioSet::evaluate";
+const EVALUATOR: &str =
+    "antecedent_estimate::transport_scenarios::PreparedScenarioSet::evaluate_kernel";
 /// A decided scenario set bound to its lowered program.
 #[derive(Clone, Debug)]
 pub struct CompiledTransportScenarios {

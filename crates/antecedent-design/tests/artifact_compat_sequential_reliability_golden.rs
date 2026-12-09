@@ -94,7 +94,7 @@ fn ship_policy() -> ContingentPolicy {
 }
 
 fn sequential_artifact() -> SequentialEvaluationArtifact {
-    SequentialEvaluationArtifact::new(
+    SequentialEvaluationArtifact::new_kernel(
         &ship_model(),
         &ship_policy(),
         None,
@@ -178,7 +178,8 @@ fn reliability_artifact() -> (DecisionReliabilityArtifact, DecisionReliabilityEx
         decided_id: None,
     };
     let artifact =
-        DecisionReliabilityArtifact::new(selection, Some(validation), request, &ctx()).unwrap();
+        DecisionReliabilityArtifact::new_kernel(selection, Some(validation), request, &ctx())
+            .unwrap();
     (artifact, expected)
 }
 

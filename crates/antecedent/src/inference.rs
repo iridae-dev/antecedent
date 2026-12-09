@@ -1325,10 +1325,10 @@ pub fn gamma_poisson_posterior_hyperparameters(
 ) -> GammaHyperparameters {
     posterior.posterior_hyperparameters()
 }
+#[allow(deprecated)]
+pub use antecedent_prob::compose_external_priors_with_alphas;
 /// External prior bank: power-prior / mixture composition.
-pub use antecedent_prob::{
-    ComposedPrior, ExternalPriorSource, ExternalPriorWeight, compose_external_priors_with_alphas,
-};
+pub use antecedent_prob::{ComposedPrior, ExternalPriorSource, ExternalPriorWeight};
 /// Coordinate-name mapping of composed priors.
 pub use antecedent_prob::{CoordinateMapping, rename_coordinates};
 /// Prior specifications.

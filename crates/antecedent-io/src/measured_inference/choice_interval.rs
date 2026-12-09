@@ -184,7 +184,19 @@ impl ChoiceInferenceResultArtifact {
     /// # Errors
     /// Original replay failures, a study outside the measured cells, or absent or stale
     /// evidence.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled ChoiceResultInterval route, which runs this kernel function with the same inputs"
+    )]
     pub fn measure_interval(
+        bytes: &[u8],
+        ctx: &ExecutionContext,
+    ) -> Result<MeasuredInference, IoError> {
+        Self::measure_interval_kernel(bytes, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn measure_interval_kernel(
         bytes: &[u8],
         ctx: &ExecutionContext,
     ) -> Result<MeasuredInference, IoError> {
@@ -242,7 +254,7 @@ impl ChoiceInferenceResultArtifact {
         ctx: &ExecutionContext,
     ) -> Result<MeasuredInference, IoError> {
         let wire = decode(bytes, expected)?;
-        let measured = Self::measure_interval(&wire.source, ctx)?;
+        let measured = Self::measure_interval_kernel(&wire.source, ctx)?;
         compare_replay(&wire, &measured)?;
         Ok(measured)
     }

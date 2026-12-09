@@ -62,7 +62,7 @@ struct Fixture {
 
 fn fixture(model: &CompiledCausalModel, rows: usize, ctx: &ExecutionContext) -> Fixture {
     let view = ModelView::observational(model);
-    let observed = NoiseTable::sample(&view, rows, ctx).unwrap();
+    let observed = NoiseTable::sample_kernel(&view, rows, ctx).unwrap();
     let mut redraw = observed.clone();
     let nodes: Vec<DenseNodeId> = (0..3).map(DenseNodeId::from_raw).collect();
     redraw.randomize(&view, &nodes, 1, ctx).unwrap();

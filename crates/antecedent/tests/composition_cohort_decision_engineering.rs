@@ -88,7 +88,7 @@ fn revised(source: &CohortDecisionSource, ctx: &ExecutionContext) -> CohortDecis
         vec![0.8, 0.1, 0.1],
     )
     .unwrap();
-    CohortDecisionSource::build(
+    CohortDecisionSource::build_kernel(
         source.model(),
         &cohort,
         source.outcome_units(),

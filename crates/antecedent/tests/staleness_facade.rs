@@ -106,7 +106,7 @@ fn exported_baseline_detects_an_added_column_after_the_producer_is_gone() {
     let policy = policy();
     let bytes = {
         let prepared = prepare(old_data.clone());
-        StalenessBaseline::build(&old_data, &prepared.staleness_plan(), &policy, &ctx())
+        StalenessBaseline::build_kernel(&old_data, &prepared.staleness_plan(), &policy, &ctx())
             .unwrap()
             .export()
             .unwrap()

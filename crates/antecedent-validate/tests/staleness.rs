@@ -133,7 +133,8 @@ fn assess(
     bayesian: bool,
     policy: &StalenessPolicy,
 ) -> StalenessReport {
-    let base = StalenessBaseline::build(&baseline.data(), &plan(bayesian), policy, &ctx()).unwrap();
+    let base =
+        StalenessBaseline::build_kernel(&baseline.data(), &plan(bayesian), policy, &ctx()).unwrap();
     base.assess(&new.data(), policy, &ctx()).unwrap()
 }
 
@@ -247,7 +248,8 @@ fn schema_change_and_too_few_rows_are_refused_with_a_next_attempt() {
     columns.push(("w", vec![0.0; 400]));
     let wider =
         TabularData::from_f64_columns(columns.iter().map(|(n, v)| (*n, v.as_slice()))).unwrap();
-    let baseline = StalenessBaseline::build(&base.data(), &plan(false), &policy(), &ctx()).unwrap();
+    let baseline =
+        StalenessBaseline::build_kernel(&base.data(), &plan(false), &policy(), &ctx()).unwrap();
     let report = baseline.assess(&wider, &policy(), &ctx()).unwrap();
     assert_eq!(report.recommendation, Recommendation::Refuse);
     assert!(exceeded(&report, FindingKind::SchemaChange, "schema"));
@@ -314,7 +316,8 @@ fn values_beyond_the_recorded_range_are_support_loss() {
     }
     let data =
         TabularData::from_f64_columns(columns.iter().map(|(n, v)| (*n, v.as_slice()))).unwrap();
-    let baseline = StalenessBaseline::build(&base.data(), &plan(false), &policy(), &ctx()).unwrap();
+    let baseline =
+        StalenessBaseline::build_kernel(&base.data(), &plan(false), &policy(), &ctx()).unwrap();
     let report = baseline.assess(&data, &policy(), &ctx()).unwrap();
     let support =
         report.findings().find(|f| f.kind == FindingKind::SupportLoss && f.subject == "z2");
@@ -385,7 +388,7 @@ fn categorical_levels_that_appear_or_disappear_are_level_changes() {
         &["a", "b", "d"],
         &(0..n).map(|i| i % 3).collect::<Vec<_>>(),
     );
-    let baseline = StalenessBaseline::build(&old, &plan(false), &policy(), &ctx()).unwrap();
+    let baseline = StalenessBaseline::build_kernel(&old, &plan(false), &policy(), &ctx()).unwrap();
     let report = baseline.assess(&new, &policy(), &ctx()).unwrap();
     assert!(exceeded(&report, FindingKind::LevelChange, "region:d"), "{report:#?}");
     assert!(exceeded(&report, FindingKind::LevelChange, "region:c"));
@@ -397,7 +400,8 @@ fn an_exported_baseline_is_consumed_without_the_producer() {
     let base = Scenario::null(500, 111);
     let new =
         Scenario { z1_weights: [0.05, 0.1, 0.15, 0.3, 0.4], ..Scenario::null(500, 112) }.data();
-    let baseline = StalenessBaseline::build(&base.data(), &plan(false), &policy(), &ctx()).unwrap();
+    let baseline =
+        StalenessBaseline::build_kernel(&base.data(), &plan(false), &policy(), &ctx()).unwrap();
     let bytes = baseline.export().unwrap();
     drop(baseline);
     let direct =
@@ -433,7 +437,7 @@ fn reports_are_identical_across_thread_counts_and_concurrent_callers() {
     let base = Scenario::null(800, 131).data();
     let new =
         Scenario { z1_weights: [0.1, 0.15, 0.2, 0.25, 0.3], ..Scenario::null(800, 132) }.data();
-    let baseline = StalenessBaseline::build(&base, &plan(true), &policy(), &ctx()).unwrap();
+    let baseline = StalenessBaseline::build_kernel(&base, &plan(true), &policy(), &ctx()).unwrap();
     let reference = baseline.assess(&new, &policy(), &ExecutionContext::for_tests(1)).unwrap();
     std::thread::scope(|scope| {
         let handles: Vec<_> = [1u32, 2, 4, 8]
@@ -461,10 +465,10 @@ fn a_tiny_admission_pool_refuses_before_allocating() {
     let data = Scenario::null(400, 141).data();
     let tiny = ExecutionContext::for_tests(1).with_admission(AdmissionPool::fixed(1, 64));
     assert!(matches!(
-        StalenessBaseline::build(&data, &plan(false), &policy(), &tiny),
+        StalenessBaseline::build_kernel(&data, &plan(false), &policy(), &tiny),
         Err(StalenessError::Admission { .. })
     ));
-    let baseline = StalenessBaseline::build(&data, &plan(false), &policy(), &ctx()).unwrap();
+    let baseline = StalenessBaseline::build_kernel(&data, &plan(false), &policy(), &ctx()).unwrap();
     assert!(matches!(
         baseline.assess(&data, &policy(), &tiny),
         Err(StalenessError::Admission { .. })
@@ -480,7 +484,8 @@ fn masked_numeric_and_categorical_profiles_exclude_screen_rows_and_keep_source_i
     let data = with_region(&raw.data(), &["screen", "analysis"], &labels);
     let mask = ValidityBitmap::from_bools(&(0..400).map(|row| row >= 200).collect::<Vec<_>>());
     let masked = data.with_analysis_mask(mask).unwrap();
-    let baseline = StalenessBaseline::build(&masked, &plan(false), &policy(), &ctx()).unwrap();
+    let baseline =
+        StalenessBaseline::build_kernel(&masked, &plan(false), &policy(), &ctx()).unwrap();
     assert_eq!(baseline.wire().rows, 200);
     assert_eq!(baseline.wire().complete_rows, 200);
     assert_eq!(baseline.snapshot(), snapshot_identity(&masked));
@@ -495,7 +500,8 @@ fn masked_numeric_and_categorical_profiles_exclude_screen_rows_and_keep_source_i
         TabularData::from_f64_columns(values.iter().map(|(name, column)| (*name, &column[200..])))
             .unwrap();
     let compact = with_region(&compact, &["screen", "analysis"], &vec![1; 200]);
-    let expected = StalenessBaseline::build(&compact, &plan(false), &policy(), &ctx()).unwrap();
+    let expected =
+        StalenessBaseline::build_kernel(&compact, &plan(false), &policy(), &ctx()).unwrap();
     assert_eq!(baseline.wire().columns, expected.wire().columns);
     assert_eq!(baseline.wire().joint, expected.wire().joint);
     assert_eq!(baseline.wire().overlap, expected.wire().overlap);
@@ -512,16 +518,17 @@ fn nonunit_active_observation_weights_refuse_unweighted_profiles() {
     let data = Scenario::null(400, 221).data();
     let weighted = data.with_weights(vec![2.0; 400].into()).unwrap();
     assert!(matches!(
-        StalenessBaseline::build(&weighted, &plan(false), &policy(), &ctx()),
+        StalenessBaseline::build_kernel(&weighted, &plan(false), &policy(), &ctx()),
         Err(StalenessError::Unsupported(_))
     ));
-    let ordinary = StalenessBaseline::build(&data, &plan(false), &policy(), &ctx()).unwrap();
+    let ordinary = StalenessBaseline::build_kernel(&data, &plan(false), &policy(), &ctx()).unwrap();
     assert!(matches!(
         ordinary.assess(&weighted, &policy(), &ctx()),
         Err(StalenessError::Unsupported(_))
     ));
     let unit = data.with_weights(vec![1.0; 400].into()).unwrap();
-    let unit_baseline = StalenessBaseline::build(&unit, &plan(false), &policy(), &ctx()).unwrap();
+    let unit_baseline =
+        StalenessBaseline::build_kernel(&unit, &plan(false), &policy(), &ctx()).unwrap();
     assert_eq!(ordinary.wire().columns, unit_baseline.wire().columns);
     assert_eq!(ordinary.wire().overlap, unit_baseline.wire().overlap);
 }
@@ -531,7 +538,7 @@ fn exported_assessment_funds_decoded_baseline_and_workspace_together_and_release
     use antecedent_io_core::staleness_artifact::StalenessBaselineWire;
 
     let data = Scenario::null(80, 305).data();
-    let baseline = StalenessBaseline::build(&data, &plan(false), &policy(), &ctx()).unwrap();
+    let baseline = StalenessBaseline::build_kernel(&data, &plan(false), &policy(), &ctx()).unwrap();
     let bytes = baseline.export().unwrap();
     let generous = 16_000_000;
     let pool = AdmissionPool::fixed(1, generous);
@@ -582,8 +589,10 @@ fn exported_assessment_post_decode_and_post_workspace_cancellation_release_all_l
     use antecedent_io_core::{IoError, staleness_artifact::StalenessBaselineWire};
 
     let data = Scenario::null(80, 306).data();
-    let bytes =
-        StalenessBaseline::build(&data, &plan(false), &policy(), &ctx()).unwrap().export().unwrap();
+    let bytes = StalenessBaseline::build_kernel(&data, &plan(false), &policy(), &ctx())
+        .unwrap()
+        .export()
+        .unwrap();
     let budget = 16_000_000;
     // Find the exact decoder observation boundary rather than hard-coding a
     // schema traversal count. This probes decoding only, with no profiling.

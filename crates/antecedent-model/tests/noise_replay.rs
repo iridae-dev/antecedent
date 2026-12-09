@@ -86,8 +86,8 @@ fn replaying_a_sampled_table_reproduces_the_draws_bit_for_bit() {
 
     let other = ExecutionContext::for_tests(12);
     let view = ModelView::observational(&model);
-    let a = NoiseTable::sample(&view, 64, &ctx).unwrap();
-    let b = NoiseTable::sample(&view, 64, &other).unwrap();
+    let a = NoiseTable::sample_kernel(&view, 64, &ctx).unwrap();
+    let b = NoiseTable::sample_kernel(&view, 64, &other).unwrap();
     assert_ne!(bits(a.values()), bits(b.values()), "noise follows the seed");
 }
 
@@ -99,7 +99,7 @@ fn replay_applies_the_overlay_with_forward_sampling_precedence() {
     overlay.hard_set[0] = Some(2.0);
     overlay.shifts[1] = 0.75;
     let view = ModelView::with_overlay(&model, overlay);
-    let table = NoiseTable::sample(&view, 50, &ctx).unwrap();
+    let table = NoiseTable::sample_kernel(&view, 50, &ctx).unwrap();
     let out = NoiseReplayer::new().replay(&view, NoiseSource::Table(&table), 0, &ctx).unwrap();
     let (a, b, c) = (out.column(0).unwrap(), out.column(1).unwrap(), out.column(2).unwrap());
     let (nb, nc) = (table.column(1).unwrap(), table.column(2).unwrap());
@@ -133,7 +133,7 @@ fn fixed_coordinates_stay_fixed_and_randomized_coordinates_vary() {
     let ctx = ExecutionContext::for_tests(21);
     let view = ModelView::observational(&model);
     let n = 20_000;
-    let mut table = NoiseTable::sample(&view, n, &ctx).unwrap();
+    let mut table = NoiseTable::sample_kernel(&view, n, &ctx).unwrap();
     let original = table.clone();
 
     table.fix(&model, &[node(0)], NoiseFix::Reference).unwrap();
@@ -163,7 +163,7 @@ fn randomize_is_a_stream_family_and_leaves_other_columns_alone() {
     let model = chain();
     let ctx = ExecutionContext::for_tests(5);
     let view = ModelView::observational(&model);
-    let base = NoiseTable::sample(&view, 300, &ctx).unwrap();
+    let base = NoiseTable::sample_kernel(&view, 300, &ctx).unwrap();
 
     let mut one = base.clone();
     one.randomize(&view, &[node(1)], 1, &ctx).unwrap();
@@ -185,8 +185,8 @@ fn a_nodes_noise_does_not_depend_on_other_nodes_or_later_row_blocks() {
     let model = chain();
     let ctx = ExecutionContext::for_tests(8);
     let view = ModelView::observational(&model);
-    let short = NoiseTable::sample(&view, NOISE_ROW_BLOCK + 10, &ctx).unwrap();
-    let long = NoiseTable::sample(&view, 3 * NOISE_ROW_BLOCK, &ctx).unwrap();
+    let short = NoiseTable::sample_kernel(&view, NOISE_ROW_BLOCK + 10, &ctx).unwrap();
+    let long = NoiseTable::sample_kernel(&view, 3 * NOISE_ROW_BLOCK, &ctx).unwrap();
     for n in 0..3 {
         assert_eq!(
             bits(&short.column(n).unwrap()[..NOISE_ROW_BLOCK]),
@@ -195,7 +195,8 @@ fn a_nodes_noise_does_not_depend_on_other_nodes_or_later_row_blocks() {
         );
     }
     let two_nodes = chain_with(vec![linear(1.0, &[], A_SIGMA), linear(0.5, &[2.0], B_SIGMA)]);
-    let narrow = NoiseTable::sample(&ModelView::observational(&two_nodes), 100, &ctx).unwrap();
+    let narrow =
+        NoiseTable::sample_kernel(&ModelView::observational(&two_nodes), 100, &ctx).unwrap();
     assert_eq!(bits(narrow.column(1).unwrap()), bits(&long.column(1).unwrap()[..100]));
 }
 
@@ -205,7 +206,7 @@ fn coalitions_replay_from_two_tables_without_copying_or_growing_scratch() {
     let ctx = ExecutionContext::for_tests(31);
     let view = ModelView::observational(&model);
     let n = 5_000;
-    let observed = NoiseTable::sample(&view, n, &ctx).unwrap();
+    let observed = NoiseTable::sample_kernel(&view, n, &ctx).unwrap();
     let mut redraw = observed.clone();
     redraw.randomize(&view, &[node(0), node(1), node(2)], 1, &ctx).unwrap();
 
@@ -241,7 +242,7 @@ fn coalitions_replay_from_two_tables_without_copying_or_growing_scratch() {
     }
     assert_eq!(replayer.scratch_footprint(), footprint, "coalitions reuse one set of buffers");
 
-    let narrow = NoiseTable::sample(&view, n - 1, &ctx).unwrap();
+    let narrow = NoiseTable::sample_kernel(&view, n - 1, &ctx).unwrap();
     assert!(
         matches!(
             NoiseSource::coalition(&observed, &narrow, &[true; 3]),
@@ -263,7 +264,7 @@ fn cancellation_returns_the_exact_completed_prefix() {
     let model = chain();
     let ctx = ExecutionContext::for_tests(41);
     let view = ModelView::observational(&model);
-    let table = NoiseTable::sample(&view, 200, &ctx).unwrap();
+    let table = NoiseTable::sample_kernel(&view, 200, &ctx).unwrap();
     let full = NoiseReplayer::new().replay(&view, NoiseSource::Table(&table), 0, &ctx).unwrap();
 
     let mut cancelling = ExecutionContext::for_tests(41);
@@ -285,7 +286,10 @@ fn cancellation_returns_the_exact_completed_prefix() {
 
     let cancelled = ExecutionContext::for_tests(41);
     cancelled.cancellation.cancel();
-    assert_eq!(NoiseTable::sample(&view, 10, &cancelled).unwrap_err(), ModelError::Cancelled);
+    assert_eq!(
+        NoiseTable::sample_kernel(&view, 10, &cancelled).unwrap_err(),
+        ModelError::Cancelled
+    );
 }
 
 #[test]
@@ -295,7 +299,7 @@ fn a_table_over_the_memory_limit_is_refused_before_allocating() {
     let mut ctx = ExecutionContext::for_tests(1);
     ctx.set_memory_limit(Some(1_000));
 
-    let err = NoiseTable::sample(&view, 1_000, &ctx).unwrap_err();
+    let err = NoiseTable::sample_kernel(&view, 1_000, &ctx).unwrap_err();
     assert_eq!(
         err,
         ModelError::ResourceLimit {
@@ -306,11 +310,11 @@ fn a_table_over_the_memory_limit_is_refused_before_allocating() {
     );
     // Sampling retains the table and the values: twice the bytes.
     ctx.set_memory_limit(Some(1_000 * 3 * 8));
-    NoiseTable::sample(&view, 1_000, &ctx).unwrap();
+    NoiseTable::sample_kernel(&view, 1_000, &ctx).unwrap();
     let err = NoiseReplayer::new().sample(&view, 1_000, &ctx).unwrap_err();
     assert!(matches!(err, ModelError::ResourceLimit { required_bytes: 48_000, .. }), "{err:?}");
     // A shape whose byte size overflows is refused, not allocated.
-    let err = NoiseTable::sample(&view, 1 << 62, &ctx).unwrap_err();
+    let err = NoiseTable::sample_kernel(&view, 1 << 62, &ctx).unwrap_err();
     assert!(matches!(err, ModelError::ResourceLimit { required_bytes: u64::MAX, .. }), "{err:?}");
 }
 
@@ -364,7 +368,7 @@ fn a_hard_set_node_without_a_fitted_mechanism_needs_no_noise() {
     let ctx = ExecutionContext::for_tests(2);
     let observational = ModelView::observational(&model);
     assert!(matches!(
-        NoiseTable::sample(&observational, 10, &ctx),
+        NoiseTable::sample_kernel(&observational, 10, &ctx),
         Err(ModelError::Unsupported { message }) if message == "mechanism not fitted"
     ));
 

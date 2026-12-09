@@ -640,7 +640,22 @@ impl AcceptedPreferences {
     ///
     /// # Errors
     /// As [`Self::relearn_compatible_set`]; a cancelled run is the learner's `Cancelled` refusal.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled PreferenceCompatibleSet route, which runs this kernel function with the same inputs"
+    )]
     pub fn relearn_compatible_set_with_context(
+        &self,
+        records: &ChoiceRecordSet,
+        decider: Option<&str>,
+        options: SetLearningOptions,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, AcceptedPreferencesError> {
+        self.relearn_compatible_set_with_context_kernel(records, decider, options, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn relearn_compatible_set_with_context_kernel(
         &self,
         records: &ChoiceRecordSet,
         decider: Option<&str>,
@@ -692,7 +707,22 @@ impl AcceptedPreferences {
     ///
     /// # Errors
     /// As [`Self::relearn_estimate`]; a cancelled run is the estimator's `Cancelled` refusal.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled PreferenceChoiceModel route, which runs this kernel function with the same inputs"
+    )]
     pub fn relearn_estimate_with_context(
+        &self,
+        records: &ChoiceRecordSet,
+        decider: Option<&str>,
+        options: ChoiceModelOptions,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, AcceptedPreferencesError> {
+        self.relearn_estimate_with_context_kernel(records, decider, options, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn relearn_estimate_with_context_kernel(
         &self,
         records: &ChoiceRecordSet,
         decider: Option<&str>,

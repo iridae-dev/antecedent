@@ -247,7 +247,7 @@ fn compile(
             .field("decision", decision.identity())
             .field("source", source.identity())
             .finish(),
-        evaluator: "decision_robust_artifact::JointScenarioCarrier::evaluate",
+        evaluator: "decision_robust_artifact::JointScenarioCarrier::evaluate_kernel",
         composition: Composition::ScenarioSet { scenarios: source.len() },
         program: parent_program,
         claim: None,

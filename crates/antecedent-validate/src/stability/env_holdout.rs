@@ -58,7 +58,22 @@ impl EnvironmentHoldout {
     ///
     /// Split indexes out of range, empty subsets, a discovery environment also listed as held out
     /// (it would not be held out), or discovery failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoveryValidation route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &self,
+        data: &MultiEnvironmentData,
+        variables: &[VariableId],
+        workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<EnvironmentHoldoutReport, ValidationError> {
+        self.run_kernel(data, variables, workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &self,
         data: &MultiEnvironmentData,
         variables: &[VariableId],

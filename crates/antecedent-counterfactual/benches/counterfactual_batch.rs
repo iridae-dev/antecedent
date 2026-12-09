@@ -140,7 +140,8 @@ fn chain_exogenous() -> (CounterfactualEngine, ExogenousPosterior) {
         ]),
     });
     let ctx = ExecutionContext::for_tests(3_076_196);
-    let table = NoiseTable::sample(&ModelView::observational(&model), POLICY_ROWS, &ctx).unwrap();
+    let table =
+        NoiseTable::sample_kernel(&ModelView::observational(&model), POLICY_ROWS, &ctx).unwrap();
     let exo = ExogenousPosterior {
         noise: Arc::from(table.values()),
         n_units: POLICY_ROWS,

@@ -1119,7 +1119,7 @@ class DirectProducers(unittest.TestCase):
 
 class NonDirectForwarders(unittest.TestCase):
     """A forwarder row without `direct = true` is a non-deprecated kernel item reachable from
-    the facade; the strict check fails it and stays off until the open items have routes."""
+    the facade; the check is on by default."""
 
     ROW = {"disposition": "forwarder", "unit": "DiscoverStatic"}
 
@@ -1135,9 +1135,9 @@ class NonDirectForwarders(unittest.TestCase):
         issues = self.problems({**self.ROW, "direct": True}, True)
         self.assertFalse(any("without direct = true" in issue for issue in issues), issues)
 
-    def test_the_check_is_off_by_default(self):
+    def test_the_check_is_on_by_default(self):
         issues = self.problems(self.ROW, None)
-        self.assertFalse(any("without direct = true" in issue for issue in issues), issues)
+        self.assertTrue(any("without direct = true" in issue for issue in issues), issues)
 
 
 if __name__ == "__main__":

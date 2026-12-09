@@ -694,13 +694,27 @@ impl LinearAdjustmentAte {
     /// # Errors
     ///
     /// Fit, uncertainty, or cooperative execution failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit_checked(
         &self,
         checked: &CheckedLinearAdjustmentAte,
         workspace: &mut EstimationWorkspace,
         ctx: &ExecutionContext,
     ) -> Result<EffectEstimate, EstimationError> {
-        self.fit(&checked.problem, workspace, ctx, checked.required_assumptions.clone())
+        self.fit_checked_kernel(checked, workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_checked_kernel(
+        &self,
+        checked: &CheckedLinearAdjustmentAte,
+        workspace: &mut EstimationWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_kernel(&checked.problem, workspace, ctx, checked.required_assumptions.clone())
     }
 
     /// Fit ATE with optional IID bootstrap.
@@ -708,6 +722,10 @@ impl LinearAdjustmentAte {
     /// # Errors
     ///
     /// Fit / SE failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit(
         &self,
         problem: &PreparedEstimationProblem,
@@ -715,7 +733,18 @@ impl LinearAdjustmentAte {
         ctx: &ExecutionContext,
         assumptions: AssumptionSet,
     ) -> Result<EffectEstimate, EstimationError> {
-        let point = self.fit_point(problem, workspace, assumptions)?;
+        self.fit_kernel(problem, workspace, ctx, assumptions)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_kernel(
+        &self,
+        problem: &PreparedEstimationProblem,
+        workspace: &mut EstimationWorkspace,
+        ctx: &ExecutionContext,
+        assumptions: AssumptionSet,
+    ) -> Result<EffectEstimate, EstimationError> {
+        let point = self.fit_point_kernel(problem, workspace, assumptions)?;
         self.attach_bootstrap(problem, workspace, ctx, point)
     }
 
@@ -724,13 +753,28 @@ impl LinearAdjustmentAte {
     /// # Errors
     ///
     /// Fit / SE failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit_point(
         &self,
         problem: &PreparedEstimationProblem,
         workspace: &mut EstimationWorkspace,
         assumptions: AssumptionSet,
     ) -> Result<EffectEstimate, EstimationError> {
-        self.fit_point_with_ols_residuals(problem, workspace, assumptions).map(|(point, _)| point)
+        self.fit_point_kernel(problem, workspace, assumptions)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_point_kernel(
+        &self,
+        problem: &PreparedEstimationProblem,
+        workspace: &mut EstimationWorkspace,
+        assumptions: AssumptionSet,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_point_with_ols_residuals_kernel(problem, workspace, assumptions)
+            .map(|(point, _)| point)
     }
 
     /// [`Self::fit_point`] that also hands back the OLS residuals of the fit it ran, so a
@@ -741,7 +785,21 @@ impl LinearAdjustmentAte {
     /// # Errors
     ///
     /// Fit / SE failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit_point_with_ols_residuals(
+        &self,
+        problem: &PreparedEstimationProblem,
+        workspace: &mut EstimationWorkspace,
+        assumptions: AssumptionSet,
+    ) -> Result<(EffectEstimate, Option<Vec<f64>>), EstimationError> {
+        self.fit_point_with_ols_residuals_kernel(problem, workspace, assumptions)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_point_with_ols_residuals_kernel(
         &self,
         problem: &PreparedEstimationProblem,
         workspace: &mut EstimationWorkspace,

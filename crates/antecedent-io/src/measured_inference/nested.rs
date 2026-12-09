@@ -154,7 +154,21 @@ impl NestedFisherArtifact {
     /// # Errors
     /// Labels over the measured byte bound or a native estimation refusal; a fit protocol
     /// outside the measured one is reported with calibration `not_measured`.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled NestedMarkovFisherInterval route, which runs this kernel function with the same inputs"
+    )]
     pub fn build_measured(
+        input: &NestedMarkovInput,
+        options: &FitOptions,
+        level: f64,
+        ctx: &ExecutionContext,
+    ) -> Result<(Self, MeasuredInference), IoError> {
+        Self::build_measured_kernel(input, options, level, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn build_measured_kernel(
         input: &NestedMarkovInput,
         options: &FitOptions,
         level: f64,
@@ -217,7 +231,22 @@ impl Artifact {
     /// Labels over the measured byte bound, an original refusal, or posterior diagnostics
     /// that fail the frozen Rhat/ESS criteria; an unmeasured prior, fit or sampler is
     /// reported with calibration `not_measured`.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled NestedMarkovPosterior route, which runs this kernel function with the same inputs"
+    )]
     pub fn build_measured(
+        input: &NestedMarkovInput,
+        fit_options: &FitOptions,
+        prior: Prior,
+        options: Options,
+        ctx: &ExecutionContext,
+    ) -> Result<(Self, MeasuredInference), IoError> {
+        Self::build_measured_kernel(input, fit_options, prior, options, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn build_measured_kernel(
         input: &NestedMarkovInput,
         fit_options: &FitOptions,
         prior: Prior,
@@ -333,7 +362,7 @@ mod tests {
         let mut graph = antecedent_estimate::nested_markov_binary::AdmgDeclaration::selected();
         graph.variables[0] = "x".repeat(257);
         let input = NestedMarkovInput { graph, regimes: vec![] };
-        let error = NestedFisherArtifact::build_measured(
+        let error = NestedFisherArtifact::build_measured_kernel(
             &input,
             &FitOptions::default(),
             0.95,
@@ -351,8 +380,9 @@ mod tests {
             regimes: vec![],
         };
         let ctx = ExecutionContext::for_tests(0);
-        let err = NestedFisherArtifact::build_measured(&input, &FitOptions::default(), 0.9, &ctx)
-            .unwrap_err();
+        let err =
+            NestedFisherArtifact::build_measured_kernel(&input, &FitOptions::default(), 0.9, &ctx)
+                .unwrap_err();
         // A level no record measured is not a scope refusal: the empty regimes are, at the
         // pilot's own input validation.
         assert_pilot_regime_refusal(&err);

@@ -338,7 +338,20 @@ impl JointDesignRecipe {
     /// Execute the same identified functional with a selected, compatible statistical procedure.
     /// # Errors
     /// Missing design premises, unsupported histories/rank/cohorts or an incompatible posterior model.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled JointDesign route, which runs this kernel function with the same inputs"
+    )]
     pub fn execute(
+        &self,
+        inference: &JointDesignInference,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<JointDesignLaw, String> {
+        self.execute_kernel(inference, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn execute_kernel(
         &self,
         inference: &JointDesignInference,
         ctx: &antecedent_core::ExecutionContext,
@@ -396,7 +409,20 @@ impl JointDesignRecipe {
         clippy::too_many_lines,
         reason = "one arm per design and inference pair keeps the dispatch in one table"
     )]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled JointDesign route, which runs this kernel function with the same inputs"
+    )]
     pub fn execute_native(
+        &self,
+        inference: &JointDesignInference,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<JointNativeDesignLaw, String> {
+        self.execute_native_kernel(inference, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn execute_native_kernel(
         &self,
         inference: &JointDesignInference,
         ctx: &antecedent_core::ExecutionContext,
@@ -503,7 +529,7 @@ impl JointDesignRecipe {
                 ctx,
             )
             .map(JointNativeDesignLaw::SyntheticConformal),
-            _ => self.execute(inference, ctx).map(JointNativeDesignLaw::Moments),
+            _ => self.execute_kernel(inference, ctx).map(JointNativeDesignLaw::Moments),
         }?;
         if ctx.cancellation.is_cancelled() {
             return Err("joint-design execution cancelled".into());

@@ -222,7 +222,7 @@ pub fn discover_on_split(
     let (scoped, publication) = enter_family(
         ctx,
         ProgramCell::SampleSplitDiscovery,
-        "StaticSelectiveDiscovery::run",
+        "StaticSelectiveDiscovery::run_kernel",
         rendered_question(
             "antecedent.sample_split_analysis.discovery.v1",
             &[contract, &data.storage().content_digest(), &rule],

@@ -400,7 +400,7 @@ impl PropagationChainPlan {
             ));
         }
         let scoped = ctx.enter_lowered_dispatch(self.identity());
-        let record = PropagationChainRecordWire::seal(self.program.draft().clone(), &scoped)
+        let record = PropagationChainRecordWire::seal_kernel(self.program.draft().clone(), &scoped)
             .map_err(|error| refusal(&error))?;
         if record.identity != self.program.declaration_identity() {
             return Err(ChainRefusal::new(
@@ -1769,8 +1769,8 @@ impl PropagationChainPlan {
             }
         }
         let scoped = ctx.enter_lowered_dispatch(self.identity());
-        let record =
-            PropagationChainRecordWire::seal(concrete, &scoped).map_err(|error| refusal(&error))?;
+        let record = PropagationChainRecordWire::seal_kernel(concrete, &scoped)
+            .map_err(|error| refusal(&error))?;
         let mut template = record.clone();
         for source in &mut template.sources {
             if table.slots.contains(&source.id) {

@@ -234,7 +234,22 @@ impl Artifact {
     /// Bind a checked point pilot and fit the independent continuous posterior.
     /// # Errors
     /// Original graph/ID/fit refusal or Bayesian declaration/budget/diagnostic refusal.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled NestedMarkovPosterior route, which runs this kernel function with the same inputs"
+    )]
     pub fn build(
+        input: &NestedMarkovInput,
+        fit_options: &FitOptions,
+        prior: Prior,
+        options: Options,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, IoError> {
+        Self::build_kernel(input, fit_options, prior, options, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn build_kernel(
         input: &NestedMarkovInput,
         fit_options: &FitOptions,
         prior: Prior,

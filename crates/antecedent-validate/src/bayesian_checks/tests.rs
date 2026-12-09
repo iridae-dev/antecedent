@@ -663,7 +663,7 @@ mod predictive_null_calibration {
                 .unwrap();
             let report = PosteriorPredictiveCheck {
                 n_sims: 100,
-                ..PosteriorPredictiveCheck::for_estimator(estimator, &ctx)
+                ..PosteriorPredictiveCheck::for_estimator_kernel(estimator, &ctx)
             }
             .check(&prep, &post)
             .unwrap();
@@ -856,7 +856,7 @@ mod predictive_null_calibration {
             .unwrap();
         let report = PosteriorPredictiveCheck {
             n_sims: 200,
-            ..PosteriorPredictiveCheck::for_estimator(&estimator, &ctx)
+            ..PosteriorPredictiveCheck::for_estimator_kernel(&estimator, &ctx)
         }
         .check(&prep, &post)
         .unwrap();

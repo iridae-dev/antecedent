@@ -175,7 +175,7 @@ impl PreparedStudy {
             )));
         }
         let data = self.retained_table()?;
-        StalenessBaseline::build(&data, &self.staleness_plan(), policy, ctx).map_err(causal)
+        StalenessBaseline::build_kernel(&data, &self.staleness_plan(), policy, ctx).map_err(causal)
     }
 
     /// Compare `new_data` with the data this study retains, under `policy`.

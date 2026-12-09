@@ -271,7 +271,21 @@ impl ProducerCarrier {
     /// # Errors
     /// A ranking request on a marginal-only carrier, a non-expected-utility functional on
     /// weighted contributions, or anything [`assess`] refuses.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DecisionReliabilityAssessment route, which runs this kernel function with the same inputs"
+    )]
     pub fn assess(
+        &self,
+        validation: Option<&DecisionDraws>,
+        request: &ReliabilityRequest,
+        ctx: &ExecutionContext,
+    ) -> Result<ReliabilityReport, ReliabilityError> {
+        self.assess_kernel(validation, request, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn assess_kernel(
         &self,
         validation: Option<&DecisionDraws>,
         request: &ReliabilityRequest,
@@ -286,7 +300,20 @@ impl ProducerCarrier {
     ///
     /// # Errors
     /// A marginal-only carrier, or anything [`rank`] refuses.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DecisionDrawsRanking route, which runs this kernel function with the same inputs"
+    )]
     pub fn rank(
+        &self,
+        request: &RankingRequest,
+        ctx: &ExecutionContext,
+    ) -> Result<RankingReport, ReliabilityError> {
+        self.rank_kernel(request, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn rank_kernel(
         &self,
         request: &RankingRequest,
         ctx: &ExecutionContext,
@@ -304,7 +331,22 @@ impl ProducerCarrier {
     /// # Errors
     /// A ranking request on a marginal-only carrier, or anything [`derive_uncertainty`]
     /// refuses.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DecisionReliabilityDerivation route, which runs this kernel function with the same inputs"
+    )]
     pub fn derive_uncertainty(
+        &self,
+        validation: Option<&DecisionDraws>,
+        request: &ReliabilityRequest,
+        interval: &IntervalRequest,
+        ctx: &ExecutionContext,
+    ) -> Result<DerivedUncertainty, ReliabilityError> {
+        self.derive_uncertainty_kernel(validation, request, interval, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn derive_uncertainty_kernel(
         &self,
         validation: Option<&DecisionDraws>,
         request: &ReliabilityRequest,

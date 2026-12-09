@@ -179,6 +179,6 @@ impl CountFittedObservation {
         let mut wire = self.wire.clone();
         wire.level_bits = level.to_bits();
         let bytes = wire.encode().map_err(|e| refusal_of(&e))?;
-        CountFittedIntervalArtifactWire::measure(&bytes).map_err(|e| refusal_of(&e))
+        CountFittedIntervalArtifactWire::measure_kernel(&bytes).map_err(|e| refusal_of(&e))
     }
 }

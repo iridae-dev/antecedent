@@ -181,7 +181,21 @@ impl StalenessBaseline {
     /// # Errors
     /// An invalid policy or plan, an unreadable column, a refused admission lease, or
     /// cancellation.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn build(
+        data: &TabularData,
+        plan: &StalenessPlan,
+        policy: &StalenessPolicy,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, StalenessError> {
+        Self::build_kernel(data, plan, policy, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn build_kernel(
         data: &TabularData,
         plan: &StalenessPlan,
         policy: &StalenessPolicy,
@@ -263,7 +277,21 @@ impl StalenessBaseline {
     ///
     /// # Errors
     /// An invalid policy, an unreadable column, a refused admission lease, or cancellation.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn assess(
+        &self,
+        data: &TabularData,
+        policy: &StalenessPolicy,
+        ctx: &ExecutionContext,
+    ) -> Result<StalenessReport, StalenessError> {
+        self.assess_kernel(data, policy, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn assess_kernel(
         &self,
         data: &TabularData,
         policy: &StalenessPolicy,

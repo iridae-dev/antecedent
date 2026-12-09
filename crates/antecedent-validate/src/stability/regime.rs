@@ -61,7 +61,22 @@ impl RegimeStability {
     /// Length mismatch, empty configs, or discovery failures;
     /// [`ValidationError::NotApplicable`] for a partial CI `mask_type` on data with missing or
     /// masked rows.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoveryValidation route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &self,
+        data: &TimeSeriesData,
+        variables: &[VariableId],
+        _workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<RegimeStabilityReport, ValidationError> {
+        self.run_kernel(data, variables, _workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &self,
         data: &TimeSeriesData,
         variables: &[VariableId],

@@ -545,10 +545,11 @@ impl CompiledDiscretizedBridge {
         let input = self.program.input();
         publication.finish(match &input.source {
             BridgeSource::Model(model) => {
-                DiscretizedLinearGaussian::new(model, &input.plan, ctx).map_err(Into::into)
+                DiscretizedLinearGaussian::new_kernel(model, &input.plan, ctx).map_err(Into::into)
             }
             BridgeSource::Spec(spec) => {
-                DiscretizedLinearGaussian::from_spec(spec, &input.plan, ctx).map_err(Into::into)
+                DiscretizedLinearGaussian::from_spec_kernel(spec, &input.plan, ctx)
+                    .map_err(Into::into)
             }
         })
     }
@@ -585,7 +586,7 @@ impl CompiledDiscretizedScm {
         let publication = self.program.gate(ctx).map_err(|refusal| bridge_support(&refusal))?;
         let input = self.program.input();
         publication.finish(
-            DiscretizedLinearGaussian::new(&input.model, &input.plan, ctx)
+            DiscretizedLinearGaussian::new_kernel(&input.model, &input.plan, ctx)
                 .map(|bridge| {
                     PreparedDiscretizedComposition::from_compiled_bridge(
                         input.plan.clone(),
@@ -867,7 +868,7 @@ mod site_tests {
             model.variables(),
             2,
         );
-        DiscretizedLinearGaussian::new(&model, &plan, &ExecutionContext::for_tests(1))
+        DiscretizedLinearGaussian::new_kernel(&model, &plan, &ExecutionContext::for_tests(1))
             .expect("two levels of a standard normal")
     }
 

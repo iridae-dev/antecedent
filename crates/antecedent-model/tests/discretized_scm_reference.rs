@@ -125,8 +125,9 @@ fn grid_tables_contrasts_and_bound_match_the_high_precision_reference() {
             .collect();
         let plan =
             DiscretizationPlan { method: DiscretizationMethod::EqualProbabilityQuantile, levels };
-        let model = DiscretizedLinearGaussian::from_spec(&spec_of(mechanisms), &plan, &ctx())
-            .unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        let model =
+            DiscretizedLinearGaussian::from_spec_kernel(&spec_of(mechanisms), &plan, &ctx())
+                .unwrap_or_else(|e| panic!("{name}: {e:?}"));
         for (variable, grid) in case["grid"].as_object().expect("grid") {
             let edges = model.cell_edges(variable).expect("edges");
             let values = model.level_values(variable).expect("values");

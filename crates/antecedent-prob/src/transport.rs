@@ -15,7 +15,7 @@ use antecedent_core::PriorAssumption;
 
 use crate::error::ProbError;
 use crate::external_prior::{
-    ComposedPrior, ExternalPriorSource, compose_external_priors_with_alphas,
+    ComposedPrior, ExternalPriorSource, compose_external_priors_with_alphas_kernel,
 };
 use crate::prior::{GaussianCoefficientPrior, PriorSet, PriorSpec};
 
@@ -572,7 +572,8 @@ pub fn compose_with_transport(
             s
         })
         .collect();
-    let composed = compose_external_priors_with_alphas(&prepared, &requested, &applied, baseline)?;
+    let composed =
+        compose_external_priors_with_alphas_kernel(&prepared, &requested, &applied, baseline)?;
     Ok((composed, outcomes))
 }
 

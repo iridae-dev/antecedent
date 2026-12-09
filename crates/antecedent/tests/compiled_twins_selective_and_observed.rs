@@ -121,7 +121,8 @@ fn a_compiled_static_selective_search_is_the_adapter_fresh_and_resumed() {
         let study = Study::tabular(data.clone()).discovery(resumed_spec, vars(4)).build().unwrap();
         let compiled = selective(&CompiledExecution::run(&study, &ctx()).unwrap());
         let (resumed, report) =
-            StaticSelectiveDiscovery::resume(&contract, Some(&data), &state, &ctx()).unwrap();
+            StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &state, &ctx())
+                .unwrap();
         let direct = resumed.outcome().unwrap();
         assert_eq!(compiled.outcome.result_identity, direct.result_identity);
         assert_eq!(format!("{:?}", compiled.outcome.structure), format!("{:?}", direct.structure));

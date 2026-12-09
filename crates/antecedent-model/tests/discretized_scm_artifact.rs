@@ -76,7 +76,7 @@ fn discretized() -> DiscretizedLinearGaussian {
         &["X".to_owned(), "Y".to_owned()],
         2,
     );
-    DiscretizedLinearGaussian::from_spec(&spec(), &plan, &ctx()).unwrap()
+    DiscretizedLinearGaussian::from_spec_kernel(&spec(), &plan, &ctx()).unwrap()
 }
 
 fn replace(bytes: &[u8], from: f64, to: f64) -> Vec<u8> {
@@ -151,8 +151,8 @@ fn identity_normalizes_signed_zero_in_all_premise_reals() {
         *intercept = -0.0;
     }
     negative.mechanisms[0].uncertainty.as_mut().unwrap().covariance[0] = -0.0;
-    let a = DiscretizedLinearGaussian::from_spec(&positive, &plan, &ctx()).unwrap();
-    let b = DiscretizedLinearGaussian::from_spec(&negative, &plan, &ctx()).unwrap();
+    let a = DiscretizedLinearGaussian::from_spec_kernel(&positive, &plan, &ctx()).unwrap();
+    let b = DiscretizedLinearGaussian::from_spec_kernel(&negative, &plan, &ctx()).unwrap();
     assert_eq!(a.identity(), b.identity());
     let bytes = export_discretized_scm(&b).unwrap();
     assert_eq!(
@@ -175,21 +175,22 @@ fn identity_covers_dependence_and_parameter_uncertainty_premises() {
         parameters: vec![ParameterTerm::Intercept],
         covariance: vec![0.0123456789],
     });
-    let original = DiscretizedLinearGaussian::from_spec(&original_spec, &plan, &ctx()).unwrap();
+    let original =
+        DiscretizedLinearGaussian::from_spec_kernel(&original_spec, &plan, &ctx()).unwrap();
     let mut changed = original_spec.clone();
     changed.mechanisms[0].uncertainty.as_mut().unwrap().covariance[0] = 0.023456789;
-    let different = DiscretizedLinearGaussian::from_spec(&changed, &plan, &ctx()).unwrap();
+    let different = DiscretizedLinearGaussian::from_spec_kernel(&changed, &plan, &ctx()).unwrap();
     assert_ne!(original.identity(), different.identity());
     changed = original_spec.clone();
     changed.dependence =
         PosteriorDependence::IndependentByDesign { justification: "independent evidence".into() };
-    let independent = DiscretizedLinearGaussian::from_spec(&changed, &plan, &ctx()).unwrap();
+    let independent = DiscretizedLinearGaussian::from_spec_kernel(&changed, &plan, &ctx()).unwrap();
     assert_ne!(original.identity(), independent.identity());
     changed = original_spec.clone();
     changed.mechanisms.reverse();
     assert_eq!(
         original.identity(),
-        DiscretizedLinearGaussian::from_spec(&changed, &plan, &ctx()).unwrap().identity()
+        DiscretizedLinearGaussian::from_spec_kernel(&changed, &plan, &ctx()).unwrap().identity()
     );
     let bytes = export_discretized_scm(&original).unwrap();
     let edited = replace(&bytes, 0.0123456789, 0.023456789);
@@ -232,7 +233,7 @@ fn a_self_consistent_artifact_for_another_composition_fails_the_expected_identit
         &["X".to_owned(), "Y".to_owned()],
         2,
     );
-    let other = DiscretizedLinearGaussian::from_spec(&other_spec, &plan, &ctx()).unwrap();
+    let other = DiscretizedLinearGaussian::from_spec_kernel(&other_spec, &plan, &ctx()).unwrap();
     let bytes = export_discretized_scm(&other).unwrap();
     // Consistent on its own...
     assert!(consume_discretized_scm(&bytes, None, &ctx()).is_ok());

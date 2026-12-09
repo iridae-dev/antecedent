@@ -177,7 +177,7 @@ impl CompiledDecisionReliabilityAssessment {
     ) -> Result<DecisionReliabilityArtifact, TerminalError<IoError>> {
         let (scoped, publication) = self.enter(ctx)?;
         publication.finish(
-            DecisionReliabilityArtifact::new(
+            DecisionReliabilityArtifact::new_kernel(
                 self.draws.clone(),
                 self.validation.clone(),
                 self.request.clone(),
@@ -227,7 +227,7 @@ pub fn compile_producer_carrier_assessment(
         functional: FunctionalKind::PolicyValue,
         graph_class: "supplied_decision_draws",
         question: question.finish(),
-        evaluator: "decision_reliability::ProducerCarrier::assess",
+        evaluator: "decision_reliability::ProducerCarrier::assess_kernel",
         reading: Reading::MonteCarlo,
         role: EvidenceRole::ChainSource,
         composition: Composition::Single,
@@ -371,7 +371,7 @@ pub fn compile_producer_carrier_derivation(
         functional: FunctionalKind::PolicyValue,
         graph_class: "supplied_decision_draws",
         question: question.finish(),
-        evaluator: "decision_reliability::ProducerCarrier::derive_uncertainty",
+        evaluator: "decision_reliability::ProducerCarrier::derive_uncertainty_kernel",
         reading: Reading::MonteCarlo,
         role: EvidenceRole::ChainSource,
         composition: Composition::Single,

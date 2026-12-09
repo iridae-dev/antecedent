@@ -21,7 +21,7 @@ use antecedent_core::PriorAssumption;
 
 use crate::error::ProbError;
 use crate::external_prior::{
-    ComposedPrior, ExternalPriorSource, compose_external_priors_with_alphas, kish_ess,
+    ComposedPrior, ExternalPriorSource, compose_external_priors_with_alphas_kernel, kish_ess,
 };
 use crate::prior::PriorSet;
 use crate::transport::{
@@ -464,7 +464,8 @@ pub fn compose_with_weighted_target_transport(
 ) -> Result<(ComposedPrior, TargetOverlap), ProbError> {
     let (prepared, overlap) = apply_weighted_target_transport(sources, policy, target, coef_index)?;
     let alphas: Vec<f64> = prepared.iter().map(|s| s.weight.alpha).collect();
-    let composed = compose_external_priors_with_alphas(&prepared, &alphas, &alphas, baseline)?;
+    let composed =
+        compose_external_priors_with_alphas_kernel(&prepared, &alphas, &alphas, baseline)?;
     Ok((composed, overlap))
 }
 

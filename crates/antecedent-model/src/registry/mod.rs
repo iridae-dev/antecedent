@@ -439,6 +439,10 @@ impl MechanismRegistry {
     ///
     /// # Errors
     /// Invalid weights, nonstandard assignments, or weighted fitting failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GcmAttributeDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn refit_weighted(
         &self,
         model: &CompiledCausalModel,
@@ -446,7 +450,18 @@ impl MechanismRegistry {
         assignments: &[MechanismAssignment],
         weights: &[f64],
     ) -> Result<CompiledMechanismStore, ModelError> {
-        self.refit_weighted_polled(model, data, assignments, weights, &|| false)
+        self.refit_weighted_kernel(model, data, assignments, weights)
+    }
+
+    #[doc(hidden)]
+    pub fn refit_weighted_kernel(
+        &self,
+        model: &CompiledCausalModel,
+        data: &TabularData,
+        assignments: &[MechanismAssignment],
+        weights: &[f64],
+    ) -> Result<CompiledMechanismStore, ModelError> {
+        self.refit_weighted_polled_kernel(model, data, assignments, weights, &|| false)
     }
 
     /// [`Self::refit_weighted`] that asks `cancelled` before every node and stops
@@ -454,7 +469,23 @@ impl MechanismRegistry {
     ///
     /// # Errors
     /// As [`Self::refit_weighted`], and [`ModelError::Cancelled`].
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GcmAttributeDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn refit_weighted_polled(
+        &self,
+        model: &CompiledCausalModel,
+        data: &TabularData,
+        assignments: &[MechanismAssignment],
+        weights: &[f64],
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<CompiledMechanismStore, ModelError> {
+        self.refit_weighted_polled_kernel(model, data, assignments, weights, cancelled)
+    }
+
+    #[doc(hidden)]
+    pub fn refit_weighted_polled_kernel(
         &self,
         model: &CompiledCausalModel,
         data: &TabularData,
@@ -477,7 +508,23 @@ impl MechanismRegistry {
     /// # Errors
     /// Negative or non-finite counts, an all-zero count vector, nonstandard
     /// assignments, weighted fitting failures, or [`ModelError::Cancelled`].
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GcmAttributeDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn refit_frequency_weighted_polled(
+        &self,
+        model: &CompiledCausalModel,
+        data: &TabularData,
+        assignments: &[MechanismAssignment],
+        counts: &[f64],
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<CompiledMechanismStore, ModelError> {
+        self.refit_frequency_weighted_polled_kernel(model, data, assignments, counts, cancelled)
+    }
+
+    #[doc(hidden)]
+    pub fn refit_frequency_weighted_polled_kernel(
         &self,
         model: &CompiledCausalModel,
         data: &TabularData,
@@ -552,13 +599,27 @@ impl MechanismRegistry {
     /// # Errors
     ///
     /// Data / fit failures, or empty candidate sets.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GcmAttributeDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn assign_and_fit(
         &self,
         model: &CompiledCausalModel,
         data: &TabularData,
         policy: SelectionPolicy,
     ) -> Result<(CompiledMechanismStore, Vec<MechanismAssignment>), ModelError> {
-        self.assign_and_fit_polled(model, data, policy, &|| false)
+        self.assign_and_fit_kernel(model, data, policy)
+    }
+
+    #[doc(hidden)]
+    pub fn assign_and_fit_kernel(
+        &self,
+        model: &CompiledCausalModel,
+        data: &TabularData,
+        policy: SelectionPolicy,
+    ) -> Result<(CompiledMechanismStore, Vec<MechanismAssignment>), ModelError> {
+        self.assign_and_fit_polled_kernel(model, data, policy, &|| false)
     }
 
     /// [`Self::assign_and_fit`] that asks `cancelled` before every node, before
@@ -569,7 +630,22 @@ impl MechanismRegistry {
     /// # Errors
     ///
     /// As [`Self::assign_and_fit`], and [`ModelError::Cancelled`].
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GcmAttributeDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn assign_and_fit_polled(
+        &self,
+        model: &CompiledCausalModel,
+        data: &TabularData,
+        policy: SelectionPolicy,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<(CompiledMechanismStore, Vec<MechanismAssignment>), ModelError> {
+        self.assign_and_fit_polled_kernel(model, data, policy, cancelled)
+    }
+
+    #[doc(hidden)]
+    pub fn assign_and_fit_polled_kernel(
         &self,
         model: &CompiledCausalModel,
         data: &TabularData,
@@ -594,7 +670,22 @@ impl MechanismRegistry {
     /// As [`Self::assign_and_fit`], plus [`ModelError::InvalidSelection`] for a
     /// constraint or split declaration the model or data cannot honour, and
     /// [`ModelError::RequiredFamilyUnavailable`] when a required family fails.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GcmAttributeDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn assign_and_fit_with(
+        &self,
+        model: &CompiledCausalModel,
+        data: &TabularData,
+        policy: SelectionPolicy,
+        options: &SelectionOptions,
+    ) -> Result<(CompiledMechanismStore, Vec<MechanismAssignment>), ModelError> {
+        self.assign_and_fit_with_kernel(model, data, policy, options)
+    }
+
+    #[doc(hidden)]
+    pub fn assign_and_fit_with_kernel(
         &self,
         model: &CompiledCausalModel,
         data: &TabularData,

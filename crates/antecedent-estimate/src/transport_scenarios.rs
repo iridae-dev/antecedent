@@ -686,7 +686,19 @@ impl PreparedScenarioSet {
     ///
     /// # Errors
     /// A numerical failure, invalid outcome, or cancellation.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TransportScenarioSet route, which runs this kernel function with the same inputs"
+    )]
     pub fn evaluate(
+        &self,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<ScenarioSetReport, EstimationError> {
+        self.evaluate_kernel(ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn evaluate_kernel(
         &self,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<ScenarioSetReport, EstimationError> {

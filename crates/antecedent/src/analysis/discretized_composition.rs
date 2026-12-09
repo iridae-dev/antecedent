@@ -164,7 +164,7 @@ impl PreparedMechanismComposition {
     /// latent cause, a degenerate marginal, or cancellation.
     #[deprecated(
         since = "3.1.0",
-        note = "use Study::compile_discretized_scm(&composition, plan, ctx)?.execute(ctx) for the DiscretizedLinearGaussianScm route, which calls DiscretizedLinearGaussian::new with the same inputs and returns this value; Python: antecedent.discretized_composition.discretize"
+        note = "use Study::compile_discretized_scm(&composition, plan, ctx)?.execute(ctx) for the DiscretizedLinearGaussianScm route, which calls DiscretizedLinearGaussian::new_kernel with the same inputs and returns this value; Python: antecedent.discretized_composition.discretize"
     )]
     pub fn discretize(
         &self,
@@ -172,7 +172,7 @@ impl PreparedMechanismComposition {
         ctx: &ExecutionContext,
     ) -> Result<PreparedDiscretizedComposition, DiscretizationRefusal> {
         let model = self.gaussian().map_err(DiscretizationRefusal::Composition)?;
-        let bridge = DiscretizedLinearGaussian::new(model, plan, ctx)?;
+        let bridge = DiscretizedLinearGaussian::new_kernel(model, plan, ctx)?;
         Ok(PreparedDiscretizedComposition {
             plan: plan.clone(),
             bridge,
@@ -235,7 +235,7 @@ impl PreparedDiscretizedComposition {
     /// cancellation.
     #[deprecated(
         since = "3.1.0",
-        note = "use Study::compile_discretized_mean_contrast which calls DiscretizedLinearGaussian::mean_contrast with the same inputs"
+        note = "use Study::compile_discretized_mean_contrast which calls DiscretizedLinearGaussian::mean_contrast_kernel with the same inputs"
     )]
     pub fn mean_contrast(
         &self,

@@ -631,7 +631,19 @@ impl GeneralTemporalCounterfactualArtifact {
     ///
     /// # Errors
     /// The evaluator's refusals, cancellation and the container's byte budget.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled GeneralTemporalCounterfactual route, which runs this kernel function with the same inputs"
+    )]
     pub fn seal(
+        request: &GeneralTemporalRequestWire,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, Error> {
+        Self::seal_kernel(request, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn seal_kernel(
         request: &GeneralTemporalRequestWire,
         ctx: &ExecutionContext,
     ) -> Result<Self, Error> {
@@ -866,7 +878,8 @@ mod tests {
     #[test]
     fn a_long_horizon_with_many_worlds_seals_and_replays_bit_for_bit() {
         let ctx = ExecutionContext::for_tests(1);
-        let sealed = GeneralTemporalCounterfactualArtifact::seal(&request(6, 5), &ctx).unwrap();
+        let sealed =
+            GeneralTemporalCounterfactualArtifact::seal_kernel(&request(6, 5), &ctx).unwrap();
         assert_eq!(sealed.result().world_means.len(), 5);
         let bytes = sealed.to_bytes("general").unwrap();
         let consumed = GeneralTemporalCounterfactualArtifact::from_bytes(
@@ -883,10 +896,10 @@ mod tests {
     #[test]
     fn a_retained_identity_refuses_a_changed_world() {
         let ctx = ExecutionContext::for_tests(1);
-        let a = GeneralTemporalCounterfactualArtifact::seal(&request(3, 2), &ctx).unwrap();
+        let a = GeneralTemporalCounterfactualArtifact::seal_kernel(&request(3, 2), &ctx).unwrap();
         let mut other = request(3, 2);
         other.worlds[1].actions[0] = 7.0;
-        let b = GeneralTemporalCounterfactualArtifact::seal(&other, &ctx).unwrap();
+        let b = GeneralTemporalCounterfactualArtifact::seal_kernel(&other, &ctx).unwrap();
         let bytes = b.to_bytes("general").unwrap();
         let error =
             GeneralTemporalCounterfactualArtifact::from_bytes(&bytes, Some(a.identity()), &ctx)
@@ -898,9 +911,11 @@ mod tests {
     fn a_core_refusal_is_a_typed_refusal() {
         let mut bad = request(2, 2);
         bad.worlds[0].units.pop();
-        let error =
-            GeneralTemporalCounterfactualArtifact::seal(&bad, &ExecutionContext::for_tests(1))
-                .unwrap_err();
+        let error = GeneralTemporalCounterfactualArtifact::seal_kernel(
+            &bad,
+            &ExecutionContext::for_tests(1),
+        )
+        .unwrap_err();
         let refusal = error.refusal().expect("a structured refusal");
         assert_eq!(
             refusal.detail,
@@ -960,7 +975,7 @@ mod identity_site_tests {
     }
 
     fn sealed(request: &GeneralTemporalRequestWire) -> Option<GeneralTemporalIdentity> {
-        GeneralTemporalCounterfactualArtifact::seal(request, &ExecutionContext::for_tests(7))
+        GeneralTemporalCounterfactualArtifact::seal_kernel(request, &ExecutionContext::for_tests(7))
             .ok()
             .map(|artifact| artifact.identity().clone())
     }

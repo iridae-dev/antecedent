@@ -67,7 +67,7 @@ use crate::conjugate_counts::{BetaBinomialPosterior, GammaPoissonPosterior};
 use crate::conjugate_moment_match::{BetaHyperparameters, GammaHyperparameters};
 use crate::error::ProbError;
 use crate::external_prior::{
-    ComposedPrior, ExternalPriorSource, compose_external_priors_with_alphas,
+    ComposedPrior, ExternalPriorSource, compose_external_priors_with_alphas_kernel,
 };
 use crate::linalg::{cholesky_spd, solve_chol_into};
 use crate::prior::{GaussianVarianceModel, PriorSet};
@@ -807,7 +807,8 @@ pub fn select_linear_power_prior(
     let mut priors = Vec::with_capacity(options.grid.len());
     for &alpha in &options.grid {
         let alphas = vec![alpha; sources.len()];
-        let composed = compose_external_priors_with_alphas(sources, &alphas, &alphas, baseline)?;
+        let composed =
+            compose_external_priors_with_alphas_kernel(sources, &alphas, &alphas, baseline)?;
         priors.push(conjugate_prior_from(&composed.prior, n_cols)?);
     }
     let source_precisions =
@@ -1147,7 +1148,8 @@ pub fn select_linear_prior(
 ) -> Result<(ComposedPrior, SelectedAlphaReport), ProbError> {
     let report = select_linear_power_prior(sources, baseline, target, options)?;
     let alphas = vec![report.selected_alpha; sources.len()];
-    let mut composed = compose_external_priors_with_alphas(sources, &alphas, &alphas, baseline)?;
+    let mut composed =
+        compose_external_priors_with_alphas_kernel(sources, &alphas, &alphas, baseline)?;
     composed.prior.restrictions.push(report.provenance_assumption());
     Ok((composed, report))
 }

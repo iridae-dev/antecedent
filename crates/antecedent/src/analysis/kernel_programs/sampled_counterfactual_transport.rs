@@ -279,7 +279,7 @@ impl CompiledSampledCounterfactualTransportInterval {
     pub fn measure(&self, ctx: &ExecutionContext) -> Result<MeasuredInference, IoError> {
         let publication = self.program.gate(ctx).map_err(|refusal| io_refusal(&refusal))?;
         let input = self.program.input();
-        publication.finish(SampledCounterfactualTransportArtifactWire::measure(
+        publication.finish(SampledCounterfactualTransportArtifactWire::measure_kernel(
             &input.artifact,
             &input.expected,
             input.limits,

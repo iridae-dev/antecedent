@@ -100,7 +100,7 @@ fn ctx() -> ExecutionContext {
 
 fn build(mechanisms: Vec<MechanismDescriptor>, levels: usize) -> DiscretizedLinearGaussian {
     let plan = plan_for(&mechanisms, levels);
-    DiscretizedLinearGaussian::from_spec(&spec_of(mechanisms), &plan, &ctx()).unwrap()
+    DiscretizedLinearGaussian::from_spec_kernel(&spec_of(mechanisms), &plan, &ctx()).unwrap()
 }
 
 fn contrast(outcome: &str, variable: &str, hi: usize, lo: usize) -> DiscreteContrast {
@@ -233,20 +233,20 @@ fn undeclared_out_of_range_and_unknown_levels_are_refused() {
     let spec = spec_of(chain());
     let mut plan = plan_for(&chain(), 8);
     plan.levels.remove("M");
-    let err = DiscretizedLinearGaussian::from_spec(&spec, &plan, &ctx()).unwrap_err();
+    let err = DiscretizedLinearGaussian::from_spec_kernel(&spec, &plan, &ctx()).unwrap_err();
     assert_eq!(err.detail, DETAIL_LEVELS_UNDECLARED);
     assert_eq!(err.subject, "M");
 
     for bad in [1_usize, MAX_BRIDGE_LEVELS + 1] {
         let plan = plan_for(&chain(), bad);
-        let err = DiscretizedLinearGaussian::from_spec(&spec, &plan, &ctx()).unwrap_err();
+        let err = DiscretizedLinearGaussian::from_spec_kernel(&spec, &plan, &ctx()).unwrap_err();
         assert_eq!(err.detail, DETAIL_LEVELS_OUT_OF_RANGE, "{bad}");
         assert_eq!(err.reason_code, "invalid_argument");
     }
 
     let mut plan = plan_for(&chain(), 8);
     plan.levels.insert("Z".into(), 8);
-    let err = DiscretizedLinearGaussian::from_spec(&spec, &plan, &ctx()).unwrap_err();
+    let err = DiscretizedLinearGaussian::from_spec_kernel(&spec, &plan, &ctx()).unwrap_err();
     assert_eq!(err.detail, DETAIL_UNKNOWN_VARIABLE);
 }
 
@@ -260,8 +260,8 @@ fn a_joint_space_above_the_enumeration_bound_is_refused() {
     ];
     // 64^4 = 16,777,216 joint states.
     let plan = plan_for(&mechanisms, 64);
-    let err =
-        DiscretizedLinearGaussian::from_spec(&spec_of(mechanisms), &plan, &ctx()).unwrap_err();
+    let err = DiscretizedLinearGaussian::from_spec_kernel(&spec_of(mechanisms), &plan, &ctx())
+        .unwrap_err();
     assert_eq!(err.detail, DETAIL_STATE_SPACE_TOO_LARGE);
 }
 
@@ -288,8 +288,8 @@ fn non_gaussian_latent_bounded_and_degenerate_compositions_are_refused() {
         uncertainty: None,
     };
     let plan = plan_for(std::slice::from_ref(&table), 4);
-    let err =
-        DiscretizedLinearGaussian::from_spec(&spec_of(vec![table]), &plan, &ctx()).unwrap_err();
+    let err = DiscretizedLinearGaussian::from_spec_kernel(&spec_of(vec![table]), &plan, &ctx())
+        .unwrap_err();
     assert_eq!(err.detail, DETAIL_NON_GAUSSIAN);
 
     // A shared latent cause makes the composition non-Markovian.
@@ -304,23 +304,23 @@ fn non_gaussian_latent_bounded_and_degenerate_compositions_are_refused() {
     b.latents = vec![latent(3.0, "A")];
     let mechanisms = vec![a, b];
     let plan = plan_for(&mechanisms, 4);
-    let err =
-        DiscretizedLinearGaussian::from_spec(&spec_of(mechanisms), &plan, &ctx()).unwrap_err();
+    let err = DiscretizedLinearGaussian::from_spec_kernel(&spec_of(mechanisms), &plan, &ctx())
+        .unwrap_err();
     assert_eq!(err.detail, DETAIL_LATENT_CONFOUNDING);
 
     // A declared bounded support contradicts a Gaussian law.
     let mut bounded = lg("X", 0.0, 1.0, &[]);
     bounded.output_support = Domain::Interval { lo: 0.0, hi: 10.0 };
     let plan = plan_for(std::slice::from_ref(&bounded), 4);
-    let err =
-        DiscretizedLinearGaussian::from_spec(&spec_of(vec![bounded]), &plan, &ctx()).unwrap_err();
+    let err = DiscretizedLinearGaussian::from_spec_kernel(&spec_of(vec![bounded]), &plan, &ctx())
+        .unwrap_err();
     assert_eq!(err.detail, DETAIL_SUPPORT_NOT_REAL);
 
     // A variable with no spread has no grid.
     let flat = lg("X", 1.0, 0.0, &[]);
     let plan = plan_for(std::slice::from_ref(&flat), 4);
-    let err =
-        DiscretizedLinearGaussian::from_spec(&spec_of(vec![flat]), &plan, &ctx()).unwrap_err();
+    let err = DiscretizedLinearGaussian::from_spec_kernel(&spec_of(vec![flat]), &plan, &ctx())
+        .unwrap_err();
     assert_eq!(err.detail, DETAIL_DEGENERATE_MARGINAL);
 }
 
@@ -329,8 +329,8 @@ fn an_incoherent_composition_is_refused_with_its_findings() {
     let mut mechanisms = chain();
     mechanisms[1].parents[0].units = "other".into();
     let plan = plan_for(&mechanisms, 4);
-    let err =
-        DiscretizedLinearGaussian::from_spec(&spec_of(mechanisms), &plan, &ctx()).unwrap_err();
+    let err = DiscretizedLinearGaussian::from_spec_kernel(&spec_of(mechanisms), &plan, &ctx())
+        .unwrap_err();
     assert_eq!(err.detail, DETAIL_COMPOSITION_INCOHERENT);
     assert_eq!(err.reason_code, "mechanism_composition_incoherent");
     assert!(!err.findings.is_empty());
@@ -346,20 +346,21 @@ fn bridge_construction_refusals_carry_their_detail_codes() {
         let spec = spec_of(chain());
         let mut plan = plan_for(&chain(), 8);
         plan.levels.remove("M");
-        let err = DiscretizedLinearGaussian::from_spec(&spec, &plan, &ctx()).unwrap_err();
+        let err = DiscretizedLinearGaussian::from_spec_kernel(&spec, &plan, &ctx()).unwrap_err();
         assert_eq!(err.detail, DETAIL_LEVELS_UNDECLARED);
         assert_eq!(err.subject, "M");
 
         for bad in [1_usize, MAX_BRIDGE_LEVELS + 1] {
             let plan = plan_for(&chain(), bad);
-            let err = DiscretizedLinearGaussian::from_spec(&spec, &plan, &ctx()).unwrap_err();
+            let err =
+                DiscretizedLinearGaussian::from_spec_kernel(&spec, &plan, &ctx()).unwrap_err();
             assert_eq!(err.detail, DETAIL_LEVELS_OUT_OF_RANGE, "{bad}");
             assert_eq!(err.reason_code, "invalid_argument");
         }
 
         let mut plan = plan_for(&chain(), 8);
         plan.levels.insert("Z".into(), 8);
-        let err = DiscretizedLinearGaussian::from_spec(&spec, &plan, &ctx()).unwrap_err();
+        let err = DiscretizedLinearGaussian::from_spec_kernel(&spec, &plan, &ctx()).unwrap_err();
         assert_eq!(err.detail, DETAIL_UNKNOWN_VARIABLE);
     }
 
@@ -373,8 +374,8 @@ fn bridge_construction_refusals_carry_their_detail_codes() {
         ];
         // 64^4 = 16,777,216 joint states.
         let plan = plan_for(&mechanisms, 64);
-        let err =
-            DiscretizedLinearGaussian::from_spec(&spec_of(mechanisms), &plan, &ctx()).unwrap_err();
+        let err = DiscretizedLinearGaussian::from_spec_kernel(&spec_of(mechanisms), &plan, &ctx())
+            .unwrap_err();
         assert_eq!(err.detail, DETAIL_STATE_SPACE_TOO_LARGE);
     }
 
@@ -401,8 +402,8 @@ fn bridge_construction_refusals_carry_their_detail_codes() {
             uncertainty: None,
         };
         let plan = plan_for(std::slice::from_ref(&table), 4);
-        let err =
-            DiscretizedLinearGaussian::from_spec(&spec_of(vec![table]), &plan, &ctx()).unwrap_err();
+        let err = DiscretizedLinearGaussian::from_spec_kernel(&spec_of(vec![table]), &plan, &ctx())
+            .unwrap_err();
         assert_eq!(err.detail, DETAIL_NON_GAUSSIAN);
 
         // A shared latent cause makes the composition non-Markovian.
@@ -417,23 +418,24 @@ fn bridge_construction_refusals_carry_their_detail_codes() {
         b.latents = vec![latent(3.0, "A")];
         let mechanisms = vec![a, b];
         let plan = plan_for(&mechanisms, 4);
-        let err =
-            DiscretizedLinearGaussian::from_spec(&spec_of(mechanisms), &plan, &ctx()).unwrap_err();
+        let err = DiscretizedLinearGaussian::from_spec_kernel(&spec_of(mechanisms), &plan, &ctx())
+            .unwrap_err();
         assert_eq!(err.detail, DETAIL_LATENT_CONFOUNDING);
 
         // A declared bounded support contradicts a Gaussian law.
         let mut bounded = lg("X", 0.0, 1.0, &[]);
         bounded.output_support = Domain::Interval { lo: 0.0, hi: 10.0 };
         let plan = plan_for(std::slice::from_ref(&bounded), 4);
-        let err = DiscretizedLinearGaussian::from_spec(&spec_of(vec![bounded]), &plan, &ctx())
-            .unwrap_err();
+        let err =
+            DiscretizedLinearGaussian::from_spec_kernel(&spec_of(vec![bounded]), &plan, &ctx())
+                .unwrap_err();
         assert_eq!(err.detail, DETAIL_SUPPORT_NOT_REAL);
 
         // A variable with no spread has no grid.
         let flat = lg("X", 1.0, 0.0, &[]);
         let plan = plan_for(std::slice::from_ref(&flat), 4);
-        let err =
-            DiscretizedLinearGaussian::from_spec(&spec_of(vec![flat]), &plan, &ctx()).unwrap_err();
+        let err = DiscretizedLinearGaussian::from_spec_kernel(&spec_of(vec![flat]), &plan, &ctx())
+            .unwrap_err();
         assert_eq!(err.detail, DETAIL_DEGENERATE_MARGINAL);
     }
 
@@ -442,8 +444,8 @@ fn bridge_construction_refusals_carry_their_detail_codes() {
         let mut mechanisms = chain();
         mechanisms[1].parents[0].units = "other".into();
         let plan = plan_for(&mechanisms, 4);
-        let err =
-            DiscretizedLinearGaussian::from_spec(&spec_of(mechanisms), &plan, &ctx()).unwrap_err();
+        let err = DiscretizedLinearGaussian::from_spec_kernel(&spec_of(mechanisms), &plan, &ctx())
+            .unwrap_err();
         assert_eq!(err.detail, DETAIL_COMPOSITION_INCOHERENT);
         assert_eq!(err.reason_code, "mechanism_composition_incoherent");
         assert!(!err.findings.is_empty());
@@ -499,8 +501,9 @@ fn invalid_interventions_and_cancellation_are_refused() {
     let cancelled = ExecutionContext::for_tests(2);
     cancelled.cancellation.cancel();
     let spec = spec_of(chain());
-    let err = DiscretizedLinearGaussian::from_spec(&spec, &plan_for(&chain(), 4), &cancelled)
-        .unwrap_err();
+    let err =
+        DiscretizedLinearGaussian::from_spec_kernel(&spec, &plan_for(&chain(), 4), &cancelled)
+            .unwrap_err();
     assert_eq!(err.detail, DETAIL_CANCELLED);
     let err = model.mean_contrast(&contrast("Y", "X", 1, 0), &cancelled).unwrap_err();
     assert_eq!(err.detail, DETAIL_CANCELLED);

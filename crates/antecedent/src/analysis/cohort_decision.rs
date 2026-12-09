@@ -154,7 +154,7 @@ impl FittedEffectModel {
             subject: refusal.to_string(),
             remedy: "Use a cohort source route with current scientific evidence.",
         })?;
-        publication.finish(CohortDecisionSource::build(
+        publication.finish(CohortDecisionSource::build_kernel(
             &self.retained,
             cohort,
             outcome_units,
@@ -278,7 +278,7 @@ pub(crate) fn measure_cohort_interval(
     ctx: &ExecutionContext,
 ) -> Result<MeasuredInference, antecedent_io::IoError> {
     let bytes = CohortIntervalArtifactWire::encode(native, source, level)?;
-    CohortIntervalArtifactWire::measure(&bytes, ctx)
+    CohortIntervalArtifactWire::measure_kernel(&bytes, ctx)
 }
 
 #[cfg(test)]

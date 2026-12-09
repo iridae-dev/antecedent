@@ -86,7 +86,7 @@ pub(crate) fn validate_distribution_change_query(
     require_mechanism_or_joint(query.components)?;
     if matches!(query.components, AttributionComponents::All) {
         return Err(AttributionError::unsupported(
-            "AttributionComponents::All requires dual graphs; use ChangeAttribution::run_structure \
+            "AttributionComponents::All requires dual graphs; use ChangeAttribution::run_structure_kernel \
              for Structure, or InputsAndMechanisms for joint input+mechanism change",
         ));
     }

@@ -106,7 +106,7 @@ fn ctx() -> ExecutionContext {
 
 fn build(mechanisms: Vec<MechanismDescriptor>, levels: usize) -> DiscretizedLinearGaussian {
     let plan = plan_for(&mechanisms, levels);
-    DiscretizedLinearGaussian::from_spec(&spec_of(mechanisms), &plan, &ctx()).unwrap()
+    DiscretizedLinearGaussian::from_spec_kernel(&spec_of(mechanisms), &plan, &ctx()).unwrap()
 }
 
 fn contrast(outcome: &str, variable: &str, hi: usize, lo: usize) -> DiscreteContrast {

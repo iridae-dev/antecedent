@@ -682,7 +682,19 @@ impl CrossWorldExecutionArtifact {
     /// # Errors
     /// The executor's refusals (matrix, coupling, readings, population,
     /// history, refuted evidence), cancellation and the format's bounds.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled CrossWorldFiniteExecution route, which runs this kernel function with the same inputs"
+    )]
     pub fn seal(
+        request: &FiniteExecutionRequest,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, CrossWorldExecutionArtifactError> {
+        Self::seal_kernel(request, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn seal_kernel(
         request: &FiniteExecutionRequest,
         ctx: &ExecutionContext,
     ) -> Result<Self, CrossWorldExecutionArtifactError> {
@@ -995,7 +1007,7 @@ mod identity_site_tests {
 
     /// The stored request of a sealed artifact (`None` when the executor refuses).
     fn sealed(request: &FiniteExecutionRequest) -> Option<CrossWorldRequestWire> {
-        CrossWorldExecutionArtifact::seal(request, &ExecutionContext::for_tests(5))
+        CrossWorldExecutionArtifact::seal_kernel(request, &ExecutionContext::for_tests(5))
             .ok()
             .map(|_| request_wire(request))
     }

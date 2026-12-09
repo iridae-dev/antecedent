@@ -678,14 +678,28 @@ impl AipwAte {
     }
 
     /// Execute a checked AIPW preparation using its retained identification assumptions.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit_checked(
         &self,
         checked: &CheckedAipwPreparation,
         workspace: &mut AipwWorkspace,
         ctx: &ExecutionContext,
     ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_checked_kernel(checked, workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_checked_kernel(
+        &self,
+        checked: &CheckedAipwPreparation,
+        workspace: &mut AipwWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<EffectEstimate, EstimationError> {
         self.validate_checked_configuration(checked)?;
-        self.fit(&checked.problem, workspace, ctx, checked.required_assumptions.clone())
+        self.fit_kernel(&checked.problem, workspace, ctx, checked.required_assumptions.clone())
     }
 
     /// Execute only the point and analytic uncertainty of the checked procedure.
@@ -696,7 +710,21 @@ impl AipwAte {
     ///
     /// # Errors
     /// A changed checked configuration, unsupported target, or numerical fit failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit_checked_point(
+        &self,
+        checked: &CheckedAipwPreparation,
+        workspace: &mut AipwWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_checked_point_kernel(checked, workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_checked_point_kernel(
         &self,
         checked: &CheckedAipwPreparation,
         workspace: &mut AipwWorkspace,
@@ -733,7 +761,22 @@ impl AipwAte {
     ///
     /// Target population other than ATE/ATT/ATC, empty treated/control arm, or GLM/OLS
     /// backend failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit(
+        &self,
+        problem: &PreparedPropensityProblem,
+        workspace: &mut AipwWorkspace,
+        ctx: &ExecutionContext,
+        assumptions: AssumptionSet,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_kernel(problem, workspace, ctx, assumptions)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_kernel(
         &self,
         problem: &PreparedPropensityProblem,
         workspace: &mut AipwWorkspace,
@@ -743,7 +786,7 @@ impl AipwAte {
         let point = self
             .fit_point(problem, workspace, ctx, assumptions)?
             .with_treatment_levels(problem.treatment_levels);
-        self.attach_bootstrap(problem, workspace, ctx, point)
+        self.attach_bootstrap_kernel(problem, workspace, ctx, point)
     }
 
     /// Fit the untrimmed, all-observed cross-fitted AIPW score with caller factories.
@@ -756,7 +799,23 @@ impl AipwAte {
     ///
     /// Refuses unsupported inference, target or nuisance options and any invalid
     /// factory, fold, fit, prediction or overlap condition.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn fit_with_factories(
+        &self,
+        problem: &PreparedPropensityProblem,
+        ctx: &ExecutionContext,
+        assumptions: AssumptionSet,
+        outcome: &dyn antecedent_learn::LearnerFactory,
+        treatment: &dyn antecedent_learn::LearnerFactory,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit_with_factories_kernel(problem, ctx, assumptions, outcome, treatment)
+    }
+
+    #[doc(hidden)]
+    pub fn fit_with_factories_kernel(
         &self,
         problem: &PreparedPropensityProblem,
         ctx: &ExecutionContext,
@@ -840,7 +899,7 @@ impl AipwAte {
                 "population linear AIPW requires independent rows without bootstrap",
             ));
         }
-        let estimate = self.fit(problem, workspace, ctx, assumptions)?;
+        let estimate = self.fit_kernel(problem, workspace, ctx, assumptions)?;
         let table = estimate.scores.table.as_ref().ok_or_else(|| {
             EstimationError::unsupported(
                 "population linear AIPW requires its cross-fit score table",
@@ -889,7 +948,7 @@ impl AipwAte {
                 "arm-linear ATC requires independent rows without bootstrap",
             ));
         }
-        let estimate = self.fit(problem, workspace, ctx, assumptions)?;
+        let estimate = self.fit_kernel(problem, workspace, ctx, assumptions)?;
         let model = PropensityModel::fit(
             problem,
             self.backend,
@@ -914,7 +973,22 @@ impl AipwAte {
     /// # Errors
     ///
     /// Bootstrap failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn attach_bootstrap(
+        &self,
+        problem: &PreparedPropensityProblem,
+        workspace: &mut AipwWorkspace,
+        ctx: &ExecutionContext,
+        point: EffectEstimate,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.attach_bootstrap_kernel(problem, workspace, ctx, point)
+    }
+
+    #[doc(hidden)]
+    pub fn attach_bootstrap_kernel(
         &self,
         problem: &PreparedPropensityProblem,
         workspace: &mut AipwWorkspace,

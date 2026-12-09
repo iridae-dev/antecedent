@@ -152,6 +152,10 @@ impl BetaBinomialPosterior {
 
     /// Prior hyperparameters.
     #[must_use]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled AssociationStatic route, which runs this kernel function with the same inputs"
+    )]
     pub const fn prior(&self) -> BetaHyperparameters {
         self.prior_hyperparameters()
     }
@@ -177,7 +181,17 @@ impl BetaBinomialPosterior {
 
     /// Posterior `Beta(α + k, β + n − k)`.
     #[must_use]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled MappedPosteriorTransfer route, which runs this kernel function with the same inputs"
+    )]
     pub fn posterior(&self) -> BetaHyperparameters {
+        self.posterior_kernel()
+    }
+
+    #[must_use]
+    #[doc(hidden)]
+    pub fn posterior_kernel(&self) -> BetaHyperparameters {
         self.posterior_hyperparameters()
     }
 
@@ -194,19 +208,19 @@ impl BetaBinomialPosterior {
     /// Posterior mean.
     #[must_use]
     pub fn mean(&self) -> f64 {
-        self.posterior().mean()
+        self.posterior_kernel().mean()
     }
 
     /// Posterior variance.
     #[must_use]
     pub fn variance(&self) -> f64 {
-        self.posterior().variance()
+        self.posterior_kernel().variance()
     }
 
     /// Posterior CDF `P(θ ≤ x)`.
     #[must_use]
     pub fn cdf(&self, x: f64) -> f64 {
-        let post = self.posterior();
+        let post = self.posterior_kernel();
         if x.is_nan() {
             return f64::NAN;
         }
@@ -220,7 +234,7 @@ impl BetaBinomialPosterior {
     /// `p` outside `(0, 1)`.
     pub fn quantile(&self, p: f64) -> Result<f64, ProbError> {
         check_probability(p)?;
-        let post = self.posterior();
+        let post = self.posterior_kernel();
         Ok(invert_cdf(|x| regularized_incomplete_beta(x, post.alpha, post.beta), 0.0, 1.0, p))
     }
 
@@ -253,7 +267,7 @@ impl BetaBinomialPosterior {
                 message: "predictive successes must not exceed trials",
             });
         }
-        Ok(log_beta_binomial_pmf(self.posterior(), m, j))
+        Ok(log_beta_binomial_pmf(self.posterior_kernel(), m, j))
     }
 
     /// `P(J = j)` for `j` successes in `m` future trials.
@@ -274,7 +288,7 @@ impl BetaBinomialPosterior {
     /// Posterior predictive variance of the number of successes in `m` future trials.
     #[must_use]
     pub fn predictive_variance(&self, m: u64) -> f64 {
-        let post = self.posterior();
+        let post = self.posterior_kernel();
         let total = post.alpha + post.beta;
         let m = m as f64;
         m * post.alpha * post.beta * (total + m) / (total * total * (total + 1.0))
@@ -410,6 +424,10 @@ impl GammaPoissonPosterior {
 
     /// Prior hyperparameters.
     #[must_use]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled AssociationStatic route, which runs this kernel function with the same inputs"
+    )]
     pub const fn prior(&self) -> GammaHyperparameters {
         self.prior_hyperparameters()
     }
@@ -435,7 +453,17 @@ impl GammaPoissonPosterior {
 
     /// Posterior `Gamma(a + Σy, b + Σt)`.
     #[must_use]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled MappedPosteriorTransfer route, which runs this kernel function with the same inputs"
+    )]
     pub fn posterior(&self) -> GammaHyperparameters {
+        self.posterior_kernel()
+    }
+
+    #[must_use]
+    #[doc(hidden)]
+    pub fn posterior_kernel(&self) -> GammaHyperparameters {
         self.posterior_hyperparameters()
     }
 
@@ -452,19 +480,19 @@ impl GammaPoissonPosterior {
     /// Posterior mean.
     #[must_use]
     pub fn mean(&self) -> f64 {
-        self.posterior().mean()
+        self.posterior_kernel().mean()
     }
 
     /// Posterior variance.
     #[must_use]
     pub fn variance(&self) -> f64 {
-        self.posterior().variance()
+        self.posterior_kernel().variance()
     }
 
     /// Posterior CDF `P(λ ≤ x)`.
     #[must_use]
     pub fn cdf(&self, x: f64) -> f64 {
-        let post = self.posterior();
+        let post = self.posterior_kernel();
         if x.is_nan() {
             return f64::NAN;
         }
@@ -481,7 +509,7 @@ impl GammaPoissonPosterior {
     /// `p` outside `(0, 1)`.
     pub fn quantile(&self, p: f64) -> Result<f64, ProbError> {
         check_probability(p)?;
-        let post = self.posterior();
+        let post = self.posterior_kernel();
         let mut hi = post.mean() + 10.0 * post.variance().sqrt() + 1.0 / post.rate;
         for _ in 0..200 {
             if self.cdf(hi) >= p {
@@ -525,7 +553,7 @@ impl GammaPoissonPosterior {
                 message: "predictive exposure must be finite and > 0",
             });
         }
-        let post = self.posterior();
+        let post = self.posterior_kernel();
         let y = y as f64;
         let denom = post.rate + exposure;
         Ok(ln_gamma(y + post.shape) - ln_gamma(post.shape) - ln_gamma(y + 1.0)
@@ -551,7 +579,7 @@ impl GammaPoissonPosterior {
     /// Posterior predictive variance of the count over `exposure`.
     #[must_use]
     pub fn predictive_variance(&self, exposure: f64) -> f64 {
-        let post = self.posterior();
+        let post = self.posterior_kernel();
         exposure * post.shape / post.rate * (1.0 + exposure / post.rate)
     }
 

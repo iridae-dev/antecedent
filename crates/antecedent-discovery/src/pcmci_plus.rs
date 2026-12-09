@@ -80,7 +80,22 @@ impl PcmciPlus {
     /// # Errors
     ///
     /// Engine / orientation failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoverTemporal route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &self,
+        data: &TimeSeriesData,
+        variables: &[VariableId],
+        workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<CpdagDiscoveryResult, DiscoveryError> {
+        self.run_kernel(data, variables, workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &self,
         data: &TimeSeriesData,
         variables: &[VariableId],
@@ -103,7 +118,22 @@ impl PcmciPlus {
     /// # Errors
     ///
     /// Engine / orientation failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoverTemporal route, which runs this kernel function with the same inputs"
+    )]
     pub fn run_panel(
+        &self,
+        units: &[TimeSeriesData],
+        variables: &[VariableId],
+        workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<CpdagDiscoveryResult, DiscoveryError> {
+        self.run_panel_kernel(units, variables, workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_panel_kernel(
         &self,
         units: &[TimeSeriesData],
         variables: &[VariableId],

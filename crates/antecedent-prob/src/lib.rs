@@ -53,10 +53,14 @@ pub use diagnostics::{
     PriorSensitivitySummary,
 };
 pub use error::ProbError;
+#[allow(deprecated)]
+pub use external_prior::compose_external_priors_with_alphas;
+#[doc(hidden)]
+pub use external_prior::compose_external_priors_with_alphas_kernel;
 pub use external_prior::{
     ComposedPrior, CoordinateMapping, ExternalPriorSource, ExternalPriorWeight,
-    NamedCoordinateSelection, compose_external_priors, compose_external_priors_with_alphas,
-    kish_ess, rename_coordinates, select_coordinates_by_name,
+    NamedCoordinateSelection, compose_external_priors, kish_ess, rename_coordinates,
+    select_coordinates_by_name,
 };
 pub use graph_samples::{GraphEnvelopeSubsample, GraphIdentFlag, WeightedGraphSamples};
 pub use hmc::{HmcGlmBackend, HmcOptions, fit_hmc_glm, fit_hmc_glm_with_context};

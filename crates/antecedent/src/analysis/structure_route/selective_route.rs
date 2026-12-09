@@ -25,7 +25,7 @@ use antecedent_discovery::selective::{
     DiscoveryOutcome, PortableDiscoveryState, ScopeJustification, ScopeReceipt,
     ScopedDiscoveryContract, SelectiveDiscoveryError, SelectiveRunReport, StaticAlgorithm,
     StaticDiscoveryContract, StaticSelectiveDiscovery, TemporalAlgorithm,
-    TemporalDiscoveryContract, TemporalSelectiveDiscovery, run_scoped_static,
+    TemporalDiscoveryContract, TemporalSelectiveDiscovery, run_scoped_static_kernel,
 };
 
 use super::{DiscoverData, DiscoveredStructure, DiscoverySpec, SearchParams};
@@ -303,7 +303,7 @@ pub(super) fn run_selective(
     match (&selective.contract, data) {
         (SelectiveContract::Static(contract), DiscoverData::Tabular(table)) => {
             let (adapter, report) = if let Some(state) = &selective.resume {
-                StaticSelectiveDiscovery::resume(contract, Some(*table), state, ctx)
+                StaticSelectiveDiscovery::resume_kernel(contract, Some(*table), state, ctx)
                     .map_err(selective_error)?
             } else {
                 let mut adapter = StaticSelectiveDiscovery::new();
@@ -314,7 +314,7 @@ pub(super) fn run_selective(
         }
         (SelectiveContract::Temporal(contract), DiscoverData::Series(series)) => {
             let (adapter, report) = if let Some(state) = &selective.resume {
-                TemporalSelectiveDiscovery::resume(contract, Some(*series), state, ctx)
+                TemporalSelectiveDiscovery::resume_kernel(contract, Some(*series), state, ctx)
                     .map_err(selective_error)?
             } else {
                 let mut adapter = TemporalSelectiveDiscovery::new();
@@ -349,7 +349,7 @@ fn run_on_session(
         ) => {
             let report = if let Some(state) = &selective.resume {
                 let (resumed, report) =
-                    StaticSelectiveDiscovery::resume(contract, Some(*table), state, ctx)
+                    StaticSelectiveDiscovery::resume_kernel(contract, Some(*table), state, ctx)
                         .map_err(selective_error)?;
                 *adapter = resumed;
                 report
@@ -365,7 +365,7 @@ fn run_on_session(
         ) => {
             let report = if let Some(state) = &selective.resume {
                 let (resumed, report) =
-                    TemporalSelectiveDiscovery::resume(contract, Some(*series), state, ctx)
+                    TemporalSelectiveDiscovery::resume_kernel(contract, Some(*series), state, ctx)
                         .map_err(selective_error)?;
                 *adapter = resumed;
                 report
@@ -468,7 +468,7 @@ pub fn scoped_static_search(
     )
     .map_err(|refusal| crate::compile_reason!("route_not_supported", "{refusal}"))?;
     publication.finish_without_product(
-        run_scoped_static(scoped, table, &ctx)
+        run_scoped_static_kernel(scoped, table, &ctx)
             .map(|(outcome, report)| SelectiveSearchResult { outcome, report, state: None })
             .map_err(selective_error),
     )

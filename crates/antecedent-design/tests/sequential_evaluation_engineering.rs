@@ -1434,7 +1434,7 @@ fn sealed_artifact() -> SequentialEvaluationArtifact {
     let trajectories: Vec<LoggedTrajectory> =
         log_under(&spec).into_iter().filter(|t| t.steps[0].action == INSPECT).step_by(97).collect();
     let off = OffPolicyInput { behaviour: behaviour_policy(), trajectories };
-    SequentialEvaluationArtifact::new(
+    SequentialEvaluationArtifact::new_kernel(
         &model,
         &policy,
         Some(&off),
@@ -1483,7 +1483,7 @@ fn artifact_replays_bit_for_bit_and_carries_receipts_for_a_fresh_consumer() {
     assert!(consumed.body.rollout.is_some());
     // a policy-only artifact carries neither estimate
     let spec = base_spec(true);
-    let plain = SequentialEvaluationArtifact::new(
+    let plain = SequentialEvaluationArtifact::new_kernel(
         &build(&spec),
         &policy_of("inspect_twice_v1", &inspect_twice()),
         None,
@@ -1566,7 +1566,7 @@ fn semantic_mutations_of_a_resealed_artifact_are_refused() {
 fn a_retained_identity_refuses_another_evaluation_and_corruption_is_refused() {
     let artifact = sealed_artifact();
     let bytes = artifact.to_bytes("one").unwrap();
-    let other = SequentialEvaluationArtifact::new(
+    let other = SequentialEvaluationArtifact::new_kernel(
         &build(&base_spec(true)),
         &policy_of("act_now_repair_v1", &act_now_repair()),
         None,

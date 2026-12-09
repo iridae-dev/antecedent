@@ -204,7 +204,20 @@ impl ExternalCyclicRequest {
     /// Resolve and verify the external mechanisms, run the retained fit and the aligned
     /// intervention program. Refuses before any computation when the resolver is absent or
     /// its implementations differ from the record.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled ExternalFeedbackEquilibrium route, which runs this kernel function with the same inputs"
+    )]
     pub fn execute(
+        &self,
+        resolver: Option<&dyn TrustedMechanismResolver>,
+        ctx: &ExecutionContext,
+    ) -> Result<ExternalCyclicReport, ExternalCyclicArtifactError> {
+        self.execute_kernel(resolver, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn execute_kernel(
         &self,
         resolver: Option<&dyn TrustedMechanismResolver>,
         ctx: &ExecutionContext,
@@ -289,7 +302,7 @@ impl ExternalCyclicRequest {
         if artifact_id.trim().is_empty() || artifact_id.len() > 256 {
             return Err(invalid("artifact id"));
         }
-        let report = self.execute(resolver, ctx)?;
+        let report = self.execute_kernel(resolver, ctx)?;
         let projected_bytes =
             crate::retained_allocation::allocation_bytes(&report).map_err(invalid)?;
         let _projection = ctx.acquire_admission(0, projected_bytes)?;

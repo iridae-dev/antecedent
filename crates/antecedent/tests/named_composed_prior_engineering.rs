@@ -144,9 +144,10 @@ fn a_selected_power_prior_discount_is_part_of_the_composed_prior() {
     let (selected, report) = select_linear_prior(&sources, &baseline, target, &options).unwrap();
     // The composition at the selected alpha is the ordinary composition at that alpha.
     let alphas = vec![report.selected_alpha; 2];
-    let direct =
-        antecedent_prob::compose_external_priors_with_alphas(&sources, &alphas, &alphas, &baseline)
-            .unwrap();
+    let direct = antecedent_prob::compose_external_priors_with_alphas_kernel(
+        &sources, &alphas, &alphas, &baseline,
+    )
+    .unwrap();
     assert_eq!(selected.prior.gaussian_coefficients(), direct.prior.gaussian_coefficients());
     // The selection and its interval semantics are in the prior's provenance.
     let id = report.provenance_id();

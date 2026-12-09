@@ -669,13 +669,26 @@ impl DiscretizedLinearGaussian {
     /// # Errors
     /// [`BridgeRefusal`] for an incoherent or non-Gaussian composition and for
     /// every refusal of [`Self::new`].
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscretizedLinearGaussianBridge route, which runs this kernel function with the same inputs"
+    )]
     pub fn from_spec(
         spec: &ComposedModelSpec,
         plan: &DiscretizationPlan,
         ctx: &ExecutionContext,
     ) -> Result<Self, BridgeRefusal> {
+        Self::from_spec_kernel(spec, plan, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn from_spec_kernel(
+        spec: &ComposedModelSpec,
+        plan: &DiscretizationPlan,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, BridgeRefusal> {
         let model = ComposedLinearGaussian::compile(spec).map_err(from_composition)?;
-        Self::new(&model, plan, ctx)
+        Self::new_kernel(&model, plan, ctx)
     }
 
     /// Discretize an executable composition.
@@ -685,7 +698,20 @@ impl DiscretizedLinearGaussian {
     /// joint space above the enumeration bound; a declared support other than
     /// the real line; a mechanism loading on a shared latent cause; a
     /// degenerate marginal; cancellation.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscretizedLinearGaussianBridge route, which runs this kernel function with the same inputs"
+    )]
     pub fn new(
+        model: &ComposedLinearGaussian,
+        plan: &DiscretizationPlan,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, BridgeRefusal> {
+        Self::new_kernel(model, plan, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn new_kernel(
         model: &ComposedLinearGaussian,
         plan: &DiscretizationPlan,
         ctx: &ExecutionContext,
@@ -833,7 +859,20 @@ impl DiscretizedLinearGaussian {
     /// # Errors
     /// An unknown outcome, variable or level; a repeated intervention;
     /// cancellation.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscretizedLinearGaussianBridge route, which runs this kernel function with the same inputs"
+    )]
     pub fn mean_contrast(
+        &self,
+        contrast: &DiscreteContrast,
+        ctx: &ExecutionContext,
+    ) -> Result<DiscretizedContrast, BridgeRefusal> {
+        self.mean_contrast_kernel(contrast, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn mean_contrast_kernel(
         &self,
         contrast: &DiscreteContrast,
         ctx: &ExecutionContext,

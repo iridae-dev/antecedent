@@ -201,7 +201,7 @@ impl CompiledLearnedJointTransport {
     ) -> Result<(LearnedJointArtifactWire, LearnedJointFit), IoError> {
         let publication = self.program.gate(ctx).map_err(|refusal| io_refusal(&refusal))?;
         let input = self.program.input();
-        publication.finish(LearnedJointArtifactWire::build(
+        publication.finish(LearnedJointArtifactWire::build_kernel(
             &input.identification,
             &input.model,
             &input.sources,
@@ -225,7 +225,7 @@ impl CompiledLearnedJointTransport {
     ) -> Result<(LearnedJointArtifactWire, LearnedJointFit, MeasuredInference), IoError> {
         let publication = self.program.gate(ctx).map_err(|refusal| io_refusal(&refusal))?;
         let input = self.program.input();
-        publication.finish(LearnedJointArtifactWire::build_measured(
+        publication.finish(LearnedJointArtifactWire::build_measured_kernel(
             &input.identification,
             &input.model,
             &input.sources,
@@ -265,7 +265,7 @@ impl CompiledJointBayesianTransport {
     ) -> Result<(JointBayesianArtifactWire, JointTransportFit, MeasuredInference), IoError> {
         let publication = self.program.gate(ctx).map_err(|refusal| io_refusal(&refusal))?;
         let input = self.program.input();
-        publication.finish(JointBayesianArtifactWire::build_measured(
+        publication.finish(JointBayesianArtifactWire::build_measured_kernel(
             &input.identification,
             &input.model,
             &input.sources,

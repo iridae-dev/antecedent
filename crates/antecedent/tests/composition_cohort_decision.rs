@@ -132,7 +132,7 @@ fn compact_prediction_replays_into_a_supported_cohort_and_names_missing_refit_in
         BundleStage::CallbackUnavailable,
     );
     let model = RetainedEffectModel::from_compact_export(&export).unwrap();
-    let cohort = CohortDecisionSource::build(
+    let cohort = CohortDecisionSource::build_kernel(
         &model,
         observed.cohort(),
         "mmHg",
@@ -176,7 +176,7 @@ fn revised(source: &CohortDecisionSource, ctx: &ExecutionContext) -> CohortDecis
         vec![0.8, 0.1, 0.1],
     )
     .unwrap();
-    CohortDecisionSource::build(
+    CohortDecisionSource::build_kernel(
         source.model(),
         &cohort,
         source.outcome_units(),

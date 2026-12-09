@@ -545,15 +545,37 @@ impl CovarianceSpec {
     /// # Errors
     /// The refusals of [`Self::estimators`] and of the covariance estimators
     /// (`scenario_covariance.*`).
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled SharedScenarioCovariance route, which runs this kernel function with the same inputs"
+    )]
     pub fn compute(&self, ctx: &ExecutionContext) -> Result<ScenarioCovariance, IoError> {
-        self.compute_within(ctx, &ScenarioCovarianceConsumeLimits::default())
+        self.compute_kernel(ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn compute_kernel(&self, ctx: &ExecutionContext) -> Result<ScenarioCovariance, IoError> {
+        self.compute_within_kernel(ctx, &ScenarioCovarianceConsumeLimits::default())
     }
 
     /// [`Self::compute`] under the caller's bounds instead of [`MAX_TABLE_ROWS`].
     ///
     /// # Errors
     /// As [`Self::compute`].
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled SharedScenarioCovariance route, which runs this kernel function with the same inputs"
+    )]
     pub fn compute_within(
+        &self,
+        ctx: &ExecutionContext,
+        limits: &ScenarioCovarianceConsumeLimits,
+    ) -> Result<ScenarioCovariance, IoError> {
+        self.compute_within_kernel(ctx, limits)
+    }
+
+    #[doc(hidden)]
+    pub fn compute_within_kernel(
         &self,
         ctx: &ExecutionContext,
         limits: &ScenarioCovarianceConsumeLimits,

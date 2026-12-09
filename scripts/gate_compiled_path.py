@@ -105,14 +105,13 @@ DISPOSITIONS = ("owner", "forwarder", "consumer", "not_scientific")
 
 # A `forwarder` row without `direct = true` is a non-deprecated kernel item the facade
 # reaches. With this set, such a row fails: the item is deprecated as a direct wrapper, or it
-# is classified as what it is. Off until every kernel item that runs under a compiled route
-# has one; `COMPILED_PATH_STRICT_FORWARDERS=1` turns it on for a run.
-STRICT_FORWARDERS = False
+# is classified as what it is. `COMPILED_PATH_STRICT_FORWARDERS=0` turns it off for a run.
+STRICT_FORWARDERS = True
 STRICT_FORWARDERS_ENV = "COMPILED_PATH_STRICT_FORWARDERS"
 
 
 def strict_forwarders() -> bool:
-    return STRICT_FORWARDERS or os.environ.get(STRICT_FORWARDERS_ENV) == "1"
+    return STRICT_FORWARDERS and os.environ.get(STRICT_FORWARDERS_ENV) != "0"
 DISPOSITION_FIELD = {"owner": "unit", "forwarder": "unit", "not_scientific": "reason"}
 CONTEXT_TYPE = "ExecutionContext"
 DATA_TYPES = frozenset(

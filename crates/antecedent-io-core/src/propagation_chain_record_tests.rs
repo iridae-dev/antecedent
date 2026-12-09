@@ -88,7 +88,7 @@ fn release_draft() -> PropagationChainRecordWire {
 }
 
 fn release() -> PropagationChainRecordWire {
-    PropagationChainRecordWire::seal(release_draft(), &ctx()).expect("seals")
+    PropagationChainRecordWire::seal_kernel(release_draft(), &ctx()).expect("seals")
 }
 
 fn stage<'a>(record: &'a PropagationChainRecordWire, id: &str) -> &'a ChainStageResultWire {
@@ -130,7 +130,7 @@ fn assumption_envelope_retains_two_axes_and_replays_changes() {
         )],
     )
     .with_output_quantity(predictive_quantity());
-    let record = PropagationChainRecordWire::seal(draft, &ctx()).expect("mixed enclosure");
+    let record = PropagationChainRecordWire::seal_kernel(draft, &ctx()).expect("mixed enclosure");
     assert_eq!(record.version, PROPAGATION_CHAIN_ASSUMPTION_VERSION);
     assert_eq!(record.label, "assumption_envelope");
     let lower: Vec<u64> = [1.0_f64, 2.0, 3.0].iter().map(|x| x.to_bits()).collect();
@@ -190,7 +190,7 @@ fn assumption_envelope_decision_is_conditional_and_replayed() {
         functional_id: "utility_score".into(),
         ..predictive_quantity()
     });
-    let record = PropagationChainRecordWire::seal(draft, &ctx()).expect("robust comparison");
+    let record = PropagationChainRecordWire::seal_kernel(draft, &ctx()).expect("robust comparison");
     assert_eq!(stage(&record, "utility").count("robust_verdict_code"), Some(2));
     let consumed = record.consume(Some(&record.identity), &ctx()).expect("replay");
     assert_eq!(consumed.results, record.results);
@@ -222,7 +222,7 @@ fn predictive_mapping_retains_the_replayable_outcome_law() {
         wrong_mapping.plan(),
         Err(Error::Refused(refusal)) if refusal.code() == "distribution_meaning_mismatch"
     ));
-    let record = PropagationChainRecordWire::seal(draft, &ctx()).expect("predictive law");
+    let record = PropagationChainRecordWire::seal_kernel(draft, &ctx()).expect("predictive law");
     assert_eq!(record.version, PROPAGATION_CHAIN_LAW_VERSION);
     assert_eq!(record.label, "predictive_propagation");
     let expected: Vec<u64> = [0.5_f64, 2.5, 2.5, 4.5].iter().map(|v| v.to_bits()).collect();
@@ -264,7 +264,8 @@ fn predictive_input_and_new_innovation_keep_distinct_meanings() {
         )],
     )
     .with_output_quantity(predictive_quantity());
-    let sealed = PropagationChainRecordWire::seal(draft.clone(), &ctx()).expect("new outcome law");
+    let sealed =
+        PropagationChainRecordWire::seal_kernel(draft.clone(), &ctx()).expect("new outcome law");
     assert_eq!(sealed.output_draws.as_ref().map(Vec::len), Some(3));
     let mut sampling = draft;
     sampling.sources[0].meaning = Some(LawMeaning::Sampling.as_str().to_owned());
@@ -310,7 +311,7 @@ fn posterior_law_reweights_and_withdraws_with_its_source() {
             ChainOpWire::affine(ChainCoefficientWire::fixed(2.0), ChainCoefficientWire::fixed(0.0)),
         )],
     );
-    let record = PropagationChainRecordWire::seal(draft, &ctx()).expect("posterior law");
+    let record = PropagationChainRecordWire::seal_kernel(draft, &ctx()).expect("posterior law");
     assert_eq!(record.version, PROPAGATION_CHAIN_LAW_VERSION);
     assert_eq!(
         record.output_draws,
@@ -343,7 +344,7 @@ fn version_one_posterior_summary_remains_consumable() {
             ChainOpWire::affine(ChainCoefficientWire::fixed(1.0), ChainCoefficientWire::fixed(0.0)),
         )],
     );
-    let mut old = PropagationChainRecordWire::seal(draft, &ctx()).expect("new record");
+    let mut old = PropagationChainRecordWire::seal_kernel(draft, &ctx()).expect("new record");
     old.version = PROPAGATION_CHAIN_VERSION;
     old.required_features = vec![PROPAGATION_CHAIN_FEATURE.to_owned()];
     old.output_draws = None;
@@ -485,11 +486,11 @@ fn the_identity_ignores_the_order_of_declared_factors_but_not_their_content() {
         .with_factor(SharedFactorKind::Cluster, "c1");
     let mut b = a.clone();
     b.sources[0].factors.reverse();
-    let sealed_a = PropagationChainRecordWire::seal(a.clone(), &ctx()).expect("seals");
-    let sealed_b = PropagationChainRecordWire::seal(b, &ctx()).expect("seals");
+    let sealed_a = PropagationChainRecordWire::seal_kernel(a.clone(), &ctx()).expect("seals");
+    let sealed_b = PropagationChainRecordWire::seal_kernel(b, &ctx()).expect("seals");
     assert_eq!(sealed_a.identity, sealed_b.identity);
     a.sources[0].factors[1].id = "m2".to_owned();
-    let sealed_c = PropagationChainRecordWire::seal(a, &ctx()).expect("seals");
+    let sealed_c = PropagationChainRecordWire::seal_kernel(a, &ctx()).expect("seals");
     assert_ne!(sealed_a.identity, sealed_c.identity);
 }
 
@@ -558,7 +559,7 @@ fn pool_draft(dependent: bool, declare_overlap: bool) -> PropagationChainRecordW
 
 #[test]
 fn an_independent_pool_of_overlapping_evidence_is_refused_with_its_next_attempt() {
-    let refusal = PropagationChainRecordWire::seal(pool_draft(false, true), &ctx())
+    let refusal = PropagationChainRecordWire::seal_kernel(pool_draft(false, true), &ctx())
         .expect_err("refused")
         .to_refusal();
     assert_eq!(refusal.code(), "evidence_double_counted");
@@ -568,7 +569,8 @@ fn an_independent_pool_of_overlapping_evidence_is_refused_with_its_next_attempt(
 
 #[test]
 fn a_dependent_pool_counts_the_shared_evidence_once() {
-    let record = PropagationChainRecordWire::seal(pool_draft(true, true), &ctx()).expect("seals");
+    let record =
+        PropagationChainRecordWire::seal_kernel(pool_draft(true, true), &ctx()).expect("seals");
     let pooled = stage(&record, "pooled");
     near(value(pooled, "weight_0"), 0.5, 1e-12);
     near(value(pooled, "weight_1"), 0.5, 1e-12);
@@ -583,7 +585,7 @@ fn a_dependent_pool_counts_the_shared_evidence_once() {
 
 #[test]
 fn an_independent_pool_of_distinct_evidence_is_supported() {
-    let record = PropagationChainRecordWire::seal(pool_draft(false, false), &ctx());
+    let record = PropagationChainRecordWire::seal_kernel(pool_draft(false, false), &ctx());
     // The declared rows differ, so the pool is supported as independent even though the
     // arithmetic of these particular draws is the overlapping design.
     let record = record.expect("distinct declared evidence seals as an independent pool");
@@ -637,12 +639,12 @@ fn coupling(x: &[f64], y: &[f64]) -> PropagationChainRecordWire {
 #[test]
 fn the_same_marginals_under_different_couplings_give_opposite_decisions() {
     // X and Y each take 0 and 2 with probability 1/2.
-    let together = PropagationChainRecordWire::seal(
+    let together = PropagationChainRecordWire::seal_kernel(
         coupling(&[0.0, 0.0, 2.0, 2.0], &[0.0, 0.0, 2.0, 2.0]),
         &ctx(),
     )
     .expect("seals");
-    let apart = PropagationChainRecordWire::seal(
+    let apart = PropagationChainRecordWire::seal_kernel(
         coupling(&[0.0, 0.0, 2.0, 2.0], &[2.0, 2.0, 0.0, 0.0]),
         &ctx(),
     )
@@ -655,7 +657,7 @@ fn the_same_marginals_under_different_couplings_give_opposite_decisions() {
 fn draws_of_unrelated_tables_are_not_paired_by_index() {
     let mut draft = coupling(&[0.0, 1.0, 2.0], &[2.0, 1.0, 0.0]);
     draft.sources[1].alignment = Some("another-table".to_owned());
-    let refusal = PropagationChainRecordWire::seal(draft, &ctx()).expect_err("refused");
+    let refusal = PropagationChainRecordWire::seal_kernel(draft, &ctx()).expect_err("refused");
     assert_eq!(refusal.to_refusal().code(), "joint_law_required");
 }
 
@@ -784,8 +786,9 @@ fn update_draft(meaning: LawMeaning) -> PropagationChainRecordWire {
 
 #[test]
 fn a_future_study_updates_the_posterior_before_the_decision_is_re_evaluated() {
-    let record = PropagationChainRecordWire::seal(update_draft(LawMeaning::Posterior), &ctx())
-        .expect("seals");
+    let record =
+        PropagationChainRecordWire::seal_kernel(update_draft(LawMeaning::Posterior), &ctx())
+            .expect("seals");
     let update = stage(&record, "update");
     // theta ~ N(1/2, 1), n = 4 observations of variance 12, linear utility, reference 0:
     // the study's posterior mean has sd 1/2, so EVSI = 1/2 (phi(1) - Phi(-1)).
@@ -807,9 +810,10 @@ fn a_future_study_updates_the_posterior_before_the_decision_is_re_evaluated() {
 
 #[test]
 fn a_sampling_law_is_not_updated_by_a_future_study() {
-    let refusal = PropagationChainRecordWire::seal(update_draft(LawMeaning::Sampling), &ctx())
-        .expect_err("refused")
-        .to_refusal();
+    let refusal =
+        PropagationChainRecordWire::seal_kernel(update_draft(LawMeaning::Sampling), &ctx())
+            .expect_err("refused")
+            .to_refusal();
     assert_eq!(refusal.code(), "uncertainty_representation_insufficient");
     assert_eq!(refusal.next_attempt(), SUPPLY_POSTERIOR_DRAWS);
 }
@@ -821,7 +825,7 @@ fn a_study_too_informative_for_the_draws_is_refused() {
         *noise_sd = 1.0e-5_f64.to_bits();
     }
     let refusal =
-        PropagationChainRecordWire::seal(draft, &ctx()).expect_err("refused").to_refusal();
+        PropagationChainRecordWire::seal_kernel(draft, &ctx()).expect_err("refused").to_refusal();
     assert_eq!(refusal.code(), "posterior_draws_below_supported");
 }
 
@@ -862,8 +866,9 @@ fn interval_draft(reading: ChainReading) -> PropagationChainRecordWire {
 
 #[test]
 fn intervals_are_carried_as_an_enclosure_that_holds_under_every_coupling() {
-    let record = PropagationChainRecordWire::seal(interval_draft(ChainReading::Enclosure), &ctx())
-        .expect("seals");
+    let record =
+        PropagationChainRecordWire::seal_kernel(interval_draft(ChainReading::Enclosure), &ctx())
+            .expect("seals");
     assert_eq!(record.label, "propagation_enclosure");
     // net = 2 effect - cost lies in [0 - 0.4, 2 - 0.1] = [-0.4, 1.9]; 1 - exp(-x) is increasing.
     let net = stage(&record, "net");
@@ -878,17 +883,19 @@ fn intervals_are_carried_as_an_enclosure_that_holds_under_every_coupling() {
 #[test]
 fn an_interval_is_not_a_spread_a_posterior_or_a_reweightable_source() {
     for reading in [ChainReading::Spread, ChainReading::Posterior] {
-        let refusal = PropagationChainRecordWire::seal(interval_draft(reading), &ctx())
+        let refusal = PropagationChainRecordWire::seal_kernel(interval_draft(reading), &ctx())
             .expect_err("refused")
             .to_refusal();
         assert_eq!(refusal.code(), "uncertainty_representation_insufficient", "{reading:?}");
     }
-    let refusal = PropagationChainRecordWire::seal(interval_draft(ChainReading::Interval), &ctx())
-        .expect_err("refused")
-        .to_refusal();
+    let refusal =
+        PropagationChainRecordWire::seal_kernel(interval_draft(ChainReading::Interval), &ctx())
+            .expect_err("refused")
+            .to_refusal();
     assert_eq!(refusal.code(), "uncertainty_representation_insufficient");
-    let record = PropagationChainRecordWire::seal(interval_draft(ChainReading::Enclosure), &ctx())
-        .expect("seals");
+    let record =
+        PropagationChainRecordWire::seal_kernel(interval_draft(ChainReading::Enclosure), &ctx())
+            .expect("seals");
     let refusal = record
         .with_change(ChainChangeWire::reweight("effect", &[0.0, 0.0]), &ctx())
         .expect_err("refused")
@@ -914,13 +921,13 @@ fn a_point_only_chain_has_a_value_and_no_spread() {
             ChainOpWire::affine(ChainCoefficientWire::fixed(2.0), ChainCoefficientWire::fixed(1.0)),
         )],
     );
-    let record = PropagationChainRecordWire::seal(draft.clone(), &ctx()).expect("seals");
+    let record = PropagationChainRecordWire::seal_kernel(draft.clone(), &ctx()).expect("seals");
     assert_eq!(record.label, "point_only");
     near(value(stage(&record, "doubled"), "mean"), 7.0, 1e-12);
     let mut spread = draft;
     spread.reading = ChainReading::Spread.as_str().to_owned();
     let refusal =
-        PropagationChainRecordWire::seal(spread, &ctx()).expect_err("refused").to_refusal();
+        PropagationChainRecordWire::seal_kernel(spread, &ctx()).expect_err("refused").to_refusal();
     assert_eq!(refusal.code(), "uncertainty_representation_insufficient");
 }
 
@@ -972,7 +979,8 @@ fn correction_draft(min_magnitude: f64) -> PropagationChainRecordWire {
 
 #[test]
 fn a_ratio_expression_record_matches_the_formula_and_the_consumer_replays_it() {
-    let record = PropagationChainRecordWire::seal(correction_draft(0.5), &ctx()).expect("seals");
+    let record =
+        PropagationChainRecordWire::seal_kernel(correction_draft(0.5), &ctx()).expect("seals");
     assert_eq!(record.label, "uncalibrated_spread");
     let (q, se, sp) = rate_columns();
     let corrected: Vec<f64> =
@@ -997,9 +1005,11 @@ fn a_ratio_expression_record_matches_the_formula_and_the_consumer_replays_it() {
 
 #[test]
 fn an_expression_edit_is_refused_resealed_or_not_and_its_terms_are_part_of_the_identity() {
-    let record = PropagationChainRecordWire::seal(correction_draft(0.5), &ctx()).expect("seals");
+    let record =
+        PropagationChainRecordWire::seal_kernel(correction_draft(0.5), &ctx()).expect("seals");
     // A changed bound is part of the identity even though it changes no number here.
-    let looser = PropagationChainRecordWire::seal(correction_draft(0.25), &ctx()).expect("seals");
+    let looser =
+        PropagationChainRecordWire::seal_kernel(correction_draft(0.25), &ctx()).expect("seals");
     assert_ne!(record.identity, looser.identity);
     assert_eq!(record.results, looser.results);
     // An unsealed edit of a constant no longer matches the identity.
@@ -1029,7 +1039,8 @@ fn a_valid_expression_above_the_original_term_cap_seals_and_replays_its_numeric_
     }
     assert_eq!(terms.len(), 65);
     draft.stages[0].op = ChainOpWire::expression(terms);
-    let record = PropagationChainRecordWire::seal(draft, &ctx()).expect("65 valid terms seal");
+    let record =
+        PropagationChainRecordWire::seal_kernel(draft, &ctx()).expect("65 valid terms seal");
     let (q, _, _) = rate_columns();
     let mean = q.iter().sum::<f64>() / ROWS as f64;
     let variance = q.iter().map(|value| (value - mean).powi(2)).sum::<f64>() / (ROWS - 1) as f64;
@@ -1053,7 +1064,7 @@ fn a_denominator_that_reaches_zero_seals_nothing() {
         }
     }
     let refusal =
-        PropagationChainRecordWire::seal(draft, &ctx()).expect_err("refused").to_refusal();
+        PropagationChainRecordWire::seal_kernel(draft, &ctx()).expect_err("refused").to_refusal();
     assert_eq!(
         refusal.detail(),
         antecedent_core::reason_details::propagation_chain::DENOMINATOR_NOT_BOUNDED
@@ -1062,7 +1073,7 @@ fn a_denominator_that_reaches_zero_seals_nothing() {
     // A bound above the smallest Youden index refuses the same chain.
     let bounded = correction_draft(0.9);
     let refusal =
-        PropagationChainRecordWire::seal(bounded, &ctx()).expect_err("refused").to_refusal();
+        PropagationChainRecordWire::seal_kernel(bounded, &ctx()).expect_err("refused").to_refusal();
     assert_eq!(
         refusal.detail(),
         antecedent_core::reason_details::propagation_chain::DENOMINATOR_NOT_BOUNDED
@@ -1070,7 +1081,8 @@ fn a_denominator_that_reaches_zero_seals_nothing() {
     // A corrected rate above one is refused, never clipped.
     let mut high = correction_draft(0.0);
     high.sources[0].values[10] = 0.99_f64.to_bits();
-    let refusal = PropagationChainRecordWire::seal(high, &ctx()).expect_err("refused").to_refusal();
+    let refusal =
+        PropagationChainRecordWire::seal_kernel(high, &ctx()).expect_err("refused").to_refusal();
     assert_eq!(
         refusal.detail(),
         antecedent_core::reason_details::propagation_chain::STAGE_LEFT_DOMAIN
@@ -1086,7 +1098,7 @@ fn a_changed_assumption_about_a_rate_reweights_exactly_the_expression_that_reads
         &["q"],
         ChainOpWire::affine(ChainCoefficientWire::fixed(2.0), ChainCoefficientWire::fixed(0.0)),
     ));
-    let record = PropagationChainRecordWire::seal(draft, &ctx()).expect("seals");
+    let record = PropagationChainRecordWire::seal_kernel(draft, &ctx()).expect("seals");
     let log_weights: Vec<f64> = (0..ROWS).map(|i| 0.5 * (i as f64 / ROWS as f64)).collect();
     let changed = record
         .with_change(ChainChangeWire::reweight("se", &log_weights), &ctx())
@@ -1117,7 +1129,7 @@ fn a_record_without_expressions_keeps_its_identity_encoding() {
             ChainOpWire::affine(ChainCoefficientWire::fixed(2.0), ChainCoefficientWire::fixed(1.0)),
         )],
     );
-    let record = PropagationChainRecordWire::seal(draft, &ctx()).expect("seals");
+    let record = PropagationChainRecordWire::seal_kernel(draft, &ctx()).expect("seals");
     let mut writer = CanonicalWriter::new(PROPAGATION_CHAIN_TAG);
     writer.word(1); // format version
     writer.word(1).word(2).text("scaled"); // joint draws, spread, output
@@ -1143,7 +1155,8 @@ fn a_record_without_expressions_keeps_its_identity_encoding() {
 
 #[test]
 fn caller_limits_refuse_what_the_defaults_admit() {
-    let record = PropagationChainRecordWire::seal(correction_draft(0.5), &ctx()).expect("seals");
+    let record =
+        PropagationChainRecordWire::seal_kernel(correction_draft(0.5), &ctx()).expect("seals");
     let defaults = PropagationChainLimits::default();
     let bytes = record.export_within(&defaults).expect("exports");
     PropagationChainRecordWire::decode_within(&bytes, &defaults).expect("default bounds");
@@ -1217,8 +1230,9 @@ fn point_sources_replicated_past_the_cell_budget_are_refused_before_any_column_i
         stages,
     );
     let tight = ctx().with_memory_limit(Some(1 << 20));
-    let refusal =
-        PropagationChainRecordWire::seal(draft, &tight).expect_err("over budget").to_refusal();
+    let refusal = PropagationChainRecordWire::seal_kernel(draft, &tight)
+        .expect_err("over budget")
+        .to_refusal();
     assert_eq!(refusal.detail(), antecedent_core::SearchStop::Memory.code());
     assert!(refusal.message().contains("not entered"));
 }
@@ -1436,7 +1450,8 @@ fn joint_stream(
 fn a_joint_law_record_keeps_its_identity_encoding_and_its_bytes() {
     let x = normal_grid(1.0, 0.5);
     let y = independent_grid(2.0, 0.25);
-    let record = PropagationChainRecordWire::seal(joint_draft(&x, &y), &ctx()).expect("seals");
+    let record =
+        PropagationChainRecordWire::seal_kernel(joint_draft(&x, &y), &ctx()).expect("seals");
     assert_eq!(record.version, PROPAGATION_CHAIN_JOINT_LAW_VERSION);
     let expected = joint_stream(
         PROPAGATION_CHAIN_JOINT_LAW_TAG,
@@ -1518,7 +1533,7 @@ fn a_deferred_draft_is_never_sealed_exported_or_consumed() {
         other => panic!("expected the deferred refusal, got {other:?}"),
     };
     // The draft's record carries the deferred feature marker, so it is refused on its own.
-    refused(PropagationChainRecordWire::seal(draft.record.clone(), &ctx()).map(|_| ()));
+    refused(PropagationChainRecordWire::seal_kernel(draft.record.clone(), &ctx()).map(|_| ()));
     refused(draft.record.export().map(|_| ()));
     refused(draft.record.consume(None, &ctx()).map(|_| ()));
     // Encoded as it is, a reader that does not bind deferred tables refuses the feature.

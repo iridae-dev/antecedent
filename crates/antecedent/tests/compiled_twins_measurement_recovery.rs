@@ -246,7 +246,7 @@ fn compiled_sampled_recovery_equals_the_direct_estimate_and_its_measured_replay(
         premises_digest: Some(wire.premises_digest.clone()),
         data_digest: Some(wire.data_digest.clone()),
     };
-    let measured = SampledRecoveryArtifactWire::measure(
+    let measured = SampledRecoveryArtifactWire::measure_kernel(
         &bytes,
         &expected,
         SampledRecoveryConsumeLimits::default(),

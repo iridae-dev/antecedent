@@ -128,7 +128,22 @@ impl ConditionalLinearAdjustment {
     /// # Errors
     ///
     /// Empty modifiers, unsupported populations, or OLS failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled ConditionalDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn estimate(
+        &self,
+        data: &TabularData,
+        estimand: &IdentifiedEstimand,
+        query: &ConditionalEffectQuery,
+        ctx: &ExecutionContext,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.estimate_kernel(data, estimand, query, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn estimate_kernel(
         &self,
         data: &TabularData,
         estimand: &IdentifiedEstimand,
@@ -141,7 +156,7 @@ impl ConditionalLinearAdjustment {
             "ConditionalLinearAdjustment requires ExplicitOverride overlap policy",
         )?;
         query.validate()?;
-        self.estimate_with_means(data, estimand, query).map(|(estimate, _)| estimate)
+        self.estimate_with_means_kernel(data, estimand, query).map(|(estimate, _)| estimate)
     }
 
     /// Estimate the contrast and the two interventional arm means.
@@ -149,7 +164,21 @@ impl ConditionalLinearAdjustment {
     /// # Errors
     ///
     /// Same refusals as [`Self::estimate`].
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled ConditionalDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn estimate_with_means(
+        &self,
+        data: &TabularData,
+        estimand: &IdentifiedEstimand,
+        query: &ConditionalEffectQuery,
+    ) -> Result<(EffectEstimate, [f64; 2]), EstimationError> {
+        self.estimate_with_means_kernel(data, estimand, query)
+    }
+
+    #[doc(hidden)]
+    pub fn estimate_with_means_kernel(
         &self,
         data: &TabularData,
         estimand: &IdentifiedEstimand,
@@ -160,7 +189,8 @@ impl ConditionalLinearAdjustment {
             "ConditionalLinearAdjustment requires ExplicitOverride overlap policy",
         )?;
         query.validate()?;
-        self.estimate_ate(data, estimand, &query.inner).map(|(estimate, arms, _)| (estimate, arms))
+        self.estimate_ate_kernel(data, estimand, &query.inner)
+            .map(|(estimate, arms, _)| (estimate, arms))
     }
 
     /// Estimate the contrast, arm means, and per-arm influence functions.
@@ -174,7 +204,21 @@ impl ConditionalLinearAdjustment {
     /// # Errors
     ///
     /// Same refusals as [`Self::estimate`], or AIPW fold/overlap failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled ConditionalDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn estimate_with_arm_scores(
+        &self,
+        data: &TabularData,
+        estimand: &IdentifiedEstimand,
+        query: &ConditionalEffectQuery,
+    ) -> Result<(EffectEstimate, ConditionalArmScores), EstimationError> {
+        self.estimate_with_arm_scores_kernel(data, estimand, query)
+    }
+
+    #[doc(hidden)]
+    pub fn estimate_with_arm_scores_kernel(
         &self,
         data: &TabularData,
         estimand: &IdentifiedEstimand,
@@ -243,7 +287,7 @@ impl ConditionalLinearAdjustment {
             .with_influence(Some(Arc::from(contrast)));
             return Ok((estimate, scores));
         }
-        let (estimate, means, scores) = self.estimate_ate(data, estimand, &query.inner)?;
+        let (estimate, means, scores) = self.estimate_ate_kernel(data, estimand, &query.inner)?;
         Ok((estimate, scores.with_means(means)))
     }
 
@@ -256,7 +300,21 @@ impl ConditionalLinearAdjustment {
         clippy::too_many_lines,
         reason = "validate the query, build the interaction design, fit, then derive the point, delta-method SE and influence from the same coefficients and inverse"
     )]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled ConditionalDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn estimate_ate(
+        &self,
+        data: &TabularData,
+        estimand: &IdentifiedEstimand,
+        query: &AverageEffectQuery,
+    ) -> Result<(EffectEstimate, [f64; 2], ConditionalArmScores), EstimationError> {
+        self.estimate_ate_kernel(data, estimand, query)
+    }
+
+    #[doc(hidden)]
+    pub fn estimate_ate_kernel(
         &self,
         data: &TabularData,
         estimand: &IdentifiedEstimand,

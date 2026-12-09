@@ -8,7 +8,7 @@ use antecedent_core::ExecutionContext;
 use antecedent_estimate::PreparedBayesianProblem;
 use antecedent_prob::{
     ComposedPrior, ConflictSummary, ExternalPriorSource, PriorSet,
-    compose_external_priors_with_alphas,
+    compose_external_priors_with_alphas_kernel,
 };
 use antecedent_stats::gaussian_kl;
 
@@ -147,7 +147,8 @@ pub fn apply_conflict_and_compose(
         p_values.push(sig.p_value);
         kl_values.push(sig.kl);
     }
-    let composed = compose_external_priors_with_alphas(sources, &requested, &applied, baseline)?;
+    let composed =
+        compose_external_priors_with_alphas_kernel(sources, &requested, &applied, baseline)?;
     let summary = ConflictSummary {
         source_ids: Arc::clone(&composed.source_ids),
         alphas_requested: Arc::clone(&composed.alphas_requested),
@@ -184,7 +185,7 @@ fn estimate_conflict_signals(
             .collect();
         let requested: Vec<f64> = sources.iter().map(|s| s.weight.alpha).collect();
         let provisional =
-            compose_external_priors_with_alphas(sources, &requested, &alphas, baseline)?;
+            compose_external_priors_with_alphas_kernel(sources, &requested, &alphas, baseline)?;
         let rep = ppc.check_with_prior(problem, &provisional.prior, ctx)?;
         let pred_var = (rep.predictive_sd * rep.predictive_sd).max(1e-12);
         // KL(N(obs, pred_var) ‖ N(pred_mean, pred_var)) = 0.5 (Δμ)² / var

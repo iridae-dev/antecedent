@@ -102,7 +102,7 @@ fn build(
     model: &RetainedEffectModel,
     cohort: &CohortBinding,
 ) -> Result<CohortDecisionSource, CohortRefusal> {
-    CohortDecisionSource::build(model, cohort, "mmHg", &CohortOptions::default(), &ctx())
+    CohortDecisionSource::build_kernel(model, cohort, "mmHg", &CohortOptions::default(), &ctx())
 }
 
 fn quantity_wire(
@@ -371,13 +371,18 @@ fn schema_unit_and_contrast_mismatches_are_typed_refusals() {
         antecedent_core::reason_details::cohort_decision::FEATURE_TYPE_MISMATCH
     );
     // Units are required, and a compact response states its own.
-    let blank =
-        CohortDecisionSource::build(&model, &cohort(), " ", &CohortOptions::default(), &ctx());
+    let blank = CohortDecisionSource::build_kernel(
+        &model,
+        &cohort(),
+        " ",
+        &CohortOptions::default(),
+        &ctx(),
+    );
     assert_eq!(
         blank.unwrap_err().detail,
         antecedent_core::reason_details::cohort_decision::OUTCOME_UNITS_REQUIRED
     );
-    let wrong_units = CohortDecisionSource::build(
+    let wrong_units = CohortDecisionSource::build_kernel(
         &compact_model(),
         &cohort(),
         "g/dL",
@@ -393,8 +398,8 @@ fn schema_unit_and_contrast_mismatches_are_typed_refusals() {
         expected_contrast_regime: Some("contrast:do(t=2)-do(t=0)".into()),
         shift: None,
     };
-    let error =
-        CohortDecisionSource::build(&model, &cohort(), "mmHg", &options, &ctx()).unwrap_err();
+    let error = CohortDecisionSource::build_kernel(&model, &cohort(), "mmHg", &options, &ctx())
+        .unwrap_err();
     assert_eq!(error.code, "quantity_semantics_mismatch");
     assert_eq!(error.detail, antecedent_core::reason_details::cohort_decision::CONTRAST_MISMATCH);
     // A compact export of an absolute mean is not a contrast.
@@ -454,7 +459,8 @@ fn a_cohort_from_another_population_needs_a_declared_shift_and_support_overlap()
     // With the declaration the same prediction is issued under an assumption label.
     let declared = CovariateShiftDeclaration::new("target", "clinic_b", &["z"]);
     let options = CohortOptions { shift: Some(declared.clone()), expected_contrast_regime: None };
-    let source = CohortDecisionSource::build(&model, &other, "mmHg", &options, &ctx()).unwrap();
+    let source =
+        CohortDecisionSource::build_kernel(&model, &other, "mmHg", &options, &ctx()).unwrap();
     approx(source.mean_contrast(), 2.225);
     assert_eq!(source.support_status(), SupportStatus::Extrapolative);
     assert_eq!(source.quantity().population_id, "clinic_b");
@@ -470,8 +476,8 @@ fn a_cohort_from_another_population_needs_a_declared_shift_and_support_overlap()
         CovariateShiftDeclaration::new("elsewhere", "clinic_b", &["z"]),
     ] {
         let options = CohortOptions { shift: Some(bad), expected_contrast_regime: None };
-        let error =
-            CohortDecisionSource::build(&model, &other, "mmHg", &options, &ctx()).unwrap_err();
+        let error = CohortDecisionSource::build_kernel(&model, &other, "mmHg", &options, &ctx())
+            .unwrap_err();
         assert_eq!(error.code, "transport_not_certified");
         assert_eq!(
             error.detail,
@@ -480,8 +486,8 @@ fn a_cohort_from_another_population_needs_a_declared_shift_and_support_overlap()
     }
     // A shift declared for a cohort that is the model's own population is refused.
     let options = CohortOptions { shift: Some(declared), expected_contrast_regime: None };
-    let error =
-        CohortDecisionSource::build(&model, &cohort(), "mmHg", &options, &ctx()).unwrap_err();
+    let error = CohortDecisionSource::build_kernel(&model, &cohort(), "mmHg", &options, &ctx())
+        .unwrap_err();
     assert_eq!(
         error.detail,
         antecedent_core::reason_details::cohort_decision::SHIFT_DECLARATION_UNNEEDED
@@ -497,7 +503,7 @@ fn a_shifted_cohort_outside_the_support_is_a_transport_support_failure() {
         expected_contrast_regime: None,
     };
     let error =
-        CohortDecisionSource::build(&model, &outside, "mmHg", &options, &ctx()).unwrap_err();
+        CohortDecisionSource::build_kernel(&model, &outside, "mmHg", &options, &ctx()).unwrap_err();
     assert_eq!(error.code, "transport_support_failure");
     assert_eq!(
         error.detail,
@@ -516,7 +522,8 @@ fn the_shift_gate_is_exact_on_the_assumption_label_and_the_support_edge() {
     let declared = CovariateShiftDeclaration::new("target", "clinic_b", &["z"]);
     let options = CohortOptions { shift: Some(declared.clone()), expected_contrast_regime: None };
     // tau(-1) = 1.5 and tau(1) = 2.5: the edges of the fitted box are inside the support.
-    let source = CohortDecisionSource::build(&model, &on_edge, "mmHg", &options, &ctx()).unwrap();
+    let source =
+        CohortDecisionSource::build_kernel(&model, &on_edge, "mmHg", &options, &ctx()).unwrap();
     approx(source.mean_contrast(), 2.0);
     assert_eq!(source.support_status(), SupportStatus::Extrapolative);
 
@@ -524,7 +531,7 @@ fn the_shift_gate_is_exact_on_the_assumption_label_and_the_support_edge() {
     relabelled.assumption.push('x');
     let options = CohortOptions { shift: Some(relabelled), expected_contrast_regime: None };
     let error =
-        CohortDecisionSource::build(&model, &on_edge, "mmHg", &options, &ctx()).unwrap_err();
+        CohortDecisionSource::build_kernel(&model, &on_edge, "mmHg", &options, &ctx()).unwrap_err();
     assert_eq!(
         error.detail,
         antecedent_core::reason_details::cohort_decision::SHIFT_DECLARATION_MISMATCH
@@ -536,8 +543,8 @@ fn the_shift_gate_is_exact_on_the_assumption_label_and_the_support_edge() {
         shift: Some(CovariateShiftDeclaration::new("target", "clinic_b", &["z"])),
         expected_contrast_regime: None,
     };
-    let error =
-        CohortDecisionSource::build(&model, &just_outside, "mmHg", &options, &ctx()).unwrap_err();
+    let error = CohortDecisionSource::build_kernel(&model, &just_outside, "mmHg", &options, &ctx())
+        .unwrap_err();
     assert_eq!(
         (error.code, error.detail),
         (
@@ -742,7 +749,8 @@ fn a_declared_shift_round_trips_and_is_bound_into_the_identity() {
     let other = cohort_with("clinic_b", &[-1.0, 0.5, 1.0], &[0.2, 0.3, 0.5]);
     let declared = CovariateShiftDeclaration::new("target", "clinic_b", &["z"]);
     let options = CohortOptions { shift: Some(declared.clone()), expected_contrast_regime: None };
-    let source = CohortDecisionSource::build(&model, &other, "mmHg", &options, &ctx()).unwrap();
+    let source =
+        CohortDecisionSource::build_kernel(&model, &other, "mmHg", &options, &ctx()).unwrap();
     let bytes = source.to_bytes("cohort-decision").unwrap();
     let consumed =
         CohortDecisionSource::consume(&bytes, &CohortExpectation::for_identity(source.identity()))

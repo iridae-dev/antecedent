@@ -401,7 +401,7 @@ fn record_on_law(
     };
     let (scoped, publication) = crate::analysis::supplied_terminal::enter(ctx, handle)?;
     publication.finish(
-        PreferenceDecisionArtifact::evaluate_with_context(
+        PreferenceDecisionArtifact::evaluate_with_context_kernel(
             contract.clone(),
             law,
             measure.cloned(),

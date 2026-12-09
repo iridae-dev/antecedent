@@ -1186,7 +1186,22 @@ impl PreferenceDecisionArtifact {
     ///
     /// # Errors
     /// As [`Self::evaluate`]; a cancelled run is the answering route's `Cancelled` refusal.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TradeoffLawDecision route, which runs this kernel function with the same inputs"
+    )]
     pub fn evaluate_with_context(
+        contract: PreferenceContract,
+        source: &DistributionArtifact,
+        measure: Option<PreferenceMeasure>,
+        options: PreferenceEvaluationOptions,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, PreferenceArtifactError> {
+        Self::evaluate_with_context_kernel(contract, source, measure, options, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn evaluate_with_context_kernel(
         contract: PreferenceContract,
         source: &DistributionArtifact,
         measure: Option<PreferenceMeasure>,

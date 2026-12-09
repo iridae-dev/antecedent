@@ -427,7 +427,21 @@ impl StaticSelectiveDiscovery {
     ///
     /// A refused contract, a context whose seed is not the contract's, or an algorithm
     /// failure (data, test, graph, resource or cancellation).
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoverStatic route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &mut self,
+        contract: &StaticDiscoveryContract,
+        data: &TabularData,
+        ctx: &ExecutionContext,
+    ) -> Result<SelectiveRunReport, SelectiveDiscoveryError> {
+        self.run_kernel(contract, data, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &mut self,
         contract: &StaticDiscoveryContract,
         data: &TabularData,
@@ -497,7 +511,21 @@ impl StaticSelectiveDiscovery {
     ///
     /// Missing raw data, data or configuration that differ from the state's, an invalid or
     /// incomplete receipt set, or a replay that does not reproduce the recorded result.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoverStatic route, which runs this kernel function with the same inputs"
+    )]
     pub fn resume(
+        contract: &StaticDiscoveryContract,
+        data: Option<&TabularData>,
+        state: &PortableDiscoveryState,
+        ctx: &ExecutionContext,
+    ) -> Result<(Self, SelectiveRunReport), SelectiveDiscoveryError> {
+        Self::resume_kernel(contract, data, state, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn resume_kernel(
         contract: &StaticDiscoveryContract,
         data: Option<&TabularData>,
         state: &PortableDiscoveryState,
@@ -596,7 +624,21 @@ impl TemporalSelectiveDiscovery {
     ///
     /// A refused contract, a context whose seed is not the contract's, or an algorithm
     /// failure (data, test, graph, resource or cancellation).
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoverTemporal route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &mut self,
+        contract: &TemporalDiscoveryContract,
+        data: &TimeSeriesData,
+        ctx: &ExecutionContext,
+    ) -> Result<SelectiveRunReport, SelectiveDiscoveryError> {
+        self.run_kernel(contract, data, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &mut self,
         contract: &TemporalDiscoveryContract,
         data: &TimeSeriesData,
@@ -658,7 +700,21 @@ impl TemporalSelectiveDiscovery {
     /// # Errors
     ///
     /// As [`StaticSelectiveDiscovery::resume`].
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoverTemporal route, which runs this kernel function with the same inputs"
+    )]
     pub fn resume(
+        contract: &TemporalDiscoveryContract,
+        data: Option<&TimeSeriesData>,
+        state: &PortableDiscoveryState,
+        ctx: &ExecutionContext,
+    ) -> Result<(Self, SelectiveRunReport), SelectiveDiscoveryError> {
+        Self::resume_kernel(contract, data, state, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn resume_kernel(
         contract: &TemporalDiscoveryContract,
         data: Option<&TimeSeriesData>,
         state: &PortableDiscoveryState,
@@ -701,7 +757,20 @@ impl TemporalSelectiveDiscovery {
 ///
 /// A scope the contract does not fit, a refused contract, a context whose seed is not the
 /// contract's, or an algorithm failure.
+#[deprecated(
+    since = "3.1.0",
+    note = "use the compiled DiscoverStatic route, which runs this kernel function with the same inputs"
+)]
 pub fn run_scoped_static(
+    scoped: &ScopedDiscoveryContract,
+    data: &TabularData,
+    ctx: &ExecutionContext,
+) -> Result<(DiscoveryOutcome, SelectiveRunReport), SelectiveDiscoveryError> {
+    run_scoped_static_kernel(scoped, data, ctx)
+}
+
+#[doc(hidden)]
+pub fn run_scoped_static_kernel(
     scoped: &ScopedDiscoveryContract,
     data: &TabularData,
     ctx: &ExecutionContext,

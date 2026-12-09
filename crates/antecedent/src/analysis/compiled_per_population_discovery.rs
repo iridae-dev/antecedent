@@ -52,7 +52,8 @@ use crate::planner::statistical::{Realization, StatisticalProgram};
 const PLAN_ID: &str = "per_population_structure_search.v1";
 const QUESTION_TAG: &str = "antecedent.per_population_structure_search.question.v1";
 const SOURCE_TAG: &str = "antecedent.per_population_structure_search.rows.v1";
-const EVALUATOR: &str = "antecedent_discovery::selective::populations::PerPopulationDiscovery::run";
+const EVALUATOR: &str =
+    "antecedent_discovery::selective::populations::PerPopulationDiscovery::run_kernel";
 /// One static selective contract and the rows of every declared population.
 ///
 /// Each population is a label and its own rows; labels are distinct and the rows of two

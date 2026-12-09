@@ -96,7 +96,22 @@ impl DirectLingam {
         clippy::too_many_lines,
         reason = "one algorithm pipeline over shared mutable graph state; the phases are marked in place"
     )]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoverStatic route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &self,
+        data: &TabularData,
+        variables: &[VariableId],
+        _workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<StaticDagDiscoveryResult, DiscoveryError> {
+        self.run_kernel(data, variables, _workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &self,
         data: &TabularData,
         variables: &[VariableId],

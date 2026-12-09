@@ -332,7 +332,8 @@ pub(crate) fn retain_predictive_replicates(
         .and_then(|b| b.checked_add(rows.checked_mul(f64_size + size_of::<usize>())?));
     let retention = admit(retained_bytes)?;
     let _transient = admit(cells.checked_mul(f64_size))?;
-    let check = PosteriorPredictiveCheck::for_estimator(fitter, ctx).with_n_sims(bounds.n_sims);
+    let check =
+        PosteriorPredictiveCheck::for_estimator_kernel(fitter, ctx).with_n_sims(bounds.n_sims);
     let target = PredictiveTarget::new(
         quantity,
         Horizon::Contemporaneous,

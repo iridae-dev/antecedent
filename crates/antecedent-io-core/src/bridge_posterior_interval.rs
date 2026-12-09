@@ -52,7 +52,21 @@ impl PosteriorAffineBridge {
     /// # Errors
     /// A pair of marginals, an unsupported or ambiguous coordinate, a second coefficient
     /// uncertainty model, an uncovered source row, or an inadmissible request.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled PosteriorAffineBridge route, which runs this kernel function with the same inputs"
+    )]
     pub fn interval(
+        &self,
+        source: &DistributionArtifact,
+        level: f64,
+        ctx: &ExecutionContext,
+    ) -> Result<PosteriorBridgeInterval, JointOutcomeBridgeError> {
+        self.interval_kernel(source, level, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn interval_kernel(
         &self,
         source: &DistributionArtifact,
         level: f64,

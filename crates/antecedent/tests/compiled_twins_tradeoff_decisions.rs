@@ -439,9 +439,14 @@ fn a_compiled_record_equals_the_directly_evaluated_record() {
     )
     .unwrap();
     let compiled = program.record(&ctx).unwrap();
-    let direct =
-        PreferenceDecisionArtifact::evaluate_with_context(declared, &law(), None, options(), &ctx)
-            .unwrap();
+    let direct = PreferenceDecisionArtifact::evaluate_with_context_kernel(
+        declared,
+        &law(),
+        None,
+        options(),
+        &ctx,
+    )
+    .unwrap();
     assert_same(&compiled, &direct);
     assert_eq!(compiled.to_bytes("record").unwrap(), direct.to_bytes("record").unwrap());
 

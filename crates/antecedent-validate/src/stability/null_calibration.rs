@@ -106,7 +106,20 @@ impl SyntheticNullCalibration {
         clippy::cast_possible_truncation,
         reason = "the synthetic-null variable count is a small simulation size, far below 2^32"
     )]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled DiscoveryValidation route, which runs this kernel function with the same inputs"
+    )]
     pub fn run(
+        &self,
+        _workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<NullCalibrationReport, ValidationError> {
+        self.run_kernel(_workspace, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn run_kernel(
         &self,
         _workspace: &mut DiscoveryWorkspace,
         ctx: &ExecutionContext,

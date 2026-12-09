@@ -202,7 +202,7 @@ impl PreparedDecisionReliability {
         // Refuse before the artifact is built so the refusal keeps its own code.
         assess(&draws, validation.as_ref(), &request, ctx)
             .map_err(|error| DecisionReliabilityRefusal::from_error(&error))?;
-        let artifact = DecisionReliabilityArtifact::new(draws, validation, request, ctx)
+        let artifact = DecisionReliabilityArtifact::new_kernel(draws, validation, request, ctx)
             .map_err(|error| DecisionReliabilityRefusal::from_io(&error))?;
         Ok(Self { artifact })
     }
@@ -319,9 +319,13 @@ impl PreparedDecisionReliability {
         carrier
             .assess(validation.as_ref(), &request, ctx)
             .map_err(|error| DecisionReliabilityRefusal::from_error(&error))?;
-        let artifact =
-            DecisionReliabilityArtifact::new(carrier.draws().clone(), validation, request, ctx)
-                .map_err(|error| DecisionReliabilityRefusal::from_io(&error))?;
+        let artifact = DecisionReliabilityArtifact::new_kernel(
+            carrier.draws().clone(),
+            validation,
+            request,
+            ctx,
+        )
+        .map_err(|error| DecisionReliabilityRefusal::from_io(&error))?;
         Ok(Self { artifact })
     }
 

@@ -863,7 +863,23 @@ impl SequentialEvaluationArtifact {
     /// # Errors
     /// Any evaluation refusal, a body over the receipt bounds, or an
     /// encoding failure.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled SequentialPolicyEvaluation route, which runs this kernel function with the same inputs"
+    )]
     pub fn new(
+        model: &FiniteSequentialModel,
+        policy: &ContingentPolicy,
+        off_policy: Option<&OffPolicyInput>,
+        rollout: Option<RolloutConfig>,
+        limits: EvaluationLimits,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, IoError> {
+        Self::new_kernel(model, policy, off_policy, rollout, limits, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn new_kernel(
         model: &FiniteSequentialModel,
         policy: &ContingentPolicy,
         off_policy: Option<&OffPolicyInput>,

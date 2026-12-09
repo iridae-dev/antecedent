@@ -34,8 +34,9 @@ use antecedent_prob::{
     GammaHyperparameters, KernelFamily, PriorSet, ProbError, TargetOverlap, TransportAdjustment,
     TransportContext, TransportError, TransportKernel, TransportOutcome, TransportPolicy,
     WeightedTarget, apply_transport, apply_weighted_target_transport, compose_beta_power_priors,
-    compose_external_priors, compose_external_priors_with_alphas, compose_gamma_power_priors,
-    compose_with_transport, compose_with_weighted_target_transport, kernel_bandwidth_sensitivity,
+    compose_external_priors, compose_external_priors_with_alphas_kernel,
+    compose_gamma_power_priors, compose_with_transport, compose_with_weighted_target_transport,
+    kernel_bandwidth_sensitivity,
 };
 
 use super::{KernelProgram, KernelProgramShape, KernelRealization};
@@ -581,7 +582,7 @@ impl CompiledExternalPriorComposition {
         let input = self.program.input();
         publication.finish(match &input.alphas {
             None => compose_external_priors(&input.sources, &input.baseline),
-            Some((requested, applied)) => compose_external_priors_with_alphas(
+            Some((requested, applied)) => compose_external_priors_with_alphas_kernel(
                 &input.sources,
                 requested,
                 applied,

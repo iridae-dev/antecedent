@@ -669,14 +669,14 @@ impl super::Study {
             const PPC_ALPHA: f64 = 0.05;
             let sims = super::super::latency::predictive_check_sims(self.latency_mode);
             let ppc_prior = est.prior_in_force(prep.design.ncols);
-            let prior_rep = PriorPredictiveCheck::for_estimator(est, ctx)
+            let prior_rep = PriorPredictiveCheck::for_estimator_kernel(est, ctx)
                 .with_n_sims(sims)
                 .check_with_prior(prep, &ppc_prior, ctx)
                 .map_err(CausalError::from)?;
             refutations.push(prior_rep.to_refutation_report(estimate.ate, PPC_ALPHA));
             predictive_checks.push(prior_rep);
 
-            let post_rep = PosteriorPredictiveCheck::for_estimator(est, ctx)
+            let post_rep = PosteriorPredictiveCheck::for_estimator_kernel(est, ctx)
                 .with_n_sims(sims)
                 .check(prep, &posterior)
                 .map_err(CausalError::from)?;

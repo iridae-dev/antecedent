@@ -452,7 +452,7 @@ fn prediction_smoke_pin() {
     )
     .unwrap();
     let policy = KernelPolicy::default_policy();
-    let pred = TemporalLinearPredictor::fit(
+    let pred = TemporalLinearPredictor::fit_kernel(
         &data,
         VariableId::from_raw(1),
         [LaggedColumn { variable: VariableId::from_raw(0), lag: Lag::from_raw(1) }],

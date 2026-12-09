@@ -163,7 +163,7 @@ impl CompiledPagIdentification {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<PagIdentificationArtifact, PagReplayError> {
-        self.execute_with_stop_policy(ctx, PagIdentificationArtifact::execute)
+        self.execute_with_stop_policy(ctx, PagIdentificationArtifact::execute_kernel)
     }
 
     /// Run identification and retain a deterministic work or depth stop.
@@ -174,7 +174,7 @@ impl CompiledPagIdentification {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<PagIdentificationArtifact, PagReplayError> {
-        self.execute_with_stop_policy(ctx, PagIdentificationArtifact::execute_retaining_stop)
+        self.execute_with_stop_policy(ctx, PagIdentificationArtifact::execute_retaining_stop_kernel)
     }
 
     fn execute_with_stop_policy(

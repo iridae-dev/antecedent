@@ -504,7 +504,20 @@ impl PriorPredictiveCheck {
 
     /// 200 sims under the observation family `estimator` fits, seeded from `ctx`.
     #[must_use]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn for_estimator(estimator: &BayesianGComputationAte, ctx: &ExecutionContext) -> Self {
+        Self::for_estimator_kernel(estimator, ctx)
+    }
+
+    #[must_use]
+    #[doc(hidden)]
+    pub fn for_estimator_kernel(
+        estimator: &BayesianGComputationAte,
+        ctx: &ExecutionContext,
+    ) -> Self {
         Self { n_sims: 200, seed: ctx.rng.master_seed(), family: estimator.glm_family() }
     }
 
@@ -522,14 +535,27 @@ impl PriorPredictiveCheck {
     /// # Errors
     ///
     /// Empty design.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn check(
+        &self,
+        problem: &PreparedBayesianProblem,
+        ctx: &ExecutionContext,
+    ) -> Result<PredictiveCheckReport, ValidationError> {
+        self.check_kernel(problem, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn check_kernel(
         &self,
         problem: &PreparedBayesianProblem,
         ctx: &ExecutionContext,
     ) -> Result<PredictiveCheckReport, ValidationError> {
         let p = problem.design.ncols;
         let prior = PriorSet::weakly_informative(p);
-        self.check_with_prior(problem, &prior, ctx)
+        self.check_with_prior_kernel(problem, &prior, ctx)
     }
 
     /// Run prior predictive check under an explicit coefficient prior.
@@ -547,7 +573,21 @@ impl PriorPredictiveCheck {
     ///
     /// Empty design, missing Gaussian coefficient prior, or an invalid residual
     /// variance specification.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn check_with_prior(
+        &self,
+        problem: &PreparedBayesianProblem,
+        prior: &PriorSet,
+        ctx: &ExecutionContext,
+    ) -> Result<PredictiveCheckReport, ValidationError> {
+        self.check_with_prior_kernel(problem, prior, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn check_with_prior_kernel(
         &self,
         problem: &PreparedBayesianProblem,
         prior: &PriorSet,
@@ -751,7 +791,20 @@ impl PosteriorPredictiveCheck {
 
     /// 200 draws under the observation family `estimator` fits, seeded from `ctx`.
     #[must_use]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn for_estimator(estimator: &BayesianGComputationAte, ctx: &ExecutionContext) -> Self {
+        Self::for_estimator_kernel(estimator, ctx)
+    }
+
+    #[must_use]
+    #[doc(hidden)]
+    pub fn for_estimator_kernel(
+        estimator: &BayesianGComputationAte,
+        ctx: &ExecutionContext,
+    ) -> Self {
         Self { n_sims: 200, family: estimator.glm_family(), seed: ctx.rng.master_seed() }
     }
 

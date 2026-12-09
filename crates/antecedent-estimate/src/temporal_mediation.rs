@@ -216,6 +216,10 @@ impl TemporalMediationEstimator {
     /// # Errors
     ///
     /// Incompatible estimand, an empty or repeated mediator set, or OLS failures.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TemporalMediationCpdag route, which runs this kernel function with the same inputs"
+    )]
     pub fn estimate(
         &self,
         data: &TimeSeriesData,
@@ -223,11 +227,26 @@ impl TemporalMediationEstimator {
         query: &MediationQuery,
         ctx: &ExecutionContext,
     ) -> Result<TemporalMediationEstimate, EstimationError> {
-        self.estimate_with_extras(data, estimand, query, &[], ctx)
+        self.estimate_kernel(data, estimand, query, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn estimate_kernel(
+        &self,
+        data: &TimeSeriesData,
+        estimand: &IdentifiedEstimand,
+        query: &MediationQuery,
+        ctx: &ExecutionContext,
+    ) -> Result<TemporalMediationEstimate, EstimationError> {
+        self.estimate_with_extras_kernel(data, estimand, query, &[], ctx)
     }
 
     /// Refit the mediation contrast with additional contemporaneous covariates
     /// in both mechanism regressions (used by mediation-native sensitivity checks).
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TemporalMediationCpdag route, which runs this kernel function with the same inputs"
+    )]
     pub fn estimate_with_extras(
         &self,
         data: &TimeSeriesData,
@@ -236,7 +255,19 @@ impl TemporalMediationEstimator {
         extra: &[antecedent_core::VariableId],
         ctx: &ExecutionContext,
     ) -> Result<TemporalMediationEstimate, EstimationError> {
-        self.estimate_with_adjustment(data, estimand, query, &[], extra, ctx)
+        self.estimate_with_extras_kernel(data, estimand, query, extra, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn estimate_with_extras_kernel(
+        &self,
+        data: &TimeSeriesData,
+        estimand: &IdentifiedEstimand,
+        query: &MediationQuery,
+        extra: &[antecedent_core::VariableId],
+        ctx: &ExecutionContext,
+    ) -> Result<TemporalMediationEstimate, EstimationError> {
+        self.estimate_with_adjustment_kernel(data, estimand, query, &[], extra, ctx)
     }
 
     /// Fit with graph-derived lagged baseline covariates and optional RCC columns.
@@ -244,7 +275,24 @@ impl TemporalMediationEstimator {
     /// Point estimates only, plus iid analytic SEs when [`Self::allow_iid_sobel_se`]
     /// is set (NaN otherwise, for every contrast). Dependence-honest uncertainty
     /// comes from [`Self::estimate_with_block_bootstrap`].
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TemporalMediationCpdag route, which runs this kernel function with the same inputs"
+    )]
     pub fn estimate_with_adjustment(
+        &self,
+        data: &TimeSeriesData,
+        estimand: &IdentifiedEstimand,
+        query: &MediationQuery,
+        adjustment: &[LaggedColumn],
+        extra: &[antecedent_core::VariableId],
+        ctx: &ExecutionContext,
+    ) -> Result<TemporalMediationEstimate, EstimationError> {
+        self.estimate_with_adjustment_kernel(data, estimand, query, adjustment, extra, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn estimate_with_adjustment_kernel(
         &self,
         data: &TimeSeriesData,
         estimand: &IdentifiedEstimand,
@@ -340,7 +388,24 @@ impl TemporalMediationEstimator {
     /// # Errors
     ///
     /// Validation or point-fit failures. Failed replicates are counted, not raised.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TemporalMediationCpdag route, which runs this kernel function with the same inputs"
+    )]
     pub fn estimate_with_block_bootstrap(
+        &self,
+        data: &TimeSeriesData,
+        estimand: &IdentifiedEstimand,
+        query: &MediationQuery,
+        adjustment: &[LaggedColumn],
+        bootstrap: crate::temporal_block::BlockBootstrap,
+        ctx: &ExecutionContext,
+    ) -> Result<(TemporalMediationEstimate, TemporalMediationBlockSe), EstimationError> {
+        self.estimate_with_block_bootstrap_kernel(data, estimand, query, adjustment, bootstrap, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn estimate_with_block_bootstrap_kernel(
         &self,
         data: &TimeSeriesData,
         estimand: &IdentifiedEstimand,
@@ -461,7 +526,23 @@ impl TemporalMediationEstimator {
     /// # Errors
     ///
     /// Validation failures or fewer than four intact windows.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TemporalMediationDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn window_selection(
+        &self,
+        data: &TimeSeriesData,
+        estimand: &IdentifiedEstimand,
+        query: &MediationQuery,
+        adjustment: &[LaggedColumn],
+        ctx: &ExecutionContext,
+    ) -> Result<crate::GapSelection, EstimationError> {
+        self.window_selection_kernel(data, estimand, query, adjustment, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn window_selection_kernel(
         &self,
         data: &TimeSeriesData,
         estimand: &IdentifiedEstimand,
@@ -1010,6 +1091,10 @@ impl TemporalMediationEstimator {
     /// # Errors
     ///
     /// Propagates [`Self::estimate`].
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TemporalMediationDag route, which runs this kernel function with the same inputs"
+    )]
     pub fn effect_surface(
         &self,
         data: &TimeSeriesData,
@@ -1017,7 +1102,18 @@ impl TemporalMediationEstimator {
         query: &MediationQuery,
         ctx: &ExecutionContext,
     ) -> Result<TemporalEffectSurface, EstimationError> {
-        let est = self.estimate(data, estimand, query, ctx)?;
+        self.effect_surface_kernel(data, estimand, query, ctx)
+    }
+
+    #[doc(hidden)]
+    pub fn effect_surface_kernel(
+        &self,
+        data: &TimeSeriesData,
+        estimand: &IdentifiedEstimand,
+        query: &MediationQuery,
+        ctx: &ExecutionContext,
+    ) -> Result<TemporalEffectSurface, EstimationError> {
+        let est = self.estimate_kernel(data, estimand, query, ctx)?;
         TemporalEffectSurface::from_components(est.total, est.direct, est.mediated)
     }
 }
