@@ -1017,7 +1017,7 @@ pub(crate) struct IdentificationSection {
 /// `overlap_ess` / `overlap_propensity_min` are `None` on the temporal DTO — the
 /// temporal facade has no overlap report to draw them from.
 /// One pointwise profile row of a DR-learner fit.
-type PointwiseProfiles = Vec<(Vec<f64>, f64, f64, f64, f64, usize, usize)>;
+type PointwiseProfiles = Vec<(Vec<f64>, f64, f64, f64, f64, usize, usize, f64, f64, f64)>;
 
 #[pyclass(skip_from_py_object)]
 #[derive(Clone)]
@@ -1120,7 +1120,7 @@ pub(crate) struct EstimateSection {
     #[pyo3(get)]
     published_interval: Option<(String, f64, f64, f64, String)>,
     /// Pointwise linear HC0 inference at the declared profiles: `(values, estimate,
-    /// standard_error, lower_95, upper_95, control_count, treated_count)`.
+    /// standard_error, lower_95, upper_95, control_count, treated_count, lower, upper, level)`.
     #[pyo3(get)]
     pointwise_profiles: Option<PointwiseProfiles>,
     /// Actual fitted learner spec, implementation and version, in fit order.
@@ -1560,6 +1560,9 @@ pub(crate) fn shared_study_sections(
                         row.upper_95,
                         row.control_count,
                         row.treated_count,
+                        row.lower,
+                        row.upper,
+                        row.level,
                     )
                 })
                 .collect()

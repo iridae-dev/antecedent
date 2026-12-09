@@ -221,8 +221,22 @@ def _pointwise_profiles_from_raw(raw: Any) -> tuple[PointwiseProfileView, ...] |
             upper_95=upper,
             control_count=controls,
             treated_count=treated,
+            lower=band_lower,
+            upper=band_upper,
+            level=level,
         )
-        for values, estimate, se, lower, upper, controls, treated in raw
+        for (
+            values,
+            estimate,
+            se,
+            lower,
+            upper,
+            controls,
+            treated,
+            band_lower,
+            band_upper,
+            level,
+        ) in raw
     )
 
 

@@ -37,6 +37,7 @@ const ESTIMATOR_KEYS: &[(&str, &[&str])] = &[
             "source_sampling_weights",
             "covariate_balance",
             "interval_construction",
+            "interval_level",
         ],
     ),
     (
@@ -109,6 +110,7 @@ const ESTIMATOR_KEYS: &[(&str, &[&str])] = &[
             "composed_prior",
             "alpha_selection",
             "interval_construction",
+            "interval_level",
         ],
     ),
     (
@@ -177,6 +179,7 @@ const ESTIMATOR_KEYS: &[(&str, &[&str])] = &[
             "composed_prior",
             "alpha_selection",
             "interval_construction",
+            "interval_level",
         ],
     ),
     (
@@ -191,6 +194,7 @@ const ESTIMATOR_KEYS: &[(&str, &[&str])] = &[
             "cluster_dml",
             "source_sampling_weights",
             "interval_construction",
+            "interval_level",
             "pointwise_profiles",
         ],
     ),

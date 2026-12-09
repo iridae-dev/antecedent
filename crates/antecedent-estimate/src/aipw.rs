@@ -195,6 +195,8 @@ pub struct AipwAte {
     pub outcome_prior: Option<OutcomePriorSource>,
     /// The interval construction the fit publishes under (see [`IntervalConstruction`]).
     pub interval_construction: IntervalConstruction,
+    /// Nominal level of the declared interval; defaults to [`crate::DECLARED_INTERVAL_LEVEL`].
+    pub interval_level: f64,
 }
 
 /// Physical table indices of row identities, refusing an identity the address space cannot hold.
@@ -264,6 +266,7 @@ impl AipwAte {
             sampling_weights: None,
             outcome_prior: None,
             interval_construction: IntervalConstruction::Default,
+            interval_level: crate::DECLARED_INTERVAL_LEVEL,
         }
     }
 
@@ -271,6 +274,13 @@ impl AipwAte {
     #[must_use]
     pub fn with_interval_construction(mut self, construction: IntervalConstruction) -> Self {
         self.interval_construction = construction;
+        self
+    }
+
+    /// Declare the nominal level of the interval the declared construction publishes.
+    #[must_use]
+    pub fn with_interval_level(mut self, level: f64) -> Self {
+        self.interval_level = level;
         self
     }
 
@@ -1008,7 +1018,7 @@ impl AipwAte {
         workspace: &mut AipwWorkspace,
         point: EffectEstimate,
     ) -> Result<EffectEstimate, EstimationError> {
-        let level = crate::DECLARED_INTERVAL_LEVEL;
+        let level = self.interval_level;
         match self.interval_construction {
             IntervalConstruction::PopulationLinear => {
                 let interval = self.population_linear_at(problem, workspace, point, level)?;

@@ -81,7 +81,11 @@ pub(crate) fn estimator_spec_identity(spec: &EstimatorSpec) -> EstimatorSpecWire
             EstimatorSpecWire::PropensityWeighting(EstimatorConfigWire {
                 bootstrap_interval: interval_key(cfg.inference.bootstrap_interval),
                 outcome: cfg.covariate_balance.then(|| "covariate_balanced_linear_hc3".into()),
-                interval_construction: construction_key(cfg.interval_construction, &[]),
+                interval_construction: construction_key(
+                    cfg.interval_construction,
+                    cfg.interval_level,
+                    &[],
+                ),
                 glm: Some(glm_options(&cfg.glm_options)),
                 other_levels: other_levels_key(cfg.other_levels),
                 cluster_ids: declared_clusters(
@@ -155,7 +159,11 @@ pub(crate) fn estimator_spec_identity(spec: &EstimatorSpec) -> EstimatorSpecWire
         }
         EstimatorSpec::Aipw(cfg) => EstimatorSpecWire::Aipw(EstimatorConfigWire {
             bootstrap_interval: interval_key(cfg.inference.bootstrap_interval),
-            interval_construction: construction_key(cfg.interval_construction, &[]),
+            interval_construction: construction_key(
+                cfg.interval_construction,
+                cfg.interval_level,
+                &[],
+            ),
             glm: Some(glm_options(&cfg.glm_options)),
             other_levels: other_levels_key(cfg.other_levels),
             // The declared propensity nuisance (penalty grid, inner folds, fallback) changes
@@ -269,7 +277,11 @@ pub(crate) fn estimator_spec_identity(spec: &EstimatorSpec) -> EstimatorSpecWire
                 ),
             }),
             other_levels: other_levels_key(cfg.other_levels),
-            interval_construction: construction_key(cfg.interval_construction, &[]),
+            interval_construction: construction_key(
+                cfg.interval_construction,
+                cfg.interval_level,
+                &[],
+            ),
             cluster_ids: declared_clusters(
                 cfg.units.first.as_deref(),
                 cfg.units.first_source.as_deref(),
@@ -287,6 +299,7 @@ pub(crate) fn estimator_spec_identity(spec: &EstimatorSpec) -> EstimatorSpecWire
             final_learner_config: Some(learner_identity(cfg.final_learner)),
             interval_construction: construction_key(
                 cfg.interval_construction,
+                cfg.interval_level,
                 &cfg.pointwise_profiles,
             ),
             score: cfg.units.spec.as_ref().map(|spec| {
@@ -320,10 +333,11 @@ pub(crate) fn estimator_spec_identity(spec: &EstimatorSpec) -> EstimatorSpecWire
     }
 }
 
-/// Identity key of a declared interval construction and prespecified pointwise profiles; the
-/// default with no profile is omitted.
+/// Identity key of a declared interval construction, its level and prespecified pointwise
+/// profiles; the default with no profile is omitted, and so is the default level.
 fn construction_key(
     construction: antecedent_estimate::IntervalConstruction,
+    level: f64,
     profiles: &[antecedent_estimate::CateProfile],
 ) -> Option<String> {
     if matches!(construction, antecedent_estimate::IntervalConstruction::Default)
@@ -332,6 +346,9 @@ fn construction_key(
         return None;
     }
     let mut key = construction.name().to_owned();
+    if level.to_bits() != antecedent_estimate::DECLARED_INTERVAL_LEVEL.to_bits() {
+        key.push_str(&format!(";level={:016x}", level.to_bits()));
+    }
     for profile in profiles {
         key.push_str(";profile=");
         let bits: Vec<String> =

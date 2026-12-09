@@ -883,6 +883,7 @@ fn build_treatment_declaration(
 
 fn build_interval_construction(
     dict: &Bound<'_, PyDict>,
+    estimator: &str,
 ) -> PyResult<antecedent::estimate::IntervalConstruction> {
     let Some(value) = dict.get_item("interval_construction")? else {
         return Ok(antecedent::estimate::IntervalConstruction::Default);
@@ -893,13 +894,41 @@ fn build_interval_construction(
             type_name(&value)
         ))
     })?;
-    antecedent::estimate::IntervalConstruction::from_name(&name).ok_or_else(|| {
-        invalid(format!(
-            "estimator_config interval_construction must be one of \"default\", \
+    let construction =
+        antecedent::estimate::IntervalConstruction::from_name(&name).ok_or_else(|| {
+            invalid(format!(
+                "estimator_config interval_construction must be one of \"default\", \
              \"population_linear\", \"population_linear_atc\", \"population_score\" or \
              \"population_linear_score\", got {name:?}"
+            ))
+        })?;
+    if !construction.is_formed_by(estimator) {
+        return Err(crate::with_reason_code(
+            crate::value_err(format!(
+                "{estimator} does not form the interval construction {name:?}"
+            )),
+            antecedent::reason::reason_code!("route_not_supported"),
+        ));
+    }
+    Ok(construction)
+}
+
+fn build_interval_level(dict: &Bound<'_, PyDict>) -> PyResult<f64> {
+    let Some(value) = dict.get_item("interval_level")? else {
+        return Ok(antecedent::estimate::DECLARED_INTERVAL_LEVEL);
+    };
+    let level: f64 = value.extract().map_err(|_| {
+        invalid(format!(
+            "estimator_config interval_level must be a number in (0, 1), got {}",
+            type_name(&value)
         ))
-    })
+    })?;
+    if !(level > 0.0 && level < 1.0) {
+        return Err(invalid(format!(
+            "estimator_config interval_level must lie strictly between 0 and 1, got {level}"
+        )));
+    }
+    Ok(level)
 }
 
 fn build_pointwise_profiles(
@@ -1104,7 +1133,11 @@ fn build_configured_spec(
             if get_bool(dict, "covariate_balance")?.unwrap_or(false) {
                 est = est.with_covariate_balance(true);
             }
-            est = est.with_interval_construction(build_interval_construction(dict)?);
+            est = est.with_interval_construction(build_interval_construction(
+                dict,
+                "propensity.weighting",
+            )?);
+            est = est.with_interval_level(build_interval_level(dict)?);
             est.into()
         }
         "propensity.matching" => {
@@ -1245,7 +1278,8 @@ fn build_configured_spec(
                     };
                 }
             }
-            est = est.with_interval_construction(build_interval_construction(dict)?);
+            est = est.with_interval_construction(build_interval_construction(dict, "aipw")?);
+            est = est.with_interval_level(build_interval_level(dict)?);
             est.into()
         }
         "glm.adjustment" => {
@@ -1337,7 +1371,8 @@ fn build_configured_spec(
             if let Some(prior) = build_outcome_prior(dict)? {
                 est = est.with_outcome_prior(prior);
             }
-            est = est.with_interval_construction(build_interval_construction(dict)?);
+            est = est.with_interval_construction(build_interval_construction(dict, "dml")?);
+            est = est.with_interval_level(build_interval_level(dict)?);
             est.into()
         }
         "dr.learner" => {
@@ -1364,7 +1399,8 @@ fn build_configured_spec(
             if let Some(weights) = sampling_weights {
                 est = est.with_sampling_weights(weights);
             }
-            est = est.with_interval_construction(build_interval_construction(dict)?);
+            est = est.with_interval_construction(build_interval_construction(dict, "dr.learner")?);
+            est = est.with_interval_level(build_interval_level(dict)?);
             est = est.with_pointwise_profiles(build_pointwise_profiles(dict)?);
             est.into()
         }

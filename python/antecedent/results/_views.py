@@ -321,7 +321,9 @@ class PointwiseProfileView(ResultModel):
     """Pointwise linear HC0 inference of a DR-learner at one prespecified profile.
 
     The bounds are uncalibrated. ``profile`` is in adjustment-set order; ``control_count`` and
-    ``treated_count`` are the retained observed units at the exact profile.
+    ``treated_count`` are the retained observed units at the exact profile. ``lower`` and
+    ``upper`` are the normal-approximation bounds at ``level``, the declared interval level;
+    ``lower_95`` and ``upper_95`` stay at the fixed 95% level.
     """
 
     profile: tuple[float, ...]
@@ -331,6 +333,9 @@ class PointwiseProfileView(ResultModel):
     upper_95: float
     control_count: int
     treated_count: int
+    lower: float
+    upper: float
+    level: float
 
 
 class EstimateView(ResultModel):
