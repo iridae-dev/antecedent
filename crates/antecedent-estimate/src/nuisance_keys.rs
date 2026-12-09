@@ -21,6 +21,38 @@ use crate::propensity::PreparedPropensityProblem;
 /// Version of the producing crate: a different build is a different provider.
 pub(crate) const PROVIDER_VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// Add every field of `glm` to `options`, each by its value (reals by bits): the iteration and
+/// tolerance limits, the dispersion policy, the separation ridge and the saturation admission.
+pub(crate) fn with_glm_options(options: NuisanceOptions, glm: &GlmOptions) -> NuisanceOptions {
+    use antecedent_stats::glm::NbAlphaPolicy;
+    let options = options.word("glm_max_iter", u64::from(glm.max_iter)).real("glm_tol", glm.tol);
+    let options = match glm.nb_alpha {
+        NbAlphaPolicy::Fixed(alpha) => {
+            options.text("glm_nb_alpha", "fixed").real("glm_alpha", alpha)
+        }
+        NbAlphaPolicy::MethodOfMoments => options.text("glm_nb_alpha", "method_of_moments"),
+        NbAlphaPolicy::NestedMle { max_outer, tol_alpha } => options
+            .text("glm_nb_alpha", "nested_mle")
+            .word("glm_max_outer", u64::from(max_outer))
+            .real("glm_tol_alpha", tol_alpha),
+    };
+    let options = match glm.ridge_on_separation {
+        Some(ridge) => options.word("glm_ridge_set", 1).real("glm_ridge", ridge),
+        None => options.word("glm_ridge_set", 0),
+    };
+    options.word("glm_admit_saturation", u64::from(glm.admit_boundary_saturation))
+}
+
+/// The independence unit of a fold plan as text.
+pub(crate) const fn independence_unit_name(
+    unit: crate::cluster_dml_aipw::IndependenceUnit,
+) -> &'static str {
+    match unit {
+        crate::cluster_dml_aipw::IndependenceUnit::Cluster => "cluster",
+        crate::cluster_dml_aipw::IndependenceUnit::Dyad => "dyad",
+    }
+}
+
 pub(crate) fn glm_numerical(options: &GlmOptions) -> Option<NumericalDependencies> {
     let mut dependencies = vec![
         NumericalDependency::try_new("glm_tolerance", options.tol).ok()?,
@@ -44,8 +76,7 @@ pub(crate) fn glm_crossfit_inputs(
     glm_options: &GlmOptions,
     sampling: Option<&[f64]>,
 ) -> Option<NuisanceKeyBuilder> {
-    let options = NuisanceOptions::new("glm_crossfit")
-        .text("glm", &format!("{glm_options:?}"))
+    let options = with_glm_options(NuisanceOptions::new("glm_crossfit"), glm_options)
         .word("folds", folds as u64)
         .digest(
             "fold_units",
@@ -97,7 +128,7 @@ pub(crate) fn learner_bundle_key(
         .text("treatment_learner", &treatment.identity())
         .word("folds", folds as u64)
         .word("fold_seed", problem.fold_seed)
-        .text("fold_unit_kind", &format!("{:?}", problem.fold_unit_kind))
+        .text("fold_unit_kind", independence_unit_name(problem.fold_unit_kind))
         .digest(
             "fold_units",
             problem

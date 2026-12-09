@@ -91,6 +91,37 @@ pub struct NamedOutcomePrior {
     pub prior: PriorSet,
 }
 
+/// The canonical digest of an alpha-selection request: the sources and the baseline by their
+/// identity wires, the coefficient names in order, and every selection option (reals by bits).
+fn alpha_selection_digest(request: &AlphaSelectionRequest) -> String {
+    use antecedent_core::identity::IdentityDomain;
+    use antecedent_io_core::identity::{
+        digest_wire_hex, external_compose_identity, prior_set_identity,
+    };
+    let options = &request.options;
+    let (criterion, folds) = match options.criterion {
+        antecedent_prob::AlphaCriterion::EmpiricalBayes => ("empirical_bayes", 0_u64),
+        antecedent_prob::AlphaCriterion::CrossValidated { folds } => {
+            ("cross_validated", folds as u64)
+        }
+    };
+    let names: Vec<&str> = request.coefficient_names.iter().map(|name| &**name).collect();
+    let grid: Vec<u64> = options.grid.iter().map(|alpha| alpha.to_bits()).collect();
+    let payload = (
+        "antecedent.alpha_selection.request.v2",
+        external_compose_identity(&request.sources, None),
+        prior_set_identity(&request.baseline),
+        names,
+        (criterion, folds),
+        grid,
+        options.level.to_bits(),
+        options.discrepancy_bound.map(f64::to_bits),
+        options.seed,
+    );
+    digest_wire_hex(IdentityDomain::InferenceBinding, &payload)
+        .unwrap_or_else(|error| format!("unencodable:{error}"))
+}
+
 impl OutcomePriorSource {
     /// A source from decoded posterior summaries.
     ///
@@ -132,10 +163,7 @@ impl OutcomePriorSource {
     /// study resolves it against its own table (see [`AlphaSelectionRequest`]).
     #[must_use]
     pub fn from_alpha_selection(request: AlphaSelectionRequest) -> Self {
-        let identity = format!(
-            "alpha_selection:blake3:{}",
-            antecedent_core::identity::blake3_hex(format!("{request:?}").as_bytes())
-        );
+        let identity = format!("alpha_selection:v2:{}", alpha_selection_digest(&request));
         Self {
             quantities: Vec::new(),
             mean: Vec::new(),

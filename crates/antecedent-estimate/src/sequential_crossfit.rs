@@ -226,6 +226,24 @@ const fn role_index(role: SequentialRole) -> usize {
     }
 }
 
+/// The role as stable text: its kind and the action levels it conditions on.
+fn role_name(role: SequentialRole) -> String {
+    let level = |action: ActionLevel| match action {
+        ActionLevel::Zero => "0",
+        ActionLevel::One => "1",
+    };
+    match role {
+        SequentialRole::BaselinePropensity => "baseline_propensity".to_owned(),
+        SequentialRole::FollowUpPropensity => "follow_up_propensity".to_owned(),
+        SequentialRole::TerminalOutcome { second } => {
+            format!("terminal_outcome:{}", level(second))
+        }
+        SequentialRole::NestedOutcome { first, second } => {
+            format!("nested_outcome:{}:{}", level(first), level(second))
+        }
+    }
+}
+
 fn every_role() -> [SequentialRole; ROLE_COUNT] {
     use ActionLevel::{One, Zero};
     [
@@ -294,12 +312,12 @@ impl SequentialIdentity {
             .clone()
             .word("baseline_columns", panel.baseline.len() as u64)
             .word("intermediate_columns", panel.intermediate.len() as u64)
-            .text("source", &format!("{:?}", source.id()))
+            .word("source", source.id().raw())
             .digest("source_content", Some(source.content()));
         let identity = folds.identity();
         let mut keys = Vec::with_capacity(ROLE_COUNT);
         for role in every_role() {
-            let role_options = options.clone().text("role", &format!("{role:?}"));
+            let role_options = options.clone().text("role", &role_name(role));
             keys.push(
                 NuisanceKeyBuilder::new(ReusableProduct::SequentialNuisance)
                     .target(target)
