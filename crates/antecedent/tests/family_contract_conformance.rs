@@ -2408,39 +2408,33 @@ fn conformance_rows() -> Vec<Row> {
     rows
 }
 
-/// Family names declared by `RouteFamily`, read from its source so a new variant needs a row.
+/// Family names declared by `RouteFamily`, so a new variant needs a row.
 fn declared_families() -> BTreeSet<String> {
-    let source = fs::read_to_string(
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/planner/plan_view.rs"),
-    )
-    .expect("plan view source");
-    let body = source
-        .split("pub enum RouteFamily {")
-        .nth(1)
-        .and_then(|rest| rest.split("\n}").next())
-        .expect("RouteFamily declaration");
-    body.lines()
-        .filter_map(|line| line.strip_prefix("    "))
-        .filter(|line| line.ends_with(',') && line.chars().next().is_some_and(char::is_uppercase))
-        .map(|line| {
-            let mut name = String::new();
-            for (index, ch) in line.trim_end_matches(',').chars().enumerate() {
-                if ch.is_uppercase() && index > 0 {
-                    name.push('_');
-                }
-                name.extend(ch.to_lowercase());
-            }
-            name
-        })
-        .collect()
+    RouteFamily::ALL.into_iter().map(|family| family.as_str().to_owned()).collect()
 }
+
+/// The obligation tests below, by name, so that a row naming one is checked against the
+/// functions this suite defines.
+macro_rules! registered_tests {
+    ($($test:ident),* $(,)?) => {
+        &[$((stringify!($test), $test as fn())),*]
+    };
+}
+
+const OBLIGATION_TESTS: &[(&str, fn())] = registered_tests![
+    uncertainty_is_published_through_typed_ports_or_refused_naming_the_next_attempt,
+    reuse_invalidates_exactly_the_dependency_keys,
+    a_decision_demand_is_satisfied_or_refused_by_carrier,
+    a_saved_result_is_re_derived_by_an_independent_consumer,
+    the_plan_view_agrees_with_the_lowered_program,
+    every_refusal_names_its_next_attempt,
+];
 
 #[test]
 fn every_route_family_has_a_row_that_is_covered_or_states_its_gap() {
     let rows = conformance_rows();
     let named: BTreeSet<String> = rows.iter().map(|row| row["id"][0].clone()).collect();
     assert_eq!(named, declared_families(), "one row per route family");
-    let source = include_str!("family_contract_conformance.rs");
     let studies = on_large_stack(|| {
         let mut studies: Vec<(RouteFamily, &'static str)> =
             representatives().into_iter().map(|rep| (rep.family, rep.label)).collect();
@@ -2468,7 +2462,7 @@ fn every_route_family_has_a_row_that_is_covered_or_states_its_gap() {
                 ] {
                     let test = &row[obligation][0];
                     assert!(
-                        source.contains(&format!("fn {test}()")),
+                        OBLIGATION_TESTS.iter().any(|(name, _)| name == test),
                         "`{family}` names `{test}` for {obligation}, which this suite does not define"
                     );
                 }
