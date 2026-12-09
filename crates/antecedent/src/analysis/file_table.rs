@@ -264,6 +264,20 @@ impl Canonical for FileIdentity<'_> {
             out.word(u64::from(column.nullable)).text(&column.arrow_type);
         }
         out.opt_word(file.declared_rows().map(antecedent_data::GlobalId::get));
+        let stamps = file.open_stamps();
+        out.word(stamps.len() as u64);
+        for (length, modified, rows) in stamps {
+            out.word(length);
+            match modified {
+                Some(nanos) => {
+                    out.word(1).word(nanos as u64).word((nanos >> 64) as u64);
+                }
+                None => {
+                    out.word(0);
+                }
+            }
+            out.opt_word(rows);
+        }
     }
 }
 

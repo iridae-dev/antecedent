@@ -74,10 +74,14 @@ impl Canonical for ArenaIdentity<'_> {
 
 /// Exact transport data: the content identity of every law in order, and the support bound.
 pub(super) fn data_identity(data: &ExactTransportData) -> [u8; 32] {
-    let mut declaration = Declaration::new("antecedent.transport.exact_data.v1");
-    let identities: Vec<Digest> =
-        data.law_identities().iter().map(|identity| Digest(*identity.as_bytes())).collect();
-    declaration.field("laws", &identities).field("max_support_rows", &data.max_support_rows());
+    struct Data<'a>(&'a ExactTransportData);
+    impl crate::analysis::supplied_identity::Canonical for Data<'_> {
+        fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
+            crate::analysis::supplied_identity::encode_exact_transport_data(out, self.0);
+        }
+    }
+    let mut declaration = Declaration::new("antecedent.transport.exact_data.v2");
+    declaration.field("data", &Data(data));
     declaration.finish()
 }
 

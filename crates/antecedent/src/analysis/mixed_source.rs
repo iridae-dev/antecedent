@@ -137,6 +137,17 @@ struct DataIdentity<'a>(&'a ExactTransportData);
 impl Canonical for DataIdentity<'_> {
     fn encode(&self, out: &mut antecedent_core::CanonicalWriter) {
         out.word(self.0.max_support_rows() as u64);
+        match self.0.world_bound_regimes() {
+            Some(regimes) => {
+                out.word(1).word(regimes.len() as u64);
+                for regime in regimes {
+                    out.word(u64::from(regime.raw()));
+                }
+            }
+            None => {
+                out.word(0);
+            }
+        }
         match law_wires(self.0) {
             Ok(laws) => Wire(&laws).encode(out),
             Err(_) => unencodable(out, "exact transport laws"),

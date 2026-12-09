@@ -151,10 +151,7 @@ fn source_digest(
     empirical: Option<&StatisticalTransportInput>,
 ) -> [u8; 32] {
     let mut writer = CanonicalWriter::new("antecedent.transport_scenario_set.laws.v3");
-    writer.word(data.law_identities().len() as u64);
-    for identity in data.law_identities() {
-        writer.bytes(identity.as_bytes());
-    }
+    crate::analysis::supplied_identity::encode_exact_transport_data(&mut writer, data);
     let Some(input) = empirical else {
         writer.word(0);
         return writer.finish();

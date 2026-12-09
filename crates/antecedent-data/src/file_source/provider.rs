@@ -78,6 +78,18 @@ pub(crate) struct FileStamp {
     pub reader_bytes: u64,
 }
 
+impl FileStamp {
+    /// The file's length, its modification time as nanoseconds since the epoch (`None` when the
+    /// platform keeps none) and its row count when known: the facts a reopen is compared on.
+    pub(crate) fn facts(&self) -> (u64, Option<u128>, Option<u64>) {
+        let modified = self
+            .modified
+            .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|elapsed| elapsed.as_nanos());
+        (self.len, modified, self.rows)
+    }
+}
+
 fn file_times(path: &Path) -> Result<(u64, Option<SystemTime>), FileSourceError> {
     let meta = std::fs::metadata(path).map_err(|error| FileSourceError::Io {
         path: path.to_path_buf(),

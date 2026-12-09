@@ -159,16 +159,18 @@ fn experiment_question(
     d.finish()
 }
 
-/// The identity of a static-regime evidence: the shared inputs, the confounder columns and, for
-/// the bootstrap, the replicate count and the seed.
+/// The identity of a static-regime evidence: the shared inputs, the realized assignment (which
+/// the design's own identity does not cover), the confounder columns and, for the bootstrap,
+/// the replicate count and the seed.
 fn regime_question(
     tag: &str,
     declared: &Declared<'_>,
+    realized: &[bool],
     confounders: &[Vec<f64>],
     bootstrap: Option<(usize, u64)>,
 ) -> [u8; 32] {
     let mut d = declared.declaration(tag);
-    d.field("confounders", confounders).field("bootstrap", &bootstrap);
+    d.field("realized", realized).field("confounders", confounders).field("bootstrap", &bootstrap);
     d.finish()
 }
 
@@ -669,6 +671,7 @@ pub fn compile_and_evidence_from_joint_static_regime(
                 components: &components,
                 exposure: &exposure,
             },
+            &design.design.realized_assignment,
             confounders,
             None,
         ),
@@ -720,6 +723,7 @@ pub fn compile_and_evidence_from_joint_static_regime_bootstrap(
                 components: &components,
                 exposure: &exposure,
             },
+            &design.design.realized_assignment,
             confounders,
             Some((replicates, seed)),
         ),
@@ -1490,12 +1494,28 @@ mod question_tests {
             exposure: &exposure,
         };
         let regime = |confounder: f64, bootstrap: Option<(usize, u64)>| {
-            regime_question("antecedent.test.regime.v1", &common, &[vec![confounder; 4]], bootstrap)
+            regime_question(
+                "antecedent.test.regime.v1",
+                &common,
+                &[true, false, true, false],
+                &[vec![confounder; 4]],
+                bootstrap,
+            )
         };
         let base = regime(0.5, None);
         assert_eq!(base, regime(0.5, None));
         assert_ne!(base, regime(0.75, None));
         assert_ne!(base, regime(0.5, Some((99, 1))));
+        let realized = |assignment: [bool; 4]| {
+            regime_question(
+                "antecedent.test.regime.v1",
+                &common,
+                &assignment,
+                &[vec![0.5; 4]],
+                None,
+            )
+        };
+        assert_ne!(realized([true, false, true, false]), realized([true, true, true, false]));
         assert_ne!(regime(0.5, Some((99, 1))), regime(0.5, Some((99, 2))));
     }
 }

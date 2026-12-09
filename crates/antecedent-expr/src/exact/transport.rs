@@ -168,6 +168,13 @@ impl ExactTransportData {
         self.world_bound_regimes = Some(cited.into());
         self
     }
+    /// The regimes a world-bound binding cited, in the order cited; `None` when the data keeps
+    /// requiring an explicit regime. Read by identities that must bind the binding.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn world_bound_regimes(&self) -> Option<&[RegimeId]> {
+        self.world_bound_regimes.as_deref()
+    }
     /// Share a bounded factor-value cache across plans bound to this immutable provider.
     /// Replacing data creates a new cache; cached values never cross snapshots.
     #[must_use]

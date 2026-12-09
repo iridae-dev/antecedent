@@ -100,10 +100,7 @@ fn canonical(
     writer
         .words(&functional.cited_regimes().iter().map(|r| u64::from(r.raw())).collect::<Vec<_>>());
     let data = prepared.data();
-    writer.word(data.laws().len() as u64);
-    for law in data.laws() {
-        writer.bytes(law.content_identity().as_bytes());
-    }
+    crate::analysis::supplied_identity::encode_exact_transport_data(&mut writer, data);
     writer.word(request.entries().len() as u64);
     for (variable, value) in request.entries() {
         CanonicalEncode::encode(variable, &mut writer);

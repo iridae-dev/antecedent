@@ -39,6 +39,31 @@ use antecedent_design::decision_structural::AtomEvidence;
 use antecedent_graph::admg::Admg;
 use antecedent_io::distribution_artifact::DistributionArtifact;
 
+/// Write exact transport data: every law's content identity in order, the support bound and
+/// the regimes a world-bound binding cited (absent when the data requires explicit regimes).
+pub(crate) fn encode_exact_transport_data(
+    out: &mut CanonicalWriter,
+    data: &antecedent_expr::ExactTransportData,
+) {
+    let identities = data.law_identities();
+    out.word(identities.len() as u64);
+    for identity in identities {
+        out.bytes(identity.as_bytes());
+    }
+    out.word(data.max_support_rows() as u64);
+    match data.world_bound_regimes() {
+        Some(regimes) => {
+            out.word(1).word(regimes.len() as u64);
+            for regime in regimes {
+                out.word(u64::from(regime.raw()));
+            }
+        }
+        None => {
+            out.word(0);
+        }
+    }
+}
+
 /// Tag of a set item's sub-digest.
 const SET_ITEM: &str = "antecedent.supplied_identity.set_item.v1";
 

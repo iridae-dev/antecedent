@@ -351,10 +351,23 @@ fn question_identity(
             writer.text("table_outside_contract");
         }
     }
-    // The query holds variable ids, two arms and edge sets; its rendering distinguishes every
-    // value and every float bit pattern but NaN payloads.
-    writer.text(&format!("{query:?}"));
-    writer.text(&format!("{:?}", options.mechanism)).word(u64::from(options.interval_requested));
+    // The query by its canonical wire (worlds in order, interventions and routes by bits).
+    match serde_json::to_vec(&antecedent_io::cross_world_artifact::CrossWorldQueryWire::from_query(
+        query,
+    )) {
+        Ok(bytes) => {
+            writer.text("query").bytes(&bytes);
+        }
+        Err(_) => {
+            writer.text("query_outside_contract");
+        }
+    }
+    writer
+        .text(match options.mechanism {
+            NestedOutcomeMechanism::LinearGaussian => "linear_gaussian",
+            NestedOutcomeMechanism::NonSeparableBasis => "non_separable_basis",
+        })
+        .word(u64::from(options.interval_requested));
     writer.finish()
 }
 
