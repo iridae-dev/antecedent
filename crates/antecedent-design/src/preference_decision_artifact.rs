@@ -596,8 +596,10 @@ fn contract_from(wire: ContractWire) -> Result<PreferenceContract, PreferenceArt
 #[serde(deny_unknown_fields)]
 struct EvaluationOptionsWire {
     tie_tolerance: f64,
+    /// Written as `usize::MAX` when no cap applies, as every stored artifact has.
     vertex_cap: usize,
     lp: LpWire,
+    /// Written as `usize::MAX` when no cap applies, as every stored artifact has.
     max_boxes: usize,
     min_width_fraction: f64,
     certified_tie_tolerance: f64,
@@ -606,9 +608,9 @@ struct EvaluationOptionsWire {
 fn options_wire(options: &PreferenceEvaluationOptions) -> EvaluationOptionsWire {
     EvaluationOptionsWire {
         tie_tolerance: options.exact.tie_tolerance,
-        vertex_cap: options.exact.vertex_cap,
+        vertex_cap: options.exact.vertex_cap.unwrap_or(usize::MAX),
         lp: lp_wire(options.exact.lp),
-        max_boxes: options.certified.max_boxes,
+        max_boxes: options.certified.max_boxes.unwrap_or(usize::MAX),
         min_width_fraction: options.certified.min_width_fraction,
         certified_tie_tolerance: options.certified.tie_tolerance,
     }
@@ -618,11 +620,11 @@ fn options_from(wire: EvaluationOptionsWire) -> PreferenceEvaluationOptions {
     PreferenceEvaluationOptions {
         exact: PreferenceDecisionOptions {
             tie_tolerance: wire.tie_tolerance,
-            vertex_cap: wire.vertex_cap,
+            vertex_cap: (wire.vertex_cap != usize::MAX).then_some(wire.vertex_cap),
             lp: lp_from(wire.lp),
         },
         certified: CertifiedOptions {
-            max_boxes: wire.max_boxes,
+            max_boxes: (wire.max_boxes != usize::MAX).then_some(wire.max_boxes),
             min_width_fraction: wire.min_width_fraction,
             tie_tolerance: wire.certified_tie_tolerance,
         },

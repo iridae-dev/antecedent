@@ -1050,7 +1050,7 @@ impl Engine<'_> {
             let Some(item) = slots[entry.slot].take() else {
                 continue;
             };
-            if examined + 2 > self.options.max_boxes {
+            if self.options.max_boxes.is_some_and(|max| examined + 2 > max) {
                 kept.push(item);
                 continue;
             }

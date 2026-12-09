@@ -98,9 +98,9 @@ pub struct SetLearningOptions {
     pub conflict_search_size: usize,
     /// Tolerances and work limit of every linear program.
     pub lp: LpOptions,
-    /// Optional tighter count of shape boxes one subdivision examines. `usize::MAX`, the
-    /// default, imposes no count; the execution's memory admits the boxes. Zero is invalid.
-    pub max_boxes: usize,
+    /// Optional tighter count of shape boxes one subdivision examines. `None`, the default,
+    /// imposes no count; the execution's memory admits the boxes. `Some(0)` is invalid.
+    pub max_boxes: Option<usize>,
     /// A shape box is not split once every shape parameter's width is at most this fraction of
     /// its declared range; finite, in `[0, 1]`.
     pub min_width_fraction: f64,
@@ -118,7 +118,7 @@ impl Default for SetLearningOptions {
             tolerance: 0.0,
             conflict_search_size: 3,
             lp: LpOptions::default(),
-            max_boxes: usize::MAX,
+            max_boxes: None,
             min_width_fraction: DEFAULT_MIN_SHAPE_WIDTH_FRACTION,
         }
     }
@@ -454,7 +454,7 @@ pub(crate) fn learn(
     if options.tolerance < 0.0 {
         return Err(SetLearningError::ToleranceNegative { tolerance: options.tolerance });
     }
-    if options.max_boxes == 0 {
+    if options.max_boxes == Some(0) {
         return Err(SetLearningError::RegionBudgetInvalid { option: "max_boxes" });
     }
     let width = options.min_width_fraction;

@@ -380,7 +380,7 @@ fn the_receipt_binds_the_options_and_measure_the_execution_read() {
     assert_eq!(first.measure, None);
     let mut looser = options();
     looser.exact.tie_tolerance = 1e-3;
-    looser.certified.max_boxes = 64;
+    looser.certified.max_boxes = Some(64);
     let other = compiled.execute(None, looser, &ctx).unwrap().receipt;
     assert_ne!(other.options, first.options, "other tolerances are another execution");
     assert_eq!(other.programs, first.programs);

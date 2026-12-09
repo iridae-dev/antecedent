@@ -689,7 +689,8 @@ fn box_points(lower: &[f64], upper: &[f64]) -> Vec<Vec<f64>> {
 #[test]
 fn the_certified_route_never_contradicts_the_exact_route_on_affine_problems() {
     let mut rng = Xorshift::new(2026);
-    let certified_options = CertifiedOptions { max_boxes: 256, ..CertifiedOptions::default() };
+    let certified_options =
+        CertifiedOptions { max_boxes: Some(256), ..CertifiedOptions::default() };
     let mut necessarily_best_cases = 0;
     let mut switch_cases = 0;
     for case in 0..40 {

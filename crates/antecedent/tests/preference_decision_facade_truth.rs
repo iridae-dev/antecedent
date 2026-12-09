@@ -149,7 +149,11 @@ fn contract(
 
 fn certified(contract: PreferenceContract) -> CertifiedPreferenceResult {
     let options = PreferenceEvaluationOptions {
-        certified: CertifiedOptions { max_boxes: 64, min_width_fraction: 0.0, tie_tolerance: 1e-9 },
+        certified: CertifiedOptions {
+            max_boxes: Some(64),
+            min_width_fraction: 0.0,
+            tie_tolerance: 1e-9,
+        },
         ..PreferenceEvaluationOptions::default()
     };
     let compiled = compile_tradeoff_decision(

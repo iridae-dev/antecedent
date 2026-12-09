@@ -133,7 +133,7 @@ fn contract(
 }
 
 fn budget(max_boxes: usize) -> CertifiedOptions {
-    CertifiedOptions { max_boxes, min_width_fraction: 0.0, tie_tolerance: 1e-9 }
+    CertifiedOptions { max_boxes: Some(max_boxes), min_width_fraction: 0.0, tie_tolerance: 1e-9 }
 }
 
 fn orientation(criterion: DecisionCriterion) -> f64 {
@@ -720,7 +720,7 @@ fn every_contract_option_and_measure_refusal_is_typed() {
     let plain = affine_contract(1.0, utility, PreferencePolicy::ReportOnly);
     let law = affine_law();
     for (options, name) in [
-        (CertifiedOptions { max_boxes: 0, ..budget(1) }, "max_boxes"),
+        (CertifiedOptions { max_boxes: Some(0), ..budget(1) }, "max_boxes"),
         (CertifiedOptions { min_width_fraction: 2.0, ..budget(1) }, "min_width_fraction"),
         (CertifiedOptions { tie_tolerance: -1.0, ..budget(1) }, "tie_tolerance"),
     ] {
@@ -959,7 +959,7 @@ fn a_gap_narrower_than_the_smallest_box_is_an_empty_set() {
         relation("below", vec![(0, 1.0)], RelationSense::AtMost, 0.5),
     ]);
     let options =
-        CertifiedOptions { max_boxes: usize::MAX, min_width_fraction: 1e-6, tie_tolerance: 1e-9 };
+        CertifiedOptions { max_boxes: None, min_width_fraction: 1e-6, tie_tolerance: 1e-9 };
     let error =
         evaluate_preference_certified(&contract, &dominated_law(), None, options).unwrap_err();
     assert_eq!(error, E::EmptyPreferenceSet);
@@ -1012,7 +1012,7 @@ fn value_relations_that_leave_no_point_choose_nothing() {
     // `s >= 0.5 + 1e-8` and `s <= 0.5`: the boxes next to 0.5 stay undecided against both
     // relations down to the smallest width and are kept, but no point satisfies both.
     let options =
-        CertifiedOptions { max_boxes: usize::MAX, min_width_fraction: 1e-6, tie_tolerance: 1e-9 };
+        CertifiedOptions { max_boxes: None, min_width_fraction: 1e-6, tie_tolerance: 1e-9 };
     let conflicting = value_relation_contract(0.5 + 1e-8, 0.5);
     let result =
         evaluate_preference_certified(&conflicting, &dominated_law(), None, options).unwrap();
@@ -1200,7 +1200,7 @@ fn pinched_discount(floor: f64, ceiling: f64) -> PreferenceContract {
 }
 
 fn pinched_options() -> CertifiedOptions {
-    CertifiedOptions { max_boxes: 4001, min_width_fraction: 1e-4, tie_tolerance: 1e-9 }
+    CertifiedOptions { max_boxes: Some(4001), min_width_fraction: 1e-4, tie_tolerance: 1e-9 }
 }
 
 #[test]

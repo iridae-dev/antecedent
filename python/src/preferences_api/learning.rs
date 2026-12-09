@@ -174,7 +174,7 @@ fn set_options_from(json: &str) -> PyResult<SetLearningOptions> {
         options.conflict_search_size = size;
     }
     if let Some(max_boxes) = wire.max_boxes {
-        options.max_boxes = max_boxes;
+        options.max_boxes = Some(max_boxes);
     }
     if let Some(width) = wire.min_width_fraction {
         options.min_width_fraction = width;

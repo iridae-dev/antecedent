@@ -73,7 +73,7 @@ impl Canonical for SetOptions<'_> {
             .real(*feasibility_tolerance)
             .real(*optimality_tolerance)
             .word(*max_pivots as u64)
-            .word(*max_boxes as u64)
+            .word(max_boxes.map_or(u64::MAX, |max| max as u64))
             .real(*min_width_fraction);
     }
 }
@@ -519,7 +519,7 @@ mod site_tests {
             |o| o.lp.feasibility_tolerance *= 2.0,
             |o| o.lp.optimality_tolerance *= 2.0,
             |o| o.lp.max_pivots += 1,
-            |o| o.max_boxes = 10,
+            |o| o.max_boxes = Some(10),
             |o| o.min_width_fraction *= 2.0,
         ];
         for edit in set_edits {

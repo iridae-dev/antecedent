@@ -134,9 +134,9 @@ const MEASURE_SET_TOLERANCE: f64 = 1e-9;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CertifiedOptions {
     /// Optional tighter count of boxes examined, the declared box and dropped boxes included.
-    /// `usize::MAX`, the default, imposes no count; the execution's memory admits the boxes.
-    /// Zero is invalid.
-    pub max_boxes: usize,
+    /// `None`, the default, imposes no count; the execution's memory admits the boxes. `Some(0)`
+    /// is invalid.
+    pub max_boxes: Option<usize>,
     /// A box is not split once every parameter's width is at most this fraction of its
     /// declared range; finite, in `[0, 1]`.
     pub min_width_fraction: f64,
@@ -150,7 +150,7 @@ pub struct CertifiedOptions {
 
 impl Default for CertifiedOptions {
     fn default() -> Self {
-        Self { max_boxes: usize::MAX, min_width_fraction: 1e-6, tie_tolerance: 1e-9 }
+        Self { max_boxes: None, min_width_fraction: 1e-6, tie_tolerance: 1e-9 }
     }
 }
 
@@ -568,7 +568,7 @@ fn observe(ctx: Option<&ExecutionContext>) -> Result<(), PreferenceCertifiedErro
 
 fn validate_options(options: CertifiedOptions) -> Result<(), PreferenceCertifiedError> {
     let invalid = |option| Err(PreferenceCertifiedError::InvalidOptions { option });
-    if options.max_boxes == 0 {
+    if options.max_boxes == Some(0) {
         return invalid("max_boxes");
     }
     let width = options.min_width_fraction;

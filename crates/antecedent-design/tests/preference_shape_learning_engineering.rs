@@ -158,7 +158,7 @@ fn records_that_cannot_hold_together_are_proven_to_conflict() {
 fn an_exhausted_box_budget_leaves_the_set_undetermined() {
     let model = risk_model(0.1, 3.0);
     let records = pooled(vec![attribute("x")], vec![prudent("r1")]);
-    let one_box = SetLearningOptions { max_boxes: 1, ..Default::default() };
+    let one_box = SetLearningOptions { max_boxes: Some(1), ..Default::default() };
     let SetOutcome::Undetermined(undetermined) = only_pooled(&model, &records, one_box) else {
         panic!("undetermined");
     };
@@ -169,7 +169,7 @@ fn an_exhausted_box_budget_leaves_the_set_undetermined() {
     assert_eq!(error, AcceptedPreferencesError::Undetermined { decider: None, boundary_boxes: 1 });
     assert_eq!(error.detail(), reason_details::accepted_preferences::SET_UNDETERMINED);
 
-    let zero = SetLearningOptions { max_boxes: 0, ..Default::default() };
+    let zero = SetLearningOptions { max_boxes: Some(0), ..Default::default() };
     assert_eq!(
         learn_compatible_set(&model, &records, zero).unwrap_err(),
         SetLearningError::RegionBudgetInvalid { option: "max_boxes" }
