@@ -225,12 +225,16 @@ class Execution:
     * ``fit_work_limit`` -- bound on the total logical operations of a resampling or model-fitting
       kernel: dependent-interval and band resampling, evidence synthesis, boosted-tree and
       Gaussian-process fits, and the measurement-error and trajectory fits. ``None`` selects the
-      engine default (2**48), which admits every size the former fixed caps admitted.
+      engine default (2**48), which admits every size the former fixed caps admitted. Raising it
+      alone does not keep a Gaussian-process fit exact above about 1000 rows: that route also has
+      its own bound, ``exact_fit_work_limit``.
     * ``exact_fit_work_limit`` -- bound on the logical operations of an exact cubic-cost solve
       that has an approximate counterpart: a Gaussian-process mechanism is fit exactly while its
       grid search fits this bound (and ``fit_work_limit`` and the memory limit) and by the
-      inducing-point approximation otherwise, which the result reports. ``None`` selects the
-      engine default (about 8.3 billion, the cost of a 1000-row exact fit).
+      inducing-point approximation otherwise, which the result reports and which names this
+      field. It is a separate knob from ``fit_work_limit`` because the inducing-point route is
+      preferred above it: raise both to fit a larger sample exactly. ``None`` selects the engine
+      default (about 8.3 billion, the cost of a 1000-row exact fit).
     * ``temporal_materialization`` -- a :class:`TemporalMaterializationLimits`; ``None`` selects
       the engine defaults.
     * ``randomization_test`` -- a :class:`RandomizationTestLimits`; ``None`` selects the engine
