@@ -385,8 +385,8 @@ class PC:
     fdr: bool = True
     ci: CiSpec = "parcorr"
     max_cond_size: int = _DEFAULTS["max_cond_size"]
-    knowledge: BackgroundKnowledge | None = None
     kind: Literal["pc"] = "pc"
+    knowledge: BackgroundKnowledge | None = None
 
     algorithm_id: ClassVar[str] = "pc"
 
@@ -471,8 +471,8 @@ class PCMCI:
     fdr: bool = True
     ci: CiSpec = "parcorr"
     max_cond_size: int = _DEFAULTS["max_cond_size"]
-    knowledge: BackgroundKnowledge | None = None
     kind: Literal["pcmci"] = "pcmci"
+    knowledge: BackgroundKnowledge | None = None
 
     algorithm_id: ClassVar[str] = "pcmci"
 
@@ -568,8 +568,8 @@ class PCMCIPlus:
     fdr: bool = True
     ci: CiSpec = "parcorr"
     max_cond_size: int = _DEFAULTS["max_cond_size"]
-    knowledge: BackgroundKnowledge | None = None
     kind: Literal["pcmci_plus"] = "pcmci_plus"
+    knowledge: BackgroundKnowledge | None = None
 
     # NB: asymmetric on purpose. ``run_temporal_discovery`` has always
     # returned the short form "pcmci+" as this config's algorithm id, while
@@ -1031,8 +1031,8 @@ class GES:
     max_cond_size: int = _DEFAULTS["max_cond_size"]
     screen_pc: bool = False
     max_subset: int | None = None
-    knowledge: BackgroundKnowledge | None = None
     kind: Literal["ges"] = "ges"
+    knowledge: BackgroundKnowledge | None = None
 
     algorithm_id: ClassVar[str] = "ges"
 
@@ -1110,8 +1110,8 @@ class LiNGAM:
 
     prune_threshold: float = _DEFAULTS["prune_threshold"]
     max_cond_size: int = _DEFAULTS["screened_max_cond_size"]
-    knowledge: BackgroundKnowledge | None = None
     kind: Literal["lingam"] = "lingam"
+    knowledge: BackgroundKnowledge | None = None
 
     algorithm_id: ClassVar[str] = "lingam"
 
@@ -1189,8 +1189,8 @@ class NOTEARS:
     standardize: bool = True
     max_cond_size: int = _DEFAULTS["screened_max_cond_size"]
     missing: Literal["error", "complete_case", "pairwise_available"] | None = None
-    knowledge: BackgroundKnowledge | None = None
     kind: Literal["notears"] = "notears"
+    knowledge: BackgroundKnowledge | None = None
 
     algorithm_id: ClassVar[str] = "notears"
 
@@ -1285,8 +1285,8 @@ class FCI:
     fdr: bool = True
     ci: CiSpec = "parcorr"
     max_cond_size: int = _DEFAULTS["max_cond_size"]
-    knowledge: BackgroundKnowledge | None = None
     kind: Literal["fci"] = "fci"
+    knowledge: BackgroundKnowledge | None = None
 
     algorithm_id: ClassVar[str] = "fci"
 
@@ -1369,8 +1369,8 @@ class RFCI:
     fdr: bool = True
     ci: CiSpec = "parcorr"
     max_cond_size: int = _DEFAULTS["max_cond_size"]
-    knowledge: BackgroundKnowledge | None = None
     kind: Literal["rfci"] = "rfci"
+    knowledge: BackgroundKnowledge | None = None
 
     algorithm_id: ClassVar[str] = "rfci"
 

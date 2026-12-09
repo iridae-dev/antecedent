@@ -71,8 +71,14 @@ fn inference(
             "posterior draw count must be positive",
         ));
     }
-    // The draw matrix is admitted against the call's memory budget before it is requested.
-    crate::recalc_bounds::check_values(n.checked_mul(features), 0, ctx)?;
+    // Every copy the engine holds of the draw matrix (draws, its transpose and the summary
+    // working set: `2 * n * (features + 4)` values of 16 bytes) is admitted against the call's
+    // memory budget before the draws are requested.
+    let held = features
+        .checked_add(4)
+        .and_then(|width| n.checked_mul(width))
+        .and_then(|cells| cells.checked_mul(4));
+    crate::recalc_bounds::check_values(held, 0, ctx)?;
     let mode = get("mode")?
         .ok_or_else(|| {
             invalid(
@@ -157,7 +163,12 @@ fn request(
             ));
         }
     };
-    let inference = inference(config, names.len() + 1, ctx)?;
+    // The coordinates the engine plans for: every column, expanded for the quadratic basis.
+    let coordinates = match model {
+        BayesianModel::Gaussian => names.len().saturating_add(2),
+        BayesianModel::QuadraticBasis => names.len().saturating_mul(3).saturating_add(2),
+    };
+    let inference = inference(config, coordinates, ctx)?;
     let columns = crate::named_f64_columns(names, columns)?;
     Ok(BayesianRequest {
         columns: columns.into(),

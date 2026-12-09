@@ -233,7 +233,9 @@ def test_row_volume_beyond_the_engine_bound_is_refused_by_the_engine():
     assert caught.value.reason_code == "invalid_argument"
 
 
-@pytest.mark.parametrize("change", ["duplicate_ids", "invalid_proxy", "oversized_id", "boolean_id"])
+@pytest.mark.parametrize(
+    "change", ["duplicate_ids", "invalid_proxy", "stray_full_bit", "oversized_id", "boolean_id"]
+)
 def test_malformed_rows_refuse_before_original_candidate_execution(change):
     sample = rows()
     row_id, responses, proxies, fully = sample[0]
@@ -241,6 +243,8 @@ def test_malformed_rows_refuse_before_original_candidate_execution(change):
         row_id = sample[1][0]
     elif change == "invalid_proxy":
         proxies |= 4
+    elif change == "stray_full_bit":
+        fully |= 2
     elif change == "oversized_id":
         row_id = 2**64
     else:

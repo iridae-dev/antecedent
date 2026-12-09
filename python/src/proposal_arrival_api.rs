@@ -33,15 +33,28 @@ fn preserved_catalog(
     repair: &[u8],
     ctx: &antecedent::prelude::ExecutionContext,
 ) -> PyResult<antecedent::query::EvidenceCatalog> {
-    // The catalog's entries are admitted against the call's memory budget before they are parsed.
-    let mut entries = 0_usize;
-    for field in ["environments", "regimes", "bindings"] {
-        entries = entries.saturating_add(catalog.getattr(field)?.len()?);
-    }
+    // The catalog is admitted against the call's memory budget before it is parsed: each entry
+    // at the size of the record the parse builds, held twice (the parsed catalog and its wire).
+    use antecedent::query::{Environment, EvidenceRegime, RegimeBinding, VariableCoordinate};
+    let count = |holder: &Bound<'_, PyAny>, field: &str| -> PyResult<u64> {
+        Ok(u64::try_from(holder.getattr(field)?.len()?).unwrap_or(u64::MAX))
+    };
+    let size = |bytes: usize| u64::try_from(bytes).unwrap_or(u64::MAX);
+    let mut bytes = count(catalog, "environments")?
+        .saturating_mul(size(std::mem::size_of::<Environment>()))
+        .saturating_add(
+            count(catalog, "regimes")?.saturating_mul(size(std::mem::size_of::<EvidenceRegime>())),
+        )
+        .saturating_add(
+            count(catalog, "bindings")?.saturating_mul(size(std::mem::size_of::<RegimeBinding>())),
+        );
     for env in catalog.getattr("environments")?.try_iter()? {
-        entries = entries.saturating_add(env?.getattr("variables")?.len()?);
+        bytes = bytes.saturating_add(
+            count(&env?, "variables")?
+                .saturating_mul(size(std::mem::size_of::<VariableCoordinate>())),
+        );
     }
-    crate::recalc_bounds::check_values(Some(entries), 0, ctx)?;
+    crate::recalc_bounds::check_values(Some(0), bytes.saturating_mul(2), ctx)?;
     let mut parsed = crate::transport_interference_api::parse_catalog(catalog, graph)?;
     // Public catalogs canonically sort labels; preserve the original artifact's numeric IDs
     // when a new label sorts before an existing label.
