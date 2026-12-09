@@ -851,10 +851,7 @@ mod tests {
         let synced = record_host_loss(3, 0.25).unwrap();
         assert_eq!(synced.epoch, 3);
         assert_eq!(synced.sync, LossSync::HostEveryEpoch);
-        #[allow(clippy::float_cmp, reason = "the host copy must preserve the finite scalar")]
-        {
-            assert_eq!(synced.loss, 0.25);
-        }
+        assert_eq!(synced.loss.to_bits(), 0.25_f32.to_bits());
     }
 
     #[test]
@@ -959,7 +956,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "a repeated CPU seed is a bit-level replay")]
     fn cpu_folds_repeat_in_physical_order() {
         let n = 8usize;
         let (x, y) = line(n);
@@ -975,8 +971,8 @@ mod tests {
         let low = &first.folds[1];
         assert_eq!(high.predict_rows[0], 4);
         assert_eq!(low.predict_rows[0], 0);
-        assert_eq!(high.predictions[0], first.physical[4]);
-        assert_eq!(low.predictions[0], first.physical[0]);
+        assert_eq!(high.predictions[0].to_bits(), first.physical[4].to_bits());
+        assert_eq!(low.predictions[0].to_bits(), first.physical[0].to_bits());
         assert_eq!(
             high.transfers.iter().filter(|step| matches!(step, TransferStep::DownloadLoss)).count(),
             12

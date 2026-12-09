@@ -132,8 +132,7 @@ pub(crate) fn validate_fit(
     if x_colmajor[..nrows * ncols].iter().chain(y).any(|v| !v.is_finite()) {
         return Err(LearnBurnError::NonFiniteInput);
     }
-    #[allow(clippy::float_cmp, reason = "a binary target is exactly the labels 0 and 1")]
-    let not_a_label = |v: f64| v != 0.0 && v != 1.0;
+    let not_a_label = |v: f64| v != 0.0 && v.to_bits() != 1.0_f64.to_bits();
     if spec.binary && y.iter().any(|&v| not_a_label(v)) {
         return Err(LearnBurnError::BinaryLabels);
     }
