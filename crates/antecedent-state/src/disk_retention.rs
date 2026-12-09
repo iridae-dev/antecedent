@@ -363,20 +363,30 @@ fn process_may_be_alive(pid: u32) -> bool {
         .map_or(true, |status| status.success())
 }
 
+/// What opening a spill directory found and did.
+#[derive(Debug, Default)]
+struct Recovery {
+    /// Spill files of dead processes that were removed.
+    removed: u64,
+    /// The ownership probe file when it could not be removed. It is registered as an orphan
+    /// (no bytes charged) so the removal is retried and counted, not dropped.
+    stuck_probe: Option<PathBuf>,
+}
+
 /// Remove the spill files that processes no longer running left in `directory`, and only
-/// those this user owns. Returns how many were removed.
+/// those this user owns.
 #[cfg(unix)]
-fn recover_directory(directory: &Path) -> u64 {
+fn recover_directory(directory: &Path) -> Recovery {
     use std::os::unix::fs::MetadataExt;
     let probe = directory.join(format!(".probe-{}-{}", std::process::id(), unique_nonce()));
     let mut options = fs::OpenOptions::new();
     options.write(true).create_new(true).mode(0o600);
-    let Ok(file) = options.open(&probe) else { return 0 };
+    let Ok(file) = options.open(&probe) else { return Recovery::default() };
     let uid = file.metadata().map(|meta| meta.uid());
     drop(file);
-    let _ = unlink(&probe);
-    let Ok(uid) = uid else { return 0 };
-    let Ok(listing) = fs::read_dir(directory) else { return 0 };
+    let stuck_probe = unlink(&probe).is_err().then_some(probe);
+    let Ok(uid) = uid else { return Recovery { removed: 0, stuck_probe } };
+    let Ok(listing) = fs::read_dir(directory) else { return Recovery { removed: 0, stuck_probe } };
     let own = std::process::id();
     let mut alive: BTreeMap<u32, bool> = BTreeMap::new();
     let mut removed = 0;
@@ -396,12 +406,12 @@ fn recover_directory(directory: &Path) -> u64 {
             removed += 1;
         }
     }
-    removed
+    Recovery { removed, stuck_probe }
 }
 
 #[cfg(not(unix))]
-fn recover_directory(_directory: &Path) -> u64 {
-    0
+fn recover_directory(_directory: &Path) -> Recovery {
+    Recovery::default()
 }
 
 #[cfg_attr(not(unix), allow(dead_code, reason = "only Unix directory recovery names probe files"))]
@@ -431,7 +441,16 @@ impl SpillRegistry {
         let directory = directory.into();
         fs::create_dir_all(&directory)
             .map_err(|error| io_error("cannot create the spill directory", &error))?;
-        let inner = Inner { recovered: recover_directory(&directory), ..Inner::default() };
+        let recovery = recover_directory(&directory);
+        let inner = Inner {
+            recovered: recovery.removed,
+            orphans: recovery
+                .stuck_probe
+                .into_iter()
+                .map(|path| Orphan { path, bytes: 0 })
+                .collect(),
+            ..Inner::default()
+        };
         Ok(Arc::new(Self { directory, budget_bytes, inner: Mutex::new(inner) }))
     }
 
