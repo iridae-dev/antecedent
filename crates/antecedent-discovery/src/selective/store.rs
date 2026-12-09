@@ -37,10 +37,13 @@ fn statistics_invalid(detail: &'static str, remedy: impl Into<String>) -> Select
 const COORDINATE_TAG: &str = "antecedent.selective_discovery.ci_coordinate.v1";
 const RECEIPTS_TAG: &str = "antecedent.selective_discovery.receipts.v1";
 
-/// Most statistics one store retains. Beyond it a test still runs and is still counted, but
-/// its result is not retained (and is reported in [`StoreCounters::not_retained`]).
+/// Most statistics one store retains by default. This is a retention policy of a reuse
+/// cache, not a size limit: beyond it a test still runs and is still counted, only its
+/// result is not retained (and is reported in [`StoreCounters::not_retained`]). A caller sets
+/// the capacity through [`SelectiveLimits::store_capacity`].
 pub const DEFAULT_STORE_CAPACITY: usize = 4_000_000;
-/// Most receipts a portable state carries.
+/// Default bound on the receipts a portable state carries, exported or loaded. A caller
+/// declares another through [`SelectiveLimits::max_portable_receipts`].
 pub const MAX_PORTABLE_RECEIPTS: usize = 250_000;
 
 /// Caller-configurable bounds of the statistics a selective-discovery run retains and a
