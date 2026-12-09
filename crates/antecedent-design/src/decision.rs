@@ -61,8 +61,7 @@ pub trait Utility<A, O>: Send + Sync {
     /// Declared coefficients `(α_a, β_a)` when `U(a, θ) = α_a + β_a·θ` for a scalar
     /// state `θ`, one pair per action. `None` (the default) means the utility makes
     /// no such declaration; the conjugate-normal preposterior analysis then refuses.
-    fn affine_in_state(&self, actions: &[A]) -> Option<Vec<(f64, f64)>> {
-        let _ = actions;
+    fn affine_in_state(&self, _actions: &[A]) -> Option<Vec<(f64, f64)>> {
         None
     }
 }

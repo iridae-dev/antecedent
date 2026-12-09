@@ -231,11 +231,10 @@ impl InterventionOverlay {
     ///
     /// [`ModelError::Unsupported`] naming `initial_state_change`.
     pub fn from_initial_state(
-        model: &CompiledCausalModel,
+        _model: &CompiledCausalModel,
         law_name: &str,
         level: f64,
     ) -> Result<Self, ModelError> {
-        let _ = model;
         let operation = antecedent_core::intervention::InterventionOperation::initial_state(
             law_name,
             Value::f64(level),

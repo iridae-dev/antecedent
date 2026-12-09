@@ -164,7 +164,6 @@ impl NeuralNetLearner {
             })?;
         Ok(Box::new(NeuralNetPredictor {
             model: fit.model,
-            task: self.task,
             implementation: fit.provenance.implementation_label(),
         }))
     }
@@ -172,7 +171,6 @@ impl NeuralNetLearner {
 
 struct NeuralNetPredictor {
     model: TrainedMlp,
-    task: PredictionTask,
     /// Library, device, dtype, and any fallback of the route that fit this model.
     implementation: String,
 }
@@ -194,7 +192,6 @@ impl FittedPredictor for NeuralNetPredictor {
     }
 
     fn provenance(&self) -> LearnerProvenance {
-        let _ = self.task;
         LearnerProvenance {
             spec: "neural_net".into(),
             implementation: self.implementation.clone(),

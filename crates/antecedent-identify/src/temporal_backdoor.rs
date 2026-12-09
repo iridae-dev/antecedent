@@ -712,7 +712,7 @@ impl TemporalBackdoorIdentifier {
             return Err(IdentificationError::budget(IdentificationBudget::Memory));
         }
         let lease = Arc::new(ctx.acquire_admission(0, bytes).map_err(map_admission_error)?);
-        let (treatment, first_offset, _) = schedule[0];
+        let (treatment, _, _) = schedule[0];
         let offsets: Vec<i32> = {
             let mut offsets: Vec<i32> = schedule.iter().map(|&(_, offset, _)| offset).collect();
             offsets.sort_unstable();
@@ -744,7 +744,6 @@ impl TemporalBackdoorIdentifier {
             target_population,
             effect_modifiers: std::sync::Arc::from([]),
         };
-        let _ = first_offset;
         query.validate().map_err(|_| IdentificationError::UnsupportedQuery {
             message: "invalid temporal schedule query",
         })?;

@@ -1018,8 +1018,7 @@ impl DiscretizedLinearGaussian {
     /// The refusal for an interval, band, posterior or law-valued request of a
     /// discretized value, whichever paradigm asks.
     #[must_use]
-    pub fn uncertainty_refusal(&self, paradigm: InferenceParadigm) -> BridgeRefusal {
-        let _ = paradigm;
+    pub fn uncertainty_refusal(&self, _paradigm: InferenceParadigm) -> BridgeRefusal {
         BridgeRefusal::new(
             antecedent_core::reason_code!("uncertainty_representation_insufficient"),
             DETAIL_POINT_ONLY,
