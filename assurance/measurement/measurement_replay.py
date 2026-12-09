@@ -9,11 +9,13 @@ the replicate's raw interval endpoints, truth and scope facts as exact bits
 those replicates. Re-running the same replicates here, with the same seeds, and comparing digests
 bit for bit is therefore the comparison of the earn commit against this tree, with no build of
 the earn commit: the earn run already produced its side, and a rebuild could only reproduce it
-(or, were it not deterministic, make the comparison weaker). `--self-check` runs the tree side
-twice to catch a replicate that is not deterministic at a fixed seed.
+(or, were it not deterministic, make the comparison weaker). A replicate that is not
+deterministic cannot match a stored digest by chance, so it can only produce a false "differs"
+(owed), never a false carry. The optional `--self-check` runs the tree side twice, doubling the
+run, only to name that cause.
 
     python3 assurance/measurement/measurement_replay.py plan    [selection] [--json]
-    python3 assurance/measurement/measurement_replay.py run     [selection] [--shard I/N] [--self-check]
+    python3 assurance/measurement/measurement_replay.py run     [selection] [--shard I/N]
     python3 assurance/measurement/measurement_replay.py compare [--out DIR]
     python3 assurance/measurement/measurement_replay.py carry   [--out DIR] --author AUTHOR [--dry-run]
 
@@ -30,7 +32,7 @@ matches carry nothing.
   frozen decision context, smoke mode, the checkout's clean HEAD) and writes, per group, the
   replicate digests it observed to `DIR/<sha>/runs/<group>.json`, with the logs in
   `DIR/<sha>/logs/`. `--shard I/N` runs the I-th of N cost-balanced slices of the tasks, so the
-  machine runs one slice at a time. `--self-check` runs each task twice.
+  machine runs one slice at a time. Optional `--self-check` runs each task twice.
 * `compare` classifies each record with `measurement_probe.compare`: `identical`, `differs`
   (owed: group, owner unit, first differing grid point and prefix), `missing` (no run covers it
   yet) or `refused` (not replayable here: earned on another platform, no stored prefix long
