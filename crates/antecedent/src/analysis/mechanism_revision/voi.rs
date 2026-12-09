@@ -440,7 +440,16 @@ impl StackedMechanismComposition {
             Some(ctx),
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.decision_prior",
-            || self.build_prior(state, config, Some(measure), ctx),
+            super::identity::question(
+                "antecedent.mechanism_revision.StackedMechanismComposition.decision_prior",
+                |d| {
+                    d.field("stack", self);
+                    d.field("state", state);
+                    d.field("config", &config);
+                    d.field("measure", measure);
+                },
+            ),
+            |scoped| self.build_prior(state, config, Some(measure), scoped.unwrap_or(ctx)),
         )
     }
 
@@ -469,7 +478,16 @@ impl StackedMechanismComposition {
             None,
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.decide",
-            || evaluate_structural(contract, &atoms).map_err(|e| structural_refusal(&e)),
+            super::identity::question(
+                "antecedent.mechanism_revision.StackedMechanismComposition.decide",
+                |d| {
+                    d.field("stack", self);
+                    d.field("contract", contract);
+                    d.field("atoms", atoms.as_slice());
+                    d.field("measure", measure);
+                },
+            ),
+            |_| evaluate_structural(contract, &atoms).map_err(|e| structural_refusal(&e)),
         )
     }
 
@@ -529,7 +547,15 @@ impl StackedMechanismComposition {
             Some(ctx),
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.decision_prior",
-            || self.build_prior(state, config, None, ctx),
+            super::identity::question(
+                "antecedent.mechanism_revision.StackedMechanismComposition.decision_prior",
+                |d| {
+                    d.field("stack", self);
+                    d.field("state", state);
+                    d.field("config", &config);
+                },
+            ),
+            |scoped| self.build_prior(state, config, None, scoped.unwrap_or(ctx)),
         )
     }
 

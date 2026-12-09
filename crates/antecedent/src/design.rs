@@ -1499,10 +1499,29 @@ pub mod proposal_receipt {
             ctx,
             crate::planner::lowered::ProgramCell::ProposalReceiptArrival,
             "antecedent.proposals.on_arrival",
-            crate::analysis::supplied_terminal::rendered_question(
-                "antecedent.design.proposal_receipt.v1",
-                &[receipt, &family, &candidate, arrival],
-            ),
+            {
+                use crate::analysis::supplied_identity::Declaration;
+                let (family_id, contract_id) =
+                    (family.family().family_id(), family.family().contract_id());
+                let (kind, delivered) = match &arrival.evidence {
+                    antecedent_design::proposal_receipt::ArrivedEvidence::CatalogDelta(_) => {
+                        ("catalog_delta", arrival.snapshot_id.as_str())
+                    }
+                    antecedent_design::proposal_receipt::ArrivedEvidence::ObservedLaw(_) => {
+                        ("observed_law", arrival.snapshot_id.as_str())
+                    }
+                };
+                let mut declaration = Declaration::new("antecedent.design.proposal_receipt.v2");
+                declaration
+                    .field("receipt", &receipt.compute_identity())
+                    .field("family", family_id)
+                    .field("contract", &contract_id)
+                    .field("candidate", &*candidate.semantic_id())
+                    .field("snapshot", delivered)
+                    .field("arrival", kind)
+                    .field("sample_size", &arrival.sample_size);
+                declaration.finish()
+            },
         )
         .map_err(refused)?;
         publication.finish(antecedent_design::proposal_receipt::on_arrival(

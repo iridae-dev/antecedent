@@ -60,10 +60,14 @@ pub fn mnar_sensitivity(
     let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
         crate::planner::lowered::ProgramCell::MissingOutcomeDepartureSensitivity,
         "mnar_sensitivity",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.mnar_sensitivity.v1",
-            &[&data_identity(data), spec],
-        ),
+        {
+            use crate::analysis::supplied_identity::{Declaration, Digest};
+            let mut declaration = Declaration::new("antecedent.mnar_sensitivity.v2");
+            declaration
+                .field("data", &Digest(data_identity(data)))
+                .field("spec", &Digest(spec_identity(spec)));
+            declaration.finish()
+        },
     )
     .map_err(|refusal| MnarSensitivityError {
         code: refusal.code(),
@@ -93,6 +97,44 @@ fn data_identity(data: &MnarData<'_>) -> [u8; 32] {
     for column in data.covariates {
         writer.word(column.len() as u64).reals(column);
     }
+    writer.finish()
+}
+
+/// Identity of the settings of a sensitivity analysis, each field by its exact value.
+fn spec_identity(spec: &MnarSensitivitySpec) -> [u8; 32] {
+    let mut writer = antecedent_core::CanonicalWriter::new("antecedent.mnar_sensitivity.spec.v1");
+    match &spec.mechanism {
+        Some(mechanism) => {
+            writer
+                .word(1)
+                .text(mechanism.model.name())
+                .real(mechanism.loading.treated)
+                .real(mechanism.loading.control);
+        }
+        None => {
+            writer.word(0);
+        }
+    }
+    writer
+        .text(spec.estimator.name())
+        .real(spec.lower)
+        .real(spec.upper)
+        .word(spec.grid_points as u64)
+        .real(spec.level)
+        .word(spec.decisions.len() as u64);
+    for decision in &spec.decisions {
+        writer.text(&decision.name).real(decision.threshold);
+    }
+    writer.real(spec.tolerance);
+    match &spec.sampling_composition {
+        Some(composition) => {
+            writer.word(1).text(composition);
+        }
+        None => {
+            writer.word(0);
+        }
+    }
+    writer.word(u64::from(spec.bootstrap_replicates)).word(spec.seed);
     writer.finish()
 }
 
@@ -291,5 +333,25 @@ mod identity_tests {
             base,
             data_identity(&MnarData::new(&treatment, &outcome).with_covariates(&columns))
         );
+    }
+
+    #[test]
+    fn the_settings_identity_is_deterministic_and_follows_every_number() {
+        let spec = |lower: f64, seed: u64| {
+            let mut spec = MnarSensitivitySpec::new(
+                antecedent_validate::mnar_sensitivity::MnarMechanism {
+                    model: antecedent_validate::mnar_sensitivity::MnarModel::DeltaPatternMixture,
+                    loading: antecedent_validate::mnar_sensitivity::ArmLoading::common(),
+                },
+                lower,
+                1.0,
+            );
+            spec.seed = seed;
+            spec
+        };
+        let base = spec_identity(&spec(-1.0, 0));
+        assert_eq!(base, spec_identity(&spec(-1.0, 0)));
+        assert_ne!(base, spec_identity(&spec(-1.5, 0)));
+        assert_ne!(base, spec_identity(&spec(-1.0, 1)));
     }
 }

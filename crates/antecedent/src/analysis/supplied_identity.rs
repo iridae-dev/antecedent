@@ -106,6 +106,15 @@ impl<T: Canonical> Canonical for SetOf<'_, T> {
     }
 }
 
+/// A 32-byte digest, written as its bytes.
+pub(crate) struct Digest(pub(crate) [u8; 32]);
+
+impl Canonical for Digest {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        out.bytes(&self.0);
+    }
+}
+
 /// A value whose CBOR wire encoding is canonical: a serde wire type of scalar fields, ordered
 /// lists and no hash-ordered maps.
 pub(crate) struct Wire<'a, T>(pub(crate) &'a T);

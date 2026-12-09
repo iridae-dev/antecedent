@@ -44,7 +44,47 @@ pub fn derive(
     let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
         ProgramCell::DecisionMarginIntervalCandidates,
         "antecedent.decision_evidence.derive",
-        rendered_question("antecedent.decision_evidence.derive.v1", &[evidence, request, quantity]),
+        {
+            use crate::analysis::supplied_identity::Declaration;
+            use antecedent_design::decision_evidence::Target;
+            let mut declaration = Declaration::new("antecedent.decision_evidence.derive.v2");
+            declaration
+                .field("evidence", &evidence.estimate_identity())
+                .field("treated_means", evidence.treated_means.as_slice())
+                .field("control_means", evidence.control_means.as_slice())
+                .field("population", &request.population_id)
+                .field("treated", &request.treated_regime_id)
+                .field("control", &request.control_regime_id)
+                .field("horizon", &u64::from(request.horizon))
+                .field("quantity", &quantity.identity());
+            match &request.target {
+                Target::ExperimentalContrast => {
+                    declaration.field("target", "experimental_contrast");
+                }
+                Target::Excursion { lag, assignment_law_id } => {
+                    declaration
+                        .field("target", "excursion")
+                        .field("lag", &u64::from(*lag))
+                        .field("law", assignment_law_id);
+                }
+                Target::Regime { periods, exchangeability_assumption_id } => {
+                    declaration
+                        .field("target", "regime")
+                        .field("periods", &u64::from(*periods))
+                        .field("assumption", exchangeability_assumption_id);
+                }
+                Target::AdaptiveRegime { periods, exchangeability_assumption_id } => {
+                    declaration
+                        .field("target", "adaptive_regime")
+                        .field("periods", &u64::from(*periods))
+                        .field("assumption", exchangeability_assumption_id);
+                }
+                Target::Deployment { bridge_assumption_id } => {
+                    declaration.field("target", "deployment").field("bridge", bridge_assumption_id);
+                }
+            }
+            declaration.finish()
+        },
     )
     .map_err(|refusal| EvidenceRefusal::Invalid(refusal.to_string()))?;
     publication.finish(antecedent_design::decision_evidence::derive(evidence, request, quantity))

@@ -124,17 +124,28 @@ pub fn repair_contract(
         ctx,
         crate::planner::lowered::ProgramCell::CallerRepairRanking,
         "antecedent.analysis.repair.repair_contract",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.repair.contract.v1",
-            &[
-                &family.family_id(),
-                &family.contract_id(),
-                &family.unresolved_obligations(),
-                &candidates,
-                &objective,
-                &limits,
-            ],
-        ),
+        {
+            use crate::analysis::supplied_identity::Declaration;
+            let mut declaration = Declaration::new("antecedent.repair.contract.v2");
+            declaration
+                .field("family", family.family_id())
+                .field("contract", &family.contract_id())
+                .field(
+                    "candidates",
+                    &candidates.iter().map(|c| c.semantic_id().to_string()).collect::<Vec<_>>(),
+                )
+                .field(
+                    "objective",
+                    match objective {
+                        RepairObjective::MinimizeCost => "minimize_cost",
+                        RepairObjective::MinimizeSampleBudget => "minimize_sample_budget",
+                    },
+                )
+                .field("operations", &(limits.search.operations as u64))
+                .field("depth", &(limits.search.depth as u64))
+                .field("memory", &limits.memory_limit_bytes);
+            declaration.finish()
+        },
     )
     .map_err(|refusal| RepairError {
         code: refusal.code(),
@@ -162,10 +173,25 @@ pub fn consume_repair_artifact(
         ctx,
         crate::planner::lowered::ProgramCell::RepairSearchReceipt,
         "antecedent.analysis.repair.consume_repair_artifact",
-        crate::analysis::supplied_terminal::rendered_question(
-            "antecedent.repair.consume.v1",
-            &[&bytes, &limits],
-        ),
+        {
+            use crate::analysis::supplied_identity::Declaration;
+            let mut declaration = Declaration::new("antecedent.repair.consume.v2");
+            declaration
+                .field(
+                    "artifact",
+                    &crate::analysis::supplied_identity::Digest({
+                        let mut writer = antecedent_core::CanonicalWriter::new(
+                            "antecedent.repair.consume.artifact.v1",
+                        );
+                        writer.bytes(bytes);
+                        writer.finish()
+                    }),
+                )
+                .field("operations", &(limits.search.operations as u64))
+                .field("depth", &(limits.search.depth as u64))
+                .field("memory", &limits.memory_limit_bytes);
+            declaration.finish()
+        },
     )
     .map_err(|refusal| RepairArtifactError {
         code: refusal.code(),

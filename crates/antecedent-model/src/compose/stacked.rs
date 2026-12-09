@@ -1185,6 +1185,18 @@ impl FiniteValidationRows {
         Ok(Self { variables, rows })
     }
 
+    /// The variables, in column order.
+    #[must_use]
+    pub fn variables(&self) -> &[String] {
+        &self.variables
+    }
+
+    /// The rows of level names, one entry per variable in [`Self::variables`] order.
+    #[must_use]
+    pub fn rows(&self) -> &[Vec<String>] {
+        &self.rows
+    }
+
     /// Number of rows.
     #[must_use]
     pub fn len(&self) -> usize {

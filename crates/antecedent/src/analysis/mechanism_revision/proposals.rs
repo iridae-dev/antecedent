@@ -286,7 +286,22 @@ impl MechanismRevisionSession {
             Some(ctx),
             PROPOSALS_CELL,
             "antecedent.mechanism_revision.MechanismRevisionSession.propose_from_discovery",
-            || {
+            super::identity::question(
+                "antecedent.mechanism_revision.MechanismRevisionSession.propose_from_discovery",
+                |d| {
+                    d.field("structure", structure);
+                    d.field("sources", sources);
+                    d.field("prior_passes", &u64::from(prior_discovery_passes));
+                    let live: Vec<(String, super::MechanismVersionId)> = self
+                        .current
+                        .iter()
+                        .map(|(name, version)| (name.clone(), *version))
+                        .collect();
+                    d.field("live", &live);
+                },
+            ),
+            |scoped| {
+                let ctx = scoped.unwrap_or(ctx);
                 let proposal_role =
                     [EvidenceMembership::new(EvidenceRole::Proposal, sources.iter().copied())];
                 antecedent_contract::mechanism_revision::check_memberships(
