@@ -82,6 +82,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._defaults import METHOD
 from ._native import consume_dose_grid_artifact as _consume
 from ._native import consume_dose_grid_posterior_artifact as _consume_posterior
 from ._native import dose_support_labels as _support_labels
@@ -632,8 +633,8 @@ def _dose_functional(
     design: Design = "randomized_dose",
     quadratic_mean: bool = False,
     curvature_bound: float | None = None,
-    band_replicates: int = 2000,
-    band_seed: int = 1,
+    band_replicates: int = METHOD["dose_grid"]["band_replicates"],
+    band_seed: int = METHOD["dose_grid"]["band_seed"],
     sampling_weights: Sequence[float] | np.ndarray | None = None,
     cluster: Sequence[Any] | np.ndarray | None = None,
     serial_lag: int | None = None,
@@ -750,8 +751,8 @@ def dose_functional(
     claims: DoseClaims | None = None,
     design: Design = "randomized_dose",
     curvature_bound: float | None = None,
-    band_replicates: int = 2000,
-    band_seed: int = 1,
+    band_replicates: int = METHOD["dose_grid"]["band_replicates"],
+    band_seed: int = METHOD["dose_grid"]["band_seed"],
     sampling_weights: Sequence[float] | np.ndarray | None = None,
     cluster: Sequence[Any] | np.ndarray | None = None,
     serial_lag: int | None = None,
@@ -972,8 +973,8 @@ def dose_grid_posterior(
     functional: Functional = "level",
     grid: Sequence[float] | None = None,
     contrast: tuple[float, float] | None = None,
-    draws: int = 4_000,
-    seed: int = 0,
+    draws: int = METHOD["dose_grid"]["draws"],
+    seed: int = METHOD["dose_grid"]["seed"],
     design: Design = "randomized_dose",
     execution: Execution | None = None,
 ) -> DoseGridPosteriorResult:

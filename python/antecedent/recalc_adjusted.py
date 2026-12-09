@@ -20,6 +20,7 @@ from typing import Any, Literal
 from numpy.typing import ArrayLike
 
 from . import _native
+from ._defaults import METHOD
 from ._recalc_bounds import _admit, _check_resources, _columns
 from ._refusal import raise_refusal
 from .errors import CausalSerializationError, CausalTypeError, CausalValueError
@@ -64,8 +65,8 @@ class GlmModel:
     """Outcome-model g-computation at the declared GLM family and fit options."""
 
     family: GlmFamily = "binomial_logit"
-    max_iter: int = 50
-    tolerance: float = 1e-8
+    max_iter: int = METHOD["glm"]["max_iter"]
+    tolerance: float = METHOD["glm"]["tolerance"]
 
 
 @dataclass(frozen=True, slots=True)

@@ -78,6 +78,7 @@ from ._cyclic_typed import (
     prepare_experimental_recovery,
 )
 from ._cyclic_typed import EvidenceVariable as EvidenceVariable
+from ._defaults import METHOD
 from ._freeze import freeze, thaw
 from ._scientific import ScientificResult
 from .cyclic_decisions import (
@@ -227,25 +228,25 @@ class SolvePolicy:
     that bounds each block's spectral radius.
     """
 
-    tolerance: float = 1e-10
-    max_iterations: int = 1000
+    tolerance: float = METHOD["cyclic_solve"]["tolerance"]
+    max_iterations: int = METHOD["cyclic_solve"]["max_iterations"]
     require_contraction: bool = True
     max_nnz: int = 8_000_000
     max_block_size: int = 4096
     max_factor_fill: int = 16_000_000
     max_total_iterations: int = 10_000_000
     max_wall_clock_ms: int | None = None
-    condition_warning: float = 1e8
-    spectral_iterations: int = 200
+    condition_warning: float = METHOD["cyclic_solve"]["condition_warning"]
+    spectral_iterations: int = METHOD["cyclic_solve"]["spectral_iterations"]
 
 
 @dataclass(frozen=True)
 class FitOptions:
     """Local coordinate likelihood fit with fixed joint noise covariance."""
 
-    initial_step: float = 0.2
-    tolerance: float = 1e-5
-    max_sweeps: int = 500
+    initial_step: float = METHOD["cyclic_fit"]["initial_step"]
+    tolerance: float = METHOD["cyclic_fit"]["tolerance"]
+    max_sweeps: int = METHOD["cyclic_fit"]["max_sweeps"]
     l1_penalty: float = 0.0
 
 
@@ -506,9 +507,9 @@ class EquilibriumModel:
         parameters: list[dict[str, Any]],
         rows: list[dict[str, Any]],
         *,
-        learning_rate: float = 0.1,
-        score_tolerance: float = 1e-6,
-        max_iterations: int = 1000,
+        learning_rate: float = METHOD["cyclic_fit"]["learning_rate"],
+        score_tolerance: float = METHOD["cyclic_fit"]["score_tolerance"],
+        max_iterations: int = METHOD["cyclic_fit"]["max_iterations"],
         l1_penalty: float = 0.0,
         execution: Execution | None = None,
     ) -> PreparedCyclicFamily:
@@ -779,10 +780,10 @@ class PreparedCyclicSystem:
         self,
         *,
         prior_sd: float,
-        chains: int = 4,
-        warmup: int = 500,
-        draws: int = 1000,
-        proposal_scale: float = 0.05,
+        chains: int = METHOD["cyclic_posterior"]["chains"],
+        warmup: int = METHOD["cyclic_posterior"]["warmup"],
+        draws: int = METHOD["cyclic_posterior"]["draws"],
+        proposal_scale: float = METHOD["cyclic_posterior"]["proposal_scale"],
         execution: Execution | None = None,
     ) -> dict[str, Any]:
         """Conditional-structure posterior with an explicit normal parameter prior.
@@ -824,10 +825,10 @@ class PreparedCyclicSystem:
 class OdePolicy:
     """Adaptive continuous-time local-error and work policy."""
 
-    absolute_tolerance: float = 1e-9
-    relative_tolerance: float = 1e-7
-    initial_step: float = 0.01
-    max_steps: int = 100_000
+    absolute_tolerance: float = METHOD["cyclic_ode"]["absolute_tolerance"]
+    relative_tolerance: float = METHOD["cyclic_ode"]["relative_tolerance"]
+    initial_step: float = METHOD["cyclic_ode"]["initial_step"]
+    max_steps: int = METHOD["cyclic_ode"]["max_steps"]
 
 
 @dataclass(frozen=True)
@@ -1439,9 +1440,9 @@ class OdeSystem:
         sampling_design: SamplingDesign,
         quantities: list[DynamicQuantity] | tuple[()] = (),
         integration: OdePolicy | None = None,
-        learning_rate: float = 0.1,
-        score_tolerance: float = 1e-6,
-        max_iterations: int = 1000,
+        learning_rate: float = METHOD["cyclic_fit"]["learning_rate"],
+        score_tolerance: float = METHOD["cyclic_fit"]["score_tolerance"],
+        max_iterations: int = METHOD["cyclic_fit"]["max_iterations"],
         execution: Execution | None = None,
     ) -> PreparedCyclicFamily:
         """Fit drift once, then attach sampling-law, information or posterior uncertainty.
@@ -1479,9 +1480,9 @@ class OdeSystem:
         observations: list[dict[str, Any]],
         *,
         integration: OdePolicy | None = None,
-        learning_rate: float = 0.1,
-        score_tolerance: float = 1e-6,
-        max_iterations: int = 1000,
+        learning_rate: float = METHOD["cyclic_fit"]["learning_rate"],
+        score_tolerance: float = METHOD["cyclic_fit"]["score_tolerance"],
+        max_iterations: int = METHOD["cyclic_fit"]["max_iterations"],
         execution: Execution | None = None,
     ) -> PreparedCyclicFamily:
         """Fit drift jointly using analytic sensitivities and known observation variances."""
@@ -2744,9 +2745,9 @@ class OuMechanisms:
         *,
         regimes: list[dict[str, Any]] | None = None,
         parameters: list[dict[str, Any]] | None = None,
-        learning_rate: float = 0.1,
-        score_tolerance: float = 1e-6,
-        max_iterations: int = 1000,
+        learning_rate: float = METHOD["cyclic_fit"]["learning_rate"],
+        score_tolerance: float = METHOD["cyclic_fit"]["score_tolerance"],
+        max_iterations: int = METHOD["cyclic_fit"]["max_iterations"],
         execution: Execution | None = None,
     ) -> PreparedCyclicFamily:
         """Evaluate or jointly fit independent stationary intervention regimes.
@@ -2786,9 +2787,9 @@ class OuMechanisms:
         method: DynamicMethod,
         sampling_design: SamplingDesign,
         quantities: list[DynamicQuantity] | tuple[()] = (),
-        learning_rate: float = 0.1,
-        score_tolerance: float = 1e-6,
-        max_iterations: int = 1000,
+        learning_rate: float = METHOD["cyclic_fit"]["learning_rate"],
+        score_tolerance: float = METHOD["cyclic_fit"]["score_tolerance"],
+        max_iterations: int = METHOD["cyclic_fit"]["max_iterations"],
         execution: Execution | None = None,
     ) -> PreparedCyclicFamily:
         """Fit shared mechanisms once, then attach their declared uncertainty.
@@ -2824,9 +2825,9 @@ class OuMechanisms:
         observation: OuObservationModel | None = None,
         predictions: Sequence[OuPredictionDesign] = (),
         stationary_worlds: Sequence[OuStationaryDesign] = (),
-        learning_rate: float = 0.1,
-        score_tolerance: float = 1e-6,
-        max_iterations: int = 1000,
+        learning_rate: float = METHOD["cyclic_fit"]["learning_rate"],
+        score_tolerance: float = METHOD["cyclic_fit"]["score_tolerance"],
+        max_iterations: int = METHOD["cyclic_fit"]["max_iterations"],
         execution: Execution | None = None,
     ) -> PreparedCyclicFamily:
         """Fit shared mechanisms from continuous trajectories by the exact likelihood.
@@ -3417,9 +3418,9 @@ class StochasticDifferentialEquation:
         filter_prior: tuple[Sequence[float], Sequence[float]] | None = None,
         interventions: Sequence[SdeWorld] = (),
         contrasts: Sequence[SdeContrast] = (),
-        learning_rate: float = 0.1,
-        score_tolerance: float = 1e-6,
-        max_iterations: int = 1000,
+        learning_rate: float = METHOD["cyclic_fit"]["learning_rate"],
+        score_tolerance: float = METHOD["cyclic_fit"]["score_tolerance"],
+        max_iterations: int = METHOD["cyclic_fit"]["max_iterations"],
         coarse_flag: float = 0.1,
         coarse_refusal: float = 0.5,
         variance_floor: float = 1e-12,

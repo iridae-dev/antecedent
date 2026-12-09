@@ -1464,7 +1464,7 @@ pub mod mechanism_expr {
 /// Items of `antecedent-model::nonlinear_equilibrium`.
 pub mod nonlinear_equilibrium {
     pub use antecedent_model::nonlinear_equilibrium::{
-        Clamp, EquilibriumError, EquilibriumOutcome, EquilibriumResult, RegimeRow,
+        Clamp, EquilibriumError, EquilibriumOutcome, EquilibriumResult, RegimeRow, SolvePolicy,
     };
 }
 

@@ -10,6 +10,9 @@
 use antecedent::analysis::latent_class_effects::LatentClassConfig;
 use antecedent::analysis::nonlinear_mediation::NonlinearMediationConfig;
 use antecedent::estimate::{FactorizedJointConfig, RidgeTuning};
+use antecedent::gcm::continuous_cyclic::OdePolicy;
+use antecedent::gcm::nonlinear_equilibrium::SolvePolicy;
+use antecedent::inference::GlmOptions;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
@@ -41,6 +44,46 @@ const INFLUENCE_REPLICATES: usize = 4;
 const INFLUENCE_LEVEL: f64 = 0.95;
 /// Largest source count of an intrinsic-influence attribution.
 const INFLUENCE_MAX_SOURCES: usize = 64;
+/// Significance level of a graph falsification.
+const FALSIFICATION_SIGNIFICANCE: f64 = 0.05;
+/// Permutations of a graph falsification.
+const FALSIFICATION_PERMUTATIONS: usize = 200;
+/// Fewest permutations a graph falsification reports on.
+const FALSIFICATION_MIN_PERMUTATIONS: usize = 20;
+/// Replicates of a graph-falsification conditional-independence test.
+const FALSIFICATION_CI_REPLICATES: usize = 199;
+/// Budget-solve tolerance of an inverse outcome.
+const INVERSE_TOLERANCE: f64 = 1e-9;
+/// Posterior draws of a dose-grid posterior.
+const DOSE_GRID_DRAWS: usize = 4000;
+/// Seed of a dose-grid posterior.
+const DOSE_GRID_SEED: u64 = 0;
+/// Simultaneous-band replicates of a dose-grid estimate.
+const DOSE_GRID_BAND_REPLICATES: usize = 2000;
+/// Simultaneous-band seed of a dose-grid estimate.
+const DOSE_GRID_BAND_SEED: u64 = 1;
+/// Nominal level of a decision-reliability interval.
+const RELIABILITY_LEVEL: f64 = 0.95;
+/// Initial step of a local cyclic coordinate fit.
+const CYCLIC_FIT_INITIAL_STEP: f64 = 0.2;
+/// Tolerance of a local cyclic coordinate fit.
+const CYCLIC_FIT_TOLERANCE: f64 = 1e-5;
+/// Sweep bound of a local cyclic coordinate fit.
+const CYCLIC_FIT_MAX_SWEEPS: usize = 500;
+/// Learning rate of a cyclic gradient fit.
+const CYCLIC_GRADIENT_LEARNING_RATE: f64 = 0.1;
+/// Score tolerance of a cyclic gradient fit.
+const CYCLIC_GRADIENT_SCORE_TOLERANCE: f64 = 1e-6;
+/// Iteration bound of a cyclic gradient fit.
+const CYCLIC_GRADIENT_MAX_ITERATIONS: usize = 1000;
+/// Chains of a cyclic conditional-structure posterior.
+const CYCLIC_POSTERIOR_CHAINS: usize = 4;
+/// Warmup draws of a cyclic conditional-structure posterior.
+const CYCLIC_POSTERIOR_WARMUP: usize = 500;
+/// Retained draws of a cyclic conditional-structure posterior.
+const CYCLIC_POSTERIOR_DRAWS: usize = 1000;
+/// Proposal scale of a cyclic conditional-structure posterior.
+const CYCLIC_POSTERIOR_PROPOSAL_SCALE: f64 = 0.05;
 /// Permutations of a fitted-model falsification evaluation.
 const EVALUATION_PERMUTATIONS: usize = 20;
 
@@ -115,6 +158,55 @@ fn method_defaults(py: Python<'_>) -> PyResult<Py<PyAny>> {
     let evaluation = section(py, &table, "model_evaluation")?;
     evaluation.set_item("n_permutations", EVALUATION_PERMUTATIONS)?;
 
+    let falsification = section(py, &table, "graph_falsification")?;
+    falsification.set_item("significance", FALSIFICATION_SIGNIFICANCE)?;
+    falsification.set_item("n_permutations", FALSIFICATION_PERMUTATIONS)?;
+    falsification.set_item("min_permutations", FALSIFICATION_MIN_PERMUTATIONS)?;
+    falsification.set_item("ci_replicates", FALSIFICATION_CI_REPLICATES)?;
+
+    section(py, &table, "inverse_outcome")?.set_item("tolerance", INVERSE_TOLERANCE)?;
+
+    let dose = section(py, &table, "dose_grid")?;
+    dose.set_item("draws", DOSE_GRID_DRAWS)?;
+    dose.set_item("seed", DOSE_GRID_SEED)?;
+    dose.set_item("band_replicates", DOSE_GRID_BAND_REPLICATES)?;
+    dose.set_item("band_seed", DOSE_GRID_BAND_SEED)?;
+
+    section(py, &table, "decision_reliability")?.set_item("level", RELIABILITY_LEVEL)?;
+
+    let glm = GlmOptions::default();
+    let glm_section = section(py, &table, "glm")?;
+    glm_section.set_item("max_iter", glm.max_iter)?;
+    glm_section.set_item("tolerance", glm.tol)?;
+
+    let solve = SolvePolicy::default();
+    let solve_section = section(py, &table, "cyclic_solve")?;
+    solve_section.set_item("tolerance", solve.tolerance)?;
+    solve_section.set_item("max_iterations", solve.max_iterations)?;
+    solve_section.set_item("condition_warning", solve.condition_warning)?;
+    solve_section.set_item("spectral_iterations", solve.spectral_iterations)?;
+
+    let ode = OdePolicy::default();
+    let ode_section = section(py, &table, "cyclic_ode")?;
+    ode_section.set_item("absolute_tolerance", ode.absolute_tolerance)?;
+    ode_section.set_item("relative_tolerance", ode.relative_tolerance)?;
+    ode_section.set_item("initial_step", ode.initial_step)?;
+    ode_section.set_item("max_steps", ode.max_steps)?;
+
+    let fit = section(py, &table, "cyclic_fit")?;
+    fit.set_item("initial_step", CYCLIC_FIT_INITIAL_STEP)?;
+    fit.set_item("tolerance", CYCLIC_FIT_TOLERANCE)?;
+    fit.set_item("max_sweeps", CYCLIC_FIT_MAX_SWEEPS)?;
+    fit.set_item("learning_rate", CYCLIC_GRADIENT_LEARNING_RATE)?;
+    fit.set_item("score_tolerance", CYCLIC_GRADIENT_SCORE_TOLERANCE)?;
+    fit.set_item("max_iterations", CYCLIC_GRADIENT_MAX_ITERATIONS)?;
+
+    let posterior = section(py, &table, "cyclic_posterior")?;
+    posterior.set_item("chains", CYCLIC_POSTERIOR_CHAINS)?;
+    posterior.set_item("warmup", CYCLIC_POSTERIOR_WARMUP)?;
+    posterior.set_item("draws", CYCLIC_POSTERIOR_DRAWS)?;
+    posterior.set_item("proposal_scale", CYCLIC_POSTERIOR_PROPOSAL_SCALE)?;
+
     Ok(table.into_any().unbind())
 }
 
@@ -152,6 +244,17 @@ mod tests {
         assert_spelled(influence, "max_sources", INFLUENCE_MAX_SOURCES.to_string());
         let experiment = include_str!("joint_panel_api/experiment.rs");
         assert_spelled(experiment, "replicates", PANEL_EXPERIMENT_REPLICATES.to_string());
+        let falsification = include_str!("prepared_api/graph_falsification.rs");
+        assert_spelled(falsification, "significance", format!("{FALSIFICATION_SIGNIFICANCE:?}"));
+        assert_spelled(falsification, "n_permutations", FALSIFICATION_PERMUTATIONS.to_string());
+        assert_spelled(
+            falsification,
+            "min_permutations",
+            FALSIFICATION_MIN_PERMUTATIONS.to_string(),
+        );
+        assert_spelled(falsification, "ci_replicates", FALSIFICATION_CI_REPLICATES.to_string());
+        let inverse = include_str!("inverse_outcome_api.rs");
+        assert_spelled(inverse, "tolerance", format!("{INVERSE_TOLERANCE:?}"));
         let evaluation = include_str!("model_operation_api.rs");
         assert_spelled(evaluation, "n_permutations", EVALUATION_PERMUTATIONS.to_string());
     }
