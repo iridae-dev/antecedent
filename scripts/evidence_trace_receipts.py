@@ -104,7 +104,10 @@ class TraceInputs(ef.Fingerprinter):
         for path in self.crate_files(crate):
             if path.suffix != ".rs":
                 continue
-            kept = _rust_source.lex(path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")).kept
+            text = path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
+            if "CARGO_MANIFEST_DIR" not in text:
+                continue  # a helper names the manifest directory; lexing the rest cannot find one
+            kept = _rust_source.lex(text).kept
             for m in _PATH_HELPER.finditer(kept):
                 directory = ef._bounded(self.root, self.crate_dir(crate).joinpath(*_SEGMENT.findall(m.group(3))))
                 if directory is not None and directory.is_dir() and directory != self.root:
