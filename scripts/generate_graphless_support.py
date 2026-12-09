@@ -63,11 +63,16 @@ INTEGER_LIMITS = (
     "min_local_rows",
     # Bootstrap replicates or posterior draws that produced the interval.
     "min_interval_resamples",
+    # Subjects whose outcome is observed, and whose history follows the regime.
+    "min_observed_subjects",
+    "min_matching_subjects",
 )
 FLOAT_LOWER_LIMITS = (
     "min_effective_sample_size",
     "min_dose_density",
     "min_expected_arm_units",
+    # Probability of remaining under observation, across every subject and period.
+    "min_censoring_probability",
     # Absolute first-stage estimate over its standard error.
     "min_first_stage_t",
 )
