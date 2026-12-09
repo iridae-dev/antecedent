@@ -418,7 +418,6 @@ impl TemporalDesignQuery {
     /// outside a two-arm design or with a level outside `(0, 1)`, or a survival design with a
     /// lag, a zero horizon, repeated columns or a quantile functional.
     #[allow(clippy::too_many_lines, reason = "one validation arm per assignment design")]
-    #[allow(clippy::float_cmp, reason = "two declared contrast doses must differ exactly")]
     pub fn validate(&self) -> Result<(), QueryError> {
         let n = self.units.len();
         if n < 2 || self.periods.len() != n {
@@ -537,7 +536,9 @@ impl TemporalDesignQuery {
                 let target_valid = match target {
                     TemporalDoseTarget::SmoothedCurve { grid } => grid_valid(grid),
                     TemporalDoseTarget::SmoothedContrast { active, control } => {
-                        active.is_finite() && control.is_finite() && active != control
+                        active.is_finite()
+                            && control.is_finite()
+                            && active.partial_cmp(control) != Some(std::cmp::Ordering::Equal)
                     }
                     TemporalDoseTarget::LocalQuadratic { grid, curvature_bound, .. } => {
                         grid_valid(grid)
