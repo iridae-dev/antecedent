@@ -623,6 +623,41 @@ mod family_dispatch_tests {
     }
 
     #[test]
+    fn every_non_exact_reading_lowers_to_the_claim_it_declares() {
+        let cells = [
+            ProgramCell::AdaptiveLiveBayesianPosterior,
+            ProgramCell::PosteriorIntervalMeaning,
+            ProgramCell::FlagshipPriorUpdate,
+            ProgramCell::PredictiveAssessmentSealedReport,
+            ProgramCell::ScenarioEnvelopeEstimate,
+            ProgramCell::AdaptiveWeightingSimulation,
+            ProgramCell::LearnedTrialAipwBootstrap,
+            ProgramCell::GcmMechanismSelection,
+        ];
+        for cell in cells {
+            let reading = family_reading(cell);
+            let lowered = lower_entry(
+                cell,
+                cell.plan_route().as_str(),
+                FunctionalKind::PropagatedChain,
+                "declared_entry",
+                question("reading"),
+                "reading entry",
+                reading,
+            )
+            .expect("the family's operators declare");
+            assert!(
+                ProgramCell::FAMILIES.iter().any(|(listed, _)| *listed == cell),
+                "{cell:?} is a program family"
+            );
+            let (uncertainty, kind) = (lowered.claim().uncertainty, lowered.claim().kind);
+            assert_eq!(uncertainty, reading.uncertainty(), "{cell:?}");
+            let mixture = reading == Reading::Posterior;
+            assert_eq!(kind == Some(ClaimKind::Mixture), mixture, "{cell:?}");
+        }
+    }
+
+    #[test]
     fn a_family_reads_its_inputs_as_its_evaluator_does() {
         assert_eq!(family_reading(ProgramCell::PosteriorIntervalMeaning), Reading::Posterior);
         assert_eq!(
