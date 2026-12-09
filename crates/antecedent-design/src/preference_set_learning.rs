@@ -86,6 +86,10 @@ pub const COEFFICIENT_RELATIVE_THRESHOLD: f64 = 1e-12;
 /// Historical subset count of the exhaustive smallest-conflict search. Not enforced: the
 /// subset count is quoted against the execution, and a count the execution cannot hold is
 /// found by the deletion filter and reported as [`ConflictKind::Irreducible`].
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the subset count is quoted against the execution context; removed in 4.0"
+)]
 pub const SMALLEST_CONFLICT_SUBSET_BUDGET: usize = 50_000;
 
 /// Options of [`learn_compatible_set`].
@@ -1113,7 +1117,7 @@ mod tests {
         assert!(!subsets_exceed(10, 3, 175));
         assert!(subsets_exceed(10, 3, 174));
         assert!(!subsets_exceed(2, 5, 3));
-        assert!(subsets_exceed(1000, 3, SMALLEST_CONFLICT_SUBSET_BUDGET));
+        assert!(subsets_exceed(1000, 3, 50_000));
     }
 
     #[test]

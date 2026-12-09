@@ -11,9 +11,18 @@ use crate::error::StatsError;
 
 /// Historical clustering-dimension count. Not enforced: multiway quotes `(2^d − 1) · n`
 /// against the execution.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: multiway work is quoted against the execution context; removed in 4.0"
+)]
 pub const MAX_CLUSTER_DIMENSIONS: usize = 20;
 
-/// Historical `(2^d − 1) · n` ceiling. Not enforced: see [`MAX_CLUSTER_DIMENSIONS`].
+/// Historical `(2^d − 1) · n` ceiling. Not enforced: multiway work is quoted against the
+/// execution.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: multiway work is quoted against the execution context; removed in 4.0"
+)]
 pub const MAX_MULTIWAY_WORK: u64 = 1 << 32;
 
 /// Row-interning work `(2^d − 1) · n` of a `d`-dimensional multiway meat over `n` rows, or `None`

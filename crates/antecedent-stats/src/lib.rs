@@ -72,9 +72,9 @@ pub use ci::{
 #[cfg(test)]
 pub(crate) use cluster::panel_effective_lag;
 pub use cluster::{
-    MAX_CLUSTER_DIMENSIONS, MAX_MULTIWAY_WORK, bartlett_weight, cluster_meat_scalar,
-    combine_inclusion_exclusion, effective_nw_lag, few_cluster_t_ratio, intern_cluster_tuples,
-    multiway_subset_masks, multiway_work, newey_west_meat_scalar, panel_hac_meat_scalar,
+    bartlett_weight, cluster_meat_scalar, combine_inclusion_exclusion, effective_nw_lag,
+    few_cluster_t_ratio, intern_cluster_tuples, multiway_subset_masks, multiway_work,
+    newey_west_meat_scalar, panel_hac_meat_scalar,
 };
 pub use covariance::{
     Hc2Coefficient, SandwichKind, coefficient_covariance, coefficient_covariance_in,
