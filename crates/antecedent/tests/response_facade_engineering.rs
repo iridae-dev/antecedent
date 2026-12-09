@@ -1567,4 +1567,22 @@ fn the_compiled_pseudo_outcomes_equal_the_direct_observation_adjustment() {
     let first =
         Study::compile_observation_adjusted_outcome(&data, &query, None, options, &ctx).unwrap();
     assert_ne!(first.lowered().identity(), again.lowered().identity());
+    // So are the rows it reads: the same declaration over another table is another program.
+    let mut shifted = confounder.clone();
+    shifted[0] += 0.25;
+    let other_data = TabularData::from_f64_columns([
+        ("treatment", treatment.as_slice()),
+        ("outcome", outcome.as_slice()),
+        ("confounder", shifted.as_slice()),
+        ("selected", selected.as_slice()),
+    ])
+    .unwrap();
+    let other_rows =
+        Study::compile_observation_adjusted_outcome(&other_data, &query, None, options, &ctx)
+            .unwrap();
+    assert_ne!(first.lowered().identity(), other_rows.lowered().identity());
+    // The same table and declaration compile to the same program.
+    let repeat =
+        Study::compile_observation_adjusted_outcome(&data, &query, None, options, &ctx).unwrap();
+    assert_eq!(first.lowered().identity(), repeat.lowered().identity());
 }
