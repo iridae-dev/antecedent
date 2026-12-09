@@ -341,6 +341,21 @@ fn unrecoverable_pattern_bounds_and_malformed_inputs_refuse() {
 }
 
 #[test]
+fn sampled_recovery_rows_are_leased_against_the_remaining_memory() {
+    let model = model();
+    let derivation = derive(&model);
+    let data = input(seeded_rows(500, 2));
+    let limited = ctx().with_memory_limit(Some(10_000_000));
+    // The rows fit the limit on their own.
+    estimate_sampled_recovery(&derivation, &data, &loose(1), &limited).unwrap();
+    // But not beside a lease that already holds the pool: the check takes a lease, it does not
+    // only compare the byte count with the limit.
+    let _held = limited.acquire_admission(0, 10_000_000).unwrap();
+    let error = estimate_sampled_recovery(&derivation, &data, &loose(1), &limited).unwrap_err();
+    assert_eq!(error.detail, SampledRecoveryDetail::BoundsExceeded);
+}
+
+#[test]
 fn sampled_recovery_replay_digests_recompute_and_change_with_pattern_snapshot_and_seed() {
     let model = model();
     let derivation = derive(&model);
