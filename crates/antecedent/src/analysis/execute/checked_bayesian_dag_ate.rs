@@ -428,16 +428,29 @@ impl CheckedBayesianDagAteExecution {
             const PPC_ALPHA: f64 = 0.05;
             let sims = super::super::latency::predictive_check_sims(self.latency);
             let prior = fitter.prior_in_force(prepared.design.ncols);
+            // Each check publishes under its own unit, as a step of the enclosing program.
+            let prior_publication = crate::analysis::supplied_terminal::nested_family(
+                Some(ctx),
+                crate::planner::lowered::ProgramCell::PriorPredictiveCheck,
+            )
+            .map_err(CausalError::from)?;
             let prior_rep = PriorPredictiveCheck::for_estimator_kernel(fitter, ctx)
                 .with_n_sims(sims)
                 .check_with_prior_kernel(prepared, &prior, ctx)
                 .map_err(CausalError::from)?;
+            prior_publication.returned();
             refutations.push(prior_rep.to_refutation_report(estimate.ate, PPC_ALPHA));
             predictive_checks.push(prior_rep);
+            let posterior_publication = crate::analysis::supplied_terminal::nested_family(
+                Some(ctx),
+                crate::planner::lowered::ProgramCell::PosteriorPredictiveCheck,
+            )
+            .map_err(CausalError::from)?;
             let posterior_rep = PosteriorPredictiveCheck::for_estimator_kernel(fitter, ctx)
                 .with_n_sims(sims)
                 .check_with_context_kernel(prepared, &posterior, ctx)
                 .map_err(CausalError::from)?;
+            posterior_publication.returned();
             refutations.push(posterior_rep.to_refutation_report(estimate.ate, PPC_ALPHA));
             predictive_checks.push(posterior_rep);
         }

@@ -183,16 +183,29 @@ pub(super) fn refute_bayesian_intervention_level(
         input.estimator.fit(&prep, input.status, &mut bayes_ws, ctx).map_err(CausalError::from)?;
     let sims = super::super::latency::predictive_check_sims(input.latency);
     let prior_in_force = input.estimator.prior_in_force(prep.design.ncols);
+    // Each check publishes under its own unit, as a step of the enclosing program.
+    let prior_publication = crate::analysis::supplied_terminal::nested_family(
+        Some(ctx),
+        crate::planner::lowered::ProgramCell::PriorPredictiveCheck,
+    )
+    .map_err(CausalError::from)?;
     let prior_rep = PriorPredictiveCheck::for_estimator_kernel(input.estimator, ctx)
         .with_n_sims(sims)
         .check_with_prior_kernel(&prep, &prior_in_force, ctx)
         .map_err(CausalError::from)?;
+    prior_publication.returned();
     out.refutations.push(prior_rep.to_refutation_report(input.level, PPC_ALPHA));
     out.predictive_checks.push(prior_rep);
+    let posterior_publication = crate::analysis::supplied_terminal::nested_family(
+        Some(ctx),
+        crate::planner::lowered::ProgramCell::PosteriorPredictiveCheck,
+    )
+    .map_err(CausalError::from)?;
     let post_rep = PosteriorPredictiveCheck::for_estimator_kernel(input.estimator, ctx)
         .with_n_sims(sims)
         .check_with_context_kernel(&prep, &posterior, ctx)
         .map_err(CausalError::from)?;
+    posterior_publication.returned();
     out.refutations.push(post_rep.to_refutation_report(input.level, PPC_ALPHA));
     out.predictive_checks.push(post_rep);
 

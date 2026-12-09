@@ -485,9 +485,19 @@ impl SequentialPass<'_> {
         }
         for mechanism in &atom.mechanisms {
             let prior = estimator.prior_in_force(mechanism.prepared.design.ncols);
+            // Each check publishes under its own unit, as a step of the enclosing program.
+            let prior_publication = crate::analysis::supplied_terminal::nested_family(
+                Some(ctx),
+                crate::planner::lowered::ProgramCell::PriorPredictiveCheck,
+            )?;
             let prior = PriorPredictiveCheck::for_estimator_kernel(estimator, ctx)
                 .with_n_sims(predictive_sims)
                 .check_with_prior_kernel(&mechanism.prepared, &prior, ctx)?;
+            prior_publication.returned();
+            let posterior_publication = crate::analysis::supplied_terminal::nested_family(
+                Some(ctx),
+                crate::planner::lowered::ProgramCell::PosteriorPredictiveCheck,
+            )?;
             // Mechanism rows are time-ordered: `full` adds the lag-1 residual
             // autocorrelation discrepancy.
             let post_check = PosteriorPredictiveCheck::for_estimator_kernel(estimator, ctx)
@@ -505,6 +515,7 @@ impl SequentialPass<'_> {
                     ctx,
                 )?
             };
+            posterior_publication.returned();
             acc.priors.entry(mechanism.variable).or_default().push((atom.weight, prior));
             acc.posts.entry(mechanism.variable).or_default().push((atom.weight, post));
         }
