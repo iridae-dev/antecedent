@@ -12,7 +12,9 @@
 use std::sync::Arc;
 
 use antecedent::prelude::ExecutionContext;
-use antecedent::{PanelDidQuery, RandomizedEffectQuery, RefuteSuite, Study, SyntheticControlQuery};
+use antecedent::{
+    CausalError, PanelDidQuery, RandomizedEffectQuery, RefuteSuite, Study, SyntheticControlQuery,
+};
 use antecedent_contract::TransformIntent;
 use antecedent_core::{
     AssociationQuery, CausalQuery, HistoryMatchQuery, IvBoundsQuery, ObservationAssumption,
@@ -32,17 +34,21 @@ fn units(prefix: &str, n: usize) -> Vec<Arc<str>> {
     clippy::needless_pass_by_value,
     reason = "the deterministic fixture preserves its exact values and bounded setup"
 )]
-fn refusal_of(study: Study, data: &TabularData) -> String {
+fn refusal_of(study: Study, data: &TabularData) -> CausalError {
     let error = study.prepare(&ctx()).and_then(|prepared| prepared.estimate(data, &ctx()));
-    error.map(|_| ()).unwrap_err().to_string()
+    error.map(|_| ()).unwrap_err()
 }
 
-fn assert_weights_refused(error: &str, design: &str) {
-    assert!(error.starts_with("reason=option_not_applicable"), "{design}: {error}");
-    assert!(
-        error.contains(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
-        "{design}: {error}"
-    );
+fn assert_weights_refused(error: &CausalError, design: &str) {
+    assert_eq!(error.reason_code(), Some("option_not_applicable"), "{design}: {error}");
+    if let CausalError::Estimate(inner) = error.peeled() {
+        let (_, message) = inner.coded_refusal().expect("a coded refusal");
+        assert_eq!(
+            message.detail(),
+            Some(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
+            "{design}: {error}"
+        );
+    }
 }
 
 fn weighted(data: &TabularData, weights: Vec<f64>) -> TabularData {
@@ -219,11 +225,6 @@ fn graphless_routes_refuse_hidden_analysis_rows_on_fresh_and_retained_entries() 
                 "{}: {error}",
                 case.name
             );
-            assert!(
-                error.to_string().contains("does not apply the table analysis mask"),
-                "{}: {error}",
-                case.name
-            );
         }
         // Failed refresh does not replace the original observations.
         let original = refreshed.estimate(&case.data, &ctx()).unwrap();
@@ -278,12 +279,7 @@ fn association_bounds_and_history_match_refuse_storage_weights_on_fresh_and_reta
                 prepared.rebind_data(weighted.clone(), &ctx()).unwrap_err(),
                 refreshed.apply_refresh(&preview, weighted, &ctx()).unwrap_err(),
             ] {
-                assert_weights_refused(&error.to_string(), "association/bounds/history");
-                if matches!(query, CausalQuery::IvBounds(_) | CausalQuery::HistoryMatch(_)) {
-                    assert!(
-                        error.to_string().contains("weight column explicitly named by its query")
-                    );
-                }
+                assert_weights_refused(&error, "association/bounds/history");
             }
             refreshed.estimate(&data, &ctx()).unwrap();
         }

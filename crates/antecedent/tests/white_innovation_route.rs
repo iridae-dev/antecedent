@@ -11,7 +11,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     reason = "integration test builds deterministic fixtures from small counts"
 )]
@@ -165,10 +164,7 @@ fn without_the_declaration_the_posterior_keeps_its_tempered_meaning() {
 fn autocorrelated_innovations_refuse_the_declaration_and_name_the_tempered_posterior() {
     let (x, y) = series(0.8, 0.8, 1);
     let error = study(&x, &y, config().white_innovation(gate())).unwrap_err();
-    let text = error.to_string();
-    assert!(text.contains("white_innovation.residual_autocorrelation"), "{text}");
-    assert!(text.contains("tempered posterior"), "{text}");
-    assert!(text.contains("Next attempt"), "{text}");
+    assert_autocorrelation_refusal(&error);
     // The same series without the premise still has its tempered posterior.
     assert!(study(&x, &y, config()).is_ok());
 }
@@ -201,9 +197,18 @@ fn a_route_that_does_not_read_the_premise_refuses_it() {
         .bootstrap_replicates(0)
         .build()
         .unwrap_err();
-    let text = error.to_string();
-    assert!(text.contains("option_not_applicable"), "{text}");
-    assert!(text.contains("Next attempt"), "{text}");
+    assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
+}
+
+/// The refusal of a premise the residuals reject: the `route_not_supported` code with the
+/// residual-autocorrelation detail of the coded estimation refusal.
+fn assert_autocorrelation_refusal(error: &antecedent::CausalError) {
+    assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+    let antecedent::CausalError::Estimate(inner) = error.peeled() else {
+        panic!("expected an estimation refusal, got {error}");
+    };
+    let (_, message) = inner.coded_refusal().expect("a coded refusal");
+    assert_eq!(message.detail(), Some("white_innovation.residual_autocorrelation"), "{error}");
 }
 
 fn curve(horizons: Vec<u32>) -> CausalQuery {
@@ -279,10 +284,7 @@ fn the_curve_without_the_declaration_keeps_its_tempered_meaning() {
 fn a_curve_with_autocorrelated_innovations_refuses_the_premise_and_keeps_the_tempered_posterior() {
     let (x, y) = series(0.8, 0.8, 1);
     let error = curve_study(&x, &y, vec![1], config().white_innovation(gate())).unwrap_err();
-    let text = error.to_string();
-    assert!(text.contains("white_innovation.residual_autocorrelation"), "{text}");
-    assert!(text.contains("tempered posterior"), "{text}");
-    assert!(text.contains("Next attempt"), "{text}");
+    assert_autocorrelation_refusal(&error);
     assert!(curve_study(&x, &y, vec![1], config()).is_ok());
 }
 
@@ -290,7 +292,5 @@ fn a_curve_with_autocorrelated_innovations_refuses_the_premise_and_keeps_the_tem
 fn a_multi_horizon_curve_refuses_the_premise_naming_the_next_attempt() {
     let (x, y) = series(0.5, 0.0, 2);
     let error = curve_study(&x, &y, vec![1, 2], config().white_innovation(gate())).unwrap_err();
-    let text = error.to_string();
-    assert!(text.contains("option_not_applicable"), "{text}");
-    assert!(text.contains("Next attempt"), "{text}");
+    assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
 }

@@ -1,10 +1,8 @@
 //! Nuisance likelihood rows follow the study cohort; prediction rows retain physical positions.
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(clippy::float_cmp, reason = "identical selected designs must produce identical fits")]
-
 use antecedent::analysis::array_fits::{ArrayFitRequestWire, TreatmentScoreSpec};
 use antecedent::prelude::TabularData;
-use antecedent::{AverageEffectQuery, Dag, RefuteSuite, Study};
+use antecedent::{AverageEffectQuery, CausalError, Dag, RefuteSuite, Study};
 use antecedent_core::ExecutionContext;
 use antecedent_data::{MissingDeclaration, MissingPolicy, TableView, ValidityBitmap};
 
@@ -107,11 +105,11 @@ fn error_policy_and_missing_summary_predictors_are_not_silently_dropped() {
     let error = prepare(missing.clone(), Some(MissingPolicy::ErrorOnMissing))
         .treatment_score_posterior_retained(&spec(vec![0]))
         .unwrap_err();
-    assert!(error.to_string().contains("missing_policy_required"));
+    assert_eq!(error.reason_code(), Some("missing_policy_required"), "{error}");
     let error = prepare(missing, Some(MissingPolicy::CompleteCase))
         .treatment_score_posterior_retained(&spec(vec![10]))
         .unwrap_err();
-    assert!(error.to_string().contains("summary row"));
+    assert!(matches!(error, CausalError::Unsupported { .. }), "{error}");
 }
 
 #[test]
@@ -125,12 +123,7 @@ fn nonunit_storage_weights_refuse_instead_of_changing_population_silently() {
         .unwrap()
         .prepare(&ExecutionContext::for_tests(3))
         .unwrap_err();
-    assert!(
-        error
-            .to_string()
-            .contains(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
-        "{error}"
-    );
+    assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
 }
 
 #[test]
@@ -146,5 +139,5 @@ fn declared_sampling_weights_refuse_even_when_the_storage_is_unweighted() {
         .prepare(&ExecutionContext::for_tests(3))
         .unwrap();
     let error = prepared.treatment_score_posterior_retained(&spec(vec![0])).unwrap_err();
-    assert!(error.to_string().contains("sampling"));
+    assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
 }

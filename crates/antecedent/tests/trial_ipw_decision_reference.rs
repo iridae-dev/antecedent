@@ -10,11 +10,7 @@
 //! Dirichlet mass times a weight that is constant within the arm, so each arm row is selected
 //! with probability `1 / (rows in the arm)` and the two arms, which use disjoint Dirichlet
 //! blocks, are independent. All of that is computed here without any code of the library.
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::float_cmp,
-    reason = "fixtures index a few dozen rows, and supplied draws and outcomes are compared exactly"
-)]
+#![allow(clippy::cast_possible_truncation, reason = "fixtures index a few dozen rows")]
 
 use std::sync::Arc;
 
@@ -277,10 +273,11 @@ fn the_predictive_worlds_are_the_arm_empirical_laws_and_independent_given_the_de
     assert_eq!(control.len(), DRAWS);
     // Each arm's draws sit on that arm's empirical support, with the exact frequencies 1/2.
     let frequency = |draws: &[f64], value: f64| {
-        draws.iter().filter(|d| **d == value).count() as f64 / draws.len() as f64
+        draws.iter().filter(|d| d.to_bits() == value.to_bits()).count() as f64 / draws.len() as f64
     };
-    assert!(control.iter().all(|d| *d == 1.0 || *d == 3.0));
-    assert!(treated.iter().all(|d| *d == 0.0 || *d == 2.0));
+    let on = |d: &f64, values: [f64; 2]| values.iter().any(|v| d.to_bits() == v.to_bits());
+    assert!(control.iter().all(|d| on(d, [1.0, 3.0])));
+    assert!(treated.iter().all(|d| on(d, [0.0, 2.0])));
     for (draws, value) in [(control, 1.0), (control, 3.0), (treated, 0.0), (treated, 2.0)] {
         assert!((frequency(draws, value) - 0.5).abs() < 0.02, "frequency of {value}");
     }

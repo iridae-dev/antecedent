@@ -3,11 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares identical computations and indexes with small literals"
-)]
-
 use antecedent::inference::{KernelFamily, TargetOverlap, TransportKernel};
 use antecedent::{
     EstimatorId, PreparedStudy, RefuteSuite, Study, StudyResult, WeightedTargetDeclaration,
@@ -158,9 +153,7 @@ fn a_target_without_overlap_with_the_rows_refuses() {
     let weights = kernel_weights(&fx.z, KernelFamily::Gaussian, 0.3, 6.0);
     assert!(TargetOverlap::from_weights(&weights).failure(0.05).is_some());
     let error = run(&fx, Some(declaration(KernelFamily::Gaussian, 0.3, 6.0)), 24).unwrap_err();
-    let text = error.to_string();
-    assert!(text.contains("transport_target_overlap_failed"), "{text}");
-    assert!(text.contains("Next attempt"), "{text}");
+    assert_eq!(error.reason_code(), Some("transport_target_overlap_failed"), "{error}");
 }
 
 #[test]
@@ -168,7 +161,7 @@ fn a_declared_ess_fraction_floor_is_applied() {
     let fx = fixture(2_000, 27);
     let strict = declaration(KernelFamily::Gaussian, 0.5, 1.0).with_min_ess_fraction(0.9).unwrap();
     let error = run(&fx, Some(strict), 27).unwrap_err();
-    assert!(error.to_string().contains("transport_target_overlap_failed"), "{error}");
+    assert_eq!(error.reason_code(), Some("transport_target_overlap_failed"), "{error}");
 }
 
 #[test]

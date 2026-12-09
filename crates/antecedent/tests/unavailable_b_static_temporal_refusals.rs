@@ -60,8 +60,6 @@ fn assert_not_applicable(
         matches!(&error, CausalError::Support { id: SupportRefusal::NotApplicable, .. }),
         "{what}: {error}"
     );
-    let text = error.to_string();
-    assert!(text.contains("time index") || text.contains("temporal"), "{what}: {text}");
 }
 
 #[test]

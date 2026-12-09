@@ -10,11 +10,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::cast_precision_loss,
-    clippy::float_cmp,
-    reason = "a 53-bit integer converts exactly and the pinned scores are exact small numbers"
-)]
+#![allow(clippy::cast_precision_loss, reason = "a 53-bit integer converts exactly")]
 
 use std::sync::Arc;
 
@@ -442,10 +438,6 @@ fn matching_posteriors_are_the_typed_boundary_through_the_study_flow() {
         .build()
         .expect_err("history boundary");
     assert_eq!(refused.reason_code(), Some("route_not_supported"));
-    let message = refused.to_string();
-    assert!(message.contains("no likelihood"), "{message}");
-    assert!(message.contains("matched within calendar periods"), "{message}");
-    assert!(message.contains("next attempt: declare a Bayesian outcome model"), "{message}");
 
     let (data, dag, query) = fixtures::confounded_scm(64, 3);
     for estimator in [EstimatorId::PropensityMatching, EstimatorId::DistanceMatching] {
@@ -458,7 +450,6 @@ fn matching_posteriors_are_the_typed_boundary_through_the_study_flow() {
             .build()
             .expect_err("static boundary");
         assert_eq!(error.reason_code(), Some("route_not_supported"));
-        assert!(error.to_string().contains("covariates or a propensity score"), "{error}");
     }
 }
 

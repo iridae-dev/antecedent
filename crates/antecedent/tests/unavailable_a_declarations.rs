@@ -69,6 +69,13 @@ fn categorical(
     CategoricalTreatment::evaluate_declared(request, rows, &ExecutionContext::for_tests(0))
 }
 
+/// The registered detail of a coded categorical-treatment refusal.
+fn refusal_detail(
+    error: &antecedent::analysis::categorical_treatment::CategoricalTreatmentArtifactError,
+) -> String {
+    error.refusal().expect("a coded refusal").1
+}
+
 #[test]
 fn published_categorical_contrasts_equal_the_group_mean_algebra() {
     antecedent::evidence_unit!("capability", "design_based.categorical_treatment_declared");
@@ -152,27 +159,37 @@ fn the_categorical_request_has_no_weight_cluster_or_lag_field_and_no_cluster_rob
     let fit = categorical(&clustered, &ids).expect("clusters are read").report();
     assert_eq!(fit.declared_rows.as_ref().unwrap().clusters, Some(4));
     assert_eq!(fit.spec.covariance.as_str(), "cluster_robust");
-    let text = categorical(&clustered, &CategoricalRowsRequest::default()).unwrap_err().to_string();
-    assert!(
-        text.contains(antecedent_core::reason_details::vector_treatment::CLUSTER_IDS_REQUIRED),
-        "{text}"
+    let error = categorical(&clustered, &CategoricalRowsRequest::default()).unwrap_err();
+    assert_eq!(
+        refusal_detail(&error),
+        antecedent_core::reason_details::vector_treatment::CLUSTER_IDS_REQUIRED,
+        "{error}"
     );
-    let text = categorical(&request, &ids).unwrap_err().to_string();
-    assert!(
-        text.contains(antecedent_core::reason_details::vector_treatment::CLUSTER_UNREAD),
-        "{text}"
+    let error = categorical(&request, &ids).unwrap_err();
+    assert_eq!(
+        refusal_detail(&error),
+        antecedent_core::reason_details::vector_treatment::CLUSTER_UNREAD,
+        "{error}"
     );
     // A serial lag is read by the Newey-West covariance only.
     let serial = categorical_request(CovarianceKindWire::NeweyWest);
     let lag = CategoricalRowsRequest { serial_lag: Some(2), ..Default::default() };
     let fit = categorical(&serial, &lag).expect("a lag is read").report();
     assert_eq!(fit.declared_rows.as_ref().unwrap().serial_lag, Some(2));
-    let text = categorical(&request, &lag).unwrap_err().to_string();
-    assert!(text.contains(antecedent_core::reason_details::vector_treatment::LAG_UNREAD), "{text}");
+    let error = categorical(&request, &lag).unwrap_err();
+    assert_eq!(
+        refusal_detail(&error),
+        antecedent_core::reason_details::vector_treatment::LAG_UNREAD,
+        "{error}"
+    );
     // Weights under the model-based variance are refused: it would treat them as precision weights.
     let model = categorical_request(CovarianceKindWire::ModelBased);
-    let text = categorical(&model, &rows).unwrap_err().to_string();
-    assert!(text.contains("weights_need_robust_covariance"), "{text}");
+    let error = categorical(&model, &rows).unwrap_err();
+    assert_eq!(
+        refusal_detail(&error),
+        antecedent_core::reason_details::vector_treatment::WEIGHTS_NEED_ROBUST_COVARIANCE,
+        "{error}"
+    );
 }
 
 // ---------------------------------------------------------------------------------------------

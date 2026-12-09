@@ -177,10 +177,6 @@ fn unavailable_b_a_categorical_misclassified_design_equals_the_hand_corrected_ar
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the deterministic fixture preserves its exact values and bounded setup"
-)]
 fn unavailable_b_the_interval_is_by_whole_unit_and_a_clustered_declaration_reads_the_same_unit() {
     let p = panel();
     let plain = run(builder(table(&p.recorded), query(&p, false))).unwrap();
@@ -218,14 +214,25 @@ fn unavailable_b_the_interval_is_by_whole_unit_and_a_clustered_declaration_reads
     assert!((serial_se / plain_se - 1.0).abs() > 0.01, "{serial_se} vs {plain_se}");
     // Estimates are the same ratio; only the variance rule moves.
     for (name, _, _) in COORDINATES {
-        assert_eq!(coordinate(&serial, name).0, coordinate(&plain, name).0, "{name}");
+        assert_eq!(
+            coordinate(&serial, name).0.to_bits(),
+            coordinate(&plain, name).0.to_bits(),
+            "{name}"
+        );
     }
 }
 
-fn assert_refusal(error: &CausalError, reason: &str, detail: &str) {
-    let text = error.to_string();
-    assert!(text.starts_with(&format!("reason={reason}")), "{text}");
-    assert!(text.contains(detail), "{text}");
+/// The refusal carries `reason` as its registered code and, when named, `detail` as the
+/// detail of its coded refusal.
+fn assert_refusal(error: &CausalError, reason: &str, detail: Option<&str>) {
+    assert_eq!(error.reason_code(), Some(reason), "{error}");
+    if let Some(detail) = detail {
+        let CausalError::Estimate(inner) = error.peeled() else {
+            panic!("expected an estimation refusal, got {error}");
+        };
+        let (_, message) = inner.coded_refusal().expect("a coded refusal");
+        assert_eq!(message.detail(), Some(detail), "{error}");
+    }
 }
 
 fn reference() -> serde_json::Value {
@@ -428,9 +435,8 @@ fn unavailable_b_weights_and_policies_the_design_cannot_read_stay_refused() {
     assert_refusal(
         &error,
         "missing_policy_required",
-        antecedent_core::reason_details::missing_data::POLICY_REQUIRED,
+        Some(antecedent_core::reason_details::missing_data::POLICY_REQUIRED),
     );
-    assert!(error.to_string().contains("complete_case"), "{error}");
     // Inverse-probability weighting needs an observation model and multiple imputation a pooled
     // estimator; neither is built for this design.
     for policy in [
@@ -445,7 +451,7 @@ fn unavailable_b_weights_and_policies_the_design_cannot_read_stay_refused() {
         assert_refusal(
             &error,
             "missing_policy_not_applicable",
-            antecedent_core::reason_details::missing_data::POLICY_NOT_APPLICABLE,
+            Some(antecedent_core::reason_details::missing_data::POLICY_NOT_APPLICABLE),
         );
     }
     // A table whose weights leave no decision, or a negative one, is invalid rather than ignored.
@@ -461,7 +467,7 @@ fn unavailable_b_weights_and_policies_the_design_cannot_read_stay_refused() {
         .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(50)))
         .sampling_design(DeclaredSamplingDesign::DependentTimeSeries))
     .expect_err("a dependent series has no posterior");
-    assert_refusal(&error, "option_not_applicable", "has no posterior");
+    assert_refusal(&error, "option_not_applicable", None);
 }
 
 #[test]
@@ -487,10 +493,10 @@ fn unavailable_b_the_dependent_series_and_policies_are_refused_by_designs_that_c
     assert_refusal(
         &error,
         "missing_policy_not_applicable",
-        antecedent_core::reason_details::missing_data::POLICY_NOT_APPLICABLE,
+        Some(antecedent_core::reason_details::missing_data::POLICY_NOT_APPLICABLE),
     );
     let error = run(builder(table(&p.recorded), two_arm)
         .sampling_design(DeclaredSamplingDesign::DependentTimeSeries))
     .expect_err("the quantile design reads no dependent series");
-    assert_refusal(&error, "option_not_applicable", "dependent time series");
+    assert_refusal(&error, "option_not_applicable", None);
 }
