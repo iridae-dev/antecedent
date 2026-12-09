@@ -870,8 +870,8 @@ def dose_support_table(
 def consume_dose_grid_artifact(
     artifact: bytes,
     *,
-    max_rows: int = 100_000,
-    max_grid: int = 1_024,
+    max_rows: int | None = None,
+    max_grid: int | None = None,
     execution: Execution | None = None,
     retained_identity: str | None = None,
 ) -> DoseFunctionalResult:
@@ -885,7 +885,8 @@ def consume_dose_grid_artifact(
     ``.data_identity_mismatch`` or ``.result_replay_mismatch``) even when the digests were
     resealed. Corruption and unknown versions raise
     :class:`~antecedent.errors.CausalSerializationError`; a stored table above ``max_rows`` or
-    ``max_grid`` refuses (``dose_grid.consumer_limit_exceeded``).
+    ``max_grid`` refuses (``dose_grid.consumer_limit_exceeded``); left ``None`` the limits are
+    governed by ``execution``.
     """
     _retained.admit(
         artifact,
@@ -1067,8 +1068,8 @@ def dose_grid_posterior(
 def consume_dose_grid_posterior_artifact(
     artifact: bytes,
     *,
-    max_rows: int = 100_000,
-    max_grid: int = 1_024,
+    max_rows: int | None = None,
+    max_grid: int | None = None,
     execution: Execution | None = None,
     retained_identity: str | None = None,
 ) -> DoseGridPosteriorResult:

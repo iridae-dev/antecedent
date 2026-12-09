@@ -156,17 +156,20 @@ fn evaluate_dose_grid_functional(
 
 /// Consume an artifact by recomputation: `(report json, refusal json)`.
 #[pyfunction]
-#[pyo3(signature = (artifact, *, max_rows=100_000, max_grid=1_024, threads=None, max_bytes=None, cancel=None))]
+#[pyo3(signature = (artifact, *, max_rows=None, max_grid=None, threads=None, max_bytes=None, cancel=None))]
 fn consume_dose_grid_artifact(
     py: Python<'_>,
     artifact: &[u8],
-    max_rows: usize,
-    max_grid: usize,
+    max_rows: Option<usize>,
+    max_grid: Option<usize>,
     threads: Option<u32>,
     max_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ConsumePayload> {
-    let limits = DoseGridConsumeLimits { max_rows, max_grid };
+    let limits = DoseGridConsumeLimits {
+        max_rows: max_rows.unwrap_or(usize::MAX),
+        max_grid: max_grid.unwrap_or(usize::MAX),
+    };
     let ctx = dose_context(threads, max_bytes, cancel)?;
     detach_catch(py, move || {
         match DoseGridFunctional::consume_with_context(artifact, limits, &ctx) {
@@ -300,17 +303,20 @@ fn evaluate_dose_grid_posterior(
 
 /// Consume a dose-grid posterior artifact by recomputation: `(report json, refusal json)`.
 #[pyfunction]
-#[pyo3(signature = (artifact, *, max_rows=100_000, max_grid=1_024, threads=None, max_bytes=None, cancel=None))]
+#[pyo3(signature = (artifact, *, max_rows=None, max_grid=None, threads=None, max_bytes=None, cancel=None))]
 fn consume_dose_grid_posterior_artifact(
     py: Python<'_>,
     artifact: &[u8],
-    max_rows: usize,
-    max_grid: usize,
+    max_rows: Option<usize>,
+    max_grid: Option<usize>,
     threads: Option<u32>,
     max_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<ObservedConsumePayload> {
-    let limits = PosteriorRowConsumeLimits { max_rows, max_points: max_grid };
+    let limits = PosteriorRowConsumeLimits {
+        max_rows: max_rows.unwrap_or(usize::MAX),
+        max_points: max_grid.unwrap_or(usize::MAX),
+    };
     let ctx = dose_context(threads, max_bytes, cancel)?;
     let (payload, facts) = detach_catch(py, move || {
         let attempt = antecedent::execution::observe(&ctx, || {

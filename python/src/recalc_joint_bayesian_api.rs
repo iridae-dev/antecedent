@@ -103,12 +103,6 @@ fn request(specification: &str) -> PyResult<JointBayesianRequest> {
             antecedent::reason::reason_code!("invalid_argument"),
         )
     };
-    if wire.names.len() > 64 {
-        return Err(invalid(
-            antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-            "joint transport variable count exceeds 64",
-        ));
-    }
     let locate = |name: &str| -> PyResult<VariableId> {
         let Some(i) = wire.names.iter().position(|n| n == name) else {
             return Err(bad("unknown role variable"));

@@ -220,7 +220,7 @@ class SolvePolicy:
     ``max_nnz`` bounds the structural nonzeros of the free Jacobian, ``max_block_size`` the
     order of one strongly connected block, ``max_factor_fill`` the sparse-LU entries of one factorization, ``max_total_iterations``
     the iterations summed over blocks and ``max_wall_clock_ms`` a deadline (``0`` is already
-    expired). Memory is a physical control: set it on
+    expired). A budget left ``None`` is governed by the engine and the execution's limits. Memory is a physical control: set it on
     ``Execution(limits=ResourceLimits(...))``, which the solver's estimated bytes are admitted
     against. ``condition_warning`` flags ``ill_conditioned`` in the solve evidence when the
     Jacobian condition estimate exceeds it; ``spectral_iterations`` bounds the power iteration
@@ -230,13 +230,22 @@ class SolvePolicy:
     tolerance: float = 1e-10
     max_iterations: int = 1000
     require_contraction: bool = True
-    max_nnz: int = 8_000_000
-    max_block_size: int = 4096
-    max_factor_fill: int = 16_000_000
-    max_total_iterations: int = 10_000_000
+    max_nnz: int | None = None
+    max_block_size: int | None = None
+    max_factor_fill: int | None = None
+    max_total_iterations: int | None = None
     max_wall_clock_ms: int | None = None
     condition_warning: float = 1e8
     spectral_iterations: int = 200
+
+    def _wire(self) -> dict[str, Any]:
+        """The declared fields; a budget left ``None`` is omitted and governed by the engine."""
+        budgets = ("max_nnz", "max_block_size", "max_factor_fill", "max_total_iterations")
+        return {
+            name: value
+            for name, value in asdict(self).items()
+            if not (name in budgets and value is None)
+        }
 
 
 @dataclass(frozen=True)
@@ -570,7 +579,7 @@ class EquilibriumModel:
             "worlds": worlds,
             "noise": noise,
             "initial": initial if initial is not None else [0.0] * len(self.equations),
-            "policy": asdict(policy or SolvePolicy()),
+            "policy": (policy or SolvePolicy())._wire(),
             "factual": factual,
         }
         return PreparedCyclicSystem._from_request(request, execution=execution)
@@ -734,7 +743,7 @@ class PreparedCyclicSystem:
         if model is not None:
             request["model"] = asdict(model)
         if policy is not None:
-            request["policy"] = asdict(policy)
+            request["policy"] = policy._wire()
         result = object.__new__(PreparedCyclicSystem)
         object.__setattr__(result, "request_json", None)
         object.__setattr__(
@@ -2007,7 +2016,7 @@ def posterior_responses(
                 "worlds": worlds,
                 "noise": noise,
                 "initial": initial if initial is not None else [0.0] * len(model.equations),
-                "solve_policy": asdict(solve_policy or SolvePolicy()),
+                "solve_policy": (solve_policy or SolvePolicy())._wire(),
             },
             allow_nan=False,
         ),
@@ -2043,7 +2052,7 @@ def partial_counterfactual(
                 "initial": initial,
                 "sampling": dict(asdict(sampling or SamplingPolicy()), seed=_seed()),
                 "worlds": worlds,
-                "solve_policy": asdict(solve_policy or SolvePolicy()),
+                "solve_policy": (solve_policy or SolvePolicy())._wire(),
             },
             allow_nan=False,
         ),
@@ -2190,7 +2199,7 @@ def joint_counterfactual(
                 "worlds": worlds,
                 "initial": initial,
                 "sampling": dict(asdict(sampling or SamplingPolicy()), seed=_seed()),
-                "solve_policy": asdict(solve_policy or SolvePolicy()),
+                "solve_policy": (solve_policy or SolvePolicy())._wire(),
             },
             allow_nan=False,
         ),
@@ -2227,7 +2236,7 @@ def action_worlds(
                 "noise": noise,
                 "factual": factual,
                 "initial": initial if initial is not None else [0.0] * len(model.equations),
-                "policy": asdict(policy or SolvePolicy()),
+                "policy": (policy or SolvePolicy())._wire(),
             },
             allow_nan=False,
         ),
@@ -2271,7 +2280,7 @@ def bootstrap_responses(
                 "seed": seed,
                 "policy": asdict(policy or FitOptions()),
                 "initial": initial if initial is not None else [0.0] * len(model.equations),
-                "solve_policy": asdict(solve_policy or SolvePolicy()),
+                "solve_policy": (solve_policy or SolvePolicy())._wire(),
             },
             allow_nan=False,
         ),

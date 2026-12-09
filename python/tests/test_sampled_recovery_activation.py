@@ -9,7 +9,6 @@ import json
 import subprocess
 import sys
 from collections import Counter
-from collections.abc import Sequence
 from types import SimpleNamespace
 
 import numpy as np
@@ -226,21 +225,12 @@ def test_candidate_authority_is_refused_without_the_original_native_stage(attemp
         attempt()
 
 
-def test_oversized_row_sequence_refuses_before_materializing_patterns():
-    reads = []
-
-    class OversizedRows(Sequence):
-        def __len__(self):
-            return 100001
-
-        def __getitem__(self, index):
-            reads.append(index)
-            raise IndexError(index)
-
+def test_row_volume_beyond_the_engine_bound_is_refused_by_the_engine():
+    template = rows()[0]
+    oversized = [(i, *template[1:]) for i in range(1_000_001)]
     with pytest.raises(CausalValueError, match="bounds_exceeded") as caught:
-        produce(sample=OversizedRows())
+        produce(sample=oversized)
     assert caught.value.reason_code == "invalid_argument"
-    assert reads == []
 
 
 @pytest.mark.parametrize("change", ["duplicate_ids", "invalid_proxy", "oversized_id", "boolean_id"])
@@ -330,8 +320,8 @@ def test_original_recovery_consumer_refuses_a_cancelled_token():
 
 @pytest.mark.parametrize(
     "limits",
-    [{"max_rows": True}, {"max_rows": 100001}, {"max_replicates": 0}, {"max_replicates": True}],
-    ids=["boolean_rows", "rows_above_ceiling", "zero_replicates", "boolean_replicates"],
+    [{"max_rows": True}, {"max_rows": 0}, {"max_replicates": 0}, {"max_replicates": True}],
+    ids=["boolean_rows", "zero_rows", "zero_replicates", "boolean_replicates"],
 )
 def test_original_recovery_consumer_validates_its_limit_arguments(limits):
     result = produce()

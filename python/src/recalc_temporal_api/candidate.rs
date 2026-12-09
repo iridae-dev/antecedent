@@ -16,7 +16,6 @@ use serde::{Deserialize, Serialize};
 const MAX_SOURCE_BYTES: usize = crate::bridge::MAX_DECLARED_ARTIFACT_BYTES;
 /// A candidate artifact carries its source and a spec-sized envelope around it.
 const MAX_ARTIFACT_BYTES: usize = MAX_SOURCE_BYTES + crate::bridge::MAX_SPEC_DECLARATION_BYTES;
-const MAX_HISTORY_REFITS: usize = 50_000_000;
 const FEATURE: &str = "checked_temporal_interval_candidate_v1";
 type Outcome = PyResult<(Option<NativeCheckedTemporalIntervalCandidate>, Option<String>)>;
 
@@ -169,14 +168,10 @@ fn bounds(
             "history count overflow",
         )
     })?;
-    if max_units > 4096
-        || max_histories > 100_000
-        || max_replicates > 2000
-        || source_bytes > MAX_SOURCE_BYTES
+    if source_bytes > MAX_SOURCE_BYTES
         || source.request.units.len() > max_units
         || rows > max_histories
         || config.replicates > max_replicates
-        || rows.checked_mul(config.replicates).is_none_or(|work| work > MAX_HISTORY_REFITS)
     {
         return Err(invalid(
             antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
@@ -245,7 +240,7 @@ pub(super) fn produce(
         before_copy(bytes.len(), memory, cancel.as_ref())?;
         let source = TemporalRecalcArtifactWire::decode(&bytes).map_err(crate::py_msg)?;
         let ctx = context(source.seed, memory, cancel);
-        bounds(&source, bytes.len(), &config, 4096, 100_000, 2000, memory, &ctx)?;
+        bounds(&source, bytes.len(), &config, usize::MAX, usize::MAX, usize::MAX, memory, &ctx)?;
         let interval = match session.inner.candidate_interval_internal(&config, &ctx) {
             Ok(interval) => interval,
             Err(cause) => return Ok((None, Some(error(&cause)))),
@@ -272,18 +267,23 @@ pub(super) fn produce(
 }
 
 #[pyfunction]
-#[pyo3(signature=(artifact,expected_identity_json,*,max_units=4096,max_histories=100_000,max_replicates=2000,memory_limit_bytes=None,cancel=None))]
+#[pyo3(signature=(artifact,expected_identity_json,*,max_units=None,max_histories=None,max_replicates=None,memory_limit_bytes=None,cancel=None))]
 #[allow(clippy::too_many_arguments)]
 fn consume_checked_temporal_interval_candidate(
     py: Python<'_>,
     artifact: &[u8],
     expected_identity_json: &str,
-    max_units: usize,
-    max_histories: usize,
-    max_replicates: usize,
+    max_units: Option<usize>,
+    max_histories: Option<usize>,
+    max_replicates: Option<usize>,
     memory_limit_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> Outcome {
+    let (max_units, max_histories, max_replicates) = (
+        max_units.unwrap_or(usize::MAX),
+        max_histories.unwrap_or(usize::MAX),
+        max_replicates.unwrap_or(usize::MAX),
+    );
     if artifact.len() > MAX_ARTIFACT_BYTES {
         return Err(invalid(
             antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
@@ -291,12 +291,6 @@ fn consume_checked_temporal_interval_candidate(
         ));
     }
     before_copy(artifact.len(), memory_limit_bytes, cancel.as_ref())?;
-    if max_units > 4096 || max_histories > 100_000 || max_replicates > 2000 {
-        return Err(invalid(
-            antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-            "consumer limits exceed checked handoff caps",
-        ));
-    }
     let bytes = artifact.to_vec();
     let expected_identity: ExpectedIdentity =
         parse_json(expected_identity_json, "expected checked temporal interval identity")?;
@@ -476,9 +470,9 @@ mod tests {
             py,
             &wire.export_bytes().unwrap(),
             &expected,
-            4096,
-            100_000,
-            2000,
+            None,
+            None,
+            None,
             None,
             None,
         );
@@ -515,9 +509,9 @@ mod tests {
                 py,
                 &wire.source,
                 &expected,
-                4096,
-                100_000,
-                2000,
+                None,
+                None,
+                None,
                 None,
                 None,
             );

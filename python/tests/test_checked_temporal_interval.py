@@ -120,12 +120,10 @@ def _config_with(field, value):
             pytest.param(_config_with(field, value), CausalValueError, id=f"bound-{field}-{value}")
             for field, value in [
                 ("replicates", 19),
-                ("replicates", 2001),
                 ("level", 0),
                 ("level", 1),
                 ("level", float("nan")),
                 ("min_units", 1),
-                ("min_units", 4097),
                 ("bootstrap_seed", -1),
                 ("max_failed_fraction", 1),
                 ("method", "wild"),
@@ -191,7 +189,7 @@ def test_candidate_constructor_and_foreign_callback_cannot_mint_native_authority
 def test_load_rejects_bounds_before_dispatch_and_normal_route_is_exactly_unsupported(monkeypatch):
     monkeypatch.delattr(_native, "consume_checked_temporal_interval_candidate", raising=False)
     with pytest.raises(CausalValueError):
-        Candidate.load(b"", expected=identity(), max_replicates=2001)
+        Candidate.load(b"", expected=identity(), max_replicates=0)
     with pytest.raises(CausalTypeError):
         Candidate.load(b"", expected=identity(), max_units=True)
     with pytest.raises(CausalTypeError):

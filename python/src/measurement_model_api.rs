@@ -534,20 +534,16 @@ fn parse_input(value: &Json) -> PyResult<MeasurementInput> {
         }),
         "binary_prevalence_rows" => {
             let rows_value = member(map, "rows")?;
-            if rows_value.as_array().is_none_or(|rows| rows.len() > 100_000) {
-                return Err(crate::value_err("binary rows exceed bound or are not a list"));
+            if !rows_value.is_array() {
+                return Err(crate::value_err("binary rows must be a list"));
             }
             let rows: Vec<(String, bool)> = serde_json::from_value(rows_value.clone())
                 .map_err(|error| crate::value_err(format!("invalid binary rows: {error}")))?;
             let validation = match present(map, "validation") {
                 None => None,
                 Some(value) => {
-                    let validation_rows = value
-                        .get("rows")
-                        .and_then(Json::as_array)
-                        .ok_or_else(|| crate::value_err("validation rows must be a list"))?;
-                    if validation_rows.len() > 100_000 {
-                        return Err(crate::value_err("validation rows exceed bound"));
+                    if !value.get("rows").is_some_and(Json::is_array) {
+                        return Err(crate::value_err("validation rows must be a list"));
                     }
                     Some(serde_json::from_value(value.clone()).map_err(|error| {
                         crate::value_err(format!("invalid validation rows: {error}"))

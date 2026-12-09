@@ -6032,9 +6032,9 @@ def consume_cpdag_scenarios_artifact(
 def consume_scenario_covariance_artifact(
     artifact: bytes,
     *,
-    max_rows: int = 10_000,
-    max_replicates: int = 2000,
-    max_compositions: int = 4_000_000,
+    max_rows: int | None = None,
+    max_replicates: int | None = None,
+    max_compositions: int | None = None,
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> tuple[str | None, str | None]: ...
@@ -7991,8 +7991,8 @@ def smoothed_dose_estimator_menu(
 def consume_smoothed_dose_posterior(
     artifact: bytes,
     *,
-    max_rows: int = 100_000,
-    max_points: int = 1_024,
+    max_rows: int | None = None,
+    max_points: int | None = None,
     max_memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> str: ...
@@ -8673,8 +8673,8 @@ def evaluate_dose_grid_posterior(
 def consume_dose_grid_posterior_artifact(
     artifact: bytes,
     *,
-    max_rows: int = 100_000,
-    max_grid: int = 1_024,
+    max_rows: int | None = None,
+    max_grid: int | None = None,
     threads: int | None = None,
     max_bytes: int | None = None,
     cancel: CancellationToken | None = None,
@@ -8682,8 +8682,8 @@ def consume_dose_grid_posterior_artifact(
 def consume_dose_grid_artifact(
     artifact: bytes,
     *,
-    max_rows: int = 100_000,
-    max_grid: int = 1_024,
+    max_rows: int | None = None,
+    max_grid: int | None = None,
     threads: int | None = None,
     max_bytes: int | None = None,
     cancel: CancellationToken | None = None,
@@ -9762,8 +9762,8 @@ def consume_sampled_recovery_candidate(
     premises_digest: str,
     data_digest: str,
     *,
-    max_rows: int = 100_000,
-    max_replicates: int = 2000,
+    max_rows: int | None = None,
+    max_replicates: int | None = None,
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> str: ...
@@ -9778,9 +9778,9 @@ def consume_checked_temporal_interval_candidate(
     artifact: bytes,
     expected_identity_json: str,
     *,
-    max_units: int = 4096,
-    max_histories: int = 100_000,
-    max_replicates: int = 2000,
+    max_units: int | None = None,
+    max_histories: int | None = None,
+    max_replicates: int | None = None,
     memory_limit_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> tuple[NativeCheckedTemporalIntervalCandidate | None, str | None]: ...
@@ -11396,7 +11396,7 @@ def propagation_chain_dependents(
     record_json: str, source: str
 ) -> tuple[list[str] | None, str | None]: ...
 def propagation_chain_product_table(
-    columns: list[list[float]], max_rows: int
+    columns: list[list[float]], max_rows: int | None
 ) -> tuple[list[list[float]] | None, str | None]: ...
 def propagation_chain_family_table(
     alignment: str,

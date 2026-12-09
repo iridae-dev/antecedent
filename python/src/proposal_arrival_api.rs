@@ -5,6 +5,12 @@ use antecedent::analysis::proposal_arrival::{ArrivalArtifact, ArrivalRequest, MA
 use antecedent::io::IoError;
 use antecedent::reason::reason_code;
 use pyo3::prelude::*;
+/// Admit the byte sizes of a call's declared inputs against the memory limit of its execution
+/// context before any of them is copied or parsed.
+fn admit_bytes(sizes: &[usize], seed: u64) -> PyResult<()> {
+    let total = sizes.iter().fold(0_u64, |sum, n| sum.saturating_add(*n as u64));
+    crate::recalc_bounds::check_values(Some(0), total, &crate::execution_api::context(seed))
+}
 fn failure(e: IoError) -> PyErr {
     match e {
         IoError::Refused { code, message } => value_err_code(code, message),
@@ -25,29 +31,17 @@ fn preserved_catalog(
     catalog: &Bound<'_, PyAny>,
     graph: &crate::graphs::Admg,
     repair: &[u8],
+    ctx: &antecedent::prelude::ExecutionContext,
 ) -> PyResult<antecedent::query::EvidenceCatalog> {
-    if graph.names.len() > 12 {
-        return Err(with_reason_code(
-            value_err(antecedent::reason::reason_details::proposal_arrival::BOUNDS_EXCEEDED),
-            reason_code!("route_not_supported"),
-        ));
-    }
-    for (field, maximum) in [("environments", 64), ("regimes", 128), ("bindings", 128)] {
-        if catalog.getattr(field)?.len()? > maximum {
-            return Err(with_reason_code(
-                value_err(antecedent::reason::reason_details::proposal_arrival::BOUNDS_EXCEEDED),
-                reason_code!("route_not_supported"),
-            ));
-        }
+    // The catalog's entries are admitted against the call's memory budget before they are parsed.
+    let mut entries = 0_usize;
+    for field in ["environments", "regimes", "bindings"] {
+        entries = entries.saturating_add(catalog.getattr(field)?.len()?);
     }
     for env in catalog.getattr("environments")?.try_iter()? {
-        if env?.getattr("variables")?.len()? > 12 {
-            return Err(with_reason_code(
-                value_err(antecedent::reason::reason_details::proposal_arrival::BOUNDS_EXCEEDED),
-                reason_code!("route_not_supported"),
-            ));
-        }
+        entries = entries.saturating_add(env?.getattr("variables")?.len()?);
     }
+    crate::recalc_bounds::check_values(Some(entries), 0, ctx)?;
     let mut parsed = crate::transport_interference_api::parse_catalog(catalog, graph)?;
     // Public catalogs canonically sort labels; preserve the original artifact's numeric IDs
     // when a new label sorts before an existing label.
@@ -103,53 +97,31 @@ fn preserved_catalog(
     }
     Ok(parsed)
 }
-fn inspect_law_inputs(sources: [&Bound<'_, PyAny>; 2]) -> PyResult<()> {
+/// Admit the caller's law tables against the call's memory budget before they are copied.
+fn inspect_law_inputs(
+    sources: [&Bound<'_, PyAny>; 2],
+    ctx: &antecedent::prelude::ExecutionContext,
+) -> PyResult<()> {
+    let mut values = 0_usize;
     for laws in sources {
-        if crate::recalc_bounds::sequence_len(
+        let count = crate::recalc_bounds::sequence_len(
             laws,
             antecedent::reason::reason_details::proposal_arrival::INVALID_REQUEST,
-        )? > 64
-        {
-            return Err(with_reason_code(
-                value_err(antecedent::reason::reason_details::proposal_arrival::BOUNDS_EXCEEDED),
-                reason_code!("route_not_supported"),
-            ));
-        }
-        for i in 0..laws.len()? {
+        )?;
+        for i in 0..count {
             let law = laws.get_item(i)?;
             for name in ["probabilities", "empirical_counts"] {
-                let values = law.getattr(name)?;
-                if !values.is_none() && values.len()? > 65_536 {
-                    return Err(with_reason_code(
-                        value_err(
-                            antecedent::reason::reason_details::proposal_arrival::BOUNDS_EXCEEDED,
-                        ),
-                        reason_code!("route_not_supported"),
-                    ));
+                let table = law.getattr(name)?;
+                if !table.is_none() {
+                    values = values.saturating_add(table.len()?);
                 }
             }
-            let axes = law.getattr("axes")?;
-            if axes.len()? > 12 {
-                return Err(with_reason_code(
-                    value_err(
-                        antecedent::reason::reason_details::proposal_arrival::BOUNDS_EXCEEDED,
-                    ),
-                    reason_code!("route_not_supported"),
-                ));
-            }
-            for axis in axes.try_iter()? {
-                if axis?.get_item(1)?.len()? > 65_536 {
-                    return Err(with_reason_code(
-                        value_err(
-                            antecedent::reason::reason_details::proposal_arrival::BOUNDS_EXCEEDED,
-                        ),
-                        reason_code!("route_not_supported"),
-                    ));
-                }
+            for axis in law.getattr("axes")?.try_iter()? {
+                values = values.saturating_add(axis?.get_item(1)?.len()?);
             }
         }
     }
-    Ok(())
+    crate::recalc_bounds::check_values(Some(values), 0, ctx)
 }
 #[pyfunction]
 #[allow(clippy::too_many_arguments)] // Original artifacts and raw typed providers are independent inputs.
@@ -164,15 +136,7 @@ fn estimate_proposal_arrival(
     request_json: &str,
     seed: u64,
 ) -> PyResult<(String, Vec<u8>)> {
-    if repair.len() > 8 * 1024 * 1024
-        || ranking.len() > 8 * 1024 * 1024
-        || request_json.len() > 8 * 1024 * 1024
-    {
-        return Err(with_reason_code(
-            value_err(antecedent::reason::reason_details::proposal_arrival::BOUNDS_EXCEEDED),
-            reason_code!("route_not_supported"),
-        ));
-    }
+    let ctx = crate::execution_api::context(seed);
     let mut request: ArrivalRequest = serde_json::from_str(request_json).map_err(invalid)?;
     if !request.repair_artifact.is_empty() || !request.ranking_artifact.is_empty() {
         return Err(with_reason_code(
@@ -199,8 +163,8 @@ fn estimate_proposal_arrival(
             reason_code!("invalid_argument"),
         ));
     }
-    let parsed = preserved_catalog(catalog, graph, &repair_body)?;
-    inspect_law_inputs([base_laws, arrived_laws])?;
+    let parsed = preserved_catalog(catalog, graph, &repair_body, &ctx)?;
+    inspect_law_inputs([base_laws, arrived_laws], &ctx)?;
     let parse_laws = |laws: &Bound<'_, PyAny>| -> PyResult<Vec<antecedent::io::ExactLawWire>> {
         laws.try_iter()?
             .map(|law| {
@@ -226,7 +190,6 @@ fn estimate_proposal_arrival(
     request.arrived_laws = parse_laws(arrived_laws)?;
     request.repair_artifact = repair_body;
     request.ranking_artifact = ranking.to_vec();
-    let ctx = crate::execution_api::context(seed);
     detach_catch(py, move || {
         let artifact = ArrivalArtifact::produce(request, &ctx).map_err(failure)?;
         Ok((report(&artifact)?, artifact.to_bytes().map_err(failure)?))
@@ -235,11 +198,6 @@ fn estimate_proposal_arrival(
 /// Require the original repair receipt to bind its ordered variable schema.
 #[pyfunction]
 fn require_arrival_variable_schema(repair: &[u8], graph_names: Vec<String>) -> PyResult<()> {
-    if repair.len() > 8 * 1024 * 1024 {
-        return Err(value_err(
-            antecedent::reason::reason_details::proposal_arrival::BOUNDS_EXCEEDED,
-        ));
-    }
     let (names, inner) = crate::transport_common::unframe_named_artifact(
         crate::repair_api::REPAIR_PREFIX,
         repair,
@@ -326,10 +284,8 @@ fn checked_proposal_arrival_decision(
 ) -> PyResult<(String, Vec<u8>, String)> {
     use antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt;
     use antecedent::io::RetainedArtifactIdentity;
-    if active.len() > MAX_ARRIVAL_BYTES
-        || control.len() > MAX_ARRIVAL_BYTES
-        || contract_json.len() > 8 * 1024 * 1024
-    {
+    admit_bytes(&[contract_json.len()], seed)?;
+    if active.len() > MAX_ARRIVAL_BYTES || control.len() > MAX_ARRIVAL_BYTES {
         return Err(crate::CausalResourceError::new_err("checked arrival input exceeds bounds"));
     }
     let a = RetainedArtifactIdentity::from_hex(active_id).map_err(|e| value_err(e.to_string()))?;
@@ -362,18 +318,14 @@ fn checked_proposal_arrival_decision(
 #[pyfunction]
 fn adaptive_arrival_plan_identity(plan_json: &str) -> PyResult<String> {
     use antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire;
-    if plan_json.len() > 64 * 1024 {
-        return Err(crate::CausalResourceError::new_err("arrival plan exceeds bounds"));
-    }
+    admit_bytes(&[plan_json.len()], 0)?;
     let plan: AdaptiveArrivalPlanWire = serde_json::from_str(plan_json).map_err(invalid)?;
     plan.identity().map_err(checked_failure)
 }
 
 #[pyfunction]
 fn longitudinal_arrival_plan_identity(plan_json: &str) -> PyResult<String> {
-    if plan_json.len() > 64 * 1024 {
-        return Err(crate::CausalResourceError::new_err("arrival plan exceeds bounds"));
-    }
+    admit_bytes(&[plan_json.len()], 0)?;
     let plan: antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan =
         serde_json::from_str(plan_json).map_err(invalid)?;
     plan.identity().map_err(value_err)
@@ -422,10 +374,8 @@ fn checked_longitudinal_proposal_arrival_decision(
         plan: antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan,
         retained_artifact_identity: String,
     }
-    if [repair.len(), ranking.len(), contract_json.len()].into_iter().any(|n| n > 8 * 1024 * 1024)
-        || artifact.len() > MAX_ARRIVAL_BYTES
-        || delivery_json.len() > 128 * 1024
-    {
+    admit_bytes(&[repair.len(), ranking.len(), contract_json.len(), delivery_json.len()], seed)?;
+    if artifact.len() > MAX_ARRIVAL_BYTES {
         return Err(crate::CausalResourceError::new_err("checked arrival input exceeds bounds"));
     }
     let (names, repair_artifact) = crate::transport_common::unframe_named_artifact(
@@ -514,10 +464,8 @@ fn checked_adaptive_proposal_arrival_decision(
         monitoring_identity: String,
         source_identity: String,
     }
-    if [repair.len(), ranking.len(), contract_json.len()].into_iter().any(|n| n > 8 * 1024 * 1024)
-        || artifact.len() > MAX_ARRIVAL_BYTES
-        || delivery_json.len() > 128 * 1024
-    {
+    admit_bytes(&[repair.len(), ranking.len(), contract_json.len(), delivery_json.len()], seed)?;
+    if artifact.len() > MAX_ARRIVAL_BYTES {
         return Err(crate::CausalResourceError::new_err("checked arrival input exceeds bounds"));
     }
     let (names, repair_artifact) = crate::transport_common::unframe_named_artifact(
@@ -646,9 +594,7 @@ fn consume_checked_proposal_arrival_decision(
 ) -> PyResult<(String, String, String)> {
     use antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt;
     use antecedent::io::RetainedArtifactIdentity;
-    if artifact.len() > 2 * MAX_ARRIVAL_BYTES + 8 * 1024 * 1024 {
-        return Err(crate::CausalResourceError::new_err("checked arrival receipt exceeds bounds"));
-    }
+    admit_bytes(&[artifact.len()], seed)?;
     let id =
         RetainedArtifactIdentity::from_hex(retained_id).map_err(|e| value_err(e.to_string()))?;
     let bytes = artifact.to_vec();

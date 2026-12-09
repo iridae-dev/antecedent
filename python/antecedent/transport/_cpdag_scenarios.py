@@ -947,9 +947,9 @@ def scenario_shared_covariance(
 def consume_scenario_covariance_artifact(
     artifact: bytes,
     *,
-    max_rows: int = 10_000,
-    max_replicates: int = 2000,
-    max_compositions: int = 4_000_000,
+    max_rows: int | None = None,
+    max_replicates: int | None = None,
+    max_compositions: int | None = None,
     execution: Execution | None = None,
     retained_identity: str | None = None,
 ) -> ScenarioCovarianceResult:
@@ -974,9 +974,13 @@ def consume_scenario_covariance_artifact(
         execution,
         _consume_covariance,
         artifact,
-        max_rows=_non_negative("max_rows", max_rows),
-        max_replicates=_non_negative("max_replicates", max_replicates),
-        max_compositions=_non_negative("max_compositions", max_compositions),
+        max_rows=None if max_rows is None else _non_negative("max_rows", max_rows),
+        max_replicates=(
+            None if max_replicates is None else _non_negative("max_replicates", max_replicates)
+        ),
+        max_compositions=(
+            None if max_compositions is None else _non_negative("max_compositions", max_compositions)
+        ),
         cancel="cancel",
         memory="memory_bytes",
     )

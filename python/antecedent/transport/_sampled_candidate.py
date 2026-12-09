@@ -139,8 +139,8 @@ class SampledRecoveryCandidate(ScientificResult):
         artifact: bytes,
         *,
         expected: SampledRecoveryIdentity,
-        max_rows: int = 100_000,
-        max_replicates: int = 2000,
+        max_rows: int | None = None,
+        max_replicates: int | None = None,
         execution: Execution | None = None,
         retained_identity: str | None = None,
     ) -> SampledRecoveryCandidate:
@@ -157,12 +157,11 @@ class SampledRecoveryCandidate(ScientificResult):
             raise CausalTypeError("artifact must be bytes")
         if not isinstance(expected, SampledRecoveryIdentity):
             raise CausalTypeError("expected must be a retained SampledRecoveryIdentity")
-        rows_ok = isinstance(max_rows, int) and not isinstance(max_rows, bool)
-        if not rows_ok or not 0 < max_rows <= 100_000:
-            raise CausalValueError("max_rows must be an integer in 1..=100000")
-        replicates_ok = isinstance(max_replicates, int) and not isinstance(max_replicates, bool)
-        if not replicates_ok or max_replicates < 1:
-            raise CausalValueError("max_replicates must be a positive integer")
+        for label, value in (("max_rows", max_rows), ("max_replicates", max_replicates)):
+            if value is not None and (
+                not isinstance(value, int) or isinstance(value, bool) or value < 1
+            ):
+                raise CausalValueError(f"{label} must be a positive integer")
         consume = getattr(_native, "consume_sampled_recovery_candidate", None)
         if consume is None:
             raise CausalUnsupportedError(

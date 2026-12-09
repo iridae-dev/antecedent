@@ -693,8 +693,8 @@ def consume_smoothed_dose(
 def consume_smoothed_dose_posterior(
     artifact: bytes,
     *,
-    max_rows: int = 100_000,
-    max_points: int = 1_024,
+    max_rows: int | None = None,
+    max_points: int | None = None,
     execution: Execution | None = None,
     retained_identity: str | None = None,
 ) -> SmoothedDosePosterior:
@@ -720,7 +720,9 @@ def consume_smoothed_dose_posterior(
     if not isinstance(artifact, bytes):
         raise CausalTypeError("artifact must be bytes")
     for label, value in (("max_rows", max_rows), ("max_points", max_points)):
-        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+        if value is not None and (
+            not isinstance(value, int) or isinstance(value, bool) or value < 0
+        ):
             raise CausalValueError(f"{label} must be a non-negative integer")
     return _posterior(
         call_native(

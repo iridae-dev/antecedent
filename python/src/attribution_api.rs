@@ -645,7 +645,11 @@ fn attribution_uncertainty(
                 let (change, n_samples) =
                     change_query(&params, &schema, AttributionComponents::Mechanisms, seed)?;
                 let estimator = if kind == "robust_change" {
-                    ChangeEstimator::Robust { max_rows: 10_000, n_samples: 4_000, seed }
+                    ChangeEstimator::Robust {
+                        max_rows: input.data.row_count().max(1),
+                        n_samples: 4_000,
+                        seed,
+                    }
                 } else {
                     ChangeEstimator::Sampled {
                         measure: ChangeMeasure::MeanDifference,

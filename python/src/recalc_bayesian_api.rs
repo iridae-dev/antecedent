@@ -29,7 +29,11 @@ struct RequestWire {
     benefit_per_unit: f64,
     cost: f64,
 }
-fn inference(dict: &Bound<'_, PyDict>, features: usize) -> PyResult<BayesianConfig> {
+fn inference(
+    dict: &Bound<'_, PyDict>,
+    features: usize,
+    ctx: &ExecutionContext,
+) -> PyResult<BayesianConfig> {
     for (key, _) in dict.iter() {
         let key = key.extract::<String>()?;
         if ![
@@ -61,12 +65,14 @@ fn inference(dict: &Bound<'_, PyDict>, features: usize) -> PyResult<BayesianConf
         ));
     }
     let n = get("n_draws")?.map(|value| value.extract::<usize>()).transpose()?.unwrap_or(256);
-    if n == 0 || n > 100_000 || n.checked_mul(features).is_none_or(|cells| cells > 1_000_000) {
+    if n == 0 {
         return Err(invalid(
-            antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-            "posterior rows/features exceed bounded draw matrix",
+            antecedent::reason::reason_details::recalc::BAYESIAN_INVALID_INFERENCE,
+            "posterior draw count must be positive",
         ));
     }
+    // The draw matrix is admitted against the call's memory budget before it is requested.
+    crate::recalc_bounds::check_values(n.checked_mul(features), 0, ctx)?;
     let mode = get("mode")?
         .ok_or_else(|| {
             invalid(
@@ -116,12 +122,6 @@ fn request(
             "column names/data dimensions differ",
         ));
     }
-    if names.len() > 64 {
-        return Err(invalid(
-            antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
-            "Bayesian feature count exceeds64",
-        ));
-    }
     for (i, name) in names.iter().enumerate() {
         if name.is_empty() || names[..i].contains(name) {
             return Err(invalid(
@@ -157,7 +157,7 @@ fn request(
             ));
         }
     };
-    let inference = inference(config, names.len() + 1)?;
+    let inference = inference(config, names.len() + 1, ctx)?;
     let columns = crate::named_f64_columns(names, columns)?;
     Ok(BayesianRequest {
         columns: columns.into(),

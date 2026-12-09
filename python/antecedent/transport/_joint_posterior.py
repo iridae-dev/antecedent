@@ -316,9 +316,6 @@ def _request_json(
         priors.varying, GaussianTransportPrior
     ):
         raise CausalTypeError("priors must contain GaussianTransportPrior blocks")
-    if len(sources) > 64 or len(features) > 32:
-        raise CausalValueError("joint transport exceeds source/feature bounds")
-    total_rows = 0
     for source in sources:
         assert isinstance(source, JointTransportSource)
         if not isinstance(source.identity, JointTransportIdentity) or not isinstance(
@@ -328,17 +325,13 @@ def _request_json(
         if outcome not in source.data:
             raise CausalValueError(f"missing joint transport outcome {outcome!r}")
         try:
-            total_rows += len(source.data[outcome])
+            len(source.data[outcome])
         except TypeError as error:
             raise CausalValueError("source outcome must be a column") from error
-        if total_rows > 200_000:
-            raise CausalValueError("joint transport exceeds source row bound")
     if not isinstance(target.identity, JointTransportIdentity) or not isinstance(
         target.data, Mapping
     ):
         raise CausalTypeError("target needs typed identity and named data")
-    if len(target.identity.datum_ids) > 200_000:
-        raise CausalValueError("joint transport exceeds target row bound")
     source_wires = []
     for source in sources:
         assert isinstance(source, JointTransportSource)
