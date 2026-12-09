@@ -165,6 +165,7 @@ dependencies = [
  "parquet",
  "realfft",
  "serde_json",
+ "toml_edit",
  "zstd 0.13.4",
 ]
 
