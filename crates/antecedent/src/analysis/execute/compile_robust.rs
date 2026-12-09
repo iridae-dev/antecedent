@@ -14,9 +14,7 @@ use crate::planner::{PhysicalExecutionPlan, PlanView};
 use crate::{CausalError, PreparedStudy, Study};
 use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest};
 use antecedent_design::decision_contract::StructuralPolicy;
-use antecedent_design::decision_robust_artifact::{
-    JointScenarioCarrier, MAX_COMPILED_ROBUST_ITEMS,
-};
+use antecedent_design::decision_robust_artifact::{JointScenarioCarrier, check_robust_work};
 use antecedent_io::IoError;
 use std::sync::Arc;
 
@@ -31,6 +29,7 @@ fn io(error: IoError) -> CausalError {
             CausalError::Cancelled { stage: "compiled_robust_decision" }
         }
         IoError::Admission(error) => CausalError::Resource { message: error.to_string() },
+        IoError::StreamBudgetRefused { message } => CausalError::Resource { message },
         other => CausalError::Serialization(other),
     }
 }
@@ -200,14 +199,13 @@ fn compile(
         ));
     }
     let contract = &decision.decision().contract;
-    if contract.structural_policy == StructuralPolicy::BayesOverStructures
-        || contract.actions.len() > MAX_COMPILED_ROBUST_ITEMS
-        || contract.constraints.len() > MAX_COMPILED_ROBUST_ITEMS
-    {
+    if contract.structural_policy == StructuralPolicy::BayesOverStructures {
         return Err(refused(
-            "use invariant, maximin or report-only policy over at most 256 actions and constraints; a robust set is not a posterior",
+            "use invariant, maximin or report-only policy; a robust set is not a posterior",
         ));
     }
+    check_robust_work(source.len(), contract.actions.len(), contract.constraints.len(), ctx)
+        .map_err(io)?;
     decision.decision().identity().map_err(|e| refused(&format!("{e:?}")))?;
     let declaration_retention = Arc::new(
         ctx.acquire_admission(0, declaration_bytes(&decision)?)

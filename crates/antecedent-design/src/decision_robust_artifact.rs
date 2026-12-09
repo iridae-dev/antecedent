@@ -1429,6 +1429,7 @@ mod scenario_carrier;
 #[allow(deprecated, reason = "the retired constant stays reachable until its removal")]
 pub use scenario_carrier::{
     JointScenarioCarrier, MAX_COMPILED_ROBUST_ITEMS, MAX_SCENARIO_CARRIER_BYTES, ScenarioDecision,
+    check_robust_work,
 };
 
 #[cfg(test)]
