@@ -13,8 +13,7 @@
 #![allow(
     deprecated,
     clippy::too_many_lines,
-    clippy::float_cmp,
-    reason = "the deprecated direct entries are the subject; exact values are hand counts"
+    reason = "the deprecated direct entries are the subject"
 )]
 
 use std::fmt::Debug;
@@ -841,7 +840,11 @@ fn s5_measured_exposure_imputation_refuses_few_draws_and_weak_rates() {
     assert_eq!((draws.rows, draws.draw_count, draws.levels), (20, 2, 2));
     assert_eq!(draws.kind, "soft_exposure");
     assert_eq!(draws.draws.len(), 40);
-    assert!(draws.draws.iter().all(|level| *level == 0.0 || *level == 1.0), "{:?}", draws.draws);
+    assert!(
+        draws.draws.iter().all(|level| *level == 0.0 || level.to_bits() == 1.0_f64.to_bits()),
+        "{:?}",
+        draws.draws
+    );
     assert_eq!(draws.probability.len(), 20);
     assert!(draws.probability.iter().all(|p| (0.0..=1.0).contains(p)), "{:?}", draws.probability);
 }
@@ -1081,7 +1084,7 @@ fn s5_external_prior_transport_kernel_refuses_empty_bandwidths_and_bad_distances
         inference::kernel_bandwidth_sensitivity(family, &[1.0], &[0.0, 1.0], &[1.0, 3.0], 0.1)
             .expect("a declared bandwidth and aligned units are accepted");
     assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0].bandwidth, 1.0);
+    assert_eq!(rows[0].bandwidth.to_bits(), 1.0_f64.to_bits());
     let half = (-0.5_f64).exp();
     let expected = (1.0 + 3.0 * half) / (1.0 + half);
     let mean = rows[0].weighted_mean.expect("a weighted mean");
@@ -1243,7 +1246,7 @@ fn s5_joint_panel_decomposition_refuses_repeated_components_and_bad_weights() {
     );
 
     let decomposed = decomposition::decompose_values(hybrids, ORDER).expect("a finite table");
-    assert_eq!(decomposed.total, 15.0);
+    assert_eq!(decomposed.total.to_bits(), 15.0_f64.to_bits());
     assert_eq!(decomposed.sequential, [1.0, 2.0, 4.0, 8.0]);
     for (got, want) in decomposed.shapley.iter().zip([1.0, 2.0, 4.0, 8.0]) {
         assert!((got - want).abs() <= 1e-12, "{got} vs {want}");
@@ -1276,7 +1279,7 @@ fn s5_joint_panel_decomposition_refuses_repeated_components_and_bad_weights() {
 
     let law = weighted(&[Some(hybrids), None], Some(&[1.0, 0.0][..]))
         .expect("a zero-weight failed slot is retained");
-    assert_eq!(law.point.total, 15.0);
+    assert_eq!(law.point.total.to_bits(), 15.0_f64.to_bits());
     assert_eq!(law.draws.len(), 2);
     assert!(law.draws[0].is_some() && law.draws[1].is_none());
     assert_eq!(law.weights, Some(vec![1.0, 0.0]));
@@ -1366,10 +1369,10 @@ fn s5_matched_design_sensitivity_refuses_degenerate_sets_and_bias_below_one() {
     );
 
     let bound = validate::matched_sets_upper_p(&sets, score, 1.0).expect("a valid design");
-    assert_eq!(bound.gamma, 1.0);
-    assert_eq!(bound.statistic, 8.0);
-    assert_eq!(bound.expectation, 5.0);
-    assert_eq!(bound.variance, 5.0);
+    assert_eq!(bound.gamma.to_bits(), 1.0_f64.to_bits());
+    assert_eq!(bound.statistic.to_bits(), 8.0_f64.to_bits());
+    assert_eq!(bound.expectation.to_bits(), 5.0_f64.to_bits());
+    assert_eq!(bound.variance.to_bits(), 5.0_f64.to_bits());
     // The standardized excess is 3 / sqrt(5) = 1.342, an upper tail near 0.09.
     assert!(bound.p_value > 0.05 && bound.p_value < 0.12, "{}", bound.p_value);
 

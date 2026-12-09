@@ -11,12 +11,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    deprecated,
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "direct entries are the surfaces under test; equality of exact constants is the property"
-)]
+#![allow(deprecated, clippy::too_many_lines, reason = "direct entries are the surfaces under test")]
 
 use std::sync::{Arc, OnceLock};
 
@@ -448,7 +443,7 @@ fn an_excluded_shock_refuses_what_is_not_a_lag_count_query() {
     let query = run_shock(|_| {}).expect("the control");
     assert_eq!(query.exposure, "release");
     assert_eq!(query.outcome, "activity");
-    assert_eq!(query.horizon, 1.0);
+    assert_eq!(query.horizon.to_bits(), 1.0_f64.to_bits());
     assert_eq!(query.instrument, "launch_window");
 
     assert!(invalid(&run_shock(|s| s.target = 0)), "the same type on both sides");
@@ -576,7 +571,11 @@ fn a_forecast_assessment_ignores_events_after_each_cutoff() {
     let original = prepare_assessment(|_| {}).expect("compiles").execute(&ctx).expect("executes");
     let inserted = 52.3171;
     assert!(
-        assessment_request().history.events.iter().all(|event| event.time != inserted),
+        assessment_request()
+            .history
+            .events
+            .iter()
+            .all(|event| event.time.to_bits() != inserted.to_bits()),
         "the inserted time is a new arrival"
     );
     let changed = prepare_assessment(|request| {
@@ -590,16 +589,20 @@ fn a_forecast_assessment_ignores_events_after_each_cutoff() {
     let (before, after) = (&original.scores[1], &changed.scores[1]);
     assert_eq!(before.training_events, after.training_events, "training stops at the cutoff");
     assert_eq!(
-        before.threshold_probability, after.threshold_probability,
+        before.threshold_probability.to_bits(),
+        after.threshold_probability.to_bits(),
         "the forecast is made at the cutoff"
     );
     assert_eq!(before.observed_count + 1, after.observed_count, "the realized window gained one");
-    assert_ne!(before.log_likelihood, after.log_likelihood);
+    assert_ne!(before.log_likelihood.to_bits(), after.log_likelihood.to_bits());
 
     let (earlier, earlier_after) = (&original.scores[0], &changed.scores[0]);
     assert_eq!(earlier.observed_count, earlier_after.observed_count);
     assert_eq!(earlier.training_events, earlier_after.training_events);
-    assert_eq!(earlier.threshold_probability, earlier_after.threshold_probability);
+    assert_eq!(
+        earlier.threshold_probability.to_bits(),
+        earlier_after.threshold_probability.to_bits()
+    );
     assert_eq!(earlier.log_likelihood.to_bits(), earlier_after.log_likelihood.to_bits());
 }
 
@@ -628,14 +631,14 @@ fn a_marked_challenge_reads_its_own_kernel_and_refuses_scopes_outside_its_domain
         Study::prepare_marked_challenge(marked_challenge(1.0e6, 1.0), &ctx).expect("compiles");
     let reading = prepared.execute(&ctx).expect("the control fits");
     assert_eq!((reading.source, reading.target), (0, 0));
-    assert_eq!(reading.horizon, 1.0);
+    assert_eq!(reading.horizon.to_bits(), 1.0_f64.to_bits());
     let ExcitationSubject::Marked { parameters, prototypes, reproduction_cap, .. } =
         prepared.kernel(&ctx).expect("the kernel fits")
     else {
         panic!("a marked challenge offers a marked kernel");
     };
     assert_eq!(parameters.decay, vec![0.5], "the declared decay is fixed, not fitted");
-    assert_eq!(reproduction_cap, 0.9);
+    assert_eq!(reproduction_cap.to_bits(), 0.9_f64.to_bits());
     assert_eq!(prototypes, vec![unit_prototype()]);
     let (alpha, beta) = (parameters.excitation[0], parameters.decay[0]);
     assert!((reading.conditional_direct - alpha * (1.0 - (-beta * 1.0).exp())).abs() < 1e-9);
