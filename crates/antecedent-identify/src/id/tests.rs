@@ -81,11 +81,11 @@ fn id_recursion_refuses_one_past_the_work_cap() {
 }
 
 #[test]
-fn id_work_cap_is_finite_and_a_context_only_lowers_it() {
+fn id_work_cap_is_finite_by_default_and_a_context_sets_it() {
     let base = antecedent_core::ExecutionContext::for_tests(1);
     let default = antecedent_core::ExecutionContext::DEFAULT_ID_WORK_LIMIT;
     assert_eq!(base.id_work_limit(), default);
-    assert_eq!(base.with_id_work_limit(u64::MAX).id_work_limit(), default);
+    assert_eq!(base.with_id_work_limit(u64::MAX).id_work_limit(), u64::MAX);
     assert_eq!(base.with_id_work_limit(7).id_work_limit(), 7);
     identify_chain_under(&base).unwrap();
 }

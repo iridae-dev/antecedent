@@ -260,12 +260,12 @@ impl ExecutionContext {
     /// identification call.
     pub const DEFAULT_ID_WORK_LIMIT: u64 = 1 << 20;
 
-    /// This context lowering the general-ID recursion ceiling to `limit` calls. A context
-    /// can lower the cap but never remove it.
+    /// This context with the general-ID recursion ceiling set to `limit` calls. A larger
+    /// value explicitly authorizes more recursion than the default.
     #[must_use]
     pub fn with_id_work_limit(&self, limit: u64) -> Self {
         let mut scoped = self.clone();
-        scoped.id_work_limit = Some(limit.min(Self::DEFAULT_ID_WORK_LIMIT));
+        scoped.id_work_limit = Some(limit);
         scoped
     }
 
