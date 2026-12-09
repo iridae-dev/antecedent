@@ -15,7 +15,7 @@ catalog or claim, resolving bodies, or replaying an estimator. Readers that hash
 input as a bounded stream bind the computed digest with `bind_retained_digest` before returning
 the decoded result.
 
-The entries in EXEMPT name inspection or codec helpers. The facade compatibility
+The entries in EXEMPT name inspection or codec helpers by (file, function). The facade compatibility
 inventory freezes released direct byte loaders. Their supported strict path is
 io::load_retained_artifact with the same decoder. New loaders need a named bound
 form. Python artifact-consumer registrations must expose retained_identity.
@@ -63,50 +63,47 @@ FACADE_ALTERNATIVES = {
     ("crates/antecedent/src/analysis/cohort_decision.rs", "load_expecting"): "load_retained",
 }
 
-# Public functions that take artifact bytes but do not admit an artifact, by name.
+# Public functions that take artifact bytes but do not admit an artifact, keyed by the file
+# that defines them and the function name, so a same-named loader elsewhere is still checked.
 EXEMPT = {
-    "inspect": "reads the header for display; admits nothing",
-    "inspect_within": "reads the header for display; admits nothing",
-    "shape": "names the artifact shape; admits nothing",
-    "shape_within": "names the artifact shape; admits nothing",
-    "recognizes": "kind sniffing; admits nothing",
-    "recognised_artifact_kind": "kind sniffing; admits nothing",
-    "retain_disk_backed": "takes a spill directory, not an artifact",
-    # compiled_study::open is a loader. open_expecting binds the invariant.
-    "from_cbor": "generic CBOR codec under every loader",
-    "decode_with_version": "version gate of the shared codec under every loader",
-    "path_specific_from_wire": "wire conversion, not bytes",
-    "path_specific_to_wire": "wire conversion, not bytes",
-    "zstd_compress_chunked": "stream compressor",
-    "cyclic_request_identity": "digests a request; admits nothing",
-    "cyclic_decode_admission": "sizes the admission lease before decoding; admits nothing",
-    "policy_program_callback_records": "lists callback records for the caller to supply",
-    "inspect_array_fit_header": "header probe; admits nothing",
-    "inspect_external_cyclic_artifact": "header probe; admits nothing",
-    "inspect_provider_envelope": "header probe; admits nothing",
-    "inspect_provider_envelope_within": "header probe; admits nothing",
-    "read_metadata": "stream metadata probe; admits nothing",
-    "accept_claim": "deprecated; accept_claim_expecting binds the retained claim id",
-    "accept_claim_expecting": "binds the retained claim id (acceptance.retained_expected_identity)",
-    "replicate_source": "measurement resampling of a source already admitted by its caller",
-    "calibration_candidate": "measurement replay of a source already admitted by its caller",
-    "describe_artifact": "describes a node for display; admits nothing",
-    "detect_node_kind": "kind sniffing; admits nothing",
-    "mean_decision_bytes": "produces bytes from an admitted contract",
-    "bind_retained_artifact": "the binding check every bound form calls",
-    "read_from": "container codec under every artifact loader; the loaders above it bind",
-    "read_from_with_limits": "container codec under every artifact loader; the loaders above it bind",
-    "read_selective": "container codec under every artifact loader; the loaders above it bind",
-    "read_selective_with_limits": "container codec under every artifact loader; the loaders above it bind",
-    "read_and_migrate": "container migration codec under the loaders; the loaders above it bind",
-    "read_streaming": "chunked container reader that never holds the artifact whole",
-    "zstd_decompress_chunked": "stream decompressor",
-    "read_to": "chunked stream reader that never holds the stream whole",
-    "source_content_digest": "rebuilds a source-witness content digest; admits nothing",
-    "load_retained_artifact": "the common facade binding wrapper for specialized refusal types",
-    "read_bounded_artifact_input": "copies raw bytes under a limit; decodes no content",
-    "accept_source_body": "checks a catalog content digest the study opener already required",
-    "decode_identification_product": "checks canonical identification-product bytes; the digest is identification_product_digest_wire, not an artifact admission",
+    ("crates/antecedent-design/src/ledger_pool_selection.rs", "inspect"): "reads the header for display; admits nothing",
+    ("crates/antecedent-design/src/source_projection_artifact.rs", "inspect"): "reads the header for display; admits nothing",
+    ("crates/antecedent-io-core/src/artifact_codec.rs", "decode_with_version"): "version gate of the shared codec under every loader",
+    ("crates/antecedent-io-core/src/bridge_artifact.rs", "shape"): "names the artifact shape; admits nothing",
+    ("crates/antecedent-io-core/src/bridge_artifact.rs", "shape_within"): "names the artifact shape; admits nothing",
+    ("crates/antecedent-io-core/src/callback_result_artifact.rs", "inspect"): "reads the header for display; admits nothing",
+    ("crates/antecedent-io-core/src/capacity_account.rs", "retain_disk_backed"): "takes a spill directory, not an artifact",
+    ("crates/antecedent-io-core/src/compiled_study.rs", "accept_source_body"): "checks a catalog content digest the study opener already required",
+    ("crates/antecedent-io-core/src/compiled_study.rs", "source_content_digest"): "rebuilds a source-witness content digest; admits nothing",
+    ("crates/antecedent-io-core/src/container.rs", "read_from"): "container codec under every artifact loader; the loaders above it bind",
+    ("crates/antecedent-io-core/src/container.rs", "read_from_with_limits"): "container codec under every artifact loader; the loaders above it bind",
+    ("crates/antecedent-io-core/src/container.rs", "read_selective"): "container codec under every artifact loader; the loaders above it bind",
+    ("crates/antecedent-io-core/src/container.rs", "read_selective_with_limits"): "container codec under every artifact loader; the loaders above it bind",
+    ("crates/antecedent-io-core/src/container/streaming.rs", "read_streaming"): "chunked container reader that never holds the artifact whole",
+    ("crates/antecedent-io-core/src/container/streaming.rs", "zstd_compress_chunked"): "stream compressor",
+    ("crates/antecedent-io-core/src/container/streaming.rs", "zstd_decompress_chunked"): "stream decompressor",
+    ("crates/antecedent-io-core/src/contract_section/consume.rs", "accept_claim_expecting"): "binds the retained claim id (acceptance.retained_expected_identity)",
+    ("crates/antecedent-io-core/src/convert.rs", "from_cbor"): "generic CBOR codec under every loader",
+    ("crates/antecedent-io-core/src/external_callback_artifact.rs", "inspect"): "reads the header for display; admits nothing",
+    ("crates/antecedent-io-core/src/external_callback_artifact.rs", "inspect_within"): "reads the header for display; admits nothing",
+    ("crates/antecedent-io-core/src/identity.rs", "decode_identification_product"): "checks canonical identification-product bytes; the digest is identification_product_digest_wire, not an artifact admission",
+    ("crates/antecedent-io-core/src/interface_contract_artifact.rs", "inspect"): "reads the header for display; admits nothing",
+    ("crates/antecedent-io-core/src/migrate.rs", "read_and_migrate"): "container migration codec under the loaders; the loaders above it bind",
+    ("crates/antecedent-io-core/src/policy_program_artifact.rs", "policy_program_callback_records"): "lists callback records for the caller to supply",
+    ("crates/antecedent-io-core/src/provider_envelope.rs", "inspect_provider_envelope"): "header probe; admits nothing",
+    ("crates/antecedent-io-core/src/provider_envelope.rs", "inspect_provider_envelope_within"): "header probe; admits nothing",
+    ("crates/antecedent-io-core/src/retained_artifact.rs", "bind_retained_artifact"): "the binding check every bound form calls",
+    ("crates/antecedent-io-core/src/selective_discovery_artifact.rs", "inspect"): "reads the header for display; admits nothing",
+    ("crates/antecedent-io-core/src/transport_handoff_artifact.rs", "inspect"): "reads the header for display; admits nothing",
+    ("crates/antecedent-io-core/src/transport_revalidation_artifact.rs", "inspect"): "reads the header for display; admits nothing",
+    ("crates/antecedent-io/src/array_fit_artifact.rs", "inspect_array_fit_header"): "header probe; admits nothing",
+    ("crates/antecedent-io/src/cyclic_system_artifact.rs", "cyclic_decode_admission"): "sizes the admission lease before decoding; admits nothing",
+    ("crates/antecedent-io/src/external_cyclic_artifact.rs", "inspect_external_cyclic_artifact"): "header probe; admits nothing",
+    ("crates/antecedent-io/src/measured_inference/graph_candidate.rs", "replicate_source"): "measurement resampling of a source already admitted by its caller",
+    ("crates/antecedent-io/src/randomized_ipow_artifact.rs", "accept_claim_expecting"): "binds the retained claim id (acceptance.retained_expected_identity)",
+    ("crates/antecedent-io/src/stream_artifact.rs", "read_metadata"): "stream metadata probe; admits nothing",
+    ("crates/antecedent-io/src/stream_artifact.rs", "read_to"): "chunked stream reader that never holds the stream whole",
+    ("crates/antecedent/src/analysis/surface/io.rs", "load_retained_artifact"): "the common facade binding wrapper for specialized refusal types",
 }
 # Measurement replays of a measured source, called on bytes the measured consumer admitted.
 EXEMPT_PREFIX = {
@@ -247,10 +244,10 @@ def loaders(rel: str, src: str) -> list[str]:
         params = [p for p in params if not re.match(r"&?('\w+ )?(mut )?self\b", p)]
         if not params or not BYTES_OR_PATH.search(params[0]):
             continue
-        if NOT_LOADER_NAME.match(name) or name in EXEMPT:
+        if NOT_LOADER_NAME.match(name) or (rel, name) in EXEMPT:
             continue
         # A context form of an exempt helper (`inspect_in` of `inspect`) is exempt for the same reason.
-        if context_base(name) in EXEMPT:
+        if (rel, context_base(name)) in EXEMPT:
             continue
         if any(rel.endswith(f) and name.startswith(p) for f, p in EXEMPT_PREFIX):
             continue
@@ -276,10 +273,11 @@ def bound_forms(src: str) -> dict[str, list[str]]:
     return forms
 
 
-# These published entry points bind a section or a streaming result. Their signatures
-# are retained for compatibility while full-byte admission moves to separate APIs.
-LEGACY_ADMISSION = {
-    ("crates/antecedent-io-core/src/compiled_study.rs", "open"),
+# These bound forms bind the artifact's invariant section, not the whole byte string, so they
+# read the container and pick that section out first. Only the calls named here may precede the
+# binding; any other call before it is still refused.
+SECTION_BOUND_PREFIX = {
+    ("crates/antecedent-io-core/src/compiled_study.rs", "open"): {"read_from", "invariant_section"},
 }
 RAW_READERS = {"read_bounded_artifact_input", "open_raw_file", "default", "read_bounded_hashed_input", "read_bounded_hashed_file", "stream_position",
                "saturating_add", "take", "read_to_end", "read", "as_ref", "len", "new",
@@ -328,8 +326,8 @@ def form_problem(
                             r"\([^;]*?\)\s*\?\s*;", "", prefix)
             prefix = re.sub(r"\b(?:std::fs::)?File::open\s*\(", "open_raw_file(", prefix)
             prefixes = re.findall(r"\b([A-Za-z_]\w*)\s*\(", prefix)
-            disallowed = set(prefixes) - RAW_READERS
-            if disallowed and (rel, loader) not in LEGACY_ADMISSION:
+            disallowed = set(prefixes) - RAW_READERS - SECTION_BOUND_PREFIX.get((rel, loader), set())
+            if disallowed:
                 return "calls code before binding the retained identity"
         if bind:
             call = re.search(rf"\b{re.escape(loader)}\s*\(", body)
