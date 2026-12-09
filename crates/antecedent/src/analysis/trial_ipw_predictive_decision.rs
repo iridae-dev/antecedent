@@ -827,7 +827,6 @@ mod tests {
     /// assertion is unearned.
     #[test]
     #[allow(clippy::too_many_lines, reason = "one scenario walked from compile through replay")]
-    #[allow(clippy::float_cmp, reason = "the planted predictive draws take exact coded values")]
     fn predictive_worlds_refit_and_replay_raw_evidence() {
         let treatment = VariableId::from_raw(0);
         let outcome = VariableId::from_raw(2);
@@ -907,8 +906,16 @@ mod tests {
         let candidate = plan.calibration_candidate(&ctx).unwrap();
         assert_eq!(candidate.interval_basis.validation.as_ref(), "none");
         assert_eq!(candidate.result.calibration, "not_measured");
-        assert!(candidate.result.predictive_draws[0].iter().all(|x| *x == 1.0 || *x == 3.0));
-        assert!(candidate.result.predictive_draws[1].iter().all(|x| *x == 0.0 || *x == 2.0));
+        assert!(
+            candidate.result.predictive_draws[0]
+                .iter()
+                .all(|x| { x.to_bits() == 1.0_f64.to_bits() || x.to_bits() == 3.0_f64.to_bits() })
+        );
+        assert!(
+            candidate.result.predictive_draws[1]
+                .iter()
+                .all(|x| *x == 0.0 || x.to_bits() == 2.0_f64.to_bits())
+        );
         let bytes = plan.export(&candidate.result, "trial-ipw-predictive", &ctx).unwrap();
         let replay = consume_trial_ipw_predictive_decision(
             &bytes,

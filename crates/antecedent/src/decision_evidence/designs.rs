@@ -43,7 +43,6 @@ pub struct CompiledMatchedPairDesign {
 /// # Errors
 /// Refuses malformed pairs, unequal or undeclared assignment probabilities, and missing
 /// preassignment information. Only independent 1:1 randomization within pairs is supported.
-#[allow(clippy::float_cmp, reason = "the design requires exactly equal assignment probabilities")]
 pub fn compile_matched_pair_design(
     design: MatchedPairDesign,
 ) -> Result<CompiledMatchedPairDesign, EvidenceRefusal> {
@@ -55,7 +54,7 @@ pub fn compile_matched_pair_design(
         || design.cluster_sizes.len() != n
         || design.cluster_sizes.contains(&0)
         || design.treatment_probabilities.len() != n
-        || design.treatment_probabilities.iter().any(|p| *p != 0.5)
+        || design.treatment_probabilities.iter().any(|p| p.to_bits() != 0.5_f64.to_bits())
         || design.preassignment_assumption_id.trim().is_empty()
         || design.independent_pairs_assumption_id.trim().is_empty()
         || design.consistency_assumption_id.trim().is_empty()

@@ -159,10 +159,6 @@ fn backdoor_target(
 
 /// Requires unique adjustment roles excluding treatment and outcome, and two distinct numeric
 /// arms (preparation recodes them to a 0/1 indicator).
-#[allow(
-    clippy::float_cmp,
-    reason = "treatment arms are exact category labels, not computed values"
-)]
 fn binary_backdoor_arms(
     target: &IdentifiedEstimand,
     query: &AverageEffectQuery,
@@ -180,7 +176,7 @@ fn binary_backdoor_arms(
     }
     let active = set_value(&query.active, query.treatment)?;
     let control = set_value(&query.control, query.treatment)?;
-    if active == control {
+    if active.partial_cmp(&control) == Some(std::cmp::Ordering::Equal) {
         return Err(compile_error("checked propensity requires distinct treatment arms"));
     }
     Ok((active, control))
@@ -304,10 +300,6 @@ impl CheckedPropensityOperation {
     }
 
     /// Rebuild only the row-bound design; target and procedure selection stay frozen.
-    #[allow(
-        clippy::float_cmp,
-        reason = "copied query bounds are compared exactly to detect semantic drift on refresh"
-    )]
     pub(crate) fn rebind(&self, data: &TabularData) -> Result<Self, CausalError> {
         let schema = ProgramSchema::new(
             data.schema()
@@ -323,8 +315,16 @@ impl CheckedPropensityOperation {
             || self.lowering.outcome != self.query.outcome
             || self.lowering.adjustment != self.target.adjustment_set
             || self.lowering.population != self.query.target_population
-            || self.lowering.active != set_value(&self.query.active, self.query.treatment)?
-            || self.lowering.control != set_value(&self.query.control, self.query.treatment)?
+            || self
+                .lowering
+                .active
+                .partial_cmp(&set_value(&self.query.active, self.query.treatment)?)
+                != Some(std::cmp::Ordering::Equal)
+            || self
+                .lowering
+                .control
+                .partial_cmp(&set_value(&self.query.control, self.query.treatment)?)
+                != Some(std::cmp::Ordering::Equal)
             || self.factor_requirements.as_ref() != self.program.factor_requirements()
         {
             return Err(compile_error("checked propensity target or schema changed during rebind"));

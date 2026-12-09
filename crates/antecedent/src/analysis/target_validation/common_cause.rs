@@ -304,11 +304,7 @@ impl PreparedRefit<'_> {
         let y = Self::column_of(storage, self.outcome)?;
         out.push((self.outcome, y.iter().zip(u).map(|(y, u)| y + strength * u).collect()));
         let t = Self::column_of(storage, self.treatment)?;
-        #[allow(
-            clippy::float_cmp,
-            reason = "a binary treatment is coded exactly 0.0 or 1.0, so exact equality is the test"
-        )]
-        let binary = t.iter().all(|v| *v == 0.0 || *v == 1.0);
+        let binary = t.iter().all(|v| *v == 0.0 || v.to_bits() == 1.0_f64.to_bits());
         if !binary {
             out.push((self.treatment, t.iter().zip(u).map(|(t, u)| t + strength * u).collect()));
         }

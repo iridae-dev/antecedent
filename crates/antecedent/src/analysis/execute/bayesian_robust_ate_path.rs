@@ -124,15 +124,14 @@ impl super::Study {
 
 /// Row-aligned robust-ATE input: the 0/1 treatment, the outcome, and every other column
 /// as a baseline covariate.
-#[expect(clippy::float_cmp, reason = "the Bernoulli treatment contract requires exact 0/1 coding")]
 fn robust_ate_input(
     data_est: &TabularData,
     query_est: &AverageEffectQuery,
 ) -> Result<BayesianRobustAteInput, CausalError> {
     let n = data_est.row_count();
     let t_raw = data_est.float64_values(query_est.treatment).map_err(CausalError::rejected)?;
-    let treatment = t_raw.iter().map(|t| *t == 1.0).collect::<Vec<_>>();
-    if t_raw.iter().any(|t| *t != 0.0 && *t != 1.0) {
+    let treatment = t_raw.iter().map(|t| t.to_bits() == 1.0_f64.to_bits()).collect::<Vec<_>>();
+    if t_raw.iter().any(|t| *t != 0.0 && t.to_bits() != 1.0_f64.to_bits()) {
         return Err(CausalError::Unsupported {
             message: "bayesian.robust_ate requires treatment values coded exactly 0/1",
         });

@@ -1468,7 +1468,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the interval returns sample values exactly")]
     fn order_statistic_interval_reaches_nominal_exchangeable_coverage() {
         for (draws, lower, upper) in [(40, 1, 40), (200, 5, 196), (256, 6, 251)] {
             let ordered: Vec<f64> = (1..=draws).map(f64::from).collect();
@@ -1480,7 +1479,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "refusals compare as None")]
     fn pooled_interval_combines_completed_tables_by_rubin_rules() {
         // Two tables of a hundred draws at -1 and +1, each spread 0.5 about its mean.
         let draws: Vec<f64> = (0..200)

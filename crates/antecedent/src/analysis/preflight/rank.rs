@@ -58,10 +58,6 @@ pub(super) struct ScannedColumn {
 /// Scan `cols` in order: a column is kept when its residual after projecting out the earlier
 /// kept columns exceeds `tol` times its own norm. Dependent columns record the relation that
 /// explains them, obtained by back-substitution in the triangular factor of the kept columns.
-#[allow(
-    clippy::float_cmp,
-    reason = "exact equality preserves the declared boundary and identity semantics"
-)]
 pub(super) fn scan_rank(
     cols: &[&[f64]],
     tol: f64,

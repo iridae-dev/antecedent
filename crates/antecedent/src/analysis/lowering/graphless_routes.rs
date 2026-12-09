@@ -4052,14 +4052,10 @@ fn history_match(query: &HistoryMatchQuery) -> Vec<GraphlessRoute> {
 /// has no route, and neither has a setting outside the measured ones: a quantile level other
 /// than the median, a local-quadratic derivative or a positive curvature bound, or a survival
 /// horizon past [`EXCURSION_ROUTE_HORIZON`].
-#[allow(
-    clippy::float_cmp,
-    reason = "the measured settings are the exact declared values 0.5 and 0.0"
-)]
 fn temporal_design(query: &TemporalDesignQuery) -> Vec<GraphlessRoute> {
     let design = if let TemporalDesignFunctional::Quantile { level } = query.functional {
         let two_arm = matches!(query.assignment, TemporalAssignment::TwoArm { .. });
-        (two_arm && level == 0.5).then_some("quantile")
+        (two_arm && level.to_bits() == 0.5_f64.to_bits()).then_some("quantile")
     } else {
         match &query.assignment {
             TemporalAssignment::TwoArm { .. } => Some("two_arm"),

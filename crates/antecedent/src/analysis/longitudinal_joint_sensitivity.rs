@@ -146,10 +146,6 @@ pub enum JointSensitivityError {
 }
 
 impl LongitudinalSensitivitySpec {
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact equality preserves the declared boundary and identity semantics"
-    )]
     fn check(&self, rows: &[LongitudinalSubject]) -> Result<(), JointSensitivityError> {
         let named = |name: &str| !name.trim().is_empty() && name.len() <= 200;
         if ![&self.population, &self.outcome, &self.unit].iter().all(|name| named(name))

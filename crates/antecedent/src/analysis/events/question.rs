@@ -1082,10 +1082,6 @@ mod question_tests {
     /// release action adds exactly one event at the declared time and type. This source assertion
     /// is unearned.
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "release times are declared exactly and the drawn path starts at them"
-    )]
     fn agreement_carries_the_direct_mass_when_discovery_orients_the_edge() {
         let ctx = ExecutionContext::for_tests(0);
         let observed = history();
@@ -1104,7 +1100,7 @@ mod question_tests {
             )
             .unwrap();
         assert_eq!(law.meaning(), EventLawMeaning::Intervened);
-        assert_eq!(law.paths()[0][0].time, 1.0);
+        assert_eq!(law.paths()[0][0].time.to_bits(), 1.0_f64.to_bits());
         assert_eq!(law.paths()[0][0].kind, 0);
         let delayed = accepted
             .release_law(
@@ -1114,7 +1110,7 @@ mod question_tests {
                 &ctx,
             )
             .unwrap();
-        assert_eq!(delayed.paths()[0][0].time, 1.5);
+        assert_eq!(delayed.paths()[0][0].time.to_bits(), 1.5_f64.to_bits());
         let changed = accepted
             .release_law(
                 Continuation::Catalog(&observed),
@@ -1142,7 +1138,6 @@ mod question_tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "a reverse edge reads exactly zero mass")]
     fn a_label_and_a_descendant_stay_out_of_the_bridge_and_a_reverse_edge_reads_zero() {
         let reading = agreed(0.4);
         let graph = discovered("release", "activity");

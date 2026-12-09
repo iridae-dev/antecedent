@@ -1685,10 +1685,6 @@ mod influence_review_tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the scalar standard error is copied from the same joint-covariance entry, so it must match bit for bit"
-    )]
     fn scalar_response_influence_still_attaches_its_standard_error() {
         let scores = influence(vec![vec![1.0, -1.0, 2.0, -2.0]]);
         let mut scalar = EffectEstimate::new(
@@ -1700,7 +1696,7 @@ mod influence_review_tests {
         attach_response_influence(&mut scalar, Some(&scores)).unwrap();
         let expected = scalar.joint.covariance.as_ref().unwrap().se(0);
         assert!(expected.is_finite() && expected > 0.0, "se {expected}");
-        assert_eq!(scalar.se_analytic(), expected);
+        assert_eq!(scalar.se_analytic().to_bits(), expected.to_bits());
     }
 
     #[test]

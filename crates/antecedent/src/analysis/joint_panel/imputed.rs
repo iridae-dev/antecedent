@@ -115,8 +115,7 @@ impl Study {
     /// As [`Self::prepare_joint_panel_imputed`], or an invalid domain declaration.
     #[allow(
         clippy::too_many_lines,
-        clippy::float_cmp,
-        reason = "categorical codes and constant columns require exact comparisons during preparation"
+        reason = "one preparation validates every column family before it is compiled"
     )]
     pub fn prepare_joint_panel_imputed_with_domains(
         data: PanelData,
@@ -189,11 +188,11 @@ impl Study {
                 ));
             }
             for (level, column) in season_columns.iter_mut().enumerate() {
-                column.extend(
-                    season[prefix..]
-                        .iter()
-                        .map(|value| f64::from(u8::from(*value == (level + 1) as f64))),
-                );
+                column.extend(season[prefix..].iter().map(|value| {
+                    f64::from(u8::from(
+                        value.partial_cmp(&((level + 1) as f64)) == Some(std::cmp::Ordering::Equal),
+                    ))
+                }));
             }
             let y = unit.series.float64_cow(columns.outcome).map_err(JointPanelError::compile)?;
             let z =
@@ -213,7 +212,7 @@ impl Study {
             }
         }
         for (level, column) in season_columns.into_iter().enumerate() {
-            if column.iter().any(|v| *v != column[0]) {
+            if column.iter().any(|v| v.partial_cmp(&column[0]) != Some(std::cmp::Ordering::Equal)) {
                 push(format!("season_{}", level + 1), column);
             }
         }

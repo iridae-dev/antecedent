@@ -639,10 +639,6 @@ impl CheckedAipwOperation {
 
     /// Refuses execution when the retained fit or tiered closure no longer matches the
     /// checked target and query.
-    #[allow(
-        clippy::float_cmp,
-        reason = "treatment arms are exact category labels, not computed values"
-    )]
     fn check_retained_target(&self) -> Result<(), CausalError> {
         let lowering = self.preparation.lowering();
         let active = match &self.query.active {

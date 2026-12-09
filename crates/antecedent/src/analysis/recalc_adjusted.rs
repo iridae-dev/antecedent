@@ -259,10 +259,6 @@ impl AdjustedRequest {
     fn graph(&self) -> Result<Dag, RecalcRunError> {
         dag_from_edges(self.columns.len(), &self.edges, RecalcRequestCode::InvalidGraph)
     }
-    #[allow(
-        clippy::float_cmp,
-        reason = "binary and categorical support checks require exact coded levels"
-    )]
     fn validate(&self) -> Result<(), RecalcRunError> {
         self.utility.validate()?;
         let n = self.columns.n_rows();
@@ -328,9 +324,11 @@ impl AdjustedRequest {
                         .ok_or(RecalcRunError::Request(RecalcRequestCode::InvalidAdjustmentSet))?;
                     let lo = values.iter().copied().fold(f64::INFINITY, f64::min);
                     let hi = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-                    let binary = values.iter().all(|x| *x == 0. || *x == 1.);
-                    if [*a, *b].iter().any(|x| *x < lo || *x > hi || binary && *x != 0. && *x != 1.)
-                    {
+                    let binary =
+                        values.iter().all(|x| *x == 0. || x.to_bits() == 1.0_f64.to_bits());
+                    if [*a, *b].iter().any(|x| {
+                        *x < lo || *x > hi || binary && *x != 0. && x.to_bits() != 1.0_f64.to_bits()
+                    }) {
                         return Err(RecalcRunError::Request(
                             RecalcRequestCode::ContrastOutOfSupport,
                         ));

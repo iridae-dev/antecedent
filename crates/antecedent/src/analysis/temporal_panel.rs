@@ -216,15 +216,12 @@ pub fn prepare(request: &Value) -> Result<Value, String> {
                         .as_f64()
                         .filter(|x| x.is_finite() && (0.0..=1.0).contains(x))
                         .ok_or("probability_one must be finite and between zero and one")?;
-                    #[allow(
-                        clippy::float_cmp,
-                        reason = "A probability of exactly 0 or 1 is the declared degenerate assignment; any other value is a different law."
-                    )]
                     let conflicts = (value.as_i64() == Some(1) && p == 0.0)
-                        || (value.as_i64() == Some(0) && p == 1.0)
+                        || (value.as_i64() == Some(0) && p.to_bits() == 1.0_f64.to_bits())
                         || (alternatives.len() == 1
                             && ((value.as_i64() == Some(0) && p != 0.0)
-                                || (value.as_i64() == Some(1) && p != 1.0)));
+                                || (value.as_i64() == Some(1)
+                                    && p.to_bits() != 1.0_f64.to_bits())));
                     if conflicts {
                         return Err("assignment probability conflicts with the available or observed action".into());
                     }

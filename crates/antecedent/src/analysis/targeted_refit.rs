@@ -92,7 +92,6 @@ struct TargetedRefit {
 }
 
 impl EffectRefit for TargetedRefit {
-    #[allow(clippy::float_cmp, reason = "a 0/1 treatment column is detected by exact comparison")]
     fn refit(
         &self,
         data: &TabularData,
@@ -134,11 +133,10 @@ impl EffectRefit for TargetedRefit {
         // A placebo treatment is continuous noise, which a binary-treatment estimator cannot
         // take: its targeted effect is read from the linear outcome model with the
         // interactions centred at the weighted covariate means (the Gaussian g-computation).
-        let binary_treatment = data
-            .float64_values(shared.query.treatment)
-            .map_err(ValidationError::from)?
-            .iter()
-            .all(|value| !value.is_finite() || *value == 0.0 || *value == 1.0);
+        let binary_treatment =
+            data.float64_values(shared.query.treatment).map_err(ValidationError::from)?.iter().all(
+                |value| !value.is_finite() || *value == 0.0 || value.to_bits() == 1.0_f64.to_bits(),
+            );
         if matches!(shared.engine, RefitEngine::Frequentist { .. }) && !binary_treatment {
             let mut linear = BayesianGComputationAte::conjugate();
             linear.n_draws = 64;

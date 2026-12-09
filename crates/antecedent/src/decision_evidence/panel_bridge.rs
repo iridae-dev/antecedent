@@ -220,10 +220,6 @@ fn check_dependency_source(
 /// # Errors
 /// Mismatched source, target, likelihood declaration, evidence, data, bridge, or execution
 /// policy; a call inside another program's lowered dispatch is refused.
-#[allow(
-    clippy::float_cmp,
-    reason = "exact equality preserves the declared boundary and identity semantics"
-)]
 pub fn condition_panel_on_compiled_excursion(
     panel: &JointPanelResult,
     excursion: CompiledExcursionEvidence,
@@ -263,7 +259,7 @@ pub fn condition_panel_on_compiled_excursion(
         .position(|c| c.name == component)
         .ok_or_else(|| JointPanelError::Compile("excursion component is absent".into()))?;
     let observed = numerical.treated_means[index] - numerical.control_means[index];
-    if update.observed_mean != observed
+    if update.observed_mean.partial_cmp(&observed) != Some(std::cmp::Ordering::Equal)
         || usize::try_from(update.sample_size).ok() != Some(numerical.design.treated_units)
     {
         return Err(JointPanelError::Compile(

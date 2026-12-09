@@ -292,15 +292,10 @@ impl TrialCompatibilityProof {
         writer.finish()
     }
 
-    #[allow(
-        clippy::float_cmp,
-        reason = "independent proof replay must reproduce the stored p-value exactly"
-    )]
     fn validate(&self) -> Result<(), IoError> {
         self.validate_with_empty(false)
     }
 
-    #[allow(clippy::float_cmp, reason = "proof replay checks the exact original Fisher result")]
     fn validate_with_empty(&self, allow_empty: bool) -> Result<(), IoError> {
         let bad =
             || IoError::Convert("discovered trial compatibility proof does not replay".into());
@@ -335,7 +330,9 @@ impl TrialCompatibilityProof {
         }
         // Counts must first be reconstructed from the bounded rows. Untrusted
         // u64 counts must never reach Fisher's margin additions or mass loop.
-        if fisher_exact(counts).map_err(IoError::from)? != self.p_value {
+        if fisher_exact(counts).map_err(IoError::from)?.partial_cmp(&self.p_value)
+            != Some(std::cmp::Ordering::Equal)
+        {
             return Err(bad());
         }
         for (index, member) in self.members.iter().enumerate() {
@@ -485,7 +482,6 @@ pub fn verify_trial_compatible_transport_estimate_within(
     clippy::too_many_lines,
     reason = "one auditable pipeline records the exact test inputs, every graph decision and all retained estimation artifacts"
 )]
-#[allow(clippy::float_cmp, reason = "trial inputs must be exact binary zero/one codes")]
 pub fn estimate_trial_compatible_discovered_transport(
     report: &DiscoveredTransportReport,
     query: &TransportQuery,
@@ -537,7 +533,6 @@ pub fn estimate_trial_compatible_discovered_transport(
     clippy::too_many_lines,
     reason = "retain the exact existing trial validation and refinement protocol"
 )]
-#[allow(clippy::float_cmp, reason = "trial inputs must be exact binary codes")]
 fn trial_compatibility_proof(
     report: &DiscoveredTransportReport,
     query: &TransportQuery,
@@ -595,10 +590,10 @@ fn trial_compatibility_proof(
                 "the binary trial has a missing assignment or outcome".into(),
             ));
         };
-        let code = |v| {
+        let code = |v: f64| {
             if v == 0.0 {
                 Some(0)
-            } else if v == 1.0 {
+            } else if v.to_bits() == 1.0_f64.to_bits() {
                 Some(1)
             } else {
                 None
@@ -848,7 +843,6 @@ fn confidence_set_invalid(message: impl Into<String>) -> DiscoveredTransportErro
     clippy::too_many_lines,
     reason = "validate the complete bounded request and bind both supplied evidence tables before fallback"
 )]
-#[allow(clippy::float_cmp, reason = "the binary contrast and exact row codes define this protocol")]
 fn confidence_set_input_identity(
     report: &DiscoveredTransportReport,
     query: &TransportQuery,

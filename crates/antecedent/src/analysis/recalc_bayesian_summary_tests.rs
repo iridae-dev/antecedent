@@ -19,10 +19,6 @@ fn close(got: f64, want: f64, rel: f64, what: &str) {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "exact equality preserves the declared boundary and identity semantics"
-)]
 fn projections_equal_the_exact_rational_mean_sd_type7_quantiles_and_strict_proportion() {
     let cases: Vec<Value> = serde_json::from_str(include_str!(
         "../../tests/oracle_data/recalc_posterior_summary_reference.json"
@@ -59,7 +55,11 @@ fn projections_equal_the_exact_rational_mean_sd_type7_quantiles_and_strict_propo
                 <= 4.0 * f64::EPSILON * scale.max(1e-300),
             "{name} upper"
         );
-        assert_eq!(law.probability_below, q("below"), "{name} proportion below");
+        assert_eq!(
+            law.probability_below.to_bits(),
+            q("below").to_bits(),
+            "{name} proportion below"
+        );
     }
 }
 

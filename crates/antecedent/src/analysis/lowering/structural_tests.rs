@@ -434,7 +434,6 @@ fn every_structural_cell_lowers_completely() {
 #[test]
 #[allow(
     clippy::too_many_lines,
-    clippy::float_cmp,
     reason = "the complete callback fixture checks distinct exact results"
 )]
 fn runtime_callback_plans_expose_declaration_scope_and_never_reuse_proofs() {

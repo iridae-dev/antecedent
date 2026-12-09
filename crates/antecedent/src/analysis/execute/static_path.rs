@@ -578,10 +578,6 @@ impl<'a> StaticAteExecution<'a> {
     }
 
     /// Point fit of a retained checked IV operation after its lowering is matched to the query.
-    #[expect(
-        clippy::float_cmp,
-        reason = "IV query intervention values are exact discrete declared values"
-    )]
     fn fit_prepared_iv(
         &self,
         operation: &super::super::prepared::CheckedIvOperation,
@@ -616,8 +612,10 @@ impl<'a> StaticAteExecution<'a> {
         if preparation.target().functional != self.estimand.functional
             || lowering.treatment != query.treatment
             || lowering.outcome != query.outcome
-            || lowering.active != query_active.unwrap_or(f64::NAN)
-            || lowering.control != query_control.unwrap_or(f64::NAN)
+            || lowering.active.partial_cmp(&query_active.unwrap_or(f64::NAN))
+                != Some(std::cmp::Ordering::Equal)
+            || lowering.control.partial_cmp(&query_control.unwrap_or(f64::NAN))
+                != Some(std::cmp::Ordering::Equal)
         {
             return Err(CausalError::Compile {
                 message: format!(

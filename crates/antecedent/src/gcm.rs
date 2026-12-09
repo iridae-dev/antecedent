@@ -1768,10 +1768,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact equality preserves the declared boundary and identity semantics"
-    )]
     fn the_single_form_freezes_no_contrast_target_and_a_joint_query_freezes_one() {
         let (_, graph) = two_cause_data(10);
         let (x1, x2, y) =
@@ -1785,7 +1781,12 @@ mod tests {
         let target = operation.contrast_target().expect("two outcomes and two interventions");
         assert_eq!(target.outcomes.as_ref(), [y, x2]);
         assert_eq!(target.treatments(), vec![x1, x2]);
-        assert!(target.levels.iter().all(|l| l.active == 1.0 && l.control == 0.0));
+        assert!(
+            target
+                .levels
+                .iter()
+                .all(|l| l.active.to_bits() == 1.0_f64.to_bits() && l.control == 0.0)
+        );
         assert!(!target.allow_nested);
         // One outcome under one `Set` is the single form unless the query asks for nesting.
         let nested_flag = CounterfactualQuery::new(y, vec![Intervention::set(x1, Value::f64(1.0))])

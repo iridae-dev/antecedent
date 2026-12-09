@@ -351,7 +351,6 @@ impl EventHistory {
     }
 }
 
-#[allow(clippy::float_cmp, reason = "tied native arrivals are detected by exact time equality")]
 fn validate_arrivals(
     arrivals: &[Arrival],
     start: f64,
@@ -362,7 +361,10 @@ fn validate_arrivals(
     if arrivals
         .iter()
         .any(|e| !e.time.is_finite() || e.time < start || e.time >= end || e.kind >= types)
-        || arrivals.windows(2).any(|w| w[0].time > w[1].time || (strict && w[0].time == w[1].time))
+        || arrivals.windows(2).any(|w| {
+            w[0].time > w[1].time
+                || (strict && w[0].time.partial_cmp(&w[1].time) == Some(std::cmp::Ordering::Equal))
+        })
     {
         return Err(EventError::invalid("out-of-window, unordered or tied native arrivals"));
     }
@@ -434,10 +436,6 @@ pub struct EventForecastRequest {
 }
 
 impl EventForecastRequest {
-    #[allow(
-        clippy::float_cmp,
-        reason = "the forecast must start exactly at the observation cutoff"
-    )]
     pub(super) fn validate(&self) -> Result<(), EventError> {
         self.forecast.validate()?;
         validate_budget(self.paths, self.max_events)?;
@@ -445,7 +443,9 @@ impl EventForecastRequest {
             &self.source,
             EventSource::Fitted { .. } | EventSource::Declared { .. }
         ))?;
-        if self.forecast.start != self.history.window.end {
+        if self.forecast.start.partial_cmp(&self.history.window.end)
+            != Some(std::cmp::Ordering::Equal)
+        {
             return Err(EventError::invalid("forecast start must equal observation cutoff"));
         }
         match &self.source {

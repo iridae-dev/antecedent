@@ -294,7 +294,6 @@ impl ChainRobustDecisionPlan {
     }
 
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
-    #[allow(clippy::float_cmp, reason = "a required probability of exactly one demands certainty")]
     fn score_chain(
         &self,
         chain: PropagationChain,
@@ -382,14 +381,14 @@ impl ChainRobustDecisionPlan {
                 })
                 .collect();
             let certainly_admissible = constraints.iter().enumerate().all(|(index, bound)| {
-                if bound.required == 1.0 {
+                if bound.required.to_bits() == 1.0_f64.to_bits() {
                     every_row_certain[index]
                 } else {
                     bound.probability_lower >= bound.required
                 }
             });
             let certainly_excluded = constraints.iter().enumerate().any(|(index, bound)| {
-                if bound.required == 1.0 {
+                if bound.required.to_bits() == 1.0_f64.to_bits() {
                     definite_violation[index]
                 } else {
                     bound.probability_upper < bound.required

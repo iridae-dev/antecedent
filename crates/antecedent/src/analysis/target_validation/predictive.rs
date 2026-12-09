@@ -596,10 +596,6 @@ pub(in crate::analysis) fn reference_model_disclosure(
 }
 
 /// A float as a level: `-0.0` and `0.0` are one level.
-#[allow(
-    clippy::float_cmp,
-    reason = "signed zeros are the one pair of equal floats with two bit patterns"
-)]
 fn level_key(value: f64) -> u64 {
     if value == 0.0 { 0.0_f64.to_bits() } else { value.to_bits() }
 }

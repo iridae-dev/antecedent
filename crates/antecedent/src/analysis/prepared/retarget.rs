@@ -562,7 +562,6 @@ impl PreparedStudy {
         }
     }
 
-    #[allow(clippy::float_cmp)] // Exact membership in binary intervention levels.
     fn retarget_to_result(
         &self,
         out: RetargetResult,

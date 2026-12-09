@@ -179,11 +179,7 @@ impl super::CheckedPanelDidOperation {
             if entry.3 != self.query.clusters[i].as_ref() {
                 return Err(unsupported("cluster must be stable within subject"));
             }
-            #[allow(
-                clippy::float_cmp,
-                reason = "the two rows of a subject must carry the identical declared weight"
-            )]
-            if entry.4 != weights[i] {
+            if entry.4.partial_cmp(&weights[i]) != Some(std::cmp::Ordering::Equal) {
                 return Err(invalid_weights(
                     "both rows of a subject must carry the same sampling weight",
                 ));

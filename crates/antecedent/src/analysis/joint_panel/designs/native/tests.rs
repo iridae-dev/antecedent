@@ -799,7 +799,6 @@ fn native_continuous_history_compiler_preserves_complete_refits_and_posterior_re
     prepared.consume_current(&artifact, &ctx).unwrap();
 }
 #[test]
-#[allow(clippy::float_cmp, reason = "the exact deterministic fixture pins both effects")]
 fn native_local_iv_preserves_complier_target_and_refuses_missing_monotonicity() {
     use antecedent_estimate::joint_design::local_instrument::*;
     let ctx = ExecutionContext::for_tests(560);
@@ -831,8 +830,8 @@ fn native_local_iv_preserves_complier_target_and_refuses_missing_monotonicity() 
     let JointNativeDesignLaw::LocalComplier(estimate) = f.law() else {
         panic!("local target lost")
     };
-    assert_eq!(estimate.effect, 3.0);
-    assert_eq!(estimate.first_stage, 0.5);
+    assert_eq!(estimate.effect.to_bits(), 3.0_f64.to_bits());
+    assert_eq!(estimate.first_stage.to_bits(), 0.5_f64.to_bits());
     let b = p
         .execute(JointDesignInference::LocalComplierBayesian { draws: 512, seed: 560 }, &ctx)
         .unwrap();

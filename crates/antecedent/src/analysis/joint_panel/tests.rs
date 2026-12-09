@@ -952,7 +952,6 @@ fn reference_decomposition_inherits_exact_hybrid_proofs_and_refuses_unearned_tra
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the replay fixture preserves the exact same calculation")]
 fn design_adaptive_reference_executes_identified_steps_and_names_the_design_for_the_rest() {
     use super::explanation::{
         ChangeComponent, DecompositionEndpoint, MechanismPeriodMap, PanelDecompositionRequest,
@@ -1034,7 +1033,10 @@ fn design_adaptive_reference_executes_identified_steps_and_names_the_design_for_
         };
         let stepped = usize::from(step.context_mask | (1 << bit));
         let context = usize::from(step.context_mask);
-        assert_eq!(step.point, replay.point.hybrids[stepped] - replay.point.hybrids[context]);
+        assert_eq!(
+            step.point.to_bits(),
+            (replay.point.hybrids[stepped] - replay.point.hybrids[context]).to_bits()
+        );
     }
 }
 

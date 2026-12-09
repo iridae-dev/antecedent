@@ -182,7 +182,6 @@ impl MarkedHistory {
     }
 }
 
-#[allow(clippy::float_cmp, reason = "tied marked arrivals are exact timestamp matches")]
 fn check_arrivals(
     arrivals: &[MarkedArrival],
     start: f64,

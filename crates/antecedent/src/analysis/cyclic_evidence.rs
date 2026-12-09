@@ -1852,7 +1852,6 @@ mod recovery_origin_tests {
             .unwrap()
     }
     #[test]
-    #[allow(clippy::float_cmp, reason = "the test checks exact shared draws")]
     fn world_branches_share_actual_evidence_and_draw_alignment_but_keep_targets_distinct() {
         let ctx = ExecutionContext::for_tests(19);
         let source = Study::prepare_cyclic_family(&request(19), &ctx)
@@ -1874,8 +1873,11 @@ mod recovery_origin_tests {
         let joint = left.joint_law_with_in(&[&right], Some("aligned"), &ctx).unwrap();
         assert_eq!(joint.shape(), [8, 2]);
         for (row, values) in joint.draws().chunks_exact(2).enumerate() {
-            assert_eq!(values[0], left.report.columns[0].samples[row].unwrap());
-            assert_eq!(values[1], right.report.columns[0].samples[row].unwrap());
+            assert_eq!(values[0].to_bits(), left.report.columns[0].samples[row].unwrap().to_bits());
+            assert_eq!(
+                values[1].to_bits(),
+                right.report.columns[0].samples[row].unwrap().to_bits()
+            );
         }
         assert!(joint.metadata().weights.is_some());
         crate::evidence_unit!("capability", "propagation_chain.cyclic_evidence_joint_law");
