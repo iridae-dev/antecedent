@@ -382,13 +382,13 @@ pub(crate) fn fit_once(
         }
         return ConditionalLinearAdjustment::new()
             .with_overlap(estimator.overlap)
-            .estimate_ate(data, estimand, query)
+            .estimate_ate_kernel(data, estimand, query)
             .map(|(estimate, _, _)| estimate)
             .map_err(ValidationError::from);
     }
     let prep = estimator.prepare(data, estimand, query).map_err(ValidationError::from)?;
     estimator
-        .fit(&prep, workspace, ctx, antecedent_core::AssumptionSet::new())
+        .fit_kernel(&prep, workspace, ctx, antecedent_core::AssumptionSet::new())
         .map_err(ValidationError::from)
 }
 

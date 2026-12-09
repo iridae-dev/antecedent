@@ -139,7 +139,7 @@ fn compiled_design_ranking_equals_the_direct_ranker_and_scores_the_identified_ma
         rank_uncertainty_threshold: 1.0,
     });
     let objective = DesignObjective::IncreaseIdentificationProbability { query };
-    let direct = ranker.rank(&objective, &candidates, &eval, &ctx).unwrap();
+    let direct = ranker.rank_kernel(&objective, &candidates, &eval, &ctx).unwrap();
     let plan = compile_design_ranking(&ranker, objective, candidates, &eval, &ctx).unwrap();
     assert_route!(plan, "DesignRanking", "planning.design_ranking");
     let compiled = plan.execute(&eval, &ctx).unwrap();

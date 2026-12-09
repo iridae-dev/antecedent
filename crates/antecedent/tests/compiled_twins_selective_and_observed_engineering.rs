@@ -107,7 +107,7 @@ fn a_compiled_temporal_selective_search_is_the_adapter() {
         let compiled = selective(&CompiledExecution::run(&study, &ctx()).unwrap());
 
         let mut adapter = TemporalSelectiveDiscovery::new();
-        let report = adapter.run(&contract, &series, &ctx()).unwrap();
+        let report = adapter.run_kernel(&contract, &series, &ctx()).unwrap();
         let direct = adapter.outcome().unwrap();
         assert_eq!(compiled.outcome.result_identity, direct.result_identity);
         assert_eq!(format!("{:?}", compiled.outcome.structure), format!("{:?}", direct.structure));
@@ -126,7 +126,7 @@ fn a_selective_search_refuses_other_variables_and_only_a_selective_search_resume
             SEED,
         );
         let mut adapter = StaticSelectiveDiscovery::new();
-        adapter.run(&contract, &data, &ctx()).unwrap();
+        adapter.run_kernel(&contract, &data, &ctx()).unwrap();
         let state = adapter.export_state().unwrap();
 
         let plain = DiscoverySpec::pc(

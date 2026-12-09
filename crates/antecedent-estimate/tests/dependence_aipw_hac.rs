@@ -115,7 +115,7 @@ fn fit(
     let (data, estimand) = dataset(&t, &y, &z);
     let estimator = configure(base.clone());
     let prepared = estimator.prepare(&data, &estimand, &AverageEffectQuery::binary_ate(T, Y))?;
-    estimator.fit(
+    estimator.fit_kernel(
         &prepared,
         &mut AipwWorkspace::default(),
         &ExecutionContext::for_tests(41),

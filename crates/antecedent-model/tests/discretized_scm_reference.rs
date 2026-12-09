@@ -169,7 +169,7 @@ fn grid_tables_contrasts_and_bound_match_the_high_precision_reference() {
                 .collect();
             let outcome = contrast["outcome"].as_str().expect("outcome");
             let got = model
-                .mean_contrast(&DiscreteContrast { outcome: outcome.into(), arms }, &ctx())
+                .mean_contrast_kernel(&DiscreteContrast { outcome: outcome.into(), arms }, &ctx())
                 .unwrap_or_else(|e| panic!("{name}: {e:?}"));
             let ctxt = format!("{name}/{outcome}");
             close(got.value, f(&contrast["value"]), 1e-9, &format!("{ctxt} value"));

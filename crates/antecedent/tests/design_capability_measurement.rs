@@ -1252,7 +1252,7 @@ fn adaptive_rank_selects_the_separated_best_design() {
                 batch_size: 64,
                 rank_uncertainty_threshold: 0.0,
             })
-            .rank(
+            .rank_kernel(
                 &DesignObjective::ReduceDecisionRegret { decision: DecisionProblemId::from_raw(0) },
                 &candidates,
                 &eval,

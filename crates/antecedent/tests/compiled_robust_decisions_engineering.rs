@@ -417,7 +417,7 @@ fn bounded_requests_and_wrong_binding_refuse_and_failed_evaluation_stays_incompl
                 .map(|i| DecisionAction { id: format!("a-{i}"), ..action.clone() })
                 .collect();
         }
-        assert!(s.evaluate(&c, &ctx).is_err());
+        assert!(s.evaluate_kernel(&c, &ctx).is_err());
     }
     let oversized = vec![0; antecedent::MAX_SCENARIO_CARRIER_BYTES + 1];
     assert!(
@@ -433,7 +433,7 @@ fn bounded_requests_and_wrong_binding_refuse_and_failed_evaluation_stays_incompl
         UtilityExpr::Input(0),
         UtilityExpr::product(UtilityExpr::Const(f64::MAX), UtilityExpr::Const(f64::MAX)),
     );
-    let failed = s.evaluate(&c, &ctx).unwrap();
+    let failed = s.evaluate_kernel(&c, &ctx).unwrap();
     assert!(!failed.complete());
     assert!(failed.decision().robust.verdict.selected_action().is_none());
     assert!(matches!(

@@ -103,8 +103,9 @@ fn the_prior_is_recorded_in_the_assumptions_and_the_score_table_provenance() {
     let estimator =
         DmlAte::new().with_folds(FOLDS).with_outcome_prior(source([0.0, 1.0], [1.0, 1.0]));
     let problem = estimator.prepare(&data, &estimand, &query).unwrap();
-    let fit =
-        estimator.fit(&problem, &ExecutionContext::for_tests(4_106), AssumptionSet::new()).unwrap();
+    let fit = estimator
+        .fit_kernel(&problem, &ExecutionContext::for_tests(4_106), AssumptionSet::new())
+        .unwrap();
     assert!(fit.provenance.assumptions.entries.iter().any(|record| matches!(
         &record.assumption,
         antecedent_core::Assumption::PriorRestriction(prior)
@@ -127,11 +128,11 @@ fn a_very_wide_prior_returns_the_unpenalized_cross_fitted_estimate() {
     let ctx = ExecutionContext::for_tests(4_103);
     let plain = DmlAte::new().with_folds(FOLDS).with_outcome(LearnerSpec::Linear(LinearSpec {}));
     let reference = plain
-        .fit(&plain.prepare(&data, &estimand, &query).unwrap(), &ctx, AssumptionSet::new())
+        .fit_kernel(&plain.prepare(&data, &estimand, &query).unwrap(), &ctx, AssumptionSet::new())
         .unwrap();
     let wide = DmlAte::new().with_folds(FOLDS).with_outcome_prior(source([3.0, -7.0], [1e5, 1e5]));
     let fit = wide
-        .fit(&wide.prepare(&data, &estimand, &query).unwrap(), &ctx, AssumptionSet::new())
+        .fit_kernel(&wide.prepare(&data, &estimand, &query).unwrap(), &ctx, AssumptionSet::new())
         .unwrap();
     assert!((fit.ate - reference.ate).abs() <= 1e-6, "{} vs {}", fit.ate, reference.ate);
 }
@@ -157,7 +158,7 @@ fn a_prior_that_does_not_map_onto_the_outcome_design_is_refused_with_the_next_at
     .unwrap();
     let estimator = DmlAte::new().with_folds(FOLDS).with_outcome_prior(three);
     let problem = estimator.prepare(&data, &estimand, &query).unwrap();
-    let refused = estimator.fit(&problem, &ctx, AssumptionSet::new()).unwrap_err();
+    let refused = estimator.fit_kernel(&problem, &ctx, AssumptionSet::new()).unwrap_err();
     assert_eq!(refused.reason_code(), Some("quantity_semantics_mismatch"), "{refused}");
     assert!(refused.to_string().contains("PriorMapping.named_parameters"), "{refused}");
     // A named pairing of the two shared coordinates maps.
@@ -181,14 +182,14 @@ fn a_prior_that_does_not_map_onto_the_outcome_design_is_refused_with_the_next_at
     .unwrap();
     let estimator = DmlAte::new().with_folds(FOLDS).with_outcome_prior(paired);
     let problem = estimator.prepare(&data, &estimand, &query).unwrap();
-    estimator.fit(&problem, &ctx, AssumptionSet::new()).unwrap();
+    estimator.fit_kernel(&problem, &ctx, AssumptionSet::new()).unwrap();
     // The partially linear score has no per-arm outcome regression to regularize.
     let plr = DmlAte::new()
         .with_folds(FOLDS)
         .with_score(DmlScore::PartiallyLinear)
         .with_outcome_prior(source([0.0, 0.0], [1.0, 1.0]));
     let problem = plr.prepare(&data, &estimand, &query).unwrap();
-    let refused = plr.fit(&problem, &ctx, AssumptionSet::new()).unwrap_err();
+    let refused = plr.fit_kernel(&problem, &ctx, AssumptionSet::new()).unwrap_err();
     assert_eq!(refused.reason_code(), Some("route_not_supported"), "{refused}");
 }
 
@@ -252,7 +253,7 @@ mod composed {
             OutcomePriorSource::from_composed(None, two.clone(), "composed:two").unwrap();
         let estimator = DmlAte::new().with_folds(FOLDS).with_outcome_prior(positional);
         let problem = estimator.prepare(&data, &estimand, &query).unwrap();
-        let fit = estimator.fit(&problem, &ctx, AssumptionSet::new()).unwrap();
+        let fit = estimator.fit_kernel(&problem, &ctx, AssumptionSet::new()).unwrap();
         hand_computed(&fit, &d, [0.5, 0.5], [0.4, 0.4]);
         let stranger = OutcomePriorSource::from_composed(
             Some(Arc::from(names(&["alpha", "beta"]))),
@@ -262,7 +263,7 @@ mod composed {
         .unwrap();
         let estimator = DmlAte::new().with_folds(FOLDS).with_outcome_prior(stranger);
         let problem = estimator.prepare(&data, &estimand, &query).unwrap();
-        let refused = estimator.fit(&problem, &ctx, AssumptionSet::new()).unwrap_err();
+        let refused = estimator.fit_kernel(&problem, &ctx, AssumptionSet::new()).unwrap_err();
         assert_eq!(refused.reason_code(), Some("quantity_semantics_mismatch"), "{refused}");
         assert!(refused.to_string().contains("coefficient_names"), "{refused}");
     }

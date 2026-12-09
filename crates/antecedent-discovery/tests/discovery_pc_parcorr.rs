@@ -39,7 +39,7 @@ fn parcorr_recovers_chain_skeleton() {
     let pc = Pc::new().with_fdr(false).with_constraints(constraints);
     let mut ws = DiscoveryWorkspace::default();
     let ctx = ExecutionContext::for_tests(7);
-    let result = pc.run(&data, &vars, &mut ws, &ctx).unwrap();
+    let result = pc.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
     let g = &result.evidence.graph;
     assert!(g.has_edge(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)), "expected 0—1");
     assert!(g.has_edge(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)), "expected 1—2");
@@ -62,8 +62,9 @@ fn pc_graph_is_invariant_to_conditioning_column_offset() {
     let ctx = ExecutionContext::for_tests(7);
     let mut base_ws = DiscoveryWorkspace::default();
     let mut shifted_ws = DiscoveryWorkspace::default();
-    let base = pc.run(&gaussian_chain(2000, 7, 0.0), &vars, &mut base_ws, &ctx).unwrap();
-    let shifted = pc.run(&gaussian_chain(2000, 7, 10_000.0), &vars, &mut shifted_ws, &ctx).unwrap();
+    let base = pc.run_kernel(&gaussian_chain(2000, 7, 0.0), &vars, &mut base_ws, &ctx).unwrap();
+    let shifted =
+        pc.run_kernel(&gaussian_chain(2000, 7, 10_000.0), &vars, &mut shifted_ws, &ctx).unwrap();
     assert_eq!(base.evidence.graph.edges(), shifted.evidence.graph.edges());
 }
 
@@ -79,7 +80,7 @@ fn static_discovery_refuses_invalid_alpha_at_the_public_boundary() {
         assert!(
             Pc::new()
                 .with_constraints(constraints.clone())
-                .run(&data, &vars, &mut ws, &ctx)
+                .run_kernel(&data, &vars, &mut ws, &ctx)
                 .unwrap_err()
                 .to_string()
                 .contains("alpha")
@@ -87,7 +88,7 @@ fn static_discovery_refuses_invalid_alpha_at_the_public_boundary() {
         assert!(
             Fci::new()
                 .with_constraints(constraints.clone())
-                .run(&data, &vars, &mut ws, &ctx)
+                .run_kernel(&data, &vars, &mut ws, &ctx)
                 .unwrap_err()
                 .to_string()
                 .contains("alpha")
@@ -95,7 +96,7 @@ fn static_discovery_refuses_invalid_alpha_at_the_public_boundary() {
         assert!(
             Rfci::new()
                 .with_constraints(constraints.clone())
-                .run(&data, &vars, &mut ws, &ctx)
+                .run_kernel(&data, &vars, &mut ws, &ctx)
                 .unwrap_err()
                 .to_string()
                 .contains("alpha")
@@ -103,7 +104,7 @@ fn static_discovery_refuses_invalid_alpha_at_the_public_boundary() {
         assert!(
             Ges::new()
                 .with_constraints(constraints)
-                .run(&data, &vars, &mut ws, &ctx)
+                .run_kernel(&data, &vars, &mut ws, &ctx)
                 .unwrap_err()
                 .to_string()
                 .contains("alpha")

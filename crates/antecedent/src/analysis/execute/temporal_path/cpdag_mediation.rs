@@ -499,7 +499,7 @@ impl super::super::Study {
         qh.horizons = Arc::from([horizon]);
         let (mediation, block) = inputs
             .estimator
-            .estimate_with_block_bootstrap(
+            .estimate_with_block_bootstrap_kernel(
                 inputs.data,
                 shared_estimand,
                 &qh,

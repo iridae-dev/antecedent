@@ -201,7 +201,7 @@ fn run(
         PolicyObjective::ExpectedUtility,
         opts,
     )?
-    .execute(sim, &ctx)
+    .execute_kernel(sim, &ctx)
 }
 
 #[test]
@@ -292,9 +292,9 @@ fn a_fixed_seed_replays_exactly_and_a_new_seed_changes_the_record() {
         .unwrap()
     };
     let ctx = ExecutionContext::for_tests(5);
-    let first = make(o.clone()).execute(&sim, &ctx).unwrap();
+    let first = make(o.clone()).execute_kernel(&sim, &ctx).unwrap();
     assert!(make(o.clone()).verify_replay(&first, &sim, &ctx).unwrap());
-    let other = make(PolicySearchOptions { seed: 22, ..o }).execute(&sim, &ctx).unwrap();
+    let other = make(PolicySearchOptions { seed: 22, ..o }).execute_kernel(&sim, &ctx).unwrap();
     assert_ne!(first.record_identity, other.record_identity);
     assert!(first.admitted_bytes() > 0);
 }
@@ -312,7 +312,7 @@ fn lower_tail_objective_is_no_larger_than_the_mean() {
             PolicySearchOptions { max_evaluations: 200, ..options(8) },
         )
         .unwrap()
-        .execute(&sim, &ctx)
+        .execute_kernel(&sim, &ctx)
         .unwrap()
     };
     let mean = run_with(PolicyObjective::ExpectedUtility);

@@ -266,7 +266,7 @@ fn fit_class_case(
     if conditional {
         let q = antecedent_core::ConditionalEffectQuery::try_new(query.clone())?;
         ConditionalLinearAdjustment::new()
-            .estimate(data, estimand, &q, ctx)
+            .estimate_kernel(data, estimand, &q, ctx)
             .map_err(CausalError::from)
     } else {
         let mut case_ws = StaticEstimateWorkspaces::default();

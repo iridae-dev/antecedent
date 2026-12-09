@@ -93,7 +93,7 @@ fn fit(
         ],
         ..SelectionOptions::default()
     };
-    registry.assign_and_fit_with(model, data, SelectionPolicy::BestScore, &options).unwrap()
+    registry.assign_and_fit_with_kernel(model, data, SelectionPolicy::BestScore, &options).unwrap()
 }
 
 #[test]
@@ -195,7 +195,8 @@ fn registry_linear_families_reference_penalised_and_expanded_fits_match_exact_so
                 };
                 check(&store.slots[2], &case["unweighted"], "unweighted");
                 let weights = floats(&case["weights"]);
-                let refit = registry.refit_weighted(&model, &data, &assignments, &weights).unwrap();
+                let refit =
+                    registry.refit_weighted_kernel(&model, &data, &assignments, &weights).unwrap();
                 check(&refit.slots[2], &case["weighted"], "weighted");
             }
             other => panic!("unknown family {other}"),

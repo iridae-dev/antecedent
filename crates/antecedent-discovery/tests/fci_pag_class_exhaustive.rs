@@ -209,12 +209,12 @@ fn run_fci(
         let mut rfci = Rfci::new().with_ci(oracle);
         rfci.constraints.max_cond_size = n;
         rfci.constraints.alpha = 0.5;
-        rfci.run(&data, &variables, &mut ws, &ctx).unwrap().evidence.graph
+        rfci.run_kernel(&data, &variables, &mut ws, &ctx).unwrap().evidence.graph
     } else {
         let mut fci = Fci::new().with_fdr(false).with_ci(oracle);
         fci.constraints.max_cond_size = n;
         fci.constraints.alpha = 0.5;
-        fci.run(&data, &variables, &mut ws, &ctx).unwrap().evidence.graph
+        fci.run_kernel(&data, &variables, &mut ws, &ctx).unwrap().evidence.graph
     }
 }
 

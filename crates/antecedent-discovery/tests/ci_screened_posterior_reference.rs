@@ -94,7 +94,7 @@ fn run(case: &Value, fdr: bool) -> antecedent_discovery::GraphPosterior {
     let caller = constraints(&case["caller"], &vars, base.constraints.clone());
     let prior = base.with_constraints(caller);
     algorithm
-        .run(
+        .run_kernel(
             &data,
             &vars,
             &prior,

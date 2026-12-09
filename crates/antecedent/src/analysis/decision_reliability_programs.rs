@@ -250,7 +250,7 @@ impl CompiledProducerCarrierAssessment {
         let (scoped, publication) = self.enter(ctx)?;
         publication.finish(
             self.carrier
-                .assess(self.validation.as_ref(), &self.request, &scoped)
+                .assess_kernel(self.validation.as_ref(), &self.request, &scoped)
                 .map_err(TerminalError::Kernel),
         )
     }
@@ -394,7 +394,12 @@ impl CompiledProducerCarrierDerivation {
         let (scoped, publication) = self.enter(ctx)?;
         let derived = self
             .carrier
-            .derive_uncertainty(self.validation.as_ref(), &self.request, &self.interval, &scoped)
+            .derive_uncertainty_kernel(
+                self.validation.as_ref(),
+                &self.request,
+                &self.interval,
+                &scoped,
+            )
             .map_err(TerminalError::Kernel)?;
         publish_derived_components(ctx, &derived).map_err(TerminalError::Refused)?;
         publication.finish(Ok(derived))

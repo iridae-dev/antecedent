@@ -67,7 +67,7 @@ fn discovery_notears_chain_required_directed_edges() {
 
     let mut ws = DiscoveryWorkspace::default();
     let ctx = ExecutionContext::for_tests(1);
-    let result = alg.run(&data, &vars, &mut ws, &ctx).expect("NOTEARS run");
+    let result = alg.run_kernel(&data, &vars, &mut ws, &ctx).expect("NOTEARS run");
     assert_eq!(result.discovery.algorithm.id.as_ref(), "notears");
 
     let g = &result.discovery.evidence.graph;

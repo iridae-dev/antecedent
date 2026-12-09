@@ -1048,7 +1048,7 @@ mod tests {
             model: OrnsteinUhlenbeck { drift: vec![-2.0], center: vec![0.0], diffusion: vec![4.0] },
         };
         let ctx = ExecutionContext::for_tests(0);
-        let (report, bytes) = request.export(&ctx).unwrap();
+        let (report, bytes) = request.export_kernel(&ctx).unwrap();
         assert_eq!(consume_cyclic_family(&bytes, &report.identity, &ctx).unwrap(), report);
         assert!(consume_cyclic_family(&bytes, &"0".repeat(64), &ctx).is_err());
     }
@@ -1170,7 +1170,7 @@ mod seed_binding_tests {
             })
             .collect();
         let request=CyclicFamilyRequest::StructureFit{seed:71,design:antecedent_estimate::cyclic_likelihood::CyclicBootstrapDesign::RandomizedWithinTargets,model,training:rows,heldout:vec![],policy:antecedent_estimate::cyclic_likelihood::CyclicFitOptions{initial_step:0.2,tolerance:0.001,max_sweeps:200,l1_penalty:0.1},threshold:0.05,bootstrap_replicates:2};
-        let (report, bytes) = request.export(&ExecutionContext::for_tests(1)).unwrap();
+        let (report, bytes) = request.export_kernel(&ExecutionContext::for_tests(1)).unwrap();
         let CyclicFamilyAnswer::StructureFit { bootstrap, .. } = &report.answer else { panic!() };
         assert!(bootstrap.iter().any(Option::is_some));
         assert_eq!(
@@ -1292,7 +1292,7 @@ mod previous_version {
         let identity =
             CompiledCyclicFamilyProgram::compile(&request(), &ctx()).unwrap().identity().to_owned();
         let replayed = consume_cyclic_family(&bytes, &identity, &ctx()).unwrap();
-        assert_eq!(replayed, request().execute(&ctx()).unwrap());
+        assert_eq!(replayed, request().execute_kernel(&ctx()).unwrap());
         let (decoded, _) = consume_cyclic_family_with_request(&bytes, &identity, &ctx()).unwrap();
         assert_eq!(decoded, request());
         assert!(

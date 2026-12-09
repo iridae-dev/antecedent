@@ -292,7 +292,7 @@ fn run(
             let predictor =
                 TemporalLinearPredictor::fit_kernel(data, *target, Arc::clone(parents), policy)?;
             check_cancelled(ctx)?;
-            let predictions = predictor.predict_conditional(data, *held, *level, policy)?;
+            let predictions = predictor.predict_conditional_kernel(data, *held, *level, policy)?;
             TemporalPredictionOutcome::PredictConditional { predictor, predictions }
         }
     })

@@ -1310,7 +1310,7 @@ pub(crate) fn live_transport_identification(
     ctx: &ExecutionContext,
 ) -> Result<TransportIdentification, CausalError> {
     let identified = TransportIdentifier::new()
-        .identify_with_context(diagram, query, ctx)
+        .identify_with_context_kernel(diagram, query, ctx)
         .map_err(CausalError::from)?;
     refuse_unestimable_transport(&identified)?;
     Ok(identified)

@@ -872,7 +872,7 @@ mod tests {
         let (data, vars) = table(vec![x0, x1, x2]);
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let result = DirectLingam::new().run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = DirectLingam::new().run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         let diag = result
             .diagnostics
             .iter()
@@ -881,7 +881,7 @@ mod tests {
         assert!(diag.message.contains("x0") && diag.message.contains("x1"), "{}", diag.message);
         // The non-Gaussian chain carries no such warning.
         let (data, vars) = lingam_chain(500);
-        let result = DirectLingam::new().run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = DirectLingam::new().run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         assert!(result.diagnostics.is_empty(), "{:?}", result.diagnostics);
     }
 
@@ -910,7 +910,7 @@ mod tests {
         let (data, vars) = table(vec![x0, x1, x2]);
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let result = DirectLingam::new().run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = DirectLingam::new().run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         let coef = |src: usize| {
             result
                 .evidence
@@ -932,7 +932,7 @@ mod tests {
         let alg = DirectLingam::new().with_prune_threshold(0.2);
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let result = alg.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = alg.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         assert_eq!(result.algorithm.id.as_ref(), "direct_lingam");
         assert!(!result.assumptions.is_empty());
         let g = &result.evidence.graph;
@@ -1007,7 +1007,7 @@ mod tests {
         let alg = DirectLingam::new();
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let err = alg.run(&data, &vars, &mut ws, &ctx).expect_err("NaN must refuse");
+        let err = alg.run_kernel(&data, &vars, &mut ws, &ctx).expect_err("NaN must refuse");
         let msg = err.to_string();
         assert!(msg.contains("non-finite") || msg.contains("NaN"), "unexpected error: {msg}");
     }
@@ -1028,7 +1028,7 @@ mod tests {
         let alg = DirectLingam::new().with_prune_threshold(0.2);
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let result = alg.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = alg.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         let g = &result.evidence.graph;
         let d = |i: u32| DenseNodeId::from_raw(i);
         assert!(g.children(d(0)).contains(&d(1)), "edges={:?}", g.edges().collect::<Vec<_>>());
@@ -1052,7 +1052,7 @@ mod tests {
         }]);
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let result = alg.run(&data, pair, &mut ws, &ctx).unwrap();
+        let result = alg.run_kernel(&data, pair, &mut ws, &ctx).unwrap();
         let d = |i: u32| DenseNodeId::from_raw(i);
         assert!(result.evidence.graph.children(d(1)).contains(&d(0)));
         assert!(!result.evidence.graph.children(d(0)).contains(&d(1)));
@@ -1080,7 +1080,7 @@ mod tests {
         alg.constraints.required = Arc::from([link(0, 1), link(1, 0)]);
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        assert!(alg.run(&data, pair, &mut ws, &ctx).is_err());
+        assert!(alg.run_kernel(&data, pair, &mut ws, &ctx).is_err());
     }
 }
 

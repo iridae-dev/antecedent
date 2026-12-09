@@ -34,11 +34,12 @@ use antecedent_prob::{
     ExternalPriorSource, GammaHyperparameters, KernelFamily, PriorSet, ProbError, TargetOverlap,
     TransportAdjustment, TransportContext, TransportError, TransportKernel, TransportOutcome,
     TransportPolicy, WeightedTarget, apply_transport, apply_weighted_target_transport,
-    compose_beta_power_priors, compose_external_priors, compose_external_priors_with_alphas_kernel, compose_gamma_power_priors,
-    compose_with_transport, compose_with_weighted_target_transport, kernel_bandwidth_sensitivity,
+    compose_beta_power_priors, compose_external_priors, compose_external_priors_with_alphas_kernel,
+    compose_gamma_power_priors, compose_with_transport, compose_with_weighted_target_transport,
+    kernel_bandwidth_sensitivity,
 };
 use antecedent_validate::{
-    ConflictPolicy, ConflictSignals, ValidationError, apply_conflict_and_compose,
+    ConflictPolicy, ConflictSignals, ValidationError, apply_conflict_and_compose_kernel,
 };
 
 use super::{KernelProgram, KernelProgramShape, KernelRealization};
@@ -689,7 +690,7 @@ impl CompiledConflictPriorComposition {
             .gate(ctx)
             .map_err(|refusal| ValidationError::Prob(prob_refusal(&refusal)))?;
         let input = self.program.input();
-        publication.finish(apply_conflict_and_compose(
+        publication.finish(apply_conflict_and_compose_kernel(
             &input.sources,
             &input.baseline,
             &input.policy,

@@ -571,7 +571,7 @@ fn pc_skeleton_pairs(
         .with_constraints(screening)
         .with_fdr_adjustment(ges.fdr)
         .with_ci(Arc::clone(&ges.ci));
-    let result = pc.run(data, variables, workspace, ctx)?;
+    let result = pc.run_kernel(data, variables, workspace, ctx)?;
     let mut pairs = HashSet::new();
     for e in result.evidence.graph.edges() {
         let lo = e.a.raw().min(e.b.raw());
@@ -1466,7 +1466,12 @@ mod tests {
             &[SearchPhase::Insert, SearchPhase::Turn, SearchPhase::Delete],
         );
         let public = Ges::new()
-            .run(&data, &vars, &mut DiscoveryWorkspace::default(), &ExecutionContext::for_tests(1))
+            .run_kernel(
+                &data,
+                &vars,
+                &mut DiscoveryWorkspace::default(),
+                &ExecutionContext::for_tests(1),
+            )
             .unwrap();
         assert_eq!(edge_marks(&public.evidence.graph), edge_marks(&forward_backward));
         // The historical schedule runs real operators too, but this fixture is not
@@ -1499,7 +1504,7 @@ mod tests {
         let ges = Ges::new();
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let result = ges.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = ges.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         assert_eq!(result.algorithm.id.as_ref(), "ges");
         assert!(result.algorithm.config.contains("schedule=insert-delete.v2"));
         assert!(result.diagnostics.iter().any(|d| d.code.as_ref() == "ges.search_schedule"));
@@ -1963,7 +1968,7 @@ mod tests {
         let x: Vec<f64> = (0..n).map(|i| f64::from(i) * 0.1).collect();
         let data = crate::test_tables::continuous_table(&["d0", "d1"], vec![x.clone(), x]);
         let vars: Vec<_> = data.schema().variables().iter().map(|v| v.id).collect();
-        let result = Ges::new().run(
+        let result = Ges::new().run_kernel(
             &data,
             &vars,
             &mut DiscoveryWorkspace::default(),
@@ -1980,7 +1985,10 @@ mod tests {
         let (data, vars) = gaussian_chain_data(400);
         let ges = Ges::new().with_constraints(constraints);
         let mut ws = DiscoveryWorkspace::default();
-        ges.run(&data, &vars, &mut ws, &ExecutionContext::for_tests(1)).unwrap().evidence.graph
+        ges.run_kernel(&data, &vars, &mut ws, &ExecutionContext::for_tests(1))
+            .unwrap()
+            .evidence
+            .graph
     }
 
     fn parent_child(g: &Cpdag, a: u32, b: u32) -> Option<(u32, u32)> {
@@ -2079,7 +2087,7 @@ mod tests {
         let mut ws = DiscoveryWorkspace::default();
         let error = Ges::new()
             .with_constraints(unknown)
-            .run(&data, &vars, &mut ws, &ExecutionContext::for_tests(1))
+            .run_kernel(&data, &vars, &mut ws, &ExecutionContext::for_tests(1))
             .unwrap_err();
         assert!(matches!(
             error,
@@ -2170,7 +2178,7 @@ mod tests {
         let mut ws = DiscoveryWorkspace::default();
         let error = Ges::new()
             .with_constraints(unknown)
-            .run(&data, &vars, &mut ws, &ExecutionContext::for_tests(1))
+            .run_kernel(&data, &vars, &mut ws, &ExecutionContext::for_tests(1))
             .unwrap_err();
         assert!(matches!(
             error,

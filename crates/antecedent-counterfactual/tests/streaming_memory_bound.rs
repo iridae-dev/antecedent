@@ -143,14 +143,21 @@ fn outcomes_only_streaming_holds_less_than_retaining_every_node() {
     let worlds = std::slice::from_ref(&world);
     let mut workspace = MechanismWorkspace::default();
     // A first run sizes the reusable workspace, so both measurements start from the same state.
-    engine.predict(&exo, worlds, &[outcome], false, &mut workspace, &ctx).unwrap();
+    engine.predict_kernel(&exo, worlds, &[outcome], false, &mut workspace, &ctx).unwrap();
 
     let (retained, retained_peak) = counting::peak_above_start(|| {
-        engine.predict(&exo, worlds, &[outcome], false, &mut workspace, &ctx).unwrap()
+        engine.predict_kernel(&exo, worlds, &[outcome], false, &mut workspace, &ctx).unwrap()
     });
     let (streamed, streamed_peak) = counting::peak_above_start(|| {
         engine
-            .predict_retaining_outcomes(&exo, worlds, &[outcome], false, &mut workspace, &ctx)
+            .predict_retaining_outcomes_kernel(
+                &exo,
+                worlds,
+                &[outcome],
+                false,
+                &mut workspace,
+                &ctx,
+            )
             .unwrap()
     });
     let node = DenseNodeId::from_raw(2);

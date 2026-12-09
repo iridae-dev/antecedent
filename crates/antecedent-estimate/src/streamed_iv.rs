@@ -329,7 +329,8 @@ mod tests {
         let estimator = TwoStageLeastSquares::new().with_bootstrap_replicates(0);
         let query =
             AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
-        let err = estimator.estimate_streamed(&data, &estimand, &query, 16, 1 << 20).unwrap_err();
+        let err =
+            estimator.estimate_streamed_kernel(&data, &estimand, &query, 16, 1 << 20).unwrap_err();
         assert_eq!(err.reason_code(), Some("treatment_level_undeclared"));
         assert!(err.to_string().contains("iv.undeclared_level"));
         let absent = AverageEffectQuery::with_levels(
@@ -338,7 +339,8 @@ mod tests {
             0.0,
             3.0,
         );
-        let err = estimator.estimate_streamed(&data, &estimand, &absent, 16, 1 << 20).unwrap_err();
+        let err =
+            estimator.estimate_streamed_kernel(&data, &estimand, &absent, 16, 1 << 20).unwrap_err();
         assert_eq!(err.reason_code(), Some("arm_not_populated"));
         assert!(err.to_string().contains("iv.unobserved_level"));
     }
@@ -356,9 +358,10 @@ mod tests {
         let ctx = ExecutionContext::for_tests(1);
         let mut workspace = TwoStageLeastSquaresWorkspace::default();
         let resident =
-            estimator.fit(&prepared, &mut workspace, &ctx, AssumptionSet::new()).unwrap();
+            estimator.fit_kernel(&prepared, &mut workspace, &ctx, AssumptionSet::new()).unwrap();
         // A batch far smaller than the row count: many batches, one window.
-        let streamed = estimator.estimate_streamed(&data, &estimand, &query, 97, 1 << 24).unwrap();
+        let streamed =
+            estimator.estimate_streamed_kernel(&data, &estimand, &query, 97, 1 << 24).unwrap();
         assert!(streamed.batches > 1, "the rows were read in several batches");
         assert_eq!(Some(streamed.n_obs), resident.provenance.n_obs, "complete cases");
         assert!(close(streamed.ate, resident.ate), "ate {} vs {}", streamed.ate, resident.ate);
@@ -398,12 +401,13 @@ mod tests {
     fn a_ceiling_below_the_window_refuses_and_a_clustered_estimator_is_not_streamable() {
         let (data, estimand, query) = fixture(500);
         let estimator = TwoStageLeastSquares::new().with_bootstrap_replicates(0);
-        assert!(estimator.estimate_streamed(&data, &estimand, &query, 64, 8).is_err());
+        assert!(estimator.estimate_streamed_kernel(&data, &estimand, &query, 64, 8).is_err());
         let clustered = estimator.clone().with_cluster_ids(vec![0; 500]);
         assert!(!clustered.supports_streamed_reduction());
-        assert!(clustered.estimate_streamed(&data, &estimand, &query, 64, 1 << 20).is_err());
+        assert!(clustered.estimate_streamed_kernel(&data, &estimand, &query, 64, 1 << 20).is_err());
         let robust = estimator.with_se_kind(AnalyticSeKind::Hc1);
-        let streamed = robust.estimate_streamed(&data, &estimand, &query, 64, 1 << 20).unwrap();
+        let streamed =
+            robust.estimate_streamed_kernel(&data, &estimand, &query, 64, 1 << 20).unwrap();
         assert!(streamed.first_stage.anderson_rubin.is_none());
         assert_eq!(
             streamed.first_stage.uncertainty_withheld,

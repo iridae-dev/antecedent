@@ -5,12 +5,12 @@
 
 pub use antecedent_data::{NetworkData, NetworkEdge};
 
-/// Forward-origin scoring of external nuisance predictions, for the Python binding.
-#[doc(hidden)]
-pub use antecedent_estimate::forward_external;
 /// The assignment-probability tolerances query validation uses, for the Python binding.
 #[doc(hidden)]
 pub use antecedent_core::{assignment_probabilities_agree, assignment_row_totals_one};
+/// Forward-origin scoring of external nuisance predictions, for the Python binding.
+#[doc(hidden)]
+pub use antecedent_estimate::forward_external;
 /// Rust accumulators shared by the compiled DiD route and its native binding.
 #[doc(hidden)]
 pub use antecedent_estimate::four_cell_did::{CategoricalDidGroups, FourCellDid};
@@ -1765,7 +1765,7 @@ pub mod policy_value {
     /// constructors of the Python binding.
     #[doc(hidden)]
     pub use antecedent_estimate::policy_value::{
-        argmax_available_actions, descending_score_bins, top_k_actions,
+        argmax_available_actions, default_uplift_bin_count, descending_score_bins, top_k_actions,
     };
 
     /// Horvitz–Thompson uplift within caller-supplied score bins.

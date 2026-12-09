@@ -150,7 +150,7 @@ impl TemporalAtomDesign {
         // The point fit's own OLS residuals give the nuisance scores: no second solve.
         let (point, residuals) = estimator
             .inner
-            .fit_point_with_ols_residuals(
+            .fit_point_with_ols_residuals_kernel(
                 &prep,
                 &mut EstimationWorkspace::default(),
                 antecedent_core::AssumptionSet::default(),

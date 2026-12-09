@@ -259,11 +259,15 @@ pub(crate) fn refit_under_weights(
 ) -> Result<CompiledMechanismStore, AttributionError> {
     let registry = MechanismRegistry::standard();
     Ok(if counts {
-        registry.refit_frequency_weighted_polled(model, data, assignments, weights, &|| {
-            ctx.cancellation.is_cancelled()
-        })?
+        registry.refit_frequency_weighted_polled_kernel(
+            model,
+            data,
+            assignments,
+            weights,
+            &|| ctx.cancellation.is_cancelled(),
+        )?
     } else {
-        registry.refit_weighted_polled(model, data, assignments, weights, &|| {
+        registry.refit_weighted_polled_kernel(model, data, assignments, weights, &|| {
             ctx.cancellation.is_cancelled()
         })?
     })
@@ -287,9 +291,9 @@ pub(crate) fn refit_populations(
     }
     let registry = MechanismRegistry::standard();
     let (_, baseline_assignments) =
-        registry.assign_and_fit(graph_model, baseline_data, SelectionPolicy::BestScore)?;
+        registry.assign_and_fit_kernel(graph_model, baseline_data, SelectionPolicy::BestScore)?;
     let (_, comparison_assignments) =
-        registry.assign_and_fit(graph_model, comparison_data, SelectionPolicy::BestScore)?;
+        registry.assign_and_fit_kernel(graph_model, comparison_data, SelectionPolicy::BestScore)?;
     let baseline = refit_under_weights(
         graph_model,
         baseline_data,
@@ -317,12 +321,12 @@ fn distribution_change_on_populations(
     options: &DistributionChangeOptions,
     ctx: &ExecutionContext,
 ) -> Result<ChangeAttributionResult, AttributionError> {
-    let (baseline_mechs, _) = MechanismRegistry::standard().assign_and_fit(
+    let (baseline_mechs, _) = MechanismRegistry::standard().assign_and_fit_kernel(
         graph_model,
         baseline_data,
         SelectionPolicy::BestScore,
     )?;
-    let (comparison_mechs, _) = MechanismRegistry::standard().assign_and_fit(
+    let (comparison_mechs, _) = MechanismRegistry::standard().assign_and_fit_kernel(
         graph_model,
         comparison_data,
         SelectionPolicy::BestScore,
@@ -469,9 +473,9 @@ impl<'a> PreparedChangeRefit<'a> {
     ) -> Result<Self, AttributionError> {
         let registry = MechanismRegistry::standard();
         let (_, baseline_assignments) =
-            registry.assign_and_fit(model, &baseline, SelectionPolicy::BestScore)?;
+            registry.assign_and_fit_kernel(model, &baseline, SelectionPolicy::BestScore)?;
         let (_, comparison_assignments) =
-            registry.assign_and_fit(model, &comparison, SelectionPolicy::BestScore)?;
+            registry.assign_and_fit_kernel(model, &comparison, SelectionPolicy::BestScore)?;
         Ok(Self {
             model,
             baseline,
@@ -504,13 +508,13 @@ impl<'a> PreparedChangeRefit<'a> {
         ctx: &ExecutionContext,
     ) -> Result<ChangeAttributionResult, AttributionError> {
         let registry = MechanismRegistry::standard();
-        let baseline = registry.refit_weighted(
+        let baseline = registry.refit_weighted_kernel(
             self.model,
             &self.baseline,
             &self.baseline_assignments,
             baseline_weights,
         )?;
-        let comparison = registry.refit_weighted(
+        let comparison = registry.refit_weighted_kernel(
             self.model,
             &self.comparison,
             &self.comparison_assignments,
@@ -592,14 +596,14 @@ impl<'a> PreparedChangeRefit<'a> {
         )?;
         let registry = MechanismRegistry::standard();
         let cancelled = || ctx.cancellation.is_cancelled();
-        let baseline = registry.refit_frequency_weighted_polled(
+        let baseline = registry.refit_frequency_weighted_polled_kernel(
             self.model,
             &self.baseline,
             &self.baseline_assignments,
             baseline_counts,
             &cancelled,
         )?;
-        let comparison = registry.refit_frequency_weighted_polled(
+        let comparison = registry.refit_frequency_weighted_polled_kernel(
             self.model,
             &self.comparison,
             &self.comparison_assignments,
@@ -1520,7 +1524,7 @@ mod tests {
     fn path_based_allocation_fills_breakdown() {
         let (model, data) = two_period_chain();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&model, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&model, &data, SelectionPolicy::BestScore)
             .unwrap();
         let model = model.with_mechanisms(store);
         let query = ChangeAttributionQuery::new(
@@ -1556,7 +1560,7 @@ mod tests {
     fn path_based_attributes_only_the_mechanism_that_changed() {
         let (model, data) = two_period_chain();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&model, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&model, &data, SelectionPolicy::BestScore)
             .unwrap();
         let model = model.with_mechanisms(store);
         let query = ChangeAttributionQuery::new(

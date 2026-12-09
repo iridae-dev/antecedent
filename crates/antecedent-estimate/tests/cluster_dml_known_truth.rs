@@ -140,7 +140,7 @@ fn the_cluster_sandwich_receipt_covers_the_known_effect_and_the_iid_se_does_not(
             .with_cluster_ids(raw.cluster.clone());
         let problem = est.prepare(&data, &estimand, &query).unwrap();
         let fit = est
-            .fit(
+            .fit_kernel(
                 &problem,
                 &mut AipwWorkspace::default(),
                 &ExecutionContext::for_tests(rep),

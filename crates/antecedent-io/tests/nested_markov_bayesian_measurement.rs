@@ -311,7 +311,7 @@ fn measure(coordinate: usize, test: &'static str) {
             credible_mass: 0.95,
         };
         let ctx = ExecutionContext::for_tests(seed);
-        let artifact = Artifact::build(&input, &FitOptions::default(), prior, options, &ctx)
+        let artifact = Artifact::build_kernel(&input, &FitOptions::default(), prior, options, &ctx)
             .map_err(|e| format!("producer:{e}"))?;
         let expected = Expectation {
             premises_digest: Some(artifact.premises_digest.clone()),

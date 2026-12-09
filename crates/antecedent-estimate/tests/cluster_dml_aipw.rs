@@ -203,7 +203,7 @@ fn declared_two_way(raw: &Raw, min_clusters: usize, per_fold: usize) -> AipwAte 
 fn run(est: &AipwAte, raw: &Raw, seed: u64) -> Result<EffectEstimate, EstimationError> {
     let (data, estimand, query) = build(raw);
     let problem = est.prepare(&data, &estimand, &query)?;
-    est.fit(
+    est.fit_kernel(
         &problem,
         &mut AipwWorkspace::default(),
         &ExecutionContext::for_tests(seed),
@@ -727,9 +727,9 @@ fn an_interval_request_is_refused_with_its_reason_code() {
     let problem = est.prepare(&data, &estimand, &query).unwrap();
     let ctx = ExecutionContext::for_tests(1);
     let mut workspace = AipwWorkspace::default();
-    let point = est.fit(&problem, &mut workspace, &ctx, AssumptionSet::new()).unwrap();
+    let point = est.fit_kernel(&problem, &mut workspace, &ctx, AssumptionSet::new()).unwrap();
     let boot = est.with_bootstrap_replicates(5);
-    let error = boot.attach_bootstrap(&problem, &mut workspace, &ctx, point).unwrap_err();
+    let error = boot.attach_bootstrap_kernel(&problem, &mut workspace, &ctx, point).unwrap_err();
     code_of(&error, "cluster_interval_not_supported");
 }
 
@@ -762,7 +762,7 @@ fn scope_labels_and_combinations_outside_the_support_are_refused() {
     // A problem prepared for one declaration is not fit under another.
     let problem = declared(&raw, 20).prepare(&data, &estimand, &query).unwrap();
     let error = plain()
-        .fit(
+        .fit_kernel(
             &problem,
             &mut AipwWorkspace::default(),
             &ExecutionContext::for_tests(1),

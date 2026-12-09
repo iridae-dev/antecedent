@@ -738,7 +738,7 @@ impl TemporalLinearAdjustment {
         let rows = prep.design.nrows;
         let fitter = self.point_fitter();
         let mut workspace = EstimationWorkspace::default();
-        let mut point = fitter.fit_point(prep, &mut workspace, assumptions)?;
+        let mut point = fitter.fit_point_kernel(prep, &mut workspace, assumptions)?;
         point.uncertainty.analytic.se = f64::NAN;
 
         let replicates = self.inner.inference.bootstrap_replicates;
@@ -833,7 +833,7 @@ impl TemporalLinearAdjustment {
         let windows = selection.complete.len();
         let fitter = self.point_fitter();
         let mut workspace = EstimationWorkspace::default();
-        let mut point = fitter.fit_point(prep, &mut workspace, assumptions)?;
+        let mut point = fitter.fit_point_kernel(prep, &mut workspace, assumptions)?;
         point.uncertainty.analytic.se = f64::NAN;
         let structural_span = (indexer.history() as usize + indexer.horizon() as usize).max(1);
         let block_length = antecedent_data::circular_block_length(structural_span, windows);
@@ -903,7 +903,7 @@ impl TemporalLinearAdjustment {
         prep: &PreparedEstimationProblem,
         indexer: &TemporalIndexer,
     ) -> Result<usize, EstimationError> {
-        let point = self.point_fitter().fit_point(
+        let point = self.point_fitter().fit_point_kernel(
             prep,
             &mut EstimationWorkspace::default(),
             AssumptionSet::default(),
@@ -940,7 +940,7 @@ impl TemporalLinearAdjustment {
         assumptions: AssumptionSet,
     ) -> Result<EffectEstimate, EstimationError> {
         if conditional_modifier_count(&problem.method).is_none() {
-            return self.inner.fit(problem, workspace, ctx, assumptions);
+            return self.inner.fit_kernel(problem, workspace, ctx, assumptions);
         }
         if self.inner.inference.bootstrap_replicates > 0 {
             return Err(refuse_conditional_bootstrap());
@@ -964,7 +964,8 @@ impl TemporalLinearAdjustment {
                 message: "a conditional fit needs a design built with declared effect modifiers",
             })?;
         let kind = self.inner.inference.se_kind;
-        let mut point = self.point_fitter_with(kind).fit_point(problem, workspace, assumptions)?;
+        let mut point =
+            self.point_fitter_with(kind).fit_point_kernel(problem, workspace, assumptions)?;
         let variance = conditional_effect_variance(&problem.design, modifiers, kind)?;
         point.uncertainty.analytic.se = variance.max(0.0).sqrt() * problem.treatment_delta.abs();
         Ok(point)

@@ -103,7 +103,7 @@ fn fixed_budget_scores_match_exact_expected_information_gain() {
 
     let ranking = DesignRanker::new()
         .with_config(config)
-        .rank(
+        .rank_kernel(
             &DesignObjective::ReduceGraphEntropy,
             &candidates,
             &eval,

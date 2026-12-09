@@ -505,13 +505,18 @@ impl StructureSwapPayoff<'_> {
         let full_mask = full_coalition_mask(self.players.len())?;
         let compiled_baseline = self.compiled_for(&Coalition::empty())?;
         let compiled_full = self.compiled_for(&full_mask)?;
-        let (mut baseline, baseline_assignments) = MechanismRegistry::standard().assign_and_fit(
-            &compiled_baseline,
-            &self.baseline_data,
-            SelectionPolicy::BestScore,
-        )?;
+        let (mut baseline, baseline_assignments) = MechanismRegistry::standard()
+            .assign_and_fit_kernel(
+                &compiled_baseline,
+                &self.baseline_data,
+                SelectionPolicy::BestScore,
+            )?;
         let (mut comparison, comparison_assignments) = MechanismRegistry::standard()
-            .assign_and_fit(&compiled_full, &self.comparison_data, SelectionPolicy::BestScore)?;
+            .assign_and_fit_kernel(
+                &compiled_full,
+                &self.comparison_data,
+                SelectionPolicy::BestScore,
+            )?;
         if let Some((baseline_weights, comparison_weights, counts)) = &self.refit {
             baseline = crate::distribution_change::refit_under_weights(
                 &compiled_baseline,
@@ -956,10 +961,10 @@ mod tests {
                     .unwrap();
             let compiled = CompiledCausalModel::compile(hybrid).unwrap();
             let (base_store, _) = MechanismRegistry::standard()
-                .assign_and_fit(&compiled, &baseline_data, SelectionPolicy::BestScore)
+                .assign_and_fit_kernel(&compiled, &baseline_data, SelectionPolicy::BestScore)
                 .unwrap();
             let (cmp_store, _) = MechanismRegistry::standard()
-                .assign_and_fit(&compiled, &comparison_data, SelectionPolicy::BestScore)
+                .assign_and_fit_kernel(&compiled, &comparison_data, SelectionPolicy::BestScore)
                 .unwrap();
             let mut slots = base_store.slots.to_vec();
             for (pi, &p) in player_nodes.iter().enumerate() {

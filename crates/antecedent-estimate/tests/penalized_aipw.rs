@@ -163,7 +163,7 @@ fn with_bootstrap(est: AipwAte, replicates: u32) -> AipwAte {
 fn run(est: &AipwAte, raw: &Raw, seed: u64) -> Result<EffectEstimate, EstimationError> {
     let (data, estimand, query) = build(raw);
     let problem = est.prepare(&data, &estimand, &query)?;
-    est.fit(
+    est.fit_kernel(
         &problem,
         &mut AipwWorkspace::default(),
         &ExecutionContext::for_tests(seed),
@@ -539,7 +539,7 @@ fn a_penalized_fit_publishes_scores_a_point_and_the_cross_fitted_influence_inter
     let (data, estimand, query) = build(&raw);
     let problem = est.prepare(&data, &estimand, &query).unwrap();
     let estimate = est
-        .fit(
+        .fit_kernel(
             &problem,
             &mut AipwWorkspace::default(),
             &ExecutionContext::for_tests(11),
@@ -617,7 +617,7 @@ fn rewrite_fold_zero(est: &AipwAte, raw: &Raw) -> (EffectEstimate, EffectEstimat
         let (frame, estimand, query) = build(data);
         let mut problem = est.prepare(&frame, &estimand, &query).unwrap();
         problem.fold_assignment = Some(Arc::from(ids.clone()));
-        est.fit(
+        est.fit_kernel(
             &problem,
             &mut AipwWorkspace::default(),
             &ExecutionContext::for_tests(3),
@@ -662,8 +662,9 @@ fn a_cancelled_fit_is_a_stop_never_a_verdict() {
     let problem = est.prepare(&data, &estimand, &query).unwrap();
     let ctx = ExecutionContext::for_tests(1);
     ctx.cancellation.cancel();
-    let error =
-        est.fit(&problem, &mut AipwWorkspace::default(), &ctx, AssumptionSet::new()).unwrap_err();
+    let error = est
+        .fit_kernel(&problem, &mut AipwWorkspace::default(), &ctx, AssumptionSet::new())
+        .unwrap_err();
     assert!(error.to_string().contains("cancelled_no_claim"), "{error}");
 }
 
@@ -741,12 +742,14 @@ fn a_cancelled_refit_bootstrap_is_a_stop_with_no_se() {
     let problem = est.prepare(&data, &estimand, &query).unwrap();
     let ctx = ExecutionContext::for_tests(2);
     let mut workspace = AipwWorkspace::default();
-    let point =
-        ridge(&[1.0, 10.0], 3).fit(&problem, &mut workspace, &ctx, AssumptionSet::new()).unwrap();
+    let point = ridge(&[1.0, 10.0], 3)
+        .fit_kernel(&problem, &mut workspace, &ctx, AssumptionSet::new())
+        .unwrap();
     let ate = point.ate;
     let cancelled = ExecutionContext::for_tests(2);
     cancelled.cancellation.cancel();
-    let estimate = est.attach_bootstrap(&problem, &mut workspace, &cancelled, point).unwrap();
+    let estimate =
+        est.attach_bootstrap_kernel(&problem, &mut workspace, &cancelled, point).unwrap();
     assert!(estimate.uncertainty.bootstrap.cancelled);
     assert!(estimate.se_bootstrap().is_none());
     assert_eq!(estimate.ate.to_bits(), ate.to_bits());

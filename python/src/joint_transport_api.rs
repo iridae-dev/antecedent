@@ -204,6 +204,19 @@ mod enabled {
             "unknown" => SourceDependence::Unknown,
             _ => return Err(invalid("joint_transport.dependence_invalid")),
         };
+        // The draw buffer's cell count, for the memory admission before the work starts.
+        let basis = features.len().saturating_mul(if learned { request.basis_degree } else { 1 });
+        let varying_dim =
+            if varying == VaryingBlock::Intercept { 1 } else { 1usize.saturating_add(basis) };
+        let invariant_dim = if varying == VaryingBlock::Intercept {
+            1usize.saturating_add(2usize.saturating_mul(basis))
+        } else {
+            1usize.saturating_add(basis)
+        };
+        let varying_blocks =
+            if sharing == SourceSharing::SharedVaryingBlock { 1 } else { request.sources.len() };
+        let dimension = invariant_dim.saturating_add(varying_dim.saturating_mul(varying_blocks));
+        let draw_width = dimension.saturating_add(request.sources.len()).saturating_add(1);
         let sources: Vec<_> = request
             .sources
             .into_iter()

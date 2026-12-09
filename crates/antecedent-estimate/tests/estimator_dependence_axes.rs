@@ -228,7 +228,7 @@ fn linear(
     let estimator = configure(LinearAdjustmentAte::new().with_bootstrap_replicates(0));
     let prepared = estimator.prepare(&data, &estimand, &query()).unwrap();
     estimator
-        .fit(&prepared, &mut EstimationWorkspace::default(), &ctx(), AssumptionSet::new())
+        .fit_kernel(&prepared, &mut EstimationWorkspace::default(), &ctx(), AssumptionSet::new())
         .unwrap()
 }
 
@@ -241,7 +241,7 @@ fn glm(r: &Rows, configure: impl Fn(GlmAdjustmentAte) -> GlmAdjustmentAte) -> Ef
     );
     let prepared = estimator.prepare(&data, &estimand, &query()).unwrap();
     estimator
-        .fit(&prepared, &mut GlmAdjustmentWorkspace::default(), &ctx(), AssumptionSet::new())
+        .fit_kernel(&prepared, &mut GlmAdjustmentWorkspace::default(), &ctx(), AssumptionSet::new())
         .unwrap()
 }
 
@@ -337,7 +337,7 @@ fn a_cluster_standard_error_without_cluster_labels_or_with_one_cluster_is_refuse
             estimator = estimator.with_cluster_ids(ids);
         }
         estimator.prepare(&data, &estimand, &query()).and_then(|prepared| {
-            estimator.fit(
+            estimator.fit_kernel(
                 &prepared,
                 &mut EstimationWorkspace::default(),
                 &ctx(),
@@ -354,7 +354,7 @@ fn a_cluster_standard_error_without_cluster_labels_or_with_one_cluster_is_refuse
             estimator = estimator.with_cluster_ids(ids);
         }
         estimator.prepare(&data, &estimand, &query()).and_then(|prepared| {
-            estimator.fit(
+            estimator.fit_kernel(
                 &prepared,
                 &mut GlmAdjustmentWorkspace::default(),
                 &ctx(),

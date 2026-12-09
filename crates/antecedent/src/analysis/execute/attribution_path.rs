@@ -429,7 +429,7 @@ fn dirichlet_counterfactual_estimate(
         // The same registry the point fit selected from, so every family a
         // node can have selected is one `refit_weighted` accepts.
         let store = crate::gcm::MechanismRegistry::with_heterogeneity_families()
-            .refit_weighted(base_model, data, mechanism_assignments, &weights)
+            .refit_weighted_kernel(base_model, data, mechanism_assignments, &weights)
             .map_err(|e| match e {
                 crate::gcm::ModelError::NotConverged { .. } => map_mechanism_fit(e),
                 other => CausalError::rejected(other),
@@ -522,7 +522,7 @@ fn bootstrap_counterfactual_estimate(
         }
         let mut rng = super::gcm_bootstrap::replicate_stream(ctx, 0x0CF0_B007, replicate);
         let counts = super::gcm_bootstrap::bootstrap_counts(&mut rng, n);
-        let store = match registry.refit_frequency_weighted_polled(
+        let store = match registry.refit_frequency_weighted_polled_kernel(
             &fitted.model,
             data,
             &fitted.assignments,
@@ -1536,7 +1536,7 @@ mod tests {
         graph: &Dag,
     ) -> Vec<crate::gcm::MechanismAssignment> {
         let compiled = CompiledCausalModel::compile(graph.clone()).unwrap();
-        registry.assign_and_fit(&compiled, data, SelectionPolicy::BestScore).unwrap().1
+        registry.assign_and_fit_kernel(&compiled, data, SelectionPolicy::BestScore).unwrap().1
     }
 
     /// An inducing-point Gaussian-process fit is reported as a diagnostic, and an exact fit,

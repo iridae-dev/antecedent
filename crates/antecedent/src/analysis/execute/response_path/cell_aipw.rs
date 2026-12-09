@@ -439,11 +439,11 @@ fn fit_cell_scores(
     shared: antecedent_estimate::SharedCellInputs<'_>,
 ) -> Result<antecedent_estimate::ScoreTable, CausalError> {
     if data.storage().weights().is_some() {
-        est.fit_scores_sampling_weighted(data, spec, shared)
+        est.fit_scores_sampling_weighted_kernel(data, spec, shared)
             .map(|(table, _)| table)
             .map_err(CausalError::from)
     } else {
-        est.fit_scores_with_assignment(data, spec, shared).map_err(CausalError::from)
+        est.fit_scores_with_assignment_kernel(data, spec, shared).map_err(CausalError::from)
     }
 }
 

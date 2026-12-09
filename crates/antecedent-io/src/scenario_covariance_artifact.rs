@@ -851,7 +851,7 @@ impl ScenarioCovarianceArtifactWire {
             std::convert::identity,
             || ScenarioCovarianceArtifactError::DataIdentityMismatch.into(),
         )?;
-        let covariance = wire.spec().compute_within(ctx, &limits)?;
+        let covariance = wire.spec().compute_within_kernel(ctx, &limits)?;
         let replayed = CovarianceResultWire::from_covariance(&covariance);
         if crate::to_cbor(&replayed)? != crate::to_cbor(&wire.result)? {
             return Err(ScenarioCovarianceArtifactError::ReplayMismatch.into());

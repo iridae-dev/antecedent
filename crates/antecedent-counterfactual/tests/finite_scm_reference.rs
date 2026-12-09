@@ -152,7 +152,7 @@ fn check(case: &Value, expected_method: ExogenousMethod, label: &str) {
     let request = request(case);
     let mut executor = FiniteScmExecutor::new();
     let result = executor
-        .execute(&request, &ExecutionContext::for_tests(3))
+        .execute_kernel(&request, &ExecutionContext::for_tests(3))
         .unwrap_or_else(|e| panic!("{label}: {e:?}"));
     assert_eq!(result.method, expected_method, "{label}");
     assert_eq!(result.label, "point_only");

@@ -1036,11 +1036,11 @@ pub(crate) mod tests {
         let boot = FrontDoorTwoStage::new().with_bootstrap_replicates(30);
         let prep = boot.prepare(&data, &estimand, &query()).unwrap();
         let mut ws = FrontDoorWorkspace::default();
-        let full = boot.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let full = boot.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         let point_only = boot.clone().with_bootstrap_replicates(0);
-        let point = point_only.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let point = point_only.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert!(point.se_bootstrap().is_none());
-        let attached = boot.attach_bootstrap(&prep, &mut ws, &ctx(), point).unwrap();
+        let attached = boot.attach_bootstrap_kernel(&prep, &mut ws, &ctx(), point).unwrap();
         assert_eq!(attached.ate.to_bits(), full.ate.to_bits());
         assert!(full.se_bootstrap().is_some());
         assert_eq!(attached.se_bootstrap(), full.se_bootstrap());
@@ -1056,7 +1056,7 @@ pub(crate) mod tests {
         let est = FrontDoorTwoStage::new().with_bootstrap_replicates(30);
         let prep = est.prepare(&data, &estimand, &query()).unwrap();
         let mut ws = FrontDoorWorkspace::default();
-        let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert!((effect.ate - 6.0).abs() < 0.5, "ate={}", effect.ate);
         assert!(effect.se_bootstrap().is_some());
         assert!(effect.se_analytic().is_finite());
@@ -1116,9 +1116,9 @@ pub(crate) mod tests {
             factor.domain == DomainRef::Observational && factor.intervention.is_empty()
         }));
         let mut workspace = FrontDoorWorkspace::default();
-        estimator.fit_checked(&checked, &mut workspace, &ctx()).unwrap();
+        estimator.fit_checked_kernel(&checked, &mut workspace, &ctx()).unwrap();
         let rebound = estimator.rebind_checked(&checked, &refreshed_data).unwrap();
-        estimator.fit_checked(&rebound, &mut workspace, &ctx()).unwrap();
+        estimator.fit_checked_kernel(&rebound, &mut workspace, &ctx()).unwrap();
         assert_eq!(rebound.target().functional, checked.target().functional);
         assert_eq!(rebound.lowering().procedure, CheckedFrontDoorProcedure::LinearPathProduct);
         let mut changed_roles = checked.clone();
@@ -1182,7 +1182,7 @@ pub(crate) mod tests {
             .with_se_kind(AnalyticSeKind::Homoskedastic);
         let prep = est.prepare(&data, &estimand, &query()).unwrap();
         let mut ws = FrontDoorWorkspace::default();
-        let err = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap_err();
+        let err = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap_err();
         assert!(err.to_string().contains("Homoskedastic"), "err={err}");
     }
 
@@ -1270,7 +1270,7 @@ pub(crate) mod tests {
         let prep = est.prepare(&data, &estimand, &query()).unwrap();
         assert_eq!(prep.mediators.len(), 2);
         let mut ws = FrontDoorWorkspace::default();
-        let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert!((effect.ate - 11.0).abs() < 0.5, "ate={}", effect.ate);
         assert!(
             effect.se_analytic().is_finite() && effect.se_analytic() > 0.0,
@@ -1376,7 +1376,7 @@ pub(crate) mod tests {
             "cross-stage term should move SE: full={se_full} indep={se_indep}"
         );
 
-        let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         let boot = effect.se_bootstrap().expect("bootstrap SE");
         let rel = (effect.se_analytic() - boot).abs() / boot.max(1e-8);
         assert!(rel < 0.25, "analytic={} boot={} rel={}", effect.se_analytic(), boot, rel);
@@ -1464,7 +1464,7 @@ pub(crate) mod tests {
         let est = FrontDoorTwoStage::new().with_bootstrap_replicates(350);
         let prep = est.prepare(&data, &estimand, &query()).unwrap();
         let mut ws = FrontDoorWorkspace::default();
-        let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert!(effect.se_analytic().is_finite() && effect.se_analytic() > 0.0);
         let boot = effect.se_bootstrap().expect("bootstrap SE");
         let rel = (effect.se_analytic() - boot).abs() / boot.max(1e-8);
@@ -1603,8 +1603,12 @@ pub(crate) mod tests {
             .with_se_kind(AnalyticSeKind::Cluster)
             .with_cluster_ids(groups.clone());
         let mut ws = FrontDoorWorkspace::default();
-        let se1 =
-            est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap().uncertainty.analytic.se;
+        let se1 = est
+            .fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new())
+            .unwrap()
+            .uncertainty
+            .analytic
+            .se;
 
         // Relabel clusters by a fixed permutation of ids.
         for g in &mut groups {
@@ -1614,8 +1618,12 @@ pub(crate) mod tests {
             .with_bootstrap_replicates(0)
             .with_se_kind(AnalyticSeKind::Cluster)
             .with_cluster_ids(groups.clone());
-        let se2 =
-            est2.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap().uncertainty.analytic.se;
+        let se2 = est2
+            .fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new())
+            .unwrap()
+            .uncertainty
+            .analytic
+            .se;
         assert!((se1 - se2).abs() < 1e-12, "relabel changed SE: {se1} vs {se2}");
         assert!(se1.is_finite() && se1 > 0.0);
     }
@@ -1667,7 +1675,7 @@ pub(crate) mod tests {
         let est = FrontDoorTwoStage::new().with_bootstrap_replicates(0);
         let prep = est.prepare(&data, &frontdoor_estimand(), &query()).unwrap();
         let mut ws = FrontDoorWorkspace::default();
-        let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         // On the exact population table the product of coefficients is its own probability
         // limit: 0.7 times the variance-weighted within-arm slope, not the functional.
         assert!((effect.ate - 0.363).abs() < 2e-3, "linear ate={}", effect.ate);

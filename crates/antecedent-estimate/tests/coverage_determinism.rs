@@ -147,7 +147,8 @@ fn analytic_cell_rows(rows: usize, base: u64) -> Fingerprint {
         let data = confounded_rows(rows, base + replicate);
         let prepared = estimator.prepare(&data, &backdoor_z(), &query()).unwrap();
         let mut workspace = EstimationWorkspace::default();
-        let effect = estimator.fit(&prepared, &mut workspace, &ctx, AssumptionSet::new()).unwrap();
+        let effect =
+            estimator.fit_kernel(&prepared, &mut workspace, &ctx, AssumptionSet::new()).unwrap();
         tally.record(normal_interval(effect.ate, Some(effect.se_analytic()), Z95), TRUE_ATE);
         estimates.push((effect.ate.to_bits(), effect.se_analytic().to_bits()));
     }
@@ -164,7 +165,8 @@ fn bootstrap_cell(base: u64) -> Fingerprint {
         let data = confounded(base + replicate);
         let prepared = estimator.prepare(&data, &backdoor_z(), &query()).unwrap();
         let mut workspace = PropensityEstimationWorkspace::default();
-        let effect = estimator.fit(&prepared, &mut workspace, &ctx, AssumptionSet::new()).unwrap();
+        let effect =
+            estimator.fit_kernel(&prepared, &mut workspace, &ctx, AssumptionSet::new()).unwrap();
         let se = effect
             .uncertainty
             .bootstrap
@@ -194,7 +196,7 @@ fn bootstrap_coverage_tally_is_reproducible_bit_for_bit() {
     let se = |seed| {
         let mut workspace = PropensityEstimationWorkspace::default();
         estimator
-            .fit(
+            .fit_kernel(
                 &prepared,
                 &mut workspace,
                 &ExecutionContext::for_tests(seed),

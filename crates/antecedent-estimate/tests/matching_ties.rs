@@ -97,7 +97,7 @@ fn fit(rows: &[(f64, f64, f64)], target: TargetPopulation) -> EffectEstimate {
     let estimator = PropensityMatching::new().with_bootstrap_replicates(0);
     let problem = estimator.prepare(&data, &estimand, &query).unwrap();
     estimator
-        .fit(
+        .fit_kernel(
             &problem,
             &mut PropensityEstimationWorkspace::default(),
             &ExecutionContext::for_tests(3),

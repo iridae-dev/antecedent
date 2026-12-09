@@ -106,12 +106,13 @@ fn bench_propensity_bootstrap(c: &mut Criterion) {
     c.bench_function("propensity_weighting_ipw_bootstrap50_n800", |b| {
         // Warm once so workspace buffers are sized; then assert reuse across timed iters.
         let mut ws = PropensityEstimationWorkspace::default();
-        let _ = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+        let _ = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
         let grows_after_warm = ws.propensity.ols.grow_count;
         let scores_grows_after_warm = ws.propensity.scores_grow_count;
         let scratch_ptr = ws.propensity.ols.scratch.as_ptr();
         b.iter(|| {
-            let effect = est.fit(black_box(&prep), &mut ws, &ctx, AssumptionSet::new()).unwrap();
+            let effect =
+                est.fit_kernel(black_box(&prep), &mut ws, &ctx, AssumptionSet::new()).unwrap();
             black_box(effect.se_bootstrap());
             assert_eq!(
                 ws.propensity.ols.grow_count, grows_after_warm,

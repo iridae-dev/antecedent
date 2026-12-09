@@ -164,7 +164,7 @@ fn pcmci_alpha_filters_unthresholded_engine() {
     let engine = PcmciEngine::new().with_constraints(constraints());
     let raw = engine.run_pc_mci(&data, &vars, &mut ws, &ctx).unwrap();
     let pcmci = Pcmci::new().with_fdr(false).with_constraints(constraints());
-    let filtered = pcmci.run(&data, &vars, &mut ws, &ctx).unwrap();
+    let filtered = pcmci.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
     assert!(raw.evidence.links.len() >= filtered.evidence.links.len());
     assert!(filtered.evidence.links.iter().all(|s| s.p_value <= 0.05));
     // The alpha keep is exactly the definition: the raw links with p <= alpha, no more, no less.
@@ -216,8 +216,8 @@ fn fdr_keeps_the_links_a_reference_benjamini_hochberg_keeps() {
         .unwrap();
     let with_fdr = Pcmci::new().with_fdr(true).with_constraints(cons.clone());
     let without = Pcmci::new().with_fdr(false).with_constraints(cons.clone());
-    let a = with_fdr.run(&data, &vars, &mut ws, &ctx).unwrap();
-    let b = without.run(&data, &vars, &mut ws, &ctx).unwrap();
+    let a = with_fdr.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
+    let b = without.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
     let set_a: std::collections::BTreeSet<_> = a.evidence.links.iter().map(|s| s.link).collect();
     let set_b: std::collections::BTreeSet<_> = b.evidence.links.iter().map(|s| s.link).collect();
     // FDR is more conservative; the spurious x_{t-2} -> y link (raw p = 0.034) is exactly what
@@ -285,7 +285,7 @@ fn fdr_threshold_straddles_the_corrected_value_of_the_spurious_link() {
         let got = Pcmci::new()
             .with_fdr(true)
             .with_constraints(c)
-            .run(&data, &vars, &mut ws, &ctx)
+            .run_kernel(&data, &vars, &mut ws, &ctx)
             .unwrap();
         let got: std::collections::BTreeSet<_> =
             got.evidence.links.iter().map(|s| s.link).collect();
@@ -381,7 +381,7 @@ fn mci_recovers_pc_false_negative() {
     let decoy = raw.evidence.links.iter().find(|s| s.link.source == z_id).expect("decoy scored");
     assert!(decoy.p_value > 0.05, "{decoy:?}");
     let pcmci = Pcmci::new().with_fdr(false).with_constraints(constraints);
-    let kept = pcmci.run(&data, &vars, &mut ws, &ctx).unwrap();
+    let kept = pcmci.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
     assert!(
         kept.evidence.links.iter().any(|s| s.link == true_link && s.p_value <= 0.05),
         "alpha keep should recover X→Y after full-family MCI; kept={:?}",
@@ -399,8 +399,8 @@ fn parallel_matches_serial_link_set() {
     parallel.parallelism = Parallelism::bounded(NonZeroThreadCount::new(4).expect("threads"));
     parallel =
         parallel.with_admission(antecedent_core::execution::AdmissionPool::fixed(4, u64::MAX));
-    let a = pcmci.run(&data, &vars, &mut ws, &serial).unwrap();
-    let b = pcmci.run(&data, &vars, &mut ws, &parallel).unwrap();
+    let a = pcmci.run_kernel(&data, &vars, &mut ws, &serial).unwrap();
+    let b = pcmci.run_kernel(&data, &vars, &mut ws, &parallel).unwrap();
     let set_a: std::collections::BTreeSet<_> = a
         .evidence
         .links
@@ -481,7 +481,7 @@ fn engine_accepts_oracle_ci() {
         .with_fdr(false)
         .with_constraints(constraints())
         .with_ci(Arc::new(OracleCi::new([])));
-    let filtered = pcmci.run(&data, &vars, &mut ws, &ctx).unwrap();
+    let filtered = pcmci.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
     assert!(
         filtered.evidence.links.is_empty(),
         "alpha keep should drop all independent links, got {:?}",

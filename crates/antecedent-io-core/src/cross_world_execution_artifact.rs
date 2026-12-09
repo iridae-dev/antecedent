@@ -699,7 +699,7 @@ impl CrossWorldExecutionArtifact {
         ctx: &ExecutionContext,
     ) -> Result<Self, CrossWorldExecutionArtifactError> {
         let mut executor = FiniteScmExecutor::new();
-        let result = executor.execute(request, ctx).map_err(from_core)?;
+        let result = executor.execute_kernel(request, ctx).map_err(from_core)?;
         let (shared_draws, values) = collect(&executor, &result);
         let meta = CrossWorldExecutionMeta {
             version: CROSS_WORLD_EXECUTION_ARTIFACT_VERSION,
@@ -844,7 +844,7 @@ impl CrossWorldExecutionArtifact {
         }
         let request = request_of(&meta.request)?;
         let mut executor = FiniteScmExecutor::new();
-        let result = executor.execute(&request, ctx).map_err(from_core)?;
+        let result = executor.execute_kernel(&request, ctx).map_err(from_core)?;
         if result.matrix_row != meta.matrix_row {
             return Err(CrossWorldExecutionArtifactError::ResultMismatch("matrix row"));
         }

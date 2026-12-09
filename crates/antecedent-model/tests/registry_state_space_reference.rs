@@ -173,7 +173,7 @@ fn registry_state_space_reference_em_fit_matches_joint_law_em() {
         }
         let options = SelectionOptions { constraints, ..SelectionOptions::default() };
         let (store, _) = registry
-            .assign_and_fit_with(&model, &frame, SelectionPolicy::BestScore, &options)
+            .assign_and_fit_with_kernel(&model, &frame, SelectionPolicy::BestScore, &options)
             .unwrap();
         let MechanismSlot::ConditionalLinearGaussianStateSpace {
             intercept,

@@ -74,7 +74,7 @@ fn distance_matched_effect_and_standard_error_match_the_exhaustive_reference() {
             }
             let prepared = estimator.prepare(&data, &estimand, &query).unwrap();
             let got = estimator
-                .fit(
+                .fit_kernel(
                     &prepared,
                     &mut PropensityEstimationWorkspace::default(),
                     &ExecutionContext::for_tests(3),

@@ -184,7 +184,7 @@ struct Run {
 
 fn run(contract: &StaticDiscoveryContract, data: &TabularData) -> Run {
     let mut adapter = StaticSelectiveDiscovery::new();
-    adapter.run(contract, data, &ctx()).unwrap();
+    adapter.run_kernel(contract, data, &ctx()).unwrap();
     Run {
         inputs: adapter.inputs().unwrap().clone(),
         data: adapter.data_identity().unwrap().clone(),
@@ -277,7 +277,7 @@ fn a_fresh_process_resumes_from_the_artifact_only_with_the_raw_data() {
         SEED,
     );
     let mut producer = StaticSelectiveDiscovery::new();
-    producer.run(&contract, &data, &ctx()).unwrap();
+    producer.run_kernel(&contract, &data, &ctx()).unwrap();
     let state = producer.export_state().unwrap();
     let bytes = SelectiveDiscoveryArtifact::to_bytes(&state, "run-0001").unwrap();
     let retained =
@@ -368,7 +368,7 @@ fn marked(outcome: &DiscoveryOutcome) -> Vec<(u32, u32, String, String)> {
 fn a_scoped_oracle_search_equals_the_full_oracle_search_and_runs_fewer_tests() {
     let data = table(50, 1);
     let mut adapter = StaticSelectiveDiscovery::new();
-    let full = adapter.run(&collider(), &data, &ctx()).unwrap();
+    let full = adapter.run_kernel(&collider(), &data, &ctx()).unwrap();
     let scoped = ScopedDiscoveryContract { contract: collider(), scope: collider_scope() };
     let (outcome, report) = run_scoped_static_kernel(&scoped, &data, &ctx()).unwrap();
     assert_eq!(marked(&outcome), marked(adapter.outcome().unwrap()));

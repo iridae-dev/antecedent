@@ -117,7 +117,7 @@ fn ctx() -> ExecutionContext {
 fn staged_execution_is_bit_identical_to_the_one_shot_evaluator() {
     let reference = evaluate_temporal_counterfactual(&spec(), &ctx()).unwrap();
     let mut exec = TemporalExecutor::new();
-    let staged = exec.execute(&spec(), &ctx()).unwrap();
+    let staged = exec.execute_kernel(&spec(), &ctx()).unwrap();
     assert_eq!(staged.result, reference);
     assert_eq!(staged.work.abductions, 4);
     assert_eq!(staged.work.world_predictions, 8);

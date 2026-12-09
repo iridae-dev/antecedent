@@ -61,7 +61,7 @@ pub(crate) fn discover_pcmci(
     ctx: &ExecutionContext,
 ) -> Result<DagDiscoveryResult, CausalError> {
     let mut ws = DiscoveryWorkspace::default();
-    Ok(pcmci_for(params).run(data, variables, &mut ws, ctx)?)
+    Ok(pcmci_for(params).run_kernel(data, variables, &mut ws, ctx)?)
 }
 
 /// The PCMCI engine a temporal search configured from `params` runs.
@@ -92,7 +92,7 @@ pub(crate) fn discover_pcmci_panel(
     ctx: &ExecutionContext,
 ) -> Result<DagDiscoveryResult, CausalError> {
     let mut ws = DiscoveryWorkspace::default();
-    Ok(pcmci_for(params).run_panel(units, variables, &mut ws, ctx)?)
+    Ok(pcmci_for(params).run_panel_kernel(units, variables, &mut ws, ctx)?)
 }
 
 /// Run PCMCI+.
@@ -107,7 +107,7 @@ pub(crate) fn discover_pcmci_plus(
     ctx: &ExecutionContext,
 ) -> Result<CpdagDiscoveryResult, CausalError> {
     let mut ws = DiscoveryWorkspace::default();
-    Ok(pcmci_plus_for(params).run(data, variables, &mut ws, ctx)?)
+    Ok(pcmci_plus_for(params).run_kernel(data, variables, &mut ws, ctx)?)
 }
 
 /// The PCMCI+ engine a temporal search configured from `params` runs.
@@ -134,7 +134,7 @@ pub(crate) fn discover_pcmci_plus_panel(
     ctx: &ExecutionContext,
 ) -> Result<CpdagDiscoveryResult, CausalError> {
     let mut ws = DiscoveryWorkspace::default();
-    Ok(pcmci_plus_for(params).run_panel(units, variables, &mut ws, ctx)?)
+    Ok(pcmci_plus_for(params).run_panel_kernel(units, variables, &mut ws, ctx)?)
 }
 
 /// Run LPCMCI.
@@ -149,7 +149,7 @@ pub(crate) fn discover_lpcmci(
     ctx: &ExecutionContext,
 ) -> Result<PagDiscoveryResult, CausalError> {
     let mut ws = DiscoveryWorkspace::default();
-    Ok(lpcmci_for(params).run(data, variables, &mut ws, ctx)?)
+    Ok(lpcmci_for(params).run_kernel(data, variables, &mut ws, ctx)?)
 }
 
 fn lpcmci_for(params: &DiscoverParams) -> Lpcmci {
@@ -172,7 +172,7 @@ pub(crate) fn discover_lpcmci_panel(
     ctx: &ExecutionContext,
 ) -> Result<PagDiscoveryResult, CausalError> {
     let mut ws = DiscoveryWorkspace::default();
-    Ok(lpcmci_for(params).run_panel(units, variables, &mut ws, ctx)?)
+    Ok(lpcmci_for(params).run_panel_kernel(units, variables, &mut ws, ctx)?)
 }
 
 /// Run J-PCMCI+ over multi-environment series.
@@ -187,7 +187,7 @@ pub(crate) fn discover_jpcmci_plus(
     ctx: &ExecutionContext,
 ) -> Result<CpdagDiscoveryResult, CausalError> {
     let mut ws = DiscoveryWorkspace::default();
-    Ok(jpcmci_plus_for(params).run(data, variables, &mut ws, ctx)?)
+    Ok(jpcmci_plus_for(params).run_kernel(data, variables, &mut ws, ctx)?)
 }
 
 /// The J-PCMCI+ engine a multi-environment search configured from `params` runs.
@@ -218,7 +218,7 @@ pub(crate) fn discover_rpcmci(
     ctx: &ExecutionContext,
 ) -> Result<RpcmciDiscoveryResult, CausalError> {
     let mut ws = DiscoveryWorkspace::default();
-    Ok(rpcmci_for(params, min_regime_len).run(data, variables, assignment, &mut ws, ctx)?)
+    Ok(rpcmci_for(params, min_regime_len).run_kernel(data, variables, assignment, &mut ws, ctx)?)
 }
 
 /// The regime-PCMCI engine a search configured from `params` and `min_regime_len` runs.
@@ -260,7 +260,7 @@ pub(crate) fn discover_pc(
         .with_constraints(static_constraints(params))
         .with_ci(Arc::clone(&params.ci));
     let mut ws = DiscoveryWorkspace::default();
-    Ok(alg.run(data, variables, &mut ws, ctx)?)
+    Ok(alg.run_kernel(data, variables, &mut ws, ctx)?)
 }
 
 /// Run classic static FCI over tabular data → PAG.
@@ -280,7 +280,7 @@ pub(crate) fn discover_fci(
         .with_constraints(static_constraints(params))
         .with_ci(Arc::clone(&params.ci));
     let mut ws = DiscoveryWorkspace::default();
-    Ok(alg.run(data, variables, &mut ws, ctx)?)
+    Ok(alg.run_kernel(data, variables, &mut ws, ctx)?)
 }
 
 /// Run classic static RFCI over tabular data → PAG.
@@ -300,7 +300,7 @@ pub(crate) fn discover_rfci(
         .with_constraints(static_constraints(params))
         .with_ci(Arc::clone(&params.ci));
     let mut ws = DiscoveryWorkspace::default();
-    Ok(alg.run(data, variables, &mut ws, ctx)?)
+    Ok(alg.run_kernel(data, variables, &mut ws, ctx)?)
 }
 
 /// Run GES (Gaussian BIC) over tabular data → CPDAG.
@@ -322,7 +322,7 @@ pub(crate) fn discover_ges(
         .with_pc_screening(params.screen_pc)
         .with_max_subset(params.max_subset);
     let mut ws = DiscoveryWorkspace::default();
-    Ok(alg.run(data, variables, &mut ws, ctx)?)
+    Ok(alg.run_kernel(data, variables, &mut ws, ctx)?)
 }
 
 /// Run `DirectLiNGAM` over tabular data → DAG.
@@ -341,7 +341,7 @@ pub(crate) fn discover_lingam(
         .with_constraints(static_constraints(params))
         .with_prune_threshold(prune_threshold);
     let mut ws = DiscoveryWorkspace::default();
-    Ok(alg.run(data, variables, &mut ws, ctx)?)
+    Ok(alg.run_kernel(data, variables, &mut ws, ctx)?)
 }
 
 /// Discover a static DAG with NOTEARS (continuous SEM).
@@ -375,7 +375,7 @@ pub(crate) fn discover_notears_with(
         .with_standardize(standardize);
     alg.missing = missing;
     let mut ws = DiscoveryWorkspace::default();
-    Ok(alg.run(data, variables, &mut ws, ctx)?)
+    Ok(alg.run_kernel(data, variables, &mut ws, ctx)?)
 }
 
 /// Discover a static DAG with NOTEARS (continuous SEM), refusing a table with a missing value.
@@ -412,7 +412,7 @@ pub(crate) fn discover_exact_dag_posterior(
     let mut ws = DiscoveryWorkspace::default();
     // The engine labels the posterior with the algorithm that produced it: a problem above the
     // enumeration cap is routed to order MCMC and keeps that label.
-    Ok(eng.run(data, variables, &params.prior, params.score_family, &mut ws, ctx)?)
+    Ok(eng.run_kernel(data, variables, &params.prior, params.score_family, &mut ws, ctx)?)
 }
 
 /// Exact posterior over PAG classes of the Gaussian maximal ancestral graphs of at most four
@@ -645,7 +645,8 @@ pub(crate) fn discover_order_mcmc(
         .with_schedule(schedule.n_chains, schedule.n_warmup, schedule.n_draws, schedule.thin)
         .with_diagnostics_gate(require_diagnostics_gate);
     let mut ws = DiscoveryWorkspace::default();
-    let posterior = eng.run(data, variables, &params.prior, params.score_family, &mut ws, ctx)?;
+    let posterior =
+        eng.run_kernel(data, variables, &params.prior, params.score_family, &mut ws, ctx)?;
     // A problem too large for the order sampler is routed to structure MCMC and tagged so.
     if posterior.algorithm().is_some_and(|tag| &**tag == "order_mcmc_via_structure_mcmc") {
         return Ok(posterior);
@@ -673,7 +674,7 @@ pub(crate) fn discover_structure_mcmc(
     );
     let mut ws = DiscoveryWorkspace::default();
     Ok(eng
-        .run(data, variables, &params.prior, params.score_family, &mut ws, ctx)?
+        .run_kernel(data, variables, &params.prior, params.score_family, &mut ws, ctx)?
         .with_algorithm("structure_mcmc"))
 }
 
@@ -712,7 +713,7 @@ pub(crate) fn discover_ci_screened_posterior(
     eng.fdr = fdr;
     let mut ws = DiscoveryWorkspace::default();
     Ok(eng
-        .run(data, variables, &params.prior, params.score_family, &mut ws, ctx)?
+        .run_kernel(data, variables, &params.prior, params.score_family, &mut ws, ctx)?
         .with_algorithm("ci_screened_posterior"))
 }
 
@@ -743,7 +744,7 @@ pub(crate) fn discover_screened_exact_marginals(
     let mut eng = eng;
     eng.fdr = static_fdr(screen);
     let mut ws = DiscoveryWorkspace::default();
-    let screened = eng.screen_then_exact_marginals(
+    let screened = eng.screen_then_exact_marginals_kernel(
         data,
         variables,
         focus,
@@ -773,7 +774,7 @@ pub(crate) fn discover_dbn_posterior(
     ctx: &ExecutionContext,
 ) -> Result<GraphPosterior, CausalError> {
     Ok(dbn_posterior_for(max_lag, force_mcmc, schedule)
-        .run(data, variables, &params.prior, params.score_family, ctx)?
+        .run_kernel(data, variables, &params.prior, params.score_family, ctx)?
         .with_algorithm("dbn_posterior"))
 }
 
@@ -800,6 +801,6 @@ pub(crate) fn discover_dbn_posterior_panel(
     ctx: &ExecutionContext,
 ) -> Result<GraphPosterior, CausalError> {
     Ok(dbn_posterior_for(max_lag, force_mcmc, schedule)
-        .run_panel(units, variables, &params.prior, params.score_family, ctx)?
+        .run_panel_kernel(units, variables, &params.prior, params.score_family, ctx)?
         .with_algorithm("dbn_posterior"))
 }

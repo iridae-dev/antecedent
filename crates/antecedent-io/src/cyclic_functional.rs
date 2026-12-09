@@ -51,7 +51,7 @@ pub(crate) fn checked_functional_source(
         }
     };
     let source_request = CyclicFamilyRequest::Graph { request: source.clone() };
-    let source_report = source_request.execute(ctx)?;
+    let source_report = source_request.execute_kernel(ctx)?;
     if source_report.identity != source_identity {
         return Err(invalid("identification source identity differs"));
     }
@@ -103,7 +103,7 @@ pub fn evaluate_cyclic_functional(
         law: law.clone(),
         assignments: assignments.to_vec(),
     }
-    .execute(ctx)
+    .execute_kernel(ctx)
 }
 
 pub(crate) fn evaluate_cyclic_functional_checked(
@@ -145,7 +145,7 @@ mod tests {
             scc_product_density: true,
         };
         let source_report =
-            CyclicFamilyRequest::Graph { request: source.clone() }.execute(&ctx).unwrap();
+            CyclicFamilyRequest::Graph { request: source.clone() }.execute_kernel(&ctx).unwrap();
         let CyclicFamilyAnswer::Graph(CyclicGraphReport::Identify {
             program: Some(program), ..
         }) = source_report.answer
@@ -173,7 +173,7 @@ mod tests {
                 vec![(0, 2.0), (2, 1.0)],
             ],
         };
-        let (report, artifact) = request.export(&ctx).unwrap();
+        let (report, artifact) = request.export_kernel(&ctx).unwrap();
         let CyclicFamilyRequest::Functional { law, assignments, .. } = &request else {
             unreachable!()
         };

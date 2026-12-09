@@ -635,7 +635,7 @@ impl CheckedAttributionOperation {
         let registry = crate::gcm::MechanismRegistry::standard();
         let cancelled = || ctx.cancellation.is_cancelled();
         let store = if bayesian {
-            registry.refit_weighted_polled(
+            registry.refit_weighted_polled_kernel(
                 &fitted.model,
                 data,
                 &fitted.assignments,
@@ -643,7 +643,7 @@ impl CheckedAttributionOperation {
                 &cancelled,
             )
         } else {
-            registry.refit_frequency_weighted_polled(
+            registry.refit_frequency_weighted_polled_kernel(
                 &fitted.model,
                 data,
                 &fitted.assignments,
@@ -910,7 +910,7 @@ impl CheckedAttributionOperation {
     ) -> Result<Vec<(String, f64)>, CausalError> {
         let registry = crate::gcm::MechanismRegistry::standard();
         let store = if bayesian {
-            registry.refit_weighted_polled(
+            registry.refit_weighted_polled_kernel(
                 &fitted.model,
                 data,
                 &fitted.assignments,
@@ -918,7 +918,7 @@ impl CheckedAttributionOperation {
                 &|| ctx.cancellation.is_cancelled(),
             )
         } else {
-            registry.refit_frequency_weighted_polled(
+            registry.refit_frequency_weighted_polled_kernel(
                 &fitted.model,
                 data,
                 &fitted.assignments,

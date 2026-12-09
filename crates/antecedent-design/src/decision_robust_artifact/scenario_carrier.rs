@@ -649,7 +649,7 @@ impl JointScenarioCarrier {
             ));
         }
         let source = Self::consume(&wire.source, self.identity(), ctx)?;
-        let result = source.evaluate(contract, ctx)?;
+        let result = source.evaluate_kernel(contract, ctx)?;
         if to_cbor(&result_wire(&result.decision().robust))? != to_cbor(&wire.result)? {
             return Err(carrier_refused(
                 "recomputed robust result differs from stored numbers or standing",

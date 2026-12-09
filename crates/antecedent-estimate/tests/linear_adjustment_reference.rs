@@ -85,7 +85,7 @@ fn ols_effect_standard_errors_and_influence_match_the_exact_reference() {
         ("hc3", AnalyticSeKind::Hc3),
     ] {
         let fit = estimator(LinearFitKind::Ols, kind)
-            .fit_point(&problem, &mut EstimationWorkspace::default(), AssumptionSet::new())
+            .fit_point_kernel(&problem, &mut EstimationWorkspace::default(), AssumptionSet::new())
             .unwrap();
         close(fit.ate, ols["ate"].as_f64().unwrap(), &format!("{name} effect"));
         close(fit.se_analytic(), ols["se"][name].as_f64().unwrap(), &format!("{name} se"));
@@ -106,7 +106,7 @@ fn ridge_effect_and_influence_match_and_no_analytic_standard_error_is_published(
     for ridge in reference["ridge"].as_array().unwrap() {
         let lambda = ridge["lambda_"].as_f64().unwrap();
         let fit = estimator(LinearFitKind::Ridge { lambda }, AnalyticSeKind::Homoskedastic)
-            .fit_point(&problem, &mut EstimationWorkspace::default(), AssumptionSet::new())
+            .fit_point_kernel(&problem, &mut EstimationWorkspace::default(), AssumptionSet::new())
             .unwrap();
         close(fit.ate, ridge["ate"].as_f64().unwrap(), &format!("ridge {lambda} effect"));
         assert!(fit.se_analytic().is_nan(), "ridge publishes no analytic standard error");
@@ -125,7 +125,7 @@ fn huber_effect_and_homoskedastic_form_standard_error_match_the_fixed_point_refe
     let reference = reference();
     let problem = problem_for(&reference, "outcome_contaminated");
     let fit = estimator(LinearFitKind::Huber { c: 1.345 }, AnalyticSeKind::Homoskedastic)
-        .fit_point(&problem, &mut EstimationWorkspace::default(), AssumptionSet::new())
+        .fit_point_kernel(&problem, &mut EstimationWorkspace::default(), AssumptionSet::new())
         .unwrap();
     // The IRLS stops at a coefficient change of 1e-8 (relative), so agreement is to about 1e-6.
     let huber = &reference["huber"];
@@ -134,7 +134,7 @@ fn huber_effect_and_homoskedastic_form_standard_error_match_the_fixed_point_refe
     assert!((fit.se_analytic() - se).abs() <= 1e-6 * se, "se {} vs {se}", fit.se_analytic());
     // Contamination moves the least-squares effect further than the robust one.
     let ols = estimator(LinearFitKind::Ols, AnalyticSeKind::Homoskedastic)
-        .fit_point(&problem, &mut EstimationWorkspace::default(), AssumptionSet::new())
+        .fit_point_kernel(&problem, &mut EstimationWorkspace::default(), AssumptionSet::new())
         .unwrap();
     let clean = reference["ols"]["ate"].as_f64().unwrap();
     assert!((fit.ate - clean).abs() < (ols.ate - clean).abs());

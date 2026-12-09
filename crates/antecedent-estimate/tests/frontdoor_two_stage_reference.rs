@@ -72,7 +72,7 @@ fn path_sum_and_stacked_standard_errors_match_the_exact_reference() {
                 .with_cluster_ids(clusters.clone());
             let prep = estimator.prepare(&data, &estimand, &query).unwrap();
             let got = estimator
-                .fit(
+                .fit_kernel(
                     &prep,
                     &mut FrontDoorWorkspace::default(),
                     &ExecutionContext::for_tests(1),

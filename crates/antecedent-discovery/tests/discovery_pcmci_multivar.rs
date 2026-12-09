@@ -119,7 +119,7 @@ fn discovery_pcmci_multivar_edges_and_matrices() {
         ..DiscoveryConstraints::default()
     });
     let mut ws = DiscoveryWorkspace::default();
-    let result = pcmci.run(&data, &vars, &mut ws, &ExecutionContext::for_tests(42)).unwrap();
+    let result = pcmci.run_kernel(&data, &vars, &mut ws, &ExecutionContext::for_tests(42)).unwrap();
 
     let recovered: BTreeSet<(u32, u32, u32)> = result
         .evidence
@@ -237,17 +237,20 @@ fn temporal_public_searches_refuse_bad_alpha_and_doubled_lag_before_frames() {
         assert!(
             Pcmci::new()
                 .with_constraints(constraints.clone())
-                .run(&data, &vars, &mut ws, &ctx)
+                .run_kernel(&data, &vars, &mut ws, &ctx)
                 .is_err()
         );
         assert!(
             PcmciPlus::new()
                 .with_constraints(constraints.clone())
-                .run(&data, &vars, &mut ws, &ctx)
+                .run_kernel(&data, &vars, &mut ws, &ctx)
                 .is_err()
         );
         assert!(
-            Lpcmci::new().with_constraints(constraints).run(&data, &vars, &mut ws, &ctx).is_err()
+            Lpcmci::new()
+                .with_constraints(constraints)
+                .run_kernel(&data, &vars, &mut ws, &ctx)
+                .is_err()
         );
     }
 }

@@ -868,7 +868,7 @@ impl AipwAte {
         crate::DmlAte::new()
             .with_folds(crate::crossfit_aipw::DEFAULT_AIPW_FOLDS)
             .with_overlap(problem.overlap)
-            .fit_with_factories(problem, ctx, assumptions, outcome, treatment)
+            .fit_with_factories_kernel(problem, ctx, assumptions, outcome, treatment)
     }
 
     /// Form a population interval under independent homoskedastic Gaussian arm-linear
@@ -1116,7 +1116,7 @@ impl AipwAte {
         if matches!(problem.target_population, TargetPopulation::CustomDistribution(_)) {
             return self.fit_custom_with_prior(&dml, problem, ctx, assumptions);
         }
-        dml.fit(problem, ctx, assumptions)
+        dml.fit_kernel(problem, ctx, assumptions)
     }
 
     /// The prior-regularized cross-fitted ATE standardized to a custom target distribution: the

@@ -131,7 +131,7 @@ fn the_consumer_resumes_an_action_only_change_from_the_verified_abduction() {
     let mut next = joint();
     next.worlds.push(do_x("x1_again", 1));
     next.quantity = FiniteQuantity::Probability(WorldAtom { world: 2, variable: 1, level: 1 });
-    let resumed = consumed.executor_mut().execute(&next, &ctx()).unwrap();
+    let resumed = consumed.executor_mut().execute_kernel(&next, &ctx()).unwrap();
     assert_eq!(resumed.work.abductions, 0);
     assert_eq!(resumed.work.abductions_reused, 1);
     // P(Y_{x1} = 1) = complier + always = 0.7.

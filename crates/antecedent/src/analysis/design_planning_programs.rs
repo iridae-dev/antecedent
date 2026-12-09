@@ -579,7 +579,7 @@ impl CompiledDesignRanking {
             DesignRanker::new()
                 .with_config(self.config.clone())
                 .with_constraints(self.constraints.clone())
-                .rank(&self.objective, &self.candidates, eval, &scoped)
+                .rank_kernel(&self.objective, &self.candidates, eval, &scoped)
                 .map_err(TerminalError::Kernel),
         )
     }

@@ -107,7 +107,7 @@ fn adjusted_outcomes_and_the_composed_curve_match_the_exact_reference() {
         curve_estimator.options.nuisance_lambda = case["lambda"].as_f64().unwrap();
         curve_estimator.options.bandwidth = Some(case["bandwidth"].as_f64().unwrap());
         let response = observation
-            .estimate_mean_curve(
+            .estimate_mean_curve_kernel(
                 &curve_estimator,
                 &data,
                 &q,
@@ -169,7 +169,7 @@ fn an_incomplete_conditioning_set_and_a_requested_band_are_refused() {
     let observation = ObservationMechanismEstimator::default();
     let estimator = ContinuousResponseEstimator::new([VariableId::from_raw(3)]);
     let run = |estimator: &ContinuousResponseEstimator, conditioning: &[u32]| {
-        observation.estimate_mean_curve(
+        observation.estimate_mean_curve_kernel(
             estimator,
             &data,
             &query(&[0.0, 0.1], conditioning),

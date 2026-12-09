@@ -182,7 +182,7 @@ impl Study {
                  attempt: declare bootstrap 0"
             ));
         }
-        let identification = TransportIdentifier::new().identify_with_context(
+        let identification = TransportIdentifier::new().identify_with_context_kernel(
             &request.diagram,
             &request.query,
             ctx,

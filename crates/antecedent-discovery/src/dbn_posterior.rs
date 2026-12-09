@@ -1463,7 +1463,7 @@ mod tests {
         for value in [f64::NAN, f64::INFINITY, 0.0, 1.0, -0.1, 1.1] {
             let prior = GraphPrior { edge_inclusion: Some(value), ..GraphPrior::uniform() };
             let error = DbnPosterior::new(1)
-                .run(
+                .run_kernel(
                     &data,
                     &vars,
                     &prior,
@@ -1494,10 +1494,11 @@ mod tests {
         let mut ws = crate::DiscoveryWorkspace::default();
         let family = GraphScoreFamily::GaussianBic;
         let results = [
-            crate::ExactDagPosterior::new().run(&data, &vars, &prior, family, &mut ws, &ctx),
-            crate::OrderMcmc::new().run(&data, &vars, &prior, family, &mut ws, &ctx),
-            crate::StructureMcmc::new().run(&data, &vars, &prior, family, &mut ws, &ctx),
-            crate::CiScreenedPosterior::new().run(&data, &vars, &prior, family, &mut ws, &ctx),
+            crate::ExactDagPosterior::new().run_kernel(&data, &vars, &prior, family, &mut ws, &ctx),
+            crate::OrderMcmc::new().run_kernel(&data, &vars, &prior, family, &mut ws, &ctx),
+            crate::StructureMcmc::new().run_kernel(&data, &vars, &prior, family, &mut ws, &ctx),
+            crate::CiScreenedPosterior::new()
+                .run_kernel(&data, &vars, &prior, family, &mut ws, &ctx),
         ];
         for result in results {
             assert!(
@@ -1513,7 +1514,7 @@ mod tests {
         let (data, vars) = lag1_series(80);
         let ctx = ExecutionContext::for_tests(1);
         let run = |engine: &DbnPosterior, prior: &GraphPrior| {
-            engine.run(&data, &vars, prior, GraphScoreFamily::GaussianBic, &ctx)
+            engine.run_kernel(&data, &vars, prior, GraphScoreFamily::GaussianBic, &ctx)
         };
         let unqualified = run(&DbnPosterior::new(1), &GraphPrior::uniform()).unwrap();
         assert!(unqualified.lagged_edge_marginals().unwrap()[1] > 0.0);
@@ -1599,7 +1600,7 @@ mod tests {
             });
         let run = || {
             engine
-                .run(
+                .run_kernel(
                     &data,
                     &vars,
                     &prior,
@@ -1630,7 +1631,7 @@ mod tests {
                 ..Default::default()
             });
         let post = eng
-            .run(
+            .run_kernel(
                 &data,
                 &vars,
                 &prior,
@@ -1706,7 +1707,7 @@ mod tests {
                 ..Default::default()
             });
         let post = eng
-            .run(
+            .run_kernel(
                 &data,
                 &vars,
                 &prior,
@@ -1862,7 +1863,7 @@ mod tests {
                 ..Default::default()
             });
         let post = eng
-            .run(
+            .run_kernel(
                 &data,
                 &vars,
                 &prior,
@@ -1916,7 +1917,7 @@ mod tests {
         }]);
         let prior = GraphPrior::uniform().with_constraints(constraints);
         let post = eng
-            .run(
+            .run_kernel(
                 &data,
                 &vars,
                 &prior,
@@ -1977,7 +1978,7 @@ mod tests {
         ]);
         let prior = GraphPrior::uniform().with_constraints(constraints);
         let post = eng
-            .run(
+            .run_kernel(
                 &data,
                 &vars,
                 &prior,
@@ -2030,7 +2031,7 @@ mod tests {
         let ctx = ExecutionContext::for_tests(1);
         let err = DbnPosterior::new(64)
             .with_template_limit(u64::MAX)
-            .run(&data, &vars, &GraphPrior::uniform(), GraphScoreFamily::GaussianBic, &ctx)
+            .run_kernel(&data, &vars, &GraphPrior::uniform(), GraphScoreFamily::GaussianBic, &ctx)
             .unwrap_err();
         let text = err.to_string();
         assert!(text.contains("exact DBN templates"), "{text}");
@@ -2043,7 +2044,7 @@ mod tests {
         let (data, vars) = one_series(20);
         let ctx = ExecutionContext::for_tests(1);
         let run = |limit| {
-            DbnPosterior::new(1).with_template_limit(limit).run(
+            DbnPosterior::new(1).with_template_limit(limit).run_kernel(
                 &data,
                 &vars,
                 &GraphPrior::uniform(),
@@ -2067,7 +2068,7 @@ mod tests {
         ctx.set_memory_limit(Some(bytes));
         let posterior = DbnPosterior::new(14)
             .with_template_limit(16_384)
-            .run(&data, &vars, &GraphPrior::uniform(), GraphScoreFamily::GaussianBic, &ctx)
+            .run_kernel(&data, &vars, &GraphPrior::uniform(), GraphScoreFamily::GaussianBic, &ctx)
             .unwrap();
         assert!(posterior.weights().iter().sum::<f64>() > 0.0);
         assert!(posterior.lag_masks().is_some() || posterior.lagged_edge_marginals().is_some());

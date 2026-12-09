@@ -233,9 +233,9 @@ mod tests {
         );
         regime.block_size = 20;
         for result in [
-            pcmci.run(&data, &variables, &mut workspace, &ctx).map(|_| ()),
-            orientation.run(&data, &variables, &mut workspace, &ctx).map(|_| ()),
-            regime.run(&data, &variables, &mut workspace, &ctx).map(|_| ()),
+            pcmci.run_kernel(&data, &variables, &mut workspace, &ctx).map(|_| ()),
+            orientation.run_kernel(&data, &variables, &mut workspace, &ctx).map(|_| ()),
+            regime.run_kernel(&data, &variables, &mut workspace, &ctx).map(|_| ()),
         ] {
             assert!(matches!(result, Err(ValidationError::NotApplicable { message })
                 if message.contains("smaller than series length")));

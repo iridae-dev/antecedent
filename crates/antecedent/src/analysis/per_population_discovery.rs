@@ -67,7 +67,7 @@ pub fn discover_per_population(
     ctx: &ExecutionContext,
 ) -> Result<PerPopulationDiscovery, SelectiveDiscoveryError> {
     let mut driver = PerPopulationDiscovery::new();
-    driver.run(contract, populations, ctx)?;
+    driver.run_kernel(contract, populations, ctx)?;
     Ok(driver)
 }
 

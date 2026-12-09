@@ -751,7 +751,7 @@ impl WaldIv {
                 inference: self.inference.clone(),
                 overlap: self.overlap,
             };
-            return two_stage.fit(
+            return two_stage.fit_kernel(
                 problem,
                 &mut TwoStageLeastSquaresWorkspace::default(),
                 ctx,
@@ -1402,7 +1402,7 @@ mod tests {
         let est = TwoStageLeastSquares::new().with_bootstrap_replicates(30);
         let prep = est.prepare(&data, &estimand, &query()).unwrap();
         let mut ws = TwoStageLeastSquaresWorkspace::default();
-        let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert!((effect.ate - 2.0).abs() < 0.3, "ate={}", effect.ate);
         assert!(effect.se_bootstrap().is_none(), "IV must not publish bootstrap SE");
         assert!(!effect.se_analytic().is_finite(), "IV must not publish Wald SE");
@@ -1435,12 +1435,12 @@ mod tests {
                 && factor.intervention.is_empty()
         }));
         let result = estimator
-            .fit_checked(&checked, &mut TwoStageLeastSquaresWorkspace::default(), &ctx())
+            .fit_checked_kernel(&checked, &mut TwoStageLeastSquaresWorkspace::default(), &ctx())
             .unwrap();
         let (refreshed_data, _) = binary_iv_scm(20_000, 32);
         let rebound = estimator.rebind_checked(&checked, &refreshed_data).unwrap();
         let rebound_result = estimator
-            .fit_checked(&rebound, &mut TwoStageLeastSquaresWorkspace::default(), &ctx())
+            .fit_checked_kernel(&rebound, &mut TwoStageLeastSquaresWorkspace::default(), &ctx())
             .unwrap();
         assert_eq!(checked.target.functional, rebound.target.functional);
         assert_eq!(checked.lowering.procedure, rebound.lowering.procedure);
@@ -1451,11 +1451,11 @@ mod tests {
 
         let wald = WaldIv::new().with_bootstrap_replicates(0);
         let wald_checked = wald.prepare_checked(&data, &identification, 0).unwrap();
-        let wald_result = wald.fit_checked(&wald_checked, &ctx()).unwrap();
+        let wald_result = wald.fit_checked_kernel(&wald_checked, &ctx()).unwrap();
         assert!((wald_result.ate - 2.0).abs() < 0.2, "Wald={}", wald_result.ate);
         let (wald_refresh, _) = binary_iv_scm(20_000, 33);
         let wald_rebound = wald.rebind_checked(&wald_checked, &wald_refresh).unwrap();
-        let wald_rebound_result = wald.fit_checked(&wald_rebound, &ctx()).unwrap();
+        let wald_rebound_result = wald.fit_checked_kernel(&wald_rebound, &ctx()).unwrap();
         assert_eq!(wald_checked.target.functional, wald_rebound.target.functional);
         assert_eq!(wald_checked.lowering.procedure, wald_rebound.lowering.procedure);
         assert!((wald_rebound_result.ate - 2.0).abs() < 0.2);
@@ -1488,7 +1488,7 @@ mod tests {
         let est = TwoStageLeastSquares::new().with_bootstrap_replicates(60);
         let prep = est.prepare(&data, &estimand, &query()).unwrap();
         let mut ws = TwoStageLeastSquaresWorkspace::default();
-        let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert!(effect.se_bootstrap().is_none());
         assert!(!effect.se_analytic().is_finite());
         let diag = effect.diagnostics.first_stage.as_ref().unwrap();
@@ -1504,7 +1504,7 @@ mod tests {
         let strong_prep = est.prepare(&strong_data, &strong_estimand, &query()).unwrap();
         let mut strong_ws = TwoStageLeastSquaresWorkspace::default();
         let strong_effect =
-            est.fit(&strong_prep, &mut strong_ws, &ctx(), AssumptionSet::new()).unwrap();
+            est.fit_kernel(&strong_prep, &mut strong_ws, &ctx(), AssumptionSet::new()).unwrap();
         let strong_diag =
             strong_effect.diagnostics.first_stage.expect("2SLS always reports diagnostics");
         assert_eq!(strong_diag.df1, 1);
@@ -1517,7 +1517,8 @@ mod tests {
         let (weak_data, weak_estimand) = weak_continuous_iv_scm(2000, 1);
         let weak_prep = est.prepare(&weak_data, &weak_estimand, &query()).unwrap();
         let mut weak_ws = TwoStageLeastSquaresWorkspace::default();
-        let weak_effect = est.fit(&weak_prep, &mut weak_ws, &ctx(), AssumptionSet::new()).unwrap();
+        let weak_effect =
+            est.fit_kernel(&weak_prep, &mut weak_ws, &ctx(), AssumptionSet::new()).unwrap();
         let weak_diag =
             weak_effect.diagnostics.first_stage.expect("2SLS always reports diagnostics");
         assert!(
@@ -1567,7 +1568,7 @@ mod tests {
         assert_eq!(rebound.lowering.se_kind, AnalyticSeKind::Homoskedastic);
 
         let result = estimator
-            .fit_checked(&rebound, &mut TwoStageLeastSquaresWorkspace::default(), &ctx())
+            .fit_checked_kernel(&rebound, &mut TwoStageLeastSquaresWorkspace::default(), &ctx())
             .unwrap();
         let diagnostics = result.diagnostics.first_stage.expect("2SLS reports first stage");
         assert!(diagnostics.f_statistic < 10.0, "F={}", diagnostics.f_statistic);
@@ -1582,7 +1583,7 @@ mod tests {
 
         let (strong_data, strong_estimand) = binary_iv_scm(4000, 5);
         let strong_prep = est.prepare(&strong_data, &strong_estimand, &query()).unwrap();
-        let strong_effect = est.fit(&strong_prep, &ctx(), AssumptionSet::new()).unwrap();
+        let strong_effect = est.fit_kernel(&strong_prep, &ctx(), AssumptionSet::new()).unwrap();
         let strong_diag =
             strong_effect.diagnostics.first_stage.expect("WaldIv always reports diagnostics");
         assert_eq!(strong_diag.df1, 1);
@@ -1594,7 +1595,7 @@ mod tests {
 
         let (weak_data, weak_estimand) = weak_binary_iv_scm(200, 5);
         let weak_prep = est.prepare(&weak_data, &weak_estimand, &query()).unwrap();
-        let weak_effect = est.fit(&weak_prep, &ctx(), AssumptionSet::new()).unwrap();
+        let weak_effect = est.fit_kernel(&weak_prep, &ctx(), AssumptionSet::new()).unwrap();
         let weak_diag =
             weak_effect.diagnostics.first_stage.expect("WaldIv always reports diagnostics");
         assert!(
@@ -1681,7 +1682,7 @@ mod tests {
         let (data, estimand) = binary_iv_scm(4000, 5);
         let est = WaldIv::new().with_bootstrap_replicates(30);
         let prep = est.prepare(&data, &estimand, &query()).unwrap();
-        let effect = est.fit(&prep, &ctx(), AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &ctx(), AssumptionSet::new()).unwrap();
         assert!((effect.ate - 2.0).abs() < 0.6, "ate={}", effect.ate);
         assert!(effect.se_bootstrap().is_none());
         assert!(!effect.se_analytic().is_finite());
@@ -1695,7 +1696,7 @@ mod tests {
         let (data, estimand) = binary_iv_scm(800, 5);
         let est = WaldIv::new().with_bootstrap_replicates(20).with_se_kind(AnalyticSeKind::Hc1);
         let prep = est.prepare(&data, &estimand, &query()).unwrap();
-        let effect = est.fit(&prep, &ctx(), AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &ctx(), AssumptionSet::new()).unwrap();
         assert!(!effect.se_analytic().is_finite());
         assert!(effect.se_bootstrap().is_none());
         let diag = effect.diagnostics.first_stage.as_ref().unwrap();
@@ -1717,7 +1718,7 @@ mod tests {
         for s in 0..n_sim {
             let (data, estimand) = moderate_binary_iv_scm(n, 90_000 + u64::from(s));
             let prep = est.prepare(&data, &estimand, &query()).unwrap();
-            let effect = est.fit(&prep, &ctx(), AssumptionSet::new()).unwrap();
+            let effect = est.fit_kernel(&prep, &ctx(), AssumptionSet::new()).unwrap();
             assert!(!effect.se_analytic().is_finite());
             assert!(effect.se_bootstrap().is_none());
             let diag = effect.diagnostics.first_stage.as_ref().unwrap();
@@ -1797,11 +1798,11 @@ mod tests {
         let (data, estimand) = continuous_iv_scm(200, 6);
         let est = WaldIv::new();
         let prep = est.prepare(&data, &estimand, &query()).unwrap();
-        let wald = est.fit(&prep, &ctx(), AssumptionSet::new()).unwrap();
+        let wald = est.fit_kernel(&prep, &ctx(), AssumptionSet::new()).unwrap();
         let tsls = TwoStageLeastSquares::new();
         let tsls_prep = tsls.prepare(&data, &estimand, &query()).unwrap();
         let mut ws = TwoStageLeastSquaresWorkspace::default();
-        let reference = tsls.fit(&tsls_prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let reference = tsls.fit_kernel(&tsls_prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert!((wald.ate - reference.ate).abs() <= 1e-12 * (1.0 + reference.ate.abs()));
     }
 
@@ -1851,13 +1852,13 @@ mod tests {
         let q = query();
         let wald = WaldIv::new().with_bootstrap_replicates(8);
         let wald_prep = wald.prepare(&data, &estimand, &q).unwrap();
-        let adjusted = wald.fit(&wald_prep, &ctx(), AssumptionSet::new()).unwrap();
+        let adjusted = wald.fit_kernel(&wald_prep, &ctx(), AssumptionSet::new()).unwrap();
         assert!((adjusted.ate - 2.0).abs() < 1e-12, "ate={}", adjusted.ate);
 
         let tsls = TwoStageLeastSquares::new();
         let tsls_prep = tsls.prepare(&data, &estimand, &q).unwrap();
         let mut ws = TwoStageLeastSquaresWorkspace::default();
-        let effect = tsls.fit(&tsls_prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let effect = tsls.fit_kernel(&tsls_prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert!((effect.ate - 2.0).abs() < 1e-12, "ate={}", effect.ate);
     }
 }

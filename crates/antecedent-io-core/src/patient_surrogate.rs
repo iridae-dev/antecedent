@@ -676,7 +676,7 @@ mod tests {
             },
         };
         let ctx = ExecutionContext::for_tests(16);
-        let live = request.evaluate(&ctx).unwrap();
+        let live = request.evaluate_kernel(&ctx).unwrap();
         let program = SemanticDigest::from_bytes([1; 32]);
         let artifact = request.export(&live, program, "patient-surrogate", &ctx).unwrap();
         let (mut meta, []): (ArtifactMeta<PatientSurrogateRequest>, _) =

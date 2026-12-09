@@ -84,13 +84,13 @@ fn each_population_equals_a_standalone_run_so_nothing_is_pooled() {
         PopulationRows { population: "north", data: &north },
         PopulationRows { population: "south", data: &south },
     ];
-    let report = driver.run(&contract(), &rows, &ctx()).unwrap().clone();
+    let report = driver.run_kernel(&contract(), &rows, &ctx()).unwrap().clone();
 
     for (label, data) in [("north", &north), ("south", &south)] {
         let mut standalone = contract();
         label.clone_into(&mut standalone.population);
         let mut adapter = StaticSelectiveDiscovery::new();
-        adapter.run(&standalone, data, &ctx()).unwrap();
+        adapter.run_kernel(&standalone, data, &ctx()).unwrap();
         let alone = adapter.outcome().unwrap();
         let joint = report.populations.iter().find(|p| p.population == label).unwrap();
         assert_eq!(joint.result_identity, alone.result_identity, "{label}");
@@ -108,8 +108,8 @@ fn a_repeated_request_is_pure_reuse_with_the_same_set_identity() {
         PopulationRows { population: "north", data: &north },
         PopulationRows { population: "south", data: &south },
     ];
-    let first = driver.run(&contract(), &rows, &ctx()).unwrap().identity;
-    let second = driver.run(&contract(), &rows, &ctx()).unwrap().clone();
+    let first = driver.run_kernel(&contract(), &rows, &ctx()).unwrap().identity;
+    let second = driver.run_kernel(&contract(), &rows, &ctx()).unwrap().clone();
     assert_eq!(second.identity, first);
     for population in &second.populations {
         assert!(population.report.plan.is_pure_reuse(), "{}", population.population);
@@ -124,7 +124,7 @@ fn changed_rows_at_unchanged_shape_move_only_that_population() {
     let south_other = collider_table(800, 13, 0.0);
     let mut driver = PerPopulationDiscovery::new();
     let before = driver
-        .run(
+        .run_kernel(
             &contract(),
             &[
                 PopulationRows { population: "north", data: &north },
@@ -135,7 +135,7 @@ fn changed_rows_at_unchanged_shape_move_only_that_population() {
         .unwrap()
         .clone();
     let after = driver
-        .run(
+        .run_kernel(
             &contract(),
             &[
                 PopulationRows { population: "north", data: &north },
@@ -200,7 +200,7 @@ fn failed_later_population_does_not_publish_earlier_candidate() {
     };
     let mut driver = PerPopulationDiscovery::new();
     driver
-        .run(
+        .run_kernel(
             &request_contract,
             &[
                 PopulationRows { population: "north", data: &north },
@@ -218,10 +218,10 @@ fn failed_later_population_does_not_publish_earlier_candidate() {
     let mut north_contract = request_contract.clone();
     north_contract.population = "north".into();
     let mut north_probe = StaticSelectiveDiscovery::new();
-    assert!(north_probe.run(&north_contract, &north_changed, &ctx()).is_ok());
+    assert!(north_probe.run_kernel(&north_contract, &north_changed, &ctx()).is_ok());
     assert!(
         driver
-            .run(
+            .run_kernel(
                 &request_contract,
                 &[
                     PopulationRows { population: "north", data: &north_changed },
@@ -246,11 +246,11 @@ fn malformed_and_pooled_requests_refuse_by_name_and_leave_the_report_untouched()
         PopulationRows { population: "north", data: &north },
         PopulationRows { population: "south", data: &south },
     ];
-    let committed = driver.run(&contract(), &good, &ctx()).unwrap().identity;
+    let committed = driver.run_kernel(&contract(), &good, &ctx()).unwrap().identity;
 
     // One population is the single-population route.
     let one = [PopulationRows { population: "north", data: &north }];
-    let err = driver.run(&contract(), &one, &ctx()).unwrap_err();
+    let err = driver.run_kernel(&contract(), &one, &ctx()).unwrap_err();
     assert_eq!(
         err.detail(),
         Some(antecedent_core::reason_details::selective_discovery::POPULATIONS_MISSING)
@@ -262,7 +262,7 @@ fn malformed_and_pooled_requests_refuse_by_name_and_leave_the_report_untouched()
         PopulationRows { population: "north", data: &north },
         PopulationRows { population: "  ", data: &south },
     ];
-    let err = driver.run(&contract(), &blank, &ctx()).unwrap_err();
+    let err = driver.run_kernel(&contract(), &blank, &ctx()).unwrap_err();
     assert_eq!(
         err.detail(),
         Some(antecedent_core::reason_details::selective_discovery::POPULATION_MISSING)
@@ -273,7 +273,7 @@ fn malformed_and_pooled_requests_refuse_by_name_and_leave_the_report_untouched()
         PopulationRows { population: "north", data: &north },
         PopulationRows { population: "north", data: &south },
     ];
-    let err = driver.run(&contract(), &repeated, &ctx()).unwrap_err();
+    let err = driver.run_kernel(&contract(), &repeated, &ctx()).unwrap_err();
     assert_eq!(
         err.detail(),
         Some(antecedent_core::reason_details::selective_discovery::POPULATION_REPEATED)
@@ -284,7 +284,7 @@ fn malformed_and_pooled_requests_refuse_by_name_and_leave_the_report_untouched()
         PopulationRows { population: "north", data: &north },
         PopulationRows { population: "north_copy", data: &north },
     ];
-    let err = driver.run(&contract(), &relabelled, &ctx()).unwrap_err();
+    let err = driver.run_kernel(&contract(), &relabelled, &ctx()).unwrap_err();
     assert_eq!(
         err.detail(),
         Some(antecedent_core::reason_details::selective_discovery::POOLED_POPULATION_DATA)
@@ -293,7 +293,7 @@ fn malformed_and_pooled_requests_refuse_by_name_and_leave_the_report_untouched()
     // A pooled search declaration is not this route.
     let mut pooled = contract();
     pooled.additional_populations.push("west".to_owned());
-    let err = driver.run(&pooled, &good, &ctx()).unwrap_err();
+    let err = driver.run_kernel(&pooled, &good, &ctx()).unwrap_err();
     assert_eq!(
         err.detail(),
         Some(antecedent_core::reason_details::selective_discovery::POOLED_POPULATION_SEARCH)

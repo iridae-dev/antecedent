@@ -821,8 +821,14 @@ mod tests {
                 Rpcmci::new().with_pcmci_plus(PcmciPlus::new().with_constraints(constraints));
             let mut ws = DiscoveryWorkspace::default();
             assert!(
-                algo.run(&data, &vars, &assignment, &mut ws, &ExecutionContext::for_tests(7))
-                    .is_err()
+                algo.run_kernel(
+                    &data,
+                    &vars,
+                    &assignment,
+                    &mut ws,
+                    &ExecutionContext::for_tests(7)
+                )
+                .is_err()
             );
         }
     }
@@ -845,7 +851,7 @@ mod tests {
         );
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(3);
-        let result = algo.run(&data, &vars, &assign, &mut ws, &ctx).unwrap();
+        let result = algo.run_kernel(&data, &vars, &assign, &mut ws, &ctx).unwrap();
         assert_eq!(result.algorithm.id.as_ref(), "rpcmci");
         assert!(result.graphs.get(RegimeId::from_raw(0)).is_some());
         assert!(result.graphs.get(RegimeId::from_raw(1)).is_some());
@@ -942,7 +948,7 @@ mod tests {
         );
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(3);
-        let result = algo.run(&data, &vars, &assign, &mut ws, &ctx).unwrap();
+        let result = algo.run_kernel(&data, &vars, &assign, &mut ws, &ctx).unwrap();
 
         assert_eq!(
             result.assignments.unique_regimes().len(),

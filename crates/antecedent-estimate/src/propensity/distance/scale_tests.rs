@@ -48,7 +48,7 @@ fn exercise(rows: usize, seed: u64, stride: usize) {
 
     let started = Instant::now();
     let mut workspace = PropensityEstimationWorkspace::default();
-    let effect = est.fit(&prep, &mut workspace, &ctx, AssumptionSet::new()).expect("fits");
+    let effect = est.fit_kernel(&prep, &mut workspace, &ctx, AssumptionSet::new()).expect("fits");
     let elapsed = started.elapsed();
     assert!(elapsed < RUNTIME_LIMIT, "{rows} donors took {elapsed:?}");
     let retained = effect.provenance.retained_memory_bytes.expect("retained memory is reported");
@@ -94,7 +94,7 @@ fn exercise(rows: usize, seed: u64, stride: usize) {
     assert_eq!(effect.provenance.n_obs, Some(diffs.len() as u64));
 
     // Replay: a second fit on the retained index is bit-identical.
-    let again = est.fit(&prep, &mut workspace, &ctx, AssumptionSet::new()).expect("replays");
+    let again = est.fit_kernel(&prep, &mut workspace, &ctx, AssumptionSet::new()).expect("replays");
     assert_eq!(workspace.matching_index_builds, 1);
     assert_eq!(again.ate.to_bits(), effect.ate.to_bits());
     assert_eq!(again.se_analytic().to_bits(), effect.se_analytic().to_bits());
@@ -102,7 +102,12 @@ fn exercise(rows: usize, seed: u64, stride: usize) {
     // Below what the index needs, the fit refuses instead of allocating.
     let tight = bounded(seed, 64 * 1024);
     let refused = est
-        .fit(&prep, &mut PropensityEstimationWorkspace::default(), &tight, AssumptionSet::new())
+        .fit_kernel(
+            &prep,
+            &mut PropensityEstimationWorkspace::default(),
+            &tight,
+            AssumptionSet::new(),
+        )
         .expect_err("a 64 KiB budget cannot hold the index");
     assert!(
         matches!(refused, EstimationError::Stats(StatsError::ResourceLimit { .. })),

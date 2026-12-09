@@ -100,7 +100,7 @@ fn linear(
     query: &AverageEffectQuery,
 ) -> Result<EffectEstimate, EstimationError> {
     let problem = estimator.prepare(data, estimand, query)?;
-    estimator.fit(
+    estimator.fit_kernel(
         &problem,
         &mut EstimationWorkspace::default(),
         &ExecutionContext::for_tests(3),
@@ -115,7 +115,7 @@ fn glm(
     query: &AverageEffectQuery,
 ) -> Result<EffectEstimate, EstimationError> {
     let problem = estimator.prepare(data, estimand, query)?;
-    estimator.fit(
+    estimator.fit_kernel(
         &problem,
         &mut GlmAdjustmentWorkspace::default(),
         &ExecutionContext::for_tests(3),

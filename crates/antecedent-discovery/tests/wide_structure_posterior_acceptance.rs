@@ -169,7 +169,7 @@ fn run_case(n: usize, cols: Vec<Vec<f64>>, edges: &[(usize, usize)]) {
     let ws = || DiscoveryWorkspace::default();
 
     let structure = structure_engine()
-        .run(
+        .run_kernel(
             &data,
             &vars,
             &prior,
@@ -179,7 +179,7 @@ fn run_case(n: usize, cols: Vec<Vec<f64>>, edges: &[(usize, usize)]) {
         )
         .expect("structure MCMC publishes under the published conditions");
     let order = order_engine()
-        .run(
+        .run_kernel(
             &data,
             &vars,
             &prior,
@@ -215,7 +215,7 @@ fn run_case(n: usize, cols: Vec<Vec<f64>>, edges: &[(usize, usize)]) {
     assert_matches_exact(&format!("n={n} order"), &order, &exact.edge_marginals);
 
     // A schedule far shorter than the published one is refused rather than published.
-    let short_structure = StructureMcmc::new().with_schedule(2, 20, 40, 1).run(
+    let short_structure = StructureMcmc::new().with_schedule(2, 20, 40, 1).run_kernel(
         &data,
         &vars,
         &prior,
@@ -223,7 +223,7 @@ fn run_case(n: usize, cols: Vec<Vec<f64>>, edges: &[(usize, usize)]) {
         &mut ws(),
         &ExecutionContext::for_tests(3),
     );
-    let short_order = OrderMcmc::new().with_schedule(2, 20, 40, 1).run(
+    let short_order = OrderMcmc::new().with_schedule(2, 20, 40, 1).run_kernel(
         &data,
         &vars,
         &prior,

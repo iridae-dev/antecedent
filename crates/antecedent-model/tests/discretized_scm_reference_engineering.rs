@@ -83,7 +83,7 @@ fn three_digit_levels_keep_numeric_mean_and_parent_error_bound() {
         arms: vec![DiscreteArm { weight: 1.0, interventions: vec![("X".into(), level)] }],
     };
     let model = DiscretizedLinearGaussian::from_spec_kernel(&spec, &plan(2, 101), &ctx()).unwrap();
-    let result = model.mean_contrast(&contrast(1), &ctx()).unwrap();
+    let result = model.mean_contrast_kernel(&contrast(1), &ctx()).unwrap();
     let x_name = &model.level_names("X").unwrap()[1];
     let law = model.finite_model().law(&[("X", x_name.as_str())], &ctx()).unwrap();
     let names = model.level_names("Y").unwrap();
@@ -99,7 +99,7 @@ fn three_digit_levels_keep_numeric_mean_and_parent_error_bound() {
     // With X fixed, Y's mechanism error is the entire bound. This checks the
     // parent-configuration index independently of the label ordering.
     let model = DiscretizedLinearGaussian::from_spec_kernel(&spec, &plan(101, 2), &ctx()).unwrap();
-    let result = model.mean_contrast(&contrast(100), &ctx()).unwrap();
+    let result = model.mean_contrast_kernel(&contrast(100), &ctx()).unwrap();
     let arm = &result.arms[0];
     let error = (arm.discretized_mean - arm.closed_form_mean).abs();
     assert!(

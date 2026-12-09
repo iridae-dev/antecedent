@@ -28,7 +28,7 @@ fn saturated_linear_fit_preserves_point_without_claiming_residual_precision() {
     let estimator = LinearAdjustmentAte::new().with_bootstrap_replicates(0);
     let prepared = estimator.prepare(&data, &estimand, &query).unwrap();
     let estimate = estimator
-        .fit(
+        .fit_kernel(
             &prepared,
             &mut EstimationWorkspace::default(),
             &ExecutionContext::for_tests(1),
@@ -367,7 +367,7 @@ fn point_fit_residuals_give_the_normal_equation_scores_without_a_second_solve() 
     let est = LinearAdjustmentAte::new().with_bootstrap_replicates(0);
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let (point, residuals) = est
-        .fit_point_with_ols_residuals(
+        .fit_point_with_ols_residuals_kernel(
             &prep,
             &mut EstimationWorkspace::default(),
             AssumptionSet::new(),
@@ -391,7 +391,7 @@ fn point_fit_residuals_give_the_normal_equation_scores_without_a_second_solve() 
     }
     .with_bootstrap_replicates(0);
     let (_, none) = ridge
-        .fit_point_with_ols_residuals(
+        .fit_point_with_ols_residuals_kernel(
             &prep,
             &mut EstimationWorkspace::default(),
             AssumptionSet::new(),
@@ -419,7 +419,7 @@ fn recovers_ate_two() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(1);
-    let effect = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let effect = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     assert!((effect.ate - 2.0).abs() < 1e-8);
     assert!(effect.se_bootstrap().is_some());
     let identity: Vec<usize> = (0..prep.design.nrows).collect();
@@ -440,7 +440,8 @@ fn a_requested_interval_runs_the_complete_resampling_procedure() {
     let ctx = ExecutionContext::for_tests(1);
     let fit = |est: &LinearAdjustmentAte| {
         let prep = est.prepare(&data, &estimand, &query).unwrap();
-        est.fit(&prep, &mut EstimationWorkspace::default(), &ctx, AssumptionSet::new()).unwrap()
+        est.fit_kernel(&prep, &mut EstimationWorkspace::default(), &ctx, AssumptionSet::new())
+            .unwrap()
     };
     let fixed_est = LinearAdjustmentAte::new().with_bootstrap_replicates(240);
     let fixed = fit(&fixed_est);
@@ -496,7 +497,7 @@ fn influence_and_homoskedastic_se_match_the_row_wise_gram_formula() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(1);
-    let effect = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let effect = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     let (n, p) = (prep.design.nrows, prep.design.ncols);
     let t_col = prep.design.treatment_column().unwrap();
     let fit = prep.design.fit_ols(&est.backend, &mut ws.ols).unwrap();
@@ -534,7 +535,7 @@ fn scales_ate_by_level_delta() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(1);
-    let effect = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let effect = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     // β_T ≈ 2, delta = 2 → ATE ≈ 4
     assert!((effect.ate - 4.0).abs() < 1e-8);
     assert_eq!(
@@ -555,7 +556,7 @@ fn recovers_att_via_gcomp() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(1);
-    let effect = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let effect = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     assert!((effect.ate - 2.0).abs() < 1e-8, "att={}", effect.ate);
 }
 
@@ -592,7 +593,7 @@ fn source_cluster_labels_follow_their_rows_through_the_population_mask() {
     let se_of = |est: LinearAdjustmentAte| {
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = EstimationWorkspace::default();
-        est.fit(&prep, &mut ws, &ExecutionContext::for_tests(1), AssumptionSet::new())
+        est.fit_kernel(&prep, &mut ws, &ExecutionContext::for_tests(1), AssumptionSet::new())
             .unwrap()
             .se_analytic()
     };
@@ -704,8 +705,9 @@ fn ridge_lasso_huber_fit_kinds_recover_ate() {
             .with_bootstrap_replicates(0);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = EstimationWorkspace::default();
-        let effect =
-            est.fit(&prep, &mut ws, &ExecutionContext::for_tests(2), AssumptionSet::new()).unwrap();
+        let effect = est
+            .fit_kernel(&prep, &mut ws, &ExecutionContext::for_tests(2), AssumptionSet::new())
+            .unwrap();
         assert!(effect.ate.is_finite(), "{kind:?}");
         assert!((effect.ate - 2.0).abs() < tolerance, "ate={} kind={kind:?}", effect.ate);
     }
@@ -722,8 +724,9 @@ fn lasso_analytic_se_nan_bootstrap_finite() {
     .with_bootstrap_replicates(0);
     let prep = no_boot.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
-    let effect =
-        no_boot.fit(&prep, &mut ws, &ExecutionContext::for_tests(3), AssumptionSet::new()).unwrap();
+    let effect = no_boot
+        .fit_kernel(&prep, &mut ws, &ExecutionContext::for_tests(3), AssumptionSet::new())
+        .unwrap();
     assert!(effect.se_analytic().is_nan(), "lasso se_analytic={}", effect.se_analytic());
     assert!(effect.se_bootstrap().is_none());
 
@@ -733,7 +736,7 @@ fn lasso_analytic_se_nan_bootstrap_finite() {
     }
     .with_bootstrap_replicates(40);
     let effect = with_boot
-        .fit(&prep, &mut ws, &ExecutionContext::for_tests(3), AssumptionSet::new())
+        .fit_kernel(&prep, &mut ws, &ExecutionContext::for_tests(3), AssumptionSet::new())
         .unwrap();
     assert!(effect.se_analytic().is_nan());
     let boot = effect.se_bootstrap().expect("bootstrap SE");
@@ -748,7 +751,7 @@ fn lasso_analytic_se_nan_bootstrap_finite() {
             .se_analytic();
     let prep = with_boot.prepare(&noisy, &noisy_estimand, &query).unwrap();
     let boot = with_boot
-        .fit(&prep, &mut ws, &ExecutionContext::for_tests(3), AssumptionSet::new())
+        .fit_kernel(&prep, &mut ws, &ExecutionContext::for_tests(3), AssumptionSet::new())
         .unwrap()
         .se_bootstrap()
         .expect("bootstrap SE");
@@ -772,7 +775,7 @@ fn fit_kind_effect(
         .with_se_kind(se_kind);
     let prep = est.prepare(data, estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
-    est.fit(&prep, &mut ws, &ExecutionContext::for_tests(5), AssumptionSet::new()).unwrap()
+    est.fit_kernel(&prep, &mut ws, &ExecutionContext::for_tests(5), AssumptionSet::new()).unwrap()
 }
 
 #[test]
@@ -886,7 +889,7 @@ fn the_estimate_records_the_preparation_it_was_fitted_on() {
     let est = LinearAdjustmentAte::new();
     let prepared = est.prepare(&data, &estimand, &query).unwrap();
     let point = est
-        .fit_point(&prepared, &mut EstimationWorkspace::default(), AssumptionSet::new())
+        .fit_point_kernel(&prepared, &mut EstimationWorkspace::default(), AssumptionSet::new())
         .unwrap();
     crate::prepare::assert_records_preparation(&point, 100);
 }

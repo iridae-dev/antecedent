@@ -182,7 +182,7 @@ fn main() {
     let query = AverageEffectQuery::binary_ate(v(0), v(1));
     let estimator = DrLearner::new();
     let problem = estimator.prepare(&data, &estimand, &query).unwrap();
-    let result = estimator.fit(&problem, &ctx, AssumptionSet::new()).unwrap();
+    let result = estimator.fit_kernel(&problem, &ctx, AssumptionSet::new()).unwrap();
     let model = result.heterogeneity.fitted_effect.as_ref().unwrap();
     let model_bytes = antecedent_io::to_cbor(model.as_ref()).unwrap();
     let loaded: antecedent_estimate::FittedEffect = antecedent_io::from_cbor(&model_bytes).unwrap();
@@ -240,14 +240,14 @@ fn main() {
         "ml_cold_nuisance_fit".into(),
         measure(|| {
             let p = estimator.prepare(&data, &estimand, &query).unwrap();
-            let r = estimator.fit(&p, &ctx, AssumptionSet::new()).unwrap();
+            let r = estimator.fit_kernel(&p, &ctx, AssumptionSet::new()).unwrap();
             assert_eq!(r.ate, result.ate);
         }),
     );
     measurements.insert(
         "ml_reused_nuisance_fit".into(),
         measure(|| {
-            let r = estimator.fit(&problem, &ctx, AssumptionSet::new()).unwrap();
+            let r = estimator.fit_kernel(&problem, &ctx, AssumptionSet::new()).unwrap();
             assert_eq!(r.ate, result.ate);
         }),
     );

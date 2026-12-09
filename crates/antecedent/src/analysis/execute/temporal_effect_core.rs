@@ -591,7 +591,7 @@ fn single_window_predictive_checks(
     let sims = crate::analysis::latency::predictive_check_sims(inputs.latency_mode);
     let prior_rep = PriorPredictiveCheck::for_estimator_kernel(&bayes.inner, ctx)
         .with_n_sims(sims)
-        .check_with_prior(bprep, &bayes.inner.prior_in_force(bprep.design.ncols), ctx)
+        .check_with_prior_kernel(bprep, &bayes.inner.prior_in_force(bprep.design.ncols), ctx)
         .map_err(CausalError::from)?;
     refutations.push(prior_rep.to_refutation_report(estimate.ate, PPC_ALPHA));
     predictive_checks.push(prior_rep);

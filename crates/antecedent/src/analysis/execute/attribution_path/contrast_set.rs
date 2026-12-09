@@ -17,9 +17,9 @@ use super::{
     IdentifiedExecuteFinish, IdentifierId, Instant, OverlapPolicy, Strategy, StreamDomain,
     StudyResult, TableView, TabularData, UnitSupport, VariableId, counterfactual_posterior_columns,
     counterfactual_uncertainty_diagnostic, elapsed_ns, finish_identified_execute_with_context,
-    homogeneity_diagnostics, homogeneity_verdict_over, map_mechanism_fit, mechanism_audit, mechanism_fit_diagnostics,
-    noise_inference_label, observed_range, path_assignments_over, provenance_ids,
-    unit_effect_posterior_summary,
+    homogeneity_diagnostics, homogeneity_verdict_over, map_mechanism_fit, mechanism_audit,
+    mechanism_fit_diagnostics, noise_inference_label, observed_range, path_assignments_over,
+    provenance_ids, unit_effect_posterior_summary,
 };
 use crate::gcm::{
     ContrastSetResult, ContrastTarget, ContrastedOutcome, CounterfactualContrasts, TreatmentLevels,
@@ -291,7 +291,7 @@ fn dirichlet_estimates(
         }
         let weights = antecedent_kernels::bayesian_bootstrap_weights(&mut rng, n, false);
         let store = crate::gcm::MechanismRegistry::with_heterogeneity_families()
-            .refit_weighted(base_model, data, &fitted.assignments, &weights)
+            .refit_weighted_kernel(base_model, data, &fitted.assignments, &weights)
             .map_err(|e| match e {
                 crate::gcm::ModelError::NotConverged { .. } => map_mechanism_fit(e),
                 other => CausalError::rejected(other),
@@ -402,7 +402,7 @@ fn bootstrap_estimates(
         }
         let mut rng = super::super::gcm_bootstrap::replicate_stream(ctx, 0x0CF0_B007, replicate);
         let counts = super::super::gcm_bootstrap::bootstrap_counts(&mut rng, n);
-        let store = match registry.refit_frequency_weighted_polled(
+        let store = match registry.refit_frequency_weighted_polled_kernel(
             &fitted.model,
             data,
             &fitted.assignments,
@@ -658,17 +658,17 @@ mod tests {
         graph: &Dag,
     ) -> Vec<crate::gcm::MechanismAssignment> {
         let compiled = CompiledCausalModel::compile(graph.clone()).unwrap();
-        registry.assign_and_fit(&compiled, data, SelectionPolicy::BestScore).unwrap().1
+        registry.assign_and_fit_kernel(&compiled, data, SelectionPolicy::BestScore).unwrap().1
     }
 
     fn exogenous(data: &TabularData, graph: &Dag) -> crate::gcm::ExogenousPosterior {
         let compiled = CompiledCausalModel::compile(graph.clone()).unwrap();
         let (store, _) = MechanismRegistry::with_heterogeneity_families()
-            .assign_and_fit(&compiled, data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&compiled, data, SelectionPolicy::BestScore)
             .unwrap();
         let engine = crate::gcm::CounterfactualEngine::new(compiled.with_mechanisms(store));
         engine
-            .abduct(
+            .abduct_kernel(
                 data,
                 crate::gcm::AbductionMissingPolicy::Error,
                 &ExecutionContext::for_tests(1),

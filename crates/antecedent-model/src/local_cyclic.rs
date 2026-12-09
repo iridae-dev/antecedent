@@ -447,20 +447,20 @@ mod tests {
         };
         let ctx = ExecutionContext::for_tests(1);
         let policy = LocalCyclicPolicy::default();
-        let result = model.solve(&[0.0, 0.0], &[], &[0.0, 0.0], policy, &ctx).unwrap();
+        let result = model.solve_kernel(&[0.0, 0.0], &[], &[0.0, 0.0], policy, &ctx).unwrap();
         assert!((result.values[0] - 1.0 / 0.6).abs() < 1e-10);
         assert!(
             !result.globally_unique && !result.existence_certified && result.numerical_converged
         );
-        let noise = model.abduce(&[0.3, 0.7], policy, &ctx).unwrap();
+        let noise = model.abduce_kernel(&[0.3, 0.7], policy, &ctx).unwrap();
         let cf = model
-            .solve(&noise, &[Clamp { variable: 0, value: 2.0 }], &[0.3, 0.7], policy, &ctx)
+            .solve_kernel(&noise, &[Clamp { variable: 0, value: 2.0 }], &[0.3, 0.7], policy, &ctx)
             .unwrap();
         assert!((cf.values[1] - 1.55).abs() < 1e-10);
         assert!(model.export().is_err());
         assert!(
             model
-                .solve(
+                .solve_kernel(
                     &[0.0, 0.0],
                     &[],
                     &[0.0, 0.0],
@@ -471,7 +471,7 @@ mod tests {
         );
         ctx.cancellation.cancel();
         assert!(matches!(
-            model.solve(&[0.0, 0.0], &[], &[0.0, 0.0], policy, &ctx),
+            model.solve_kernel(&[0.0, 0.0], &[], &[0.0, 0.0], policy, &ctx),
             Err(EquilibriumError::Resource(_))
         ));
     }
@@ -499,7 +499,7 @@ mod tests {
         let model = feedback_model();
         let ctx = ExecutionContext::for_tests(1);
         let policy = LocalCyclicPolicy::default();
-        let result = model.solve(&[0.0, 0.0], &[], &[0.0, 0.0], policy, &ctx).unwrap();
+        let result = model.solve_kernel(&[0.0, 0.0], &[], &[0.0, 0.0], policy, &ctx).unwrap();
         assert!((result.values[0] - 1.0 / 0.6).abs() < 1e-10);
         assert!(
             !result.globally_unique && !result.existence_certified && result.numerical_converged
@@ -510,9 +510,9 @@ mod tests {
         let model = feedback_model();
         let ctx = ExecutionContext::for_tests(1);
         let policy = LocalCyclicPolicy::default();
-        let noise = model.abduce(&[0.3, 0.7], policy, &ctx).unwrap();
+        let noise = model.abduce_kernel(&[0.3, 0.7], policy, &ctx).unwrap();
         let cf = model
-            .solve(&noise, &[Clamp { variable: 0, value: 2.0 }], &[0.3, 0.7], policy, &ctx)
+            .solve_kernel(&noise, &[Clamp { variable: 0, value: 2.0 }], &[0.3, 0.7], policy, &ctx)
             .unwrap();
         assert!((cf.values[1] - 1.55).abs() < 1e-10);
     }
@@ -591,8 +591,9 @@ mod tests {
         assert!(steps >= 3, "{steps} Newton steps");
         let reference_calls = calls.swap(0, std::sync::atomic::Ordering::Relaxed);
         let ctx = ExecutionContext::for_tests(1);
-        let result =
-            model.solve(&[0.0, 0.0], &[], &initial, LocalCyclicPolicy::default(), &ctx).unwrap();
+        let result = model
+            .solve_kernel(&[0.0, 0.0], &[], &initial, LocalCyclicPolicy::default(), &ctx)
+            .unwrap();
         let bits = |x: &[f64]| x.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
         assert_eq!(bits(&result.values), bits(&expected));
         assert_eq!(result.iterations, steps);
@@ -611,7 +612,7 @@ mod tests {
         let policy = LocalCyclicPolicy::default();
         assert!(
             model
-                .solve(
+                .solve_kernel(
                     &[0.0, 0.0],
                     &[],
                     &[0.0, 0.0],
@@ -628,7 +629,7 @@ mod tests {
         let policy = LocalCyclicPolicy::default();
         ctx.cancellation.cancel();
         assert!(matches!(
-            model.solve(&[0.0, 0.0], &[], &[0.0, 0.0], policy, &ctx),
+            model.solve_kernel(&[0.0, 0.0], &[], &[0.0, 0.0], policy, &ctx),
             Err(EquilibriumError::Resource(_))
         ));
     }

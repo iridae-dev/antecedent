@@ -88,7 +88,7 @@ fn quadratic_chain(n: usize) -> (TabularData, Dag) {
 fn select(data: &TabularData, graph: &Dag, options: &SelectionOptions) -> Vec<MechanismAssignment> {
     let model = CompiledCausalModel::compile(graph.clone()).unwrap();
     MechanismRegistry::with_heterogeneity_families()
-        .assign_and_fit_with(&model, data, SelectionPolicy::BestScore, options)
+        .assign_and_fit_with_kernel(&model, data, SelectionPolicy::BestScore, options)
         .unwrap()
         .1
 }

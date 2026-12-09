@@ -118,7 +118,7 @@ fn discovery_pcmci_plus_lag0_edge_equality() {
         ..DiscoveryConstraints::default()
     });
     let mut ws = DiscoveryWorkspace::default();
-    let result = plus.run(&data, &vars, &mut ws, &ExecutionContext::for_tests(42)).unwrap();
+    let result = plus.run_kernel(&data, &vars, &mut ws, &ExecutionContext::for_tests(42)).unwrap();
 
     let recovered: BTreeSet<(u32, u32, u32, u32)> = result
         .evidence

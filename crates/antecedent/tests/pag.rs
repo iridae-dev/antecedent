@@ -96,7 +96,7 @@ fn lpcmci_chain() {
     });
     let mut ws = DiscoveryWorkspace::default();
     let ctx = ExecutionContext::for_tests(1);
-    let result = alg.run(&data, &vars, &mut ws, &ctx).unwrap();
+    let result = alg.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
     assert_eq!(result.algorithm.id.as_ref(), expected["algorithm_id"].as_str().unwrap());
     assert!(result.evidence.graph.node_count() >= expected["min_nodes"].as_u64().unwrap() as usize);
     assert!(
@@ -218,7 +218,7 @@ fn lpcmci_chain_matches_upstream_reference_links_and_marks() {
         ..DiscoveryConstraints::default()
     });
     let mut ws = DiscoveryWorkspace::default();
-    let result = alg.run(&data, &vars, &mut ws, &ExecutionContext::for_tests(3)).unwrap();
+    let result = alg.run_kernel(&data, &vars, &mut ws, &ExecutionContext::for_tests(3)).unwrap();
     let names = ["x", "y"];
     let graph = &result.evidence.graph;
     let mut native = BTreeMap::new();

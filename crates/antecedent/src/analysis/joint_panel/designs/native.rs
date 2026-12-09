@@ -269,7 +269,7 @@ impl PreparedNativeJointDesign {
         // The initial point law stays private until execute publishes it.
         let (scoped, _admission) = Entry::Public.enter_publication(ctx, &program)?;
         let point = recipe
-            .execute_native(&JointDesignInference::Frequentist, &scoped)
+            .execute_native_kernel(&JointDesignInference::Frequentist, &scoped)
             .map_err(|error| super::execution_failure(&scoped, error))?;
         Ok(Self {
             recipe: Arc::new(recipe),
@@ -410,7 +410,7 @@ impl PreparedNativeJointDesign {
             _ => (
                 Arc::new(
                     self.recipe
-                        .execute_native(&inference, ctx)
+                        .execute_native_kernel(&inference, ctx)
                         .map_err(|error| super::execution_failure(ctx, error))?,
                 ),
                 None,

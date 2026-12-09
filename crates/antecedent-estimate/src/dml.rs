@@ -1444,7 +1444,7 @@ mod tests {
             AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
         let est = DmlAte::new();
         let prep = est.prepare(&data, &estimand, &query).unwrap();
-        let effect = est.fit(&prep, &ctx(), AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &ctx(), AssumptionSet::new()).unwrap();
         assert!((effect.ate - 2.0).abs() < 0.3, "ate={}", effect.ate);
         assert!(effect.diagnostics.overlap_report.is_some());
     }
@@ -1462,9 +1462,9 @@ mod tests {
         let treatment =
             antecedent_learn::resolve_for(est.treatment, PredictionTask::BinaryProbability)
                 .unwrap();
-        let builtin = est.fit(&prep, &ctx(), AssumptionSet::new()).unwrap();
+        let builtin = est.fit_kernel(&prep, &ctx(), AssumptionSet::new()).unwrap();
         let supplied = est
-            .fit_with_factories(
+            .fit_with_factories_kernel(
                 &prep,
                 &ctx(),
                 AssumptionSet::new(),
@@ -1490,9 +1490,9 @@ mod tests {
         let treatment =
             antecedent_learn::resolve_for(est.treatment, PredictionTask::BinaryProbability)
                 .unwrap();
-        let builtin = est.fit(&prep, &ctx(), AssumptionSet::new()).unwrap();
+        let builtin = est.fit_kernel(&prep, &ctx(), AssumptionSet::new()).unwrap();
         let supplied = est
-            .fit_with_factories(
+            .fit_with_factories_kernel(
                 &prep,
                 &ctx(),
                 AssumptionSet::new(),
@@ -1515,11 +1515,11 @@ mod tests {
             .with_treatment(LearnerSpec::Logistic(LogisticSpec::default()))
             .with_folds(5);
         let prep = dml.prepare(&data, &estimand, &query).unwrap();
-        let dml_fit = dml.fit(&prep, &ctx(), AssumptionSet::new()).unwrap();
+        let dml_fit = dml.fit_kernel(&prep, &ctx(), AssumptionSet::new()).unwrap();
         let aipw = AipwAte::new().with_bootstrap_replicates(0);
         let aipw_prep = aipw.prepare(&data, &estimand, &query).unwrap();
         let supported = aipw
-            .fit(&aipw_prep, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new())
+            .fit_kernel(&aipw_prep, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new())
             .unwrap();
         assert!(
             (dml_fit.ate - supported.ate).abs() < 0.05,
@@ -1556,7 +1556,7 @@ mod tests {
             AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
         let est = DmlAte::new().with_score(DmlScore::PartiallyLinear);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
-        let effect = est.fit(&prep, &ctx(), AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &ctx(), AssumptionSet::new()).unwrap();
         assert!((effect.ate - 2.0).abs() < 0.35, "ate={}", effect.ate);
     }
     #[test]
@@ -1576,12 +1576,12 @@ mod tests {
         let estimator = DmlAte::new();
         let mut problem = estimator.prepare(&data, &estimand, &query).unwrap();
         let ctx = ExecutionContext::for_tests(44);
-        let first = estimator.fit(&problem, &ctx, AssumptionSet::new()).unwrap();
+        let first = estimator.fit_kernel(&problem, &ctx, AssumptionSet::new()).unwrap();
         assert!(first.crossfit.outcome_oof_r2.is_some());
         assert!(first.crossfit.treatment_oof_logloss.is_some());
         assert_eq!(first.crossfit.folds, Some(5));
         assert_eq!(first.crossfit.seed, Some(44));
-        let again = estimator.fit(&problem, &ctx, AssumptionSet::new()).unwrap();
+        let again = estimator.fit_kernel(&problem, &ctx, AssumptionSet::new()).unwrap();
         assert_eq!(first.ate.to_bits(), again.ate.to_bits());
         // Concurrent callers must initialize one shared bundle, not four fits.
         problem.learner_cache.clear();
@@ -1680,7 +1680,7 @@ mod tests {
             *y += t * 2.0;
         }
         problem.outcome = outcomes.into();
-        let changed = estimator.fit(&problem, &ctx, AssumptionSet::new()).unwrap();
+        let changed = estimator.fit_kernel(&problem, &ctx, AssumptionSet::new()).unwrap();
         assert!((changed.ate - first.ate - 2.0).abs() < 0.1);
     }
 
@@ -1741,7 +1741,7 @@ mod tests {
         let est = units(&source, &kept);
         let problem = est.prepare(&data, &estimand, &query).unwrap();
         assert_eq!(problem.nrows, n - missing.len());
-        est.fit(&problem, &ctx(), AssumptionSet::new()).unwrap()
+        est.fit_kernel(&problem, &ctx(), AssumptionSet::new()).unwrap()
     }
 
     #[test]
@@ -1802,7 +1802,7 @@ mod tests {
         let est = DmlAte::new();
         let problem = prepared(300, 21, &est);
         let ctx = ctx();
-        let fit = est.fit(&problem, &ctx, AssumptionSet::new()).unwrap();
+        let fit = est.fit_kernel(&problem, &ctx, AssumptionSet::new()).unwrap();
         let table = fit.scores.table.as_ref().expect("an untrimmed AIPW fit keeps its scores");
         assert_eq!(table.n_rows, problem.nrows);
         assert_eq!(table.row_index, problem.row_index);
@@ -1828,9 +1828,10 @@ mod tests {
         }
         // Seeded replay: the same context returns the same table to the bit, and the public
         // table builder reproduces the fit's own table.
-        let again = est.score_table(&problem, &ctx).unwrap().unwrap();
+        let again = est.score_table_kernel(&problem, &ctx).unwrap().unwrap();
         assert_eq!(&again, table);
-        let replay = est.fit(&problem, &ExecutionContext::for_tests(7), AssumptionSet::new());
+        let replay =
+            est.fit_kernel(&problem, &ExecutionContext::for_tests(7), AssumptionSet::new());
         assert_eq!(replay.unwrap().scores.table.as_ref(), Some(table));
     }
 
@@ -1838,7 +1839,8 @@ mod tests {
     fn the_dml_score_table_round_trips_its_wire_form() {
         let est = DmlAte::new();
         let problem = prepared(120, 9, &est);
-        let table = est.score_table(&problem, &ctx()).unwrap().expect("an untrimmed AIPW table");
+        let table =
+            est.score_table_kernel(&problem, &ctx()).unwrap().expect("an untrimmed AIPW table");
         let wire = table.to_wire();
         assert_eq!(ScoreTable::from_wire(wire).unwrap(), table);
     }
@@ -1847,14 +1849,18 @@ mod tests {
     fn the_dml_score_table_replays_under_its_seed_and_follows_it() {
         let est = DmlAte::new();
         let problem = prepared(150, 11, &est);
-        let first = est.score_table(&problem, &ExecutionContext::for_tests(3)).unwrap().unwrap();
-        let again = est.score_table(&problem, &ExecutionContext::for_tests(3)).unwrap().unwrap();
+        let first =
+            est.score_table_kernel(&problem, &ExecutionContext::for_tests(3)).unwrap().unwrap();
+        let again =
+            est.score_table_kernel(&problem, &ExecutionContext::for_tests(3)).unwrap().unwrap();
         assert_eq!(first, again);
         let fresh = prepared(150, 11, &est);
-        let rebuilt = est.score_table(&fresh, &ExecutionContext::for_tests(3)).unwrap().unwrap();
+        let rebuilt =
+            est.score_table_kernel(&fresh, &ExecutionContext::for_tests(3)).unwrap().unwrap();
         assert_eq!(first, rebuilt);
         // Another seed deals another fold plan: the table (its fold ids and scores) changes.
-        let other = est.score_table(&fresh, &ExecutionContext::for_tests(4)).unwrap().unwrap();
+        let other =
+            est.score_table_kernel(&fresh, &ExecutionContext::for_tests(4)).unwrap().unwrap();
         assert_ne!(first.fold_ids, other.fold_ids);
     }
 
@@ -1903,16 +1909,23 @@ mod tests {
         // Partially linear: the final stage is a Robinson slope, not an AIPW arm score.
         let plr = DmlAte::new().with_score(DmlScore::PartiallyLinear);
         let problem = prepared(200, 5, &plr);
-        assert!(plr.fit(&problem, &ctx(), AssumptionSet::new()).unwrap().scores.table.is_none());
-        assert!(plr.score_table(&problem, &ctx()).unwrap().is_none());
+        assert!(
+            plr.fit_kernel(&problem, &ctx(), AssumptionSet::new()).unwrap().scores.table.is_none()
+        );
+        assert!(plr.score_table_kernel(&problem, &ctx()).unwrap().is_none());
         // Trimming redefines the population: the fitted point is a trimmed mean, so no table.
         let mut trimmed = DmlAte::new();
         trimmed.overlap = OverlapPolicy::RequireDiagnostics { clip: Some(0.01), trim: Some(0.1) };
         let problem = prepared(200, 5, &trimmed);
         assert!(
-            trimmed.fit(&problem, &ctx(), AssumptionSet::new()).unwrap().scores.table.is_none()
+            trimmed
+                .fit_kernel(&problem, &ctx(), AssumptionSet::new())
+                .unwrap()
+                .scores
+                .table
+                .is_none()
         );
-        assert!(trimmed.score_table(&problem, &ctx()).unwrap().is_none());
+        assert!(trimmed.score_table_kernel(&problem, &ctx()).unwrap().is_none());
     }
 
     #[test]
@@ -1923,20 +1936,23 @@ mod tests {
         let query =
             AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
         let prep = dr.prepare(&data, &estimand, &query).unwrap();
-        let fit = dr.fit(&prep, &ctx(), AssumptionSet::new()).unwrap();
+        let fit = dr.fit_kernel(&prep, &ctx(), AssumptionSet::new()).unwrap();
         let table = fit.scores.table.as_ref().expect("DR-Learner keeps the marginal scores");
         assert!(table.nuisance_provenance.contains("route=dr_learner"));
         let (mean, _) = oracle_se(table);
         assert!((fit.ate - mean).abs() < 1e-10);
-        assert_eq!(dr.score_table(&prep, &ctx()).unwrap().as_ref(), Some(table));
+        assert_eq!(dr.score_table_kernel(&prep, &ctx()).unwrap().as_ref(), Some(table));
         // The forest's marginal ATE is the DML AIPW score, so its table is DML's.
         let forest = crate::CausalForest::new().with_n_trees(20);
         let forest_prep = forest.prepare(&data, &estimand, &query).unwrap();
-        let forest_fit = forest.fit(&forest_prep, &ctx(), AssumptionSet::new()).unwrap();
+        let forest_fit = forest.fit_kernel(&forest_prep, &ctx(), AssumptionSet::new()).unwrap();
         let forest_table = forest_fit.scores.table.as_ref().expect("the forest keeps DML scores");
         let (forest_mean, _) = oracle_se(forest_table);
         assert!((forest_fit.ate - forest_mean).abs() < 1e-10);
-        assert_eq!(forest.score_table(&forest_prep, &ctx()).unwrap().as_ref(), Some(forest_table));
+        assert_eq!(
+            forest.score_table_kernel(&forest_prep, &ctx()).unwrap().as_ref(),
+            Some(forest_table)
+        );
     }
 
     #[test]
@@ -1976,16 +1992,18 @@ mod tests {
 
     fn fit_learner_method(method: usize, prep: &PreparedPropensityProblem) -> EffectEstimate {
         match method {
-            0 => DmlAte::new().fit(prep, &ctx(), AssumptionSet::new()),
-            1 => DmlAte::new().with_score(DmlScore::PartiallyLinear).fit(
+            0 => DmlAte::new().fit_kernel(prep, &ctx(), AssumptionSet::new()),
+            1 => DmlAte::new().with_score(DmlScore::PartiallyLinear).fit_kernel(
                 prep,
                 &ctx(),
                 AssumptionSet::new(),
             ),
-            2 => crate::DrLearner::new().fit(prep, &ctx(), AssumptionSet::new()),
-            _ => {
-                crate::CausalForest::new().with_n_trees(20).fit(prep, &ctx(), AssumptionSet::new())
-            }
+            2 => crate::DrLearner::new().fit_kernel(prep, &ctx(), AssumptionSet::new()),
+            _ => crate::CausalForest::new().with_n_trees(20).fit_kernel(
+                prep,
+                &ctx(),
+                AssumptionSet::new(),
+            ),
         }
         .unwrap()
     }

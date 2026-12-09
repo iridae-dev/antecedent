@@ -577,9 +577,8 @@ fn temporal_dependent_interval_measured(
                 estimand,
                 config,
             );
-        let program =
-            antecedent::analysis::execute::Study::compile_temporal_dependent_interval(request)
-                .map_err(|cause| crate::value_err(cause.to_string()))?;
+        let program = antecedent::Study::compile_temporal_dependent_interval(request)
+            .map_err(|cause| crate::value_err(cause.to_string()))?;
         let measured = match program.execute(&ctx) {
             Ok(run) => run.measured,
             Err(cause) => return produce(Err(cause)),

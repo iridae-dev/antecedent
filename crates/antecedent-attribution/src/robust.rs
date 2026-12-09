@@ -142,12 +142,12 @@ fn robust_impl(
 
     let (baseline_mechs, comparison_mechs) = match refit {
         None => {
-            let (baseline_mechs, _) = MechanismRegistry::standard().assign_and_fit(
+            let (baseline_mechs, _) = MechanismRegistry::standard().assign_and_fit_kernel(
                 graph_model,
                 &baseline_data,
                 SelectionPolicy::BestScore,
             )?;
-            let (comparison_mechs, _) = MechanismRegistry::standard().assign_and_fit(
+            let (comparison_mechs, _) = MechanismRegistry::standard().assign_and_fit_kernel(
                 graph_model,
                 &comparison_data,
                 SelectionPolicy::BestScore,
@@ -711,7 +711,7 @@ mod tests {
     fn robust_matches_distribution_change_on_deterministic_linear_data() {
         let (model, data) = deterministic_linear_chain();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&model, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&model, &data, SelectionPolicy::BestScore)
             .unwrap();
         let model = model.with_mechanisms(store);
         let query = ChangeAttributionQuery::new(
@@ -904,7 +904,7 @@ mod tests {
         use crate::builder::ChangeAttribution;
         let (model, data) = deterministic_linear_chain();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&model, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&model, &data, SelectionPolicy::BestScore)
             .unwrap();
         let model = model.with_mechanisms(store);
         let ctx = ExecutionContext::for_tests(1);
@@ -923,7 +923,7 @@ mod tests {
         for (measure, seed) in
             [(DifferenceMeasure::GaussianKl, 1), (DifferenceMeasure::VarianceDiff, 1)]
         {
-            let refused = robust().with_sampling(measure, 10, seed).run(&model, &data, &ctx);
+            let refused = robust().with_sampling(measure, 10, seed).run_kernel(&model, &data, &ctx);
             assert!(
                 matches!(refused, Err(AttributionError::Unsupported { .. })),
                 "{measure:?}: {refused:?}"
@@ -931,11 +931,11 @@ mod tests {
         }
 
         // A mean-diff sample budget does not change the exact linear result.
-        let plain = robust().run(&model, &data, &ctx).unwrap();
+        let plain = robust().run_kernel(&model, &data, &ctx).unwrap();
         for n in [0, 1, 1_000, usize::MAX] {
             let sampled = robust()
                 .with_sampling(DifferenceMeasure::MeanDiff, n, 9)
-                .run(&model, &data, &ctx)
+                .run_kernel(&model, &data, &ctx)
                 .unwrap();
             assert_eq!(
                 plain.total_change.to_bits(),
@@ -948,7 +948,7 @@ mod tests {
         let result = robust()
             .allocation(AllocationMethod::Shapley { approximation: ShapleyConfig::exact() })
             .with_sampling(DifferenceMeasure::MeanDiff, usize::MAX, 1)
-            .run(&model, &data, &ctx)
+            .run_kernel(&model, &data, &ctx)
             .unwrap();
         assert!((result.total_change - 2.0).abs() < 1e-12);
         assert_eq!(result.budget.samples, 0);
@@ -959,7 +959,7 @@ mod tests {
                 approximation: ShapleyConfig::exact().with_sample_budget(3),
             })
             .with_sampling(DifferenceMeasure::MeanDiff, 0, 1)
-            .run(&model, &data, &ctx)
+            .run_kernel(&model, &data, &ctx)
             .unwrap_err();
         assert!(matches!(err, AttributionError::SizeLimit { .. }), "{err:?}");
 

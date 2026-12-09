@@ -483,8 +483,9 @@ mod tests {
         let est = DistanceMatching::new().with_bootstrap_replicates(30);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = PropensityEstimationWorkspace::default();
-        let effect =
-            est.fit(&prep, &mut ws, &ExecutionContext::for_tests(7), AssumptionSet::new()).unwrap();
+        let effect = est
+            .fit_kernel(&prep, &mut ws, &ExecutionContext::for_tests(7), AssumptionSet::new())
+            .unwrap();
         assert!(
             effect.se_bootstrap().is_none(),
             "NN matching must not store the invalid bootstrap SE"

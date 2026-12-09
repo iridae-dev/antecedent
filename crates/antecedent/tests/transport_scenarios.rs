@@ -679,7 +679,7 @@ fn a_not_certified_scenario_is_reported_and_carries_its_obligations() {
         &ctx,
     )
     .unwrap();
-    let report = prepared.evaluate(&ctx).unwrap();
+    let report = prepared.evaluate_kernel(&ctx).unwrap();
     let shift = report.scenarios.iter().find(|s| &*s.name == "outcome_shift").unwrap();
     assert_eq!(shift.status, "not_certified");
     assert_eq!(shift.detail.as_deref(), Some("search certified nothing"));

@@ -725,7 +725,7 @@ impl ValidationSuite {
                     &owned
                 };
                 let prior = bayes.estimator.prior_in_force(bayes.prepared.design.ncols);
-                let rep = check.check_with_prior(bayes.prepared, &prior, ctx)?;
+                let rep = check.check_with_prior_kernel(bayes.prepared, &prior, ctx)?;
                 Ok(ValidationOutcome::Report(
                     rep.to_refutation_report(bayes.original_ate, bayes.ppc_alpha),
                 ))
@@ -1523,7 +1523,7 @@ mod tests {
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = EstimationWorkspace::default();
         let ctx = ExecutionContext::for_tests(2);
-        let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+        let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
         let problem = RefutationProblem::new(
             &data,
             &estimand,

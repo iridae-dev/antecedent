@@ -90,8 +90,9 @@ fn chain_model(data: &TabularData, family: MechanismFamily) -> CompiledCausalMod
     } else {
         MechanismRegistry::with_bayesian_families()
     };
-    let (store, _) =
-        registry.assign_and_fit(&compiled, data, SelectionPolicy::RequireFamily(family)).unwrap();
+    let (store, _) = registry
+        .assign_and_fit_kernel(&compiled, data, SelectionPolicy::RequireFamily(family))
+        .unwrap();
     compiled.with_mechanisms(store)
 }
 
@@ -199,7 +200,7 @@ fn do_samplers_calibrate_to_analytic_linear_gaussian_target() {
 
         let mut rng = CausalRng::from_seed(seed);
         let kde = KdeDoSampler::new(VariableId::from_raw(1))
-            .sample(
+            .sample_kernel(
                 &model,
                 &intervention,
                 json_usize(&expected["acceptance"]["kde_draws"], "kde_draws"),
@@ -221,7 +222,7 @@ fn do_samplers_calibrate_to_analytic_linear_gaussian_target() {
 
         let mut rng = CausalRng::from_seed(seed);
         let mcmc = McmcDoSampler::new(VariableId::from_raw(1))
-            .sample(
+            .sample_kernel(
                 &model,
                 &intervention,
                 json_usize(&expected["acceptance"]["mcmc_draws"], "mcmc_draws"),

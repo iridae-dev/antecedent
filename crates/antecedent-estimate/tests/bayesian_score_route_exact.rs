@@ -126,7 +126,7 @@ fn penalized() -> AipwAte {
 fn run(est: &AipwAte, raw: &Raw, seed: u64) -> Result<EffectEstimate, EstimationError> {
     let (data, estimand, query) = build(raw);
     let problem = est.prepare(&data, &estimand, &query)?;
-    est.fit(
+    est.fit_kernel(
         &problem,
         &mut AipwWorkspace::default(),
         &ExecutionContext::for_tests(seed),

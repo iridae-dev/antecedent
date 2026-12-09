@@ -578,7 +578,7 @@ mod tests {
                             .map(|method| FdrAdjustment { method, exclude_contemporaneous: false }),
                     );
                 let expected = pc
-                    .run(
+                    .run_kernel(
                         &data,
                         &vars,
                         &mut DiscoveryWorkspace::default(),
@@ -587,7 +587,7 @@ mod tests {
                     .unwrap();
                 for threads in [1, 4] {
                     let actual = pc
-                        .run(
+                        .run_kernel(
                             &data,
                             &vars,
                             &mut DiscoveryWorkspace::default(),
@@ -641,7 +641,7 @@ mod tests {
                     ..DiscoveryConstraints::default()
                 });
                 let fast = pc
-                    .run(
+                    .run_kernel(
                         &data,
                         &vars,
                         &mut DiscoveryWorkspace::default(),
@@ -653,7 +653,7 @@ mod tests {
                 let mut reference_ctx = ExecutionContext::production(seed, 1);
                 reference_ctx.cache_policy.max_bytes = Some(1);
                 let reference = pc
-                    .run(&data, &vars, &mut DiscoveryWorkspace::default(), &reference_ctx)
+                    .run_kernel(&data, &vars, &mut DiscoveryWorkspace::default(), &reference_ctx)
                     .unwrap();
                 assert_eq!(
                     format!("{:?}", fast.evidence.graph),
@@ -737,7 +737,7 @@ mod tests {
         let pc = Pc::new().with_fdr(false).with_ci(Arc::new(oracle));
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let result = pc.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = pc.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         let g = &result.evidence.graph;
         assert!(g.has_edge(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)));
         assert!(g.has_edge(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)));
@@ -757,23 +757,25 @@ mod tests {
                 antecedent_stats::WeightedPartialCorrelation::aligned_to_series_end(vec![1.0; len]),
             );
             let is_weight_refusal = |e: &DiscoveryError| e.to_string().contains("weights");
-            let e =
-                Pc::new().with_ci(Arc::clone(&ci)).run(&data, &vars, &mut ws, &ctx).unwrap_err();
+            let e = Pc::new()
+                .with_ci(Arc::clone(&ci))
+                .run_kernel(&data, &vars, &mut ws, &ctx)
+                .unwrap_err();
             assert!(is_weight_refusal(&e), "pc {len}: {e}");
             let e = crate::Fci::new()
                 .with_ci(Arc::clone(&ci))
-                .run(&data, &vars, &mut ws, &ctx)
+                .run_kernel(&data, &vars, &mut ws, &ctx)
                 .unwrap_err();
             assert!(is_weight_refusal(&e), "fci {len}: {e}");
             let e = crate::Rfci::new()
                 .with_ci(Arc::clone(&ci))
-                .run(&data, &vars, &mut ws, &ctx)
+                .run_kernel(&data, &vars, &mut ws, &ctx)
                 .unwrap_err();
             assert!(is_weight_refusal(&e), "rfci {len}: {e}");
             let e = crate::Ges::new()
                 .with_ci(Arc::clone(&ci))
                 .with_pc_screening(true)
-                .run(&data, &vars, &mut ws, &ctx)
+                .run_kernel(&data, &vars, &mut ws, &ctx)
                 .unwrap_err();
             assert!(is_weight_refusal(&e), "ges {len}: {e}");
         }
@@ -791,7 +793,7 @@ mod tests {
             Arc::new(antecedent_stats::PosteriorDependenceCi::new()),
         ] {
             let refused = Pc::new().with_fdr(true).with_ci(ci);
-            let error = refused.run(&data, &vars, &mut ws, &ctx).unwrap_err().to_string();
+            let error = refused.run_kernel(&data, &vars, &mut ws, &ctx).unwrap_err().to_string();
             assert!(error.contains("FDR adjustment requires frequentist p-values"), "{error}");
         }
     }
@@ -804,7 +806,7 @@ mod tests {
         let pc = Pc::new().with_fdr(false).with_ci(Arc::new(oracle));
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let result = pc.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = pc.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         assert!(
             !result.assumptions.is_empty(),
             "successful PC must record algorithm assumptions (discovery-7)"
@@ -850,7 +852,7 @@ mod tests {
         let pc = Pc::new().with_fdr(false).with_ci(Arc::new(oracle));
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(3);
-        let result = pc.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = pc.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         assert!(result.evidence.graph.has_edge(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)));
     }
 
@@ -863,7 +865,7 @@ mod tests {
         let pc = Pc::new().with_fdr(false).with_ci(Arc::new(oracle));
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(2);
-        let result = pc.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = pc.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         let g = &result.evidence.graph;
         assert_eq!(
             g.edge_between(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1))
@@ -900,7 +902,7 @@ mod tests {
         let pc = Pc::new().with_fdr(false).with_ci(Arc::new(oracle));
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(3);
-        let result = pc.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = pc.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         let g = &result.evidence.graph;
         assert_eq!(
             g.edge_between(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1))
@@ -963,7 +965,7 @@ mod tests {
             let data = independent_gaussians(N_VARS, N_OBS, 9000 + u64::from(s));
             let mut ws = DiscoveryWorkspace::default();
             let ctx = ExecutionContext::for_tests(100 + u64::from(s));
-            let result = pc.run(&data, &vars, &mut ws, &ctx).unwrap();
+            let result = pc.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
             let g = &result.evidence.graph;
             let mut edges = 0u32;
             for i in 0..N_VARS {
@@ -1066,7 +1068,7 @@ mod tests {
         let run_once = || {
             let mut ws = DiscoveryWorkspace::default();
             let ctx = ExecutionContext::for_tests(1);
-            let result = pc.run(&data, &vars, &mut ws, &ctx).unwrap();
+            let result = pc.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
             let mut edges: Vec<(u32, u32)> = Vec::new();
             for i in 0..9u32 {
                 for j in (i + 1)..9u32 {
@@ -1158,7 +1160,7 @@ mod tests {
             Pc::new().with_fdr(false).with_ci(Arc::new(ZDependentCi)).with_constraints(constraints);
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let result = pc.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = pc.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
 
         assert!(result.evidence.graph.has_edge(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)));
         let evidence = result
@@ -1200,7 +1202,7 @@ mod tests {
         let pc = Pc::new().with_fdr(false).with_ci(Arc::new(oracle)).with_constraints(constraints);
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let result = pc.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = pc.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         let find = |a: u32, b: u32| {
             result
                 .evidence
@@ -1227,7 +1229,7 @@ mod tests {
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
         ctx.cancellation.cancel();
-        let out = pc.run(&data, &vars, &mut ws, &ctx);
+        let out = pc.run_kernel(&data, &vars, &mut ws, &ctx);
         assert!(matches!(out, Err(DiscoveryError::Cancelled)), "{out:?}");
     }
 
@@ -1272,7 +1274,7 @@ mod tests {
         let run = |p02: f64, fdr: bool| {
             let pc = Pc::new().with_fdr(fdr).with_ci(Arc::new(PairPCi(table(p02))));
             let mut ws = DiscoveryWorkspace::default();
-            pc.run(&data, &vars, &mut ws, &ExecutionContext::for_tests(1)).unwrap()
+            pc.run_kernel(&data, &vars, &mut ws, &ExecutionContext::for_tests(1)).unwrap()
         };
         let d = DenseNodeId::from_raw;
 
@@ -1519,7 +1521,7 @@ mod tests {
                 .with_constraints(constraints)
                 .with_ci(Arc::new(DSepCi(dag.clone())));
             let mut ws = DiscoveryWorkspace::default();
-            pc.run(&data, &vars, &mut ws, &ExecutionContext::for_tests(1)).unwrap()
+            pc.run_kernel(&data, &vars, &mut ws, &ExecutionContext::for_tests(1)).unwrap()
         }
 
         fn assert_recovers_class(dag: &Dag, label: &str) {
@@ -1621,7 +1623,7 @@ mod tests {
                     .with_constraints(constraints)
                     .with_ci(Arc::new(DSepCi(shared.clone())));
                 let mut ws = DiscoveryWorkspace::default();
-                pc.run(&data, &vars, &mut ws, &ExecutionContext::for_tests(1)).unwrap()
+                pc.run_kernel(&data, &vars, &mut ws, &ExecutionContext::for_tests(1)).unwrap()
             };
             let (x, y) = (DenseNodeId::from_raw(4), DenseNodeId::from_raw(5));
             assert!(run_with(3).evidence.graph.has_edge(x, y), "cap 3 cannot reach the sepset");
@@ -1706,7 +1708,7 @@ mod tests {
                 .with_constraints(constraints)
                 .with_ci(Arc::new(OracleCi::new(oracle.to_vec())));
             let mut ws = DiscoveryWorkspace::default();
-            pc.run(&data, &vars, &mut ws, &ExecutionContext::for_tests(1))
+            pc.run_kernel(&data, &vars, &mut ws, &ExecutionContext::for_tests(1))
         }
 
         fn directed(graph: &Cpdag, a: u32, b: u32) -> Option<(u32, u32)> {

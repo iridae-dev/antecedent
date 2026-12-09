@@ -183,7 +183,7 @@ impl RepairFamily for ZTransportRepairFamily {
             return Err(RepairCancelled);
         }
         match self.hypothetical_regimes(studies) {
-            Ok(regimes) => self.check_regimes(regimes, ctx),
+            Ok(regimes) => self.check_regimes_kernel(regimes, ctx),
             Err(reasons) => Ok(FamilyVerdict::Invalid { reasons }),
         }
     }

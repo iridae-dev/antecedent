@@ -538,7 +538,7 @@ impl super::super::Study {
             let outcome_regressors =
                 temporal_observation_outcome_regressors(query, graph, outcome, aligned)?;
             let (series, adjusted) = ObservationMechanismEstimator::new(self.observation_options)
-                .adjust_temporal_series(data, query, &adjustment, &outcome_regressors)
+                .adjust_temporal_series_kernel(data, query, &adjustment, &outcome_regressors)
                 .map_err(CausalError::from)?;
             append_temporal_observation_assumptions(
                 query,

@@ -162,7 +162,7 @@ impl OrderMcmc {
         routed.require_diagnostics_gate = self.require_diagnostics_gate;
         routed.temperatures.clone_from(&self.temperatures);
         let mut posterior = routed
-            .run(data, variables, prior, score_family, workspace, ctx)?
+            .run_kernel(data, variables, prior, score_family, workspace, ctx)?
             .with_algorithm("order_mcmc_via_structure_mcmc");
         posterior.push_note(format!(
             "order MCMC subset DP exceeds its work budget at {} nodes; sampled with structure MCMC",
@@ -333,7 +333,7 @@ impl GraphPosteriorEngine for OrderMcmc {
         ctx: &ExecutionContext,
     ) -> Result<GraphPosterior, DiscoveryError> {
         let mut ws = DiscoveryWorkspace::default();
-        self.run(data, variables, prior, score_family, &mut ws, ctx)
+        self.run_kernel(data, variables, prior, score_family, &mut ws, ctx)
     }
 }
 
@@ -840,7 +840,7 @@ mod tests {
         let post = OrderMcmc::new()
             .with_schedule(2, 0, 12, 1)
             .with_diagnostics_gate(false)
-            .run(
+            .run_kernel(
                 &data,
                 &vars,
                 &GraphPrior::uniform(),
@@ -886,7 +886,14 @@ mod tests {
         let ctx = ExecutionContext::for_tests(9);
         let mut ws = DiscoveryWorkspace::default();
         let post = eng
-            .run(&data, &vars, &GraphPrior::uniform(), GraphScoreFamily::GaussianBic, &mut ws, &ctx)
+            .run_kernel(
+                &data,
+                &vars,
+                &GraphPrior::uniform(),
+                GraphScoreFamily::GaussianBic,
+                &mut ws,
+                &ctx,
+            )
             .unwrap();
         let n = 3;
         let sk01 = post.edge_marginals()[1] + post.edge_marginals()[n];
@@ -906,7 +913,14 @@ mod tests {
         let ctx = ExecutionContext::for_tests(9);
         let mut ws = DiscoveryWorkspace::default();
         let err = eng
-            .run(&data, &vars, &GraphPrior::uniform(), GraphScoreFamily::GaussianBic, &mut ws, &ctx)
+            .run_kernel(
+                &data,
+                &vars,
+                &GraphPrior::uniform(),
+                GraphScoreFamily::GaussianBic,
+                &mut ws,
+                &ctx,
+            )
             .unwrap_err();
         assert!(err.to_string().contains("diagnostics gate"), "err={err}");
     }
@@ -925,7 +939,7 @@ mod tests {
         ]);
         let eng = OrderMcmc::new().with_schedule(2, 0, 30, 1).with_diagnostics_gate(false);
         let post = eng
-            .run(
+            .run_kernel(
                 &data,
                 &vars,
                 &prior,

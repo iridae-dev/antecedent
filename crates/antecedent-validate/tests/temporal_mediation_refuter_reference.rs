@@ -266,7 +266,7 @@ fn temporal_mediation_refuter_suite_equals_the_exact_reference() {
                 functional,
             );
             let mut original = estimator
-                .estimate_with_adjustment(&data, &estimand, &query, &adjustment, &[], &ctx())
+                .estimate_with_adjustment_kernel(&data, &estimand, &query, &adjustment, &[], &ctx())
                 .unwrap();
             let want_orig = run["original"].as_f64().unwrap();
             assert!(
@@ -395,7 +395,7 @@ fn the_non_gapped_entry_points_refuse_a_series_with_missing_time_points() {
         let original = TemporalMediationEstimator::new()
             .with_allow_natural_controlled_alias(true)
             .with_allow_gaps(true)
-            .estimate_with_adjustment(&data, &estimand, &query, &adjustment, &[], &ctx())
+            .estimate_with_adjustment_kernel(&data, &estimand, &query, &adjustment, &[], &ctx())
             .unwrap();
         let direct = refute_temporal_mediation_adjusted(
             &data,

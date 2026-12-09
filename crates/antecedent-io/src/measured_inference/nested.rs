@@ -254,7 +254,7 @@ impl Artifact {
         ctx: &ExecutionContext,
     ) -> Result<(Self, MeasuredInference), IoError> {
         label_scope(&input.graph.variables)?;
-        let artifact = Self::build(input, fit_options, prior, options, ctx)?;
+        let artifact = Self::build_kernel(input, fit_options, prior, options, ctx)?;
         let measured = bayesian_authority(&artifact)?;
         Ok((artifact, measured))
     }
@@ -386,7 +386,7 @@ mod tests {
         // A level no record measured is not a scope refusal: the empty regimes are, at the
         // pilot's own input validation.
         assert_pilot_regime_refusal(&err);
-        let err = Artifact::build_measured(
+        let err = Artifact::build_measured_kernel(
             &input,
             &FitOptions::default(),
             Prior { alpha: [3.0; 11], beta: [3.0; 11] },

@@ -181,7 +181,7 @@ fn full_static(
     data: &TabularData,
 ) -> (DiscoveryOutcome, WorkUnits) {
     let mut adapter = StaticSelectiveDiscovery::new();
-    let report = adapter.run(contract, data, &ctx()).unwrap();
+    let report = adapter.run_kernel(contract, data, &ctx()).unwrap();
     (adapter.outcome().unwrap().clone(), report.work)
 }
 
@@ -245,14 +245,14 @@ fn repeated_request_is_pure_reuse_with_no_executed_work() {
     let data = collider_table(300, 11);
     let contract = pc_contract(&[0, 1, 2, 3], "parcorr");
     let mut adapter = StaticSelectiveDiscovery::new();
-    let first = adapter.run(&contract, &data, &ctx()).unwrap();
+    let first = adapter.run_kernel(&contract, &data, &ctx()).unwrap();
     assert!(first.work.ci_tests_attempted > 0);
     assert_eq!(first.work.ci_tests_attempted, first.work.ci_tests_completed);
     assert!(first.work.ci_tests_attempted >= first.work.ci_tests_consumed);
     assert!(first.work.search_passes >= 1);
     let before = adapter.outcome().unwrap().result_identity;
     let retained = adapter.retained_statistics();
-    let second = adapter.run(&contract, &data, &ctx()).unwrap();
+    let second = adapter.run_kernel(&contract, &data, &ctx()).unwrap();
     assert!(second.plan.is_pure_reuse());
     assert!(second.work.is_pure_reuse());
     assert!(!second.outcome_changed);
@@ -266,11 +266,11 @@ fn threshold_change_reruns_decisions_over_retained_statistics_and_matches_a_full
     let mut adapter = StaticSelectiveDiscovery::new();
     let mut loose = pc_contract(&[0, 1, 2, 3], "parcorr");
     loose.constraints.alpha = 0.2;
-    adapter.run(&loose, &data, &ctx()).unwrap();
+    adapter.run_kernel(&loose, &data, &ctx()).unwrap();
 
     let mut strict = loose.clone();
     strict.constraints.alpha = 0.01;
-    let report = adapter.run(&strict, &data, &ctx()).unwrap();
+    let report = adapter.run_kernel(&strict, &data, &ctx()).unwrap();
     assert!(report.plan.decision(DiscoveryStage::Statistics).is_reused());
     assert_eq!(
         report.plan.decision(DiscoveryStage::Search),
@@ -288,7 +288,7 @@ fn background_knowledge_change_reuses_statistics_and_matches_a_full_run() {
     let data = collider_table(300, 13);
     let mut adapter = StaticSelectiveDiscovery::new();
     let open = pc_contract(&[0, 1, 2, 3], "parcorr");
-    adapter.run(&open, &data, &ctx()).unwrap();
+    adapter.run_kernel(&open, &data, &ctx()).unwrap();
 
     let mut knowledge = open.clone();
     knowledge.constraints.forbidden = Arc::from([
@@ -305,7 +305,7 @@ fn background_knowledge_change_reuses_statistics_and_matches_a_full_run() {
             target_lag: Lag::CONTEMPORANEOUS,
         },
     ]);
-    let report = adapter.run(&knowledge, &data, &ctx()).unwrap();
+    let report = adapter.run_kernel(&knowledge, &data, &ctx()).unwrap();
     assert!(report.plan.decision(DiscoveryStage::Statistics).is_reused());
     assert_eq!(
         report.plan.decision(DiscoveryStage::Search),
@@ -320,16 +320,16 @@ fn background_knowledge_change_reuses_statistics_and_matches_a_full_run() {
 fn permuted_variable_order_and_a_changed_ci_test_match_full_runs() {
     let data = collider_table(300, 14);
     let mut adapter = StaticSelectiveDiscovery::new();
-    adapter.run(&pc_contract(&[0, 1, 2, 3], "parcorr"), &data, &ctx()).unwrap();
+    adapter.run_kernel(&pc_contract(&[0, 1, 2, 3], "parcorr"), &data, &ctx()).unwrap();
 
     let permuted = pc_contract(&[3, 1, 0, 2], "parcorr");
-    let report = adapter.run(&permuted, &data, &ctx()).unwrap();
+    let report = adapter.run_kernel(&permuted, &data, &ctx()).unwrap();
     assert!(!report.plan.decision(DiscoveryStage::Statistics).is_reused());
     let (full, _) = full_static(&permuted, &data);
     assert_algorithmic_match(adapter.outcome().unwrap(), &full);
 
     let other_test = pc_contract(&[3, 1, 0, 2], "robust_parcorr");
-    let report = adapter.run(&other_test, &data, &ctx()).unwrap();
+    let report = adapter.run_kernel(&other_test, &data, &ctx()).unwrap();
     match report.plan.decision(DiscoveryStage::Statistics) {
         StageDecision::Recomputed { because } => assert!(because.contains(&"ci_test")),
         StageDecision::Reused => panic!("a different test must not reuse statistics"),
@@ -351,10 +351,10 @@ fn permutation_test_statistics_reuse_matches_a_full_run() {
     loose.constraints.max_cond_size = 1;
     loose.fdr = None;
     let mut adapter = StaticSelectiveDiscovery::new();
-    adapter.run(&loose, &data, &ctx()).unwrap();
+    adapter.run_kernel(&loose, &data, &ctx()).unwrap();
     let mut strict = loose.clone();
     strict.constraints.alpha = 0.05;
-    let report = adapter.run(&strict, &data, &ctx()).unwrap();
+    let report = adapter.run_kernel(&strict, &data, &ctx()).unwrap();
     assert!(report.plan.decision(DiscoveryStage::Statistics).is_reused());
     let (full, _) = full_static(&strict, &data);
     assert_algorithmic_match(adapter.outcome().unwrap(), &full);
@@ -405,7 +405,7 @@ fn full_temporal(
     data: &TimeSeriesData,
 ) -> (DiscoveryOutcome, WorkUnits) {
     let mut adapter = TemporalSelectiveDiscovery::new();
-    let report = adapter.run(contract, data, &ctx()).unwrap();
+    let report = adapter.run_kernel(contract, data, &ctx()).unwrap();
     (adapter.outcome().unwrap().clone(), report.work)
 }
 
@@ -414,12 +414,12 @@ fn temporal_threshold_lag_and_mask_changes_match_full_runs() {
     let data = temporal_series(300, 52, &[40, 41, 120, 200]);
     let mut adapter = TemporalSelectiveDiscovery::new();
     let base = pcmci_contract();
-    adapter.run(&base, &data, &ctx()).unwrap();
+    adapter.run_kernel(&base, &data, &ctx()).unwrap();
 
     // Threshold: statistics reused.
     let mut tighter = base.clone();
     tighter.constraints.alpha = 0.0001;
-    let report = adapter.run(&tighter, &data, &ctx()).unwrap();
+    let report = adapter.run_kernel(&tighter, &data, &ctx()).unwrap();
     assert!(report.plan.decision(DiscoveryStage::Statistics).is_reused());
     let (full, _) = full_temporal(&tighter, &data);
     assert_algorithmic_match(adapter.outcome().unwrap(), &full);
@@ -427,7 +427,7 @@ fn temporal_threshold_lag_and_mask_changes_match_full_runs() {
     // Minimum lag with the same frame depth: statistics still reused.
     let mut min_lag = tighter.clone();
     min_lag.constraints.temporal.min_lag = Lag::from_raw(2);
-    let report = adapter.run(&min_lag, &data, &ctx()).unwrap();
+    let report = adapter.run_kernel(&min_lag, &data, &ctx()).unwrap();
     assert!(report.plan.decision(DiscoveryStage::Statistics).is_reused());
     let (full, _) = full_temporal(&min_lag, &data);
     assert_algorithmic_match(adapter.outcome().unwrap(), &full);
@@ -435,7 +435,7 @@ fn temporal_threshold_lag_and_mask_changes_match_full_runs() {
     // Maximum lag changes the lagged frame: nothing is reused, and the result is a full run's.
     let mut longer = min_lag.clone();
     longer.constraints.temporal.max_lag = Lag::from_raw(3);
-    let report = adapter.run(&longer, &data, &ctx()).unwrap();
+    let report = adapter.run_kernel(&longer, &data, &ctx()).unwrap();
     match report.plan.decision(DiscoveryStage::Statistics) {
         StageDecision::Recomputed { because } => assert!(because.contains(&"frame_depth")),
         StageDecision::Reused => panic!("a new lag frame must not reuse statistics"),
@@ -446,7 +446,7 @@ fn temporal_threshold_lag_and_mask_changes_match_full_runs() {
     // Mask type changes which rows each test sees.
     let mut masked = longer.clone();
     masked.constraints.mask_type = CiMaskType::Y;
-    let report = adapter.run(&masked, &data, &ctx()).unwrap();
+    let report = adapter.run_kernel(&masked, &data, &ctx()).unwrap();
     match report.plan.decision(DiscoveryStage::Statistics) {
         StageDecision::Recomputed { because } => assert!(because.contains(&"mask")),
         StageDecision::Reused => panic!("a new mask type must not reuse statistics"),
@@ -475,10 +475,10 @@ fn exhausted_search_bound_is_preserved_identically_by_selective_and_full_runs() 
     warm.possible_d_sep_max_nodes = Some(1_000);
     warm.discriminating_path_budget =
         antecedent_discovery::discriminating_paths::DiscriminatingPathBudget::default();
-    selective.run(&warm, &data, &ctx()).unwrap();
-    let from_retained = selective.run(&contract, &data, &ctx());
+    selective.run_kernel(&warm, &data, &ctx()).unwrap();
+    let from_retained = selective.run_kernel(&contract, &data, &ctx());
     let mut fresh = StaticSelectiveDiscovery::new();
-    let from_scratch = fresh.run(&contract, &data, &ctx());
+    let from_scratch = fresh.run_kernel(&contract, &data, &ctx());
     match (from_retained, from_scratch) {
         (Ok(_), Ok(_)) => {
             assert_algorithmic_match(selective.outcome().unwrap(), fresh.outcome().unwrap());
@@ -612,7 +612,7 @@ fn changed_input_at_unchanged_shape_retains_nothing_and_matches_a_fresh_run() {
     let original = collider_table(200, 21);
     let contract = pc_contract(&[0, 1, 2, 3], "parcorr");
     let mut adapter = StaticSelectiveDiscovery::new();
-    adapter.run(&contract, &original, &ctx()).unwrap();
+    adapter.run_kernel(&contract, &original, &ctx()).unwrap();
     let before = adapter.data_identity().unwrap().clone();
 
     // One value of one column changes; the schema, the row count and every label are equal.
@@ -631,7 +631,7 @@ fn changed_input_at_unchanged_shape_retains_nothing_and_matches_a_fresh_run() {
     ])
     .unwrap();
 
-    let report = adapter.run(&contract, &mutated, &ctx()).unwrap();
+    let report = adapter.run_kernel(&contract, &mutated, &ctx()).unwrap();
     let after = adapter.data_identity().unwrap().clone();
     assert_ne!(before.digest, after.digest);
     assert_eq!(after.changed_variables(&before), vec![VariableId::from_raw(1)]);
@@ -649,7 +649,7 @@ fn failed_or_cancelled_update_leaves_the_retained_state_untouched() {
     let data = collider_table(200, 22);
     let contract = pc_contract(&[0, 1, 2, 3], "parcorr");
     let mut adapter = StaticSelectiveDiscovery::new();
-    adapter.run(&contract, &data, &ctx()).unwrap();
+    adapter.run_kernel(&contract, &data, &ctx()).unwrap();
     let identity = adapter.outcome().unwrap().result_identity;
     let inputs = adapter.inputs().unwrap().clone();
     let retained = adapter.retained_statistics();
@@ -660,14 +660,14 @@ fn failed_or_cancelled_update_leaves_the_retained_state_untouched() {
     let mut cancelled = ctx();
     cancelled.cancellation = CancellationToken::cancel_after_checks(1);
     assert!(matches!(
-        adapter.run(&changed, &data, &cancelled),
+        adapter.run_kernel(&changed, &data, &cancelled),
         Err(antecedent_discovery::selective::SelectiveDiscoveryError::Discovery(
             antecedent_discovery::DiscoveryError::Cancelled
         ))
     ));
     // A refusal before any work: the context's seed is not the contract's.
     let wrong_seed = ExecutionContext::for_tests(SEED + 1);
-    let refusal = adapter.run(&contract, &data, &wrong_seed).unwrap_err();
+    let refusal = adapter.run_kernel(&contract, &data, &wrong_seed).unwrap_err();
     assert_eq!(
         refusal.detail(),
         Some(antecedent_core::reason_details::selective_discovery::RNG_MISMATCH)
@@ -677,7 +677,7 @@ fn failed_or_cancelled_update_leaves_the_retained_state_untouched() {
     assert_eq!(adapter.inputs().unwrap(), &inputs);
     assert_eq!(adapter.retained_statistics(), retained);
     // The retained state is still the one a repeated request is served from.
-    assert!(adapter.run(&contract, &data, &ctx()).unwrap().work.is_pure_reuse());
+    assert!(adapter.run_kernel(&contract, &data, &ctx()).unwrap().work.is_pure_reuse());
 }
 
 #[test]
@@ -685,7 +685,7 @@ fn unsupported_routes_are_refused_with_a_remedy() {
     let data = collider_table(50, 23);
     let mut multi = pc_contract(&[0, 1, 2, 3], "parcorr");
     multi.additional_populations = vec!["second_site".to_owned()];
-    let err = StaticSelectiveDiscovery::new().run(&multi, &data, &ctx()).unwrap_err();
+    let err = StaticSelectiveDiscovery::new().run_kernel(&multi, &data, &ctx()).unwrap_err();
     assert_eq!(err.code(), Some("route_not_supported"));
     assert_eq!(
         err.detail(),
@@ -772,7 +772,7 @@ fn a_discovered_structure_never_supplies_a_selection_diagram() {
 
 fn exported(contract: &StaticDiscoveryContract, data: &TabularData) -> PortableDiscoveryState {
     let mut adapter = StaticSelectiveDiscovery::new();
-    adapter.run(contract, data, &ctx()).unwrap();
+    adapter.run_kernel(contract, data, &ctx()).unwrap();
     adapter.export_state().unwrap()
 }
 
@@ -793,7 +793,7 @@ fn resume_replays_over_receipts_only_and_reproduces_the_result() {
 
     // The resumed adapter keeps working: the same request is pure reuse.
     let mut resumed = resumed;
-    assert!(resumed.run(&contract, &data, &ctx()).unwrap().work.is_pure_reuse());
+    assert!(resumed.run_kernel(&contract, &data, &ctx()).unwrap().work.is_pure_reuse());
 }
 
 #[test]
@@ -856,7 +856,7 @@ fn resume_checks_recorded_semantics_and_retains_only_consumed_receipts() {
     extra.reseal();
     let (mut resumed, _) =
         StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &extra, &ctx()).unwrap();
-    assert!(resumed.run(&contract, &data, &ctx()).unwrap().work.is_pure_reuse());
+    assert!(resumed.run_kernel(&contract, &data, &ctx()).unwrap().work.is_pure_reuse());
     let reexport = resumed.export_state().unwrap();
     assert!(!reexport.receipts.iter().any(|r| r.coordinate == forged.coordinate));
     assert_eq!(reexport.work, state.work);
@@ -880,7 +880,7 @@ fn resume_recomputes_untestable_queries_but_not_missing_statistics() {
         StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &state, &ctx()).unwrap();
     assert!(report.work.ci_tests_attempted > 0);
     assert_eq!(resumed.outcome().unwrap().result_identity, state.result_identity);
-    assert!(resumed.run(&contract, &data, &ctx()).unwrap().work.is_pure_reuse());
+    assert!(resumed.run_kernel(&contract, &data, &ctx()).unwrap().work.is_pure_reuse());
     let exported_again = resumed.export_state().unwrap();
     assert_eq!(exported_again.work, state.work);
     StaticSelectiveDiscovery::resume_kernel(&contract, Some(&data), &exported_again, &ctx())
@@ -929,7 +929,7 @@ fn unused_forged_receipts_cannot_poison_a_later_warm_search() {
     state.reseal();
     let (mut resumed, _) =
         StaticSelectiveDiscovery::resume_kernel(&initial, Some(&data), &state, &ctx()).unwrap();
-    let report = resumed.run(&later, &data, &ctx()).unwrap();
+    let report = resumed.run_kernel(&later, &data, &ctx()).unwrap();
     assert!(report.work.ci_tests_attempted > 0, "unread receipts must be recomputed");
     assert_eq!(resumed.outcome().unwrap().result_identity, later_state.result_identity);
 }
@@ -939,7 +939,7 @@ fn temporal_style_orientation_conflict_diagnostic_is_reported() {
     let data = collider_table(250, 41);
     let contract = pc_contract(&[0, 1, 2, 3], "parcorr");
     let mut adapter = StaticSelectiveDiscovery::new();
-    adapter.run(&contract, &data, &ctx()).unwrap();
+    adapter.run_kernel(&contract, &data, &ctx()).unwrap();
     let NativeResult::StaticCpdag(result) = &adapter.outcome().unwrap().native else {
         panic!("PC result expected")
     };
@@ -959,7 +959,7 @@ fn parent_limit_removal_marks_selective_search_incomplete() {
     let mut contract = pc_contract(&[0, 1, 2, 3], "parcorr");
     contract.constraints.max_parents = Some(0);
     let mut adapter = StaticSelectiveDiscovery::new();
-    adapter.run(&contract, &data, &ctx()).unwrap();
+    adapter.run_kernel(&contract, &data, &ctx()).unwrap();
     let outcome = adapter.outcome().unwrap();
     assert!(outcome.search_incomplete);
     assert!(
@@ -1095,7 +1095,7 @@ fn temporal_resume_and_data_change_follow_the_static_rules() {
     let data = temporal_series(300, 53, &[]);
     let contract = pcmci_contract();
     let mut adapter = TemporalSelectiveDiscovery::new();
-    adapter.run(&contract, &data, &ctx()).unwrap();
+    adapter.run_kernel(&contract, &data, &ctx()).unwrap();
     let state = adapter.export_state().unwrap();
 
     let (resumed, report) =
@@ -1118,7 +1118,7 @@ fn temporal_resume_and_data_change_follow_the_static_rules() {
     );
 
     // New data: the retained statistics are not used and the result is a fresh run's.
-    let report = adapter.run(&contract, &other, &ctx()).unwrap();
+    let report = adapter.run_kernel(&contract, &other, &ctx()).unwrap();
     // Within-run repeats of one coordinate are hits too, so "reused" is not zero for a fresh
     // run; what must hold is that nothing came from the old data: the counts equal a fresh run's.
     let (fresh, fresh_work) = full_temporal(&contract, &other);

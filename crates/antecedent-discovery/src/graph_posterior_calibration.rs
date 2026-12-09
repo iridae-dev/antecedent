@@ -371,7 +371,7 @@ fn structure_sampler_gated(
     StructureMcmc::new()
         .with_schedule(4, 3000, 12_000, 2)
         .with_diagnostics_gate(gate)
-        .run(
+        .run_kernel(
             data,
             vars,
             prior,
@@ -418,7 +418,7 @@ fn order_sampler_scheduled(
     OrderMcmc::new()
         .with_schedule(4, 6000 * scale, 24_000 * scale, 2)
         .with_diagnostics_gate(gate)
-        .run(
+        .run_kernel(
             data,
             vars,
             prior,

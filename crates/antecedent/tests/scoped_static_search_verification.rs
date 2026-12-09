@@ -115,7 +115,7 @@ fn edges(outcome: &antecedent_discovery::selective::DiscoveryOutcome) -> Vec<Edg
 
 fn full(max_cond: usize) -> (antecedent_discovery::selective::DiscoveryOutcome, u64) {
     let mut adapter = StaticSelectiveDiscovery::new();
-    let report = adapter.run(&contract(max_cond), &table(), &ctx()).unwrap();
+    let report = adapter.run_kernel(&contract(max_cond), &table(), &ctx()).unwrap();
     (adapter.outcome().unwrap().clone(), report.work.ci_tests_attempted)
 }
 

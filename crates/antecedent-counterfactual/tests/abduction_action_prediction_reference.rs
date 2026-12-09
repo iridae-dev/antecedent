@@ -117,14 +117,15 @@ fn every_unit_and_node_matches_the_structural_recursion_under_single_and_joint_i
     let u = units(n);
     let engine = engine();
     let ctx = ExecutionContext::for_tests(3);
-    let exo = engine.abduct(&table(&u), AbductionMissingPolicy::Error, &ctx).unwrap();
+    let exo = engine.abduct_kernel(&table(&u), AbductionMissingPolicy::Error, &ctx).unwrap();
     let outcomes: Vec<VariableId> = (0..4).map(VariableId::from_raw).collect();
     let cases: [&[(u32, f64)]; 5] =
         [&[], &[(X, 1.25)], &[(M, -0.5)], &[(X, 1.25), (M, -0.5)], &[(W, 2.0), (X, 0.0)]];
     let mut ws = MechanismWorkspace::default();
     for set in cases {
-        let res =
-            engine.predict(&exo, &[world(None, set)], &outcomes, false, &mut ws, &ctx).unwrap();
+        let res = engine
+            .predict_kernel(&exo, &[world(None, set)], &outcomes, false, &mut ws, &ctx)
+            .unwrap();
         for i in 0..n {
             let want = reference(&u, i, set);
             for node in 0..4u32 {
@@ -148,10 +149,10 @@ fn the_empty_world_returns_the_observed_units() {
     let u = units(25);
     let engine = engine();
     let ctx = ExecutionContext::for_tests(3);
-    let exo = engine.abduct(&table(&u), AbductionMissingPolicy::Error, &ctx).unwrap();
+    let exo = engine.abduct_kernel(&table(&u), AbductionMissingPolicy::Error, &ctx).unwrap();
     let outcomes: Vec<VariableId> = (0..4).map(VariableId::from_raw).collect();
     let res = engine
-        .predict(
+        .predict_kernel(
             &exo,
             &[world(None, &[])],
             &outcomes,
@@ -174,11 +175,11 @@ fn a_unit_subset_and_the_individual_treatment_effect_follow_the_same_recursion()
     let u = units(n);
     let engine = engine();
     let ctx = ExecutionContext::for_tests(3);
-    let exo = engine.abduct(&table(&u), AbductionMissingPolicy::Error, &ctx).unwrap();
+    let exo = engine.abduct_kernel(&table(&u), AbductionMissingPolicy::Error, &ctx).unwrap();
     let mut ws = MechanismWorkspace::default();
     let rows = [3usize, 17, 4];
     let res = engine
-        .predict(
+        .predict_kernel(
             &exo,
             &[world(Some(&rows), &[(X, 1.0)])],
             &[VariableId::from_raw(Y)],
@@ -199,7 +200,7 @@ fn a_unit_subset_and_the_individual_treatment_effect_follow_the_same_recursion()
         }
     }
     let ite = engine
-        .individual_treatment_effect(
+        .individual_treatment_effect_kernel(
             &exo,
             VariableId::from_raw(Y),
             Intervention::set(VariableId::from_raw(X), Value::f64(1.0)),

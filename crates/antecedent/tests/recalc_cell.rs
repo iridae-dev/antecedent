@@ -146,7 +146,7 @@ fn independent(columns: &Columns, seed: u64, weights: Option<&[f64]>) -> (f64, f
     let data = TabularData::from_f64_columns(borrowed).unwrap();
     let table = CellSaturatedAipw::new()
         .with_fold_seed(seed)
-        .fit_scores(
+        .fit_scores_kernel(
             &data,
             &antecedent_estimate::CellScoreSpec {
                 treatments: &[VariableId::from_raw(A), VariableId::from_raw(D)],

@@ -67,7 +67,7 @@ fn chain_with_chord(n: usize, rows: usize, seed: u64) -> TabularData {
 /// Every enumerated DAG with its likelihood-only weight (uniform prior).
 fn enumerated(data: &TabularData, n: usize) -> GraphPosterior {
     ExactDagPosterior::new()
-        .run(
+        .run_kernel(
             data,
             &vars(n),
             &GraphPrior::uniform(),
@@ -192,7 +192,7 @@ fn soft_tier_penalty_is_the_hand_computed_posterior_ratio() {
 
     // The posterior of two DAGs differ by exp(-penalty) per extra edge against the order.
     let soft = ExactDagPosterior::new()
-        .run(
+        .run_kernel(
             &data,
             &v,
             &prior,
@@ -274,7 +274,7 @@ fn order_and_structure_samplers_match_the_exact_marginals_under_per_edge_priors(
         (
             "structure",
             structure
-                .run(
+                .run_kernel(
                     &data,
                     &v,
                     &prior,
@@ -287,7 +287,7 @@ fn order_and_structure_samplers_match_the_exact_marginals_under_per_edge_priors(
         (
             "order",
             order
-                .run(
+                .run_kernel(
                     &data,
                     &v,
                     &prior,
@@ -328,7 +328,7 @@ fn the_screened_route_runs_the_exact_marginals_on_the_selected_variables() {
     let (data, v) = screened_problem();
     let engine = CiScreenedPosterior::new();
     let out = engine
-        .screen_then_exact_marginals(
+        .screen_then_exact_marginals_kernel(
             &data,
             &v,
             &[v[1]],

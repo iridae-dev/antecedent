@@ -120,7 +120,7 @@ fn placebo_ols_is_non_informative() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(7);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     assert!((original.ate - 2.0).abs() < 1e-6);
 
     let problem = RefutationProblem::new(
@@ -154,7 +154,7 @@ fn placebo_permute_ols_is_non_informative() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(19);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
 
     let problem = RefutationProblem::new(
         &data,
@@ -188,7 +188,7 @@ fn rcc_ols_is_non_informative() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(11);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
 
     let problem = RefutationProblem::new(
         &data,
@@ -224,7 +224,7 @@ fn unobserved_common_cause_is_robust_to_mild_confounding() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(13);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
 
     let problem = RefutationProblem::new(
         &data,
@@ -354,7 +354,7 @@ fn overlap_flags_near_deterministic_treatment_assignment() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(17);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     assert!(original.diagnostics.overlap_report.is_none());
 
     let problem = RefutationProblem::new(
@@ -505,7 +505,7 @@ fn data_subset_ols_is_non_informative() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(19);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
 
     let problem = RefutationProblem::new(
         &data,
@@ -605,7 +605,7 @@ fn refit_effect_honors_caller_se_kind() {
     est.inference.bootstrap_replicates = 0;
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
 
     let problem = RefutationProblem::new(
         &data,
@@ -664,7 +664,7 @@ fn dummy_outcome_ols_is_non_informative() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(23);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
 
     let problem = RefutationProblem::new(
         &data,
@@ -701,7 +701,7 @@ fn ols_refuters_do_not_earn_a_pass_from_p_equals_one() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(31);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     let problem = RefutationProblem::new(
         &data,
         &estimand,
@@ -741,7 +741,7 @@ fn bootstrap_refute_contains_original_ate() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(29);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
 
     let problem = RefutationProblem::new(
         &data,
@@ -940,7 +940,7 @@ fn graph_refute_reports_the_confounder_dependence_descriptively() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(37);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
 
     let problem = RefutationProblem::new(
         &data,
@@ -977,7 +977,7 @@ fn linear_sensitivity_reports_a_bounded_robustness_value() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(41);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
 
     let problem = RefutationProblem::new(
         &data,
@@ -1009,7 +1009,7 @@ fn partial_linear_sensitivity_reports_a_bounded_robustness_value() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(43);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
 
     let problem = RefutationProblem::new(
         &data,
@@ -1039,7 +1039,7 @@ fn nonparametric_sensitivity_reports_a_bounded_robustness_value() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(47);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
 
     let problem = RefutationProblem::new(
         &data,
@@ -1133,7 +1133,7 @@ fn neighborhood_sensitivity_one_hundred_thousand_row_acceptance() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::production(64, 4);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     let problem = RefutationProblem::new(
         &data,
         &estimand,
@@ -1168,7 +1168,7 @@ fn neighborhood_sensitivity_reproduces_the_tipping_value_of_the_true_residuals()
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::production(63, 4);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     let problem = RefutationProblem::new(
         &data,
         &estimand,
@@ -1224,7 +1224,7 @@ fn sensitivity_scales_by_residual_not_marginal_sd() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(7);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     let problem = RefutationProblem::new(
         &data,
         &estimand,
@@ -1577,7 +1577,7 @@ fn prepared_refutation_compile_is_none_without_panel() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(3);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     let problem = RefutationProblem::new(
         &data,
         &estimand,
@@ -1599,7 +1599,7 @@ fn sensitivity_gram_matches_data_pass_on_toy() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(41);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     let problem = RefutationProblem::new(
         &data,
         &estimand,
@@ -1647,7 +1647,7 @@ fn sensitivity_gram_matches_data_pass_partial_linear_bounded_u() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(43);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     let problem = RefutationProblem::new(
         &data,
         &estimand,
@@ -1690,7 +1690,7 @@ fn sensitivity_gram_matches_data_pass_when_treatment_has_invalids() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(47);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     let problem = RefutationProblem::new(
         &data,
         &estimand,
@@ -2024,7 +2024,7 @@ fn placebo_permutation_is_invariant_to_missing_payloads() {
         let data = complete.with_replaced_float(treatment, Arc::from(values)).unwrap();
         let data = with_invalid_treatment_row(&data, 10);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
-        let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+        let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
         let problem = RefutationProblem::new(
             &data,
             &estimand,
@@ -2055,7 +2055,7 @@ fn sensitivity_reports_respect_treatment_contrast_units() {
         query.active =
             antecedent_core::Intervention::set(treatment, antecedent_core::Value::Float64(delta));
         let prep = est.prepare(&data, &estimand, &query).unwrap();
-        let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+        let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
         let problem = RefutationProblem::new(
             &data,
             &estimand,
@@ -2322,8 +2322,9 @@ fn replicate_refuters_are_bit_identical_for_every_thread_count() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let ctx = ExecutionContext::for_tests(17);
-    let original =
-        est.fit(&prep, &mut EstimationWorkspace::default(), &ctx, AssumptionSet::new()).unwrap();
+    let original = est
+        .fit_kernel(&prep, &mut EstimationWorkspace::default(), &ctx, AssumptionSet::new())
+        .unwrap();
     let problem = RefutationProblem::new(&data, &estimand, &query, &original, None, None);
 
     let run = |threads: u32| {

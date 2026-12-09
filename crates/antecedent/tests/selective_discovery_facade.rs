@@ -190,7 +190,7 @@ struct Run {
 
 fn run(contract: &StaticDiscoveryContract, data: &TabularData) -> Run {
     let mut adapter = StaticSelectiveDiscovery::new();
-    adapter.run(contract, data, &ctx()).unwrap();
+    adapter.run_kernel(contract, data, &ctx()).unwrap();
     Run {
         inputs: adapter.inputs().unwrap().clone(),
         data: adapter.data_identity().unwrap().clone(),

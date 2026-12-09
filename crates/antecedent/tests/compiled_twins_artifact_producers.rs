@@ -216,7 +216,7 @@ fn nested_posterior_candidate_equals_the_compiled_family() {
         "NestedMarkovPosterior",
         "structural.nested_markov_posterior",
     );
-    let direct = NestedPosteriorArtifact::build(
+    let direct = NestedPosteriorArtifact::build_kernel(
         &input,
         &FitOptions::default(),
         Prior::default(),
@@ -252,7 +252,7 @@ fn nested_posterior_measured_scalars_equal_the_compiled_family() {
         &ctx,
     )
     .unwrap();
-    let direct = NestedPosteriorArtifact::build_measured(
+    let direct = NestedPosteriorArtifact::build_measured_kernel(
         &input,
         &FitOptions::default(),
         prior,
@@ -596,10 +596,13 @@ fn scenario_covariance_equals_the_compiled_family_under_both_methods() {
             "SharedScenarioCovariance",
             "structural.shared_scenario_covariance",
         );
-        assert_same_covariance(&spec.compute(&ctx).unwrap(), &compiled.covariance(&ctx).unwrap());
+        assert_same_covariance(
+            &spec.compute_kernel(&ctx).unwrap(),
+            &compiled.covariance(&ctx).unwrap(),
+        );
         let limits = ScenarioCovarianceConsumeLimits::default();
         assert_same_covariance(
-            &spec.compute_within(&ctx, &limits).unwrap(),
+            &spec.compute_within_kernel(&ctx, &limits).unwrap(),
             &compiled.covariance_within(&ctx, &limits).unwrap(),
         );
     }
@@ -719,12 +722,12 @@ fn external_feedback_report_equals_the_compiled_family() {
         "ExternalFeedbackEquilibrium",
         "cyclic.external_feedback_equilibrium",
     );
-    let direct = request.execute(resolver, &ctx).unwrap();
+    let direct = request.execute_kernel(resolver, &ctx).unwrap();
     let twin = compiled.evaluate(resolver, &ctx).unwrap();
     assert_eq!(antecedent_io::to_cbor(&direct).unwrap(), antecedent_io::to_cbor(&twin).unwrap());
     assert_eq!(direct, twin);
     // Without a resolver both refuse before anything runs, with the same typed refusal.
-    let direct = request.execute(None, &ctx).unwrap_err();
+    let direct = request.execute_kernel(None, &ctx).unwrap_err();
     let twin = compiled.evaluate(None, &ctx).unwrap_err();
     assert_eq!(direct.to_string(), twin.to_string());
 }
@@ -910,7 +913,7 @@ fn sampled_counterfactual_transport_estimate_and_interval_equal_the_compiled_fam
         "SampledCounterfactualTransportInterval",
         "structural.sampled_counterfactual_transport_interval",
     );
-    let direct = SampledWire::measure(&bytes, &direct.identity(), limits, &ctx).unwrap();
+    let direct = SampledWire::measure_kernel(&bytes, &direct.identity(), limits, &ctx).unwrap();
     let twin = interval.measure(&ctx).unwrap();
     assert_same_measured(&direct, &twin);
     assert_eq!(direct.report().scalars[0].name, "target_probability");

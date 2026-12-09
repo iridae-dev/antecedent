@@ -20,6 +20,7 @@ use antecedent::gcm::{
     counterfactual_contrasts, interventional_mean, population_do_contrast,
     simultaneous_hard_counterfactual,
 };
+use antecedent::gcm::{KdeDoSampler, WeightingDoSampler};
 use antecedent::prelude::{Intervention, TabularData, Value, VariableId};
 use antecedent::query::{DoSamplerMethod, DoSamplerTarget, ModelEvaluationTarget, ModelOperation};
 use numpy::PyArray1;

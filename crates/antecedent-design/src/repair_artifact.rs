@@ -1526,13 +1526,13 @@ impl RepairReportArtifact {
             .map_err(|e| RepairArtifactError::invalid(e.to_string()))?;
             let regimes: Vec<EvidenceRegime> = catalog.regimes.to_vec();
             let verdict = match rebuilt {
-                Rebuilt::Transport(family) => family.check_regimes(regimes, ctx),
+                Rebuilt::Transport(family) => family.check_regimes_kernel(regimes, ctx),
                 Rebuilt::Backdoor(family) => family.check_regimes(&regimes, ctx),
-                Rebuilt::ZTransport(family) => family.check_regimes(regimes, ctx),
-                Rebuilt::FrontDoor(family) => family.check_regimes(&regimes, ctx),
-                Rebuilt::Instrument(family) => family.check_regimes(&regimes, ctx),
-                Rebuilt::Hedge(family) => family.check_regimes(&regimes, ctx),
-                Rebuilt::Sensitivity(family) => family.check_regimes(&regimes, ctx),
+                Rebuilt::ZTransport(family) => family.check_regimes_kernel(regimes, ctx),
+                Rebuilt::FrontDoor(family) => family.check_regimes_kernel(&regimes, ctx),
+                Rebuilt::Instrument(family) => family.check_regimes_kernel(&regimes, ctx),
+                Rebuilt::Hedge(family) => family.check_regimes_kernel(&regimes, ctx),
+                Rebuilt::Sensitivity(family) => family.check_regimes_kernel(&regimes, ctx),
             }
             .map_err(|RepairCancelled| RepairArtifactError::budget("the replay was cancelled"))?;
             if classify_verdict(&verdict, blocked) != stored {

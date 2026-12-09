@@ -102,7 +102,7 @@ fn a_compiled_static_selective_search_is_the_adapter_fresh_and_resumed() {
         let compiled = selective(&CompiledExecution::run(&study, &ctx()).unwrap());
 
         let mut adapter = StaticSelectiveDiscovery::new();
-        let report = adapter.run(&contract, &data, &ctx()).unwrap();
+        let report = adapter.run_kernel(&contract, &data, &ctx()).unwrap();
         let direct = adapter.outcome().unwrap();
         assert_eq!(compiled.outcome.result_identity, direct.result_identity);
         assert_eq!(compiled.outcome.structure_identity, direct.structure_identity);

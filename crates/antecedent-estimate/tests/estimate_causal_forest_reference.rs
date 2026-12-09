@@ -164,7 +164,7 @@ fn trees_effects_and_dispersion_match_the_exact_reference() {
             let seed = run["seed"].as_u64().unwrap();
             let prepared = forest.prepare(&pb.data, &pb.estimand, &pb.query).unwrap();
             let ctx = ExecutionContext::for_tests(seed);
-            let fit = forest.fit(&prepared, &ctx, AssumptionSet::new());
+            let fit = forest.fit_kernel(&prepared, &ctx, AssumptionSet::new());
             if run["refused_no_estimate"].as_bool().unwrap() {
                 let message =
                     fit.err().unwrap_or_else(|| panic!("{name}: expected refusal")).to_string();
@@ -240,7 +240,7 @@ fn trees_effects_and_dispersion_match_the_exact_reference() {
             let mut dml = DmlAte::new().with_folds(5.min(pb.n));
             dml.units = forest.units.clone();
             let dml_problem = dml.prepare(&pb.data, &pb.estimand, &pb.query).unwrap();
-            let marginal = dml.fit(&dml_problem, &ctx, AssumptionSet::new()).unwrap();
+            let marginal = dml.fit_kernel(&dml_problem, &ctx, AssumptionSet::new()).unwrap();
             assert_eq!(effect.ate, marginal.ate, "{name}: marginal effect");
             assert_eq!(effect.se_analytic(), marginal.se_analytic(), "{name}: marginal se");
         }
@@ -257,7 +257,7 @@ fn a_table_of_two_minimum_leaves_without_honesty_does_not_depend_on_the_seed() {
     for seed in [1u64, 7, 99, 12_345] {
         let prepared = forest.prepare(&pb.data, &pb.estimand, &pb.query).unwrap();
         let effect = forest
-            .fit(&prepared, &ExecutionContext::for_tests(seed), AssumptionSet::new())
+            .fit_kernel(&prepared, &ExecutionContext::for_tests(seed), AssumptionSet::new())
             .unwrap();
         let cate = effect.heterogeneity.cate.as_ref().unwrap().to_vec();
         let trees = portable(&effect);
@@ -296,7 +296,7 @@ fn settings_and_declarations_the_forest_cannot_honour_are_refused() {
     let pb = problem(case);
     let fit = |forest: CausalForest| {
         let prepared = forest.prepare(&pb.data, &pb.estimand, &pb.query)?;
-        forest.fit(&prepared, &ExecutionContext::for_tests(1), AssumptionSet::new())
+        forest.fit_kernel(&prepared, &ExecutionContext::for_tests(1), AssumptionSet::new())
     };
     let base = || forest_of(case);
     assert_refused(fit(base().with_n_trees(0)), "CausalForest requires at least one tree");

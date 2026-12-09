@@ -116,7 +116,7 @@ fn original(
     let est = LinearAdjustmentAte::new().with_bootstrap_replicates(0);
     let prep = est.prepare(data, estimand, query).unwrap();
     let mut ws = EstimationWorkspace::default();
-    est.fit(&prep, &mut ws, &ExecutionContext::for_tests(7), AssumptionSet::new()).unwrap()
+    est.fit_kernel(&prep, &mut ws, &ExecutionContext::for_tests(7), AssumptionSet::new()).unwrap()
 }
 
 #[test]

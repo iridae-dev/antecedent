@@ -336,7 +336,8 @@ mod tests {
         let query =
             AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
         let estimator = LinearAdjustmentAte::new().with_bootstrap_replicates(0);
-        let err = estimator.estimate_streamed(&data, &estimand, &query, 16, 1 << 20).unwrap_err();
+        let err =
+            estimator.estimate_streamed_kernel(&data, &estimand, &query, 16, 1 << 20).unwrap_err();
         assert_eq!(err.reason_code(), Some("treatment_level_undeclared"));
         assert!(
             err.to_string()
@@ -344,26 +345,28 @@ mod tests {
         );
         let exclude =
             estimator.clone().with_other_levels(crate::propensity::OtherLevels::ExcludeUndeclared);
-        let err = exclude.estimate_streamed(&data, &estimand, &query, 16, 1 << 20).unwrap_err();
+        let err =
+            exclude.estimate_streamed_kernel(&data, &estimand, &query, 16, 1 << 20).unwrap_err();
         assert_eq!(err.reason_code(), Some("route_not_supported"));
         assert!(
             estimator
                 .with_dose_reading(true)
-                .estimate_streamed(&data, &estimand, &query, 16, 1 << 20)
+                .estimate_streamed_kernel(&data, &estimand, &query, 16, 1 << 20)
                 .is_ok()
         );
         let binary: Vec<f64> = (0..60).map(|i| f64::from(i % 2)).collect();
         let data =
             TabularData::from_f64_columns([("t", binary.as_slice()), ("y", outcome.as_slice())])
                 .unwrap();
-        assert!(exclude.estimate_streamed(&data, &estimand, &query, 16, 1 << 20).is_ok());
+        assert!(exclude.estimate_streamed_kernel(&data, &estimand, &query, 16, 1 << 20).is_ok());
         let absent = AverageEffectQuery::with_levels(
             VariableId::from_raw(0),
             VariableId::from_raw(1),
             0.0,
             2.0,
         );
-        let err = exclude.estimate_streamed(&data, &estimand, &absent, 16, 1 << 20).unwrap_err();
+        let err =
+            exclude.estimate_streamed_kernel(&data, &estimand, &absent, 16, 1 << 20).unwrap_err();
         assert_eq!(err.reason_code(), Some("arm_not_populated"));
     }
 
@@ -387,7 +390,7 @@ mod tests {
             .with_treatment_declaration(crate::propensity::TreatmentDeclaration::Levels);
         let resident = estimator.prepare(&data, &estimand, &query).unwrap_err();
         let streamed =
-            estimator.estimate_streamed(&data, &estimand, &query, 16, 1 << 20).unwrap_err();
+            estimator.estimate_streamed_kernel(&data, &estimand, &query, 16, 1 << 20).unwrap_err();
         for error in [resident, streamed] {
             assert_eq!(error.reason_code(), Some("arm_not_populated"));
             assert!(error.to_string().contains("level 4 has no"));
@@ -410,14 +413,15 @@ mod tests {
             1.0,
         );
         let estimator = LinearAdjustmentAte::new().with_bootstrap_replicates(0);
-        let dose = estimator.estimate_streamed(&data, &estimand, &query, 16, 1 << 20).unwrap();
+        let dose =
+            estimator.estimate_streamed_kernel(&data, &estimand, &query, 16, 1 << 20).unwrap();
         assert_eq!(
             dose.classification.map(crate::propensity::TreatmentClassification::as_str),
             Some("dose")
         );
         let err = estimator
             .with_treatment_declaration(crate::propensity::TreatmentDeclaration::Levels)
-            .estimate_streamed(&data, &estimand, &query, 16, 1 << 20)
+            .estimate_streamed_kernel(&data, &estimand, &query, 16, 1 << 20)
             .unwrap_err();
         assert_eq!(err.reason_code(), Some("treatment_level_undeclared"));
     }
@@ -433,10 +437,10 @@ mod tests {
             let mut workspace = EstimationWorkspace::default();
             let ctx = ExecutionContext::for_tests(1);
             let resident =
-                estimator.fit(&prep, &mut workspace, &ctx, AssumptionSet::new()).unwrap();
+                estimator.fit_kernel(&prep, &mut workspace, &ctx, AssumptionSet::new()).unwrap();
             // A batch far smaller than the row count: many batches, one window.
             let streamed =
-                estimator.estimate_streamed(&data, &estimand, &query, 97, 1 << 24).unwrap();
+                estimator.estimate_streamed_kernel(&data, &estimand, &query, 97, 1 << 24).unwrap();
             assert!(streamed.batches > 1, "{kind:?}: the rows were read in several batches");
             assert_eq!(streamed.source_passes, 2, "{kind:?}");
             assert_eq!(Some(streamed.n_obs), resident.provenance.n_obs, "{kind:?}: complete cases");
@@ -462,7 +466,8 @@ mod tests {
         let design_bytes = 4_000_u64 * 4 * 8;
         let budget = design_bytes / 2;
         // The reduction runs under a ceiling smaller than the design it never builds.
-        let streamed = estimator.estimate_streamed(&data, &estimand, &query, 97, budget).unwrap();
+        let streamed =
+            estimator.estimate_streamed_kernel(&data, &estimand, &query, 97, budget).unwrap();
         assert!(streamed.reserved_bytes <= budget, "{} bytes reserved", streamed.reserved_bytes);
         // The route-level choice over the same shape agrees: both resident alternatives
         // are rejected for want of memory and the streamed reduction is chosen.
@@ -503,7 +508,7 @@ mod tests {
         let (data, estimand, query) = fixture(200);
         let bootstrap = LinearAdjustmentAte::new().with_bootstrap_replicates(50);
         assert!(!bootstrap.supports_streamed_reduction());
-        assert!(bootstrap.estimate_streamed(&data, &estimand, &query, 64, 1 << 20).is_err());
+        assert!(bootstrap.estimate_streamed_kernel(&data, &estimand, &query, 64, 1 << 20).is_err());
         let robust = LinearAdjustmentAte::new()
             .with_se_kind(AnalyticSeKind::Hc3)
             .with_bootstrap_replicates(0);
@@ -514,6 +519,6 @@ mod tests {
     fn a_ceiling_below_the_window_refuses_instead_of_reading() {
         let (data, estimand, query) = fixture(500);
         let estimator = LinearAdjustmentAte::new().with_bootstrap_replicates(0);
-        assert!(estimator.estimate_streamed(&data, &estimand, &query, 64, 8).is_err());
+        assert!(estimator.estimate_streamed_kernel(&data, &estimand, &query, 64, 8).is_err());
     }
 }

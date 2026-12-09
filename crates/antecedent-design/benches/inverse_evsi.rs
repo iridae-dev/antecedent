@@ -271,13 +271,13 @@ fn bench_exact_ranking(c: &mut Criterion) {
     let ctx = ExecutionContext::for_tests(3);
     let objective =
         DesignObjective::ReduceDecisionRegret { decision: DecisionProblemId::from_raw(0) };
-    let once = ranker.rank(&objective, &candidates, &eval, &ctx).expect("rank");
+    let once = ranker.rank_kernel(&objective, &candidates, &eval, &ctx).expect("rank");
     println!(
         "exact ranking: evaluations={} samples={} early_stopped={}",
         once.budget.evaluations, once.budget.samples, once.early_stopped
     );
     c.bench_function("rank_exact_decision_16_candidates", |b| {
-        b.iter(|| ranker.rank(&objective, &candidates, &eval, &ctx).expect("rank"));
+        b.iter(|| ranker.rank_kernel(&objective, &candidates, &eval, &ctx).expect("rank"));
     });
 }
 
@@ -340,7 +340,7 @@ fn bench_effect_width(c: &mut Criterion) {
     let objective = DesignObjective::ReduceEffectPosteriorWidth {
         query: antecedent_core::QueryId::from_raw(0),
     };
-    let once = ranker.rank(&objective, &candidates, &eval, &ctx).expect("rank");
+    let once = ranker.rank_kernel(&objective, &candidates, &eval, &ctx).expect("rank");
     println!(
         "effect width ranking: evaluations={} samples={} early_stopped={} first_samples={}",
         once.budget.evaluations,
@@ -349,7 +349,7 @@ fn bench_effect_width(c: &mut Criterion) {
         once.ranked[0].monte_carlo.samples
     );
     c.bench_function("rank_exact_effect_width_8_envs_p24", |b| {
-        b.iter(|| ranker.rank(&objective, &candidates, &eval, &ctx).expect("rank"));
+        b.iter(|| ranker.rank_kernel(&objective, &candidates, &eval, &ctx).expect("rank"));
     });
 }
 

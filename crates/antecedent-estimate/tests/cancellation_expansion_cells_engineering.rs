@@ -180,7 +180,7 @@ fn fit(
 ) -> Result<EffectEstimate, EstimationError> {
     let (data, estimand, query) = build(raw);
     let problem = est.prepare(&data, &estimand, &query)?;
-    est.fit(&problem, &mut AipwWorkspace::default(), ctx, AssumptionSet::new())
+    est.fit_kernel(&problem, &mut AipwWorkspace::default(), ctx, AssumptionSet::new())
 }
 
 fn penalized(grid: &[f64]) -> AipwAte {
@@ -478,7 +478,7 @@ fn dml_stops_at_a_fold_and_every_stop_is_the_typed_cancellation() {
         let est = DmlAte::new().with_score(score);
         let call = |ctx: &ExecutionContext| -> Result<EffectEstimate, EstimationError> {
             let problem = est.prepare(&data, &estimand, &query)?;
-            est.fit(&problem, ctx, AssumptionSet::new())
+            est.fit_kernel(&problem, ctx, AssumptionSet::new())
         };
         let stop = |error: &EstimationError| {
             let (code, message) = refused(error);

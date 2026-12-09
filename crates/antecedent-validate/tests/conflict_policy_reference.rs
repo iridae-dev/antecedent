@@ -14,7 +14,9 @@ use antecedent_prob::{
     ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior, PriorSet, PriorSpec,
 };
 use antecedent_stats::gaussian_kl;
-use antecedent_validate::conflict::{ConflictPolicy, ConflictSignals, apply_conflict_and_compose};
+use antecedent_validate::conflict::{
+    ConflictPolicy, ConflictSignals, apply_conflict_and_compose_kernel,
+};
 use serde_json::Value;
 
 fn reference() -> Value {
@@ -98,9 +100,13 @@ fn shrink_then_compose_equals_the_precision_weighted_reference() {
             });
             signals.push(ConflictSignals { p_value: opt(&src["p"]), kl: opt(&src["kl"]) });
         }
-        let (composed, summary) =
-            apply_conflict_and_compose(&sources, &baseline, &ConflictPolicy::new(), &signals)
-                .expect("compose");
+        let (composed, summary) = apply_conflict_and_compose_kernel(
+            &sources,
+            &baseline,
+            &ConflictPolicy::new(),
+            &signals,
+        )
+        .expect("compose");
         let applied = case["applied"].as_array().expect("applied");
         for (i, want) in applied.iter().enumerate() {
             let want = want.as_f64().expect("alpha");

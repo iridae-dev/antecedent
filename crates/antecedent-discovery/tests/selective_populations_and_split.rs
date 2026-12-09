@@ -98,7 +98,7 @@ fn populations_with_a_known_graph_difference_report_exactly_that_edge() {
         PopulationRows { population: "south", data: &south },
         PopulationRows { population: "north", data: &north },
     ];
-    let report = driver.run(&contract(), &rows, &ctx()).unwrap().clone();
+    let report = driver.run_kernel(&contract(), &rows, &ctx()).unwrap().clone();
 
     // Label order, not request order.
     let labels: Vec<&str> = report.populations.iter().map(|p| p.population.as_str()).collect();

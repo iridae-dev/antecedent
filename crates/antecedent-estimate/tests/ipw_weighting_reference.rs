@@ -74,7 +74,7 @@ fn weighted_effect_and_standard_error_match_the_multiprecision_refit() {
                 PropensityWeighting::new().with_bootstrap_replicates(0).with_overlap(overlap);
             let prepared = estimator.prepare(&data, &estimand, &query).unwrap();
             let got = estimator
-                .fit(
+                .fit_kernel(
                     &prepared,
                     &mut PropensityEstimationWorkspace::default(),
                     &ExecutionContext::for_tests(3),

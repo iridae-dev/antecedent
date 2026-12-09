@@ -84,7 +84,7 @@ fn weighted_linear_gaussian_refits_match_exact_weighted_least_squares() {
     let warm_y: Vec<f64> = warm.iter().map(|v| 2.0 * v + (v * 1.3).sin()).collect();
     let warm_x2: Vec<f64> = warm.iter().map(|v| (v * 0.7).cos()).collect();
     let (_, mut assignments) = registry
-        .assign_and_fit(
+        .assign_and_fit_kernel(
             &model,
             &table(&[warm.as_slice(), warm_x2.as_slice(), warm_y.as_slice()]),
             SelectionPolicy::BestScore,
@@ -100,10 +100,16 @@ fn weighted_linear_gaussian_refits_match_exact_weighted_least_squares() {
         let data = table(&[&x1, &x2, &y]);
         let store = if weights.contains(&0.0) {
             registry
-                .refit_frequency_weighted_polled(&model, &data, &assignments, &weights, &|| false)
+                .refit_frequency_weighted_polled_kernel(
+                    &model,
+                    &data,
+                    &assignments,
+                    &weights,
+                    &|| false,
+                )
                 .unwrap()
         } else {
-            registry.refit_weighted(&model, &data, &assignments, &weights).unwrap()
+            registry.refit_weighted_kernel(&model, &data, &assignments, &weights).unwrap()
         };
         let slot = |i: usize| &store.slots[i];
         let MechanismSlot::LinearGaussian { intercept, sigma, .. } = slot(0) else {

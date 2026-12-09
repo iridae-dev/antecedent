@@ -42,16 +42,23 @@ fn external_factory_aipw_matches_the_builtin_score_and_refuses_bootstrap() {
     )
     .unwrap();
     let ctx = ExecutionContext::for_tests(3);
-    let built_in =
-        estimator.fit(&prep, &mut AipwWorkspace::default(), &ctx, AssumptionSet::new()).unwrap();
+    let built_in = estimator
+        .fit_kernel(&prep, &mut AipwWorkspace::default(), &ctx, AssumptionSet::new())
+        .unwrap();
     let external = estimator
-        .fit_with_factories(&prep, &ctx, AssumptionSet::new(), outcome.as_ref(), treatment.as_ref())
+        .fit_with_factories_kernel(
+            &prep,
+            &ctx,
+            AssumptionSet::new(),
+            outcome.as_ref(),
+            treatment.as_ref(),
+        )
         .unwrap();
     assert!((built_in.ate - external.ate).abs() < 1e-8);
     assert_eq!(external.crossfit.learner_provenance.len(), 15);
     assert!(
         AipwAte::new()
-            .fit_with_factories(
+            .fit_with_factories_kernel(
                 &prep,
                 &ctx,
                 AssumptionSet::new(),
@@ -179,7 +186,7 @@ fn aipw_runs_the_complete_interval_procedure_on_both_bootstrap_routes() {
     let est = AipwAte::new().with_bootstrap_replicates(cap);
     let fit = |est: &AipwAte| {
         let prep = est.prepare(&data, &estimand, &query).unwrap();
-        est.fit(
+        est.fit_kernel(
             &prep,
             &mut AipwWorkspace::default(),
             &ExecutionContext::for_tests(3),
@@ -236,8 +243,9 @@ fn checked_aipw_executes_retained_target_and_rebinds_rows() {
     assert_eq!(rebound.lowering().rows.as_ref(), checked.lowering().rows.as_ref());
 
     let mut workspace = AipwWorkspace::default();
-    let estimate =
-        estimator.fit_checked(&checked, &mut workspace, &ExecutionContext::for_tests(441)).unwrap();
+    let estimate = estimator
+        .fit_checked_kernel(&checked, &mut workspace, &ExecutionContext::for_tests(441))
+        .unwrap();
     assert!((estimate.ate - 2.0).abs() < 0.15, "AIPW estimate {}", estimate.ate);
 }
 
@@ -276,12 +284,18 @@ fn checked_trimmed_aipw_retains_its_policy_and_matches_the_plain_fit() {
     assert_eq!(rebound.lowering().procedure, CheckedAipwProcedure::TrimmedLogisticOls);
 
     let mut workspace = AipwWorkspace::default();
-    let sealed =
-        estimator.fit_checked(&checked, &mut workspace, &ExecutionContext::for_tests(441)).unwrap();
+    let sealed = estimator
+        .fit_checked_kernel(&checked, &mut workspace, &ExecutionContext::for_tests(441))
+        .unwrap();
     let query = identification.average_effect().unwrap();
     let problem = estimator.prepare(&data, &identification.estimands[0], query).unwrap();
     let plain = estimator
-        .fit(&problem, &mut workspace, &ExecutionContext::for_tests(441), AssumptionSet::new())
+        .fit_kernel(
+            &problem,
+            &mut workspace,
+            &ExecutionContext::for_tests(441),
+            AssumptionSet::new(),
+        )
         .unwrap();
     assert_eq!(sealed.ate.to_bits(), plain.ate.to_bits());
     assert_eq!(sealed.se_analytic().to_bits(), plain.se_analytic().to_bits());
@@ -297,7 +311,7 @@ fn checked_trimmed_aipw_retains_its_policy_and_matches_the_plain_fit() {
 
     // An estimator whose policy differs from the receipt cannot execute it.
     let untrimmed = AipwAte::new().with_bootstrap_replicates(6);
-    assert!(untrimmed.fit_checked(&checked, &mut workspace, &ctx()).is_err());
+    assert!(untrimmed.fit_checked_kernel(&checked, &mut workspace, &ctx()).is_err());
     assert!(untrimmed.rebind_checked(&checked, &data).is_err());
 }
 
@@ -316,11 +330,11 @@ fn aipw_attached_bootstrap_equals_the_one_shot_fit_on_every_route() {
         let boot = AipwAte::new().with_bootstrap_replicates(30);
         let prep = boot.prepare(&data, &estimand, &query).unwrap();
         let mut ws = AipwWorkspace::default();
-        let full = boot.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let full = boot.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         let point_only = boot.clone().with_bootstrap_replicates(0);
-        let point = point_only.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let point = point_only.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert!(point.se_bootstrap().is_none());
-        let attached = boot.attach_bootstrap(&prep, &mut ws, &ctx(), point).unwrap();
+        let attached = boot.attach_bootstrap_kernel(&prep, &mut ws, &ctx(), point).unwrap();
         assert_eq!(attached.ate.to_bits(), full.ate.to_bits());
         assert!(full.se_bootstrap().is_some());
         assert_eq!(attached.se_bootstrap(), full.se_bootstrap());
@@ -338,7 +352,7 @@ fn aipw_recovers_ate_two() {
     let est = AipwAte::new().with_bootstrap_replicates(30);
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = AipwWorkspace::default();
-    let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+    let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
     assert!((effect.ate - 2.0).abs() < 0.3, "ate={}", effect.ate);
     assert!(effect.se_bootstrap().is_some());
     assert!(effect.diagnostics.overlap_report.is_some());
@@ -361,7 +375,7 @@ fn aipw_recovers_att_two() {
     let est = AipwAte::new().with_bootstrap_replicates(0);
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = AipwWorkspace::default();
-    let fit = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+    let fit = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
     assert!((fit.ate - 2.0).abs() < 0.35, "att={}", fit.ate);
 }
 
@@ -592,7 +606,7 @@ fn aipw_hc1_multiway_newey_west_finite_se() {
             .with_panel_times((0..n as i64).collect());
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = AipwWorkspace::default();
-        let fit = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let fit = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         let rel = (fit.se_analytic() - jackknife).abs() / jackknife;
         assert!(
             rel < BAND,
@@ -623,9 +637,9 @@ fn aipw_trim_excludes_extreme_propensity_unit() {
     };
     let mut ws = AipwWorkspace::default();
     let prep = untrimmed.prepare(&data, &estimand, &query).unwrap();
-    let raw = untrimmed.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+    let raw = untrimmed.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
     let prep = trimmed.prepare(&data, &estimand, &query).unwrap();
-    let clean = trimmed.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+    let clean = trimmed.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
 
     assert!((raw.ate - 2.0).abs() > 1.0, "outlier should distort untrimmed ate={}", raw.ate);
     assert!((clean.ate - 2.0).abs() < 0.35, "trimmed ate={}", clean.ate);
@@ -641,7 +655,7 @@ fn aipw_works_with_efficient_backdoor_estimand() {
     let est = AipwAte::new().with_bootstrap_replicates(0);
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = AipwWorkspace::default();
-    let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+    let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
     assert!((effect.ate - 2.0).abs() < 0.3, "ate={}", effect.ate);
 }
 
@@ -658,7 +672,7 @@ fn jackknife_se(t: &[f64], y: &[f64], z: &[f64], est: &AipwAte) -> f64 {
         };
         let (data, estimand) = build_dataset(keep(t), keep(y), keep(z));
         let prep = est.prepare(&data, &estimand, &query).unwrap();
-        loo.push(est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap().ate);
+        loo.push(est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap().ate);
     }
     let mean = loo.iter().sum::<f64>() / n as f64;
     let ss: f64 = loo.iter().map(|v| (v - mean).powi(2)).sum();
@@ -693,7 +707,7 @@ fn ate_analytic_se_matches_jackknife_under_misspecified_propensity() {
     let (data, estimand) = build_dataset(t.clone(), y.clone(), z.clone());
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let prep = est.prepare(&data, &estimand, &query).unwrap();
-    let fit = est.fit(&prep, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new());
+    let fit = est.fit_kernel(&prep, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new());
     let fit = fit.unwrap();
     let jk = jackknife_se(&t, &y, &z, &est);
     let rel = (fit.se_analytic() - jk).abs() / jk;
@@ -707,14 +721,14 @@ fn point_estimate_does_not_depend_on_the_requested_se_kind() {
     let mut ws = AipwWorkspace::default();
     let base = AipwAte::new().with_bootstrap_replicates(0);
     let prep = base.prepare(&data, &estimand, &query).unwrap();
-    let iid = base.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+    let iid = base.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
     let clusters: Vec<u32> = (0..400).map(|i| u32::try_from(i / 4).unwrap_or(0)).collect();
     for est in [
         base.clone().with_se_kind(AnalyticSeKind::Hc1),
         base.clone().with_se_kind(AnalyticSeKind::Cluster).with_cluster_ids(clusters.clone()),
     ] {
         let prep = est.prepare(&data, &estimand, &query).unwrap();
-        let fit = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let fit = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert_eq!(fit.ate.to_bits(), iid.ate.to_bits(), "{:?}", est.inference.se_kind);
         assert!(fit.scores.table.is_some());
         assert!(fit.joint.covariance.is_none() && fit.scores.inference.is_none());
@@ -757,7 +771,7 @@ fn weighted_constant_ate_has_no_spurious_normalizing_mass_variance() {
         }
         let prepared = est.prepare(&data, &estimand, &query).unwrap();
         let fit = est
-            .fit(&prepared, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new())
+            .fit_kernel(&prepared, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new())
             .unwrap();
         assert!((fit.ate - 10.0).abs() < 1e-10, "trimmed={trimmed}: {}", fit.ate);
         assert!(fit.se_analytic() < 1e-9, "trimmed={trimmed}: {}", fit.se_analytic());
@@ -1042,12 +1056,13 @@ fn aipw_bootstrap_follows_the_declared_sampling_design() {
 
     // Undeclared, the rows are one-row subjects and the row draw is the default.
     let prep = base.prepare(&data, &estimand, &query).unwrap();
-    base.fit(&prep, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new()).unwrap();
+    base.fit_kernel(&prep, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new()).unwrap();
 
     // A declared trajectory design with no subject labels is a row-level draw.
     let declared = base.clone().with_sampling_design(IndependentSubjectTrajectories);
     let prep = declared.prepare(&data, &estimand, &query).unwrap();
-    let refused = declared.fit(&prep, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new());
+    let refused =
+        declared.fit_kernel(&prep, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new());
     assert!(
         matches!(
             refused,
@@ -1061,7 +1076,7 @@ fn aipw_bootstrap_follows_the_declared_sampling_design() {
     let trajectories = declared.with_se_kind(AnalyticSeKind::Cluster).with_cluster_ids(subjects);
     let prep = trajectories.prepare(&data, &estimand, &query).unwrap();
     let fit = trajectories
-        .fit(&prep, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new())
+        .fit_kernel(&prep, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new())
         .unwrap();
     assert!(fit.se_bootstrap().is_some());
 }

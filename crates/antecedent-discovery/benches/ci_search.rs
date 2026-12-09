@@ -187,7 +187,7 @@ fn main() {
     for threads in [1u32, 4] {
         let ctx = context(threads);
         let (elapsed, r) = measure("pc", threads, || {
-            pc.run(&tab, &tab_vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap()
+            pc.run_kernel(&tab, &tab_vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap()
         });
         let d = digest(&[
             links(&r.evidence.links),
@@ -200,7 +200,7 @@ fn main() {
         );
 
         let (elapsed, r) = measure("pcmci+", threads, || {
-            plus.run(&ts, &ts_vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap()
+            plus.run_kernel(&ts, &ts_vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap()
         });
         let d = digest(&[
             links(&r.evidence.links),
@@ -217,7 +217,7 @@ fn main() {
         );
 
         let (elapsed, r) = measure("lpcmci", threads, || {
-            lpcmci.run(&ts, &ts_vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap()
+            lpcmci.run_kernel(&ts, &ts_vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap()
         });
         let d = digest(&[links(&r.evidence.links)]);
         println!(

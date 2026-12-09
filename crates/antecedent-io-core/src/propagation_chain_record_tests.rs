@@ -147,7 +147,7 @@ fn assumption_envelope_retains_two_axes_and_replays_changes() {
     tampered.output_upper_bounds.as_mut().expect("upper")[0] = 99.0_f64.to_bits();
     assert!(matches!(tampered.consume(None, &ctx()), Err(Error::ResultMismatch)));
     let reweighted = record
-        .with_change(
+        .with_change_kernel(
             ChainChangeWire::Reweight {
                 source: "estimate".into(),
                 log_weights: vec![0.0_f64.to_bits(), 0.0_f64.to_bits(), 3.0_f64.to_bits()],
@@ -159,7 +159,7 @@ fn assumption_envelope_retains_two_axes_and_replays_changes() {
     assert!(reweighted.output_weights.is_some());
     assert!(value(stage(&reweighted, "answer"), "lower") > 2.0);
     let withdrawn = record
-        .with_change(ChainChangeWire::Withdraw { source: "bias".into() }, &ctx())
+        .with_change_kernel(ChainChangeWire::Withdraw { source: "bias".into() }, &ctx())
         .expect("withdraw");
     assert_eq!(withdrawn.output_lower_bounds, None);
     assert_eq!(withdrawn.output_upper_bounds, None);
@@ -318,13 +318,14 @@ fn posterior_law_reweights_and_withdraws_with_its_source() {
         Some(vec![2.0_f64.to_bits(), 4.0_f64.to_bits(), 6.0_f64.to_bits(), 8.0_f64.to_bits()])
     );
     let changed = record
-        .with_change(ChainChangeWire::reweight("theta", &[0.0, 0.0, 0.0, 2.0]), &ctx())
+        .with_change_kernel(ChainChangeWire::reweight("theta", &[0.0, 0.0, 0.0, 2.0]), &ctx())
         .expect("reweighted law");
     assert_eq!(changed.output_draws, record.output_draws);
     assert!(changed.output_weights.is_some());
     changed.consume(None, &ctx()).expect("reweighted replay");
-    let withdrawn =
-        record.with_change(ChainChangeWire::withdraw("theta"), &ctx()).expect("withdrawn law");
+    let withdrawn = record
+        .with_change_kernel(ChainChangeWire::withdraw("theta"), &ctx())
+        .expect("withdrawn law");
     assert_eq!(withdrawn.output_draws, None);
     assert_eq!(withdrawn.output_weights, None);
     withdrawn.consume(None, &ctx()).expect("withdrawn replay");
@@ -435,8 +436,9 @@ fn the_consumer_replays_the_stored_bytes_to_identical_results() {
 fn a_single_effective_draw_replays_as_an_unresolved_decision() {
     let mut log_weights = vec![-1000.0; ROWS];
     log_weights[0] = 0.0;
-    let record =
-        release().with_change(ChainChangeWire::reweight("effect", &log_weights), &ctx()).unwrap();
+    let record = release()
+        .with_change_kernel(ChainChangeWire::reweight("effect", &log_weights), &ctx())
+        .unwrap();
     let result = stage(&record, "utility");
     assert_eq!(value(result, "effective_size"), 1.0);
     assert_eq!(value(result, "variance"), 0.0);
@@ -670,7 +672,8 @@ fn bit_values(result: &ChainStageResultWire) -> Vec<(String, u64)> {
 #[test]
 fn withdrawing_a_source_invalidates_exactly_its_dependents() {
     let before = release();
-    let after = before.with_change(ChainChangeWire::withdraw("cost"), &ctx()).expect("changes");
+    let after =
+        before.with_change_kernel(ChainChangeWire::withdraw("cost"), &ctx()).expect("changes");
     for id in ["mapped", "transported"] {
         assert_eq!(stage(&after, id).status, STATUS_CURRENT);
         assert_eq!(bit_values(stage(&after, id)), bit_values(stage(&before, id)));
@@ -684,7 +687,8 @@ fn withdrawing_a_source_invalidates_exactly_its_dependents() {
     assert_ne!(after.identity, before.identity);
     after.consume(None, &ctx()).expect("the changed record replays");
     // The other source: the cost-only stage keeps its numbers bit for bit.
-    let other = before.with_change(ChainChangeWire::withdraw("effect"), &ctx()).expect("changes");
+    let other =
+        before.with_change_kernel(ChainChangeWire::withdraw("effect"), &ctx()).expect("changes");
     assert_eq!(stage(&other, "cost_doubled").status, STATUS_CURRENT);
     assert_eq!(
         bit_values(stage(&other, "cost_doubled")),
@@ -707,7 +711,7 @@ fn a_changed_prior_reweights_exactly_the_stages_that_depend_on_it() {
     let lambda = 1.0;
     let log_weights: Vec<f64> = normal_grid(0.5, 0.6).iter().map(|e| lambda * e).collect();
     let after = before
-        .with_change(ChainChangeWire::reweight("effect", &log_weights), &ctx())
+        .with_change_kernel(ChainChangeWire::reweight("effect", &log_weights), &ctx())
         .expect("changes");
     let shifted = 0.5 + lambda * 0.36;
     let mapped = stage(&after, "mapped");
@@ -728,7 +732,7 @@ fn a_changed_prior_reweights_exactly_the_stages_that_depend_on_it() {
     after.consume(None, &ctx()).expect("replays");
     // Changes append and keep their order.
     let twice = after
-        .with_change(ChainChangeWire::reweight("cost", &vec![0.0; ROWS]), &ctx())
+        .with_change_kernel(ChainChangeWire::reweight("cost", &vec![0.0; ROWS]), &ctx())
         .expect("changes");
     assert_eq!(twice.changes.len(), 2);
     assert_eq!(bit_values(stage(&twice, "mapped")), bit_values(stage(&after, "mapped")));
@@ -738,17 +742,17 @@ fn a_changed_prior_reweights_exactly_the_stages_that_depend_on_it() {
 fn a_change_that_names_no_source_or_fits_no_table_is_refused() {
     let record = release();
     assert!(matches!(
-        record.with_change(ChainChangeWire::withdraw("nowhere"), &ctx()),
+        record.with_change_kernel(ChainChangeWire::withdraw("nowhere"), &ctx()),
         Err(PropagationChainError::Malformed(_))
     ));
     assert!(matches!(
-        record.with_change(ChainChangeWire::reweight("effect", &[0.0, 1.0]), &ctx()),
+        record.with_change_kernel(ChainChangeWire::reweight("effect", &[0.0, 1.0]), &ctx()),
         Err(PropagationChainError::Malformed(_))
     ));
     let withdrawn =
-        record.with_change(ChainChangeWire::withdraw("effect"), &ctx()).expect("changes");
+        record.with_change_kernel(ChainChangeWire::withdraw("effect"), &ctx()).expect("changes");
     assert!(matches!(
-        withdrawn.with_change(ChainChangeWire::reweight("effect", &vec![0.0; ROWS]), &ctx()),
+        withdrawn.with_change_kernel(ChainChangeWire::reweight("effect", &vec![0.0; ROWS]), &ctx()),
         Err(PropagationChainError::Malformed(_))
     ));
 }
@@ -802,7 +806,7 @@ fn a_future_study_updates_the_posterior_before_the_decision_is_re_evaluated() {
     // A changed prior on the parameter re-weights the update with the stages it feeds.
     let log_weights: Vec<f64> = normal_grid(0.5, 1.0).iter().map(|t| 0.5 * t).collect();
     let after = record
-        .with_change(ChainChangeWire::reweight("theta", &log_weights), &ctx())
+        .with_change_kernel(ChainChangeWire::reweight("theta", &log_weights), &ctx())
         .expect("changes");
     assert_eq!(stage(&after, "update").status, STATUS_REWEIGHTED);
     near(value(stage(&after, "update"), "current_expected_utility"), 1.0, 3e-2);
@@ -897,12 +901,13 @@ fn an_interval_is_not_a_spread_a_posterior_or_a_reweightable_source() {
         PropagationChainRecordWire::seal_kernel(interval_draft(ChainReading::Enclosure), &ctx())
             .expect("seals");
     let refusal = record
-        .with_change(ChainChangeWire::reweight("effect", &[0.0, 0.0]), &ctx())
+        .with_change_kernel(ChainChangeWire::reweight("effect", &[0.0, 0.0]), &ctx())
         .expect_err("refused")
         .to_refusal();
     assert_eq!(refusal.next_attempt(), SUPPLY_DRAWS_FOR_INTERVAL);
     // Withdrawing an interval source still invalidates exactly its dependents.
-    let after = record.with_change(ChainChangeWire::withdraw("cost"), &ctx()).expect("changes");
+    let after =
+        record.with_change_kernel(ChainChangeWire::withdraw("cost"), &ctx()).expect("changes");
     assert_eq!(stage(&after, "scaled").status, STATUS_CURRENT);
     assert_eq!(stage(&after, "net").status, STATUS_INVALIDATED);
 }
@@ -1101,13 +1106,14 @@ fn a_changed_assumption_about_a_rate_reweights_exactly_the_expression_that_reads
     let record = PropagationChainRecordWire::seal_kernel(draft, &ctx()).expect("seals");
     let log_weights: Vec<f64> = (0..ROWS).map(|i| 0.5 * (i as f64 / ROWS as f64)).collect();
     let changed = record
-        .with_change(ChainChangeWire::reweight("se", &log_weights), &ctx())
+        .with_change_kernel(ChainChangeWire::reweight("se", &log_weights), &ctx())
         .expect("reweights");
     assert_eq!(stage(&changed, "corrected").status, STATUS_REWEIGHTED);
     assert_eq!(stage(&changed, "doubled_q").status, STATUS_CURRENT);
     assert_eq!(bit_values(stage(&changed, "doubled_q")), bit_values(stage(&record, "doubled_q")));
     assert_ne!(bit_values(stage(&changed, "corrected")), bit_values(stage(&record, "corrected")));
-    let withdrawn = record.with_change(ChainChangeWire::withdraw("sp"), &ctx()).expect("withdraws");
+    let withdrawn =
+        record.with_change_kernel(ChainChangeWire::withdraw("sp"), &ctx()).expect("withdraws");
     assert_eq!(stage(&withdrawn, "corrected").status, STATUS_INVALIDATED);
     assert_eq!(stage(&withdrawn, "doubled_q").status, STATUS_CURRENT);
 }

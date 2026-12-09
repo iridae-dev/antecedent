@@ -1760,7 +1760,7 @@ mod robustness_value {
         let prep = est.prepare(data, estimand, &query).unwrap();
         let mut ws = EstimationWorkspace::default();
         let ctx = ExecutionContext::for_tests(11);
-        let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+        let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
         (ws, ctx, query, original)
     }
 

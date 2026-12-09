@@ -91,8 +91,9 @@ fn bench_rpcmci(c: &mut Criterion) {
         let assign = two_regime_half_split(120);
         b.iter(|| {
             let mut ws = DiscoveryWorkspace::default();
-            let r =
-                alg.run(&data, &vars, &assign, &mut ws, &ExecutionContext::for_tests(1)).unwrap();
+            let r = alg
+                .run_kernel(&data, &vars, &assign, &mut ws, &ExecutionContext::for_tests(1))
+                .unwrap();
             black_box(r.graphs.graphs.len());
         });
     });
@@ -102,8 +103,9 @@ fn bench_rpcmci(c: &mut Criterion) {
         let assign = two_regime_half_split(240);
         b.iter(|| {
             let mut ws = DiscoveryWorkspace::default();
-            let r =
-                alg.run(&data, &vars, &assign, &mut ws, &ExecutionContext::for_tests(2)).unwrap();
+            let r = alg
+                .run_kernel(&data, &vars, &assign, &mut ws, &ExecutionContext::for_tests(2))
+                .unwrap();
             black_box(r.graphs.graphs.len());
         });
     });
@@ -114,7 +116,9 @@ fn bench_rpcmci(c: &mut Criterion) {
         let assign = two_regime_half_split(120);
         let mut ws = DiscoveryWorkspace::default();
         let t0 = Instant::now();
-        let r = alg.run(&data, &vars, &assign, &mut ws, &ExecutionContext::for_tests(1)).unwrap();
+        let r = alg
+            .run_kernel(&data, &vars, &assign, &mut ws, &ExecutionContext::for_tests(1))
+            .unwrap();
         let elapsed = t0.elapsed();
         assert_eq!(r.graphs.graphs.len(), 2);
         soft_budget::check(elapsed < SPARSE_BUDGET, || {
@@ -126,7 +130,9 @@ fn bench_rpcmci(c: &mut Criterion) {
         let assign = two_regime_half_split(240);
         let mut ws = DiscoveryWorkspace::default();
         let t0 = Instant::now();
-        let r = alg.run(&data, &vars, &assign, &mut ws, &ExecutionContext::for_tests(2)).unwrap();
+        let r = alg
+            .run_kernel(&data, &vars, &assign, &mut ws, &ExecutionContext::for_tests(2))
+            .unwrap();
         let elapsed = t0.elapsed();
         assert_eq!(r.graphs.graphs.len(), 2);
         soft_budget::check(elapsed < STRESS_BUDGET, || {

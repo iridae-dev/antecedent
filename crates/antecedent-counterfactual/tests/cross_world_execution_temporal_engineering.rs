@@ -119,11 +119,11 @@ fn ctx() -> ExecutionContext {
 #[test]
 fn a_changed_action_history_reuses_the_abduction() {
     let mut exec = TemporalExecutor::new();
-    exec.execute(&spec(), &ctx()).unwrap();
+    exec.execute_kernel(&spec(), &ctx()).unwrap();
     let mut changed = spec();
     changed.plus.name = "treat_first".to_owned();
     changed.plus.actions = [1.0, 0.0];
-    let reused = exec.execute(&changed, &ctx()).unwrap();
+    let reused = exec.execute_kernel(&changed, &ctx()).unwrap();
     assert_eq!(reused.work.abductions, 0);
     assert_eq!(reused.work.abductions_reused, 4);
     assert_eq!(reused.work.world_predictions, 8);
@@ -141,45 +141,45 @@ fn a_changed_action_history_reuses_the_abduction() {
 #[test]
 fn changed_factual_evidence_or_fit_invalidates_the_abduction() {
     let mut exec = TemporalExecutor::new();
-    exec.execute(&spec(), &ctx()).unwrap();
+    exec.execute_kernel(&spec(), &ctx()).unwrap();
 
     let mut evidence = spec();
     evidence.factual[2].values[4] += 0.25;
-    let a = exec.execute(&evidence, &ctx()).unwrap();
+    let a = exec.execute_kernel(&evidence, &ctx()).unwrap();
     assert_eq!(a.work.abductions, 4);
     assert_eq!(a.work.abductions_reused, 0);
     assert_eq!(a.result, evaluate_temporal_counterfactual(&evidence, &ctx()).unwrap());
 
     let mut refit = spec();
     refit.fit.mechanisms[2].parent_coefficients[3].1 = 1.25;
-    let b = exec.execute(&refit, &ctx()).unwrap();
+    let b = exec.execute_kernel(&refit, &ctx()).unwrap();
     assert_eq!(b.work.abductions, 4);
     assert_eq!(b.result, evaluate_temporal_counterfactual(&refit, &ctx()).unwrap());
 
     let mut snapshot = spec();
     snapshot.snapshot = SnapshotId::new("snapshot-2");
-    let c = exec.execute(&snapshot, &ctx()).unwrap();
+    let c = exec.execute_kernel(&snapshot, &ctx()).unwrap();
     assert_eq!(c.work.abductions, 4);
     assert_ne!(
         c.result.receipt.digest,
-        exec.execute(&spec(), &ctx()).unwrap().result.receipt.digest
+        exec.execute_kernel(&spec(), &ctx()).unwrap().result.receipt.digest
     );
 }
 
 #[test]
 fn refusals_and_cancellation_leave_the_retained_state_unchanged() {
     let mut exec = TemporalExecutor::new();
-    exec.execute(&spec(), &ctx()).unwrap();
+    exec.execute_kernel(&spec(), &ctx()).unwrap();
     let (retained, counters) = (exec.retained_len(), exec.counters());
     let mut unpaired = spec();
     unpaired.plus.units.pop();
-    let error = exec.execute(&unpaired, &ctx()).expect_err("unpaired");
+    let error = exec.execute_kernel(&unpaired, &ctx()).expect_err("unpaired");
     assert_eq!(
         error.refusal().unwrap().detail,
         antecedent_core::reason_details::temporal_counterfactual::UNPAIRED_HISTORIES
     );
     let cancelled = ExecutionContext::for_tests(1);
     cancelled.cancellation.cancel();
-    assert!(exec.execute(&spec(), &cancelled).is_err());
+    assert!(exec.execute_kernel(&spec(), &cancelled).is_err());
     assert_eq!((exec.retained_len(), exec.counters()), (retained, counters));
 }

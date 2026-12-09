@@ -2060,7 +2060,7 @@ mod tests {
             [ObservationAssumption::OutcomeIndependentGiven(Arc::from([VariableId::from_raw(0)]))],
         );
         let response = ObservationMechanismEstimator::default()
-            .estimate_mean_curve(
+            .estimate_mean_curve_kernel(
                 &ContinuousResponseEstimator::new(Arc::from([])),
                 &data,
                 &query,
@@ -2100,7 +2100,7 @@ mod tests {
                 ]))],
             );
         let error = ObservationMechanismEstimator::default()
-            .estimate_mean_curve(
+            .estimate_mean_curve_kernel(
                 &ContinuousResponseEstimator::new(Arc::from([])),
                 &data,
                 &query,
@@ -2351,7 +2351,7 @@ mod tests {
             [ObservationAssumption::OutcomeIndependentGiven(Arc::from([VariableId::from_raw(0)]))],
         );
         let collapsed = ObservationMechanismEstimator::default()
-            .estimate_mean_curve(
+            .estimate_mean_curve_kernel(
                 &ContinuousResponseEstimator::new(Arc::from([])),
                 &large_data,
                 &collapse_query,
@@ -2440,15 +2440,16 @@ mod tests {
         // An unselected row's pseudo-outcome is the outcome-model prediction. With T@-2 in
         // the outcome model it is the noiseless latent outcome; with the declared T@-1 alone
         // it cannot track T@-2.
-        let (adjusted_series, with_design) =
-            estimator.adjust_temporal_series(&data, &query, &[], &[key(-1), key(-2)]).unwrap();
+        let (adjusted_series, with_design) = estimator
+            .adjust_temporal_series_kernel(&data, &query, &[], &[key(-1), key(-2)])
+            .unwrap();
         let (_, outcome) = query.functional.primary_pair().unwrap();
         assert_eq!(
             adjusted_series.float64_slice(outcome).unwrap().as_ptr(),
             with_design.values.as_ptr(),
         );
         let (_, declared_only) =
-            estimator.adjust_temporal_series(&data, &query, &[], &[key(-1)]).unwrap();
+            estimator.adjust_temporal_series_kernel(&data, &query, &[], &[key(-1)]).unwrap();
         let mut worst_design = 0.0_f64;
         let mut worst_declared = 0.0_f64;
         for s in 2..t.len() {
@@ -2468,12 +2469,12 @@ mod tests {
         let anchors: Vec<usize> = (1..t.len()).collect();
         assert!(
             estimator
-                .adjust_temporal_anchors(&data, &query, &[], &[key(-1), key(-2)], &anchors)
+                .adjust_temporal_anchors_kernel(&data, &query, &[], &[key(-1), key(-2)], &anchors)
                 .is_err()
         );
         let anchors: Vec<usize> = (2..t.len()).collect();
         let replicate = estimator
-            .adjust_temporal_anchors(&data, &query, &[], &[key(-1), key(-2)], &anchors)
+            .adjust_temporal_anchors_kernel(&data, &query, &[], &[key(-1), key(-2)], &anchors)
             .unwrap();
         assert!(
             replicate.iter().zip(&with_design.values[2..]).all(|(a, b)| (a - b).abs() < 1e-8),
@@ -2505,19 +2506,19 @@ mod tests {
         let data = noisy_selected_series(n);
         let query = temporal_selected_query(vec![1]);
         let estimator = ObservationMechanismEstimator::default();
-        let (_, series) = estimator.adjust_temporal_series(&data, &query, &[], &[]).unwrap();
+        let (_, series) = estimator.adjust_temporal_series_kernel(&data, &query, &[], &[]).unwrap();
         // Every distinct anchor once, in order: the replicate uses the same time-block
         // folds as the full-series fit and reproduces it exactly.
         let anchors: Vec<usize> = (1..n).collect();
         let replicate =
-            estimator.adjust_temporal_anchors(&data, &query, &[], &[], &anchors).unwrap();
+            estimator.adjust_temporal_anchors_kernel(&data, &query, &[], &[], &anchors).unwrap();
         assert!(replicate.iter().zip(&series.values[1..]).all(|(a, b)| (a - b).abs() < 1e-10));
         // A block bootstrap that draws every tuple twice, adjacently: copies share a fold,
         // so both receive the same out-of-fold nuisances (a copy in the training fold
         // would make the two pseudo-values differ).
         let doubled: Vec<usize> = (1..n).flat_map(|anchor| [anchor, anchor]).collect();
         let replicate =
-            estimator.adjust_temporal_anchors(&data, &query, &[], &[], &doubled).unwrap();
+            estimator.adjust_temporal_anchors_kernel(&data, &query, &[], &[], &doubled).unwrap();
         for pair in replicate.chunks(2) {
             assert!((pair[0] - pair[1]).abs() < 1e-12, "duplicated tuple split across folds");
         }

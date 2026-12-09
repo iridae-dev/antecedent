@@ -301,7 +301,7 @@ fn run_check(
                 replicates: *replicates,
                 block_size: *block_size,
             };
-            DiscoveryCheckReport::Stability(checker.run(
+            DiscoveryCheckReport::Stability(checker.run_kernel(
                 one_series(check, data)?,
                 variables,
                 &mut workspace,
@@ -310,7 +310,7 @@ fn run_check(
         }
         DiscoveryCheck::FalsePositive { transform, replicates } => {
             let checker = FalsePositiveCheck::new(pcmci_for(params), *transform, *replicates);
-            DiscoveryCheckReport::FalsePositive(checker.run(
+            DiscoveryCheckReport::FalsePositive(checker.run_kernel(
                 one_series(check, data)?,
                 variables,
                 &mut workspace,
@@ -319,7 +319,7 @@ fn run_check(
         }
         DiscoveryCheck::Alpha { alphas } => {
             let checker = AlphaThresholdSensitivity::new(pcmci_for(params), Arc::clone(alphas));
-            DiscoveryCheckReport::Stability(checker.run(
+            DiscoveryCheckReport::Stability(checker.run_kernel(
                 one_series(check, data)?,
                 variables,
                 &mut workspace,
@@ -328,7 +328,7 @@ fn run_check(
         }
         DiscoveryCheck::LagWindow { max_lags } => {
             let checker = LagWindowSensitivity::new(pcmci_for(params), Arc::clone(max_lags));
-            DiscoveryCheckReport::Stability(checker.run(
+            DiscoveryCheckReport::Stability(checker.run_kernel(
                 one_series(check, data)?,
                 variables,
                 &mut workspace,
@@ -337,7 +337,7 @@ fn run_check(
         }
         DiscoveryCheck::CiTest { ci_names } => {
             let checker = CiTestSensitivity::new(pcmci_for(params), Arc::clone(ci_names));
-            DiscoveryCheckReport::Stability(checker.run(
+            DiscoveryCheckReport::Stability(checker.run_kernel(
                 one_series(check, data)?,
                 variables,
                 &mut workspace,
@@ -350,7 +350,7 @@ fn run_check(
                 replicates: *replicates,
                 block_size: *block_size,
             };
-            DiscoveryCheckReport::Orientation(checker.run(
+            DiscoveryCheckReport::Orientation(checker.run_kernel(
                 one_series(check, data)?,
                 variables,
                 &mut workspace,
@@ -365,7 +365,7 @@ fn run_check(
                 *n_obs,
                 *n_vars,
             );
-            DiscoveryCheckReport::NullCalibration(checker.run(&mut workspace, ctx)?)
+            DiscoveryCheckReport::NullCalibration(checker.run_kernel(&mut workspace, ctx)?)
         }
         DiscoveryCheck::EnvironmentHoldout { n_discovery } => {
             let DiscoverData::MultiEnv(multi) = data else {
@@ -376,7 +376,7 @@ fn run_check(
             };
             let split = EnvHoldoutSplit::try_prefix(multi.env_count(), *n_discovery)?;
             let checker = EnvironmentHoldout::new(jpcmci_plus_for(params), split);
-            DiscoveryCheckReport::EnvironmentHoldout(checker.run(
+            DiscoveryCheckReport::EnvironmentHoldout(checker.run_kernel(
                 multi,
                 variables,
                 &mut workspace,
@@ -397,7 +397,7 @@ fn run_check(
             let mut checker = RegimeStability::new(rpcmci, assignment);
             checker.replicates = *replicates;
             checker.block_size = *block_size;
-            DiscoveryCheckReport::RegimeStability(checker.run(
+            DiscoveryCheckReport::RegimeStability(checker.run_kernel(
                 one_series(check, data)?,
                 variables,
                 &mut workspace,

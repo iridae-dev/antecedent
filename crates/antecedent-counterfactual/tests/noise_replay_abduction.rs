@@ -43,14 +43,15 @@ fn assert_replay_matches_predict(
     world: &CounterfactualWorld,
 ) -> NoiseTable {
     let ctx = ExecutionContext::for_tests(9);
-    let exo = engine.abduct(data, AbductionMissingPolicy::Error, &ctx).unwrap();
+    let exo = engine.abduct_kernel(data, AbductionMissingPolicy::Error, &ctx).unwrap();
     let n = exo.n_units;
     let n_nodes = exo.n_nodes;
     let outcomes: Vec<VariableId> =
         (0..u32::try_from(n_nodes).unwrap()).map(VariableId::from_raw).collect();
     let mut ws = MechanismWorkspace::default();
-    let predicted =
-        engine.predict(&exo, std::slice::from_ref(world), &outcomes, false, &mut ws, &ctx).unwrap();
+    let predicted = engine
+        .predict_kernel(&exo, std::slice::from_ref(world), &outcomes, false, &mut ws, &ctx)
+        .unwrap();
 
     let table =
         NoiseTable::from_abducted(&engine.model, n, exo.noise.to_vec(), &exo.assumed_columns)
@@ -119,7 +120,7 @@ fn constant_abduction_uses_the_same_support_as_factual_replay() {
     }
     let off_support = TabularData::from_f64_columns([("x", &[1e-10][..])]).unwrap();
     assert!(matches!(
-        engine.abduct(&off_support, AbductionMissingPolicy::Error, &ctx),
+        engine.abduct_kernel(&off_support, AbductionMissingPolicy::Error, &ctx),
         Err(antecedent_counterfactual::CounterfactualError::Model(
             antecedent_model::ModelError::Numerical { .. }
         ))
@@ -142,7 +143,7 @@ fn posterior_noise_disclosure_is_carried_into_the_table() {
     let data = TabularData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())]).unwrap();
 
     let ctx = ExecutionContext::for_tests(9);
-    let exo = engine.abduct(&data, AbductionMissingPolicy::Error, &ctx).unwrap();
+    let exo = engine.abduct_kernel(&data, AbductionMissingPolicy::Error, &ctx).unwrap();
     assert_eq!(exo.kind, NoiseInferenceKind::PosteriorNoise);
 
     let table = assert_replay_matches_predict(&engine, &data, &do_x(0.5));

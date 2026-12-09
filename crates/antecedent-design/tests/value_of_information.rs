@@ -391,7 +391,7 @@ fn ranking_scores_are_the_conjugate_normal_evsi() {
             batch_size: 2,
             rank_uncertainty_threshold: 0.0,
         })
-        .rank(
+        .rank_kernel(
             &DesignObjective::ReduceDecisionRegret { decision: DecisionProblemId::from_raw(0) },
             &candidates,
             &eval,

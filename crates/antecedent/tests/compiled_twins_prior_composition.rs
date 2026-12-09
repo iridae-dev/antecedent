@@ -600,7 +600,7 @@ fn equal_beta_power_prior_declarations_share_a_program_identity_and_a_different_
 
 #[test]
 fn the_conflict_shrunk_composition_equals_the_direct_path_and_binds_its_policy_and_signals() {
-    use antecedent_validate::{ConflictPolicy, ConflictSignals, apply_conflict_and_compose};
+    use antecedent_validate::{ConflictPolicy, ConflictSignals, apply_conflict_and_compose_kernel};
     let ctx = ctx();
     let sources = vec![
         source("near", &[0.5], &[0.5], power(1.0), None),
@@ -623,7 +623,7 @@ fn the_conflict_shrunk_composition_equals_the_direct_path_and_binds_its_policy_a
     assert_eq!(compiled.plan_view().route(), PlanRoute::ExternalPriorComposition);
     #[allow(deprecated)]
     let (direct, direct_summary) =
-        apply_conflict_and_compose(&sources, &baseline, &policy, &signals).unwrap();
+        apply_conflict_and_compose_kernel(&sources, &baseline, &policy, &signals).unwrap();
     let (twin, twin_summary) = compiled.compose(&ctx).unwrap();
     same_composed(&direct, &twin);
     assert_eq!(bits(&direct_summary.alphas_applied), bits(&twin_summary.alphas_applied));
@@ -670,6 +670,6 @@ fn the_conflict_shrunk_composition_equals_the_direct_path_and_binds_its_policy_a
     .unwrap_err();
     #[allow(deprecated)]
     let direct_refusal =
-        apply_conflict_and_compose(&sources, &baseline, &invalid, &[]).unwrap_err();
+        apply_conflict_and_compose_kernel(&sources, &baseline, &invalid, &[]).unwrap_err();
     assert_eq!(refused.to_string(), direct_refusal.to_string());
 }

@@ -242,7 +242,7 @@ impl PreparedDiscretizedComposition {
         contrast: &DiscreteContrast,
         ctx: &ExecutionContext,
     ) -> Result<DiscretizedContrast, DiscretizationRefusal> {
-        Ok(self.bridge.mean_contrast(contrast, ctx)?)
+        Ok(self.bridge.mean_contrast_kernel(contrast, ctx)?)
     }
 
     /// An interval, band, posterior or law-valued reading of a discretized value.

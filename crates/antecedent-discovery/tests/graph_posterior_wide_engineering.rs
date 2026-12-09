@@ -95,7 +95,7 @@ fn run_structure(
     seed: u64,
 ) -> GraphPosterior {
     engine
-        .run(
+        .run_kernel(
             data,
             vars,
             prior,
@@ -114,7 +114,7 @@ fn run_order(
     seed: u64,
 ) -> GraphPosterior {
     engine
-        .run(
+        .run_kernel(
             data,
             vars,
             prior,
@@ -165,7 +165,7 @@ fn mcmc_matches_exhaustive_enumeration_on_five_variables() {
     let (data, vars) = table(&names(5), &cols);
     let prior = GraphPrior::uniform();
     let exact = ExactDagPosterior::new()
-        .run(
+        .run_kernel(
             &data,
             &vars,
             &prior,
@@ -244,7 +244,7 @@ fn a_short_twelve_variable_schedule_is_refused_by_the_gate() {
     for err in [
         StructureMcmc::new()
             .with_schedule(2, 20, 40, 1)
-            .run(
+            .run_kernel(
                 &data,
                 &vars,
                 &max_parents(3),
@@ -255,7 +255,7 @@ fn a_short_twelve_variable_schedule_is_refused_by_the_gate() {
             .unwrap_err(),
         OrderMcmc::new()
             .with_schedule(2, 20, 40, 1)
-            .run(
+            .run_kernel(
                 &data,
                 &vars,
                 &max_parents(3),
@@ -495,7 +495,7 @@ fn assert_exact_posterior_matches_enumeration(n: usize, seed: u64) {
     assert_close(&format!("dynamic programme, {n} variables"), &dp.edge_marginals, &reference);
     if n <= 6 {
         let engine = ExactDagPosterior::new()
-            .run(
+            .run_kernel(
                 &data,
                 &vars,
                 &prior,

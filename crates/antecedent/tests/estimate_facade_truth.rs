@@ -302,7 +302,7 @@ fn build(raw: &Raw) -> (TabularData, IdentifiedEstimand, AverageEffectQuery) {
 fn fit_aipw(est: &AipwAte, raw: &Raw, seed: u64) -> EffectEstimate {
     let (data, estimand, query) = build(raw);
     let problem = est.prepare(&data, &estimand, &query).unwrap();
-    est.fit(
+    est.fit_kernel(
         &problem,
         &mut AipwWorkspace::default(),
         &ExecutionContext::for_tests(seed),

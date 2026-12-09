@@ -305,7 +305,10 @@ fn execute_world_recipe(
     inference: &JointDesignInference,
     ctx: &ExecutionContext,
 ) -> Result<JointDesignLaw, JointPanelError> {
-    match recipe.execute_native(inference, ctx).map_err(|error| execution_failure(ctx, error))? {
+    match recipe
+        .execute_native_kernel(inference, ctx)
+        .map_err(|error| execution_failure(ctx, error))?
+    {
         antecedent_estimate::joint_design::compiled::JointNativeDesignLaw::Moments(law) => Ok(law),
         _ => Err(failure("method-native target is not a joint world-mean law")),
     }

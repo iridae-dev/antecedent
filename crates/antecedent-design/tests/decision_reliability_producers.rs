@@ -54,7 +54,7 @@ fn structurally_shared_rollout_noise_supports_ranking_to_the_carrier() {
         reach_carrier(ProducerOutput::Rollout(rollout_input(RolloutNoise::StructuralExogenous)))
             .unwrap();
     assert_eq!(carrier.joint_law(), JointLawStanding::OneSharedLaw);
-    let ranking = carrier.rank(&RankingRequest::default(), &ctx()).unwrap();
+    let ranking = carrier.rank_kernel(&RankingRequest::default(), &ctx()).unwrap();
     // keep = (3, 1, 2, 2), switch = (1, 1, 2, 0): keep is strictly better in draws 0 and
     // 3, tied in 1 and 2; best probability (1 + 0.5 + 0.5 + 1) / 4 = 0.75.
     let keep = ranking.statements.iter().find(|s| s.id == "keep").unwrap();
@@ -163,7 +163,7 @@ fn cohort_utilities_from_one_law_reach_the_carrier_and_reproduce_the_reported_me
     // The stream is named by the producing source, not by a position.
     assert!(draws.candidates[0].segment.stream.label.contains("cohort-src-1"));
     assert!(draws.candidates.iter().all(|c| c.segment == draws.candidates[0].segment));
-    let report = carrier.assess(None, &with_ranking(), &ctx()).unwrap();
+    let report = carrier.assess_kernel(None, &with_ranking(), &ctx()).unwrap();
     assert_eq!(report.decided_id, "treat");
     assert!((report.monte_carlo_error.decision.value - 7.4).abs() < 1e-12);
     let se = (16.0_f64 * 0.0875 / 3.0 / 4.0).sqrt();
@@ -174,7 +174,7 @@ fn cohort_utilities_from_one_law_reach_the_carrier_and_reproduce_the_reported_me
     assert!((treat.probability_best.value - 1.0).abs() < 1e-12);
     // Four draws: the intervals are not derived (effective sample size 4 < 30).
     let refused = carrier
-        .derive_uncertainty(
+        .derive_uncertainty_kernel(
             None,
             &ReliabilityRequest::expected_utility(),
             &IntervalRequest::marginal(0.9),
@@ -263,14 +263,15 @@ fn implementation_keyed_rollouts_report_functionals_but_refuse_ranking() {
     assert_eq!(carrier.draws().producer, "sequential_evaluation");
     assert!(carrier.draws().candidates[0].segment.stream.label.contains("model-1"));
     // Mean values and the shared-noise difference error are valid under any coupling.
-    let report = carrier.assess(None, &ReliabilityRequest::expected_utility(), &ctx()).unwrap();
+    let report =
+        carrier.assess_kernel(None, &ReliabilityRequest::expected_utility(), &ctx()).unwrap();
     assert_eq!(report.decided_id, "keep");
     assert!((report.monte_carlo_error.decision.value - 2.0).abs() < 1e-12);
     // Ranking is a statement about a joint law the implementation noise does not supply.
-    let error = carrier.assess(None, &with_ranking(), &ctx()).unwrap_err();
+    let error = carrier.assess_kernel(None, &with_ranking(), &ctx()).unwrap_err();
     assert!(matches!(error, ReliabilityError::JointLawRequired { .. }));
     assert_eq!(error.reason_code(), "joint_law_required");
-    let direct = carrier.rank(&RankingRequest::default(), &ctx()).unwrap_err();
+    let direct = carrier.rank_kernel(&RankingRequest::default(), &ctx()).unwrap_err();
     assert!(matches!(direct, ReliabilityError::JointLawRequired { .. }));
 }
 
@@ -278,19 +279,20 @@ fn implementation_keyed_rollouts_report_functionals_but_refuse_ranking() {
 fn off_policy_contributions_carry_the_expected_utility_only() {
     let carrier = reach_carrier(ProducerOutput::OffPolicy(off_policy_input())).unwrap();
     assert!(matches!(carrier.joint_law(), JointLawStanding::MarginalOnly { .. }));
-    let report = carrier.assess(None, &ReliabilityRequest::expected_utility(), &ctx()).unwrap();
+    let report =
+        carrier.assess_kernel(None, &ReliabilityRequest::expected_utility(), &ctx()).unwrap();
     assert_eq!(report.decided_id, "keep");
     assert!((report.monte_carlo_error.decision.value - 2.0).abs() < 1e-12);
     // Contributions are not outcomes: ranking and a quantile of them are refused.
     assert_eq!(
-        carrier.assess(None, &with_ranking(), &ctx()).unwrap_err().reason_code(),
+        carrier.assess_kernel(None, &with_ranking(), &ctx()).unwrap_err().reason_code(),
         "joint_law_required"
     );
     let quantile = ReliabilityRequest {
         functional: Functional::Quantile { p: 0.5 },
         ..ReliabilityRequest::expected_utility()
     };
-    let error = carrier.assess(None, &quantile, &ctx()).unwrap_err();
+    let error = carrier.assess_kernel(None, &quantile, &ctx()).unwrap_err();
     assert!(matches!(error, ReliabilityError::RouteNotSupported { .. }));
     assert_eq!(error.reason_code(), "route_not_supported");
 }

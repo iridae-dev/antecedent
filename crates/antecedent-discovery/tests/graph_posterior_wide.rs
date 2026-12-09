@@ -129,7 +129,7 @@ fn run_structure(
     seed: u64,
 ) -> GraphPosterior {
     engine
-        .run(
+        .run_kernel(
             data,
             vars,
             prior,
@@ -148,7 +148,7 @@ fn run_order(
     seed: u64,
 ) -> GraphPosterior {
     engine
-        .run(
+        .run_kernel(
             data,
             vars,
             prior,
@@ -720,7 +720,7 @@ fn assert_exact_posterior_matches_enumeration(n: usize, seed: u64) {
     assert_close(&format!("dynamic programme, {n} variables"), &dp.edge_marginals, &reference);
     if n <= 6 {
         let engine = ExactDagPosterior::new()
-            .run(
+            .run_kernel(
                 &data,
                 &vars,
                 &prior,
@@ -749,7 +749,7 @@ fn exact_posterior_matches_independent_enumeration_on_tractable_cases() {
     let (data, vars) = table(&names(7), &cols);
     let refused = ExactDagPosterior::new()
         .with_route_larger(false)
-        .run(
+        .run_kernel(
             &data,
             &vars,
             &GraphPrior::uniform(),

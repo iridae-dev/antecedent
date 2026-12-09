@@ -296,7 +296,7 @@ impl GraphPosteriorEngine for StructureMcmc {
         ctx: &ExecutionContext,
     ) -> Result<GraphPosterior, DiscoveryError> {
         let mut ws = DiscoveryWorkspace::default();
-        self.run(data, variables, prior, score_family, &mut ws, ctx)
+        self.run_kernel(data, variables, prior, score_family, &mut ws, ctx)
     }
 }
 
@@ -781,7 +781,14 @@ mod tests {
         let ctx = ExecutionContext::for_tests(42);
         let mut ws = DiscoveryWorkspace::default();
         let post = eng
-            .run(&data, &vars, &GraphPrior::uniform(), GraphScoreFamily::GaussianBic, &mut ws, &ctx)
+            .run_kernel(
+                &data,
+                &vars,
+                &GraphPrior::uniform(),
+                GraphScoreFamily::GaussianBic,
+                &mut ws,
+                &ctx,
+            )
             .unwrap();
         let n = 3;
         let sk_xy = post.edge_marginals()[1] + post.edge_marginals()[n];
@@ -804,12 +811,12 @@ mod tests {
         let structure = StructureMcmc::new()
             .with_schedule(2, 0, 12, 1)
             .with_diagnostics_gate(false)
-            .run(&data, &vars, &prior, GraphScoreFamily::GaussianBic, &mut ws, &ctx)
+            .run_kernel(&data, &vars, &prior, GraphScoreFamily::GaussianBic, &mut ws, &ctx)
             .unwrap();
         let order = crate::OrderMcmc::new()
             .with_schedule(2, 0, 12, 1)
             .with_diagnostics_gate(false)
-            .run(&data, &vars, &prior, GraphScoreFamily::GaussianBic, &mut ws, &ctx)
+            .run_kernel(&data, &vars, &prior, GraphScoreFamily::GaussianBic, &mut ws, &ctx)
             .unwrap();
         for posterior in [structure, order] {
             for mask in posterior.atoms().iter() {
@@ -827,7 +834,7 @@ mod tests {
         engine.thin = 0;
         assert!(
             engine
-                .run(
+                .run_kernel(
                     &data,
                     &vars,
                     &GraphPrior::uniform(),
@@ -1227,7 +1234,7 @@ mod tests {
         let prior = GraphPrior::uniform();
         let ctx = ExecutionContext::for_tests(3);
         let exact = crate::ExactDagPosterior::new()
-            .run(
+            .run_kernel(
                 &data,
                 &vars,
                 &prior,
@@ -1245,7 +1252,7 @@ mod tests {
             StructureMcmc::new().with_schedule(4, 1000, 6000, 2).with_diagnostics_gate(false);
         for (label, engine) in [("default", default), ("paired only", paired_only)] {
             let post = engine
-                .run(
+                .run_kernel(
                     &data,
                     &vars,
                     &prior,

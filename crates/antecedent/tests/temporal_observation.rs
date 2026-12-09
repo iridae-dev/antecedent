@@ -755,12 +755,14 @@ fn observation_adjusted_curve_cannot_carry_a_lagged_outcome_adjustment() {
     );
     for query in [&curve, &intervention] {
         let err = estimator
-            .adjust_temporal_series(&series, query, &[], &[key(0, -1), key(1, -1)])
+            .adjust_temporal_series_kernel(&series, query, &[], &[key(0, -1), key(1, -1)])
             .unwrap_err();
         assert!(
             err.to_string().contains(antecedent_estimate::LAGGED_OUTCOME_REGRESSOR_REFUSAL),
             "{err}"
         );
-        assert!(estimator.adjust_temporal_series(&series, query, &[], &[key(0, -1)]).is_ok());
+        assert!(
+            estimator.adjust_temporal_series_kernel(&series, query, &[], &[key(0, -1)]).is_ok()
+        );
     }
 }

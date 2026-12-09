@@ -259,7 +259,7 @@ impl MultiLevelAipw {
             .with_glm_options(self.glm_options)
             .with_other_levels(OtherLevels::ExcludeUndeclared);
         let problem = aipw.prepare(data, estimand, query)?;
-        let effect = aipw.fit(&problem, &mut AipwWorkspace::default(), ctx, assumptions)?;
+        let effect = aipw.fit_kernel(&problem, &mut AipwWorkspace::default(), ctx, assumptions)?;
         let levels = problem.treatment_levels;
         Ok(MultiLevelEstimate {
             effect,

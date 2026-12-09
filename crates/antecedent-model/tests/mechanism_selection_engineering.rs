@@ -132,7 +132,7 @@ fn fit(
 ) -> Result<(CompiledCausalModel, CompiledMechanismStore, Vec<MechanismAssignment>), ModelError> {
     let compiled = CompiledCausalModel::compile(truth.graph.clone())?;
     let (store, assignments) =
-        registry.assign_and_fit_with(&compiled, &truth.data, policy, options)?;
+        registry.assign_and_fit_with_kernel(&compiled, &truth.data, policy, options)?;
     Ok((compiled, store, assignments))
 }
 

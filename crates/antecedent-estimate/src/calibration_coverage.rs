@@ -424,7 +424,7 @@ fn linear_adjustment_analytic_ci_coverage() {
         let (data, estimand) = confounded_scm(n_obs(), 1000 + s);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = crate::adjustment::EstimationWorkspace::default();
-        est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
+        est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
     });
     for effect in &effects {
         tally.bind(n_obs(), None);
@@ -447,7 +447,7 @@ fn linear_adjustment_hc1_ci_coverage() {
         let (data, estimand) = confounded_scm(n_obs(), 1100 + s);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = crate::adjustment::EstimationWorkspace::default();
-        est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
+        est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
     });
     for effect in &effects {
         tally.bind(n_obs(), None);
@@ -471,7 +471,7 @@ fn ipw_hajek_bootstrap_ci_coverage() {
         let (data, estimand) = confounded_scm(grid_n(500), 2000 + s);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = PropensityEstimationWorkspace::default();
-        est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
+        est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
     });
     for effect in &effects {
         let Some(se_b) = effect.se_bootstrap() else {
@@ -500,7 +500,7 @@ fn ipw_hajek_analytic_ci_coverage() {
         let (data, estimand) = confounded_scm(grid_n(500), 2100 + s);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = PropensityEstimationWorkspace::default();
-        est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
+        est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
     });
     for effect in &effects {
         tally.bind(grid_n(500), None);
@@ -553,7 +553,7 @@ fn ipw_hajek_analytic_conformance_scm_ci_coverage() {
         let data = propensity_ipw_conformance_scm(n, &mut rng);
         let prep = est.prepare(&data, &backdoor_z(), &query).unwrap();
         let mut ws = PropensityEstimationWorkspace::default();
-        est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
+        est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
     });
     for effect in &effects {
         tally.bind(n, None);
@@ -579,7 +579,7 @@ fn aipw_analytic_ci_coverage() {
         let (data, estimand) = confounded_scm(n_obs(), 3000 + s);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = crate::aipw::AipwWorkspace::default();
-        est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
+        est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
     });
     for effect in &effects {
         tally.bind(n_obs(), None);
@@ -665,7 +665,7 @@ fn penalized_aipw_coverage(
         let (data, estimand) = penalized_scm(grid_n(base_n), 7000 + s);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = crate::aipw::AipwWorkspace::default();
-        est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
+        est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
     });
     for effect in &effects {
         if bootstrap_replicates == 0 {
@@ -811,7 +811,7 @@ fn aipw_residualized_tally(
         }
         let prep = est.prepare(&data, &backdoor_z(), &query).unwrap();
         let mut ws = crate::aipw::AipwWorkspace::default();
-        est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
+        est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
     });
     for effect in &effects {
         tally.bind(grid_n(600), None);
@@ -906,7 +906,7 @@ fn matching_homoskedastic_ci_coverage() {
         let (data, estimand) = confounded_scm(n_obs(), 4000 + s);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = PropensityEstimationWorkspace::default();
-        est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
+        est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
     });
     for effect in &effects {
         tally.bind(n_obs(), None);
@@ -982,7 +982,7 @@ fn wald_coverage_on(
     let scored = map_replicates(n_sim(), |s| {
         let (data, estimand) = make(n_obs(), seed * 1000 + s);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
-        let effect = est.fit(&prep, &ctx, AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &ctx, AssumptionSet::new()).unwrap();
         assert!(
             !effect.se_analytic().is_finite(),
             "{label}: Wald SE must not be published (replicate {s})"
@@ -1082,7 +1082,7 @@ fn wald_iv_hc1_ci_coverage() {
     let replicates = map_replicates(n_sim(), |replicate| {
         let (data, estimand) = binary_iv_scm(n_obs(), 15_000 + replicate);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
-        let effect = est.fit(&prep, &ctx, AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &ctx, AssumptionSet::new()).unwrap();
         assert_hc1_point_without_interval(&effect);
     });
     eprintln!("wald_iv_hc1: interval withheld in {} replicates", replicates.len());
@@ -1137,7 +1137,7 @@ fn two_sls_coverage(
         let (data, estimand) = two_sls_scm(grid_n(500), seed + s, heteroskedastic);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = TwoStageLeastSquaresWorkspace::default();
-        let effect = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
         assert!(!effect.se_analytic().is_finite(), "{label}: Wald SE must not be published");
         assert!(effect.se_bootstrap().is_none());
         let diag = effect.diagnostics.first_stage.as_ref().expect("first-stage diagnostics");
@@ -1215,7 +1215,7 @@ fn iv_2sls_hc1_heteroskedastic_ci_coverage() {
         let (data, estimand) = two_sls_scm(grid_n(500), 36_000 + replicate, true);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = TwoStageLeastSquaresWorkspace::default();
-        let effect = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
         assert_hc1_point_without_interval(&effect);
     });
     eprintln!("iv_2sls_hc1_heteroskedastic: interval withheld in {} replicates", replicates.len());
@@ -1271,7 +1271,7 @@ fn frontdoor_coverage(
         let data = frontdoor_scm(grid_n(400), seed + s);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = FrontDoorWorkspace::default();
-        est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
+        est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
     });
     for effect in &effects {
         tally.bind(grid_n(400), None);
@@ -1654,7 +1654,7 @@ fn dml_analytic_ci_coverage() {
         let ctx = ExecutionContext::for_tests(80_000 + s);
         let (data, estimand) = confounded_scm(rows, 80_000 + s);
         est.prepare(&data, &estimand, &query)
-            .and_then(|prep| est.fit(&prep, &ctx, AssumptionSet::new()))
+            .and_then(|prep| est.fit_kernel(&prep, &ctx, AssumptionSet::new()))
     });
     for result in results {
         score_learner_replicate(&mut tally, &construction, rows, result, &mut skipped);
@@ -1684,7 +1684,7 @@ fn dr_learner_analytic_ci_coverage() {
         let ctx = ExecutionContext::for_tests(81_000 + s);
         let (data, estimand) = confounded_scm(rows, 81_000 + s);
         est.prepare(&data, &estimand, &query)
-            .and_then(|prep| est.fit(&prep, &ctx, AssumptionSet::new()))
+            .and_then(|prep| est.fit_kernel(&prep, &ctx, AssumptionSet::new()))
     });
     for result in results {
         score_learner_replicate(&mut tally, &construction, rows, result, &mut skipped);
@@ -1717,7 +1717,7 @@ fn causal_forest_analytic_ci_coverage() {
         let ctx = ExecutionContext::for_tests(82_000 + s);
         let (data, estimand) = confounded_scm(rows, 82_000 + s);
         est.prepare(&data, &estimand, &query)
-            .and_then(|prep| est.fit(&prep, &ctx, AssumptionSet::new()))
+            .and_then(|prep| est.fit_kernel(&prep, &ctx, AssumptionSet::new()))
     });
     for result in results {
         score_learner_replicate(&mut tally, &construction, rows, result, &mut skipped);
@@ -1804,7 +1804,8 @@ fn ipw_hajek_weak_overlap_adversarial_ci_coverage() {
         // propensity score within 1e-8 of 0 or 1, which the estimator refuses
         // rather than publish an unreliable score: a documented miss, not a
         // harness bug (see Tally::skip).
-        est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).map_err(|error| error.to_string())
+        est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new())
+            .map_err(|error| error.to_string())
     });
     for effect in &effects {
         match effect {
@@ -1869,7 +1870,7 @@ fn matching_coverage_on(
         let (data, estimand) = make(n_obs(), seed * 1000 + s);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = PropensityEstimationWorkspace::default();
-        est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
+        est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
     });
     for effect in &effects {
         tally.bind(n_obs(), None);
@@ -1983,7 +1984,7 @@ fn frontdoor_stacked_hc1_curved_mediator_ci_coverage() {
         let data = frontdoor_curved_mediator_scm(grid_n(400), 40_000 + s);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = FrontDoorWorkspace::default();
-        est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
+        est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
     });
     for effect in &effects {
         tally.bind(grid_n(400), None);

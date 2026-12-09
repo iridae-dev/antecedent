@@ -275,7 +275,7 @@ fn fit_cross_fitted_baseline(
     graph_model: &CompiledCausalModel,
     baseline: &TabularData,
 ) -> Result<CrossFittedBaseline, AttributionError> {
-    let (base_mechs, _) = MechanismRegistry::standard().assign_and_fit(
+    let (base_mechs, _) = MechanismRegistry::standard().assign_and_fit_kernel(
         graph_model,
         baseline,
         SelectionPolicy::BestScore,
@@ -290,7 +290,7 @@ fn fit_cross_fitted_baseline(
     for fold in 0..baseline_folds.len() {
         let train_rows: Vec<usize> = (0..n_base).filter(|r| r % fold_count != fold).collect();
         let train = subset_table(baseline, &train_rows)?;
-        let (mechs, _) = MechanismRegistry::standard().assign_and_fit(
+        let (mechs, _) = MechanismRegistry::standard().assign_and_fit_kernel(
             graph_model,
             &train,
             SelectionPolicy::BestScore,

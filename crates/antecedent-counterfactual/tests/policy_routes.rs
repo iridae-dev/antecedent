@@ -103,7 +103,7 @@ fn a_policy_agrees_between_sampling_and_counterfactual_execution_on_shared_noise
             CounterfactualWorld { unit_rows: None, interventions: Arc::from([policy.clone()]) };
         let mut ws = MechanismWorkspace::default();
         let same_noise = engine
-            .predict(
+            .predict_kernel(
                 &exogenous(table.values(), n),
                 &[world.clone()],
                 &[PRICE, DEMAND],
@@ -127,9 +127,10 @@ fn a_policy_agrees_between_sampling_and_counterfactual_execution_on_shared_noise
         // Abducting the noise from the factual rows recovers it up to rounding, and the
         // counterfactual then reproduces the sample.
         let data = TabularData::from_f64_columns([("price", p0), ("demand", d0)]).unwrap();
-        let abduced = engine.abduct(&data, AbductionMissingPolicy::Error, &ctx).unwrap();
-        let replay =
-            engine.predict(&abduced, &[world], &[PRICE, DEMAND], false, &mut ws, &ctx).unwrap();
+        let abduced = engine.abduct_kernel(&data, AbductionMissingPolicy::Error, &ctx).unwrap();
+        let replay = engine
+            .predict_kernel(&abduced, &[world], &[PRICE, DEMAND], false, &mut ws, &ctx)
+            .unwrap();
         for i in 0..n {
             for (node, forward_column) in [(0, p1), (1, d1)] {
                 let got = replay.get(0, DenseNodeId::from_raw(node), i);
@@ -159,7 +160,7 @@ fn policy_semantics_agree_across_sampling_counterfactual_and_temporal_routes() {
     let exo = exogenous(table.values(), n);
     let world = CounterfactualWorld { unit_rows: None, interventions: Arc::from([policy.clone()]) };
     let counterfactual =
-        engine.predict(&exo, &[world], &[PRICE, DEMAND], false, &mut ws, &ctx).unwrap();
+        engine.predict_kernel(&exo, &[world], &[PRICE, DEMAND], false, &mut ws, &ctx).unwrap();
 
     let schedule = InterventionSequence::new(vec![SequencedIntervention::new(
         policy,
@@ -172,7 +173,7 @@ fn policy_semantics_agree_across_sampling_counterfactual_and_temporal_routes() {
         window: 0,
         initial_history: &[],
     };
-    let path = engine.predict_temporal(&vec![exo; steps], &plan, &mut ws, &ctx).unwrap();
+    let path = engine.predict_temporal_kernel(&vec![exo; steps], &plan, &mut ws, &ctx).unwrap();
 
     for raw in 0..2u32 {
         let node = raw as usize;
@@ -236,7 +237,7 @@ fn a_lagged_policy_matches_a_hand_recursion_on_every_temporal_route() {
         })
         .collect();
     let exo: Vec<ExogenousPosterior> = noise.iter().map(|s| exogenous(s, n)).collect();
-    let replayed = engine.predict_temporal(&exo, &plan, &mut ws, &ctx).unwrap();
+    let replayed = engine.predict_temporal_kernel(&exo, &plan, &mut ws, &ctx).unwrap();
 
     for i in 0..n {
         let mut price = initial_price[i];
@@ -292,7 +293,7 @@ fn a_transform_with_a_lag_read_matches_the_hand_recursion_and_the_static_route_w
         window: 1,
         initial_history: &initial,
     };
-    let path = engine.predict_temporal(&exo, &plan, &mut ws, &ctx).unwrap();
+    let path = engine.predict_temporal_kernel(&exo, &plan, &mut ws, &ctx).unwrap();
     for i in 0..n {
         let mut previous = 25.0;
         for t in 0..steps {
@@ -308,11 +309,11 @@ fn a_transform_with_a_lag_read_matches_the_hand_recursion_and_the_static_route_w
     let schedule =
         InterventionSequence::new(vec![SequencedIntervention::new(floor_policy.clone(), always)]);
     let plan = TemporalPlan { sequence: &schedule, window: 0, initial_history: &[], ..plan };
-    let path = engine.predict_temporal(&exo, &plan, &mut ws, &ctx).unwrap();
+    let path = engine.predict_temporal_kernel(&exo, &plan, &mut ws, &ctx).unwrap();
     let world = CounterfactualWorld { unit_rows: None, interventions: Arc::from([floor_policy]) };
     for (t, step_exo) in exo.iter().enumerate() {
         let static_world = engine
-            .predict(step_exo, &[world.clone()], &[PRICE, DEMAND], false, &mut ws, &ctx)
+            .predict_kernel(step_exo, &[world.clone()], &[PRICE, DEMAND], false, &mut ws, &ctx)
             .unwrap();
         for i in 0..n {
             for node in 0..2u32 {

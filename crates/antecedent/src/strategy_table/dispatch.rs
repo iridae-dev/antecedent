@@ -607,11 +607,11 @@ struct FitTarget<'a> {
 macro_rules! prepare_fit {
     ($est:expr, $target:expr, $assumptions:expr) => {{
         let prep = $est.prepare($target.data, $target.estimand, $target.query).map_err(est_err)?;
-        $est.fit(&prep, $target.ctx, $assumptions).map_err(est_err)
+        $est.fit_kernel(&prep, $target.ctx, $assumptions).map_err(est_err)
     }};
     ($est:expr, $target:expr, $assumptions:expr, $workspace:expr) => {{
         let prep = $est.prepare($target.data, $target.estimand, $target.query).map_err(est_err)?;
-        $est.fit(&prep, $workspace, $target.ctx, $assumptions).map_err(est_err)
+        $est.fit_kernel(&prep, $workspace, $target.ctx, $assumptions).map_err(est_err)
     }};
 }
 
@@ -847,7 +847,7 @@ pub(crate) fn estimate_static_effect_streamed(
             return Ok(None);
         }
         let streamed = est
-            .estimate_streamed(data, estimand, query, batch_rows, ceiling_bytes)
+            .estimate_streamed_kernel(data, estimand, query, batch_rows, ceiling_bytes)
             .map_err(est_err)?;
         return Ok(Some(streamed.into_effect(assumptions, est.overlap, est.inference.se_kind)));
     }
@@ -856,7 +856,7 @@ pub(crate) fn estimate_static_effect_streamed(
             return Ok(None);
         }
         let streamed = est
-            .estimate_streamed(data, estimand, query, batch_rows, ceiling_bytes)
+            .estimate_streamed_kernel(data, estimand, query, batch_rows, ceiling_bytes)
             .map_err(est_err)?;
         return Ok(Some(streamed.into_effect(assumptions, est.overlap)));
     }
@@ -865,7 +865,7 @@ pub(crate) fn estimate_static_effect_streamed(
             return Ok(None);
         }
         let streamed = est
-            .estimate_streamed(data, estimand, query, fold_seed, batch_rows, ceiling_bytes)
+            .estimate_streamed_kernel(data, estimand, query, fold_seed, batch_rows, ceiling_bytes)
             .map_err(est_err)?;
         return Ok(Some(streamed.into_effect(assumptions, est.overlap)));
     }
@@ -1032,7 +1032,8 @@ pub(crate) fn attach_bootstrap_to_point(
             }
             est.population_registry = population_registry.cloned();
             let prep = est.prepare(data, estimand, query).map_err(est_err)?;
-            est.attach_bootstrap(&prep, &mut workspaces.propensity, ctx, point).map_err(est_err)
+            est.attach_bootstrap_kernel(&prep, &mut workspaces.propensity, ctx, point)
+                .map_err(est_err)
         }
         EstimatorId::PropensityStratification => {
             let mut est = PropensityStratification::new();
@@ -1044,7 +1045,8 @@ pub(crate) fn attach_bootstrap_to_point(
             }
             est.population_registry = population_registry.cloned();
             let prep = est.prepare(data, estimand, query).map_err(est_err)?;
-            est.attach_bootstrap(&prep, &mut workspaces.propensity, ctx, point).map_err(est_err)
+            est.attach_bootstrap_kernel(&prep, &mut workspaces.propensity, ctx, point)
+                .map_err(est_err)
         }
         EstimatorId::Aipw => {
             let mut est = AipwAte::new();
@@ -1056,7 +1058,7 @@ pub(crate) fn attach_bootstrap_to_point(
             }
             est.population_registry = population_registry.cloned();
             let prep = est.prepare(data, estimand, query).map_err(est_err)?;
-            est.attach_bootstrap(&prep, &mut workspaces.aipw, ctx, point).map_err(est_err)
+            est.attach_bootstrap_kernel(&prep, &mut workspaces.aipw, ctx, point).map_err(est_err)
         }
         EstimatorId::GlmAdjustment => {
             let mut est = GlmAdjustmentAte::new();
@@ -1065,7 +1067,7 @@ pub(crate) fn attach_bootstrap_to_point(
             est.inference.bootstrap_replicates = bootstrap_replicates;
             let prep = est.prepare(data, estimand, query).map_err(est_err)?;
             let mut ws = GlmAdjustmentWorkspace::default();
-            est.attach_bootstrap(&prep, &mut ws, ctx, point).map_err(est_err)
+            est.attach_bootstrap_kernel(&prep, &mut ws, ctx, point).map_err(est_err)
         }
         EstimatorId::FrontDoorTwoStage => {
             let mut est = FrontDoorTwoStage::new();
@@ -1074,7 +1076,7 @@ pub(crate) fn attach_bootstrap_to_point(
             est.inference.bootstrap_replicates = bootstrap_replicates;
             let prep = est.prepare(data, estimand, query).map_err(est_err)?;
             let mut ws = FrontDoorWorkspace::default();
-            est.attach_bootstrap(&prep, &mut ws, ctx, point).map_err(est_err)
+            est.attach_bootstrap_kernel(&prep, &mut ws, ctx, point).map_err(est_err)
         }
         EstimatorId::FrontDoorFunctional => {
             let mut est =

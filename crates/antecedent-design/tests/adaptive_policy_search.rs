@@ -257,7 +257,7 @@ fn run(
         PolicyObjective::ExpectedUtility,
         opts,
     )?
-    .execute(sim, &ctx)
+    .execute_kernel(sim, &ctx)
 }
 
 #[test]
@@ -448,11 +448,17 @@ fn refusals_are_typed_for_unobserved_features_invalid_problems_budget_and_cancel
     let ctx = ExecutionContext::for_tests(1);
     ctx.cancellation.cancel();
     let prepared = compile(vec![threshold_family("t")], options(1)).unwrap();
-    assert!(matches!(prepared.execute(&ok, &ctx), Err(AdaptivePolicySearchError::Cancelled)));
+    assert!(matches!(
+        prepared.execute_kernel(&ok, &ctx),
+        Err(AdaptivePolicySearchError::Cancelled)
+    ));
 
     let mut tight = ExecutionContext::for_tests(1);
     tight.set_memory_limit(Some(1_000));
-    assert!(matches!(prepared.execute(&ok, &tight), Err(AdaptivePolicySearchError::Resource(_))));
+    assert!(matches!(
+        prepared.execute_kernel(&ok, &tight),
+        Err(AdaptivePolicySearchError::Resource(_))
+    ));
 }
 
 #[test]

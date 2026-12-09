@@ -313,7 +313,7 @@ fn lpcmci_under_a_dsep_oracle_recovers_window_adjacencies_with_sound_marks_and_s
                 observed: observed.clone(),
             }));
         let result = algorithm
-            .run(
+            .run_kernel(
                 &data,
                 &variables,
                 &mut DiscoveryWorkspace::default(),

@@ -909,7 +909,7 @@ impl super::Study {
             response_scores = scores;
             Ok(response)
         } else {
-            ObservationMechanismEstimator::new(self.observation_options).estimate_mean_curve(
+            ObservationMechanismEstimator::new(self.observation_options).estimate_mean_curve_kernel(
                 &response_estimator,
                 data_est,
                 query,

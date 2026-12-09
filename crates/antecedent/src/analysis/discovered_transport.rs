@@ -364,7 +364,7 @@ pub fn discover_and_transport(
     ctx: &ExecutionContext,
 ) -> Result<DiscoveredTransportRun, SelectiveDiscoveryError> {
     let mut adapter = StaticSelectiveDiscovery::new();
-    let discovery = adapter.run(contract, data, ctx)?;
+    let discovery = adapter.run_kernel(contract, data, ctx)?;
     let outcome = adapter.outcome().cloned().ok_or_else(|| {
         SelectiveDiscoveryError::refused(
             antecedent_core::reason_code!("invalid_argument"),

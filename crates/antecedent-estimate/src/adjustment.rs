@@ -745,7 +745,7 @@ impl LinearAdjustmentAte {
         assumptions: AssumptionSet,
     ) -> Result<EffectEstimate, EstimationError> {
         let point = self.fit_point_kernel(problem, workspace, assumptions)?;
-        self.attach_bootstrap(problem, workspace, ctx, point)
+        self.attach_bootstrap_kernel(problem, workspace, ctx, point)
     }
 
     /// Point estimate + analytic SE only (no bootstrap).
@@ -1011,7 +1011,7 @@ impl crate::estimator::Estimator<TabularData> for LinearAdjustmentAte {
         workspace: &mut EstimationWorkspace,
         ctx: &ExecutionContext,
     ) -> Result<Self::Fit, EstimationError> {
-        Self::fit(self, problem, workspace, ctx, AssumptionSet::new())
+        Self::fit_kernel(self, problem, workspace, ctx, AssumptionSet::new())
     }
 }
 

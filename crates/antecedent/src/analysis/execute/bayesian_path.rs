@@ -671,7 +671,7 @@ impl super::Study {
             let ppc_prior = est.prior_in_force(prep.design.ncols);
             let prior_rep = PriorPredictiveCheck::for_estimator_kernel(est, ctx)
                 .with_n_sims(sims)
-                .check_with_prior(prep, &ppc_prior, ctx)
+                .check_with_prior_kernel(prep, &ppc_prior, ctx)
                 .map_err(CausalError::from)?;
             refutations.push(prior_rep.to_refutation_report(estimate.ate, PPC_ALPHA));
             predictive_checks.push(prior_rep);
@@ -1114,7 +1114,7 @@ fn static_envelope_atom_correlation(
             let mut mean_query = cq.clone();
             mean_query.inner.outcome_functional = antecedent_core::OutcomeFunctional::Mean;
             ConditionalLinearAdjustment::new()
-                .estimate(data, &atom.estimand, &mean_query, ctx)
+                .estimate_kernel(data, &atom.estimand, &mean_query, ctx)
                 .ok()?
         } else {
             let mut ws = StaticEstimateWorkspaces::default();

@@ -138,7 +138,7 @@ fn fixed_label_rpcmci_matches_independent_per_regime_tigramite() {
             Rpcmci::new().with_pcmci_plus(nested).with_min_regime_len(40).with_alternating_iters(0);
         let mut workspace = DiscoveryWorkspace::default();
         let result = algorithm
-            .run(
+            .run_kernel(
                 &data,
                 &variables,
                 &assignment,

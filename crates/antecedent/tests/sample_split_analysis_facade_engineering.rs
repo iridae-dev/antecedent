@@ -108,7 +108,7 @@ fn the_parts_are_disjoint_cover_the_table_and_discovery_sees_only_its_part() {
 
     // Discovery ran on the discovery part and nothing else: it matches a direct run on it.
     let mut direct = StaticSelectiveDiscovery::new();
-    direct.run(&contract(), split.discovery_rows(), &ctx()).unwrap();
+    direct.run_kernel(&contract(), split.discovery_rows(), &ctx()).unwrap();
     let direct = direct.outcome().unwrap();
     assert_eq!(split.outcome().result_identity, direct.result_identity);
     assert_eq!(split.outcome().structure_identity, direct.structure_identity);
@@ -315,7 +315,7 @@ fn weighted_discovery_reads_the_discovery_weights_and_the_analysis_weights_are_e
         Arc::new(WeightedPartialCorrelation::new(part_weights)),
     );
     let mut direct = StaticSelectiveDiscovery::new();
-    direct.run(&direct_contract, split.discovery_rows(), &ctx()).unwrap();
+    direct.run_kernel(&direct_contract, split.discovery_rows(), &ctx()).unwrap();
     assert_eq!(split.outcome().result_identity, direct.outcome().unwrap().result_identity);
 
     // Re-weighted analysis rows are other rows.

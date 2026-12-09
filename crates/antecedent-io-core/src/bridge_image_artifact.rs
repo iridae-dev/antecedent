@@ -425,11 +425,11 @@ impl BridgeImageRequest {
                 )?))
             }
             Self::TrialConfidence(experiment) => {
-                Ok(BridgeImageResult::TrialConfidence(Box::new(experiment.interval(ctx)?)))
+                Ok(BridgeImageResult::TrialConfidence(Box::new(experiment.interval_kernel(ctx)?)))
             }
-            Self::JointPosterior { map, source, level } => {
-                Ok(BridgeImageResult::JointPosterior(Box::new(map.interval(source, *level, ctx)?)))
-            }
+            Self::JointPosterior { map, source, level } => Ok(BridgeImageResult::JointPosterior(
+                Box::new(map.interval_kernel(source, *level, ctx)?),
+            )),
             Self::IdentifiedSet { bridge, source, domain } => {
                 let _lease = ctx.acquire_serial_numerical_admission(128).map_err(IoError::from)?;
                 Ok(BridgeImageResult::IdentifiedSet(
@@ -439,7 +439,7 @@ impl BridgeImageRequest {
                 ))
             }
             Self::JointOutcomes { map, source } => {
-                Ok(BridgeImageResult::JointOutcomes(Box::new(map.apply(source, ctx)?)))
+                Ok(BridgeImageResult::JointOutcomes(Box::new(map.apply_kernel(source, ctx)?)))
             }
         }
     }

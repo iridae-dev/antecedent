@@ -657,11 +657,11 @@ mod tests {
         g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
             .unwrap();
         let model = compiled.with_mechanisms(store);
         let rep = ModelEvaluator::default()
-            .evaluate(&model, &data, &ExecutionContext::for_tests(1))
+            .evaluate_kernel(&model, &data, &ExecutionContext::for_tests(1))
             .unwrap();
         assert!(rep.in_sample_loglik.is_finite());
         assert!(rep.mean_abs_residual < 1e-6, "resid={}", rep.mean_abs_residual);
@@ -683,7 +683,7 @@ mod tests {
         g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let (good_store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
             .unwrap();
         let good = compiled.clone().with_mechanisms(good_store.clone());
         let bad_slots = vec![
@@ -693,11 +693,11 @@ mod tests {
         let bad = compiled.with_mechanisms(CompiledMechanismStore { slots: Arc::from(bad_slots) });
 
         let ctx = ExecutionContext::for_tests(1);
-        let good_report = ModelEvaluator::default().evaluate(&good, &data, &ctx).unwrap();
+        let good_report = ModelEvaluator::default().evaluate_kernel(&good, &data, &ctx).unwrap();
         assert!(good_report.in_sample_loglik.is_finite());
         assert_eq!(good_report.zero_probability_rows, 0);
 
-        let bad_report = ModelEvaluator::default().evaluate(&bad, &data, &ctx).unwrap();
+        let bad_report = ModelEvaluator::default().evaluate_kernel(&bad, &data, &ctx).unwrap();
         assert!(bad_report.in_sample_loglik.is_infinite() && bad_report.in_sample_loglik < 0.0);
         assert_eq!(bad_report.zero_probability_rows, n);
         assert!(bad_report.in_sample_loglik < good_report.in_sample_loglik);
@@ -771,7 +771,7 @@ mod tests {
             TabularData::new(OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap());
         let compiled = CompiledCausalModel::compile(Dag::with_variables(1)).unwrap();
         let (store, _) = MechanismRegistry::with_bayesian_families()
-            .assign_and_fit(
+            .assign_and_fit_kernel(
                 &compiled,
                 &data,
                 SelectionPolicy::RequireFamily(MechanismFamily::LinearGaussianStateSpace),
@@ -779,7 +779,7 @@ mod tests {
             .unwrap();
         let model = compiled.with_mechanisms(store);
         let rep = ModelEvaluator::default()
-            .evaluate(&model, &data, &ExecutionContext::for_tests(1))
+            .evaluate_kernel(&model, &data, &ExecutionContext::for_tests(1))
             .unwrap();
         assert!(rep.in_sample_loglik.is_finite());
 
@@ -834,7 +834,7 @@ mod tests {
         let data = TabularData::new(storage);
         let compiled = CompiledCausalModel::compile(Dag::with_variables(1)).unwrap();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(
+            .assign_and_fit_kernel(
                 &compiled,
                 &data,
                 SelectionPolicy::RequireFamily(MechanismFamily::LinearGaussian),

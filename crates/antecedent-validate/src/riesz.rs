@@ -376,7 +376,7 @@ mod tests {
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = EstimationWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let fitted = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+        let fitted = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
         let y = data.float64_values(VariableId::from_raw(1)).unwrap();
         let mut reference = None;
         for scale in [1.0, 1e-200, 1e-14, 1e14, 1e200] {
@@ -440,7 +440,7 @@ mod tests {
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = EstimationWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+        let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
         let problem = RefutationProblem::new(
             &data,
             &estimand,
@@ -503,7 +503,7 @@ mod tests {
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = EstimationWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let fitted = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+        let fitted = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
         let riesz = RieszSensitivity::new();
         let grid = riesz.delta_grid.clone();
         // The clipped IPW contrast of the diagnostic fit is ≈ 2; publish smaller and larger
@@ -540,7 +540,7 @@ mod tests {
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = EstimationWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+        let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
         let problem = RefutationProblem::new(
             &data,
             &estimand,

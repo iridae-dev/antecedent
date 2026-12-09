@@ -97,13 +97,20 @@ pub(crate) fn run_do_sampler(
             if let Some(tolerance) = root_match_tolerance {
                 sampler = sampler.with_root_match_tolerance(tolerance);
             }
-            sampler.estimate(&fitted.model, data, level, ctx).map_err(CausalError::from)
+            sampler.estimate_kernel(&fitted.model, data, level, ctx).map_err(CausalError::from)
         }
         DoSamplerMethod::Kde { bandwidth } => {
             let mut sampler = KdeDoSampler::new(target.outcome);
             sampler.bandwidth = bandwidth;
             sampler
-                .sample(&fitted.model, &target.interventions, target.draws, &mut rng, &mut ws, ctx)
+                .sample_kernel(
+                    &fitted.model,
+                    &target.interventions,
+                    target.draws,
+                    &mut rng,
+                    &mut ws,
+                    ctx,
+                )
                 .map_err(CausalError::from)
         }
         DoSamplerMethod::Mcmc { proposal_sd, burn_in, thin } => {
@@ -118,7 +125,14 @@ pub(crate) fn run_do_sampler(
                 sampler.thin = thin;
             }
             sampler
-                .sample(&fitted.model, &target.interventions, target.draws, &mut rng, &mut ws, ctx)
+                .sample_kernel(
+                    &fitted.model,
+                    &target.interventions,
+                    target.draws,
+                    &mut rng,
+                    &mut ws,
+                    ctx,
+                )
                 .map_err(CausalError::from)
         }
     }
@@ -136,7 +150,7 @@ pub(crate) fn run_model_evaluation(
     ctx: &ExecutionContext,
 ) -> Result<ModelEvaluationReport, CausalError> {
     ModelEvaluator { alpha: target.alpha, n_permutations: target.n_permutations, seed: target.seed }
-        .evaluate(&fitted.model, data, ctx)
+        .evaluate_kernel(&fitted.model, data, ctx)
         .map_err(CausalError::from)
 }
 

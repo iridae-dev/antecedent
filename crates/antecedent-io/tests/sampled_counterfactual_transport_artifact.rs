@@ -157,7 +157,7 @@ fn measure_at(
     let ctx = ExecutionContext::for_tests(5);
     let (wire, _) =
         sampled_counterfactual_transport_artifact(&derivation, &request, &[], &ctx).unwrap();
-    Wire::measure(&wire.export().unwrap(), &wire.identity(), ConsumeLimits::default(), &ctx)
+    Wire::measure_kernel(&wire.export().unwrap(), &wire.identity(), ConsumeLimits::default(), &ctx)
 }
 
 #[test]

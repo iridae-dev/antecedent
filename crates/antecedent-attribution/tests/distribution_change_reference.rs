@@ -135,7 +135,7 @@ fn registry_fits_equal_least_squares_with_the_unbiased_residual_variance() {
     for (pop, range) in [("baseline", 0..n), ("comparison", n..2 * n)] {
         let sub = table(&rows_of(&r)[range]);
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&model, &sub, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&model, &sub, SelectionPolicy::BestScore)
             .unwrap();
         for (i, node) in ["x", "y", "z"].iter().enumerate() {
             let want = &r["fit"][pop][node];

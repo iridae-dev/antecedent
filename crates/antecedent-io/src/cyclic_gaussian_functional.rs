@@ -29,7 +29,7 @@ pub fn evaluate_gaussian_cyclic_functional(
         law: law.clone(),
         assignments: assignments.to_vec(),
     }
-    .execute(ctx)
+    .execute_kernel(ctx)
 }
 
 pub(crate) fn evaluate_gaussian_cyclic_functional_checked(
@@ -73,7 +73,7 @@ mod tests {
             scc_product_density: true,
         };
         let source_report =
-            CyclicFamilyRequest::Graph { request: source.clone() }.execute(&ctx).unwrap();
+            CyclicFamilyRequest::Graph { request: source.clone() }.execute_kernel(&ctx).unwrap();
         let CyclicFamilyAnswer::Graph(CyclicGraphReport::Identify {
             program: Some(program), ..
         }) = source_report.answer
@@ -88,7 +88,7 @@ mod tests {
             law: GaussianCyclicLaw::Specified { mean: vec![0.; 3], covariance: covariance.clone() },
             assignments: vec![vec![(0, 1.), (2, 0.)], vec![(0, 1.)]],
         };
-        let report = request.execute(&ctx).unwrap();
+        let report = request.execute_kernel(&ctx).unwrap();
         let CyclicFamilyRequest::GaussianFunctional { law, assignments, .. } = &request else {
             unreachable!()
         };
@@ -124,8 +124,9 @@ mod tests {
             law: GaussianCyclicLaw::Fit { rows, independent_observational_replicates: true },
             assignments: vec![vec![(0, 1.), (2, 0.)]],
         };
-        let observed =
-            antecedent_core::execution_attempt::observe_with_context(&ctx, || fitted.export(&ctx));
+        let observed = antecedent_core::execution_attempt::observe_with_context(&ctx, || {
+            fitted.export_kernel(&ctx)
+        });
         assert_eq!(observed.facts.as_ref().unwrap().observed_model_fits(), Some(1));
         assert_eq!(observed.facts.as_ref().unwrap().observed_scans(), Some(1));
         let (report, bytes) = observed.result.unwrap();
@@ -140,6 +141,6 @@ mod tests {
         if let CyclicFamilyRequest::GaussianFunctional { source_identity, .. } = &mut altered {
             *source_identity = "0".repeat(64);
         }
-        assert!(altered.execute(&ctx).is_err());
+        assert!(altered.execute_kernel(&ctx).is_err());
     }
 }

@@ -185,7 +185,7 @@ fn bench_unit_change(c: &mut Criterion) {
     // Every earlier variable also feeds the outcome, so the unit game has several players.
     let (compiled, data) = chain(400, 6, true);
     let (store, _) = MechanismRegistry::standard()
-        .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+        .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
         .unwrap();
     let model = compiled.with_mechanisms(store);
     let query = UnitChangeQuery::new(VariableId::from_raw(5), 1_000).with_allocation(

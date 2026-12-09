@@ -514,7 +514,7 @@ fn value_of_collecting(
             batch_size: 2,
             rank_uncertainty_threshold: 0.0,
         })
-        .rank(
+        .rank_kernel(
             &DesignObjective::ReduceDecisionRegret { decision: DecisionProblemId::from_raw(0) },
             &candidates,
             &eval,

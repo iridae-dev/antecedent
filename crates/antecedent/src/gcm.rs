@@ -981,8 +981,9 @@ fn fit_with_registry(
     fit_error: fn(ModelError) -> CausalError,
 ) -> Result<FittedGcm, CausalError> {
     let compiled = CompiledCausalModel::compile_shared(graph)?;
-    let (store, assignments) =
-        registry.assign_and_fit(&compiled, data, SelectionPolicy::BestScore).map_err(fit_error)?;
+    let (store, assignments) = registry
+        .assign_and_fit_kernel(&compiled, data, SelectionPolicy::BestScore)
+        .map_err(fit_error)?;
     Ok(FittedGcm { model: compiled.with_mechanisms(store), assignments })
 }
 
@@ -1055,7 +1056,7 @@ pub(crate) fn fit_gcm_with_internal(
 ) -> Result<FittedGcm, CausalError> {
     let compiled = CompiledCausalModel::compile(graph)?;
     let (store, assignments) = registry
-        .assign_and_fit_with(&compiled, data, SelectionPolicy::BestScore, options)
+        .assign_and_fit_with_kernel(&compiled, data, SelectionPolicy::BestScore, options)
         .map_err(map_mechanism_fit)?;
     Ok(FittedGcm { model: compiled.with_mechanisms(store), assignments })
 }
@@ -1281,10 +1282,10 @@ internal_engine! {
         ctx: &ExecutionContext,
     ) -> Result<CounterfactualResult, CausalError> {
         let engine = CounterfactualEngine::new(model);
-        let exo = engine.abduct(data, AbductionMissingPolicy::Error, ctx)?;
+        let exo = engine.abduct_kernel(data, AbductionMissingPolicy::Error, ctx)?;
         let mut ws = MechanismWorkspace::default();
         let world = CounterfactualWorld { unit_rows: None, interventions: Arc::from(interventions) };
-        Ok(engine.predict(&exo, &[world], outcomes, false, &mut ws, ctx)?)
+        Ok(engine.predict_kernel(&exo, &[world], outcomes, false, &mut ws, ctx)?)
     }
 }
 
@@ -1312,10 +1313,10 @@ internal_engine! {
         let engine = CounterfactualEngine::new(model);
         let exo = steps
             .iter()
-            .map(|data| engine.abduct(data, AbductionMissingPolicy::Error, ctx))
+            .map(|data| engine.abduct_kernel(data, AbductionMissingPolicy::Error, ctx))
             .collect::<Result<Vec<_>, _>>()?;
         let mut ws = MechanismWorkspace::default();
-        Ok(engine.predict_temporal(&exo, plan, &mut ws, ctx)?)
+        Ok(engine.predict_temporal_kernel(&exo, plan, &mut ws, ctx)?)
     }
 }
 
@@ -1977,7 +1978,7 @@ mod tests {
         }
         let compiled = CompiledCausalModel::compile(graph.clone()).unwrap();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(
+            .assign_and_fit_kernel(
                 &compiled,
                 &data,
                 SelectionPolicy::RequireFamily(MechanismFamily::LinearGaussian),

@@ -256,7 +256,7 @@ impl CheckedAttributionOperation {
                 u64::from(replicate),
                 ctx,
             )?;
-            let store = match registry.refit_frequency_weighted_polled(
+            let store = match registry.refit_frequency_weighted_polled_kernel(
                 &fitted.model,
                 data,
                 &fitted.assignments,

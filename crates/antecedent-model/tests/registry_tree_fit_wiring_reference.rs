@@ -110,7 +110,7 @@ fn fit(
         splits,
     };
     MechanismRegistry::standard()
-        .assign_and_fit_with(&model, data, SelectionPolicy::BestScore, &options)
+        .assign_and_fit_with_kernel(&model, data, SelectionPolicy::BestScore, &options)
         .unwrap()
         .0
 }
@@ -308,8 +308,9 @@ fn registry_tree_fit_runs_under_the_callers_context_and_stops_on_its_limits() {
     let (in_ctx, _) = registry
         .assign_and_fit_with_in(&model, &data, SelectionPolicy::BestScore, &options, &caller)
         .unwrap();
-    let (ambient, _) =
-        registry.assign_and_fit_with(&model, &data, SelectionPolicy::BestScore, &options).unwrap();
+    let (ambient, _) = registry
+        .assign_and_fit_with_kernel(&model, &data, SelectionPolicy::BestScore, &options)
+        .unwrap();
     let (
         MechanismSlot::TreeAdditive { ensemble: a, .. },
         MechanismSlot::TreeAdditive { ensemble: b, .. },

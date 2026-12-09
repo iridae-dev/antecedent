@@ -540,7 +540,7 @@ fn run(
     else {
         return Err(ScheduleBundleError::MissingParent);
     };
-    Ok(PreparedIntegratedScheduleDecision::compile(fit, cohort, problem)?.execute(ctx)?)
+    Ok(PreparedIntegratedScheduleDecision::compile(fit, cohort, problem)?.execute_kernel(ctx)?)
 }
 
 fn failure(stage: BundleStage, reason: &(impl ToString + ?Sized)) -> NodeFailure {

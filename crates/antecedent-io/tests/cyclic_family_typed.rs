@@ -89,7 +89,7 @@ fn a_supplied_recovered_request_keeps_its_encoding_identity_and_replay() {
     };
     assert!(uncertainty.is_supplied());
     assert_eq!(serde_json::to_string(&request).unwrap(), SUPPLIED_RECOVERED_LINEAR);
-    let (report, bytes) = request.export(&ctx()).unwrap();
+    let (report, bytes) = request.export_kernel(&ctx()).unwrap();
     assert_eq!(
         report.identity,
         CanonicalWriter::digest_bytes_hex(
@@ -142,13 +142,13 @@ fn a_declared_draw_origin_must_match_the_supplied_draws() {
             rule: ResamplingRuleWire::RowSubjectIid,
         },
     ] {
-        let error = with_origin(mismatched).export(&ctx()).unwrap_err();
+        let error = with_origin(mismatched).export_kernel(&ctx()).unwrap_err();
         assert!(
             refusal_text(error).contains("recovered draw origin differs from the supplied draws")
         );
     }
     with_origin(RecoveredDrawOriginWire::AsymptoticNormal { draws: 1, seed: 7 })
-        .export(&ctx())
+        .export_kernel(&ctx())
         .unwrap();
 }
 
@@ -428,7 +428,7 @@ fn recovered_uncertainty_keeps_its_meaning_and_unresolved_rows_stay_unresolved()
             seed: 3,
         },
     );
-    let report = posterior.execute(&ctx()).unwrap();
+    let report = posterior.execute_kernel(&ctx()).unwrap();
     let CyclicFamilyAnswer::ExperimentalRecovery(law) = &report.answer else { panic!() };
     assert_eq!(law.law_meaning.as_deref(), Some("parameter_posterior"));
 
@@ -442,7 +442,7 @@ fn recovered_uncertainty_keeps_its_meaning_and_unresolved_rows_stay_unresolved()
             block_length: None,
         },
     );
-    let report = bootstrap.execute(&ctx()).unwrap();
+    let report = bootstrap.execute_kernel(&ctx()).unwrap();
     let CyclicFamilyAnswer::ExperimentalRecovery(law) = &report.answer else { panic!() };
     assert_eq!(law.law_meaning.as_deref(), Some("sampling_law"));
     assert_eq!(law.law.draws.len(), 12);
@@ -452,7 +452,7 @@ fn recovered_uncertainty_keeps_its_meaning_and_unresolved_rows_stay_unresolved()
         &[None, Some(0)],
         RecoveryInferenceWire::AsymptoticNormal { draws: 16, seed: 9 },
     );
-    let (report, bytes) = uncovered.export(&ctx()).unwrap();
+    let (report, bytes) = uncovered.export_kernel(&ctx()).unwrap();
     let CyclicFamilyAnswer::ExperimentalRecovery(law) = &report.answer else { panic!() };
     assert!(
         law.law
@@ -577,7 +577,7 @@ fn a_posterior_burn_in_beyond_the_sweep_limit_is_refused_at_execution() {
                 seed: 3,
             },
         );
-        let message = refusal_text(request.execute(&ctx()).unwrap_err());
+        let message = refusal_text(request.execute_kernel(&ctx()).unwrap_err());
         assert!(message.contains("posterior draw limit"), "{message}");
     }
 }
@@ -665,7 +665,7 @@ fn dynamic_inference_shares_its_fit_across_methods_and_replays() {
         },
         quantities,
     };
-    let report = posterior.execute(&ctx()).unwrap();
+    let report = posterior.execute_kernel(&ctx()).unwrap();
     let CyclicFamilyAnswer::DynamicInference { inference, .. } = &report.answer else {
         panic!("dynamic inference");
     };
@@ -736,7 +736,7 @@ fn trajectory_request(observations: usize) -> CyclicFamilyRequest {
 fn a_trajectory_fit_keeps_three_evidence_records_and_predicts_held_out_schedules() {
     let request = trajectory_request(40);
     assert_eq!(request.family_name(), "ou_trajectory_fit");
-    let report = request.execute(&ctx()).unwrap();
+    let report = request.execute_kernel(&ctx()).unwrap();
     let CyclicFamilyAnswer::OuTrajectory(answer) = &report.answer else {
         panic!("trajectory answer");
     };
@@ -753,14 +753,14 @@ fn a_trajectory_fit_keeps_three_evidence_records_and_predicts_held_out_schedules
     let state = &answer.predictions[0].state_mean;
     close(state[2][0], 0.5 + (state[1][0] - 0.5) * (-2.0_f64).exp(), 1e-9);
     // Replay: the same request is the same identity, and the answer round-trips.
-    let again = request.execute(&ctx()).unwrap();
+    let again = request.execute_kernel(&ctx()).unwrap();
     assert_eq!(again.identity, report.identity);
     assert_eq!(again.answer, report.answer);
 }
 
 #[test]
 fn a_trajectory_fit_without_any_transition_is_a_registered_scientific_refusal() {
-    let error = trajectory_request(1).execute(&ctx()).unwrap_err();
+    let error = trajectory_request(1).execute_kernel(&ctx()).unwrap_err();
     assert!(matches!(
         error,
         CyclicArtifactError::ScientificRefusal {
@@ -815,7 +815,7 @@ fn sde_request(extra: serde_json::Value) -> CyclicFamilyRequest {
 fn an_sde_analysis_pairs_worlds_exactly_reports_error_apart_and_replays() {
     let request = sde_request(serde_json::json!({}));
     assert_eq!(request.family_name(), "sde_analysis");
-    let report = request.execute(&ctx()).unwrap();
+    let report = request.execute_kernel(&ctx()).unwrap();
     let CyclicFamilyAnswer::SdeAnalysis(answer) = &report.answer else {
         panic!("sde answer");
     };
@@ -841,7 +841,7 @@ fn an_sde_analysis_pairs_worlds_exactly_reports_error_apart_and_replays() {
         assert!(contrast.monte_carlo_standard_error[t][0] < 1e-9);
     }
     assert!(baseline.numerical.is_some());
-    let again = request.execute(&ctx()).unwrap();
+    let again = request.execute_kernel(&ctx()).unwrap();
     assert_eq!(again.identity, report.identity);
     assert_eq!(again.answer, report.answer);
     // Additive noise has no Milstein correction, so the two schemes agree bit for bit.
@@ -851,7 +851,7 @@ fn an_sde_analysis_pairs_worlds_exactly_reports_error_apart_and_replays() {
             "scheme": "milstein", "paths": 3000, "seed": 9
         }
     }))
-    .execute(&ctx())
+    .execute_kernel(&ctx())
     .unwrap();
     let CyclicFamilyAnswer::SdeAnalysis(other) = &milstein.answer else {
         panic!("sde answer");
@@ -873,7 +873,7 @@ fn sde_refusals_are_registered_and_name_their_detail() {
         "interventions": [],
         "contrasts": []
     }));
-    let error = unbounded.execute(&ctx()).unwrap_err();
+    let error = unbounded.execute_kernel(&ctx()).unwrap_err();
     assert!(matches!(
         error,
         CyclicArtifactError::ScientificRefusal {
@@ -888,7 +888,7 @@ fn sde_refusals_are_registered_and_name_their_detail() {
         "trajectories": [{ "id": "u", "observations": [{ "time": 0.0, "values": [3.0] }] }]
     }));
     assert!(matches!(
-        snapshots.execute(&ctx()).unwrap_err(),
+        snapshots.execute_kernel(&ctx()).unwrap_err(),
         CyclicArtifactError::ScientificRefusal {
             code: "dynamics_not_identified",
             detail: "sde_fit.no_transition_information",

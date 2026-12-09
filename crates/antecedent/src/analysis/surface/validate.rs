@@ -40,7 +40,7 @@ pub use antecedent_validate::{
     MsmWeightPeriod,
 };
 /// Conflict policy: shrink external prior α from prior-PPC / KL signals.
-pub use antecedent_validate::{ConflictPolicy, ConflictSignals, apply_conflict_and_compose};
+pub use antecedent_validate::{ConflictPolicy, ConflictSignals, apply_conflict_and_compose_kernel};
 /// E-values on the risk-ratio.
 pub use antecedent_validate::{EffectInterval, EffectScale};
 /// False-positive checks via permute / phase-randomize surrogates.

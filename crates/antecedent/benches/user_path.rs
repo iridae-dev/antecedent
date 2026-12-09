@@ -833,11 +833,13 @@ fn bench_compiler_overhead(c: &mut Criterion) {
     group.bench_function(format!("raw_fit_bootstrap{replicates}/n_{n}"), |b| {
         let mut workspace = PropensityEstimationWorkspace::default();
         black_box(
-            estimator.fit(&raw_prepared, &mut workspace, &ctx, AssumptionSet::new()).unwrap(),
+            estimator
+                .fit_kernel(&raw_prepared, &mut workspace, &ctx, AssumptionSet::new())
+                .unwrap(),
         );
         b.iter(|| {
             let effect = estimator
-                .fit(black_box(&raw_prepared), &mut workspace, &ctx, AssumptionSet::new())
+                .fit_kernel(black_box(&raw_prepared), &mut workspace, &ctx, AssumptionSet::new())
                 .unwrap();
             black_box(effect.se_bootstrap());
         });
@@ -866,7 +868,9 @@ fn bench_compiler_overhead(c: &mut Criterion) {
 
     let raw_started = Instant::now();
     let mut workspace = PropensityEstimationWorkspace::default();
-    black_box(estimator.fit(&raw_prepared, &mut workspace, &ctx, AssumptionSet::new()).unwrap());
+    black_box(
+        estimator.fit_kernel(&raw_prepared, &mut workspace, &ctx, AssumptionSet::new()).unwrap(),
+    );
     let raw_elapsed = raw_started.elapsed();
     let compiled_started = Instant::now();
     black_box(study.run(&ctx).unwrap());

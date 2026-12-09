@@ -421,7 +421,7 @@ impl super::super::Study {
             )
             .map_err(CausalError::from)?;
             let (series, _) = ObservationMechanismEstimator::new(self.observation_options)
-                .adjust_temporal_series(data, &qh, &adjustment, &outcome_regressors)
+                .adjust_temporal_series_kernel(data, &qh, &adjustment, &outcome_regressors)
                 .map_err(CausalError::from)?;
             qh.observation = ObservationSpec::Complete;
             qh.observation_assumptions = Arc::from([]);
@@ -999,7 +999,7 @@ impl super::super::Study {
             } else {
                 Some(
                     ObservationMechanismEstimator::new(self.observation_options)
-                        .adjust_temporal_series(
+                        .adjust_temporal_series_kernel(
                             data,
                             qh,
                             adjustment,

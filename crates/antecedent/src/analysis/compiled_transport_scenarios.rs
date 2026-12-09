@@ -277,7 +277,7 @@ impl CompiledTransportScenarios {
     pub fn execute(&self, ctx: &ExecutionContext) -> Result<TransportScenariosRun, CausalError> {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
         let publication = gate_program(&scoped, self)?;
-        let report = self.prepared.prepared().evaluate(&scoped)?;
+        let report = self.prepared.prepared().evaluate_kernel(&scoped)?;
         publication.finish(Ok(TransportScenariosRun {
             report,
             lowered_program_identity: self.lowered.identity(),

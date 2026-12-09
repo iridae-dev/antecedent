@@ -133,7 +133,7 @@ impl OrientationStability {
             DiscoveryWorkspace::default,
             |workspace, ctx, _r, boot| {
                 let result = pcmci_plus
-                    .run(&boot.series, variables, workspace, ctx)
+                    .run_kernel(&boot.series, variables, workspace, ctx)
                     .map_err(ValidationError::from)?;
                 Ok(orientation_findings(&result))
             },
@@ -310,7 +310,7 @@ mod tests {
         };
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(9);
-        let report = stab.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let report = stab.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         assert_eq!(report.replicates, 6);
         let any = report.directed.iter().any(|l| l.frequency > 0.0)
             || report.undirected.iter().any(|l| l.frequency > 0.0);
@@ -353,7 +353,7 @@ mod tests {
         let complete = offset_noise(200, &[]);
         let run = |mask_type| {
             masked_orientation(mask_type)
-                .run(&complete, &vars, &mut DiscoveryWorkspace::default(), &ctx)
+                .run_kernel(&complete, &vars, &mut DiscoveryWorkspace::default(), &ctx)
                 .unwrap()
         };
         let (full, partial) = (run(CiMaskType::Yxz), run(CiMaskType::Z));
@@ -363,7 +363,7 @@ mod tests {
 
         let gappy = offset_noise(200, &[(1, 40)]);
         let err = masked_orientation(CiMaskType::Y)
-            .run(&gappy, &vars, &mut DiscoveryWorkspace::default(), &ctx)
+            .run_kernel(&gappy, &vars, &mut DiscoveryWorkspace::default(), &ctx)
             .unwrap_err();
         assert_eq!(err, ValidationError::NotApplicable { message: GAP_MASK_REFUSAL });
     }

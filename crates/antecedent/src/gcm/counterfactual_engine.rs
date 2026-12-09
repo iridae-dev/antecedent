@@ -21,7 +21,7 @@ internal_engine! {
         ctx: &ExecutionContext,
     ) -> Result<IteResult, CausalError> {
         let engine = CounterfactualEngine::new(model);
-        let exo = engine.abduct(data, AbductionMissingPolicy::Error, ctx)?;
+        let exo = engine.abduct_kernel(data, AbductionMissingPolicy::Error, ctx)?;
         ite_from_abduction(&engine, exo, treatment, outcome, (active, control), ctx)
     }
 }
@@ -46,7 +46,7 @@ pub(crate) fn counterfactual_ite_with_noise(
 ) -> Result<IteResult, CausalError> {
     let (treatment, outcome, active, control) = contrast;
     let engine = CounterfactualEngine::new(model);
-    let exo = engine.abduct_with_rng(data, AbductionMissingPolicy::Error, rng)?;
+    let exo = engine.abduct_with_rng_kernel(data, AbductionMissingPolicy::Error, rng)?;
     ite_from_abduction(&engine, exo, treatment, outcome, (active, control), ctx)
 }
 
@@ -61,7 +61,7 @@ pub(super) fn ite_from_abduction(
 ) -> Result<IteResult, CausalError> {
     let (active, control) = levels;
     let mut ws = MechanismWorkspace::default();
-    let ite = engine.individual_treatment_effect(
+    let ite = engine.individual_treatment_effect_kernel(
         &exo,
         outcome,
         Intervention::set(treatment, Value::f64(active)),
@@ -117,7 +117,7 @@ pub fn counterfactual_contrasts(
     request.require_complete()?;
     let nodes = contrast_outcome_nodes(&model, outcomes)?;
     let engine = CounterfactualEngine::new(model);
-    let exo = engine.abduct(data, AbductionMissingPolicy::Error, ctx)?;
+    let exo = engine.abduct_kernel(data, AbductionMissingPolicy::Error, ctx)?;
     publication.finish(contrasts_from_abduction(&engine, exo, &request, &nodes, ctx))
 }
 
@@ -180,7 +180,7 @@ pub(crate) fn contrasts_from_abduction(
         CounterfactualWorld { unit_rows: None, interventions: Arc::from(request.control) },
     ];
     let mut ws = MechanismWorkspace::default();
-    let replay = engine.predict_retaining_outcomes(
+    let replay = engine.predict_retaining_outcomes_kernel(
         &exo,
         &worlds,
         request.outcomes,
@@ -211,7 +211,7 @@ pub(crate) fn counterfactual_contrasts_with_noise(
     rng: &mut CausalRng,
 ) -> Result<ContrastSetResult, CausalError> {
     let engine = CounterfactualEngine::new(model);
-    let exo = engine.abduct_with_rng(data, AbductionMissingPolicy::Error, rng)?;
+    let exo = engine.abduct_with_rng_kernel(data, AbductionMissingPolicy::Error, rng)?;
     contrasts_from_abduction(&engine, exo, request, nodes, ctx)
 }
 

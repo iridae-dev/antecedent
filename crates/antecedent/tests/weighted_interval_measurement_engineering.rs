@@ -180,7 +180,7 @@ fn linear(sample: &Sample, cluster: bool) -> Option<EffectEstimate> {
     }
     let prepared = estimator.prepare(&data, &estimand, &query()).ok()?;
     estimator
-        .fit(
+        .fit_kernel(
             &prepared,
             &mut EstimationWorkspace::default(),
             &ExecutionContext::for_tests(1),
@@ -201,7 +201,7 @@ fn weighting(sample: &Sample, cluster: bool) -> Option<EffectEstimate> {
     }
     let prepared = estimator.prepare(&data, &estimand, &query()).ok()?;
     estimator
-        .fit(
+        .fit_kernel(
             &prepared,
             &mut PropensityEstimationWorkspace::default(),
             &ExecutionContext::for_tests(1),
@@ -220,7 +220,7 @@ fn stratification(sample: &Sample) -> Option<EffectEstimate> {
         .with_sampling_weights(SamplingWeights::new(sample.w.clone()).ok()?);
     let prepared = estimator.prepare(&data, &estimand, &query()).ok()?;
     estimator
-        .fit(
+        .fit_kernel(
             &prepared,
             &mut PropensityEstimationWorkspace::default(),
             &ExecutionContext::for_tests(1),
@@ -237,7 +237,7 @@ fn matching(sample: &Sample) -> Option<EffectEstimate> {
         .with_sampling_weights(SamplingWeights::new(sample.w.clone()).ok()?);
     let prepared = estimator.prepare(&data, &estimand, &query()).ok()?;
     estimator
-        .fit(
+        .fit_kernel(
             &prepared,
             &mut PropensityEstimationWorkspace::default(),
             &ExecutionContext::for_tests(1),
@@ -253,7 +253,7 @@ fn aipw(sample: &Sample) -> Option<EffectEstimate> {
         .with_sampling_weights(SamplingWeights::new(sample.w.clone()).ok()?);
     let prepared = estimator.prepare(&data, &estimand, &query()).ok()?;
     estimator
-        .fit(
+        .fit_kernel(
             &prepared,
             &mut AipwWorkspace::default(),
             &ExecutionContext::for_tests(1),
@@ -271,7 +271,7 @@ fn glm(sample: &Sample, family: GlmFamily) -> Option<EffectEstimate> {
         .with_sampling_weights(SamplingWeights::new(sample.w.clone()).ok()?);
     let prepared = estimator.prepare(&data, &estimand, &query()).ok()?;
     estimator
-        .fit(
+        .fit_kernel(
             &prepared,
             &mut GlmAdjustmentWorkspace::default(),
             &ExecutionContext::for_tests(1),
@@ -288,7 +288,7 @@ fn distance_matching(sample: &Sample) -> Option<EffectEstimate> {
         .with_sampling_weights(SamplingWeights::new(sample.w.clone()).ok()?);
     let prepared = estimator.prepare(&data, &estimand, &query()).ok()?;
     estimator
-        .fit(
+        .fit_kernel(
             &prepared,
             &mut PropensityEstimationWorkspace::default(),
             &ExecutionContext::for_tests(1),
@@ -305,7 +305,7 @@ fn dml(sample: &Sample, partially_linear: bool) -> Option<EffectEstimate> {
         estimator = estimator.with_score(antecedent_estimate::DmlScore::PartiallyLinear);
     }
     let prepared = estimator.prepare(&data, &estimand, &query()).ok()?;
-    estimator.fit(&prepared, &ExecutionContext::for_tests(1), AssumptionSet::new()).ok()
+    estimator.fit_kernel(&prepared, &ExecutionContext::for_tests(1), AssumptionSet::new()).ok()
 }
 
 fn dr_learner(sample: &Sample) -> Option<EffectEstimate> {
@@ -313,7 +313,7 @@ fn dr_learner(sample: &Sample) -> Option<EffectEstimate> {
     let estimator =
         DrLearner::new().with_sampling_weights(SamplingWeights::new(sample.w.clone()).ok()?);
     let prepared = estimator.prepare(&data, &estimand, &query()).ok()?;
-    estimator.fit(&prepared, &ExecutionContext::for_tests(1), AssumptionSet::new()).ok()
+    estimator.fit_kernel(&prepared, &ExecutionContext::for_tests(1), AssumptionSet::new()).ok()
 }
 
 /// AIPW on the in-sample route: a treated or untreated target, or a trimmed ATE.
@@ -330,7 +330,7 @@ fn aipw_in_sample(
     let prepared =
         estimator.prepare(&data, &estimand, &query().with_target_population(target)).ok()?;
     estimator
-        .fit(
+        .fit_kernel(
             &prepared,
             &mut AipwWorkspace::default(),
             &ExecutionContext::for_tests(1),
@@ -349,7 +349,7 @@ fn aipw_cluster_dml(sample: &Sample) -> Option<EffectEstimate> {
         .with_source_cluster_ids(sample.cluster.clone());
     let prepared = estimator.prepare(&data, &estimand, &query()).ok()?;
     estimator
-        .fit(
+        .fit_kernel(
             &prepared,
             &mut AipwWorkspace::default(),
             &ExecutionContext::for_tests(1),

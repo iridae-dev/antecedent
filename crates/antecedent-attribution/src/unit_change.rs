@@ -65,7 +65,7 @@ pub fn unit_change(
         parents.iter().copied().map(ComponentId::from_variable).collect();
 
     let engine = CounterfactualEngine::from_ref(model);
-    let exo = engine.abduct(data, AbductionMissingPolicy::Error, ctx)?;
+    let exo = engine.abduct_kernel(data, AbductionMissingPolicy::Error, ctx)?;
 
     // Reference parent means.
     let mut parent_means = Vec::with_capacity(parents.len());
@@ -283,7 +283,7 @@ mod tests {
         g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
             .unwrap();
         let model = compiled.with_mechanisms(store);
         let q = UnitChangeQuery::new(VariableId::from_raw(1), 20)
@@ -419,7 +419,7 @@ mod tests {
         g.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
             .unwrap();
         let model = compiled.with_mechanisms(store);
         let q = UnitChangeQuery::new(VariableId::from_raw(2), 100).with_allocation(

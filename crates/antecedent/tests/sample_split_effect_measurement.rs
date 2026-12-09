@@ -496,7 +496,7 @@ fn reuse_replicate(rep: u64) -> Option<FullRowComparison> {
     let seed = stream_seed(0x000A_11CE, rep);
     let ctx = ExecutionContext::for_tests(seed);
     let mut adapter = StaticSelectiveDiscovery::new();
-    adapter.run(&contract(shape, seed), &data, &ctx).ok()?;
+    adapter.run_kernel(&contract(shape, seed), &data, &ctx).ok()?;
     let outcome = adapter.outcome()?;
     if outcome.search_incomplete || outcome.orientation_conflict {
         return None;

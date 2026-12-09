@@ -317,7 +317,7 @@ impl PreparedDecisionReliability {
         ctx: &ExecutionContext,
     ) -> Result<Self, DecisionReliabilityRefusal> {
         carrier
-            .assess(validation.as_ref(), &request, ctx)
+            .assess_kernel(validation.as_ref(), &request, ctx)
             .map_err(|error| DecisionReliabilityRefusal::from_error(&error))?;
         let artifact = DecisionReliabilityArtifact::new_kernel(
             carrier.draws().clone(),
@@ -414,7 +414,7 @@ pub fn derive_producer_uncertainty(
     ctx: &ExecutionContext,
 ) -> Result<DerivedUncertainty, DecisionReliabilityRefusal> {
     carrier
-        .derive_uncertainty(validation, request, interval, ctx)
+        .derive_uncertainty_kernel(validation, request, interval, ctx)
         .map_err(|error| DecisionReliabilityRefusal::from_error(&error))
 }
 

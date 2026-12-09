@@ -67,7 +67,7 @@ fn contrast_and_delta_method_standard_error_match_the_exact_reference() {
             ..GlmAdjustmentAte::new()
         };
         let fit = estimator
-            .fit(
+            .fit_kernel(
                 &problem,
                 &mut GlmAdjustmentWorkspace::default(),
                 &ExecutionContext::for_tests(1),

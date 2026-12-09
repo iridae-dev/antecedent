@@ -887,7 +887,7 @@ impl AlphaModel for BetaModel<'_> {
         let prior = self.source.power_prior(self.grid[i])?;
         let k = self.outcomes.iter().filter(|&&o| o).count() as u64;
         Ok(Component::Beta(
-            BetaBinomialPosterior::new(prior, k, self.outcomes.len() as u64)?.posterior(),
+            BetaBinomialPosterior::new(prior, k, self.outcomes.len() as u64)?.posterior_kernel(),
         ))
     }
 
@@ -1003,7 +1003,7 @@ impl AlphaModel for GammaModel<'_> {
     fn component(&self, i: usize) -> Result<Component, ProbError> {
         let prior = self.source.power_prior(self.grid[i])?;
         Ok(Component::Gamma(
-            GammaPoissonPosterior::from_counts(prior, self.counts, None)?.posterior(),
+            GammaPoissonPosterior::from_counts(prior, self.counts, None)?.posterior_kernel(),
         ))
     }
 

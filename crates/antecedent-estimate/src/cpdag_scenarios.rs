@@ -157,7 +157,7 @@ impl PreparedCpdagScenarios {
         &self,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<CpdagScenarioReport, EstimationError> {
-        let report = self.inner.as_ref().map(|inner| inner.evaluate(ctx)).transpose()?;
+        let report = self.inner.as_ref().map(|inner| inner.evaluate_kernel(ctx)).transpose()?;
         let results = report.as_ref().map_or(&[][..], |r| r.scenarios.as_slice());
         if results.len() != self.records.len() {
             return Err(EstimationError::data_msg(

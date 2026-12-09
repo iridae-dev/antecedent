@@ -134,7 +134,7 @@ fn pcmci_checks_match_their_direct_validators() {
             replicates: 12,
             block_size: 20,
         }
-        .run(&series, &vars(), &mut ws, &ctx())
+        .run_kernel(&series, &vars(), &mut ws, &ctx())
         .unwrap();
         let twin = stability(compiled(
             &study,
@@ -149,7 +149,7 @@ fn pcmci_checks_match_their_direct_validators() {
         for transform in [NullTransform::ColumnPermute, NullTransform::PhaseRandomize] {
             let direct =
                 FalsePositiveCheck::new(direct_pcmci(1, 0.05, false, "parcorr"), transform, 10)
-                    .run(&series, &vars(), &mut ws, &ctx())
+                    .run_kernel(&series, &vars(), &mut ws, &ctx())
                     .unwrap();
             let DiscoveryCheckReport::FalsePositive(twin) =
                 compiled(&study, DiscoveryCheck::FalsePositive { transform, replicates: 10 })
@@ -172,7 +172,7 @@ fn pcmci_checks_match_their_direct_validators() {
             direct_pcmci(1, 0.01, false, "parcorr"),
             Arc::clone(&alphas),
         )
-        .run(&series, &vars(), &mut ws, &ctx())
+        .run_kernel(&series, &vars(), &mut ws, &ctx())
         .unwrap();
         let twin = stability(compiled(&grid_study, DiscoveryCheck::Alpha { alphas }));
         assert_eq!(format!("{twin:?}"), format!("{direct:?}"));
@@ -182,7 +182,7 @@ fn pcmci_checks_match_their_direct_validators() {
             direct_pcmci(1, 0.05, false, "parcorr"),
             Arc::clone(&max_lags),
         )
-        .run(&series, &vars(), &mut ws, &ctx())
+        .run_kernel(&series, &vars(), &mut ws, &ctx())
         .unwrap();
         let twin = stability(compiled(&study, DiscoveryCheck::LagWindow { max_lags }));
         assert_eq!(format!("{twin:?}"), format!("{direct:?}"));
@@ -191,14 +191,14 @@ fn pcmci_checks_match_their_direct_validators() {
             Arc::from([Arc::from("parcorr"), Arc::from("robust_parcorr")]);
         let direct =
             CiTestSensitivity::new(direct_pcmci(1, 0.05, false, "parcorr"), Arc::clone(&ci_names))
-                .run(&series, &vars(), &mut ws, &ctx())
+                .run_kernel(&series, &vars(), &mut ws, &ctx())
                 .unwrap();
         let twin = stability(compiled(&study, DiscoveryCheck::CiTest { ci_names }));
         assert_eq!(format!("{twin:?}"), format!("{direct:?}"));
 
         let direct =
             SyntheticNullCalibration::new(direct_pcmci(1, 0.05, false, "parcorr"), 0.05, 8, 120, 3)
-                .run(&mut ws, &ctx())
+                .run_kernel(&mut ws, &ctx())
                 .unwrap();
         let DiscoveryCheckReport::NullCalibration(twin) =
             compiled(&study, DiscoveryCheck::SyntheticNull { n_sim: 8, n_obs: 120, n_vars: 3 })

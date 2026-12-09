@@ -520,7 +520,7 @@ fn class_conditional_threshold(
         let mut transformed_query = query.clone();
         transformed_query.inner.outcome_functional = antecedent_core::OutcomeFunctional::Mean;
         let (_point, scores) =
-            est.estimate_with_arm_scores(&data_c, estimand, &transformed_query)?;
+            est.estimate_with_arm_scores_kernel(&data_c, estimand, &transformed_query)?;
         arm0 += w * (1.0 - scores.means[0]);
         arm1 += w * (1.0 - scores.means[1]);
         mass += w;
@@ -1307,7 +1307,7 @@ pub(super) fn run_envelope_bayesian_full_validation(
         let ppc_prior = atom_est.prior_in_force(atom.prep.design.ncols);
         let prior_rep = PriorPredictiveCheck::for_estimator_kernel(&atom_est, ctx)
             .with_n_sims(predictive_sims)
-            .check_with_prior(&atom.prep, &ppc_prior, ctx)
+            .check_with_prior_kernel(&atom.prep, &ppc_prior, ctx)
             .map_err(CausalError::from)?;
         // Temporal atoms (lag indexer present) add the serial-dependence discrepancy
         // under `full`; exchangeable static rows keep the two-axis check.

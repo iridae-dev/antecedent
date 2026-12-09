@@ -176,7 +176,7 @@ fn assert_estimate_equals_the_scan(
     let est = estimator(caliper);
     let prep = est.prepare(&data, &estimand, &att_query()).expect("prepared");
     let effect = est
-        .fit(&prep, &mut PropensityEstimationWorkspace::default(), ctx, AssumptionSet::new())
+        .fit_kernel(&prep, &mut PropensityEstimationWorkspace::default(), ctx, AssumptionSet::new())
         .expect("the subsample fits");
     let arms = arms(&est, &prep);
     let beta = fit_linear_mean(&arms.control_feat, &arms.control_y, 1);
@@ -234,7 +234,7 @@ fn exercise(design: Design, caliper: Caliper, stride: usize) -> Run {
     let est = estimator(caliper);
     let started = Instant::now();
     let mut workspace = PropensityEstimationWorkspace::default();
-    let first = est.fit(&prep, &mut workspace, &ctx, AssumptionSet::new()).expect("fits");
+    let first = est.fit_kernel(&prep, &mut workspace, &ctx, AssumptionSet::new()).expect("fits");
     let elapsed = started.elapsed();
     assert!(elapsed < RUNTIME_LIMIT, "{} donors took {elapsed:?}", design.rows);
     let retained = first.provenance.retained_memory_bytes.expect("retained memory is reported");
@@ -243,11 +243,17 @@ fn exercise(design: Design, caliper: Caliper, stride: usize) -> Run {
     // Deterministic replay: a fresh workspace, the workspace holding the index, and a
     // multi-threaded context give the identical estimate and standard error.
     let fresh = est
-        .fit(&prep, &mut PropensityEstimationWorkspace::default(), &ctx, AssumptionSet::new())
+        .fit_kernel(
+            &prep,
+            &mut PropensityEstimationWorkspace::default(),
+            &ctx,
+            AssumptionSet::new(),
+        )
         .expect("replays");
-    let reused = est.fit(&prep, &mut workspace, &ctx, AssumptionSet::new()).expect("replays");
+    let reused =
+        est.fit_kernel(&prep, &mut workspace, &ctx, AssumptionSet::new()).expect("replays");
     let threaded = est
-        .fit(
+        .fit_kernel(
             &prep,
             &mut PropensityEstimationWorkspace::default(),
             &ExecutionContext::production(design.seed, 4),
@@ -344,7 +350,7 @@ fn sorted_matching_preserves_deterministic_replay() {
         let (data, estimand) = design.population().table();
         let est = estimator(None);
         let prep = est.prepare(&data, &estimand, &att_query()).expect("prepared");
-        est.fit(
+        est.fit_kernel(
             &prep,
             &mut PropensityEstimationWorkspace::default(),
             &ExecutionContext::for_tests(design.seed),

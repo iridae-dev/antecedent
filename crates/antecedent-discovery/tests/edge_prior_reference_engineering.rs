@@ -60,7 +60,7 @@ fn chain_with_chord(n: usize, rows: usize, seed: u64) -> TabularData {
 /// Every enumerated DAG with its likelihood-only weight (uniform prior).
 fn enumerated(data: &TabularData, n: usize) -> GraphPosterior {
     ExactDagPosterior::new()
-        .run(
+        .run_kernel(
             data,
             &vars(n),
             &GraphPrior::uniform(),
@@ -336,7 +336,7 @@ fn the_screened_route_respects_the_exact_ceiling_and_refuses_bad_questions() {
     let (data, v) = screened_problem();
     let engine = CiScreenedPosterior::new();
     let ask = |focus: &[VariableId], max: usize, p_in: f64, p_out: f64| {
-        engine.screen_then_exact_marginals(
+        engine.screen_then_exact_marginals_kernel(
             &data,
             &v,
             focus,
@@ -364,7 +364,7 @@ fn the_screened_route_keeps_a_callers_own_edge_probability() {
     let engine = CiScreenedPosterior::new();
     let run = |prior: &GraphPrior| {
         engine
-            .screen_then_exact_marginals(
+            .screen_then_exact_marginals_kernel(
                 &data,
                 &v,
                 &[v[1]],

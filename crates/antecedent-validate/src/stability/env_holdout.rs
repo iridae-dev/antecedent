@@ -87,10 +87,14 @@ impl EnvironmentHoldout {
         }
         let train = subset_envs(data, &self.split.discovery_envs)?;
         let holdout = subset_envs(data, &self.split.estimation_envs)?;
-        let train_res =
-            self.jpcmci.run(&train, variables, workspace, ctx).map_err(ValidationError::from)?;
-        let hold_res =
-            self.jpcmci.run(&holdout, variables, workspace, ctx).map_err(ValidationError::from)?;
+        let train_res = self
+            .jpcmci
+            .run_kernel(&train, variables, workspace, ctx)
+            .map_err(ValidationError::from)?;
+        let hold_res = self
+            .jpcmci
+            .run_kernel(&holdout, variables, workspace, ctx)
+            .map_err(ValidationError::from)?;
         let train_set: BTreeSet<LaggedLink> =
             train_res.evidence.links.iter().map(|s| s.link).collect();
         let hold_set: BTreeSet<LaggedLink> =
@@ -211,7 +215,7 @@ mod tests {
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(4);
         let vars = [VariableId::from_raw(0), VariableId::from_raw(1)];
-        let report = hold.run(&multi, &vars, &mut ws, &ctx).unwrap();
+        let report = hold.run_kernel(&multi, &vars, &mut ws, &ctx).unwrap();
         let train: BTreeSet<_> = report.discovery_links.iter().copied().collect();
         let holdout: BTreeSet<_> = report.holdout_links.iter().copied().collect();
         let (shared_frequency, jaccard) = agreement(&train, &holdout);
@@ -241,7 +245,7 @@ mod tests {
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(4);
         let vars = [VariableId::from_raw(0), VariableId::from_raw(1)];
-        let report = hold.run(&multi, &vars, &mut ws, &ctx).unwrap();
+        let report = hold.run_kernel(&multi, &vars, &mut ws, &ctx).unwrap();
         // Both environments share the generating lag, x(t-1) -> y(t), so the link is found on
         // the discovery side and on the held-out side, and the two agree on it.
         let known = LaggedLink {

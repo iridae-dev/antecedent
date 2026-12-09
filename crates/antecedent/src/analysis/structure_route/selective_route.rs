@@ -307,7 +307,7 @@ pub(super) fn run_selective(
                     .map_err(selective_error)?
             } else {
                 let mut adapter = StaticSelectiveDiscovery::new();
-                let report = adapter.run(contract, table, ctx).map_err(selective_error)?;
+                let report = adapter.run_kernel(contract, table, ctx).map_err(selective_error)?;
                 (adapter, report)
             };
             finish(adapter.outcome(), adapter.export_state(), report)
@@ -318,7 +318,7 @@ pub(super) fn run_selective(
                     .map_err(selective_error)?
             } else {
                 let mut adapter = TemporalSelectiveDiscovery::new();
-                let report = adapter.run(contract, series, ctx).map_err(selective_error)?;
+                let report = adapter.run_kernel(contract, series, ctx).map_err(selective_error)?;
                 (adapter, report)
             };
             finish(adapter.outcome(), adapter.export_state(), report)
@@ -354,7 +354,7 @@ fn run_on_session(
                 *adapter = resumed;
                 report
             } else {
-                adapter.run(contract, table, ctx).map_err(selective_error)?
+                adapter.run_kernel(contract, table, ctx).map_err(selective_error)?
             };
             (report, adapter.outcome().cloned())
         }
@@ -370,7 +370,7 @@ fn run_on_session(
                 *adapter = resumed;
                 report
             } else {
-                adapter.run(contract, series, ctx).map_err(selective_error)?
+                adapter.run_kernel(contract, series, ctx).map_err(selective_error)?
             };
             (report, adapter.outcome().cloned())
         }

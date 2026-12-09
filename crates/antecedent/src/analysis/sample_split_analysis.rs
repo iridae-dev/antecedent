@@ -235,7 +235,7 @@ pub fn discover_on_split(
     let split = split_rows(data, &contract.variables, rule)?;
     let contract = contract_on_part(contract, &split.discovery)?;
     let mut adapter = StaticSelectiveDiscovery::new();
-    let report = adapter.run(&contract, &split.discovery, ctx)?;
+    let report = adapter.run_kernel(&contract, &split.discovery, ctx)?;
     let outcome = adapter.outcome().cloned().ok_or_else(|| {
         SelectiveDiscoveryError::refused(
             antecedent_core::reason_code!("invalid_argument"),
@@ -623,7 +623,7 @@ impl SplitDiscovery {
             estimator = estimator.with_source_cluster_ids(clusters.clone());
         }
         let prepared = estimator.prepare(self.analysis_rows(), &estimand, &query)?;
-        let fit = estimator.fit(
+        let fit = estimator.fit_kernel(
             &prepared,
             &mut EstimationWorkspace::default(),
             ctx,

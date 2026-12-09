@@ -279,7 +279,7 @@ fn execute_temporal(
                 .with_constraints(contract.constraints.clone())
                 .with_fdr_adjustment(contract.fdr)
                 .with_ci(ci);
-            alg.run(data, &contract.variables, &mut workspace, ctx)
+            alg.run_kernel(data, &contract.variables, &mut workspace, ctx)
                 .map(|r| DiscoveryOutcome::from_temporal_dag(&r))
         }
         TemporalAlgorithm::PcmciPlus => {
@@ -287,7 +287,7 @@ fn execute_temporal(
                 .with_constraints(contract.constraints.clone())
                 .with_fdr_adjustment(contract.fdr)
                 .with_ci(ci);
-            alg.run(data, &contract.variables, &mut workspace, ctx)
+            alg.run_kernel(data, &contract.variables, &mut workspace, ctx)
                 .map(|r| DiscoveryOutcome::from_temporal_cpdag(&r))
         }
     }

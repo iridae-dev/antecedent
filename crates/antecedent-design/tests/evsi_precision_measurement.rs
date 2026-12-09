@@ -281,7 +281,7 @@ fn paired_crn_adaptive_rank_selection_precision() {
             let run = || {
                 DesignRanker::new()
                     .with_config(config(draws, true))
-                    .rank(
+                    .rank_kernel(
                         &DesignObjective::ReduceDecisionRegret {
                             decision: DecisionProblemId::from_raw(0),
                         },

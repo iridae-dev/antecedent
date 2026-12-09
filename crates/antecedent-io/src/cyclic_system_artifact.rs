@@ -733,7 +733,7 @@ pub fn consume_cyclic_artifact_with_request(
     {
         return Err(CyclicArtifactError::Mismatch);
     }
-    let report = record.request.execute(ctx)?;
+    let report = record.request.execute_kernel(ctx)?;
     record.report.calibration.clone_from(&report.calibration);
     if report != record.report {
         return Err(CyclicArtifactError::Mismatch);
@@ -807,9 +807,9 @@ mod tests {
         use std::sync::Arc;
         let ctx = ExecutionContext::for_tests(8);
         let request = request();
-        let report = Arc::new(request.execute(&ctx).unwrap());
+        let report = Arc::new(request.execute_kernel(&ctx).unwrap());
         let family = CyclicFamilyRequest::System { request: request.clone() };
-        let expected = family.export(&ctx).unwrap().1;
+        let expected = family.export_kernel(&ctx).unwrap().1;
         let count = SYSTEM_ENGINE_EXECUTIONS.with(std::cell::Cell::get);
         let program = CompiledCyclicFamilyProgram::compile(&family, &ctx).unwrap();
         let bridged = program.bind_system_execution(Arc::clone(&report), &ctx).unwrap();

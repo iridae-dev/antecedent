@@ -185,7 +185,7 @@ pub(super) fn refute_bayesian_intervention_level(
     let prior_in_force = input.estimator.prior_in_force(prep.design.ncols);
     let prior_rep = PriorPredictiveCheck::for_estimator_kernel(input.estimator, ctx)
         .with_n_sims(sims)
-        .check_with_prior(&prep, &prior_in_force, ctx)
+        .check_with_prior_kernel(&prep, &prior_in_force, ctx)
         .map_err(CausalError::from)?;
     out.refutations.push(prior_rep.to_refutation_report(input.level, PPC_ALPHA));
     out.predictive_checks.push(prior_rep);

@@ -79,8 +79,9 @@ fn direct(data: &TimeSeriesData, ctx: &ExecutionContext) -> [f64; 3] {
     let functional = arena.frontdoor_ate(t, y, &[m], Value::f64(1.0), Value::f64(0.0));
     let estimand =
         IdentifiedEstimand::frontdoor("temporal_mediation.total", Arc::from([m]), functional);
-    let surface =
-        TemporalMediationEstimator::new().effect_surface(data, &estimand, &query, ctx).unwrap();
+    let surface = TemporalMediationEstimator::new()
+        .effect_surface_kernel(data, &estimand, &query, ctx)
+        .unwrap();
     [surface.total, surface.direct, surface.mediated]
 }
 

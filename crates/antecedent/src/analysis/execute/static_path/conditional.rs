@@ -62,8 +62,9 @@ impl super::super::Study {
         }
         let mut mean_query = query.clone();
         mean_query.inner.outcome_functional = antecedent_core::OutcomeFunctional::Mean;
-        let estimate =
-            est.estimate(&data_est, &estimand, &mean_query, ctx).map_err(CausalError::from)?;
+        let estimate = est
+            .estimate_kernel(&data_est, &estimand, &mean_query, ctx)
+            .map_err(CausalError::from)?;
         let estimate = super::super::super::helpers::attach_conditional_functional_grid(
             estimate, data, query, &estimand, ctx,
         )?;
@@ -421,8 +422,9 @@ fn evaluate_conditional_atoms<G>(
         let estimand = select_estimand(&case.result, estimator_id)?;
         let mut mean_query = query.clone();
         mean_query.inner.outcome_functional = antecedent_core::OutcomeFunctional::Mean;
-        let estimate =
-            est.estimate(data_est, &estimand, &mean_query, ctx).map_err(CausalError::from)?;
+        let estimate = est
+            .estimate_kernel(data_est, &estimand, &mean_query, ctx)
+            .map_err(CausalError::from)?;
         let w = case.weight.0;
         atoms.outcomes[i] = ClassAtomOutcome::Evaluated(estimate.ate);
         atoms.weighted_ate += w * estimate.ate;

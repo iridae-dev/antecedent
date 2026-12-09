@@ -205,7 +205,7 @@ impl PreparedStudy {
             ),
         )?;
         let baseline = self.build_staleness_baseline(policy, ctx)?;
-        publication.finish(baseline.assess(new_data, policy, ctx).map_err(causal))
+        publication.finish(baseline.assess_kernel(new_data, policy, ctx).map_err(causal))
     }
 }
 

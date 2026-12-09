@@ -398,7 +398,7 @@ fn chain_data(n: usize) -> (CompiledCausalModel, TabularData) {
     })
     .unwrap();
     let (store, _) = MechanismRegistry::standard()
-        .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+        .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
         .unwrap();
     (compiled.with_mechanisms(store), data)
 }

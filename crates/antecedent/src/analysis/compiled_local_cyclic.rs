@@ -170,13 +170,14 @@ pub fn compile_local_cyclic(
     let scoped = ctx.enter_lowered_dispatch(lowered.identity());
     let solved = (|| {
         let inspection = model.inspect(&run.clamps)?;
-        let result = model.solve(&run.noise, &run.clamps, &run.initial, run.policy, &scoped)?;
+        let result =
+            model.solve_kernel(&run.noise, &run.clamps, &run.initial, run.policy, &scoped)?;
         let counterfactual = run
             .factual
             .as_ref()
             .map(|factual| {
-                let shared = model.abduce(factual, run.policy, &scoped)?;
-                model.solve(&shared, &run.clamps, factual, run.policy, &scoped)
+                let shared = model.abduce_kernel(factual, run.policy, &scoped)?;
+                model.solve_kernel(&shared, &run.clamps, factual, run.policy, &scoped)
             })
             .transpose()?;
         Ok::<_, EquilibriumError>((inspection, result, counterfactual))

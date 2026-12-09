@@ -845,7 +845,7 @@ pub fn run_with_collider_bound(
     run_ctx.rng = RngFactory::from_seed(source.discovery_seed);
     let mut adapter = StaticSelectiveDiscovery::new();
     adapter
-        .run(&contract, &split.discovery, &run_ctx)
+        .run_kernel(&contract, &split.discovery, &run_ctx)
         .map_err(|error| discovery_refusal(&error))?;
     let outcome = adapter.outcome().ok_or_else(|| {
         malformed(

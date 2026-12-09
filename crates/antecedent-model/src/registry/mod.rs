@@ -1053,7 +1053,7 @@ mod tests {
         let (data, graph) = toy_data();
         let compiled = CompiledCausalModel::compile(graph).unwrap();
         let (store, _) = MechanismRegistry::with_bayesian_families()
-            .assign_and_fit(
+            .assign_and_fit_kernel(
                 &compiled,
                 &data,
                 SelectionPolicy::RequireFamily(MechanismFamily::LinearGaussianStateSpace),
@@ -1147,7 +1147,7 @@ mod tests {
         g.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let reg = MechanismRegistry::standard();
-        let result = reg.assign_and_fit(&compiled, &data, SelectionPolicy::BestScore);
+        let result = reg.assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore);
         assert!(
             result.is_err(),
             "must refuse to fit y when LinearGaussian is rank-deficient and Constant is \
@@ -1350,7 +1350,7 @@ mod tests {
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let reg = MechanismRegistry::standard();
         let (store, assigns) =
-            reg.assign_and_fit(&compiled, &data, SelectionPolicy::BestScore).unwrap();
+            reg.assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore).unwrap();
         assert_eq!(assigns.len(), 2);
         // The data is exactly y = 1 + 2x, so the selected mechanism must be the linear-Gaussian
         // one carrying the generating intercept and slope (ordinary least squares on a noiseless
@@ -1371,7 +1371,7 @@ mod tests {
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let reg = MechanismRegistry::with_bayesian_families();
         let (store, _) = reg
-            .assign_and_fit(
+            .assign_and_fit_kernel(
                 &compiled,
                 &data,
                 SelectionPolicy::RequireFamily(MechanismFamily::HierarchicalLinear),
@@ -1382,11 +1382,15 @@ mod tests {
             MechanismSlot::HierarchicalLinear { .. }
         ));
         let (store2, _) = reg
-            .assign_and_fit(&compiled, &data, SelectionPolicy::RequireFamily(MechanismFamily::Bvar))
+            .assign_and_fit_kernel(
+                &compiled,
+                &data,
+                SelectionPolicy::RequireFamily(MechanismFamily::Bvar),
+            )
             .unwrap();
         assert!(matches!(store2.get(DenseNodeId::from_raw(1)), MechanismSlot::Bvar { .. }));
         let (store3, _) = reg
-            .assign_and_fit(
+            .assign_and_fit_kernel(
                 &compiled,
                 &data,
                 SelectionPolicy::RequireFamily(MechanismFamily::LinearGaussianStateSpace),
@@ -1446,7 +1450,7 @@ mod tests {
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let reg = MechanismRegistry::standard();
         let (store, _) = reg
-            .assign_and_fit(
+            .assign_and_fit_kernel(
                 &compiled,
                 &data,
                 SelectionPolicy::RequireFamily(MechanismFamily::Discrete),
@@ -1615,7 +1619,7 @@ mod tests {
             let data = TabularData::new(storage);
             let compiled = CompiledCausalModel::compile(Dag::with_variables(1)).unwrap();
             let (store, _) = MechanismRegistry::standard()
-                .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+                .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
                 .unwrap();
             store.slots[0].clone()
         }
@@ -1703,7 +1707,7 @@ mod tests {
 
         let registry = MechanismRegistry::with_bayesian_families();
         let (_, assigns) =
-            registry.assign_and_fit(&compiled, &data, SelectionPolicy::BestScore).unwrap();
+            registry.assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore).unwrap();
         assert_eq!(assigns.len(), 1);
         let assignment = &assigns[0];
         let lg_candidate = assignment
@@ -1730,7 +1734,7 @@ mod tests {
     fn single_node_assignment(registry: &MechanismRegistry, y: &[f64]) -> Vec<MechanismAssignment> {
         let data = TabularData::from_f64_columns([("y", y)]).unwrap();
         let compiled = CompiledCausalModel::compile(Dag::with_variables(1)).unwrap();
-        registry.assign_and_fit(&compiled, &data, SelectionPolicy::BestScore).unwrap().1
+        registry.assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore).unwrap().1
     }
 
     /// Every family is scored by held-out log-likelihood less a count-based penalty, so
@@ -1860,7 +1864,7 @@ mod tests {
         let (data, _) = typed_table(ValueType::Binary, &twelve);
         let compiled = CompiledCausalModel::compile(Dag::with_variables(1)).unwrap();
         let (_, assignments) = MechanismRegistry::standard()
-            .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
             .unwrap();
         assert_eq!(assignments[0].typing, MechanismTyping::DeclaredDiscrete);
         assert!(matches!(assignments[0].fitted, MechanismSlot::Discrete { .. }));
@@ -2060,7 +2064,7 @@ mod tests {
     fn outcome_assignment(data: &TabularData, graph: Dag) -> MechanismAssignment {
         let compiled = CompiledCausalModel::compile(graph).unwrap();
         let (_, assignments) = MechanismRegistry::with_heterogeneity_families()
-            .assign_and_fit(&compiled, data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&compiled, data, SelectionPolicy::BestScore)
             .unwrap();
         assignments.into_iter().find(|a| a.node == DenseNodeId::from_raw(3)).unwrap()
     }
@@ -2187,7 +2191,7 @@ mod tests {
         g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let (_, assignments) = MechanismRegistry::with_heterogeneity_families()
-            .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
             .unwrap();
         let y_assignment = assignments.iter().find(|a| a.node == DenseNodeId::from_raw(1)).unwrap();
         for family in [MechanismFamily::LinearInteractions, MechanismFamily::LinearSpline] {

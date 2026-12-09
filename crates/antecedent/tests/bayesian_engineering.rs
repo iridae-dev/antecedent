@@ -112,7 +112,12 @@ fn shared_functional_ate() {
     let prep = freq.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let freq_est = freq
-        .fit(&prep, &mut ws, &ExecutionContext::for_tests(1), antecedent_core::AssumptionSet::new())
+        .fit_kernel(
+            &prep,
+            &mut ws,
+            &ExecutionContext::for_tests(1),
+            antecedent_core::AssumptionSet::new(),
+        )
         .unwrap();
 
     let bayes = BayesianGComputationAte {
@@ -300,7 +305,7 @@ fn ppc() {
     let prep = bayes.prepare(&data, &estimand, &query).unwrap();
     let ctx = ExecutionContext::for_tests(1);
     let prior_rep = PriorPredictiveCheck { n_sims: 50, seed: 3, ..PriorPredictiveCheck::new() }
-        .check(&prep, &ctx)
+        .check_kernel(&prep, &ctx)
         .unwrap();
     assert_eq!(prior_rep.kind, PredictiveCheckKind::Prior);
     if expected["require_finite_p_value"].as_bool().unwrap() {
@@ -1360,8 +1365,8 @@ fn conjugate_count_posteriors() {
         b["trials"].as_u64().unwrap(),
     )
     .unwrap();
-    assert!((post.posterior().alpha - b["expected_alpha"].as_f64().unwrap()).abs() < tol);
-    assert!((post.posterior().beta - b["expected_beta"].as_f64().unwrap()).abs() < tol);
+    assert!((post.posterior_kernel().alpha - b["expected_alpha"].as_f64().unwrap()).abs() < tol);
+    assert!((post.posterior_kernel().beta - b["expected_beta"].as_f64().unwrap()).abs() < tol);
     assert!((post.mean() - b["expected_mean"].as_f64().unwrap()).abs() < tol);
     assert!(
         (post.log_marginal_likelihood() - b["expected_log_marginal_likelihood"].as_f64().unwrap())
@@ -1380,8 +1385,8 @@ fn conjugate_count_posteriors() {
         BetaBinomialPosterior::from_exceedance(&set, &outcomes, e["threshold"].as_f64().unwrap())
             .unwrap();
     assert_eq!(exceed.successes(), e["expected_successes"].as_u64().unwrap());
-    assert!((exceed.posterior().alpha - e["expected_alpha"].as_f64().unwrap()).abs() < tol);
-    assert!((exceed.posterior().beta - e["expected_beta"].as_f64().unwrap()).abs() < tol);
+    assert!((exceed.posterior_kernel().alpha - e["expected_alpha"].as_f64().unwrap()).abs() < tol);
+    assert!((exceed.posterior_kernel().beta - e["expected_beta"].as_f64().unwrap()).abs() < tol);
     // A Gaussian regression refuses a set that carries a count prior.
     assert!(set.reject_count_priors().is_err());
 
@@ -1396,8 +1401,8 @@ fn conjugate_count_posteriors() {
         None,
     )
     .unwrap();
-    assert!((gp.posterior().shape - g["expected_shape"].as_f64().unwrap()).abs() < tol);
-    assert!((gp.posterior().rate - g["expected_rate"].as_f64().unwrap()).abs() < tol);
+    assert!((gp.posterior_kernel().shape - g["expected_shape"].as_f64().unwrap()).abs() < tol);
+    assert!((gp.posterior_kernel().rate - g["expected_rate"].as_f64().unwrap()).abs() < tol);
     assert!((gp.mean() - g["expected_mean"].as_f64().unwrap()).abs() < tol);
     assert!(
         (gp.log_marginal_likelihood() - g["expected_log_marginal_likelihood"].as_f64().unwrap())
@@ -1441,7 +1446,7 @@ fn prior_bank_conflict_shrink() {
     use antecedent_prob::{
         ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior, PriorSet, PriorSpec,
     };
-    use antecedent_validate::{ConflictPolicy, ConflictSignals, apply_conflict_and_compose};
+    use antecedent_validate::{ConflictPolicy, ConflictSignals, apply_conflict_and_compose_kernel};
 
     let expected = load_expected_json(&fixture_dir("prior_bank_conflict_shrink"));
     let alpha = expected["alpha"].as_f64().unwrap();
@@ -1467,7 +1472,7 @@ fn prior_bank_conflict_shrink() {
     }];
 
     let conf = &expected["conflict"];
-    let (composed_c, summary_c) = apply_conflict_and_compose(
+    let (composed_c, summary_c) = apply_conflict_and_compose_kernel(
         &sources,
         &baseline,
         &policy,
@@ -1486,7 +1491,7 @@ fn prior_bank_conflict_shrink() {
     assert!((composed_c.alphas_applied[0] - summary_c.alphas_applied[0]).abs() < 1e-15);
 
     let nc = &expected["no_conflict"];
-    let (composed_n, summary_n) = apply_conflict_and_compose(
+    let (composed_n, summary_n) = apply_conflict_and_compose_kernel(
         &sources,
         &baseline,
         &policy,

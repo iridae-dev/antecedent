@@ -134,7 +134,7 @@ impl CompiledRobustDecision {
     ) -> Result<antecedent_design::decision_robust_artifact::ScenarioDecision, CausalError> {
         let publication = self.parent.gate(ctx)?;
         publication.finish_without_interval(
-            self.source.evaluate(self.decision.decision(), ctx).map_err(io),
+            self.source.evaluate_kernel(self.decision.decision(), ctx).map_err(io),
         )
     }
     /// Recompute and seal the terminal with its compiler/source/contract identities.

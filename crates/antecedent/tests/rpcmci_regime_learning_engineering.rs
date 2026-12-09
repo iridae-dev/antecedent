@@ -97,7 +97,7 @@ fn learned_duration_search_charges_admission_before_allocating_candidates() {
     use antecedent_discovery::{DiscoveryError, DiscoveryWorkspace, Rpcmci};
     let data = known_series(450, Some(195), 1279);
     let ctx = ExecutionContext::for_tests(71).with_admission(AdmissionPool::fixed(1, 1024));
-    let result = Rpcmci::default().learn(
+    let result = Rpcmci::default().learn_kernel(
         &data,
         &[variable(0), variable(1)],
         RpcmciLearning::new(RegimeCountPolicy::Fixed(2)),

@@ -601,7 +601,7 @@ fn native_design_names_its_route_and_matches_the_design_engine() {
 
     let result = prepared.execute(inference.clone(), &ctx).unwrap();
     assert_eq!(result.program_identity(), prepared.program_identity());
-    let direct = recipe().execute_native(&inference, &ctx).unwrap();
+    let direct = recipe().execute_native_kernel(&inference, &ctx).unwrap();
     assert_eq!(format!("{:?}", result.law()), format!("{direct:?}"));
 
     let scoped = ctx.enter_lowered_dispatch(prepared.program_identity());

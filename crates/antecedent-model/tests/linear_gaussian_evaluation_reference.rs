@@ -166,7 +166,7 @@ fn assert_close(label: &str, got: &[f64], want: &[f64]) {
 fn the_report_matches_the_high_precision_evaluation() {
     let model = model();
     let report = ModelEvaluator { alpha: 0.05, n_permutations: 5, seed: 3 }
-        .evaluate(&model, &data(N), &ExecutionContext::for_tests(1))
+        .evaluate_kernel(&model, &data(N), &ExecutionContext::for_tests(1))
         .unwrap();
     assert_eq!(report.zero_probability_rows, 0);
     assert_close("log-likelihood", &[report.in_sample_loglik], &[MEAN_LOGLIK]);
@@ -203,7 +203,7 @@ fn the_report_matches_the_high_precision_evaluation() {
     assert_eq!(report.falsified, smallest < 0.05 / family.len() as f64);
     for alpha in [0.01, 0.2, 0.8] {
         let again = ModelEvaluator { alpha, n_permutations: 0, seed: 3 }
-            .evaluate(&model, &data(N), &ExecutionContext::for_tests(1))
+            .evaluate_kernel(&model, &data(N), &ExecutionContext::for_tests(1))
             .unwrap();
         assert_eq!(again.falsified, smallest < alpha / family.len() as f64, "alpha {alpha}");
         assert_eq!(again.permutation_loglik, f64::NEG_INFINITY);
@@ -213,12 +213,18 @@ fn the_report_matches_the_high_precision_evaluation() {
 #[test]
 fn too_few_rows_for_the_conditioning_set_is_an_error_not_a_verdict() {
     // Node 3 has two parents; its local Markov tests need n - 2 - 2 > 0 residual degrees.
-    let result =
-        ModelEvaluator::default().evaluate(&model(), &data(4), &ExecutionContext::for_tests(1));
+    let result = ModelEvaluator::default().evaluate_kernel(
+        &model(),
+        &data(4),
+        &ExecutionContext::for_tests(1),
+    );
     let message = result.expect_err("df = 0 must not produce a p-value").to_string();
     assert!(message.contains("non-positive residual df"), "{message}");
-    let empty =
-        ModelEvaluator::default().evaluate(&model(), &data(0), &ExecutionContext::for_tests(1));
+    let empty = ModelEvaluator::default().evaluate_kernel(
+        &model(),
+        &data(0),
+        &ExecutionContext::for_tests(1),
+    );
     let message = empty.expect_err("empty data").to_string();
     assert!(message.contains("empty data"), "{message}");
 }
@@ -227,7 +233,7 @@ fn too_few_rows_for_the_conditioning_set_is_an_error_not_a_verdict() {
 fn a_permutation_baseline_is_a_mean_over_shuffles_of_the_last_node_only() {
     let model = model();
     let report = ModelEvaluator { alpha: 0.05, n_permutations: 400, seed: 11 }
-        .evaluate(&model, &data(N), &ExecutionContext::for_tests(1))
+        .evaluate_kernel(&model, &data(N), &ExecutionContext::for_tests(1))
         .unwrap();
     // The last node's outcome is shuffled; the other nodes' terms are unchanged. Exact
     // bounds: every shuffle of the last node's column scores a log-likelihood between the

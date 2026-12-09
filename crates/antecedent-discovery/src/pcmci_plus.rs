@@ -1063,7 +1063,7 @@ mod tests {
                 max_cond_size: 0,
                 ..DiscoveryConstraints::default()
             })
-            .run(
+            .run_kernel(
                 &data,
                 &variables,
                 &mut DiscoveryWorkspace::default(),
@@ -1092,7 +1092,7 @@ mod tests {
                         max_cond_size: 0,
                         ..DiscoveryConstraints::default()
                     })
-                    .run(
+                    .run_kernel(
                         &data,
                         &variables,
                         &mut DiscoveryWorkspace::default(),
@@ -1121,7 +1121,7 @@ mod tests {
                     });
                 let mut ws = DiscoveryWorkspace::default();
                 let ctx = ExecutionContext::for_tests(7);
-                let result = plus.run(&data, &vars, &mut ws, &ctx).unwrap();
+                let result = plus.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
                 assert_eq!(result.algorithm.id.as_ref(), "pcmci_plus");
                 assert!(result.evidence.graph.node_count() >= 2, "evidence has both variables");
                 assert_eq!(
@@ -1242,7 +1242,7 @@ mod tests {
         });
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(7);
-        let result = plus.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = plus.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         assert_eq!(result.algorithm.id.as_ref(), "pcmci_plus");
         assert!(result.evidence.graph.node_count() >= 2);
         assert_eq!(result.review.graph.node_count(), result.evidence.graph.node_count());

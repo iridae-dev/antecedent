@@ -66,7 +66,7 @@ fn rank(
             batch_size: 200,
             rank_uncertainty_threshold: 0.0,
         })
-        .rank(
+        .rank_kernel(
             &DesignObjective::DistinguishModels { models: Arc::from(models) },
             candidates,
             &eval,

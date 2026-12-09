@@ -1269,7 +1269,7 @@ mod tests {
     fn weighted_contrast_uses_target_summary_and_exceedance_cells() {
         let data = interaction_dgp(1000);
         let table = CellSaturatedAipw::new()
-            .fit_scores(
+            .fit_scores_kernel(
                 &data,
                 &CellScoreSpec {
                     treatments: &[VariableId::from_raw(0), VariableId::from_raw(1)],
@@ -1326,7 +1326,7 @@ mod tests {
     fn score_table_records_the_preparation_receipt() {
         let data = interaction_dgp(400);
         let table = CellSaturatedAipw::new()
-            .fit_scores(
+            .fit_scores_kernel(
                 &data,
                 &CellScoreSpec {
                     treatments: &[VariableId::from_raw(0), VariableId::from_raw(1)],
@@ -1347,7 +1347,7 @@ mod tests {
         let data = interaction_dgp(2_000);
         let est = CellSaturatedAipw::new();
         let table = est
-            .fit_scores(
+            .fit_scores_kernel(
                 &data,
                 &CellScoreSpec {
                     treatments: &[VariableId::from_raw(0), VariableId::from_raw(1)],
@@ -1420,7 +1420,7 @@ mod tests {
         let data =
             TabularData::new(OwnedColumnarStorage::try_new(schema, columns, None, None).unwrap());
         let table = CellSaturatedAipw::new()
-            .fit_scores(
+            .fit_scores_kernel(
                 &data,
                 &CellScoreSpec {
                     treatments: &[
@@ -1455,7 +1455,7 @@ mod tests {
     fn continuous_cell_refuses_point_cde() {
         let data = interaction_dgp(80);
         let err = CellSaturatedAipw::new()
-            .fit_scores(
+            .fit_scores_kernel(
                 &data,
                 &CellScoreSpec {
                     treatments: &[VariableId::from_raw(0)],
@@ -1477,7 +1477,7 @@ mod tests {
         let data = interaction_dgp(200);
         let est = CellSaturatedAipw::new();
         let table = est
-            .fit_scores(
+            .fit_scores_kernel(
                 &data,
                 &CellScoreSpec {
                     treatments: &[VariableId::from_raw(0), VariableId::from_raw(1)],
@@ -1515,7 +1515,7 @@ mod tests {
         }
         let data = table_from(a, d, y, z);
         let err = CellSaturatedAipw::new()
-            .fit_scores(
+            .fit_scores_kernel(
                 &data,
                 &CellScoreSpec {
                     treatments: &[VariableId::from_raw(0), VariableId::from_raw(1)],

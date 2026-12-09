@@ -327,8 +327,9 @@ fn bayesian_and_frequentist_share_ate() {
     let freq = crate::adjustment::LinearAdjustmentAte::new().with_bootstrap_replicates(0);
     let prep = freq.prepare(&data, &estimand, &query).unwrap();
     let mut ws = crate::adjustment::EstimationWorkspace::default();
-    let freq_est =
-        freq.fit(&prep, &mut ws, &ExecutionContext::for_tests(1), AssumptionSet::new()).unwrap();
+    let freq_est = freq
+        .fit_kernel(&prep, &mut ws, &ExecutionContext::for_tests(1), AssumptionSet::new())
+        .unwrap();
 
     let bayes = BayesianGComputationAte {
         backend: BayesianBackendKind::ConjugateGaussian,

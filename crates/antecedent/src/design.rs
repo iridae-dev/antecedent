@@ -264,7 +264,7 @@ where
     A: Clone + Sync,
     O: Clone + Sync,
 {
-    ranker.rank(objective, candidates, eval, ctx).map_err(CausalError::from)
+    ranker.rank_kernel(objective, candidates, eval, ctx).map_err(CausalError::from)
 }
 
 /// Inspect ranking obligations against a prepared contract. Does not score.

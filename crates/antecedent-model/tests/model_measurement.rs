@@ -464,7 +464,7 @@ mod additive_tree {
             let (data, graph) = step_data(validation_seed(0x7ee0_0000 + rep));
             let compiled = CompiledCausalModel::compile(graph).unwrap();
             let (store, _) = trees_against_linear()
-                .assign_and_fit_with(
+                .assign_and_fit_with_kernel(
                     &compiled,
                     &data,
                     SelectionPolicy::BestScore,

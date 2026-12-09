@@ -915,7 +915,7 @@ pub fn simultaneous_hard_counterfactual(
     ws: &mut MechanismWorkspace,
     ctx: &ExecutionContext,
 ) -> Result<f64, CounterfactualError> {
-    let exo = engine.abduct(data, AbductionMissingPolicy::Error, ctx)?;
+    let exo = engine.abduct_kernel(data, AbductionMissingPolicy::Error, ctx)?;
     simultaneous_hard_counterfactual_with_exo(engine, &exo, outer, inner, outcome, ws, ctx)
 }
 
@@ -958,7 +958,7 @@ fn simultaneous_tail(
     let mut combined = outer.to_vec();
     combined.extend_from_slice(inner);
     let world = CounterfactualWorld { unit_rows: None, interventions: Arc::from(combined) };
-    let res = engine.predict_retaining_outcomes(exo, &[world], &[outcome], true, ws, ctx)?;
+    let res = engine.predict_retaining_outcomes_kernel(exo, &[world], &[outcome], true, ws, ctx)?;
     let o = engine.model.dense_of(outcome).ok_or_else(|| {
         CounterfactualError::model_msg(format!("unknown outcome variable {outcome}"))
     })?;
@@ -1170,7 +1170,7 @@ mod tests {
         g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
             .unwrap();
         (CounterfactualEngine::new(compiled.with_mechanisms(store)), data)
     }
@@ -1179,17 +1179,19 @@ mod tests {
     fn cancelled_context_stops_abduction_and_prediction_with_typed_error() {
         let (engine, data) = toy();
         let live = ExecutionContext::for_tests(1);
-        let exo = engine.abduct(&data, AbductionMissingPolicy::Error, &live).unwrap();
+        let exo = engine.abduct_kernel(&data, AbductionMissingPolicy::Error, &live).unwrap();
 
         let cancelled = ExecutionContext::for_tests(1);
         cancelled.cancellation.cancel();
-        let err = engine.abduct(&data, AbductionMissingPolicy::Error, &cancelled).unwrap_err();
+        let err =
+            engine.abduct_kernel(&data, AbductionMissingPolicy::Error, &cancelled).unwrap_err();
         assert_eq!(err, CounterfactualError::Cancelled);
 
         let y = VariableId::from_raw(1);
         let world = CounterfactualWorld { unit_rows: None, interventions: Arc::from([]) };
         let mut ws = MechanismWorkspace::default();
-        let err = engine.predict(&exo, &[world], &[y], false, &mut ws, &cancelled).unwrap_err();
+        let err =
+            engine.predict_kernel(&exo, &[world], &[y], false, &mut ws, &cancelled).unwrap_err();
         assert_eq!(err, CounterfactualError::Cancelled);
     }
 
@@ -1197,7 +1199,7 @@ mod tests {
     fn a_binary_treatment_abduces_posterior_noise_and_records_its_assumptions() {
         let (engine, data) = toy();
         let exo = engine
-            .abduct(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
+            .abduct_kernel(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
             .unwrap();
         // `toy()`'s treatment is binary (`t[i] = i % 2`), so its mechanism is `Discrete` and
         // abduction recovers that node's noise by posterior sampling rather than inversion.
@@ -1210,7 +1212,7 @@ mod tests {
             unit_rows: None,
             interventions: Arc::from([Intervention::set(t, Value::f64(1.0))]),
         }];
-        let res = engine.predict(&exo, &worlds, &[y], false, &mut ws, &ctx).unwrap();
+        let res = engine.predict_kernel(&exo, &worlds, &[y], false, &mut ws, &ctx).unwrap();
         assert!(res.notes.iter().any(|n| n.contains("noise_inference")));
         // Posterior noise (the categorical treatment) records its rank-preserving assumption.
         assert!(res.notes.iter().any(|n| n.as_ref() == RANK_PRESERVING_ASSUMPTION));
@@ -1220,7 +1222,7 @@ mod tests {
     fn abduced_noise_with_the_factual_treatment_reproduces_each_observed_outcome() {
         let (engine, data) = toy();
         let exo = engine
-            .abduct(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
+            .abduct_kernel(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
             .unwrap();
         let mut ws = MechanismWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
@@ -1235,7 +1237,7 @@ mod tests {
                 unit_rows: Some(Arc::from([u])),
                 interventions: Arc::from([Intervention::set(t, Value::f64(t_vals[u]))]),
             };
-            let res = engine.predict(&exo, &[world], &[y], false, &mut ws, &ctx).unwrap();
+            let res = engine.predict_kernel(&exo, &[world], &[y], false, &mut ws, &ctx).unwrap();
             let pred = res.get(0, DenseNodeId::from_raw(1), u);
             assert!((pred - y_vals[u]).abs() < 1e-8, "unit {u}: pred={pred} factual={}", y_vals[u]);
         }
@@ -1245,7 +1247,7 @@ mod tests {
     fn world_streams_are_independent_of_other_world_draws() {
         let (engine, data) = toy();
         let ctx = ExecutionContext::for_tests(0xCF_91);
-        let exo = engine.abduct(&data, AbductionMissingPolicy::Error, &ctx).unwrap();
+        let exo = engine.abduct_kernel(&data, AbductionMissingPolicy::Error, &ctx).unwrap();
         let mut ws = MechanismWorkspace::default();
         let treatment = VariableId::from_raw(0);
         let outcome = DenseNodeId::from_raw(1);
@@ -1265,13 +1267,27 @@ mod tests {
             CounterfactualWorld { unit_rows: None, interventions: Arc::from([stochastic.clone()]) },
         ];
         let first = engine
-            .predict(&exo, &with_hard_first, &[VariableId::from_raw(1)], false, &mut ws, &ctx)
+            .predict_kernel(
+                &exo,
+                &with_hard_first,
+                &[VariableId::from_raw(1)],
+                false,
+                &mut ws,
+                &ctx,
+            )
             .unwrap();
         let second = engine
-            .predict(&exo, &with_stochastic_first, &[VariableId::from_raw(1)], false, &mut ws, &ctx)
+            .predict_kernel(
+                &exo,
+                &with_stochastic_first,
+                &[VariableId::from_raw(1)],
+                false,
+                &mut ws,
+                &ctx,
+            )
             .unwrap();
         let standalone = engine
-            .predict(
+            .predict_kernel(
                 &exo,
                 &[CounterfactualWorld { unit_rows: None, interventions: Arc::from([stochastic]) }],
                 &[VariableId::from_raw(1)],
@@ -1362,13 +1378,17 @@ mod tests {
             };
             let engine = CounterfactualEngine::new(compiled.with_mechanisms(store));
             let exo = engine
-                .abduct(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
+                .abduct_kernel(
+                    &data,
+                    AbductionMissingPolicy::Error,
+                    &ExecutionContext::for_tests(1),
+                )
                 .unwrap();
             assert_eq!(exo.kind, NoiseInferenceKind::Invertible);
             let mut ws = MechanismWorkspace::default();
             let ctx = ExecutionContext::for_tests(1);
             let ite = engine
-                .individual_treatment_effect(
+                .individual_treatment_effect_kernel(
                     &exo,
                     VariableId::from_raw(1),
                     Intervention::set(VariableId::from_raw(0), Value::f64(1.0)),
@@ -1394,7 +1414,7 @@ mod tests {
     fn outcomes_only_retention_matches_full_predict_bit_for_bit() {
         let (engine, data) = toy();
         let exo = engine
-            .abduct(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
+            .abduct_kernel(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
             .unwrap();
         let mut ws = MechanismWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
@@ -1410,9 +1430,10 @@ mod tests {
                 interventions: Arc::from([Intervention::set(t, Value::f64(0.0))]),
             },
         ];
-        let full = engine.predict(&exo, &worlds, &[y], false, &mut ws, &ctx).unwrap();
-        let slim =
-            engine.predict_retaining_outcomes(&exo, &worlds, &[y], false, &mut ws, &ctx).unwrap();
+        let full = engine.predict_kernel(&exo, &worlds, &[y], false, &mut ws, &ctx).unwrap();
+        let slim = engine
+            .predict_retaining_outcomes_kernel(&exo, &worlds, &[y], false, &mut ws, &ctx)
+            .unwrap();
         let yd = engine.model.dense_of(y).unwrap();
         assert_eq!(slim.values.len(), 2 * slim.n_units, "one outcome column per world");
         assert!(full.values.len() > slim.values.len());
@@ -1440,7 +1461,7 @@ mod tests {
         let inner = [Intervention::set(VariableId::from_raw(1), Value::f64(0.3))];
 
         let exo = engine
-            .abduct(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
+            .abduct_kernel(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
             .unwrap();
         let a = nested_counterfactual(
             &engine,
@@ -1472,7 +1493,7 @@ mod tests {
     fn nested_sequence_refused_when_not_allowed() {
         let (engine, data) = toy();
         let exo = engine
-            .abduct(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
+            .abduct_kernel(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
             .unwrap();
         let mut ws = MechanismWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
@@ -1484,7 +1505,7 @@ mod tests {
                 TemporalPolicy::pulse(0),
             )]));
         let world = CounterfactualWorld { unit_rows: None, interventions: Arc::from([nested]) };
-        let err = engine.predict(&exo, &[world], &[y], false, &mut ws, &ctx).unwrap_err();
+        let err = engine.predict_kernel(&exo, &[world], &[y], false, &mut ws, &ctx).unwrap_err();
         assert_eq!(err, CounterfactualError::NestedNotAllowed);
     }
 
@@ -1492,7 +1513,7 @@ mod tests {
     fn predict_refuses_cross_family_soft_override() {
         let (engine, data) = toy();
         let exo = engine
-            .abduct(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
+            .abduct_kernel(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
             .unwrap();
         let mut ws = MechanismWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
@@ -1501,7 +1522,7 @@ mod tests {
             unit_rows: None,
             interventions: Arc::from([Intervention::soft(y, MechanismOverride::constant(1.0))]),
         };
-        let err = engine.predict(&exo, &[world], &[y], false, &mut ws, &ctx).unwrap_err();
+        let err = engine.predict_kernel(&exo, &[world], &[y], false, &mut ws, &ctx).unwrap_err();
         let msg = err.to_string();
         assert!(msg.contains("cross-family"), "err={msg}");
     }
@@ -1674,7 +1695,11 @@ mod tests {
         let (engine, data) = toy();
         let draw = |seed: u64| {
             engine
-                .abduct(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(seed))
+                .abduct_kernel(
+                    &data,
+                    AbductionMissingPolicy::Error,
+                    &ExecutionContext::for_tests(seed),
+                )
                 .unwrap()
                 .noise
                 .to_vec()
@@ -1778,11 +1803,12 @@ mod tests {
 
         // Historical reference, via the public predict API.
         let exo = engine
-            .abduct(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
+            .abduct_kernel(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
             .unwrap();
         let outer_world =
             CounterfactualWorld { unit_rows: None, interventions: Arc::from(outer.to_vec()) };
-        let outer_res = engine.predict(&exo, &[outer_world], &[], true, &mut ws, &ctx).unwrap();
+        let outer_res =
+            engine.predict_kernel(&exo, &[outer_world], &[], true, &mut ws, &ctx).unwrap();
         let n_units = exo.n_units;
         let outcome_dense = engine.model.dense_of(y).unwrap();
         let mut sum = 0.0;
@@ -1802,7 +1828,7 @@ mod tests {
                 unit_rows: Some(Arc::from([u])),
                 interventions: Arc::from(combined),
             };
-            let res = engine.predict(&exo, &[world], &[y], true, &mut ws, &ctx).unwrap();
+            let res = engine.predict_kernel(&exo, &[world], &[y], true, &mut ws, &ctx).unwrap();
             let v = res.get(0, outcome_dense, u);
             if v.is_finite() {
                 sum += v;
@@ -1960,14 +1986,14 @@ mod tests {
         assert!((nested - nested_target).abs() <= tolerance, "nested={nested}");
         // Pure do(T=1) should differ when M responds to T.
         let exo = engine
-            .abduct(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
+            .abduct_kernel(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
             .unwrap();
         let world = CounterfactualWorld {
             unit_rows: None,
             interventions: Arc::from([Intervention::set(t, Value::f64(1.0))]),
         };
         let pure = engine
-            .predict(&exo, &[world], &[y], true, &mut ws, &ctx)
+            .predict_kernel(&exo, &[world], &[y], true, &mut ws, &ctx)
             .unwrap()
             .streaming_outcome_mean(0, DenseNodeId::from_raw(2));
         let pure_target = fixture["reference"]["pure_do_t1_mean"].as_f64().unwrap();
@@ -2006,11 +2032,11 @@ mod tests {
             });
         let engine = CounterfactualEngine::new(model);
         let exo = engine
-            .abduct(&data, AbductionMissingPolicy::ZeroFill, &ExecutionContext::for_tests(1))
+            .abduct_kernel(&data, AbductionMissingPolicy::ZeroFill, &ExecutionContext::for_tests(1))
             .unwrap();
         assert_eq!(exo.kind, NoiseInferenceKind::AssumedNoise);
         let result = engine
-            .predict(
+            .predict_kernel(
                 &exo,
                 &[CounterfactualWorld { unit_rows: None, interventions: Arc::from([]) }],
                 &[y],
@@ -2061,7 +2087,7 @@ mod tests {
                 }]),
             });
         let err = CounterfactualEngine::new(model)
-            .abduct(&data, AbductionMissingPolicy::ZeroFill, &ExecutionContext::for_tests(1))
+            .abduct_kernel(&data, AbductionMissingPolicy::ZeroFill, &ExecutionContext::for_tests(1))
             .unwrap_err();
         assert!(matches!(err, CounterfactualError::MissingFactual { .. }), "{err:?}");
     }
@@ -2105,7 +2131,7 @@ mod tests {
     fn prediction_rejects_misaligned_noise_and_invalid_unit_selection() {
         let (engine, data) = toy();
         let exo = engine
-            .abduct(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
+            .abduct_kernel(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
             .unwrap();
         let outcomes = [VariableId::from_raw(1)];
         let mut workspace = MechanismWorkspace::default();
@@ -2116,7 +2142,7 @@ mod tests {
         };
         assert!(
             engine
-                .predict(&exo, &[invalid_world], &outcomes, false, &mut workspace, &context)
+                .predict_kernel(&exo, &[invalid_world], &outcomes, false, &mut workspace, &context)
                 .is_err()
         );
         let mut malformed = exo.clone();
@@ -2124,7 +2150,7 @@ mod tests {
         let world = CounterfactualWorld { unit_rows: None, interventions: Arc::from([]) };
         assert!(
             engine
-                .predict(&malformed, &[world], &outcomes, false, &mut workspace, &context)
+                .predict_kernel(&malformed, &[world], &outcomes, false, &mut workspace, &context)
                 .is_err()
         );
     }
@@ -2201,7 +2227,7 @@ mod tests {
         let engine = CounterfactualEngine::new(model);
         let world = CounterfactualWorld { unit_rows: None, interventions: Arc::from([floor]) };
         let replay =
-            engine.predict(&exo, &[world], &[price, demand], false, &mut ws, &ctx).unwrap();
+            engine.predict_kernel(&exo, &[world], &[price, demand], false, &mut ws, &ctx).unwrap();
 
         let (p1, d1) = (forward.column(0).unwrap(), forward.column(1).unwrap());
         for i in 0..n {

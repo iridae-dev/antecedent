@@ -140,7 +140,7 @@ fn jpcmci_plus_two_env_pin() {
         ..DiscoveryConstraints::default()
     });
     let mut ws = DiscoveryWorkspace::default();
-    let result = alg.run(&multi, &vars, &mut ws, &ExecutionContext::for_tests(1)).unwrap();
+    let result = alg.run_kernel(&multi, &vars, &mut ws, &ExecutionContext::for_tests(1)).unwrap();
     assert_eq!(result.algorithm.id.as_ref(), expected["algorithm_id"].as_str().unwrap());
     assert!(result.evidence.graph.node_count() >= expected["min_nodes"].as_u64().unwrap() as usize);
     assert!(result.diagnostics.iter().any(|d| d.code.as_ref() == "jpcmci_plus.pooled_frame"));
@@ -191,7 +191,7 @@ fn jpcmci_plus_space_dummy_mv_pin() {
         ..DiscoveryConstraints::default()
     });
     let mut ws = DiscoveryWorkspace::default();
-    let result = alg.run(&multi, &vars, &mut ws, &ExecutionContext::for_tests(31)).unwrap();
+    let result = alg.run_kernel(&multi, &vars, &mut ws, &ExecutionContext::for_tests(31)).unwrap();
     assert_eq!(result.algorithm.id.as_ref(), expected["algorithm_id"].as_str().unwrap());
     assert!(result.evidence.graph.node_count() >= expected["min_nodes"].as_u64().unwrap() as usize);
     assert!(
@@ -258,7 +258,8 @@ fn rpcmci_two_regime_pin() {
         }),
     );
     let mut ws = DiscoveryWorkspace::default();
-    let result = alg.run(&data, &vars, &assign, &mut ws, &ExecutionContext::for_tests(2)).unwrap();
+    let result =
+        alg.run_kernel(&data, &vars, &assign, &mut ws, &ExecutionContext::for_tests(2)).unwrap();
     assert_eq!(result.algorithm.id.as_ref(), expected["algorithm_id"].as_str().unwrap());
     assert_eq!(result.graphs.graphs.len(), expected["n_regimes"].as_u64().unwrap() as usize);
     let min_nodes = expected["min_nodes_per_regime"].as_u64().unwrap_or(2) as usize;
@@ -344,7 +345,7 @@ fn temporal_mediation_numeric_pin() {
         functional,
     );
     let est = TemporalMediationEstimator::new()
-        .estimate(&data, &estimand, &q, &ExecutionContext::for_tests(3))
+        .estimate_kernel(&data, &estimand, &q, &ExecutionContext::for_tests(3))
         .unwrap();
     assert!(est.mediated.unwrap() > mediated_min);
     assert!((est.total.unwrap() - est.direct.unwrap() - est.mediated.unwrap()).abs() < decomp_tol);
@@ -401,7 +402,7 @@ fn conditional_effect_pin() {
         antecedent_expr::ExprId::from_raw(0),
     );
     let est = ConditionalLinearAdjustment::new()
-        .estimate(&data, &estimand, &cq, &ExecutionContext::for_tests(4))
+        .estimate_kernel(&data, &estimand, &cq, &ExecutionContext::for_tests(4))
         .unwrap();
     assert!((est.ate - ate_target).abs() < ate_tol);
     // Noise-free interaction law with modifier mean exactly 2: the marginal contrast is
@@ -459,7 +460,8 @@ fn prediction_smoke_pin() {
         &policy,
     )
     .unwrap();
-    let yhat = pred.predict_conditional(&data, VariableId::from_raw(0), 1.0, &policy).unwrap();
+    let yhat =
+        pred.predict_conditional_kernel(&data, VariableId::from_raw(0), 1.0, &policy).unwrap();
     // The data are noise free, so the least-squares lag-1 line is Y = 0.01 + 2 X exactly and
     // every conditional prediction at X = 1 equals the closed-form 2.01 up to round-off.
     assert!(!yhat.is_empty());

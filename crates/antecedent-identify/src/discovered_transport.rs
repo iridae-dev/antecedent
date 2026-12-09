@@ -535,7 +535,7 @@ fn verdict_with_context(
         match context
             .map_or_else(
                 || identifier.identify(&diagram, query),
-                |ctx| identifier.identify_with_context(&diagram, query, ctx),
+                |ctx| identifier.identify_with_context_kernel(&diagram, query, ctx),
             )
             .map_err(DiscoveredTransportError::Identification)?
         {

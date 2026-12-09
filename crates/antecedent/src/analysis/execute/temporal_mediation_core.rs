@@ -249,7 +249,7 @@ pub(super) fn fit_temporal_mediation(
         // The first horizon's windows; later horizons read other lags of the same gaps.
         let selection = TemporalMediationEstimator::new()
             .with_allow_natural_controlled_alias(true)
-            .window_selection(
+            .window_selection_kernel(
                 inputs.data,
                 &first.estimand,
                 &{
@@ -469,7 +469,7 @@ fn fit_frequentist_horizon(
     // The iid analytic SEs stay NaN for every contrast; one shared circular-block
     // bootstrap over lag-aligned rows supplies the Total/Direct/Mediated SEs.
     let (mut mediation, block) = estimator
-        .estimate_with_block_bootstrap(
+        .estimate_with_block_bootstrap_kernel(
             inputs.data,
             &click.estimand,
             horizon_query,
@@ -735,7 +735,7 @@ fn mechanism_predictive_checks(
         // the prior in force.
         let prior = estimator.prior_in_force(prep.design.ncols);
         let prior_check = PriorPredictiveCheck::for_estimator_kernel(estimator, ctx)
-            .check_with_prior(prep, &prior, ctx)
+            .check_with_prior_kernel(prep, &prior, ctx)
             .map_err(CausalError::from)?;
         let posterior_check = PosteriorPredictiveCheck::for_estimator_kernel(estimator, ctx)
             .check_with_context(prep, post, ctx)

@@ -494,7 +494,7 @@ mod tests {
         let ctx = ExecutionContext::for_tests(11);
         let est = TemporalMediationEstimator::new();
         let (single, block) = est
-            .estimate_with_block_bootstrap(
+            .estimate_with_block_bootstrap_kernel(
                 &data,
                 &estimand,
                 &q,

@@ -173,7 +173,7 @@ fn a_different_target_population_refuses_before_any_work_and_the_declared_one_ex
     let ctx = ExecutionContext::for_tests(5);
     let mut exec = FiniteScmExecutor::new();
     for target in ["pop-b", "POP-A", "pop-a ", "", "pop-a2"] {
-        let err = exec.execute(&request(Some(target)), &ctx).expect_err(target);
+        let err = exec.execute_kernel(&request(Some(target)), &ctx).expect_err(target);
         let refusal = err.refusal().unwrap();
         assert_eq!(refusal.code, "route_not_supported", "{target:?}");
         assert_eq!(
@@ -188,8 +188,8 @@ fn a_different_target_population_refuses_before_any_work_and_the_declared_one_ex
     }
     // The population the mechanisms were declared for is not a transport request.
     // P(Y_{x0} = 0 | X = 1, Y = 1): complier 0.5, always 0.125 consistent; complier gives 0.
-    let own = exec.execute(&request(Some("pop-a")), &ctx).unwrap();
+    let own = exec.execute_kernel(&request(Some("pop-a")), &ctx).unwrap();
     assert!((own.value - 0.5 / 0.625).abs() < 1e-14, "{}", own.value);
-    let none = exec.execute(&request(None), &ctx).unwrap();
+    let none = exec.execute_kernel(&request(None), &ctx).unwrap();
     assert_eq!(own.value.to_bits(), none.value.to_bits());
 }

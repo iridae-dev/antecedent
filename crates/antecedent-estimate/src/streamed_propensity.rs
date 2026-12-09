@@ -625,9 +625,11 @@ mod tests {
         let problem = estimator.prepare(&data, &estimand, &query).unwrap();
         let ctx = ExecutionContext::for_tests(1);
         let mut workspace = PropensityEstimationWorkspace::default();
-        let resident = estimator.fit(&problem, &mut workspace, &ctx, AssumptionSet::new()).unwrap();
+        let resident =
+            estimator.fit_kernel(&problem, &mut workspace, &ctx, AssumptionSet::new()).unwrap();
         // A batch far smaller than the row count: many batches in every engine pass.
-        let streamed = estimator.estimate_streamed(&data, &estimand, &query, 97, 1 << 24).unwrap();
+        let streamed =
+            estimator.estimate_streamed_kernel(&data, &estimand, &query, 97, 1 << 24).unwrap();
         assert!(streamed.batches > 1, "the rows were read in several batches");
         assert!(streamed.iterations >= 2, "a logistic fit takes more than one step");
         assert_eq!(Some(streamed.n_obs), resident.provenance.n_obs, "rows with a weight");
@@ -673,18 +675,20 @@ mod tests {
         let (data, estimand, query) = fixture(600, false);
         let estimator = PropensityWeighting::new().with_bootstrap_replicates(0);
         // A ceiling below the window refuses instead of reading.
-        assert!(estimator.estimate_streamed(&data, &estimand, &query, 64, 8).is_err());
+        assert!(estimator.estimate_streamed_kernel(&data, &estimand, &query, 64, 8).is_err());
         // A bootstrap, a trim, or sampling weights have no closed form here.
         let bootstrapped = PropensityWeighting::new();
         assert!(!bootstrapped.supports_streamed_reduction());
-        assert!(bootstrapped.estimate_streamed(&data, &estimand, &query, 64, 1 << 20).is_err());
+        assert!(
+            bootstrapped.estimate_streamed_kernel(&data, &estimand, &query, 64, 1 << 20).is_err()
+        );
         let trimmed = PropensityWeighting::new()
             .with_bootstrap_replicates(0)
             .with_overlap(OverlapPolicy::RequireDiagnostics { clip: Some(0.01), trim: Some(0.05) });
         assert!(!trimmed.supports_streamed_reduction());
         // A treatment row at neither declared level is not silently dropped.
         let (stray, estimand, query) = fixture(600, true);
-        let refused = estimator.estimate_streamed(&stray, &estimand, &query, 64, 1 << 20);
+        let refused = estimator.estimate_streamed_kernel(&stray, &estimand, &query, 64, 1 << 20);
         assert!(refused.is_err(), "a row at level 2 is refused");
     }
 
@@ -725,14 +729,14 @@ mod tests {
         let (data, estimand, query) = saturated_fixture();
         let undeclared = PropensityWeighting::new().with_bootstrap_replicates(0);
         let error = undeclared
-            .estimate_streamed(&data, &estimand, &query, 64, 1 << 20)
+            .estimate_streamed_kernel(&data, &estimand, &query, 64, 1 << 20)
             .expect_err("an undeclared default refuses a saturated fit");
         assert_positivity_refusal(&error);
         let declared = PropensityWeighting::new()
             .with_bootstrap_replicates(0)
             .with_overlap(OverlapPolicy::RequireDiagnostics { clip: Some(0.01), trim: None });
         declared
-            .estimate_streamed(&data, &estimand, &query, 64, 1 << 20)
+            .estimate_streamed_kernel(&data, &estimand, &query, 64, 1 << 20)
             .expect("a declared clip governs the saturated rows");
     }
 }

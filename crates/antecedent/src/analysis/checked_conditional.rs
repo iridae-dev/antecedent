@@ -296,7 +296,7 @@ impl CheckedConditionalOperation {
         }
         let mut mean_query = self.query.clone();
         mean_query.inner.outcome_functional = OutcomeFunctional::Mean;
-        let estimate = fitter.estimate(&data_est, &self.cache.estimand, &mean_query, ctx)?;
+        let estimate = fitter.estimate_kernel(&data_est, &self.cache.estimand, &mean_query, ctx)?;
         super::helpers::attach_conditional_functional_grid(
             estimate,
             data,

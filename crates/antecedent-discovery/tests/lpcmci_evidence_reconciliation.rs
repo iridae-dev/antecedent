@@ -112,7 +112,7 @@ fn assert_reconciled_with_final_pag(n_preliminary_iterations: u32) {
         });
     let mut workspace = DiscoveryWorkspace::default();
     let ctx = ExecutionContext::for_tests(0xABCD);
-    let result = algorithm.run(&data, &variables, &mut workspace, &ctx).unwrap();
+    let result = algorithm.run_kernel(&data, &variables, &mut workspace, &ctx).unwrap();
 
     let graph = &result.evidence.graph;
 

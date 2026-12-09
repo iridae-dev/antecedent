@@ -102,7 +102,12 @@ fn runners() -> Vec<(&'static str, Run)> {
             .with_se_kind(AnalyticSeKind::Hc1);
         let prepared = estimator.prepare(&data, &estimand, &query()).map_err(|e| e.to_string())?;
         estimator
-            .fit(&prepared, &mut EstimationWorkspace::default(), &ctx(), AssumptionSet::new())
+            .fit_kernel(
+                &prepared,
+                &mut EstimationWorkspace::default(),
+                &ctx(),
+                AssumptionSet::new(),
+            )
             .map_err(|e| e.to_string())
     });
     let glm: Run = Box::new(|t, y, z| {
@@ -113,7 +118,12 @@ fn runners() -> Vec<(&'static str, Run)> {
             .with_se_kind(AnalyticSeKind::Hc1);
         let prepared = estimator.prepare(&data, &estimand, &query()).map_err(|e| e.to_string())?;
         estimator
-            .fit(&prepared, &mut GlmAdjustmentWorkspace::default(), &ctx(), AssumptionSet::new())
+            .fit_kernel(
+                &prepared,
+                &mut GlmAdjustmentWorkspace::default(),
+                &ctx(),
+                AssumptionSet::new(),
+            )
             .map_err(|e| e.to_string())
     });
     let matching: Run = Box::new(|t, y, z| {
@@ -121,7 +131,7 @@ fn runners() -> Vec<(&'static str, Run)> {
         let estimator = PropensityMatching::new().with_overlap(no_clip());
         let prepared = estimator.prepare(&data, &estimand, &query()).map_err(|e| e.to_string())?;
         estimator
-            .fit(
+            .fit_kernel(
                 &prepared,
                 &mut PropensityEstimationWorkspace::default(),
                 &ctx(),
@@ -134,7 +144,7 @@ fn runners() -> Vec<(&'static str, Run)> {
         let estimator = AipwAte::new().with_bootstrap_replicates(0);
         let prepared = estimator.prepare(&data, &estimand, &query()).map_err(|e| e.to_string())?;
         estimator
-            .fit(&prepared, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new())
+            .fit_kernel(&prepared, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new())
             .map_err(|e| e.to_string())
     });
     vec![

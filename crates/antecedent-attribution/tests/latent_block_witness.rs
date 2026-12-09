@@ -268,7 +268,7 @@ fn table(columns: &[(&str, &[f64])]) -> TabularData {
 fn fitted(graph: Dag, data: &TabularData) -> CompiledCausalModel {
     let compiled = CompiledCausalModel::compile(graph).unwrap();
     let (store, _) = MechanismRegistry::standard()
-        .assign_and_fit(&compiled, data, SelectionPolicy::BestScore)
+        .assign_and_fit_kernel(&compiled, data, SelectionPolicy::BestScore)
         .unwrap();
     compiled.with_mechanisms(store)
 }

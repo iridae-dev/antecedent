@@ -451,10 +451,10 @@ fn run(
             antecedent_identify::identify_catalog_transport(diagram, query, catalog, *limits, ctx)?,
         ),
         R::CatalogSearch { derivation, diagram, catalog, limits } => {
-            O::CatalogSearch(derivation.search_catalog(diagram, catalog, *limits, ctx)?)
+            O::CatalogSearch(derivation.search_catalog_kernel(diagram, catalog, *limits, ctx)?)
         }
         R::CatalogBinding { derivation, catalog, limits } => O::CatalogBinding(Box::new(
-            derivation.bind_catalog_with_context(catalog, *limits, ctx)?,
+            derivation.bind_catalog_with_context_kernel(catalog, *limits, ctx)?,
         )),
         R::Meta { graph, query, limits } => {
             O::Meta(antecedent_identify::identify_meta_transport(graph, query, *limits, ctx)?)

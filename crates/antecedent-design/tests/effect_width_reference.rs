@@ -99,7 +99,7 @@ fn score(ew: &EffectWidthContext, candidate: CandidateDesign) -> Result<f64, Des
         identified_under_intervention: None,
         graph_features: None,
     };
-    let ranking = DesignRanker::new().rank(
+    let ranking = DesignRanker::new().rank_kernel(
         &DesignObjective::ReduceEffectPosteriorWidth { query: QueryId::from_raw(0) },
         &[candidate],
         &eval,

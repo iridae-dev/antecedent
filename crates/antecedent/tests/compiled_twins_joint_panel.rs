@@ -560,7 +560,7 @@ fn design_moment_law_equals_the_design_route() {
         },
     ] {
         let routed = prepared.execute(inference.clone(), &ctx).unwrap();
-        let direct = recipe().execute(&inference, &ctx).unwrap();
+        let direct = recipe().execute_kernel(&inference, &ctx).unwrap();
         same("design law", &JointNativeDesignLaw::Moments(direct), routed.law());
     }
 }

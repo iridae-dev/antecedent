@@ -94,7 +94,7 @@ fn spec(names: &[&str], method: CovarianceMethodWire) -> CovarianceSpec {
 }
 
 fn produce(spec: &CovarianceSpec) -> (Vec<u8>, ScenarioCovariance) {
-    let covariance = spec.compute(&ctx()).unwrap();
+    let covariance = spec.compute_kernel(&ctx()).unwrap();
     let bytes =
         ScenarioCovarianceArtifactWire::checked(spec, &covariance).unwrap().export().unwrap();
     (bytes, covariance)
@@ -282,8 +282,8 @@ fn covariance_artifact_bootstrap_replays_bit_identically_and_is_seed_sensitive()
 
 #[test]
 fn covariance_artifact_scenario_permutation_reorders_rows_and_columns_identically() {
-    let first = spec(&["a", "b", "c"], exact(0.0)).compute(&ctx()).unwrap();
-    let second = spec(&["c", "a", "b"], exact(0.0)).compute(&ctx()).unwrap();
+    let first = spec(&["a", "b", "c"], exact(0.0)).compute_kernel(&ctx()).unwrap();
+    let second = spec(&["c", "a", "b"], exact(0.0)).compute_kernel(&ctx()).unwrap();
     for x in ["a", "b", "c"] {
         for y in ["a", "b", "c"] {
             let p1 = (first.position(x).unwrap(), first.position(y).unwrap());
@@ -353,7 +353,7 @@ fn covariance_artifact_scenario_on_a_different_snapshot_refuses_unknown_dependen
     // The producer refuses the same declaration before any artifact exists.
     let mut declared = spec(&["a", "b"], exact(0.0));
     declared.scenarios[1].snapshot = "snapshot:rows-v2".into();
-    let (code, message) = refused(declared.compute(&ctx()));
+    let (code, message) = refused(declared.compute_kernel(&ctx()));
     assert_eq!(code, "route_not_supported");
     assert!(
         message
@@ -364,7 +364,7 @@ fn covariance_artifact_scenario_on_a_different_snapshot_refuses_unknown_dependen
     for dependence in ["independent_sample", "unknown"] {
         let mut declared = spec(&["a", "b"], exact(0.0));
         declared.scenarios[1].dependence = dependence.into();
-        let (code, message) = refused(declared.compute(&ctx()));
+        let (code, message) = refused(declared.compute_kernel(&ctx()));
         assert_eq!(code, "route_not_supported");
         assert!(
             message.starts_with(
@@ -375,7 +375,7 @@ fn covariance_artifact_scenario_on_a_different_snapshot_refuses_unknown_dependen
     }
     let mut declared = spec(&["a", "b"], exact(0.0));
     declared.scenarios[1].unit_ids = Some((0..N).map(|i| format!("w{i}")).collect());
-    let (code, message) = refused(declared.compute(&ctx()));
+    let (code, message) = refused(declared.compute_kernel(&ctx()));
     assert_eq!(code, "route_not_supported");
     assert!(
         message
@@ -438,7 +438,7 @@ fn covariance_artifact_invalid_declarations_refuse_with_typed_details() {
     let invalid = |change: &dyn Fn(&mut CovarianceSpec), detail: &str| {
         let mut declared = spec(&["a", "b"], exact(0.0));
         change(&mut declared);
-        let (code, message) = refused(declared.compute(&ctx()));
+        let (code, message) = refused(declared.compute_kernel(&ctx()));
         assert_eq!(code, "invalid_argument", "{message}");
         assert!(message.starts_with(detail), "{message}");
     };
@@ -476,7 +476,7 @@ fn covariance_artifact_refuses_a_linear_score_with_too_many_terms() {
             antecedent_io::scenario_covariance_artifact::MAX_SCORE_TERMS + 1
         ],
     };
-    let (code, message) = refused(declared.compute(&ctx()));
+    let (code, message) = refused(declared.compute_kernel(&ctx()));
     assert_eq!(code, "execution_resource_limit");
     assert!(
         message.starts_with(antecedent_core::reason_details::scenario_covariance::TOO_MANY_TERMS),
@@ -507,9 +507,9 @@ fn covariance_artifact_rejects_empty_table_before_constructing_estimators() {
 fn covariance_artifact_consumer_row_bound_is_configurable_on_the_producer_too() {
     let declared = spec(&["a", "b"], exact(0.0));
     let base = ScenarioCovarianceConsumeLimits::default();
-    declared.compute_within(&ctx(), &base).unwrap();
+    declared.compute_within_kernel(&ctx(), &base).unwrap();
     let tight = ScenarioCovarianceConsumeLimits { max_rows: N - 1, ..base };
-    let (code, message) = refused(declared.compute_within(&ctx(), &tight));
+    let (code, message) = refused(declared.compute_within_kernel(&ctx(), &tight));
     assert_eq!(code, "execution_resource_limit");
     assert!(
         message.starts_with(antecedent_core::reason_details::scenario_covariance::TABLE_TOO_LARGE),

@@ -68,7 +68,7 @@ fn bench_rank(c: &mut Criterion) {
     c.bench_function("design_rank_eig_8_candidates", |b| {
         b.iter(|| {
             ranker
-                .rank(&DesignObjective::ReduceGraphEntropy, &candidates, &eval, &ctx)
+                .rank_kernel(&DesignObjective::ReduceGraphEntropy, &candidates, &eval, &ctx)
                 .expect("rank")
         });
     });
@@ -76,7 +76,9 @@ fn bench_rank(c: &mut Criterion) {
     // Soft-budget gate from benches/baselines/design_state.md, executed on
     // every bench invocation including the `--test` smoke.
     let t0 = std::time::Instant::now();
-    ranker.rank(&DesignObjective::ReduceGraphEntropy, &candidates, &eval, &ctx).expect("rank");
+    ranker
+        .rank_kernel(&DesignObjective::ReduceGraphEntropy, &candidates, &eval, &ctx)
+        .expect("rank");
     let elapsed = t0.elapsed();
     soft_budget::check(elapsed < std::time::Duration::from_millis(50), || {
         format!("design_rank_eig_8_candidates exceeded soft budget: {elapsed:?}")

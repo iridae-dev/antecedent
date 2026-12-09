@@ -91,8 +91,9 @@ fn coefficients_and_held_level_predictions_equal_the_multiprecision_fit() {
     }
     let levels = floats(&fx["levels"]);
     for (level, want) in levels.iter().zip(fx["predictions"].as_array().unwrap()) {
-        let got =
-            predictor.predict_conditional(&data, VariableId::from_raw(0), *level, &policy).unwrap();
+        let got = predictor
+            .predict_conditional_kernel(&data, VariableId::from_raw(0), *level, &policy)
+            .unwrap();
         let want = texts(want);
         assert_eq!(got.len(), want.len());
         assert_eq!(got.len(), 62);
@@ -102,7 +103,7 @@ fn coefficients_and_held_level_predictions_equal_the_multiprecision_fit() {
     }
     // Holding z instead leaves both x lags observed and sets only the z column.
     let held_z =
-        predictor.predict_conditional(&data, VariableId::from_raw(1), 0.0, &policy).unwrap();
+        predictor.predict_conditional_kernel(&data, VariableId::from_raw(1), 0.0, &policy).unwrap();
     let c = &predictor.coefficients;
     let x = floats(&fx["x"]);
     for (i, g) in held_z.iter().enumerate() {

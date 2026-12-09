@@ -1442,7 +1442,7 @@ fn rebind_raw_snapshots(
     })?;
     functional
         .derivation()
-        .bind_catalog_with_context(
+        .bind_catalog_with_context_kernel(
             &catalog,
             SidLimits { steps: limits.operations, depth: limits.depth },
             ctx,

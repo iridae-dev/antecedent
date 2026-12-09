@@ -115,7 +115,7 @@ impl StudyBuilder {
             rendered_question("antecedent.transport.scenario_covariance.v1", &[spec]),
         )
         .map_err(publication_refusal)?;
-        publication.finish(spec.compute(ctx))
+        publication.finish(spec.compute_kernel(ctx))
     }
 }
 

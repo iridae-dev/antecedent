@@ -940,7 +940,7 @@ impl RepairFamily for TransportRepairFamily {
         ctx: &ExecutionContext,
     ) -> Result<FamilyVerdict, RepairCancelled> {
         match hypothetical_regimes(&self.base, studies) {
-            Ok(regimes) => self.check_regimes(regimes, ctx),
+            Ok(regimes) => self.check_regimes_kernel(regimes, ctx),
             Err(reasons) => Ok(FamilyVerdict::Invalid { reasons }),
         }
     }

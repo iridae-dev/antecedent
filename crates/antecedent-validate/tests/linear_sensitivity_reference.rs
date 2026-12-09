@@ -107,7 +107,7 @@ fn the_tipping_strength_and_refit_estimate_match_the_explicit_perturbation() {
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = EstimationWorkspace::default();
         let ctx = ExecutionContext::for_tests(7);
-        let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+        let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
         close(original.ate, case["ate"].as_f64().unwrap(), 1e-9, &format!("{name} original"));
         let problem = RefutationProblem::new(
             &data,
@@ -206,7 +206,7 @@ fn a_grid_that_stops_below_the_tipping_strength_reports_no_tipping() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(7);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     let problem = RefutationProblem::new(
         &data,
         &estimand,

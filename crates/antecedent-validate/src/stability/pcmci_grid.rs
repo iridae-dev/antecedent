@@ -130,7 +130,7 @@ impl BlockBootstrapStability {
             DiscoveryWorkspace::default,
             |workspace, ctx, _r, boot| {
                 let result = pcmci
-                    .run(&boot.series, variables, workspace, ctx)
+                    .run_kernel(&boot.series, variables, workspace, ctx)
                     .map_err(ValidationError::from)?;
                 Ok(result.evidence.links.iter().map(|s| s.link).collect::<Vec<_>>())
             },
@@ -337,7 +337,8 @@ pub(crate) fn run_param_grid(
     let mut cells = 0u32;
     for pcmci in configs {
         cells = cells.saturating_add(1);
-        let result = pcmci.run(data, variables, workspace, ctx).map_err(ValidationError::from)?;
+        let result =
+            pcmci.run_kernel(data, variables, workspace, ctx).map_err(ValidationError::from)?;
         for s in result.evidence.links.iter() {
             *counts.entry(s.link).or_insert(0) += 1;
         }
@@ -461,7 +462,7 @@ mod tests {
         stab.pcmci = base_pcmci();
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(5);
-        let report = stab.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let report = stab.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         assert!(
             true_link_freq(&report) > 0.0,
             "expected true link to appear; report={:?}",
@@ -503,7 +504,7 @@ mod tests {
                 replicates: 6,
                 block_size: 20,
             };
-            stab.run(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx)
+            stab.run_kernel(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx)
                 .map_err(|e| format!("{mask_type:?}: {e}"))
                 .unwrap()
         };
@@ -529,10 +530,11 @@ mod tests {
             replicates: 2,
             block_size: 20,
         };
-        let err = stab.run(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap_err();
+        let err =
+            stab.run_kernel(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap_err();
         assert_eq!(err, ValidationError::NotApplicable { message: GAP_MASK_REFUSAL });
         let default_mask = BlockBootstrapStability { pcmci: base_pcmci(), ..stab };
-        default_mask.run(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap();
+        default_mask.run_kernel(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap();
     }
 
     #[test]
@@ -541,7 +543,7 @@ mod tests {
         let sens = AlphaThresholdSensitivity::new(base_pcmci(), Arc::from([0.05f64, 0.1, 0.2]));
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(5);
-        let report = sens.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let report = sens.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         assert_eq!(report.replicates, 3);
         assert_eq!(report.block_size, 0);
         assert!(true_link_freq(&report) > 0.0);
@@ -553,7 +555,7 @@ mod tests {
         let sens = LagWindowSensitivity::new(base_pcmci(), Arc::from([1u32, 2, 3]));
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(5);
-        let report = sens.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let report = sens.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         assert_eq!(report.replicates, 3);
         assert!(true_link_freq(&report) > 0.0);
     }
@@ -566,7 +568,7 @@ mod tests {
         let sens = CiTestSensitivity::new(base_pcmci(), names);
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(5);
-        let report = sens.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let report = sens.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         assert_eq!(report.replicates, 2);
         assert!(true_link_freq(&report) > 0.0);
     }
@@ -583,21 +585,21 @@ mod tests {
             (
                 "alpha threshold",
                 AlphaThresholdSensitivity::new(base_pcmci(), Arc::from([0.05f64, 0.1, 0.2]))
-                    .run(&data, &vars, &mut ws, &ctx)
+                    .run_kernel(&data, &vars, &mut ws, &ctx)
                     .unwrap(),
                 3,
             ),
             (
                 "lag window",
                 LagWindowSensitivity::new(base_pcmci(), Arc::from([1u32, 2, 3]))
-                    .run(&data, &vars, &mut ws, &ctx)
+                    .run_kernel(&data, &vars, &mut ws, &ctx)
                     .unwrap(),
                 3,
             ),
             (
                 "ci test",
                 CiTestSensitivity::new(base_pcmci(), names)
-                    .run(&data, &vars, &mut ws, &ctx)
+                    .run_kernel(&data, &vars, &mut ws, &ctx)
                     .unwrap(),
                 2,
             ),
@@ -616,17 +618,17 @@ mod tests {
         let ctx = ExecutionContext::for_tests(5);
         assert!(matches!(
             AlphaThresholdSensitivity::new(base_pcmci(), Arc::from([]) as Arc<[f64]>)
-                .run(&data, &vars, &mut ws, &ctx),
+                .run_kernel(&data, &vars, &mut ws, &ctx),
             Err(ValidationError::NotApplicable { .. })
         ));
         assert!(matches!(
             LagWindowSensitivity::new(base_pcmci(), Arc::from([]) as Arc<[u32]>)
-                .run(&data, &vars, &mut ws, &ctx),
+                .run_kernel(&data, &vars, &mut ws, &ctx),
             Err(ValidationError::NotApplicable { .. })
         ));
         assert!(matches!(
             CiTestSensitivity::new(base_pcmci(), Arc::from([]) as Arc<[Arc<str>]>)
-                .run(&data, &vars, &mut ws, &ctx),
+                .run_kernel(&data, &vars, &mut ws, &ctx),
             Err(ValidationError::NotApplicable { .. })
         ));
     }

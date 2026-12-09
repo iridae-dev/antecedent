@@ -306,7 +306,12 @@ fn run_ges(cols: &[Vec<f64>]) -> crate::pc::StaticCpdagDiscoveryResult {
     let data = continuous_table(&refs, cols.to_vec());
     let vars: Vec<VariableId> = (0..n as u32).map(VariableId::from_raw).collect();
     Ges::new()
-        .run(&data, &vars, &mut DiscoveryWorkspace::default(), &ExecutionContext::for_tests(1))
+        .run_kernel(
+            &data,
+            &vars,
+            &mut DiscoveryWorkspace::default(),
+            &ExecutionContext::for_tests(1),
+        )
         .unwrap()
 }
 

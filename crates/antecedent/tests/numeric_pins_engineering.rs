@@ -3119,7 +3119,7 @@ fn codetermined_same_tier_joint_cell_aipw_matches_closure_admg() {
 
     let direct = antecedent_estimate::CellSaturatedAipw::new()
         .with_fold_seed(ctx.rng.master_seed())
-        .fit_scores(
+        .fit_scores_kernel(
             &data,
             &antecedent_estimate::CellScoreSpec {
                 treatments: &[t1_id, t2_id],
@@ -3139,7 +3139,7 @@ fn codetermined_same_tier_joint_cell_aipw_matches_closure_admg() {
         summary.means[arm11]
     );
     let empty = antecedent_estimate::CellSaturatedAipw::new()
-        .fit_scores(
+        .fit_scores_kernel(
             &data,
             &antecedent_estimate::CellScoreSpec {
                 treatments: &[t1_id, t2_id],

@@ -219,7 +219,7 @@ mod tests {
         });
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let result = alg.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = alg.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         assert_eq!(result.algorithm.id.as_ref(), "lpcmci");
         assert!(result.evidence.graph.node_count() > 0);
         assert!(matches!(result.evidence.source, crate::result::EvidenceSource::Discovery { .. }));
@@ -241,7 +241,12 @@ mod tests {
             ..DiscoveryConstraints::default()
         });
         let err = alg
-            .run(&data, &vars, &mut DiscoveryWorkspace::default(), &ExecutionContext::for_tests(1))
+            .run_kernel(
+                &data,
+                &vars,
+                &mut DiscoveryWorkspace::default(),
+                &ExecutionContext::for_tests(1),
+            )
             .unwrap_err();
         assert!(
             matches!(err, DiscoveryError::Unsupported { message } if message.contains("FDR")),

@@ -158,7 +158,7 @@ fn dbn_exact_template_posterior_matches_brute_force_over_a_two_unit_panel() {
         }
         let variables: Vec<VariableId> = (0..p).map(|i| VariableId::from_raw(i as u32)).collect();
         let post = DbnPosterior::new(max_lag as u32)
-            .run_panel(
+            .run_panel_kernel(
                 &datasets,
                 &variables,
                 &prior,
@@ -286,7 +286,7 @@ fn graph_mcmc_marginals_against_exact_exhaustive_targets() {
                 .with_schedule(chains, warmup, draws, thin)
                 .with_diagnostics_gate(false);
             let structure_post = structure
-                .run(
+                .run_kernel(
                     &data,
                     &variables,
                     &GraphPrior::uniform(),
@@ -307,7 +307,7 @@ fn graph_mcmc_marginals_against_exact_exhaustive_targets() {
                 .with_schedule(chains, warmup, draws, thin)
                 .with_diagnostics_gate(false);
             let order_post = order
-                .run(
+                .run_kernel(
                     &data,
                     &variables,
                     &GraphPrior::uniform(),
@@ -339,7 +339,7 @@ fn order_mcmc_named_marginals_invariant_to_column_relabeling() {
     let order =
         OrderMcmc::new().with_schedule(chains, warmup, draws, thin).with_diagnostics_gate(false);
     let post = order
-        .run(
+        .run_kernel(
             &data,
             &variables,
             &GraphPrior::uniform(),
@@ -373,7 +373,7 @@ fn ci_screened_structure_mcmc_against_exact_restricted_targets() {
         algorithm.fdr = None;
         let mut workspace = DiscoveryWorkspace::default();
         let post = algorithm
-            .run(
+            .run_kernel(
                 &data,
                 &variables,
                 &GraphPrior::uniform(),
@@ -403,7 +403,7 @@ fn exact_enumeration_matches_the_independent_stdlib_enumeration_to_rounding() {
         ] {
             let mut workspace = DiscoveryWorkspace::default();
             let post = ExactDagPosterior::new()
-                .run(
+                .run_kernel(
                     &data,
                     &variables,
                     &prior,
@@ -481,7 +481,7 @@ fn class_collapse_partitions_every_dag_by_skeleton_and_unshielded_colliders() {
         let variables: Vec<VariableId> = (0..n).map(|i| VariableId::from_raw(i as u32)).collect();
         let mut workspace = DiscoveryWorkspace::default();
         let dags = ExactDagPosterior::new()
-            .run(
+            .run_kernel(
                 &data,
                 &variables,
                 &GraphPrior::uniform(),

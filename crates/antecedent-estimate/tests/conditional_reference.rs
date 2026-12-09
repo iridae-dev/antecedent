@@ -113,7 +113,7 @@ fn effect_standard_error_arm_means_and_influences_equal_the_multiprecision_fit()
             _ => 1e-9,
         };
         let (estimate, means, scores) = ConditionalLinearAdjustment::new()
-            .estimate_ate(&c.data, &c.estimand, &c.query)
+            .estimate_ate_kernel(&c.data, &c.estimand, &c.query)
             .unwrap_or_else(|e| panic!("{}: {e:?}", c.name));
         let want = |key: &str| c.expected[key].as_f64().unwrap();
         near(estimate.ate, want("ate"), rel, want("ate").abs(), &format!("{} ate", c.name));
@@ -150,7 +150,7 @@ fn effect_standard_error_arm_means_and_influences_equal_the_multiprecision_fit()
         let query = ConditionalEffectQuery::try_new(c.query.clone()).unwrap();
         let ctx = ExecutionContext::for_tests(2);
         let via = ConditionalLinearAdjustment::new()
-            .estimate(&c.data, &c.estimand, &query, &ctx)
+            .estimate_kernel(&c.data, &c.estimand, &query, &ctx)
             .unwrap();
         assert_eq!(via.ate, estimate.ate, "{}", c.name);
         assert_eq!(via.se_analytic(), estimate.se_analytic(), "{}", c.name);
@@ -166,7 +166,7 @@ fn declared_levels_modifiers_and_population_are_used_or_refused() {
     let json = reference().into_iter().find(|c| c["name"] == "one_modifier_adjustment").unwrap();
     let c = case(&json);
     let fit = |query: &AverageEffectQuery| {
-        ConditionalLinearAdjustment::new().estimate_ate(&c.data, &c.estimand, query)
+        ConditionalLinearAdjustment::new().estimate_ate_kernel(&c.data, &c.estimand, query)
     };
     // A different declared modifier set changes the answer.
     let (base, _, _) = fit(&c.query).unwrap();
@@ -198,7 +198,8 @@ fn declared_levels_modifiers_and_population_are_used_or_refused() {
     let mut altered = json.clone();
     altered["t"] = serde_json::Value::Array(third);
     let c3 = case(&altered);
-    let e3 = ConditionalLinearAdjustment::new().estimate_ate(&c3.data, &c3.estimand, &c3.query);
+    let e3 =
+        ConditionalLinearAdjustment::new().estimate_ate_kernel(&c3.data, &c3.estimand, &c3.query);
     let message = e3.unwrap_err().to_string();
     assert!(message.starts_with("reason=treatment_level_undeclared:"), "{message}");
     assert!(message.contains("first found 0.5"), "{message}");
@@ -218,7 +219,8 @@ fn declared_levels_modifiers_and_population_are_used_or_refused() {
         );
     }
     let c7 = case(&short);
-    let e7 = ConditionalLinearAdjustment::new().estimate_ate(&c7.data, &c7.estimand, &c7.query);
+    let e7 =
+        ConditionalLinearAdjustment::new().estimate_ate_kernel(&c7.data, &c7.estimand, &c7.query);
     assert_eq!(
         e7.unwrap_err().to_string(),
         "invalid argument: too few complete rows for conditional ATE"
@@ -233,7 +235,7 @@ fn a_threshold_functional_is_refused_not_read_as_the_mean_contrast() {
         antecedent_core::OrderedFloatBits::from_f64(1.0),
     ));
     let refusal = ConditionalLinearAdjustment::new()
-        .estimate_ate(&c.data, &c.estimand, &exceedance)
+        .estimate_ate_kernel(&c.data, &c.estimand, &exceedance)
         .unwrap_err();
     assert_eq!(
         refusal.to_string(),

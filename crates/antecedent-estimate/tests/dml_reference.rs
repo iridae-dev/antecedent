@@ -78,7 +78,7 @@ fn orthogonal_scores_and_standard_errors_match_the_fixed_fold_references() {
             let mut problem = estimator.prepare(&data, &estimand, &query).unwrap();
             problem.fold_assignment = Some(Arc::from(folds.clone()));
             let got = estimator
-                .fit(&problem, &ExecutionContext::for_tests(3), AssumptionSet::new())
+                .fit_kernel(&problem, &ExecutionContext::for_tests(3), AssumptionSet::new())
                 .unwrap_or_else(|e| panic!("{name} {key}: {e:?}"));
             let want = &case[key];
             close(got.ate, want["ate"].as_f64().unwrap(), 1e-6, &format!("{name} {key} effect"));

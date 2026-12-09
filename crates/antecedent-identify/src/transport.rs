@@ -1415,18 +1415,21 @@ mod tests {
         let ample =
             antecedent_core::ExecutionContext::for_tests(17).with_memory_limit(Some(1 << 20));
         let before = ample.admission().available();
-        assert_eq!(identifier.identify_with_context(&diagram, &query, &ample).unwrap(), baseline);
+        assert_eq!(
+            identifier.identify_with_context_kernel(&diagram, &query, &ample).unwrap(),
+            baseline
+        );
         assert_eq!(ample.admission().available(), before);
         let tiny = antecedent_core::ExecutionContext::for_tests(17).with_memory_limit(Some(1));
         let before = tiny.admission().available();
         assert!(matches!(
-            identifier.identify_with_context(&diagram, &query, &tiny),
+            identifier.identify_with_context_kernel(&diagram, &query, &tiny),
             Err(IdentificationError::Budget { budget: crate::IdentificationBudget::Memory })
         ));
         assert_eq!(tiny.admission().available(), before);
         ample.cancellation.cancel();
         assert_eq!(
-            identifier.identify_with_context(&diagram, &query, &ample),
+            identifier.identify_with_context_kernel(&diagram, &query, &ample),
             Err(IdentificationError::Cancelled)
         );
     }

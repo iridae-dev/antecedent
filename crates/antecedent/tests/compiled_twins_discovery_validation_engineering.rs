@@ -130,7 +130,7 @@ fn the_fdr_search_matches_its_direct_validator() {
             replicates: 8,
             block_size: 25,
         }
-        .run(&series, &vars(), &mut DiscoveryWorkspace::default(), &ctx())
+        .run_kernel(&series, &vars(), &mut DiscoveryWorkspace::default(), &ctx())
         .unwrap();
         let twin = stability(compiled(
             &study,
@@ -155,7 +155,7 @@ fn orientation_regime_and_holdout_checks_match_their_direct_validators() {
             replicates: 10,
             block_size: 20,
         }
-        .run(&series, &vars(), &mut ws, &ctx())
+        .run_kernel(&series, &vars(), &mut ws, &ctx())
         .unwrap();
         let DiscoveryCheckReport::Orientation(twin) =
             compiled(&plus, DiscoveryCheck::Orientation { replicates: 10, block_size: 20 })
@@ -181,7 +181,7 @@ fn orientation_regime_and_holdout_checks_match_their_direct_validators() {
         let mut checker = RegimeStability::new(rpcmci, regimes);
         checker.replicates = 6;
         checker.block_size = 20;
-        let direct = checker.run(&series, &vars(), &mut ws, &ctx()).unwrap();
+        let direct = checker.run_kernel(&series, &vars(), &mut ws, &ctx()).unwrap();
         let DiscoveryCheckReport::RegimeStability(twin) = compiled(
             &regime_study,
             DiscoveryCheck::RegimeStability { replicates: 6, block_size: 20 },
@@ -214,7 +214,7 @@ fn orientation_regime_and_holdout_checks_match_their_direct_validators() {
             .with_ci(resolve_ci("parcorr", None).unwrap());
         let split = EnvHoldoutSplit::try_prefix(environments.env_count(), 2).unwrap();
         let direct = EnvironmentHoldout::new(jpcmci, split)
-            .run(&environments, &vars(), &mut ws, &ctx())
+            .run_kernel(&environments, &vars(), &mut ws, &ctx())
             .unwrap();
         let DiscoveryCheckReport::EnvironmentHoldout(twin) =
             compiled(&joint, DiscoveryCheck::EnvironmentHoldout { n_discovery: 2 })

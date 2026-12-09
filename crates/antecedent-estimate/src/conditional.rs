@@ -1053,8 +1053,9 @@ mod tests {
                     VariableId::from_raw(3),
                     VariableId::from_raw(4),
                 ]);
-        let (estimate, _, _) =
-            ConditionalLinearAdjustment::new().estimate_ate(&data, &estimand, &query).unwrap();
+        let (estimate, _, _) = ConditionalLinearAdjustment::new()
+            .estimate_ate_kernel(&data, &estimand, &query)
+            .unwrap();
         assert!((estimate.ate - 10.0).abs() < 1e-10);
         assert!(estimate.se_analytic().is_nan());
     }
@@ -1130,7 +1131,7 @@ mod tests {
             antecedent_expr::ExprId::from_raw(0),
         );
         let actual = ConditionalLinearAdjustment::new()
-            .estimate(&data, &estimand, &conditional, &ExecutionContext::for_tests(2))
+            .estimate_kernel(&data, &estimand, &conditional, &ExecutionContext::for_tests(2))
             .unwrap();
         let tolerance = fixture["acceptance"]["atol"].as_f64().unwrap();
         assert!(
@@ -1177,11 +1178,11 @@ mod tests {
         let mut estimator =
             ConditionalLinearAdjustment::new().with_overlap(OverlapPolicy::ExplicitOverride);
         estimator.joint_modifiers = false;
-        let error = estimator.estimate_ate(&data, &estimand, &two).unwrap_err();
+        let error = estimator.estimate_ate_kernel(&data, &estimand, &two).unwrap_err();
         assert!(matches!(error, EstimationError::UnsupportedWithRemedy { .. }), "{error:?}");
         assert_eq!(error.remedy(), Some(MULTI_MODIFIER_REMEDY));
         let error = estimator
-            .estimate_with_arm_scores(
+            .estimate_with_arm_scores_kernel(
                 &data,
                 &estimand,
                 &ConditionalEffectQuery::try_new(two.clone()).unwrap(),
@@ -1222,7 +1223,8 @@ mod tests {
             AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1))
                 .with_effect_modifiers([VariableId::from_raw(2), VariableId::from_raw(3)]);
         let estimator = ConditionalLinearAdjustment::new().with_joint_modifiers();
-        let (estimate, means, scores) = estimator.estimate_ate(&data, &estimand, &query).unwrap();
+        let (estimate, means, scores) =
+            estimator.estimate_ate_kernel(&data, &estimand, &query).unwrap();
         let w_bar = w.iter().sum::<f64>() / n as f64;
         let v_bar = v.iter().sum::<f64>() / n as f64;
         let expected = 2.0 + 0.3 * w_bar + 0.4 * v_bar;
@@ -1301,7 +1303,7 @@ mod tests {
             antecedent_expr::ExprId::from_raw(0),
         );
         let (estimate, scores) = ConditionalLinearAdjustment::new()
-            .estimate_with_arm_scores(&data, &estimand, &cq)
+            .estimate_with_arm_scores_kernel(&data, &estimand, &cq)
             .unwrap();
         assert_eq!(scores.influence[0].len(), n);
         assert!(estimate.diagnostics.overlap_report.is_some(), "overlap report missing");
@@ -1497,7 +1499,7 @@ mod tests {
         let start = std::time::Instant::now();
         let reps = 5;
         for _ in 0..reps {
-            std::hint::black_box(est.estimate(&data, &estimand, &cq, &ctx).unwrap());
+            std::hint::black_box(est.estimate_kernel(&data, &estimand, &cq, &ctx).unwrap());
         }
         println!(
             "conditional estimate n={n} n_z={n_z}: {:.3} ms/call",

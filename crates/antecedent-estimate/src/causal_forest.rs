@@ -231,7 +231,7 @@ impl CausalForest {
         if !matches!(problem.target_population, TargetPopulation::AllObserved) {
             return Err(EstimationError::TargetPopulation);
         }
-        self.marginal(problem.nrows).score_table(problem, ctx)
+        self.marginal(problem.nrows).score_table_kernel(problem, ctx)
     }
 
     /// Grow CATE trees and estimate the marginal ATE with cross-fitted AIPW.
@@ -373,9 +373,15 @@ impl CausalForest {
         // Variation across fitted CATEs is heterogeneity, not sampling
         // uncertainty in the ATE. Use the orthogonal marginal score instead.
         let mut effect = if let Some((outcome, treatment)) = factories {
-            self.marginal(n).fit_with_factories(problem, ctx, assumptions, outcome, treatment)?
+            self.marginal(n).fit_with_factories_kernel(
+                problem,
+                ctx,
+                assumptions,
+                outcome,
+                treatment,
+            )?
         } else {
-            self.marginal(n).fit(problem, ctx, assumptions)?
+            self.marginal(n).fit_kernel(problem, ctx, assumptions)?
         };
         let model = portable_forest(&trees, problem, p);
         model.validate()?;
@@ -1115,9 +1121,9 @@ mod tests {
         let outcome = resolve_for(defaults.outcome, PredictionTask::Regression).unwrap();
         let treatment = resolve_for(defaults.treatment, PredictionTask::BinaryProbability).unwrap();
         let ctx = ExecutionContext::for_tests(2);
-        let expected = estimator.fit(&prep, &ctx, AssumptionSet::new()).unwrap();
+        let expected = estimator.fit_kernel(&prep, &ctx, AssumptionSet::new()).unwrap();
         let actual = estimator
-            .fit_with_factories(
+            .fit_with_factories_kernel(
                 &prep,
                 &ctx,
                 AssumptionSet::new(),
@@ -1136,7 +1142,8 @@ mod tests {
             AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
         let est = CausalForest::new().with_n_trees(80).with_max_depth(4).with_min_leaf(8);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
-        let effect = est.fit(&prep, &ExecutionContext::for_tests(2), AssumptionSet::new()).unwrap();
+        let effect =
+            est.fit_kernel(&prep, &ExecutionContext::for_tests(2), AssumptionSet::new()).unwrap();
         let cate = effect.heterogeneity.cate.as_ref().expect("cate");
         assert_eq!(cate.len(), z.len());
         let model = effect.heterogeneity.fitted_effect.as_ref().expect("portable forest");

@@ -129,6 +129,6 @@ pub(crate) fn linear_original(
     let prep = est.prepare(data, estimand, query).unwrap();
     let mut workspace = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(5);
-    let original = est.fit(&prep, &mut workspace, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut workspace, &ctx, AssumptionSet::new()).unwrap();
     (original, workspace, ctx)
 }

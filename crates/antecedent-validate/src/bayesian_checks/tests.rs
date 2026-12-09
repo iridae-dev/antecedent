@@ -406,7 +406,7 @@ fn ppc_catches_variance_misspecification_mean_ok() {
     let mut prior = bayes.prior_in_force(prep.design.ncols);
     prior.push(PriorSpec::KnownResidualVariance(1.0));
     let rep = PriorPredictiveCheck { n_sims: 300, seed: 6, ..PriorPredictiveCheck::new() }
-        .check_with_prior(&prep, &prior, &ctx)
+        .check_with_prior_kernel(&prep, &prior, &ctx)
         .unwrap();
     assert_eq!(rep.noise, PredictiveNoise::Likelihood);
 
@@ -738,7 +738,7 @@ mod predictive_null_calibration {
                 .collect();
             let report =
                 PriorPredictiveCheck { n_sims: 200, seed: rep, ..PriorPredictiveCheck::new() }
-                    .check_with_prior(
+                    .check_with_prior_kernel(
                         &problem(&t, &x, &y),
                         &prior,
                         &ExecutionContext::for_tests(rep),
@@ -781,13 +781,15 @@ mod predictive_null_calibration {
             categorical: Vec::new(),
             restrictions: Vec::new(),
         };
-        let report = PriorPredictiveCheck::new().check_with_prior(&prep, &tight, &ctx).unwrap();
+        let report =
+            PriorPredictiveCheck::new().check_with_prior_kernel(&prep, &tight, &ctx).unwrap();
         assert_eq!(report.noise, PredictiveNoise::MeanOnlyImproperScale);
         assert!((report.dispersion_tails[1] - 1.0).abs() < f64::EPSILON);
         assert!(report.dispersion_p_value > 0.5, "{report:?}");
         // A diffuse coefficient prior spreads even the means wider than the data.
         let calm: Vec<f64> = t.iter().map(|_| 0.01 * standard_normal(&mut rng)).collect();
-        let diffuse = PriorPredictiveCheck::new().check(&problem(&t, &x, &calm), &ctx).unwrap();
+        let diffuse =
+            PriorPredictiveCheck::new().check_kernel(&problem(&t, &x, &calm), &ctx).unwrap();
         assert!(diffuse.dispersion_p_value < ALPHA, "{diffuse:?}");
         let verdict = diffuse.to_refutation_report(0.0, ALPHA);
         assert!(
@@ -884,7 +886,7 @@ mod predictive_null_calibration {
         let (t, x) = covariates(60, &mut rng);
         let y: Vec<f64> = t.iter().map(|_| standard_normal(&mut rng)).collect();
         let report = PriorPredictiveCheck::new()
-            .check(&problem(&t, &x, &y), &ExecutionContext::for_tests(1))
+            .check_kernel(&problem(&t, &x, &y), &ExecutionContext::for_tests(1))
             .unwrap();
         assert!(report.residual.is_empty());
         assert_eq!(report.residual_p_value, 1.0);

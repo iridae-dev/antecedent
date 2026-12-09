@@ -9,6 +9,7 @@
 use std::sync::{Arc, Mutex};
 
 use antecedent::analysis::mechanism_reuse::retain_fitted_mechanism;
+use antecedent::data::TableView;
 use antecedent::query::{CausalQuery, SimulateQuery, SimulationTarget};
 use antecedent::{InferenceMode, Study};
 use pyo3::prelude::*;

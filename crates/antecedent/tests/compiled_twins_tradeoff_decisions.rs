@@ -687,8 +687,9 @@ fn the_compiled_compatible_set_equals_the_direct_learner() {
     assert_eq!(relearn.lowered().route(), "PreferenceCompatibleSet");
     assert_ne!(relearn.identity(), program.identity());
     let compiled = relearn.accept(Some("d"), &ctx).unwrap();
-    let direct =
-        declared.relearn_compatible_set_with_context(&records, Some("d"), options, &ctx).unwrap();
+    let direct = declared
+        .relearn_compatible_set_with_context_kernel(&records, Some("d"), options, &ctx)
+        .unwrap();
     assert_same(&compiled, &direct);
     assert_eq!(compiled.version(), 2);
 }
@@ -777,7 +778,8 @@ fn the_compiled_choice_model_equals_the_direct_estimator() {
         compile_choice_model_relearn(declared.clone(), records.clone(), options, &ctx).unwrap();
     assert_eq!(relearn.lowered().route(), "PreferenceChoiceModel");
     let compiled = relearn.accept(None, &ctx).unwrap();
-    let direct = declared.relearn_estimate_with_context(&records, None, options, &ctx).unwrap();
+    let direct =
+        declared.relearn_estimate_with_context_kernel(&records, None, options, &ctx).unwrap();
     assert_same(&compiled, &direct);
 }
 

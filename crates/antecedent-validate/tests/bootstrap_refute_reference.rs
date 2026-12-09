@@ -179,7 +179,7 @@ fn coverage_report_equals_the_exact_percentile_interval() {
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = EstimationWorkspace::default();
         let ctx = ExecutionContext::for_tests(SEED);
-        let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+        let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
         close(original.ate, entry["full"].as_f64().unwrap(), &format!("{name} full-sample ATE"));
         let problem = RefutationProblem::new(
             &data,

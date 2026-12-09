@@ -102,12 +102,13 @@ fn evaluate_probed(
 ) -> Result<CrossWorldEvaluation, CounterfactualError> {
     let model = &engine.model;
     poll(ctx)?;
-    let exo = engine.abduct(data, AbductionMissingPolicy::Error, ctx).map_err(|e| match e {
-        CounterfactualError::Model(inner @ antecedent_model::ModelError::Numerical { .. }) => {
-            CounterfactualError::AbductionNotExact { message: inner.to_string() }
-        }
-        other => other,
-    })?;
+    let exo =
+        engine.abduct_kernel(data, AbductionMissingPolicy::Error, ctx).map_err(|e| match e {
+            CounterfactualError::Model(inner @ antecedent_model::ModelError::Numerical { .. }) => {
+                CounterfactualError::AbductionNotExact { message: inner.to_string() }
+            }
+            other => other,
+        })?;
     if exo.kind != NoiseInferenceKind::Invertible {
         return Err(CounterfactualError::AbductionNotExact {
             message: format!(
@@ -227,7 +228,7 @@ mod tests {
         }
         let compiled = CompiledCausalModel::compile(graph).unwrap();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(
+            .assign_and_fit_kernel(
                 &compiled,
                 &data,
                 SelectionPolicy::RequireFamily(MechanismFamily::LinearGaussian),

@@ -76,7 +76,7 @@ fn scores(graphs: &WeightedGraphSamples, features: Option<&[u32]>, cases: &[Valu
     };
     let ranking = DesignRanker::new()
         .with_config(config)
-        .rank(
+        .rank_kernel(
             &DesignObjective::ReduceGraphEntropy,
             &candidates,
             &eval,

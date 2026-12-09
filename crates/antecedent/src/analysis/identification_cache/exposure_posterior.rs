@@ -79,7 +79,8 @@ fn transport_atom(
     let Ok(diagram) = SelectionDiagram::try_new(admg, selection_targets.to_vec()) else {
         return Ok(None);
     };
-    let identified = TransportIdentifier::new().identify_with_context(&diagram, query, ctx)?;
+    let identified =
+        TransportIdentifier::new().identify_with_context_kernel(&diagram, query, ctx)?;
     if !matches!(identified, TransportIdentification::Transportable { .. }) {
         return Ok(None);
     }

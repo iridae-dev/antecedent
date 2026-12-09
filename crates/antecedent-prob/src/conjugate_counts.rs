@@ -659,7 +659,7 @@ mod tests {
     fn beta_posterior_is_the_closed_form() {
         let post = BetaBinomialPosterior::new(BetaHyperparameters { alpha: 2.0, beta: 3.0 }, 7, 20)
             .unwrap();
-        let p = post.posterior();
+        let p = post.posterior_kernel();
         assert_eq!((p.alpha, p.beta), (9.0, 16.0));
         assert!((post.mean() - 9.0 / 25.0).abs() < 1e-15);
         assert!((post.cdf(post.quantile(0.3).unwrap()) - 0.3).abs() < 1e-12);
@@ -692,7 +692,7 @@ mod tests {
             None,
         )
         .unwrap();
-        let p = post.posterior();
+        let p = post.posterior_kernel();
         assert_eq!((p.shape, p.rate), (11.0, 5.0));
         assert!((post.cdf(post.quantile(0.9).unwrap()) - 0.9).abs() < 1e-12);
     }

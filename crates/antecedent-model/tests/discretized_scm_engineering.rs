@@ -130,7 +130,7 @@ fn one_edge_two_levels_matches_the_hand_computed_table_mean() {
     near(model.cell_edges("Y").unwrap()[0], 0.0, 1e-12);
 
     let result = model
-        .mean_contrast(
+        .mean_contrast_kernel(
             &DiscreteContrast {
                 outcome: "Y".into(),
                 arms: vec![DiscreteArm { weight: 1.0, interventions: vec![("X".into(), 1)] }],
@@ -177,7 +177,10 @@ fn discretization_is_deterministic_and_independent_of_listing_order() {
     assert_eq!(a.identity(), b.identity());
     assert_eq!(a.level_values("Y"), b.level_values("Y"));
     let c = contrast("Y", "X", 5, 2);
-    assert_eq!(a.mean_contrast(&c, &ctx()).unwrap(), b.mean_contrast(&c, &ctx()).unwrap());
+    assert_eq!(
+        a.mean_contrast_kernel(&c, &ctx()).unwrap(),
+        b.mean_contrast_kernel(&c, &ctx()).unwrap()
+    );
 }
 
 #[test]
@@ -201,7 +204,7 @@ fn declared_parameter_uncertainty_is_flagged_not_propagated() {
         covariance: vec![0.01],
     });
     let model = build(mechanisms, 8);
-    let result = model.mean_contrast(&contrast("Y", "X", 5, 2), &ctx()).unwrap();
+    let result = model.mean_contrast_kernel(&contrast("Y", "X", 5, 2), &ctx()).unwrap();
     assert!(result.parameter_uncertainty_not_propagated);
     assert_eq!(result.inference, "point_only");
 }
@@ -464,7 +467,7 @@ fn nonfinite_contrast_weights_and_overflow_are_refused() {
             arms: vec![DiscreteArm { weight, interventions: vec![("X".into(), 1)] }],
         };
         assert_eq!(
-            model.mean_contrast(&request, &ctx()).unwrap_err().detail,
+            model.mean_contrast_kernel(&request, &ctx()).unwrap_err().detail,
             DETAIL_INTERVENTION_INVALID
         );
     }
@@ -475,8 +478,10 @@ fn nonfinite_contrast_weights_and_overflow_are_refused() {
             DiscreteArm { weight: f64::MAX, interventions: vec![("X".into(), 3)] },
         ],
     };
-    assert_eq!(model.mean_contrast(&request, &ctx()).unwrap_err().detail, DETAIL_NUMERICAL);
-    assert!(model.mean_contrast(&contrast("Y", "X", 3, 0), &ctx()).unwrap().value.is_finite());
+    assert_eq!(model.mean_contrast_kernel(&request, &ctx()).unwrap_err().detail, DETAIL_NUMERICAL);
+    assert!(
+        model.mean_contrast_kernel(&contrast("Y", "X", 3, 0), &ctx()).unwrap().value.is_finite()
+    );
 }
 
 #[test]
@@ -489,12 +494,15 @@ fn invalid_interventions_and_cancellation_are_refused() {
     ];
     for arm in bad {
         let err = model
-            .mean_contrast(&DiscreteContrast { outcome: "Y".into(), arms: vec![arm] }, &ctx())
+            .mean_contrast_kernel(
+                &DiscreteContrast { outcome: "Y".into(), arms: vec![arm] },
+                &ctx(),
+            )
             .unwrap_err();
         assert_eq!(err.detail, DETAIL_INTERVENTION_INVALID);
     }
     let err = model
-        .mean_contrast(&DiscreteContrast { outcome: "Z".into(), arms: Vec::new() }, &ctx())
+        .mean_contrast_kernel(&DiscreteContrast { outcome: "Z".into(), arms: Vec::new() }, &ctx())
         .unwrap_err();
     assert_eq!(err.detail, DETAIL_INTERVENTION_INVALID);
 
@@ -505,7 +513,7 @@ fn invalid_interventions_and_cancellation_are_refused() {
         DiscretizedLinearGaussian::from_spec_kernel(&spec, &plan_for(&chain(), 4), &cancelled)
             .unwrap_err();
     assert_eq!(err.detail, DETAIL_CANCELLED);
-    let err = model.mean_contrast(&contrast("Y", "X", 1, 0), &cancelled).unwrap_err();
+    let err = model.mean_contrast_kernel(&contrast("Y", "X", 1, 0), &cancelled).unwrap_err();
     assert_eq!(err.detail, DETAIL_CANCELLED);
 }
 

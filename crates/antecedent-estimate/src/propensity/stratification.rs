@@ -1063,7 +1063,7 @@ mod tests {
             PropensityStratification::new().with_n_strata(1).with_bootstrap_replicates(0);
         let problem = estimator.prepare(&data, &estimand, &query).unwrap();
         let effect = estimator
-            .fit(
+            .fit_kernel(
                 &problem,
                 &mut PropensityEstimationWorkspace::default(),
                 &ExecutionContext::for_tests(1),

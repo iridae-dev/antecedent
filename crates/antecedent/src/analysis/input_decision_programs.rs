@@ -984,7 +984,8 @@ impl CompiledProducerCarrierRanking {
         ctx: &ExecutionContext,
     ) -> Result<RankingReport, TerminalError<ReliabilityError>> {
         let (scoped, publication) = self.enter(ctx)?;
-        publication.finish(self.carrier.rank(&self.request, &scoped).map_err(TerminalError::Kernel))
+        publication
+            .finish(self.carrier.rank_kernel(&self.request, &scoped).map_err(TerminalError::Kernel))
     }
 }
 
@@ -1398,7 +1399,8 @@ impl CompiledAdaptivePolicySearch {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
         let publication = crate::analysis::program_handle::gate_program(&scoped, self)
             .map_err(CausalError::from)?;
-        publication.finish(self.search.execute(source, &scoped).map_err(TerminalError::Kernel))
+        publication
+            .finish(self.search.execute_kernel(source, &scoped).map_err(TerminalError::Kernel))
     }
 }
 

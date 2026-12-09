@@ -276,7 +276,7 @@ mod tests {
             let (data, estimand) = population.table();
             let est = DistanceMatching::new();
             let prep = est.prepare(&data, &estimand, &att_query()).unwrap();
-            est.fit(
+            est.fit_kernel(
                 &prep,
                 &mut PropensityEstimationWorkspace::default(),
                 &ExecutionContext::for_tests(11),

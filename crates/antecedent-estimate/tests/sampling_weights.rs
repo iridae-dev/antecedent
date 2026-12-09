@@ -207,7 +207,7 @@ fn linear(
     }
     let prepared = estimator.prepare(&data, &estimand, &query()).unwrap();
     estimator
-        .fit(&prepared, &mut EstimationWorkspace::default(), &ctx(), AssumptionSet::new())
+        .fit_kernel(&prepared, &mut EstimationWorkspace::default(), &ctx(), AssumptionSet::new())
         .unwrap()
 }
 

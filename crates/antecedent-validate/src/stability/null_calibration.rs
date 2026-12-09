@@ -144,8 +144,9 @@ impl SyntheticNullCalibration {
             |_| independent_noise_series(self.n_obs, self.n_vars, &mut rng),
             DiscoveryWorkspace::default,
             |workspace, ctx, _r, data| {
-                let result =
-                    pcmci.run(data, &variables, workspace, ctx).map_err(ValidationError::from)?;
+                let result = pcmci
+                    .run_kernel(data, &variables, workspace, ctx)
+                    .map_err(ValidationError::from)?;
                 Ok(result.evidence.links.len() as u64)
             },
         )?;
@@ -244,7 +245,7 @@ mod tests {
         );
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(2);
-        let report = cal.run(&mut ws, &ctx).unwrap();
+        let report = cal.run_kernel(&mut ws, &ctx).unwrap();
         assert_eq!(report.n_sim, 2);
         // Two variables at lag 1 give a 4-link family, so 2 runs are 8 trials: the rate is a
         // whole number of hits out of 8, its SE is positive, and the band follows from both.
@@ -280,7 +281,7 @@ mod tests {
         cal.band_tol = 4.0;
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(42);
-        let report = cal.run(&mut ws, &ctx).unwrap();
+        let report = cal.run_kernel(&mut ws, &ctx).unwrap();
         assert!(
             report.within_band,
             "FPR={} α={} se={} band_tol={}",

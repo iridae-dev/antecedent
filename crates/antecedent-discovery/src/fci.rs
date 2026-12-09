@@ -544,7 +544,7 @@ mod tests {
         let fci = Fci::new().with_fdr(false).with_ci(Arc::new(oracle));
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let result = fci.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = fci.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         let g = &result.evidence.graph;
         assert!(g.has_edge(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)));
         assert!(g.has_edge(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)));
@@ -559,7 +559,7 @@ mod tests {
         let mut ws = DiscoveryWorkspace::default();
         let err = Fci::new()
             .with_fdr(true)
-            .run(&data, &vars, &mut ws, &ExecutionContext::for_tests(4))
+            .run_kernel(&data, &vars, &mut ws, &ExecutionContext::for_tests(4))
             .unwrap_err();
         assert!(
             matches!(err, DiscoveryError::Unsupported { message } if message.contains("Possible-D-Sep")),
@@ -575,7 +575,7 @@ mod tests {
         let fci = Fci::new().with_fdr(false).with_ci(Arc::new(oracle));
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(2);
-        let result = fci.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = fci.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         let g = &result.evidence.graph;
         let e01 = g.edge_between(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let e21 = g.edge_between(DenseNodeId::from_raw(2), DenseNodeId::from_raw(1)).unwrap();
@@ -595,7 +595,7 @@ mod tests {
         let fci = Fci::new().with_fdr(false).with_ci(Arc::new(oracle));
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(3);
-        let result = fci.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = fci.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         assert!(!result.review.pending_circles.is_empty() || result.review.is_complete());
         assert_eq!(result.review.algorithm.as_ref(), "fci");
     }
@@ -627,7 +627,7 @@ mod tests {
                 .with_constraints(constraints)
                 .with_ci(Arc::new(OracleCi::new([(0usize, 1usize)])));
             let mut ws = DiscoveryWorkspace::default();
-            fci.run(&data, &[v(0), v(1)], &mut ws, &ExecutionContext::for_tests(1))
+            fci.run_kernel(&data, &[v(0), v(1)], &mut ws, &ExecutionContext::for_tests(1))
                 .map(|r| r.evidence.graph)
         }
 
@@ -678,7 +678,7 @@ mod tests {
                 .with_fdr(false)
                 .with_constraints(capped)
                 .with_ci(Arc::new(OracleCi::new([(0usize, 1usize)])))
-                .run(
+                .run_kernel(
                     &data,
                     &[v(0), v(1)],
                     &mut DiscoveryWorkspace::default(),

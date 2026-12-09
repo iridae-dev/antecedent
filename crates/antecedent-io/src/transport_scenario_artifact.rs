@@ -905,7 +905,7 @@ impl TransportScenarioArtifactWire {
             ExactEvaluationLimits { operations: wire.operation_limit, depth: wire.depth_limit },
             ctx,
         )?;
-        let report = prepared.evaluate(ctx)?;
+        let report = prepared.evaluate_kernel(ctx)?;
         let replayed = ScenarioReportWire::from_report(&prepared, &report);
         if crate::to_cbor(&replayed)? != crate::to_cbor(&wire.report)? {
             return Err(TransportScenarioArtifactError::ReportMismatch.into());

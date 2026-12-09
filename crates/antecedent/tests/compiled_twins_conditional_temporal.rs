@@ -133,15 +133,15 @@ fn conditional_mean_effect_is_the_linear_adjustment_fit() {
     let published = compiled.estimate().as_effect().expect("an effect estimate");
     let estimator = ConditionalLinearAdjustment::new().with_fold_seed(ctx.rng.master_seed());
 
-    let direct = estimator.estimate(&data, &compiled.estimand, &query, &ctx).unwrap();
+    let direct = estimator.estimate_kernel(&data, &compiled.estimand, &query, &ctx).unwrap();
     assert_effect("estimate", &direct, published);
 
     let (with_means, arms) =
-        estimator.estimate_with_means(&data, &compiled.estimand, &query).unwrap();
+        estimator.estimate_with_means_kernel(&data, &compiled.estimand, &query).unwrap();
     assert_effect("estimate_with_means", &with_means, published);
 
     let (ate, ate_arms, _) =
-        estimator.estimate_ate(&data, &compiled.estimand, &query.inner).unwrap();
+        estimator.estimate_ate_kernel(&data, &compiled.estimand, &query.inner).unwrap();
     assert_effect("estimate_ate", &ate, published);
     assert_eq!(arms.map(bits), ate_arms.map(bits), "the arm means of both entries");
 }
@@ -162,7 +162,7 @@ fn conditional_exceedance_effect_is_the_seeded_arm_score_fit() {
     let mean_query = conditional_query(OutcomeFunctional::Mean);
     let (direct, scores) = ConditionalLinearAdjustment::new()
         .with_fold_seed(ctx.rng.master_seed())
-        .estimate_with_arm_scores(&indicator_data, &compiled.estimand, &mean_query)
+        .estimate_with_arm_scores_kernel(&indicator_data, &compiled.estimand, &mean_query)
         .unwrap();
     assert_effect("estimate_with_arm_scores", &direct, published);
     let cdf = published.joint.exceedance_cdf.clone().expect("the arm CDFs at the threshold");
@@ -286,7 +286,7 @@ fn adjusted_mediation_is_the_block_bootstrap_and_the_adjusted_fit() {
     let estimator = route_estimator(false);
 
     let (boot, block) = estimator
-        .estimate_with_block_bootstrap(
+        .estimate_with_block_bootstrap_kernel(
             &data,
             &compiled.estimand,
             &query,
@@ -299,7 +299,7 @@ fn adjusted_mediation_is_the_block_bootstrap_and_the_adjusted_fit() {
     assert_mediation("estimate_with_block_bootstrap", &boot, &compiled);
 
     let adjusted = estimator
-        .estimate_with_adjustment(&data, &compiled.estimand, &query, &adjustment, &[], &ctx)
+        .estimate_with_adjustment_kernel(&data, &compiled.estimand, &query, &adjustment, &[], &ctx)
         .unwrap();
     assert_mediation("estimate_with_adjustment", &adjusted, &compiled);
 
@@ -316,13 +316,14 @@ fn unadjusted_mediation_is_the_estimate_the_extras_fit_and_the_effect_surface() 
     let query = mediation_query();
     let estimator = route_estimator(false);
 
-    let estimate = estimator.estimate(&data, &compiled.estimand, &query, &ctx).unwrap();
+    let estimate = estimator.estimate_kernel(&data, &compiled.estimand, &query, &ctx).unwrap();
     assert_mediation("estimate", &estimate, &compiled);
-    let extras =
-        estimator.estimate_with_extras(&data, &compiled.estimand, &query, &[], &ctx).unwrap();
+    let extras = estimator
+        .estimate_with_extras_kernel(&data, &compiled.estimand, &query, &[], &ctx)
+        .unwrap();
     assert_mediation("estimate_with_extras", &extras, &compiled);
 
-    let surface = estimator.effect_surface(&data, &compiled.estimand, &query, &ctx).unwrap();
+    let surface = estimator.effect_surface_kernel(&data, &compiled.estimand, &query, &ctx).unwrap();
     let published = compiled.mediation().expect("a single-horizon mediation estimate");
     assert_eq!(Some(bits(surface.total)), published.total.map(bits), "surface total");
     assert_eq!(Some(bits(surface.direct)), published.direct.map(bits), "surface direct");
@@ -338,7 +339,7 @@ fn gapped_mediation_reads_the_window_selection_of_the_kernel() {
     let query = mediation_query();
 
     let selection = route_estimator(false)
-        .window_selection(&data, &compiled.estimand, &query, &[], &ctx)
+        .window_selection_kernel(&data, &compiled.estimand, &query, &[], &ctx)
         .unwrap();
     let shared =
         route_estimator(true).prepare_shared(&data, &compiled.estimand, &query, &[], &ctx).unwrap();
@@ -354,7 +355,7 @@ fn gapped_mediation_reads_the_window_selection_of_the_kernel() {
     );
 
     let gapped = route_estimator(true)
-        .estimate_with_adjustment(&data, &compiled.estimand, &query, &[], &[], &ctx)
+        .estimate_with_adjustment_kernel(&data, &compiled.estimand, &query, &[], &[], &ctx)
         .unwrap();
     assert_mediation("estimate_with_adjustment on intact windows", &gapped, &compiled);
 }

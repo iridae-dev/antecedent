@@ -156,7 +156,7 @@ pub(super) fn fit_class_frequentist_mediation(
         return Ok(hit.clone());
     }
     let estimate = estimator
-        .estimate_with_adjustment(data, estimand, query, adjustment, &[], ctx)
+        .estimate_with_adjustment_kernel(data, estimand, query, adjustment, &[], ctx)
         .map_err(CausalError::from)?;
     fits.insert(key, estimate.clone());
     Ok(estimate)

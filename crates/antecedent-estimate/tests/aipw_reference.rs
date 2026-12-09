@@ -61,7 +61,7 @@ fn fit(case: &Value, population: TargetPopulation) -> antecedent_estimate::Effec
     );
     let problem = estimator.prepare(&data, &estimand, &query).unwrap();
     estimator
-        .fit(
+        .fit_kernel(
             &problem,
             &mut AipwWorkspace::default(),
             &ExecutionContext::for_tests(3),
@@ -139,7 +139,7 @@ fn untrimmed_ate_is_the_cross_fitted_score_on_the_recorded_folds() {
             .collect();
         problem.fold_assignment = Some(Arc::from(folds));
         let got = estimator
-            .fit(
+            .fit_kernel(
                 &problem,
                 &mut AipwWorkspace::default(),
                 &ExecutionContext::for_tests(3),

@@ -1345,7 +1345,7 @@ fn fit_component(
     // The posterior over the mechanisms holds the families at the ones selected on the
     // original rows, so they are selected once here.
     let held_assignments = if query.fit_resampling.holds_families() {
-        match MechanismRegistry::standard().assign_and_fit_polled(
+        match MechanismRegistry::standard().assign_and_fit_polled_kernel(
             model,
             data,
             SelectionPolicy::BestScore,
@@ -1387,7 +1387,7 @@ fn fit_component(
                             &mut budget,
                             worker,
                         )?;
-                        MechanismRegistry::standard().refit_weighted_polled(
+                        MechanismRegistry::standard().refit_weighted_polled_kernel(
                             model,
                             data,
                             assignments,
@@ -1396,7 +1396,7 @@ fn fit_component(
                         )?
                     } else {
                         let weights = query.fit_resampling.refit_weights(n_rows, &mut rng);
-                        MechanismRegistry::standard().refit_weighted_polled(
+                        MechanismRegistry::standard().refit_weighted_polled_kernel(
                             model,
                             data,
                             assignments,
@@ -1420,7 +1420,7 @@ fn fit_component(
                     )?;
                     let resample = subset_table(data, &rows)?;
                     MechanismRegistry::standard()
-                        .assign_and_fit_polled(
+                        .assign_and_fit_polled_kernel(
                             model,
                             &resample,
                             SelectionPolicy::BestScore,
@@ -1431,7 +1431,7 @@ fn fit_component(
                     let rows = query.fit_resampling.resample_rows(n_rows, &mut rng);
                     let resample = subset_table(data, &rows)?;
                     MechanismRegistry::standard()
-                        .assign_and_fit_polled(
+                        .assign_and_fit_polled_kernel(
                             model,
                             &resample,
                             SelectionPolicy::BestScore,

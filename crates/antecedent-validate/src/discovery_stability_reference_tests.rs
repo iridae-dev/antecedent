@@ -118,8 +118,9 @@ fn ctx(seed: u64) -> ExecutionContext {
 }
 
 fn discovered(engine: &Pcmci, data: &TimeSeriesData, vars: &[VariableId]) -> Vec<LaggedLink> {
-    let result =
-        engine.run(data, vars, &mut DiscoveryWorkspace::default(), &ctx(1)).expect("discovery");
+    let result = engine
+        .run_kernel(data, vars, &mut DiscoveryWorkspace::default(), &ctx(1))
+        .expect("discovery");
     result.evidence.links.iter().map(|s| s.link).collect()
 }
 
@@ -243,7 +244,7 @@ fn orientation_inputs(name: &str) -> Value {
         let boot =
             gapped_block_bootstrap(&data, stab.block_size, 2, &mut rng, &mut scratch).unwrap();
         let result = engine
-            .run(&boot.series, &ids(nv), &mut DiscoveryWorkspace::default(), &ctx(1))
+            .run_kernel(&boot.series, &ids(nv), &mut DiscoveryWorkspace::default(), &ctx(1))
             .unwrap();
         let graph = &result.evidence.graph;
         let lag0 = |id: antecedent_graph::DenseNodeId| match graph.nodes()[id.as_usize()] {
@@ -432,7 +433,7 @@ fn subset(multi: &MultiEnvironmentData, idxs: &[usize]) -> MultiEnvironmentData 
 
 fn jp_links(jp: &JpcmciPlus, data: &MultiEnvironmentData) -> Vec<LaggedLink> {
     let result =
-        jp.run(data, &ids(2), &mut DiscoveryWorkspace::default(), &ctx(1)).expect("jpcmci");
+        jp.run_kernel(data, &ids(2), &mut DiscoveryWorkspace::default(), &ctx(1)).expect("jpcmci");
     result.evidence.links.iter().map(|s| s.link).collect()
 }
 
@@ -547,7 +548,7 @@ fn discovery_stability_synthetic_null_runs_discovery_at_the_declared_alpha() {
     // declared one: otherwise the empirical rate of one level is judged against another.
     let report_for = |engine_alpha: f64| {
         SyntheticNullCalibration::new(pcmci(1, 2, engine_alpha), 0.3, 12, 100, 2)
-            .run(&mut DiscoveryWorkspace::default(), &ctx(7))
+            .run_kernel(&mut DiscoveryWorkspace::default(), &ctx(7))
             .unwrap()
     };
     let (matched, mismatched) = (report_for(0.3), report_for(0.001));
@@ -566,12 +567,12 @@ fn discovery_stability_environment_holdout_refuses_overlapping_environments() {
         estimation_envs: Arc::from([1_usize, 2]),
     };
     let err = EnvironmentHoldout::new(jp.clone(), overlapping)
-        .run(&multi, &ids(2), &mut DiscoveryWorkspace::default(), &ctx(1))
+        .run_kernel(&multi, &ids(2), &mut DiscoveryWorkspace::default(), &ctx(1))
         .unwrap_err();
     assert!(matches!(err, ValidationError::NotApplicable { .. }), "{err:?}");
     let disjoint = EnvHoldoutSplit::try_prefix(3, 2).unwrap();
     EnvironmentHoldout::new(jp, disjoint)
-        .run(&multi, &ids(2), &mut DiscoveryWorkspace::default(), &ctx(1))
+        .run_kernel(&multi, &ids(2), &mut DiscoveryWorkspace::default(), &ctx(1))
         .unwrap();
 }
 
@@ -631,7 +632,7 @@ fn discovery_stability_block_bootstrap_matches_reference() {
         replicates: run.replicates,
         block_size: run.block,
     };
-    let report = stab.run(&run.data, &run.vars, &mut run_ws(), &ctx(5)).unwrap();
+    let report = stab.run_kernel(&run.data, &run.vars, &mut run_ws(), &ctx(5)).unwrap();
     assert_table(&report, &expected, "block bootstrap");
 }
 
@@ -641,7 +642,7 @@ fn discovery_stability_orientation_matches_reference() {
         let (inputs, expected) = frozen(&["orientation", name]);
         assert_eq!(orientation_inputs(name), inputs, "{name}: regenerated replicates differ");
         let (data, stab, nv) = orientation_design(name);
-        let report = stab.run(&data, &ids(nv), &mut run_ws(), &ctx(5)).unwrap();
+        let report = stab.run_kernel(&data, &ids(nv), &mut run_ws(), &ctx(5)).unwrap();
         assert_eq!(report.replicates, stab.replicates);
         assert_eq!(report.block_size, stab.block_size);
         let directed = DiscoveryStabilityReport {
@@ -672,7 +673,7 @@ fn discovery_stability_regime_matches_reference() {
     let mut stab = RegimeStability::new(rpcmci, labels);
     stab.replicates = replicates;
     stab.block_size = block;
-    let report = stab.run(&data, &ids(2), &mut run_ws(), &ctx(3)).unwrap();
+    let report = stab.run_kernel(&data, &ids(2), &mut run_ws(), &ctx(3)).unwrap();
     let want = expected.as_object().unwrap();
     assert_eq!(report.per_regime.len(), want.len());
     for (regime, table) in &report.per_regime {
@@ -693,7 +694,7 @@ fn discovery_stability_false_positive_check_matches_reference() {
         );
         let (data, engine, replicates) = false_positive_setup();
         let report = FalsePositiveCheck::new(engine, transform, replicates)
-            .run(&data, &ids(3), &mut run_ws(), &ctx(6))
+            .run_kernel(&data, &ids(3), &mut run_ws(), &ctx(6))
             .unwrap();
         close(report.mean_edge_count, as_f64(&expected["mean_edge_count"]), name);
         close(report.empirical_fpr, as_f64(&expected["empirical_fpr"]), name);
@@ -712,7 +713,7 @@ fn discovery_stability_synthetic_null_matches_reference() {
     assert_eq!(null_inputs(), inputs, "regenerated noise discoveries differ");
     let (n_sim, n_obs, n_vars, engine) = null_setup();
     let report = SyntheticNullCalibration::new(engine, 0.3, n_sim, n_obs, n_vars)
-        .run(&mut run_ws(), &ctx(7))
+        .run_kernel(&mut run_ws(), &ctx(7))
         .unwrap();
     close(report.empirical_fpr, as_f64(&expected["empirical_fpr"]), "null fpr");
     close(report.se, as_f64(&expected["se"]), "null se");
@@ -737,7 +738,7 @@ fn discovery_stability_environment_holdout_matches_reference() {
             estimation_envs: envs("holdout_envs"),
         };
         let report = EnvironmentHoldout::new(jp.clone(), split)
-            .run(&multi, &ids(2), &mut run_ws(), &ctx(1))
+            .run_kernel(&multi, &ids(2), &mut run_ws(), &ctx(1))
             .unwrap();
         assert_eq!(links_json(&report.discovery_links), case["train"]);
         assert_eq!(links_json(&report.holdout_links), case["holdout"]);
@@ -758,16 +759,18 @@ fn discovery_stability_parameter_grids_match_reference() {
     let (data, vars) = grid_setup();
     let base = pcmci(1, 2, 0.05);
     let alpha = AlphaThresholdSensitivity::new(base.clone(), Arc::from([0.001_f64, 0.05, 0.4]))
-        .run(&data, &vars, &mut run_ws(), &ctx(1))
+        .run_kernel(&data, &vars, &mut run_ws(), &ctx(1))
         .unwrap();
     assert_table(&alpha, &expected["alpha"], "alpha grid");
     let lag = LagWindowSensitivity::new(base.clone(), Arc::from([1_u32, 2, 3]))
-        .run(&data, &vars, &mut run_ws(), &ctx(1))
+        .run_kernel(&data, &vars, &mut run_ws(), &ctx(1))
         .unwrap();
     assert_table(&lag, &expected["lag"], "lag grid");
     let names: Arc<[Arc<str>]> =
         Arc::from([Arc::<str>::from("parcorr"), Arc::<str>::from("robust_parcorr")]);
-    let ci = CiTestSensitivity::new(base, names).run(&data, &vars, &mut run_ws(), &ctx(1)).unwrap();
+    let ci = CiTestSensitivity::new(base, names)
+        .run_kernel(&data, &vars, &mut run_ws(), &ctx(1))
+        .unwrap();
     assert_table(&ci, &expected["ci"], "ci grid");
 }
 
@@ -823,7 +826,7 @@ fn discovery_stability_reused_workspace_does_not_replay_validity_masks() {
             mapped.iter().map(|&r| RegimeId::from_raw(r)).collect::<Vec<_>>(),
         )
         .unwrap();
-        let result = rpcmci.run(&series, &vars, &assignment, &mut shared, &ctx(1));
+        let result = rpcmci.run_kernel(&series, &vars, &assignment, &mut shared, &ctx(1));
         let Ok(result) = result else { continue };
         let want = explicit_regime_links(&rpcmci, &series, &vars, &mapped);
         assert_eq!(result.graphs.graphs.len(), want.len());

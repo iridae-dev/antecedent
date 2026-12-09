@@ -277,12 +277,12 @@ fn staged_executor_is_bit_identical_to_the_one_shot_on_every_reference_case() {
         let s = spec(&case);
         let one_shot = run(&s).unwrap();
         let mut exec = TemporalExecutor::new();
-        let staged = exec.execute(&s, &ExecutionContext::for_tests(2)).unwrap();
+        let staged = exec.execute_kernel(&s, &ExecutionContext::for_tests(2)).unwrap();
         assert_eq!(staged.result, one_shot, "{name}");
         assert_eq!(staged.work.abductions as usize, s.factual.len(), "{name}");
         assert_eq!(staged.work.world_predictions as usize, 2 * s.factual.len(), "{name}");
         // the same request again is a pure reuse
-        let again = exec.execute(&s, &ExecutionContext::for_tests(2)).unwrap();
+        let again = exec.execute_kernel(&s, &ExecutionContext::for_tests(2)).unwrap();
         assert_eq!(again.result, one_shot, "{name}");
         assert_eq!(
             (again.work.abductions, again.work.abductions_reused as usize),
@@ -296,7 +296,7 @@ fn staged_replay_of_a_new_action_history_equals_the_exact_reference() {
     let case = cases().into_iter().find(|c| c["name"] == "closed_form_four_units").unwrap();
     let s = spec(&case);
     let mut exec = TemporalExecutor::new();
-    exec.execute(&s, &ExecutionContext::for_tests(2)).unwrap();
+    exec.execute_kernel(&s, &ExecutionContext::for_tests(2)).unwrap();
     // new worlds (1, 0) and (0, 1); the exact answer needs only the abduced residuals
     let (c, b) = (floats(&case["intercepts"]), floats(&case["coefs"]));
     let mut changed = s.clone();
@@ -304,7 +304,7 @@ fn staged_replay_of_a_new_action_history_equals_the_exact_reference() {
     changed.plus.actions = [1.0, 0.0];
     changed.minus.name = "second_only".to_owned();
     changed.minus.actions = [0.0, 1.0];
-    let out = exec.execute(&changed, &ExecutionContext::for_tests(2)).unwrap();
+    let out = exec.execute_kernel(&changed, &ExecutionContext::for_tests(2)).unwrap();
     assert_eq!(out.work.abductions, 0);
     for (row, unit) in out.result.units.iter().zip(case["units"].as_array().unwrap()) {
         let u = floats(&unit["residuals"]);

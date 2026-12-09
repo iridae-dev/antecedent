@@ -264,6 +264,21 @@ impl FrontDoorFunctional {
         self.attach_bootstrap(problem, ctx, point)
     }
 
+    /// The fit the strategy dispatch calls, under the name every estimator's kernel entry has.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::fit`].
+    #[doc(hidden)]
+    pub fn fit_kernel(
+        &self,
+        problem: &PreparedFrontDoorProblem,
+        ctx: &ExecutionContext,
+        assumptions: AssumptionSet,
+    ) -> Result<EffectEstimate, EstimationError> {
+        self.fit(problem, ctx, assumptions)
+    }
+
     /// Fit a sealed nonparametric front-door preparation with its retained assumptions.
     pub fn fit_checked(
         &self,
@@ -933,7 +948,7 @@ mod tests {
         let linear = FrontDoorTwoStage::new().with_bootstrap_replicates(0);
         let prep = linear.prepare(&data, &frontdoor_estimand(), &query()).unwrap();
         let shortcut = linear
-            .fit(&prep, &mut FrontDoorWorkspace::default(), &ctx(), AssumptionSet::new())
+            .fit_kernel(&prep, &mut FrontDoorWorkspace::default(), &ctx(), AssumptionSet::new())
             .unwrap();
         assert!((shortcut.ate - 2.37).abs() < 0.08, "path product ate={}", shortcut.ate);
     }

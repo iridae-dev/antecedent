@@ -82,7 +82,12 @@ fn bench_pcmci(c: &mut Criterion) {
         b.iter(|| {
             let _ = black_box(
                 pcmci
-                    .run(black_box(&data), black_box(&vars), black_box(&mut ws), black_box(&ctx))
+                    .run_kernel(
+                        black_box(&data),
+                        black_box(&vars),
+                        black_box(&mut ws),
+                        black_box(&ctx),
+                    )
                     .expect("PCMCI benchmark must return a complete result"),
             );
         });
@@ -94,7 +99,12 @@ fn bench_pcmci_target_parallel_scaling(c: &mut Criterion) {
     let (data, vars) = synth(400, 8);
     let pcmci = pcmci_config();
     let expected = pcmci
-        .run(&data, &vars, &mut DiscoveryWorkspace::default(), &ExecutionContext::for_tests(1))
+        .run_kernel(
+            &data,
+            &vars,
+            &mut DiscoveryWorkspace::default(),
+            &ExecutionContext::for_tests(1),
+        )
         .expect("serial discovery truth");
     let mut group = c.benchmark_group("pcmci_target_parallel");
     for threads in [1u32, 2, 4] {
@@ -104,7 +114,7 @@ fn bench_pcmci_target_parallel_scaling(c: &mut Criterion) {
         probe = probe
             .with_admission(antecedent_core::execution::AdmissionPool::fixed(threads, u64::MAX));
         let result = pcmci
-            .run(&data, &vars, &mut DiscoveryWorkspace::default(), &probe)
+            .run_kernel(&data, &vars, &mut DiscoveryWorkspace::default(), &probe)
             .expect("parallel discovery truth");
         assert_eq!(result.performance.ci_tests, expected.performance.ci_tests);
         assert_eq!(result.evidence.links, expected.evidence.links);
@@ -128,7 +138,7 @@ fn bench_pcmci_target_parallel_scaling(c: &mut Criterion) {
                 for _ in 0..iters {
                     let _ = black_box(
                         pcmci
-                            .run(&data, &vars, &mut ws, &ctx)
+                            .run_kernel(&data, &vars, &mut ws, &ctx)
                             .expect("PCMCI benchmark must return a complete result"),
                     );
                 }
@@ -143,13 +153,16 @@ fn bench_pcmci_target_parallel_scaling(c: &mut Criterion) {
             let mut ws = DiscoveryWorkspace::default();
             let mut ctx = ExecutionContext::for_tests(1);
             ctx.parallelism = Parallelism::bounded(NonZeroThreadCount::new(4).expect("threads"));
-            let result = pcmci.run(&data, &vars, &mut ws, &ctx).expect("capped discovery truth");
+            let result =
+                pcmci.run_kernel(&data, &vars, &mut ws, &ctx).expect("capped discovery truth");
             assert_eq!(result.evidence.links, expected.evidence.links);
             assert_eq!(result.performance.ci_tests, expected.performance.ci_tests);
             let start = Instant::now();
             for _ in 0..iters {
                 black_box(
-                    pcmci.run(&data, &vars, &mut ws, &ctx).expect("complete capped discovery"),
+                    pcmci
+                        .run_kernel(&data, &vars, &mut ws, &ctx)
+                        .expect("complete capped discovery"),
                 );
             }
             start.elapsed()

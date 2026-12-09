@@ -232,7 +232,7 @@ mod tests {
         g.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
             .unwrap();
         let model = compiled.with_mechanisms(store);
         let result = path_decompose(
@@ -350,7 +350,7 @@ mod tests {
         g.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
             .unwrap();
         compiled.with_mechanisms(store)
     }

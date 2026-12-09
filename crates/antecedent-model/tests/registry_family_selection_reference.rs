@@ -78,7 +78,7 @@ fn registry_family_selection_reference_exact_ties_keep_the_listing_order() {
     let data = table(&[y], &["y"], ValueType::Continuous);
     let registry = MechanismRegistry::standard();
     let (_, assignments) =
-        registry.assign_and_fit(&model, &data, SelectionPolicy::BestScore).unwrap();
+        registry.assign_and_fit_kernel(&model, &data, SelectionPolicy::BestScore).unwrap();
     let a = &assignments[0];
     assert_eq!(a.candidates.iter().map(|c| c.score).collect::<Vec<_>>(), vec![0.0, 0.0]);
     assert_eq!(
@@ -101,7 +101,7 @@ fn registry_family_selection_reference_exact_ties_keep_the_listing_order() {
             ..SelectionOptions::default()
         };
         let (_, assignments) = registry
-            .assign_and_fit_with(&model, &data, SelectionPolicy::BestScore, &options)
+            .assign_and_fit_with_kernel(&model, &data, SelectionPolicy::BestScore, &options)
             .unwrap();
         assert_eq!(assignments[0].selected, order[0], "the first listed of an exact tie wins");
     }
@@ -238,7 +238,7 @@ fn registry_family_selection_reference_scores_and_ranking_match_exact_refits() {
         ("time_ordered", ValidationSplits::TimeOrdered { purge: 2 }),
     ] {
         let (_, assignments) = registry
-            .assign_and_fit_with(
+            .assign_and_fit_with_kernel(
                 &model,
                 &continuous,
                 SelectionPolicy::BestScore,
@@ -263,7 +263,12 @@ fn registry_family_selection_reference_scores_and_ranking_match_exact_refits() {
         ("time_ordered", ValidationSplits::TimeOrdered { purge: 1 }),
     ] {
         let (_, assignments) = registry
-            .assign_and_fit_with(&model, &binary, SelectionPolicy::BestScore, &roots_linear(splits))
+            .assign_and_fit_with_kernel(
+                &model,
+                &binary,
+                SelectionPolicy::BestScore,
+                &roots_linear(splits),
+            )
             .unwrap();
         check_candidates(
             &assignments[2],
@@ -275,7 +280,7 @@ fn registry_family_selection_reference_scores_and_ranking_match_exact_refits() {
 
     // A required family is chosen whatever its rank, and the scores do not move.
     let (_, ranked) = registry
-        .assign_and_fit_with(
+        .assign_and_fit_with_kernel(
             &model,
             &continuous,
             SelectionPolicy::BestScore,
@@ -288,7 +293,7 @@ fn registry_family_selection_reference_scores_and_ranking_match_exact_refits() {
         ..NodeFamilyConstraint::default()
     };
     let (store, required) = registry
-        .assign_and_fit_with(
+        .assign_and_fit_with_kernel(
             &model,
             &continuous,
             SelectionPolicy::RequireFamily(MechanismFamily::Bvar),

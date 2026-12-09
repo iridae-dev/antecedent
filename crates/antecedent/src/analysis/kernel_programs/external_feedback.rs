@@ -101,7 +101,7 @@ impl CompiledExternalFeedback {
             .program
             .gate(ctx)
             .map_err(|refusal| ExternalCyclicArtifactError::Invalid(refusal.to_string()))?;
-        publication.finish(self.program.input().execute(resolver, ctx))
+        publication.finish(self.program.input().execute_kernel(resolver, ctx))
     }
 
     /// Pass the support gate, evaluate as [`Self::evaluate`] does and encode the request and

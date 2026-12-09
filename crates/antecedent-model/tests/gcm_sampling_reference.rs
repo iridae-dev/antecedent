@@ -110,7 +110,7 @@ fn confounded_weights_ess_and_mean_match_the_definition() {
         );
         let data = table(&[("z", &z), ("t", &t), ("y", &y)]);
         let sampler = WeightingDoSampler::new(VariableId::from_raw(1), VariableId::from_raw(2));
-        let got = sampler.estimate(&m, &data, case["t0"].as_f64().unwrap(), &ctx).unwrap();
+        let got = sampler.estimate_kernel(&m, &data, case["t0"].as_f64().unwrap(), &ctx).unwrap();
         near(got.bandwidth.unwrap(), case["bandwidth"].as_f64().unwrap(), 1e-12, name);
         for (g, w) in got.weights.iter().zip(floats(&case["weights"])) {
             near(*g, w, 1e-9, name);
@@ -133,7 +133,7 @@ fn the_kde_sampler_reports_the_silverman_bandwidth_of_its_own_draws() {
     let iv = [Intervention::set(VariableId::from_raw(0), Value::f64(3.0))];
     let mut rng = CausalRng::from_seed(5);
     let got = KdeDoSampler::new(VariableId::from_raw(1))
-        .sample(&m, &iv, 400, &mut rng, &mut MechanismWorkspace::default(), &ctx)
+        .sample_kernel(&m, &iv, 400, &mut rng, &mut MechanismWorkspace::default(), &ctx)
         .unwrap();
     let n = got.values.len() as f64;
     let mean = got.values.iter().sum::<f64>() / n;
@@ -147,7 +147,14 @@ fn the_kde_sampler_reports_the_silverman_bandwidth_of_its_own_draws() {
     let mut sampler = KdeDoSampler::new(VariableId::from_raw(1));
     sampler.bandwidth = Some(0.125);
     let fixed = sampler
-        .sample(&m, &iv, 50, &mut CausalRng::from_seed(5), &mut MechanismWorkspace::default(), &ctx)
+        .sample_kernel(
+            &m,
+            &iv,
+            50,
+            &mut CausalRng::from_seed(5),
+            &mut MechanismWorkspace::default(),
+            &ctx,
+        )
         .unwrap();
     assert_eq!(fixed.bandwidth, Some(0.125));
 }
@@ -179,7 +186,14 @@ fn the_metropolis_chain_has_the_kernel_density_of_its_pilot_as_stationary_law() 
     let mut sampler = McmcDoSampler::new(VariableId::from_raw(1));
     sampler.proposal_sd = 1.0;
     let out = sampler
-        .sample(&m, &iv, n, &mut CausalRng::from_seed(21), &mut MechanismWorkspace::default(), &ctx)
+        .sample_kernel(
+            &m,
+            &iv,
+            n,
+            &mut CausalRng::from_seed(21),
+            &mut MechanismWorkspace::default(),
+            &ctx,
+        )
         .unwrap();
     assert_eq!(out.values.len(), n);
     let mean = out.values.iter().sum::<f64>() / n as f64;
@@ -201,24 +215,24 @@ fn the_weighting_sampler_honours_cancellation_and_the_memory_limit() {
     );
     let data = table(&[("z", &z), ("t", &t), ("y", &y)]);
     let sampler = WeightingDoSampler::new(VariableId::from_raw(1), VariableId::from_raw(2));
-    assert!(sampler.estimate(&m, &data, 1.0, &ExecutionContext::for_tests(1)).is_ok());
+    assert!(sampler.estimate_kernel(&m, &data, 1.0, &ExecutionContext::for_tests(1)).is_ok());
 
     let cancelled = ExecutionContext::for_tests(1);
     cancelled.cancellation.cancel();
-    let err = sampler.estimate(&m, &data, 1.0, &cancelled).unwrap_err();
+    let err = sampler.estimate_kernel(&m, &data, 1.0, &cancelled).unwrap_err();
     assert!(matches!(err, ModelError::Cancelled), "{err:?}");
 
     let tight = ExecutionContext::for_tests(1).with_memory_limit(Some(8));
-    let err = sampler.estimate(&m, &data, 1.0, &tight).unwrap_err();
+    let err = sampler.estimate_kernel(&m, &data, 1.0, &tight).unwrap_err();
     assert!(matches!(err, ModelError::ResourceLimit { .. }), "{err:?}");
 
     // The root branch is bound by the same account.
     let root = model(&[(0, 1)], 2, vec![linear(0.0, &[], 1.0), linear(0.0, &[0.0], 1.0)]);
     let rdata = table(&[("t", &t), ("y", &y)]);
     let rs = WeightingDoSampler::new(VariableId::from_raw(0), VariableId::from_raw(1));
-    let err = rs.estimate(&root, &rdata, 0.1, &cancelled).unwrap_err();
+    let err = rs.estimate_kernel(&root, &rdata, 0.1, &cancelled).unwrap_err();
     assert!(matches!(err, ModelError::Cancelled), "{err:?}");
-    let err = rs.estimate(&root, &rdata, 0.1, &tight).unwrap_err();
+    let err = rs.estimate_kernel(&root, &rdata, 0.1, &tight).unwrap_err();
     assert!(matches!(err, ModelError::ResourceLimit { .. }), "{err:?}");
 }
 
@@ -234,7 +248,7 @@ fn the_root_matching_window_selects_exactly_the_units_the_definition_selects() {
         let sampler = WeightingDoSampler::new(VariableId::from_raw(0), VariableId::from_raw(1))
             .with_root_match_tolerance(case["tolerance"].as_f64().unwrap());
         let want = floats(&case["selected"]);
-        let got = sampler.estimate(&m, &data, case["t0"].as_f64().unwrap(), &ctx);
+        let got = sampler.estimate_kernel(&m, &data, case["t0"].as_f64().unwrap(), &ctx);
         if want.is_empty() {
             assert!(got.is_err(), "{name}: no unit in the window is a refusal");
             continue;
@@ -249,7 +263,7 @@ fn the_root_matching_window_selects_exactly_the_units_the_definition_selects() {
     for bad in [-1.0, f64::NAN, f64::INFINITY] {
         let sampler = WeightingDoSampler::new(VariableId::from_raw(0), VariableId::from_raw(1))
             .with_root_match_tolerance(bad);
-        assert!(sampler.estimate(&m, &data, 1.0, &ExecutionContext::for_tests(1)).is_err());
+        assert!(sampler.estimate_kernel(&m, &data, 1.0, &ExecutionContext::for_tests(1)).is_err());
     }
 }
 
@@ -291,7 +305,7 @@ fn the_silverman_bandwidth_reference_agrees_on_the_frozen_samples() {
         let z = vec![0.0; t.len()];
         let data = table(&[("z", &z), ("t", &t), ("y", &z)]);
         let sampler = WeightingDoSampler::new(VariableId::from_raw(1), VariableId::from_raw(2));
-        let got = sampler.estimate(&m, &data, t[0], &ctx).unwrap();
+        let got = sampler.estimate_kernel(&m, &data, t[0], &ctx).unwrap();
         near(got.bandwidth.unwrap(), case["h"].as_f64().unwrap().max(1e-8), 1e-9, "bandwidth");
     }
 }

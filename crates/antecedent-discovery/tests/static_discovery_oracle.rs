@@ -132,7 +132,7 @@ fn fci_and_ges_match_causal_learn_across_motifs_and_all_permutations() {
             let mut workspace = DiscoveryWorkspace::default();
             let fci = Fci::new().with_fdr(false).with_constraints(constraints.clone());
             let fci_result = fci
-                .run(&data, &variables, &mut workspace, &ExecutionContext::for_tests(0xFC1))
+                .run_kernel(&data, &variables, &mut workspace, &ExecutionContext::for_tests(0xFC1))
                 .unwrap();
             let native_fci = pag_edges(&fci_result.evidence.graph, &names);
             let oracle_fci = reference_edges(&reference["fci"]);
@@ -141,7 +141,7 @@ fn fci_and_ges_match_causal_learn_across_motifs_and_all_permutations() {
             let mut workspace = DiscoveryWorkspace::default();
             let ges = Ges::new().with_fdr(false).with_constraints(constraints);
             let ges_result = ges
-                .run(&data, &variables, &mut workspace, &ExecutionContext::for_tests(0x6E5))
+                .run_kernel(&data, &variables, &mut workspace, &ExecutionContext::for_tests(0x6E5))
                 .unwrap();
             let native_ges = cpdag_edges(&ges_result.evidence.graph, &names);
             let oracle_ges = reference_edges(&reference["ges"]);
@@ -171,7 +171,7 @@ fn direct_lingam_matches_external_orders_edges_and_coefficients() {
             let mut workspace = DiscoveryWorkspace::default();
             let result = DirectLingam::new()
                 .with_prune_threshold(0.05)
-                .run(&data, &variables, &mut workspace, &ExecutionContext::for_tests(0x1164))
+                .run_kernel(&data, &variables, &mut workspace, &ExecutionContext::for_tests(0x1164))
                 .unwrap();
             let native: BTreeMap<(String, String), f64> = result
                 .evidence

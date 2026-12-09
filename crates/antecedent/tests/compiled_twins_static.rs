@@ -122,8 +122,9 @@ fn linear_adjustment_point_fit_equals_the_compiled_route() {
     let compiled = run_confounded(&fixture, estimator.clone());
     let prepared = estimator.prepare(&fixture.data, &compiled.estimand, &fixture.query).unwrap();
     let assumptions = compiled.estimate().as_effect().unwrap().provenance.assumptions.clone();
-    let direct =
-        estimator.fit(&prepared, &mut EstimationWorkspace::default(), &ctx(), assumptions).unwrap();
+    let direct = estimator
+        .fit_kernel(&prepared, &mut EstimationWorkspace::default(), &ctx(), assumptions)
+        .unwrap();
     assert_twin("linear adjustment", &direct, &compiled);
 }
 
@@ -134,8 +135,9 @@ fn linear_adjustment_bootstrap_fit_equals_the_compiled_route() {
     let compiled = run_confounded(&fixture, estimator.clone());
     let prepared = estimator.prepare(&fixture.data, &compiled.estimand, &fixture.query).unwrap();
     let assumptions = compiled.estimate().as_effect().unwrap().provenance.assumptions.clone();
-    let direct =
-        estimator.fit(&prepared, &mut EstimationWorkspace::default(), &ctx(), assumptions).unwrap();
+    let direct = estimator
+        .fit_kernel(&prepared, &mut EstimationWorkspace::default(), &ctx(), assumptions)
+        .unwrap();
     assert!(direct.se_bootstrap().is_some(), "the bootstrap ran");
     assert_twin("linear adjustment with bootstrap", &direct, &compiled);
 }
@@ -147,8 +149,9 @@ fn aipw_fit_equals_the_compiled_route() {
     let compiled = run_confounded(&fixture, estimator.clone());
     let prepared = estimator.prepare(&fixture.data, &compiled.estimand, &fixture.query).unwrap();
     let assumptions = compiled.estimate().as_effect().unwrap().provenance.assumptions.clone();
-    let direct =
-        estimator.fit(&prepared, &mut AipwWorkspace::default(), &ctx(), assumptions).unwrap();
+    let direct = estimator
+        .fit_kernel(&prepared, &mut AipwWorkspace::default(), &ctx(), assumptions)
+        .unwrap();
     assert_twin("aipw", &direct, &compiled);
 }
 
@@ -160,7 +163,7 @@ fn propensity_weighting_fit_equals_the_compiled_route() {
     let prepared = estimator.prepare(&fixture.data, &compiled.estimand, &fixture.query).unwrap();
     let assumptions = compiled.estimate().as_effect().unwrap().provenance.assumptions.clone();
     let direct = estimator
-        .fit(&prepared, &mut PropensityEstimationWorkspace::default(), &ctx(), assumptions)
+        .fit_kernel(&prepared, &mut PropensityEstimationWorkspace::default(), &ctx(), assumptions)
         .unwrap();
     assert_twin("propensity weighting", &direct, &compiled);
 }
@@ -173,7 +176,7 @@ fn propensity_stratification_fit_equals_the_compiled_route() {
     let prepared = estimator.prepare(&fixture.data, &compiled.estimand, &fixture.query).unwrap();
     let assumptions = compiled.estimate().as_effect().unwrap().provenance.assumptions.clone();
     let direct = estimator
-        .fit(&prepared, &mut PropensityEstimationWorkspace::default(), &ctx(), assumptions)
+        .fit_kernel(&prepared, &mut PropensityEstimationWorkspace::default(), &ctx(), assumptions)
         .unwrap();
     assert_twin("propensity stratification", &direct, &compiled);
 }
@@ -186,7 +189,7 @@ fn propensity_matching_fit_equals_the_compiled_route() {
     let prepared = estimator.prepare(&fixture.data, &compiled.estimand, &fixture.query).unwrap();
     let assumptions = compiled.estimate().as_effect().unwrap().provenance.assumptions.clone();
     let direct = estimator
-        .fit(&prepared, &mut PropensityEstimationWorkspace::default(), &ctx(), assumptions)
+        .fit_kernel(&prepared, &mut PropensityEstimationWorkspace::default(), &ctx(), assumptions)
         .unwrap();
     assert_twin("propensity matching", &direct, &compiled);
 }
@@ -199,7 +202,7 @@ fn distance_matching_fit_equals_the_compiled_route() {
     let prepared = estimator.prepare(&fixture.data, &compiled.estimand, &fixture.query).unwrap();
     let assumptions = compiled.estimate().as_effect().unwrap().provenance.assumptions.clone();
     let direct = estimator
-        .fit(&prepared, &mut PropensityEstimationWorkspace::default(), &ctx(), assumptions)
+        .fit_kernel(&prepared, &mut PropensityEstimationWorkspace::default(), &ctx(), assumptions)
         .unwrap();
     assert_twin("distance matching", &direct, &compiled);
 }
@@ -211,7 +214,7 @@ fn double_machine_learning_fit_equals_the_compiled_route() {
     let compiled = run_confounded(&fixture, estimator.clone());
     let prepared = estimator.prepare(&fixture.data, &compiled.estimand, &fixture.query).unwrap();
     let assumptions = compiled.estimate().as_effect().unwrap().provenance.assumptions.clone();
-    let direct = estimator.fit(&prepared, &ctx(), assumptions).unwrap();
+    let direct = estimator.fit_kernel(&prepared, &ctx(), assumptions).unwrap();
     assert_twin("double machine learning", &direct, &compiled);
 }
 
@@ -222,7 +225,7 @@ fn dr_learner_fit_equals_the_compiled_route() {
     let compiled = run_confounded(&fixture, estimator.clone());
     let prepared = estimator.prepare(&fixture.data, &compiled.estimand, &fixture.query).unwrap();
     let assumptions = compiled.estimate().as_effect().unwrap().provenance.assumptions.clone();
-    let direct = estimator.fit(&prepared, &ctx(), assumptions).unwrap();
+    let direct = estimator.fit_kernel(&prepared, &ctx(), assumptions).unwrap();
     assert_twin("dr learner", &direct, &compiled);
 }
 
@@ -233,7 +236,7 @@ fn causal_forest_fit_equals_the_compiled_route() {
     let compiled = run_confounded(&fixture, estimator.clone());
     let prepared = estimator.prepare(&fixture.data, &compiled.estimand, &fixture.query).unwrap();
     let assumptions = compiled.estimate().as_effect().unwrap().provenance.assumptions.clone();
-    let direct = estimator.fit(&prepared, &ctx(), assumptions).unwrap();
+    let direct = estimator.fit_kernel(&prepared, &ctx(), assumptions).unwrap();
     assert_twin("causal forest", &direct, &compiled);
 }
 
@@ -345,7 +348,8 @@ fn wald_iv_fit_equals_the_compiled_route() {
         run_with_identifier(&data, dag, query.clone(), IdentifierId::Iv, estimator.clone());
     let prepared = estimator.prepare(&data, &compiled.estimand, &query).unwrap();
     let assumptions = compiled.estimate().as_effect().unwrap().provenance.assumptions.clone();
-    let direct = estimator.fit(&prepared, &ExecutionContext::for_tests(811), assumptions).unwrap();
+    let direct =
+        estimator.fit_kernel(&prepared, &ExecutionContext::for_tests(811), assumptions).unwrap();
     assert_twin("wald iv", &direct, &compiled);
 }
 
@@ -359,7 +363,7 @@ fn two_stage_least_squares_fit_equals_the_compiled_route() {
     let prepared = estimator.prepare(&data, &compiled.estimand, &query).unwrap();
     let assumptions = compiled.estimate().as_effect().unwrap().provenance.assumptions.clone();
     let direct = estimator
-        .fit(
+        .fit_kernel(
             &prepared,
             &mut TwoStageLeastSquaresWorkspace::default(),
             &ExecutionContext::for_tests(811),
@@ -381,7 +385,7 @@ fn front_door_two_stage_fit_equals_the_compiled_route() {
     let prepared = estimator.prepare(&data, &compiled.estimand, &query).unwrap();
     let assumptions = compiled.estimate().as_effect().unwrap().provenance.assumptions.clone();
     let direct = estimator
-        .fit(
+        .fit_kernel(
             &prepared,
             &mut FrontDoorWorkspace::default(),
             &ExecutionContext::for_tests(811),
@@ -427,7 +431,7 @@ fn glm_adjustment_fit_equals_the_compiled_route() {
     let prepared = estimator.prepare(&data, &compiled.estimand, &query).unwrap();
     let assumptions = compiled.estimate().as_effect().unwrap().provenance.assumptions.clone();
     let direct = estimator
-        .fit(&prepared, &mut GlmAdjustmentWorkspace::default(), &ctx(), assumptions)
+        .fit_kernel(&prepared, &mut GlmAdjustmentWorkspace::default(), &ctx(), assumptions)
         .unwrap();
     assert_twin("glm adjustment", &direct, &compiled);
 }

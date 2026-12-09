@@ -630,7 +630,8 @@ impl CompiledDiscretizedMeanContrast {
     ) -> Result<DiscretizedContrast, DiscretizationRefusal> {
         let publication = self.program.gate(ctx).map_err(|refusal| bridge_support(&refusal))?;
         let input = self.program.input();
-        publication.finish(input.bridge.mean_contrast(&input.contrast, ctx).map_err(Into::into))
+        publication
+            .finish(input.bridge.mean_contrast_kernel(&input.contrast, ctx).map_err(Into::into))
     }
 }
 

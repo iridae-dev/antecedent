@@ -220,7 +220,7 @@ fn candidate_ranking_replays_and_calibrates_across_seed_grid() {
         let seed = seed.as_u64().expect("seed");
         let ranker = DesignRanker::new().with_config(config.clone());
         let first = ranker
-            .rank(
+            .rank_kernel(
                 &DesignObjective::ReduceGraphEntropy,
                 &candidates,
                 &eval,
@@ -228,7 +228,7 @@ fn candidate_ranking_replays_and_calibrates_across_seed_grid() {
             )
             .expect("first rank");
         let replay = ranker
-            .rank(
+            .rank_kernel(
                 &DesignObjective::ReduceGraphEntropy,
                 &candidates,
                 &eval,
@@ -286,7 +286,7 @@ fn adaptive_ranking_scores_agree_with_independent_exact_gain_claims_06() {
         let seed = seed.as_u64().expect("seed");
         let ranking = DesignRanker::new()
             .with_config(config.clone())
-            .rank(
+            .rank_kernel(
                 &DesignObjective::ReduceGraphEntropy,
                 &candidates,
                 &eval,

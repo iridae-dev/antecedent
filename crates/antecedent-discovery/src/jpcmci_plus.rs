@@ -873,7 +873,7 @@ mod tests {
             assert!(
                 JpcmciPlus::new()
                     .with_constraints(constraints)
-                    .run(&multi, &vars, &mut ws, &ExecutionContext::for_tests(7))
+                    .run_kernel(&multi, &vars, &mut ws, &ExecutionContext::for_tests(7))
                     .is_err()
             );
         }
@@ -898,7 +898,7 @@ mod tests {
         });
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(7);
-        let result = algo.run(&multi, &vars, &mut ws, &ctx).unwrap();
+        let result = algo.run_kernel(&multi, &vars, &mut ws, &ctx).unwrap();
         assert_eq!(result.algorithm.id.as_ref(), "jpcmci_plus");
         assert!(result.evidence.graph.node_count() >= 2);
         assert!(
@@ -1104,7 +1104,8 @@ mod tests {
             ..DiscoveryConstraints::default()
         });
         let mut ws = DiscoveryWorkspace::default();
-        let result = algo.run(&multi, &system, &mut ws, &ExecutionContext::for_tests(11)).unwrap();
+        let result =
+            algo.run_kernel(&multi, &system, &mut ws, &ExecutionContext::for_tests(11)).unwrap();
         assert!(
             result.iterations.iter().any(|i| i.label.as_ref() == "jpcmci_plus.context_mci"),
             "context MCI phase should run"
@@ -1345,7 +1346,8 @@ mod tests {
             ..DiscoveryConstraints::default()
         });
         let mut ws = DiscoveryWorkspace::default();
-        let result = algo.run(&multi, &system, &mut ws, &ExecutionContext::for_tests(23)).unwrap();
+        let result =
+            algo.run_kernel(&multi, &system, &mut ws, &ExecutionContext::for_tests(23)).unwrap();
 
         let lagged_ctx_to_system = result.evidence.links.iter().any(|s| {
             s.link.source == ctx_v
@@ -1390,7 +1392,8 @@ mod tests {
             ..DiscoveryConstraints::default()
         });
         let mut ws = DiscoveryWorkspace::default();
-        let result = algo.run(&multi, &vars, &mut ws, &ExecutionContext::for_tests(31)).unwrap();
+        let result =
+            algo.run_kernel(&multi, &vars, &mut ws, &ExecutionContext::for_tests(31)).unwrap();
         assert!(
             result.diagnostics.iter().any(|d| d.message.contains("multivariate(k=2)")),
             "expected multivariate(k=2) diagnostic; got {:?}",

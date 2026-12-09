@@ -1207,7 +1207,7 @@ mod tests {
             graph_features: None,
         };
         let ranking = ranker
-            .rank(&DesignObjective::ReduceGraphEntropy, &candidates, &eval, &ctx)
+            .rank_kernel(&DesignObjective::ReduceGraphEntropy, &candidates, &eval, &ctx)
             .expect("rank");
         assert_eq!(ranking.ranked.len(), 2);
         assert_eq!(ranking.ranked[0].candidate.tag(), 20);
@@ -1278,7 +1278,7 @@ mod tests {
             graph_features: None,
         };
         let ranking = ranker
-            .rank(&DesignObjective::ReduceGraphEntropy, &candidates, &eval, &ctx)
+            .rank_kernel(&DesignObjective::ReduceGraphEntropy, &candidates, &eval, &ctx)
             .expect("rank");
         assert_eq!(ranking.ranked.len(), 2);
         assert_eq!(ranking.ranked[0].candidate.tag(), 20);
@@ -1308,7 +1308,7 @@ mod tests {
             graph_features: None,
         };
         let ranking = ranker
-            .rank(&DesignObjective::ReduceGraphEntropy, &candidates, &eval, &ctx)
+            .rank_kernel(&DesignObjective::ReduceGraphEntropy, &candidates, &eval, &ctx)
             .expect("rank");
         assert_eq!(ranking.violations.len(), 1);
         assert!(ranking.ranked.is_empty());
@@ -1343,7 +1343,7 @@ mod tests {
             graph_features: None,
         };
         let ranking = ranker
-            .rank(
+            .rank_kernel(
                 &DesignObjective::IncreaseIdentificationProbability { query: q },
                 &candidates,
                 &eval,
@@ -1380,7 +1380,7 @@ mod tests {
             graph_features: None,
         };
         let ranking = ranker
-            .rank(
+            .rank_kernel(
                 &DesignObjective::IncreaseIdentificationProbability { query: q },
                 &candidates,
                 &eval,
@@ -1419,7 +1419,7 @@ mod tests {
             graph_features: None,
         };
         let ranking = ranker
-            .rank(
+            .rank_kernel(
                 &DesignObjective::IncreaseIdentificationProbability { query: q },
                 &candidates,
                 &eval,
@@ -1561,7 +1561,7 @@ mod tests {
                 graph_features: None,
             };
             let ranking = ranker
-                .rank(
+                .rank_kernel(
                     &DesignObjective::IncreaseIdentificationProbability { query: q },
                     &[candidate],
                     &eval,
@@ -1780,7 +1780,7 @@ mod tests {
             graph_features: None,
         };
         let ranking = ranker
-            .rank(
+            .rank_kernel(
                 &DesignObjective::IncreaseIdentificationProbability { query: q },
                 &candidates,
                 &eval,
@@ -1972,7 +1972,7 @@ mod tests {
             graph_features: None,
         };
         let ranking = DesignRanker::new()
-            .rank(
+            .rank_kernel(
                 &DesignObjective::IncreaseIdentificationProbability { query: q },
                 &[twin(0), twin(1)],
                 &eval,
@@ -2040,7 +2040,7 @@ mod tests {
             graph_features: None,
         };
         let err = DesignRanker::new()
-            .rank(
+            .rank_kernel(
                 &DesignObjective::ReduceEffectPosteriorWidth { query: QueryId::from_raw(0) },
                 &[sampling(10, 0), sampling(20, 1)],
                 &eval,
@@ -2065,7 +2065,7 @@ mod tests {
             graph_features: None,
         };
         let err = DesignRanker::new()
-            .rank(
+            .rank_kernel(
                 &DesignObjective::IncreaseIdentificationProbability { query: QueryId::from_raw(0) },
                 &[sampling(1, 0)],
                 &eval,
@@ -2271,7 +2271,7 @@ mod tests {
         let registry = coin_registry(Arc::new(crate::preposterior::BinomialSignal));
         let candidates = vec![sampling(1, 0), sampling(10, 1), sampling(100, 2), sampling(0, 3)];
         let ranking = fixed_ranker()
-            .rank(
+            .rank_kernel(
                 &DesignObjective::ReduceDecisionRegret { decision: DecisionProblemId::from_raw(0) },
                 &candidates,
                 &decision_eval(&graphs, &registry),
@@ -2307,7 +2307,7 @@ mod tests {
         let signal = crate::preposterior::GaussianMeanSignal::new(0.25).unwrap();
         let registry = coin_registry(Arc::new(signal));
         let ranking = fixed_ranker()
-            .rank(
+            .rank_kernel(
                 &DesignObjective::ReduceDecisionRegret { decision: DecisionProblemId::from_raw(0) },
                 &[sampling(4, 0), sampling(0, 1)],
                 &decision_eval(&graphs, &registry),
@@ -2331,7 +2331,7 @@ mod tests {
             tag: 0,
         });
         let ranking = fixed_ranker()
-            .rank(
+            .rank_kernel(
                 &DesignObjective::ReduceDecisionRegret { decision: DecisionProblemId::from_raw(0) },
                 &[measure, sampling(3, 1)],
                 &decision_eval(&graphs, &registry),
@@ -2361,7 +2361,7 @@ mod tests {
             signal: Arc::new(crate::preposterior::GaussianMeanSignal::new(1.0).unwrap()),
         };
         let rank = |raw: u32| {
-            fixed_ranker().rank(
+            fixed_ranker().rank_kernel(
                 &DesignObjective::ReduceDecisionRegret {
                     decision: DecisionProblemId::from_raw(raw),
                 },
@@ -2381,7 +2381,7 @@ mod tests {
         let graphs = toy_graphs();
         let registry = coin_registry(Arc::new(crate::preposterior::BinomialSignal));
         let ranking = fixed_ranker()
-            .rank(
+            .rank_kernel(
                 &DesignObjective::ReduceDecisionRegret { decision: DecisionProblemId::from_raw(0) },
                 &[sampling(1, 0), sampling(10, 1), sampling(100, 2)],
                 &decision_eval(&graphs, &registry),
@@ -2399,7 +2399,7 @@ mod tests {
         let mixed =
             coin_registry(Arc::new(crate::preposterior::GaussianMeanSignal::new(0.25).unwrap()));
         let ranking = fixed_ranker()
-            .rank(
+            .rank_kernel(
                 &DesignObjective::ReduceDecisionRegret { decision: DecisionProblemId::from_raw(0) },
                 &[sampling(4, 0), sampling(0, 1)],
                 &decision_eval(&graphs, &mixed),
@@ -2426,7 +2426,7 @@ mod tests {
             let candidate = sampling(6, 0);
             let ctx = ExecutionContext::for_tests(17);
             let ranking = fixed_ranker()
-                .rank(
+                .rank_kernel(
                     &DesignObjective::ReduceDecisionRegret {
                         decision: DecisionProblemId::from_raw(0),
                     },
@@ -2473,7 +2473,7 @@ mod tests {
             graph_features: None,
         };
         let ranking = DesignRanker::new()
-            .rank(
+            .rank_kernel(
                 &DesignObjective::ReduceGraphEntropy,
                 &[measure],
                 &eval,
@@ -2531,7 +2531,7 @@ mod tests {
         });
         let ctx = ExecutionContext::for_tests(3);
         let ranking = ranker
-            .rank(
+            .rank_kernel(
                 &DesignObjective::DistinguishModels { models: Arc::from([m0, m1]) },
                 &candidates,
                 &eval,
@@ -2543,7 +2543,7 @@ mod tests {
             antecedent_core::NonZeroThreadCount::new(4).unwrap(),
         );
         let parallel = ranker
-            .rank(
+            .rank_kernel(
                 &DesignObjective::DistinguishModels { models: Arc::from([m0, m1]) },
                 &candidates,
                 &eval,
@@ -2591,7 +2591,7 @@ mod tests {
             graph_features: None,
         };
         let err = DesignRanker::new()
-            .rank(
+            .rank_kernel(
                 &DesignObjective::IncreaseIdentificationProbability { query: QueryId::from_raw(0) },
                 &[sampling(4, 0)],
                 &eval,

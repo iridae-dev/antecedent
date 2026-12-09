@@ -261,7 +261,7 @@ impl CompiledPreferenceCompatibleSet {
                     self.options,
                     &scoped,
                 ),
-                Some(prior) => prior.relearn_compatible_set_with_context(
+                Some(prior) => prior.relearn_compatible_set_with_context_kernel(
                     &self.records,
                     decider,
                     self.options,
@@ -409,7 +409,7 @@ impl CompiledPreferenceChoiceModel {
                     self.options,
                     &scoped,
                 ),
-                Some(prior) => prior.relearn_estimate_with_context(
+                Some(prior) => prior.relearn_estimate_with_context_kernel(
                     &self.records,
                     decider,
                     self.options,

@@ -1070,7 +1070,7 @@ impl Study {
                     est.overlap = overlap;
                 }
                 let problem = est.prepare(data, estimand, query)?;
-                est.score_table(&problem, ctx)?
+                est.score_table_kernel(&problem, ctx)?
             }
             Some(EstimatorId::DrLearner) => {
                 let mut est = match spec {
@@ -1081,13 +1081,13 @@ impl Study {
                     est.overlap = overlap;
                 }
                 let problem = est.prepare(data, estimand, query)?;
-                est.score_table(&problem, ctx)?
+                est.score_table_kernel(&problem, ctx)?
             }
             _ => {
                 // The forest's marginal ATE is the DML AIPW score; no forest option enters it.
                 let est = antecedent_estimate::CausalForest::new();
                 let problem = est.prepare(data, estimand, query)?;
-                est.score_table(&problem, ctx)?
+                est.score_table_kernel(&problem, ctx)?
             }
         };
         Ok(table)
@@ -1325,6 +1325,6 @@ impl Study {
             }
             return Ok(None);
         }
-        Ok(Some(est.fit_scores_with_assignment(data, &spec, shared)?))
+        Ok(Some(est.fit_scores_with_assignment_kernel(data, &spec, shared)?))
     }
 }

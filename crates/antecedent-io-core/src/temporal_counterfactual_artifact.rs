@@ -1122,7 +1122,7 @@ pub fn execute_selective(
     let mut request = request.clone();
     request.factual.sort_by(|a, b| a.unit.cmp(&b.unit));
     let spec = spec_of(&request)?;
-    let execution = executor.execute(&spec, ctx).map_err(from_core)?;
+    let execution = executor.execute_kernel(&spec, ctx).map_err(from_core)?;
     let result = &execution.result;
     let report = TemporalCounterfactualReportWire {
         version: TEMPORAL_COUNTERFACTUAL_ARTIFACT_VERSION,

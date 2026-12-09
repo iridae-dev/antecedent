@@ -43,7 +43,12 @@ fn run(
     alg: &Notears,
     data: &TabularData,
 ) -> Result<antecedent_discovery::NotearsDiscoveryResult, DiscoveryError> {
-    alg.run(data, &ids(data), &mut DiscoveryWorkspace::default(), &ExecutionContext::for_tests(1))
+    alg.run_kernel(
+        data,
+        &ids(data),
+        &mut DiscoveryWorkspace::default(),
+        &ExecutionContext::for_tests(1),
+    )
 }
 
 fn with_gaps(n: usize) -> ([Vec<f64>; 3], Vec<usize>) {

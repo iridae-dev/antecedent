@@ -789,7 +789,7 @@ impl PreparedStudy<TransportGridState> {
         query.functional = query
             .functional
             .derivation()
-            .bind_catalog_with_context(
+            .bind_catalog_with_context_kernel(
                 &catalog,
                 SidLimits { steps: query.limits.operations, depth: query.limits.depth },
                 ctx,
@@ -1343,7 +1343,7 @@ fn rebuild_grid_premises(
     )?;
     let catalog = wire.catalog.to_catalog()?;
     let functional = proof
-        .bind_catalog_with_context(
+        .bind_catalog_with_context_kernel(
             &catalog,
             SidLimits { steps: limits.operations, depth: limits.depth },
             ctx,

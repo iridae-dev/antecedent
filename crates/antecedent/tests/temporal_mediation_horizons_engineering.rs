@@ -154,7 +154,7 @@ fn estimate_h1(data: &TimeSeriesData, adjustment: &[LaggedColumn]) -> f64 {
         .0;
     TemporalMediationEstimator::new()
         .with_allow_natural_controlled_alias(true)
-        .estimate_with_adjustment(
+        .estimate_with_adjustment_kernel(
             data,
             &id.estimands[0],
             &q,

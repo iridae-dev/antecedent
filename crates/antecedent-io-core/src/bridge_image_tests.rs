@@ -74,7 +74,7 @@ fn affine_vector_map_preserves_the_weighted_joint_table_and_refuses_unpaired_inp
         ],
     };
     let ctx = ExecutionContext::for_tests(91);
-    let image = map.apply(&source, &ctx).unwrap();
+    let image = map.apply_kernel(&source, &ctx).unwrap();
     assert_eq!(image.distribution.draws(), &[8., -2., 7., 0., 7., 3.]);
     assert_eq!(image.distribution.metadata().weights, metadata.weights);
     assert_eq!(
@@ -88,19 +88,19 @@ fn affine_vector_map_preserves_the_weighted_joint_table_and_refuses_unpaired_inp
     });
     metadata.identity.alignment = DrawAlignment::IndependentMarginals;
     let unpaired = DistributionArtifact::new(metadata, input.draws().to_vec()).unwrap();
-    assert!(map.apply(&unpaired, &ctx).is_err());
-    assert!(map.apply(&source, &ctx.clone().with_memory_limit(Some(1))).is_err());
+    assert!(map.apply_kernel(&unpaired, &ctx).is_err());
+    assert!(map.apply_kernel(&source, &ctx.clone().with_memory_limit(Some(1))).is_err());
     let mut changed = map.clone();
     changed.outputs[0][0].domain.0.high = 2.;
-    assert!(changed.apply(&source, &ctx).is_err());
+    assert!(changed.apply_kernel(&source, &ctx).is_err());
     changed.outputs[0][0] = terms(1, "total", 0., 2.);
     changed.outputs[0][0].contract.source.quantity.units = "another_scale".into();
-    assert!(changed.apply(&source, &ctx).is_err());
+    assert!(changed.apply_kernel(&source, &ctx).is_err());
 }
 
 fn verify_portable_request(request: &BridgeImageRequest) {
     let ctx = ExecutionContext::for_tests(13);
-    let result = request.evaluate(&ctx).unwrap();
+    let result = request.evaluate_kernel(&ctx).unwrap();
     let program = SemanticDigest::from_bytes([11; 32]);
     let bytes = request.export(&result, program, "exact-image").unwrap();
     let retained = crate::RetainedArtifactIdentity::of_bytes(&bytes);
@@ -119,7 +119,7 @@ fn verify_portable_request(request: &BridgeImageRequest) {
             ..
         }))
     ));
-    let computed = stored.request.evaluate(&ctx).unwrap();
+    let computed = stored.request.evaluate_kernel(&ctx).unwrap();
     stored.verify(program, &computed).unwrap();
     let other = SemanticDigest::from_bytes([2; 32]);
     assert!(StoredBridgeImage::open(&bytes, other, result.identity()).is_err());

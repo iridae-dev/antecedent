@@ -101,7 +101,7 @@ fn assess(
 ) -> StalenessReport {
     StalenessBaseline::build_kernel(old, plan, policy, &ctx())
         .unwrap()
-        .assess(new, policy, &ctx())
+        .assess_kernel(new, policy, &ctx())
         .unwrap()
 }
 
@@ -247,7 +247,7 @@ fn unavailable_implications_a_cap_and_a_different_test_are_skipped_with_their_ow
         StalenessBaseline::build_kernel(&january, &graph_plan(), &policy, &ctx()).unwrap();
     let other =
         StalenessPolicy { implication_test: "robust_parcorr".into(), ..StalenessPolicy::default() };
-    let report = baseline.assess(&april, &other, &ctx()).unwrap();
+    let report = baseline.assess_kernel(&april, &other, &ctx()).unwrap();
     let test_reason = skipped(&report, LABEL).expect("the different test is named").to_owned();
     assert!(no_implied_evaluation(&report));
     assert_ne!(cap_reason, test_reason, "each skip names its own cause");
@@ -255,7 +255,7 @@ fn unavailable_implications_a_cap_and_a_different_test_are_skipped_with_their_ow
     // A statement over a column the new data lacks cannot be tested, and says so; the schema
     // change is reported by its own diagnostic, and the other statements are still evaluated.
     let fewer = only(&customers(600, 2, true), &["price", "engagement", "support", "cancellation"]);
-    let report = baseline.assess(&fewer, &policy, &ctx()).unwrap();
+    let report = baseline.assess_kernel(&fewer, &policy, &ctx()).unwrap();
     assert!(skipped(&report, "price _||_ tenure").is_some(), "{:?}", report.not_evaluated);
     assert!(
         report.evaluations.iter().any(|f| f.subject == "engagement _||_ support | price"),
@@ -289,14 +289,16 @@ fn an_exported_baseline_and_any_thread_count_give_the_same_report() {
     let april = table(&customers(2000, 2, true));
     let baseline =
         StalenessBaseline::build_kernel(&january, &graph_plan(), &policy, &ctx()).unwrap();
-    let reference = baseline.assess(&april, &policy, &ExecutionContext::for_tests(1)).unwrap();
+    let reference =
+        baseline.assess_kernel(&april, &policy, &ExecutionContext::for_tests(1)).unwrap();
     assert_eq!(reference.recommendation, Recommendation::Reidentify);
     let bytes = baseline.export().unwrap();
     let consumed = assess_exported_baseline(&bytes, &april, &policy, &ctx()).unwrap();
     assert_eq!(consumed.identity, reference.identity);
     for threads in [1u32, 2, 8] {
-        let report =
-            baseline.assess(&april, &policy, &ExecutionContext::production(99, threads)).unwrap();
+        let report = baseline
+            .assess_kernel(&april, &policy, &ExecutionContext::production(99, threads))
+            .unwrap();
         assert_eq!(report.identity, reference.identity);
     }
 }

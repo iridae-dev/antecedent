@@ -109,7 +109,7 @@ impl FalsePositiveCheck {
             |workspace, ctx, _r, null| {
                 let result = self
                     .pcmci
-                    .run(null, variables, workspace, ctx)
+                    .run_kernel(null, variables, workspace, ctx)
                     .map_err(ValidationError::from)?;
                 Ok(result.evidence.links.len() as u64)
             },
@@ -200,11 +200,11 @@ mod tests {
         let pcmci = Pcmci::new().with_fdr(false).with_constraints(constraints);
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(8);
-        let before = pcmci.run(&data, &vars, &mut ws, &ctx).unwrap().evidence.links.len();
+        let before = pcmci.run_kernel(&data, &vars, &mut ws, &ctx).unwrap().evidence.links.len();
         // The driven series carry at least the x→x autocorrelation and x→y links at lag 1.
         assert!(before >= 2, "structured series must keep links, got {before}");
         let check = FalsePositiveCheck::new(pcmci, NullTransform::ColumnPermute, 4);
-        let report = check.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let report = check.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         // Permuting each column destroys the structure: the surviving links are false positives
         // at roughly alpha per candidate link (2 x 2 links at one lag), far below the structured
         // graph's.

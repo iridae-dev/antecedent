@@ -447,7 +447,8 @@ fn a_study_outside_the_measured_cells_reports_its_interval_as_not_measured() {
     )
     .unwrap();
     for bytes in [looked, with_source] {
-        let measured = Artifact::measure_interval(&bytes, &ctx()).expect("interval is reported");
+        let measured =
+            Artifact::measure_interval_kernel(&bytes, &ctx()).expect("interval is reported");
         let scalar = &measured.report().scalars[0];
         assert!(scalar.lower < scalar.point && scalar.point < scalar.upper);
         assert_eq!(scalar.calibration.status, "not_measured", "{:?}", scalar.calibration);
@@ -460,7 +461,7 @@ fn a_study_outside_the_measured_cells_reports_its_interval_as_not_measured() {
         &ctx(),
     )
     .unwrap();
-    let text = format!("{:?}", Artifact::measure_interval(&stopping, &ctx()).unwrap_err());
+    let text = format!("{:?}", Artifact::measure_interval_kernel(&stopping, &ctx()).unwrap_err());
     assert!(text.contains("no_interval_of_this_kind"), "{text}");
 }
 
@@ -570,7 +571,8 @@ fn a_measured_interval_is_reported_with_ordered_bounds_at_its_level() {
     )
     .unwrap();
     // Calibration annotates and never withholds: the interval is reported.
-    let measured = Artifact::measure_interval(&bytes, &ctx()).expect("the interval is reported");
+    let measured =
+        Artifact::measure_interval_kernel(&bytes, &ctx()).expect("the interval is reported");
     let report = measured.report();
     assert_eq!(report.route, "choice_interval");
     assert!(!report.scalars.is_empty());
@@ -590,7 +592,7 @@ fn the_live_hierarchical_interval_matches_independent_replay_byte_for_byte() {
     let bytes =
         Artifact::to_bytes(&contract, &spec, "choice-measured", &ctx).expect("sealed result");
     let replayed =
-        Artifact::measure_interval(&bytes, &ctx).expect("independent hierarchical replay");
+        Artifact::measure_interval_kernel(&bytes, &ctx).expect("independent hierarchical replay");
     assert_eq!(live.export(), replayed.export());
 }
 

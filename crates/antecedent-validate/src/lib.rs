@@ -66,8 +66,8 @@ pub use component_sensitivity::{
     msm_parameter_fit_refitting_weights,
 };
 pub use conflict::{
-    ConflictPolicy, ConflictSignals, apply_conflict_and_compose, compose_with_conflict_policy,
-    with_conflict_summary,
+    ConflictPolicy, ConflictSignals, apply_conflict_and_compose_kernel,
+    compose_with_conflict_policy, with_conflict_summary,
 };
 pub use custom::CustomEffectValidator;
 pub use data_subset::DataSubsetRefuter;

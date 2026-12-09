@@ -242,7 +242,7 @@ fn catalog_search_and_binding_of_a_derivation_equal_the_compiled_identification(
     };
 
     let searched =
-        derivation.search_catalog(&diagram, &catalog, SidLimits::default(), &ctx()).unwrap();
+        derivation.search_catalog_kernel(&diagram, &catalog, SidLimits::default(), &ctx()).unwrap();
     let Outcome::CatalogSearch(twin) = compiled(Request::CatalogSearch {
         derivation: derivation.clone(),
         diagram,
@@ -253,8 +253,9 @@ fn catalog_search_and_binding_of_a_derivation_equal_the_compiled_identification(
     };
     assert_eq!(catalog_result(&searched), catalog_result(&twin));
 
-    let bound =
-        derivation.bind_catalog_with_context(&catalog, SidLimits::default(), &ctx()).unwrap();
+    let bound = derivation
+        .bind_catalog_with_context_kernel(&catalog, SidLimits::default(), &ctx())
+        .unwrap();
     let Outcome::CatalogBinding(twin) =
         compiled(Request::CatalogBinding { derivation, catalog, limits: SidLimits::default() })
     else {

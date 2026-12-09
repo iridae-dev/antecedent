@@ -156,7 +156,7 @@ fn prepared(scenarios: Vec<TransportScenario>) -> PreparedScenarioSet {
 
 fn run(scenarios: Vec<TransportScenario>) -> (PreparedScenarioSet, ScenarioSetReport) {
     let prepared = prepared(scenarios);
-    let report = prepared.evaluate(&ExecutionContext::for_tests(1)).unwrap();
+    let report = prepared.evaluate_kernel(&ExecutionContext::for_tests(1)).unwrap();
     (prepared, report)
 }
 
@@ -261,7 +261,7 @@ fn scenario_invariance_the_report_is_independent_of_scenario_supply_order() {
     assert_eq!(first, second);
     assert_eq!(first.canonical_text(), second.canonical_text());
     // Re-evaluating does not move it, and reporting leaves the results alone.
-    let again = prepared.evaluate(&ExecutionContext::for_tests(1)).unwrap();
+    let again = prepared.evaluate_kernel(&ExecutionContext::for_tests(1)).unwrap();
     assert_eq!(prepared.invariance_report(&again).unwrap(), first);
     assert_eq!(again.scenarios.len(), report.scenarios.len());
 }

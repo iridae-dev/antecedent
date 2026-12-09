@@ -199,7 +199,7 @@ impl StudyBuilder {
         {
             return Err(err("variable names must cover every graph coordinate"));
         }
-        let identification = TransportIdentifier::new().identify_with_context(
+        let identification = TransportIdentifier::new().identify_with_context_kernel(
             &diagram,
             &query.transport_query(),
             ctx,

@@ -110,7 +110,7 @@ fn fit_adjusted(
         overlap: OverlapPolicy::RequireDiagnostics { clip: None, trim: None },
         ..CellSaturatedAipw::new()
     }
-    .fit_scores_with_assignment(
+    .fit_scores_with_assignment_kernel(
         &table_data,
         &CellScoreSpec {
             treatments: &[VariableId::from_raw(0), VariableId::from_raw(1)],

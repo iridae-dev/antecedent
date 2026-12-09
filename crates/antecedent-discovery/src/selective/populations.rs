@@ -238,7 +238,7 @@ impl PerPopulationDiscovery {
         for (rows, (_, identity)) in populations.iter().zip(identities) {
             let per_population = for_population(contract, rows.population);
             let adapter = candidates.entry(rows.population.to_owned()).or_default();
-            let report = adapter.run(&per_population, rows.data, ctx)?;
+            let report = adapter.run_kernel(&per_population, rows.data, ctx)?;
             let outcome = adapter.outcome().ok_or_else(|| {
                 invalid(
                     antecedent_core::reason_details::selective_discovery::NOTHING_RETAINED,

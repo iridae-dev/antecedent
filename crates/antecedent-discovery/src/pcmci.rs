@@ -323,7 +323,8 @@ mod calibration_tests {
         let (short, vars) = planted_lag1_series(102, 7);
         // The raw series has three blocks, but the 100 aligned rows have only
         // two arrangements, so alpha=0.2 cannot resolve a rejection.
-        let error = run.run(&short, &vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap_err();
+        let error =
+            run.run_kernel(&short, &vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap_err();
         assert!(error.to_string().contains("smallest attainable p-value"), "{error}");
 
         let (long, _) = planted_lag1_series(500, 7);
@@ -336,7 +337,8 @@ mod calibration_tests {
             TimeSeriesData::try_new(table.storage().clone(), long.time_index().clone()).unwrap();
         // The full frame resolves alpha, but each complete-case test still
         // has only the first 100 aligned rows and must be refused as well.
-        let error = run.run(&masked, &vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap_err();
+        let error =
+            run.run_kernel(&masked, &vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap_err();
         assert!(error.to_string().contains("smallest attainable p-value"), "{error}");
     }
 
@@ -355,14 +357,14 @@ mod calibration_tests {
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(3);
         let with_fdr = Pcmci::new().with_constraints(constraints.clone());
-        let result = with_fdr.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = with_fdr.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         assert!(
             result.diagnostics.iter().any(|d| d.code.as_ref() == code),
             "{:?}",
             result.diagnostics
         );
         let without = Pcmci::new().with_fdr(false).with_constraints(constraints);
-        let result = without.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = without.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         assert!(!result.diagnostics.iter().any(|d| d.code.as_ref() == code));
     }
 
@@ -400,7 +402,7 @@ mod calibration_tests {
             let data = independent_noise_series(N_VARS, N_OBS, 11_000 + u64::from(s));
             let mut ws = DiscoveryWorkspace::default();
             let ctx = ExecutionContext::for_tests(200 + u64::from(s));
-            let result = pcmci.run(&data, &vars, &mut ws, &ctx).unwrap();
+            let result = pcmci.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
             retained += result.evidence.links.len() as u32;
             total += family;
         }
@@ -439,7 +441,7 @@ mod calibration_tests {
         }
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(400);
-        let result = pcmci.run_panel(&units, &vars, &mut ws, &ctx).unwrap();
+        let result = pcmci.run_panel_kernel(&units, &vars, &mut ws, &ctx).unwrap();
         assert!(result.evidence.links.iter().any(|s| {
             s.link.source == VariableId::from_raw(0)
                 && s.link.target == VariableId::from_raw(1)
@@ -471,7 +473,7 @@ mod calibration_tests {
             let (data, vars) = planted_lag1_series(N_OBS, 12_000 + u64::from(s));
             let mut ws = DiscoveryWorkspace::default();
             let ctx = ExecutionContext::for_tests(300 + u64::from(s));
-            let result = pcmci.run(&data, &vars, &mut ws, &ctx).unwrap();
+            let result = pcmci.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
             let has = result.evidence.links.iter().any(|s| {
                 s.link.source == VariableId::from_raw(0)
                     && s.link.target == VariableId::from_raw(1)
@@ -551,7 +553,7 @@ mod constraint_validation_tests {
         let pcmci = Pcmci::new().with_constraints(constraints);
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let err = pcmci.run(&data, &vars, &mut ws, &ctx).unwrap_err();
+        let err = pcmci.run_kernel(&data, &vars, &mut ws, &ctx).unwrap_err();
         assert!(
             matches!(err, DiscoveryError::Unsupported { .. }),
             "expected DiscoveryError::Unsupported, got {err:?}"

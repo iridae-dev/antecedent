@@ -192,7 +192,7 @@ fn one_shot_route_fits_with_assignment_and_equals_the_direct_fit() {
         let query = query();
         let direct = CellSaturatedAipw::new()
             .with_fold_seed(ctx.rng.master_seed())
-            .fit_scores_with_assignment(
+            .fit_scores_with_assignment_kernel(
                 &data,
                 &spec(&compiled.estimand.adjustment_set, &query),
                 SharedCellInputs::default(),
@@ -213,7 +213,7 @@ fn prepared_route_fits_scores_and_equals_the_direct_fit() {
         let query = query();
         let direct = CellSaturatedAipw::new()
             .with_fold_seed(ctx.rng.master_seed())
-            .fit_scores(&data, &spec(&compiled.estimand.adjustment_set, &query))
+            .fit_scores_kernel(&data, &spec(&compiled.estimand.adjustment_set, &query))
             .unwrap();
         assert_same_table("prepared", &direct, compiled_table(&compiled));
         assert_same_table(
@@ -235,7 +235,7 @@ fn weighted_route_fits_the_sampling_weighted_scores_and_equals_the_direct_fit() 
         let query = query();
         let (direct, _retained) = CellSaturatedAipw::new()
             .with_fold_seed(ctx.rng.master_seed())
-            .fit_scores_sampling_weighted(
+            .fit_scores_sampling_weighted_kernel(
                 &data,
                 &spec(&compiled.estimand.adjustment_set, &query),
                 SharedCellInputs::default(),

@@ -66,8 +66,8 @@ fn beta_binomial_matches_the_oracle() {
         .unwrap();
         let want = nums(&case["posterior"]);
         // Beta(a + k, b + n - k): exact in floating point for these inputs.
-        assert_eq!(post.posterior().alpha, want[0]);
-        assert_eq!(post.posterior().beta, want[1]);
+        assert_eq!(post.posterior_kernel().alpha, want[0]);
+        assert_eq!(post.posterior_kernel().beta, want[1]);
         close_rel(post.mean(), num(&case["mean"]), 1e-14, "mean");
         close_rel(post.variance(), num(&case["variance"]), 1e-14, "variance");
         for (p, q) in nums(&case["probs"]).into_iter().zip(nums(&case["quantiles"])) {
@@ -118,8 +118,8 @@ fn gamma_poisson_matches_the_oracle() {
         )
         .unwrap();
         let want = nums(&case["posterior"]);
-        close_rel(post.posterior().shape, want[0], 1e-15, "shape");
-        close_rel(post.posterior().rate, want[1], 1e-15, "rate");
+        close_rel(post.posterior_kernel().shape, want[0], 1e-15, "shape");
+        close_rel(post.posterior_kernel().rate, want[1], 1e-15, "rate");
         close_rel(post.mean(), num(&case["mean"]), 1e-14, "mean");
         close_rel(post.variance(), num(&case["variance"]), 1e-14, "variance");
         for (p, q) in nums(&case["probs"]).into_iter().zip(nums(&case["quantiles"])) {

@@ -354,7 +354,7 @@ fn run_cases(with_context: bool, seed: u64, cases: u64, extra_per_mille: usize) 
             .with_fdr(false)
             .with_constraints(constraints)
             .with_ci(Arc::new(PooledOracle { graph: Arc::clone(&graph) }))
-            .run(
+            .run_kernel(
                 &multi,
                 &variables,
                 &mut DiscoveryWorkspace::default(),

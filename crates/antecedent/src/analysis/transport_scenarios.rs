@@ -206,7 +206,7 @@ impl PreparedTransportScenarios {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ScenarioSetReport, IoError> {
-        self.inner.evaluate(ctx).map_err(estimate_err)
+        self.inner.evaluate_kernel(ctx).map_err(estimate_err)
     }
 
     /// Recompile identified scenarios against new laws; decisions are kept.

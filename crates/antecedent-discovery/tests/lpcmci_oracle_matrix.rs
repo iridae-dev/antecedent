@@ -120,7 +120,7 @@ fn lpcmci_matches_tigramite_motif_matrix_and_relabeling() {
         });
         let mut workspace = DiscoveryWorkspace::default();
         let result = algorithm
-            .run(&data, &variables, &mut workspace, &ExecutionContext::for_tests(0x1C_C0))
+            .run_kernel(&data, &variables, &mut workspace, &ExecutionContext::for_tests(0x1C_C0))
             .unwrap();
         let graph = &result.evidence.graph;
         let mut native = BTreeSet::new();

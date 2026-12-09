@@ -282,7 +282,7 @@ impl ExactDagPosterior {
         cap: usize,
     ) -> Result<GraphPosterior, DiscoveryError> {
         let mut posterior = crate::OrderMcmc::new()
-            .run(data, variables, prior, score_family, workspace, ctx)?
+            .run_kernel(data, variables, prior, score_family, workspace, ctx)?
             .with_algorithm("order_mcmc");
         posterior.push_note(format!(
             "{} variables exceed the enumeration limit of {cap}: the posterior was sampled by \
@@ -303,7 +303,7 @@ impl GraphPosteriorEngine for ExactDagPosterior {
         ctx: &ExecutionContext,
     ) -> Result<GraphPosterior, DiscoveryError> {
         let mut ws = DiscoveryWorkspace::default();
-        self.run(data, variables, prior, score_family, &mut ws, ctx)
+        self.run_kernel(data, variables, prior, score_family, &mut ws, ctx)
     }
 }
 
@@ -545,8 +545,9 @@ mod tests {
         let prior = GraphPrior::uniform();
         let ctx = ExecutionContext::for_tests(1);
         let mut ws = DiscoveryWorkspace::default();
-        let post =
-            eng.run(&data, &vars, &prior, GraphScoreFamily::GaussianBic, &mut ws, &ctx).unwrap();
+        let post = eng
+            .run_kernel(&data, &vars, &prior, GraphScoreFamily::GaussianBic, &mut ws, &ctx)
+            .unwrap();
         assert!(post.diagnostics().converged);
         assert_eq!(post.algorithm().map(|a| &**a), Some("exact_dag_posterior"));
         let n = 3;
@@ -625,7 +626,7 @@ mod tests {
         let (data, variables) = chain_tabular(20, 5);
         let mut context = ExecutionContext::for_tests(1);
         context.set_memory_limit(Some(1));
-        let result = ExactDagPosterior::new().run(
+        let result = ExactDagPosterior::new().run_kernel(
             &data,
             &variables,
             &GraphPrior::uniform(),
@@ -640,7 +641,7 @@ mod tests {
         let engine = ExactDagPosterior { max_nodes: 100, route_larger: false };
         let variables: Vec<_> = (0..7).map(VariableId::from_raw).collect();
         let error = engine
-            .run(
+            .run_kernel(
                 &data,
                 &variables,
                 &GraphPrior::uniform(),
@@ -678,7 +679,7 @@ mod tests {
         let text = engine
             .clone()
             .with_max_nodes(7)
-            .run(
+            .run_kernel(
                 &data,
                 &variables,
                 &GraphPrior::uniform(),
@@ -775,7 +776,7 @@ mod tests {
             let ctx = ExecutionContext::production(1, 4);
             let t = Instant::now();
             let post = ExactDagPosterior::new()
-                .run(
+                .run_kernel(
                     &data,
                     &vars,
                     &GraphPrior::bernoulli_edges(0.3).unwrap(),

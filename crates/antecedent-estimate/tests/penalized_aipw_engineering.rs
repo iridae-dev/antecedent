@@ -136,7 +136,7 @@ fn binary_strata_lasso_scores_and_influence_variance_match_closed_form() {
     let mut problem = est.prepare(&data, &estimand, &query).unwrap();
     problem.fold_assignment = Some(Arc::from(folds.clone()));
     let fitted = est
-        .fit(
+        .fit_kernel(
             &problem,
             &mut AipwWorkspace::default(),
             &ExecutionContext::for_tests(19),

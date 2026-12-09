@@ -121,7 +121,7 @@ fn shared_workspace_placebo_parity_and_capacity() {
     est.overlap = OverlapPolicy::ExplicitOverride;
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let _ = est
-        .fit(
+        .fit_kernel(
             &prep,
             &mut warmed,
             &ExecutionContext::for_tests(2),

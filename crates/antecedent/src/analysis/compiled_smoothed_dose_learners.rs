@@ -195,7 +195,7 @@ impl Study {
     ) -> Result<CompiledSmoothedDoseLearners, CausalError> {
         request.learners.admit_portable()?;
         request.query.validate()?;
-        let identification = TransportIdentifier::new().identify_with_context(
+        let identification = TransportIdentifier::new().identify_with_context_kernel(
             &request.diagram,
             &request.query.transport_query(),
             ctx,

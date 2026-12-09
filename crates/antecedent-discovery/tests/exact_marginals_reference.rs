@@ -143,7 +143,7 @@ fn order_and_structure_samplers_match_the_enumerated_marginals_under_priors_and_
             (
                 "structure",
                 structure
-                    .run(
+                    .run_kernel(
                         &case.data,
                         &case.vars,
                         &case.prior,
@@ -156,7 +156,7 @@ fn order_and_structure_samplers_match_the_enumerated_marginals_under_priors_and_
             (
                 "order",
                 order
-                    .run(
+                    .run_kernel(
                         &case.data,
                         &case.vars,
                         &case.prior,

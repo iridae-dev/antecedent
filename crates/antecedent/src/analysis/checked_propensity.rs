@@ -352,10 +352,10 @@ impl CheckedPropensityOperation {
         let mut workspace = PropensityEstimationWorkspace::default();
         match &self.fit {
             CheckedPropensityFit::Weighting { fitter, problem } => fitter
-                .fit(problem, &mut workspace, ctx, self.assumptions.clone())
+                .fit_kernel(problem, &mut workspace, ctx, self.assumptions.clone())
                 .map_err(CausalError::from),
             CheckedPropensityFit::Matching { fitter, problem } => fitter
-                .fit(problem, &mut workspace, ctx, self.assumptions.clone())
+                .fit_kernel(problem, &mut workspace, ctx, self.assumptions.clone())
                 .map_err(CausalError::from),
         }
     }

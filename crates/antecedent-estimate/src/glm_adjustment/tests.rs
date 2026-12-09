@@ -190,11 +190,11 @@ fn glm_attached_bootstrap_equals_the_one_shot_fit() {
     let boot = GlmAdjustmentAte::new().with_bootstrap_replicates(30);
     let prep = boot.prepare(&data, &estimand, &query).unwrap();
     let mut ws = GlmAdjustmentWorkspace::default();
-    let full = boot.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+    let full = boot.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
     let point_only = boot.clone().with_bootstrap_replicates(0);
-    let point = point_only.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+    let point = point_only.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
     assert!(point.se_bootstrap().is_none());
-    let attached = boot.attach_bootstrap(&prep, &mut ws, &ctx(), point).unwrap();
+    let attached = boot.attach_bootstrap_kernel(&prep, &mut ws, &ctx(), point).unwrap();
     assert_eq!(attached.ate.to_bits(), full.ate.to_bits());
     assert!(full.se_bootstrap().is_some());
     assert_eq!(attached.se_bootstrap(), full.se_bootstrap());
@@ -215,7 +215,8 @@ fn glm_adjustment_matches_pinned_statsmodels_oracle() {
     let estimator = GlmAdjustmentAte::new().with_bootstrap_replicates(0);
     let problem = estimator.prepare(&data, &estimand, &query).unwrap();
     let mut workspace = GlmAdjustmentWorkspace::default();
-    let effect = estimator.fit(&problem, &mut workspace, &ctx(), AssumptionSet::new()).unwrap();
+    let effect =
+        estimator.fit_kernel(&problem, &mut workspace, &ctx(), AssumptionSet::new()).unwrap();
     let ate_target = fixture["reference"]["all_observed_ate"].as_f64().unwrap();
     let ate_tolerance = fixture["acceptance"]["ate_atol"].as_f64().unwrap();
     assert!((effect.ate - ate_target).abs() <= ate_tolerance);
@@ -252,7 +253,7 @@ fn recovers_positive_ate_on_binary_outcome() {
     let est = GlmAdjustmentAte::new().with_bootstrap_replicates(30);
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = GlmAdjustmentWorkspace::default();
-    let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+    let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
     // logit(P) = -0.5 + 2t + z, z uniform on (-0.5, 0.5): the risk difference is the mean over z
     // of sigma(1.5 + z) - sigma(-0.5 + z) = 0.43378; the sampling SD at n = 4000 is near 0.01.
     assert!((effect.ate - 0.43378).abs() < 0.02, "ate={} vs 0.43378", effect.ate);
@@ -269,7 +270,7 @@ fn glm_runs_the_complete_interval_procedure() {
     let est = GlmAdjustmentAte::new().with_bootstrap_replicates(cap);
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let fit = |est: &GlmAdjustmentAte| {
-        est.fit(&prep, &mut GlmAdjustmentWorkspace::default(), &ctx(), AssumptionSet::new())
+        est.fit_kernel(&prep, &mut GlmAdjustmentWorkspace::default(), &ctx(), AssumptionSet::new())
             .unwrap()
     };
     assert_procedure(
@@ -289,7 +290,7 @@ fn accepts_the_efficient_backdoor_estimand() {
     let est = GlmAdjustmentAte::new().with_bootstrap_replicates(0);
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = GlmAdjustmentWorkspace::default();
-    let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+    let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
     assert!(effect.ate.is_finite(), "the efficient-backdoor estimand is accepted: {}", effect.ate);
 }
 
@@ -384,7 +385,7 @@ fn gaussian_delta_method_se_positive_and_near_bootstrap() {
         .with_bootstrap_replicates(200);
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = GlmAdjustmentWorkspace::default();
-    let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+    let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
     assert!(effect.se_analytic() > 0.0, "se_analytic={}", effect.se_analytic());
     // OLS closed form: noise U(-0.5, 0.5) has sd 1/sqrt(12) and T alternates (variance 1/4) and is
     // nearly orthogonal to Z, so se(beta_T) = sd / sqrt(n * 1/4) = 0.2887 / 10 = 0.0289.
@@ -408,7 +409,7 @@ fn probit_adjustment_fits_binary_outcome() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = GlmAdjustmentWorkspace::default();
-    let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+    let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
     // The data are logistic, logit(P) = -0.5 + 2t + z with z uniform on (-0.5, 0.5), so the
     // risk difference is the mean over z of sigma(1.5 + z) - sigma(-0.5 + z) = 0.4338
     // (numerical quadrature); the probit fit approximates it to sampling error at n = 200
@@ -438,7 +439,7 @@ fn recovers_att_via_gcomp() {
         .with_target_population(TargetPopulation::Treated);
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = GlmAdjustmentWorkspace::default();
-    let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+    let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
     // T alternates independently of Z, so the ATT equals the ATE: the mean over Z ~ U(-0.5, 0.5)
     // of sigmoid(1.5 + z) - sigmoid(-0.5 + z) = 0.43378 (numerical integration). The tolerance is
     // the one the probit ATE check above uses, about four standard errors at n = 800.
@@ -551,10 +552,20 @@ fn att_se_differs_from_ate_se_under_logit() {
     let att_q = ate_q.clone().with_target_population(TargetPopulation::Treated);
     let mut ws = GlmAdjustmentWorkspace::default();
     let ate = est
-        .fit(&est.prepare(&data, &estimand, &ate_q).unwrap(), &mut ws, &ctx(), AssumptionSet::new())
+        .fit_kernel(
+            &est.prepare(&data, &estimand, &ate_q).unwrap(),
+            &mut ws,
+            &ctx(),
+            AssumptionSet::new(),
+        )
         .unwrap();
     let att = est
-        .fit(&est.prepare(&data, &estimand, &att_q).unwrap(), &mut ws, &ctx(), AssumptionSet::new())
+        .fit_kernel(
+            &est.prepare(&data, &estimand, &att_q).unwrap(),
+            &mut ws,
+            &ctx(),
+            AssumptionSet::new(),
+        )
         .unwrap();
     // Both SEs are the delta-method values of an independent Newton fit; the ATT gradient
     // averages over the treated rows only, so it must differ from the ATE one.
@@ -650,7 +661,7 @@ fn negbin_gcomp_accepts_nonnegative_counts() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = GlmAdjustmentWorkspace::default();
-    let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+    let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
     // y is 1 in the control arm and 3 in the treated arm for every row, and the saturated
     // intercept + T log-link model reproduces the arm means, so the contrast is exactly 3 - 1.
     assert!((effect.ate - 2.0).abs() < 1e-6, "NB ATE {} vs 2", effect.ate);
@@ -717,13 +728,13 @@ fn hc1_sandwich_se_finite_without_bootstrap() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = GlmAdjustmentWorkspace::default();
-    let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+    let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
     assert!(effect.se_analytic().is_finite() && effect.se_analytic() > 0.0);
     // The model is correctly specified, so the sandwich SE sits at the sampling SD of the ATE,
     // which an independent row bootstrap measures.
     let boot = est.clone().with_bootstrap_replicates(300);
     let bprep = boot.prepare(&data, &estimand, &query).unwrap();
-    let bfit = boot.fit(&bprep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+    let bfit = boot.fit_kernel(&bprep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
     let ratio = effect.se_analytic() / bfit.se_bootstrap().unwrap();
     assert!((0.7..1.43).contains(&ratio), "HC1 / bootstrap SE ratio {ratio}");
 }
@@ -905,13 +916,18 @@ fn glm_bootstrap_follows_the_declared_sampling_design() {
     let base = GlmAdjustmentAte::new().with_bootstrap_replicates(6);
 
     let prep = base.prepare(&data, &estimand, &query).unwrap();
-    base.fit(&prep, &mut GlmAdjustmentWorkspace::default(), &ctx(), AssumptionSet::new()).unwrap();
+    base.fit_kernel(&prep, &mut GlmAdjustmentWorkspace::default(), &ctx(), AssumptionSet::new())
+        .unwrap();
 
     // A declared trajectory design with no subject labels is a row-level draw.
     let declared = base.clone().with_sampling_design(IndependentSubjectTrajectories);
     let prep = declared.prepare(&data, &estimand, &query).unwrap();
-    let refused =
-        declared.fit(&prep, &mut GlmAdjustmentWorkspace::default(), &ctx(), AssumptionSet::new());
+    let refused = declared.fit_kernel(
+        &prep,
+        &mut GlmAdjustmentWorkspace::default(),
+        &ctx(),
+        AssumptionSet::new(),
+    );
     assert!(
         matches!(
             refused,
@@ -925,7 +941,7 @@ fn glm_bootstrap_follows_the_declared_sampling_design() {
     let trajectories = declared.with_cluster_ids(subjects);
     let prep = trajectories.prepare(&data, &estimand, &query).unwrap();
     let fit = trajectories
-        .fit(&prep, &mut GlmAdjustmentWorkspace::default(), &ctx(), AssumptionSet::new())
+        .fit_kernel(&prep, &mut GlmAdjustmentWorkspace::default(), &ctx(), AssumptionSet::new())
         .unwrap();
     assert!(fit.se_bootstrap().is_some());
 }

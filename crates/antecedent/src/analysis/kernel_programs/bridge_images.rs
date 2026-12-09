@@ -210,7 +210,7 @@ impl CompiledBridgeImage {
     /// The execution gate refuses, or the image evaluation fails or is cancelled.
     pub fn execute(&self, ctx: &ExecutionContext) -> Result<BridgeImageResult, ExactImageError> {
         let publication = self.0.gate(ctx)?;
-        publication.finish(Ok(self.0.input().evaluate(ctx)?))
+        publication.finish(Ok(self.0.input().evaluate_kernel(ctx)?))
     }
     /// Execute and export the checked result together with its source and declarations.
     ///

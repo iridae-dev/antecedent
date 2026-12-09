@@ -203,7 +203,7 @@ impl CrossWorldExecution {
             ),
         )
         .map_err(support_refusal)?;
-        publication.finish(self.artifact.executor_mut().execute(request, ctx))
+        publication.finish(self.artifact.executor_mut().execute_kernel(request, ctx))
     }
 
     #[allow(

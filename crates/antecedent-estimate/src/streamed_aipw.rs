@@ -637,10 +637,11 @@ mod tests {
         let problem = estimator.prepare(&data, &estimand, &query).unwrap();
         let ctx = ExecutionContext::for_tests(7);
         let mut workspace = AipwWorkspace::default();
-        let resident = estimator.fit(&problem, &mut workspace, &ctx, AssumptionSet::new()).unwrap();
+        let resident =
+            estimator.fit_kernel(&problem, &mut workspace, &ctx, AssumptionSet::new()).unwrap();
         // The same fold plan: the seed the resident fit reads from its context.
         let streamed = estimator
-            .estimate_streamed(&data, &estimand, &query, ctx.rng.master_seed(), 97, 1 << 24)
+            .estimate_streamed_kernel(&data, &estimand, &query, ctx.rng.master_seed(), 97, 1 << 24)
             .unwrap();
         assert!(streamed.batches > 1, "the rows were read in several batches");
         assert_eq!(streamed.folds, 5);
@@ -677,7 +678,7 @@ mod tests {
         assert_eq!(Some(streamed.treatment_levels), resident.diagnostics.treatment_levels);
         // A different seed is a different fold plan and a different estimate.
         let other = estimator
-            .estimate_streamed(
+            .estimate_streamed_kernel(
                 &data,
                 &estimand,
                 &query,
@@ -694,7 +695,7 @@ mod tests {
         let (data, estimand, query) = fixture(600, false);
         let estimator = AipwAte::new().with_bootstrap_replicates(0);
         // A ceiling below the window refuses instead of reading.
-        assert!(estimator.estimate_streamed(&data, &estimand, &query, 1, 64, 8).is_err());
+        assert!(estimator.estimate_streamed_kernel(&data, &estimand, &query, 1, 64, 8).is_err());
         let refused = [
             AipwAte::new(),
             estimator.clone().with_se_kind(AnalyticSeKind::Hc1),
@@ -707,11 +708,15 @@ mod tests {
         ];
         for refused in &refused {
             assert!(!refused.supports_streamed_reduction());
-            assert!(refused.estimate_streamed(&data, &estimand, &query, 1, 64, 1 << 20).is_err());
+            assert!(
+                refused.estimate_streamed_kernel(&data, &estimand, &query, 1, 64, 1 << 20).is_err()
+            );
         }
         // A treatment row at neither declared level is not silently dropped.
         let (stray, estimand, query) = fixture(600, true);
-        assert!(estimator.estimate_streamed(&stray, &estimand, &query, 1, 64, 1 << 20).is_err());
+        assert!(
+            estimator.estimate_streamed_kernel(&stray, &estimand, &query, 1, 64, 1 << 20).is_err()
+        );
     }
 
     /// 400 rows, `x` uniform on `[-3, 3]`, treated iff `x > 0` except eight flips next to 0:
@@ -751,14 +756,14 @@ mod tests {
         let (data, estimand, query) = saturated_fixture();
         let undeclared = AipwAte::new().with_bootstrap_replicates(0);
         let error = undeclared
-            .estimate_streamed(&data, &estimand, &query, 1, 64, 1 << 20)
+            .estimate_streamed_kernel(&data, &estimand, &query, 1, 64, 1 << 20)
             .expect_err("an undeclared default refuses a saturated fit");
         assert_positivity_refusal(&error);
         let declared = AipwAte::new()
             .with_bootstrap_replicates(0)
             .with_overlap(OverlapPolicy::RequireDiagnostics { clip: Some(0.01), trim: None });
         declared
-            .estimate_streamed(&data, &estimand, &query, 1, 64, 1 << 20)
+            .estimate_streamed_kernel(&data, &estimand, &query, 1, 64, 1 << 20)
             .expect("a declared clip governs the saturated rows");
     }
 }

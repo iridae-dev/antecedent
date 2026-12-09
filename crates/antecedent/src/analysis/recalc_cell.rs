@@ -486,7 +486,7 @@ fn fit_cells(
     recorder.record(Counter::ScoreComputation, 1);
     let (fitted, fits) = count_cell_model_fits(|| {
         antecedent_core::numerical_admission::with_context(ctx, || {
-            estimator.fit_scores(
+            estimator.fit_scores_kernel(
                 &data,
                 &antecedent_estimate::CellScoreSpec {
                     treatments: &treatments,

@@ -262,7 +262,7 @@ impl CompiledCrossWorldExecution {
                 missing: Vec::new(),
             }))
         })?;
-        publication.finish(executor.execute(&request, ctx))
+        publication.finish(executor.execute_kernel(&request, ctx))
     }
 }
 

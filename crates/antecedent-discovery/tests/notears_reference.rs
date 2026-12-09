@@ -79,7 +79,12 @@ fn weights_reach_the_exhaustive_constrained_optimum() {
         // gradient. A hard threshold of 0.2 lies above them.
         let alg = Notears::new().with_lambda(lambda).with_standardize(false).with_threshold(0.2);
         let result = alg
-            .run(&data, &ids, &mut DiscoveryWorkspace::default(), &ExecutionContext::for_tests(1))
+            .run_kernel(
+                &data,
+                &ids,
+                &mut DiscoveryWorkspace::default(),
+                &ExecutionContext::for_tests(1),
+            )
             .unwrap_or_else(|e| panic!("{name}: {e}"));
         let w = result.weights.to_vec();
         let want = float(&case["objective"]);

@@ -223,7 +223,14 @@ pub fn refute_temporal_mediation_with_gaps(
             let series =
                 TimeSeriesData::try_new(replaced.storage().clone(), data.time_index().clone())?;
             let placebo_ate = estimator
-                .estimate_with_adjustment(&series, estimand, &placebo_query, adjustment, &[], ctx)?
+                .estimate_with_adjustment_kernel(
+                    &series,
+                    estimand,
+                    &placebo_query,
+                    adjustment,
+                    &[],
+                    ctx,
+                )?
                 .effect
                 .ate;
             let (augmented, id) =
@@ -231,7 +238,7 @@ pub fn refute_temporal_mediation_with_gaps(
             let series =
                 TimeSeriesData::try_new(augmented.storage().clone(), data.time_index().clone())?;
             let rcc_ate = estimator
-                .estimate_with_adjustment(&series, estimand, query, adjustment, &[id], ctx)?
+                .estimate_with_adjustment_kernel(&series, estimand, query, adjustment, &[id], ctx)?
                 .effect
                 .ate;
             let subset_ate = if full {
@@ -244,7 +251,14 @@ pub fn refute_temporal_mediation_with_gaps(
                 let series = TimeSeriesData::try_new(window.storage().clone(), index)?;
                 Some(
                     estimator
-                        .estimate_with_adjustment(&series, estimand, query, adjustment, &[], ctx)?
+                        .estimate_with_adjustment_kernel(
+                            &series,
+                            estimand,
+                            query,
+                            adjustment,
+                            &[],
+                            ctx,
+                        )?
                         .effect
                         .ate,
                 )

@@ -110,8 +110,9 @@ fn main() {
     let est = LinearAdjustmentAte::new().with_bootstrap_replicates(0);
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let ctx = ExecutionContext::for_tests(5);
-    let original =
-        est.fit(&prep, &mut EstimationWorkspace::default(), &ctx, AssumptionSet::new()).unwrap();
+    let original = est
+        .fit_kernel(&prep, &mut EstimationWorkspace::default(), &ctx, AssumptionSet::new())
+        .unwrap();
     let problem = RefutationProblem::new(&data, &estimand, &query, &original, None, None);
 
     let rcc = RandomCommonCause { replicates: REPLICATES, ..RandomCommonCause::new() };

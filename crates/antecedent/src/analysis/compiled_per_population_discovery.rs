@@ -439,7 +439,7 @@ impl CompiledPerPopulationDiscovery {
             .map(|(population, data)| PopulationRows { population: population.as_str(), data })
             .collect();
         driver
-            .run(&self.request.contract, &rows, &scoped)
+            .run_kernel(&self.request.contract, &rows, &scoped)
             .map_err(PerPopulationSearchError::Search)?;
         publication.finish_without_interval(Ok(self.lowered.identity()))
     }

@@ -130,7 +130,7 @@ fn compiled_producer_carrier_ranking_equals_rank() {
     let ctx = ctx();
     let carrier = rollout(RolloutNoise::StructuralExogenous, 4);
     let request = ranking_request();
-    let direct = carrier.rank(&request, &ctx).unwrap();
+    let direct = carrier.rank_kernel(&request, &ctx).unwrap();
     let program = compile_producer_carrier_ranking(carrier, request, &ctx).unwrap();
     routed(
         "DecisionDrawsRanking",
@@ -165,7 +165,8 @@ fn carrier_ranking_identity_reads_joint_law() {
     let marginal_program =
         compile_producer_carrier_ranking(marginal, request.clone(), &ctx).unwrap();
     assert_ne!(shared_id, marginal_program.identity());
-    let direct = rollout(RolloutNoise::ImplementationKeyed, 4).rank(&request, &ctx).unwrap_err();
+    let direct =
+        rollout(RolloutNoise::ImplementationKeyed, 4).rank_kernel(&request, &ctx).unwrap_err();
     match marginal_program.execute(&ctx).unwrap_err() {
         TerminalError::Kernel(error) => assert_eq!(error, direct),
         other @ TerminalError::Refused(_) => panic!("compiler refusal: {other:?}"),
@@ -212,7 +213,7 @@ fn compiled_producer_carrier_assessment_equals_assess() {
     let ctx = ctx();
     let carrier = rollout(RolloutNoise::StructuralExogenous, 4);
     let request = reliability_request();
-    let direct = carrier.assess(None, &request, &ctx).unwrap();
+    let direct = carrier.assess_kernel(None, &request, &ctx).unwrap();
     let program = compile_producer_carrier_assessment(carrier, None, request, &ctx).unwrap();
     routed(
         "DecisionReliabilityAssessment",
@@ -271,7 +272,7 @@ fn compiled_producer_carrier_derivation_equals_derive_uncertainty() {
     let carrier = rollout(RolloutNoise::StructuralExogenous, 40);
     let request = ReliabilityRequest::expected_utility();
     let interval = IntervalRequest::marginal(0.95);
-    let direct = carrier.derive_uncertainty(None, &request, &interval, &ctx).unwrap();
+    let direct = carrier.derive_uncertainty_kernel(None, &request, &interval, &ctx).unwrap();
     let program =
         compile_producer_carrier_derivation(carrier, None, request, interval, &ctx).unwrap();
     routed(

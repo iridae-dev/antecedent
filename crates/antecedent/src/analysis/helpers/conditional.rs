@@ -185,7 +185,7 @@ pub(crate) fn attach_conditional_functional_grid(
         let mut transformed_query = query.clone();
         transformed_query.inner.outcome_functional = OutcomeFunctional::Mean;
         let (point, scores) =
-            est.estimate_with_arm_scores(&data_c, estimand, &transformed_query)?;
+            est.estimate_with_arm_scores_kernel(&data_c, estimand, &transformed_query)?;
         raw_cdf.extend([1.0 - scores.means[0], 1.0 - scores.means[1]]);
         if scores.influence[0].len() != scores.influence[1].len()
             || scores.influence[0].len() != scores.row_index.len()

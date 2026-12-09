@@ -227,7 +227,7 @@ fn replicate_refuters_equal_the_exact_reference() {
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = EstimationWorkspace::default();
         let ctx = ExecutionContext::for_tests(SEED);
-        let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+        let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
         let full = entry["full"].as_f64().unwrap();
         assert!((original.ate - full).abs() <= 1e-8 * full.abs().max(1.0), "{name} full fit");
         let problem = RefutationProblem::new(
@@ -296,7 +296,7 @@ fn replicate_count_alpha_and_fraction_are_honoured() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(SEED);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     let problem = RefutationProblem::new(
         &data,
         &estimand,

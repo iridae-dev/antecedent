@@ -689,7 +689,7 @@ fn panel_unit_bootstrap(
         for atom in atoms {
             let blocks: Vec<_> = drawn.iter().map(|&k| &atom.units[k]).collect();
             let fit = estimator.stack_panel_units(&blocks, &fresh_ids).and_then(|(prep, _, _)| {
-                estimator.inner.fit_point(
+                estimator.inner.fit_point_kernel(
                     &prep,
                     &mut workspace,
                     antecedent_core::AssumptionSet::default(),

@@ -283,14 +283,18 @@ fn bench_transport(c: &mut Criterion) {
     c.bench_function("catalog_search_1_regime", |b| {
         b.iter(|| {
             black_box(
-                proof.search_catalog(&three, black_box(&one), SidLimits::default(), &ctx).unwrap(),
+                proof
+                    .search_catalog_kernel(&three, black_box(&one), SidLimits::default(), &ctx)
+                    .unwrap(),
             )
         });
     });
     c.bench_function("catalog_search_4_regimes", |b| {
         b.iter(|| {
             black_box(
-                proof.search_catalog(&three, black_box(&four), SidLimits::default(), &ctx).unwrap(),
+                proof
+                    .search_catalog_kernel(&three, black_box(&four), SidLimits::default(), &ctx)
+                    .unwrap(),
             )
         });
     });

@@ -113,7 +113,7 @@ fn registry_glm_reference_categorical_and_binary_logit_fits_match_exact_maximum_
                 ..SelectionOptions::default()
             };
             let (store, assignments) = registry
-                .assign_and_fit_with(&model, &data, SelectionPolicy::BestScore, &options)
+                .assign_and_fit_with_kernel(&model, &data, SelectionPolicy::BestScore, &options)
                 .unwrap();
             let check = |slot: &MechanismSlot, want: &Value, tag: &str| {
                 let MechanismSlot::DiscreteBasis { support, basis, logit_coeffs, .. } = slot else {
@@ -154,7 +154,8 @@ fn registry_glm_reference_categorical_and_binary_logit_fits_match_exact_maximum_
             };
             check(&store.slots[2], &case["logits"], "unweighted");
             let weights = floats(&case["weights"]);
-            let refit = registry.refit_weighted(&model, &data, &assignments, &weights).unwrap();
+            let refit =
+                registry.refit_weighted_kernel(&model, &data, &assignments, &weights).unwrap();
             check(&refit.slots[2], &case["weighted_logits"], "weighted");
             continue;
         }
@@ -176,7 +177,7 @@ fn registry_glm_reference_categorical_and_binary_logit_fits_match_exact_maximum_
             ..SelectionOptions::default()
         };
         let (store, assignments) = registry
-            .assign_and_fit_with(&model, &data, SelectionPolicy::BestScore, &options)
+            .assign_and_fit_with_kernel(&model, &data, SelectionPolicy::BestScore, &options)
             .unwrap();
         let ncols = 1 + xs.len();
         let check_logits = |slot: &MechanismSlot, want: &Value, probs: &Value, tag: &str| {
@@ -225,7 +226,8 @@ fn registry_glm_reference_categorical_and_binary_logit_fits_match_exact_maximum_
             check_logits(fitted, &case["logits"], &case["probs"], "unweighted");
             if let Some(weights) = case.get("weights") {
                 let weights = floats(weights);
-                let refit = registry.refit_weighted(&model, &data, &assignments, &weights).unwrap();
+                let refit =
+                    registry.refit_weighted_kernel(&model, &data, &assignments, &weights).unwrap();
                 check_logits(
                     &refit.slots[2],
                     &case["weighted_logits"],
@@ -322,7 +324,7 @@ fn registry_glm_reference_hierarchical_glm_refuses_a_declared_unit_structure() {
         ..SelectionOptions::default()
     };
     let error = registry
-        .assign_and_fit_with(&model, &data, SelectionPolicy::BestScore, &options)
+        .assign_and_fit_with_kernel(&model, &data, SelectionPolicy::BestScore, &options)
         .map(|_| ())
         .unwrap_err();
     assert!(
@@ -347,8 +349,9 @@ fn registry_glm_reference_hierarchical_glm_refuses_a_declared_unit_structure() {
         ],
         ..SelectionOptions::default()
     };
-    let (_, assignments) =
-        registry.assign_and_fit_with(&model, &data, SelectionPolicy::BestScore, &options).unwrap();
+    let (_, assignments) = registry
+        .assign_and_fit_with_kernel(&model, &data, SelectionPolicy::BestScore, &options)
+        .unwrap();
     assert_eq!(assignments[2].selected, MechanismFamily::Discrete);
     assert!(
         assignments[2]

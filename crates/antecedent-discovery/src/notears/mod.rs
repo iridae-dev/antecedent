@@ -746,7 +746,7 @@ mod tests {
         let alg = Notears::new().with_lambda(0.05).with_threshold(0.2);
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let result = alg.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = alg.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         assert_eq!(result.discovery.algorithm.id.as_ref(), "notears");
         assert_eq!(result.dim, 3);
         assert_eq!(result.weights.len(), 9);
@@ -787,7 +787,7 @@ mod tests {
             Notears::new().with_constraints(constraints).with_lambda(0.05).with_threshold(0.15);
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let result = alg.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let result = alg.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         let g = &result.discovery.evidence.graph;
         let d = |i: u32| DenseNodeId::from_raw(i);
         assert!(!g.children(d(0)).contains(&d(1)), "forbidden 0→1 must be absent");
@@ -844,7 +844,7 @@ mod tests {
         let alg = Notears::new();
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
-        let err = alg.run(&data, &vars, &mut ws, &ctx);
+        let err = alg.run_kernel(&data, &vars, &mut ws, &ctx);
         assert!(err.is_err(), "expected fail-closed on NaN");
     }
 }

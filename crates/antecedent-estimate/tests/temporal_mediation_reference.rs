@@ -140,7 +140,7 @@ fn mediation_effects_and_standard_errors_match_the_exact_reference() {
                 functional,
             );
             let got = estimator
-                .estimate_with_adjustment(&data, &estimand, &query, &adjustment, &[], &ctx)
+                .estimate_with_adjustment_kernel(&data, &estimand, &query, &adjustment, &[], &ctx)
                 .unwrap();
             close(got.effect.ate, case[key].as_f64().unwrap(), 1e-8, &format!("{name} {key}"));
             close(
@@ -236,13 +236,13 @@ fn a_declared_target_population_is_refused_and_extra_horizons_read_the_first() {
     let ctx = ExecutionContext::for_tests(1);
     let estimator = TemporalMediationEstimator::new();
     estimator
-        .estimate(&data, &estimand_for(&base), &base, &ctx)
+        .estimate_kernel(&data, &estimand_for(&base), &base, &ctx)
         .expect("the default population and one horizon are fitted");
 
     let mut treated = base.clone();
     treated.target_population = antecedent_core::TargetPopulation::Treated;
     let refused = estimator
-        .estimate(&data, &estimand_for(&treated), &treated, &ctx)
+        .estimate_kernel(&data, &estimand_for(&treated), &treated, &ctx)
         .expect_err("a declared target population was fitted as if it were all observed windows");
     assert!(matches!(refused, antecedent_estimate::EstimationError::TargetPopulation));
     assert_eq!(
@@ -254,8 +254,9 @@ fn a_declared_target_population_is_refused_and_extra_horizons_read_the_first() {
     // Several horizons on one query are fitted at the first horizon only (the facade slices
     // the grid into one query per horizon); the result is exactly the first horizon's fit.
     let two_horizons = base.clone().with_horizons([1, 2]).unwrap();
-    let first = estimator.estimate(&data, &estimand_for(&base), &base, &ctx).unwrap();
-    let sliced =
-        estimator.estimate(&data, &estimand_for(&two_horizons), &two_horizons, &ctx).unwrap();
+    let first = estimator.estimate_kernel(&data, &estimand_for(&base), &base, &ctx).unwrap();
+    let sliced = estimator
+        .estimate_kernel(&data, &estimand_for(&two_horizons), &two_horizons, &ctx)
+        .unwrap();
     assert_eq!(first.mediated.unwrap().to_bits(), sliced.mediated.unwrap().to_bits());
 }

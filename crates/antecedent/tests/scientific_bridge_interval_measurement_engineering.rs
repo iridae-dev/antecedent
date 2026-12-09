@@ -154,7 +154,8 @@ fn score_trial_bootstrap(shared: bool, n: usize, seed: u64) -> Option<Scored> {
             TrialBridgeReleaseDesign::IndependentShiftedUniformV1
         }),
     };
-    let built = experiment.construct(&antecedent_core::ExecutionContext::for_tests(seed)).ok()?;
+    let built =
+        experiment.construct_kernel(&antecedent_core::ExecutionContext::for_tests(seed)).ok()?;
     let key = built.basis.key;
     Some(Scored {
         construction: Construction {

@@ -80,12 +80,12 @@ fn check(case: &Value, active: f64, control: f64, use_wald: bool) {
     let effect = if use_wald {
         let est = WaldIv::new().with_bootstrap_replicates(0);
         let prep = est.prepare(&b.data, &b.estimand, &query(active, control)).unwrap();
-        est.fit(&prep, &ctx, AssumptionSet::new()).unwrap()
+        est.fit_kernel(&prep, &ctx, AssumptionSet::new()).unwrap()
     } else {
         let est = TwoStageLeastSquares::new().with_bootstrap_replicates(0);
         let prep = est.prepare(&b.data, &b.estimand, &query(active, control)).unwrap();
         let mut ws = TwoStageLeastSquaresWorkspace::default();
-        est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
+        est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap()
     };
     let coef = case["coef"].as_f64().unwrap();
     close(effect.ate, coef * delta, 1e-9, &format!("{name} coefficient"));

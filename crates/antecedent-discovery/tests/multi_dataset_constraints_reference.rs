@@ -148,7 +148,7 @@ fn declarations_the_pooled_search_does_not_read_are_refused_by_the_search() {
                 multi_dataset,
                 ..DiscoveryConstraints::default()
             })
-            .run(
+            .run_kernel(
                 &multi,
                 &variables,
                 &mut DiscoveryWorkspace::default(),

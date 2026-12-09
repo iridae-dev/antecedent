@@ -91,7 +91,8 @@ fn conditional_prediction_equals_the_compiled_prediction() {
     for (held, level) in [(var(0), 1.0), (var(0), -2.5), (var(1), 0.75)] {
         let direct =
             TemporalLinearPredictor::fit_kernel(&data, var(2), parents(), &policy).unwrap();
-        let direct_predictions = direct.predict_conditional(&data, held, level, &policy).unwrap();
+        let direct_predictions =
+            direct.predict_conditional_kernel(&data, held, level, &policy).unwrap();
         let compiled = compile_temporal_prediction(
             TemporalPredictionRequest::predict_conditional(
                 data.clone(),
@@ -143,7 +144,7 @@ fn a_kernel_refusal_is_the_same_refusal_on_both_paths() {
     let policy = KernelPolicy::default_policy();
     let direct = TemporalLinearPredictor::fit_kernel(&data, var(2), parents(), &policy)
         .unwrap()
-        .predict_conditional(&data, var(2), 1.0, &policy)
+        .predict_conditional_kernel(&data, var(2), 1.0, &policy)
         .unwrap_err();
     let compiled = compile_temporal_prediction(
         TemporalPredictionRequest::predict_conditional(

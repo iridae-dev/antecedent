@@ -141,7 +141,7 @@ impl CompiledScenarioCovariance {
     /// and the refusals of the estimators and the method.
     pub fn covariance(&self, ctx: &ExecutionContext) -> Result<ScenarioCovariance, IoError> {
         let publication = self.program.gate(ctx).map_err(|refusal| io_refusal(&refusal))?;
-        publication.finish(self.program.input().compute(ctx))
+        publication.finish(self.program.input().compute_kernel(ctx))
     }
 
     /// [`Self::covariance`] under the caller's bounds, as `CovarianceSpec::compute_within` does.
@@ -155,7 +155,7 @@ impl CompiledScenarioCovariance {
         limits: &ScenarioCovarianceConsumeLimits,
     ) -> Result<ScenarioCovariance, IoError> {
         let publication = self.program.gate(ctx).map_err(|refusal| io_refusal(&refusal))?;
-        publication.finish(self.program.input().compute_within(ctx, limits))
+        publication.finish(self.program.input().compute_within_kernel(ctx, limits))
     }
 }
 
@@ -266,7 +266,7 @@ impl CompiledScenarioCovariance {
         else {
             if work.is_none() && deliveries.is_empty() {
                 unit_checkpoint::check_cancelled(ctx)?;
-                return spec.compute(ctx).map(CovarianceStep::Complete);
+                return spec.compute_kernel(ctx).map(CovarianceStep::Complete);
             }
             return Err(unit_checkpoint::refusal(
                 &eligibility.admit().expect_err("a method with no units is not admitted"),

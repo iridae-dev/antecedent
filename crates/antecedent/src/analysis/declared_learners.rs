@@ -301,7 +301,7 @@ macro_rules! factory_fit {
             ctx: &ExecutionContext,
         ) -> Result<EffectEstimate, antecedent_estimate::EstimationError> {
             let problem = estimator.prepare(input.data, input.estimand, input.query)?;
-            estimator.fit_with_factories(
+            estimator.fit_with_factories_kernel(
                 &problem,
                 ctx,
                 assumptions,

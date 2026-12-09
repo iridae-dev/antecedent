@@ -89,8 +89,9 @@ fn main() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let ctx = ExecutionContext::for_tests(1);
     let mut ws = PropensityEstimationWorkspace::default();
-    est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     measured_pass("propensity_bootstrap", 5, &ctx, || {
-        est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).map(|effect| effect.se_bootstrap())
+        est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new())
+            .map(|effect| effect.se_bootstrap())
     });
 }

@@ -208,7 +208,7 @@ impl CiScreenedPosterior {
 
         let pair_arc: Arc<[(u32, u32)]> = Arc::from(pairs);
         let mcmc = self.mcmc.clone().with_candidate_pairs(Arc::clone(&pair_arc));
-        let mut post = mcmc.run(data, variables, &prior, score_family, workspace, ctx)?;
+        let mut post = mcmc.run_kernel(data, variables, &prior, score_family, workspace, ctx)?;
         if let Some(note) = soft_note {
             post.push_note(note);
         }
@@ -676,7 +676,7 @@ impl GraphPosteriorEngine for CiScreenedPosterior {
         ctx: &ExecutionContext,
     ) -> Result<GraphPosterior, DiscoveryError> {
         let mut ws = DiscoveryWorkspace::default();
-        self.run(data, variables, prior, score_family, &mut ws, ctx)
+        self.run_kernel(data, variables, prior, score_family, &mut ws, ctx)
     }
 }
 
@@ -696,7 +696,7 @@ fn pc_skeleton_pairs(
         .with_constraints(screening)
         .with_fdr_adjustment(eng.fdr)
         .with_ci(Arc::clone(&eng.ci));
-    let result = pc.run(data, variables, workspace, ctx)?;
+    let result = pc.run_kernel(data, variables, workspace, ctx)?;
     let mut pairs = HashSet::new();
     for e in result.evidence.graph.edges() {
         let lo = e.a.raw().min(e.b.raw());
@@ -927,7 +927,14 @@ mod tests {
         let ctx = ExecutionContext::for_tests(5);
         let mut ws = DiscoveryWorkspace::default();
         let post = eng
-            .run(&data, &vars, &GraphPrior::uniform(), GraphScoreFamily::GaussianBic, &mut ws, &ctx)
+            .run_kernel(
+                &data,
+                &vars,
+                &GraphPrior::uniform(),
+                GraphScoreFamily::GaussianBic,
+                &mut ws,
+                &ctx,
+            )
             .unwrap();
         assert!(post.n_graphs() >= 1);
         assert!(post.diagnostics().notes.iter().any(|n| n.contains("ci_screened_pairs")));
@@ -970,7 +977,14 @@ mod tests {
         let ctx = ExecutionContext::for_tests(5);
         let mut ws = DiscoveryWorkspace::default();
         let post = eng
-            .run(&data, &vars, &GraphPrior::uniform(), GraphScoreFamily::GaussianBic, &mut ws, &ctx)
+            .run_kernel(
+                &data,
+                &vars,
+                &GraphPrior::uniform(),
+                GraphScoreFamily::GaussianBic,
+                &mut ws,
+                &ctx,
+            )
             .unwrap();
         assert!(
             post.diagnostics().notes.iter().any(|n| n.contains("ci_screened_pairs=3")),
@@ -990,7 +1004,14 @@ mod tests {
         let ctx = ExecutionContext::for_tests(5);
         let mut ws = DiscoveryWorkspace::default();
         let post = eng
-            .run(&data, &vars, &GraphPrior::uniform(), GraphScoreFamily::GaussianBic, &mut ws, &ctx)
+            .run_kernel(
+                &data,
+                &vars,
+                &GraphPrior::uniform(),
+                GraphScoreFamily::GaussianBic,
+                &mut ws,
+                &ctx,
+            )
             .unwrap();
         let note = post
             .diagnostics()
@@ -1015,8 +1036,9 @@ mod tests {
         let ctx = ExecutionContext::for_tests(5);
         let mut ws = DiscoveryWorkspace::default();
         let prior = GraphPrior::bernoulli_edges(0.3).unwrap();
-        let post =
-            eng.run(&data, &vars, &prior, GraphScoreFamily::GaussianBic, &mut ws, &ctx).unwrap();
+        let post = eng
+            .run_kernel(&data, &vars, &prior, GraphScoreFamily::GaussianBic, &mut ws, &ctx)
+            .unwrap();
         let n = 3;
         let ac = post.edge_marginals()[2] + post.edge_marginals()[2 * n];
         assert!(ac > 0.0, "screened-out a—c marginal reported as exact 0.0 (ac={ac})");
@@ -1053,8 +1075,9 @@ mod tests {
         let mut ws = DiscoveryWorkspace::default();
         let mut prior = GraphPrior::uniform();
         prior.constraints.required = Arc::from([crate::graph_posterior::static_link(&vars, 0, 2)]);
-        let post =
-            eng.run(&data, &vars, &prior, GraphScoreFamily::GaussianBic, &mut ws, &ctx).unwrap();
+        let post = eng
+            .run_kernel(&data, &vars, &prior, GraphScoreFamily::GaussianBic, &mut ws, &ctx)
+            .unwrap();
         assert!(
             post.diagnostics().notes.iter().any(|n| n.contains("ci_screened_pairs=3")),
             "caller's required a—c link was dropped from the screened candidate set: {:?}",
@@ -1092,7 +1115,7 @@ mod tests {
             let ctx = ExecutionContext::for_tests(5);
             let mut ws = DiscoveryWorkspace::default();
             let post = eng
-                .run(&data, &vars, &prior, GraphScoreFamily::GaussianBic, &mut ws, &ctx)
+                .run_kernel(&data, &vars, &prior, GraphScoreFamily::GaussianBic, &mut ws, &ctx)
                 .unwrap();
             assert!(
                 post.diagnostics().notes.iter().any(|n| n.contains("ci_screened_pairs=3")),
@@ -1118,7 +1141,8 @@ mod tests {
         let mut ws = DiscoveryWorkspace::default();
         let mut prior = GraphPrior::uniform();
         prior.constraints.required = Arc::from([crate::graph_posterior::static_link(&vars, 0, 2)]);
-        let err = eng.run(&data, &vars, &prior, GraphScoreFamily::GaussianBic, &mut ws, &ctx);
+        let err =
+            eng.run_kernel(&data, &vars, &prior, GraphScoreFamily::GaussianBic, &mut ws, &ctx);
         assert!(err.is_err(), "conflicting required/forbidden constraints were silently resolved");
     }
 }

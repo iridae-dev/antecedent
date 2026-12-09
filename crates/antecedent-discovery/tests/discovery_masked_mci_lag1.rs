@@ -124,7 +124,7 @@ fn masked_mci_lag1_exact_parents() {
     });
     let mut ws = DiscoveryWorkspace::default();
     let ctx = ExecutionContext::for_tests(42);
-    let result = pcmci.run(&data, &vars, &mut ws, &ctx).unwrap();
+    let result = pcmci.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
 
     let recovered: BTreeSet<(u32, u32, u32, u32)> = result
         .evidence

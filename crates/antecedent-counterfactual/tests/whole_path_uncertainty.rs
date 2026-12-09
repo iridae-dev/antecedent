@@ -81,7 +81,7 @@ fn request(units: Vec<FactualUnit>, quantity: FiniteQuantity) -> FiniteExecution
 }
 
 fn execute(request: &FiniteExecutionRequest) -> FiniteExecutionResult {
-    FiniteScmExecutor::new().execute(request, &ctx()).expect("executes")
+    FiniteScmExecutor::new().execute_kernel(request, &ctx()).expect("executes")
 }
 
 fn refusal(result: Result<impl std::fmt::Debug, CrossWorldExecutionError>) -> (String, String) {

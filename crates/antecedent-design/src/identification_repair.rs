@@ -833,6 +833,15 @@ macro_rules! graph_route_family {
                 regimes: &[EvidenceRegime],
                 ctx: &ExecutionContext,
             ) -> Result<FamilyVerdict, RepairCancelled> {
+                self.check_regimes_kernel(regimes, ctx)
+            }
+
+            #[doc(hidden)]
+            pub fn check_regimes_kernel(
+                &self,
+                regimes: &[EvidenceRegime],
+                ctx: &ExecutionContext,
+            ) -> Result<FamilyVerdict, RepairCancelled> {
                 self.core.check_regimes(regimes, ctx)
             }
         }

@@ -334,7 +334,7 @@ impl CheckedCellAipwResponseOperation {
             if data.storage().weights().is_some() {
                 return self
                     .estimator
-                    .fit_scores_sampling_weighted(
+                    .fit_scores_sampling_weighted_kernel(
                         data,
                         &spec,
                         antecedent_estimate::SharedCellInputs::default(),
@@ -342,7 +342,7 @@ impl CheckedCellAipwResponseOperation {
                     .map(|(table, _)| table)
                     .map_err(CausalError::from);
             }
-            self.estimator.fit_scores(data, &spec).map_err(CausalError::from)
+            self.estimator.fit_scores_kernel(data, &spec).map_err(CausalError::from)
         })
     }
 }

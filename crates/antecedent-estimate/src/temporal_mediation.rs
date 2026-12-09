@@ -1250,11 +1250,11 @@ mod tests {
         let data = clean.with_replaced_float(VariableId::from_raw(0), Arc::from(gapped_t)).unwrap();
         let ctx = ExecutionContext::for_tests(3);
         let refusing = TemporalMediationEstimator::new();
-        assert!(refusing.estimate(&data, &estimand, &query, &ctx).is_err());
+        assert!(refusing.estimate_kernel(&data, &estimand, &query, &ctx).is_err());
 
         let estimator = TemporalMediationEstimator::new().with_allow_gaps(true);
         let (_, block) = estimator
-            .estimate_with_block_bootstrap(
+            .estimate_with_block_bootstrap_kernel(
                 &data,
                 &estimand,
                 &query,
@@ -1266,7 +1266,8 @@ mod tests {
         assert_eq!(block.rows, n - 1, "the bootstrap axis is the original window axis");
         assert!(block.total.is_some_and(f64::is_finite));
 
-        let selection = estimator.window_selection(&data, &estimand, &query, &[], &ctx).unwrap();
+        let selection =
+            estimator.window_selection_kernel(&data, &estimand, &query, &[], &ctx).unwrap();
         assert_eq!(selection.dropped_times(), [101, 102]);
     }
 
@@ -1278,7 +1279,7 @@ mod tests {
         .unwrap();
         let (data, q, estimand) = mediated_series(fixture["data"]["n"].as_u64().unwrap() as usize);
         let est = TemporalMediationEstimator::new()
-            .estimate(&data, &estimand, &q, &ExecutionContext::for_tests(1))
+            .estimate_kernel(&data, &estimand, &q, &ExecutionContext::for_tests(1))
             .unwrap();
         let tolerance = fixture["acceptance"]["atol"].as_f64().unwrap();
         for (actual, field) in [
@@ -1295,7 +1296,7 @@ mod tests {
         );
         let with_sobel = TemporalMediationEstimator::new()
             .with_allow_iid_sobel_se(true)
-            .estimate(&data, &estimand, &q, &ExecutionContext::for_tests(1))
+            .estimate_kernel(&data, &estimand, &q, &ExecutionContext::for_tests(1))
             .unwrap();
         let expected_se = fixture["reference"]["se_mediated_sobel"].as_f64().unwrap();
         assert!(
@@ -1340,7 +1341,7 @@ mod tests {
         let (data, mut q, estimand) = mediated_series(300);
         q.contrast = MediationContrast::NaturalIndirect;
         let err = TemporalMediationEstimator::new()
-            .estimate(&data, &estimand, &q, &ExecutionContext::for_tests(1))
+            .estimate_kernel(&data, &estimand, &q, &ExecutionContext::for_tests(1))
             .unwrap_err();
         assert!(matches!(err, EstimationError::UnsupportedCoded { .. }));
         assert_eq!(err.reason_code(), Some("required_option_missing"));

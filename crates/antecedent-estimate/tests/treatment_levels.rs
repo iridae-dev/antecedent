@@ -158,7 +158,9 @@ fn fit_aipw(
     query: &AverageEffectQuery,
 ) -> EffectEstimate {
     let problem = estimator.prepare(data, estimand, query).unwrap();
-    estimator.fit(&problem, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new()).unwrap()
+    estimator
+        .fit_kernel(&problem, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new())
+        .unwrap()
 }
 
 fn fit_weighting(
@@ -169,7 +171,12 @@ fn fit_weighting(
     let estimator = PropensityWeighting::new().with_bootstrap_replicates(0);
     let problem = estimator.prepare(data, estimand, query).unwrap();
     estimator
-        .fit(&problem, &mut PropensityEstimationWorkspace::default(), &ctx(), AssumptionSet::new())
+        .fit_kernel(
+            &problem,
+            &mut PropensityEstimationWorkspace::default(),
+            &ctx(),
+            AssumptionSet::new(),
+        )
         .unwrap()
 }
 
@@ -180,7 +187,7 @@ fn fit_dml(
 ) -> EffectEstimate {
     let estimator = DmlAte::new();
     let problem = estimator.prepare(data, estimand, query).unwrap();
-    estimator.fit(&problem, &ctx(), AssumptionSet::new()).unwrap()
+    estimator.fit_kernel(&problem, &ctx(), AssumptionSet::new()).unwrap()
 }
 
 fn recode(t: &[f64], map: impl Fn(f64) -> f64) -> Vec<f64> {
@@ -302,7 +309,7 @@ fn a_declared_exclusion_is_counted_and_names_its_population() {
     assert!(problem.treatment.iter().all(|&v| v == 0.0 || v == 1.0));
 
     let effect = estimator
-        .fit(&problem, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new())
+        .fit_kernel(&problem, &mut AipwWorkspace::default(), &ctx(), AssumptionSet::new())
         .unwrap();
     let levels = effect.diagnostics.treatment_levels.expect("levels are reported");
     assert_eq!((levels.active, levels.control), (2.0, 0.0));
@@ -526,7 +533,12 @@ fn fit_matching(
     let estimator = PropensityMatching::new();
     let problem = estimator.prepare(data, estimand, query).unwrap();
     estimator
-        .fit(&problem, &mut PropensityEstimationWorkspace::default(), &ctx(), AssumptionSet::new())
+        .fit_kernel(
+            &problem,
+            &mut PropensityEstimationWorkspace::default(),
+            &ctx(),
+            AssumptionSet::new(),
+        )
         .unwrap()
 }
 

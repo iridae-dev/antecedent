@@ -60,7 +60,7 @@ pub fn nested_counterfactual(
     ctx: &ExecutionContext,
 ) -> Result<f64, CounterfactualError> {
     // Intervention-kind validation lives in the `_with_exo` body.
-    let exo = engine.abduct(data, AbductionMissingPolicy::Error, ctx)?;
+    let exo = engine.abduct_kernel(data, AbductionMissingPolicy::Error, ctx)?;
     nested_counterfactual_with_exo(engine, &exo, spec, ws, ctx)
 }
 
@@ -134,7 +134,7 @@ pub fn nested_counterfactual_with_exo(
     let outer_world =
         CounterfactualWorld { unit_rows: None, interventions: Arc::from(outer.to_vec()) };
     // Full retention: the freeze step below reads every frozen node's column.
-    let outer_res = engine.predict(exo, &[outer_world], &[], true, ws, ctx)?;
+    let outer_res = engine.predict_kernel(exo, &[outer_world], &[], true, ws, ctx)?;
 
     let mut freeze_ivs: Vec<Intervention> = Vec::new();
     let mut need_unitwise = false;
@@ -198,7 +198,7 @@ pub fn nested_counterfactual_with_exo(
     let mut combined = freeze_ivs;
     combined.extend_from_slice(inner);
     let world = CounterfactualWorld { unit_rows: None, interventions: Arc::from(combined) };
-    let res = engine.predict(exo, &[world], &[outcome], true, ws, ctx)?;
+    let res = engine.predict_kernel(exo, &[world], &[outcome], true, ws, ctx)?;
     complete_outcome_mean(&res, 0, outcome_dense)
 }
 

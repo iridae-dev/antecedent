@@ -121,7 +121,7 @@ fn a_sampled_posterior_is_refused_before_any_work_for_every_request_shape() {
                     ExogenousInference::PosteriorSampling,
                     reading,
                 );
-                let err = exec.execute(&r, &ctx()).expect_err(name);
+                let err = exec.execute_kernel(&r, &ctx()).expect_err(name);
                 assert_eq!(
                     detail(&err),
                     (
@@ -163,7 +163,7 @@ fn interval_and_posterior_readings_are_not_supported_for_every_quantity_and_coup
                     ExogenousInference::ExactEnumeration,
                     reading,
                 );
-                let err = exec.execute(&r, &ctx()).expect_err(name);
+                let err = exec.execute_kernel(&r, &ctx()).expect_err(name);
                 let (code, d) = detail(&err);
                 assert_eq!(
                     code, "uncertainty_representation_insufficient",
@@ -187,7 +187,7 @@ fn the_point_reading_of_the_exact_row_is_the_enumerated_value_with_no_draws() {
             ExogenousInference::ExactEnumeration,
             RequestedReading::Point,
         );
-        let out = exec.execute(&r, &ctx()).unwrap();
+        let out = exec.execute_kernel(&r, &ctx()).unwrap();
         assert!((out.value - expected).abs() < 1e-14, "{name}: {} vs {expected}", out.value);
         assert_eq!(out.label, "point_only");
         assert_eq!(out.work.shared_draws, 0);
@@ -208,7 +208,7 @@ fn envelope_reading_is_refused_before_any_work_and_spread_is_the_exact_noise_var
             ExogenousInference::ExactEnumeration,
             RequestedReading::Envelope,
         );
-        let err = exec.execute(&r, &ctx()).expect_err(name);
+        let err = exec.execute_kernel(&r, &ctx()).expect_err(name);
         assert_eq!(
             detail(&err),
             (
@@ -234,7 +234,7 @@ fn envelope_reading_is_refused_before_any_work_and_spread_is_the_exact_noise_var
             ExogenousInference::ExactEnumeration,
             RequestedReading::Spread,
         );
-        let out = exec.execute(&r, &ctx()).expect(name);
+        let out = exec.execute_kernel(&r, &ctx()).expect(name);
         assert!((out.value - expected).abs() < 1e-14);
         let spread = out.spread.expect("spread");
         assert!((spread.units[0].variance - 2.0 / 9.0).abs() < 1e-14, "{name}");

@@ -105,14 +105,14 @@ fn a_cross_world_joint_event_uses_the_coupled_worlds_only() {
         joint_y1_y0(),
     );
     let mut exec = FiniteScmExecutor::new();
-    let out = exec.execute(&base, &ctx()).unwrap();
+    let out = exec.execute_kernel(&base, &ctx()).unwrap();
     assert!((out.value - 0.5).abs() < TOL, "{}", out.value);
     assert!((out.value - 0.49).abs() > 1e-3);
     assert_eq!(out.matrix_row, "counterfactual.finite_markovian_scm.joint");
 
     let independent =
         FiniteExecutionRequest { coupling: NoiseCoupling::IndependentWorldNoise, ..base.clone() };
-    let (code, detail) = refusal_of(exec.execute(&independent, &ctx()));
+    let (code, detail) = refusal_of(exec.execute_kernel(&independent, &ctx()));
     assert_eq!(code, "joint_law_required");
     assert_eq!(
         detail,
@@ -120,7 +120,7 @@ fn a_cross_world_joint_event_uses_the_coupled_worlds_only() {
     );
 
     let undeclared = FiniteExecutionRequest { coupling: NoiseCoupling::Undeclared, ..base };
-    let (code, detail) = refusal_of(exec.execute(&undeclared, &ctx()));
+    let (code, detail) = refusal_of(exec.execute_kernel(&undeclared, &ctx()));
     assert_eq!(code, "joint_law_required");
     assert_eq!(
         detail,
@@ -202,11 +202,11 @@ fn marginal_contrasts_need_no_coupling_and_interval_readings_are_not_supported()
         )
     };
     let mut exec = FiniteScmExecutor::new();
-    let out = exec.execute(&base, &ctx()).unwrap();
+    let out = exec.execute_kernel(&base, &ctx()).unwrap();
     assert!((out.value - 0.4).abs() < TOL, "{}", out.value);
     for reading in [RequestedReading::Interval, RequestedReading::Posterior] {
         let asked = FiniteExecutionRequest { reading, ..base.clone() };
-        let (code, detail) = refusal_of(exec.execute(&asked, &ctx()));
+        let (code, detail) = refusal_of(exec.execute_kernel(&asked, &ctx()));
         assert_eq!(code, "uncertainty_representation_insufficient");
         assert!(detail.starts_with("joint_law_propagation."), "{detail}");
     }
@@ -303,7 +303,7 @@ fn repeated_world_routes_are_refused_before_planning_or_digest() {
             );
             let mut exec = FiniteScmExecutor::new();
             let before = exec.counters();
-            assert_eq!(refusal_of(exec.execute(&req, &ctx())), expected);
+            assert_eq!(refusal_of(exec.execute_kernel(&req, &ctx())), expected);
             assert_eq!(exec.retained_len(), 0);
             assert_eq!(exec.counters(), before);
         }
@@ -317,7 +317,7 @@ fn repeated_routes_preserve_populated_abductions_and_counters() {
     let quantity = FiniteQuantity::Probability(atom(0, 2, 1));
     let valid = request(model.clone(), vec![unit("u", &[])], worlds.clone(), quantity.clone());
     let mut exec = FiniteScmExecutor::new();
-    let first = exec.execute(&valid, &ctx()).unwrap();
+    let first = exec.execute_kernel(&valid, &ctx()).unwrap();
     assert!(exec.retained_len() > 0, "the valid run must populate the abduction cache");
     let retained: Vec<_> = exec.retained_all().cloned().collect();
     let before = exec.counters();
@@ -331,7 +331,7 @@ fn repeated_routes_preserve_populated_abductions_and_counters() {
             }
             let invalid = request(model.clone(), vec![unit("u", &[])], candidate, quantity.clone());
             assert_eq!(
-                refusal_of(exec.execute(&invalid, &ctx())),
+                refusal_of(exec.execute_kernel(&invalid, &ctx())),
                 (
                     "invalid_argument".to_owned(),
                     antecedent_core::reason_details::cross_world_execution::INVALID_WORLD
@@ -342,7 +342,7 @@ fn repeated_routes_preserve_populated_abductions_and_counters() {
             assert_eq!(exec.retained_all().cloned().collect::<Vec<_>>(), retained);
         }
     }
-    let again = exec.execute(&valid, &ctx()).unwrap();
+    let again = exec.execute_kernel(&valid, &ctx()).unwrap();
     assert_eq!(again.value.to_bits(), first.value.to_bits());
     assert_eq!(again.units, first.units);
     assert_eq!(again.receipt, first.receipt);
@@ -363,10 +363,13 @@ fn distinct_routes_are_order_independent_in_plan_and_identity() {
     assert!(WorldPlan::new(&model, &worlds, 0).is_ok());
     let quantity = FiniteQuantity::Probability(atom(0, 2, 1));
     let a = FiniteScmExecutor::new()
-        .execute(&request(model.clone(), vec![unit("u", &[])], worlds, quantity.clone()), &ctx())
+        .execute_kernel(
+            &request(model.clone(), vec![unit("u", &[])], worlds, quantity.clone()),
+            &ctx(),
+        )
         .unwrap();
     let b = FiniteScmExecutor::new()
-        .execute(&request(model, vec![unit("u", &[])], reordered, quantity), &ctx())
+        .execute_kernel(&request(model, vec![unit("u", &[])], reordered, quantity), &ctx())
         .unwrap();
     assert_eq!(a.value, b.value);
     assert_eq!(a.receipt.world_digest, b.receipt.world_digest);
@@ -391,9 +394,9 @@ fn an_action_only_change_reuses_abduction_and_matches_a_full_rerun_bit_for_bit()
         FiniteQuantity::MeanContrast { plus: (0, 1), minus: (1, 1) },
     );
     let mut warm = FiniteScmExecutor::new();
-    let a = warm.execute(&first, &ctx()).unwrap();
+    let a = warm.execute_kernel(&first, &ctx()).unwrap();
     assert_eq!(a.work.abductions, 1);
-    let b = warm.execute(&second, &ctx()).unwrap();
+    let b = warm.execute_kernel(&second, &ctx()).unwrap();
     assert_eq!(b.work.abductions, 0, "abduction must not be redone");
     assert_eq!(b.work.abductions_reused, 1);
     assert_eq!(b.work.abduction_states_enumerated, 0);
@@ -409,7 +412,7 @@ fn an_action_only_change_reuses_abduction_and_matches_a_full_rerun_bit_for_bit()
     assert!((b.value - 5.0 / 7.0).abs() < TOL);
 
     let mut fresh = FiniteScmExecutor::new();
-    let c = fresh.execute(&second, &ctx()).unwrap();
+    let c = fresh.execute_kernel(&second, &ctx()).unwrap();
     assert_eq!(c.work.abductions, 1);
     assert_eq!(b.value.to_bits(), c.value.to_bits());
     assert_eq!(b.units, c.units);
@@ -429,7 +432,7 @@ fn changed_evidence_or_mechanism_invalidates_abduction() {
     let mut exec = FiniteScmExecutor::new();
     let base =
         request(response_types(q), vec![unit("case", &[(0, 1), (1, 1)])], worlds(), joint_y1_y0());
-    let a = exec.execute(&base, &ctx()).unwrap();
+    let a = exec.execute_kernel(&base, &ctx()).unwrap();
     // Given X=1, Y=1: complier .5 and always .2; Y_{x1}=1 always, Y_{x0}=0 for
     // the complier only: 5/7.
     assert!((a.value - 5.0 / 7.0).abs() < TOL);
@@ -438,7 +441,7 @@ fn changed_evidence_or_mechanism_invalidates_abduction() {
     // defier gives Y_{x1}=0 and never gives 0, so the joint event has mass 0.
     let evidence =
         request(response_types(q), vec![unit("case", &[(0, 1), (1, 0)])], worlds(), joint_y1_y0());
-    let b = exec.execute(&evidence, &ctx()).unwrap();
+    let b = exec.execute_kernel(&evidence, &ctx()).unwrap();
     assert_eq!(b.work.abductions, 1);
     assert_eq!(b.work.abductions_reused, 0);
     assert!(b.value.abs() < TOL);
@@ -451,11 +454,11 @@ fn changed_evidence_or_mechanism_invalidates_abduction() {
         worlds(),
         joint_y1_y0(),
     );
-    let c = exec.execute(&params, &ctx()).unwrap();
+    let c = exec.execute_kernel(&params, &ctx()).unwrap();
     assert_eq!(c.work.abductions, 1);
     assert!((c.value - 0.4).abs() < TOL);
     let original = request(response_types(q), vec![unit("case", &[])], worlds(), joint_y1_y0());
-    let d = exec.execute(&original, &ctx()).unwrap();
+    let d = exec.execute_kernel(&original, &ctx()).unwrap();
     assert_eq!(
         d.work.abductions, 1,
         "the evidence-free case was not retained for these parameters"
@@ -465,7 +468,7 @@ fn changed_evidence_or_mechanism_invalidates_abduction() {
     assert_ne!(c.receipt.abduction_digest, d.receipt.abduction_digest);
 
     // The retained identity is unchanged when the same request returns.
-    let again = exec.execute(&original, &ctx()).unwrap();
+    let again = exec.execute_kernel(&original, &ctx()).unwrap();
     assert_eq!(again.work.abductions, 0);
     assert_eq!(again.value.to_bits(), d.value.to_bits());
 }
@@ -482,11 +485,13 @@ fn units_keep_their_identity_and_the_order_of_units_does_not_matter() {
         )
     };
     let mut e1 = FiniteScmExecutor::new();
-    let one =
-        e1.execute(&make(vec![unit("a", &[]), unit("b", &[(0, 1), (1, 1)])]), &ctx()).unwrap();
+    let one = e1
+        .execute_kernel(&make(vec![unit("a", &[]), unit("b", &[(0, 1), (1, 1)])]), &ctx())
+        .unwrap();
     let mut e2 = FiniteScmExecutor::new();
-    let two =
-        e2.execute(&make(vec![unit("b", &[(1, 1), (0, 1)]), unit("a", &[])]), &ctx()).unwrap();
+    let two = e2
+        .execute_kernel(&make(vec![unit("b", &[(1, 1), (0, 1)]), unit("a", &[])]), &ctx())
+        .unwrap();
     assert_eq!(one.units, two.units);
     assert_eq!(one.receipt, two.receipt);
     assert_eq!(one.value.to_bits(), two.value.to_bits());
@@ -510,7 +515,7 @@ fn unsupported_requests_are_scientific_refusals_that_do_no_work() {
     // its prerequisites.
     let transported =
         FiniteExecutionRequest { target_population: Some("pop-b".to_owned()), ..base.clone() };
-    let err = exec.execute(&transported, &ctx()).expect_err("closed");
+    let err = exec.execute_kernel(&transported, &ctx()).expect_err("closed");
     assert_eq!(err.refusal().unwrap().code, "route_not_supported");
     assert_eq!(
         err.refusal().unwrap().detail,
@@ -523,7 +528,7 @@ fn unsupported_requests_are_scientific_refusals_that_do_no_work() {
     // Evidence from another history needs a new compatibility check.
     let history =
         FiniteExecutionRequest { evidence_history: "regime-2".to_owned(), ..base.clone() };
-    let (code, detail) = refusal_of(exec.execute(&history, &ctx()));
+    let (code, detail) = refusal_of(exec.execute_kernel(&history, &ctx()));
     assert_eq!(
         (code.as_str(), detail.as_str()),
         (
@@ -535,7 +540,7 @@ fn unsupported_requests_are_scientific_refusals_that_do_no_work() {
     // A sampled posterior of an exactly enumerable model is refused as a scientific mismatch.
     let sampled =
         FiniteExecutionRequest { exogenous: ExogenousInference::PosteriorSampling, ..base.clone() };
-    let (code, detail) = refusal_of(exec.execute(&sampled, &ctx()));
+    let (code, detail) = refusal_of(exec.execute_kernel(&sampled, &ctx()));
     assert_eq!(
         (code.as_str(), detail.as_str()),
         (
@@ -551,7 +556,7 @@ fn unsupported_requests_are_scientific_refusals_that_do_no_work() {
         vec![do_x("x0", 0)],
         FiniteQuantity::Probability(atom(0, 1, 0)),
     );
-    let (code, detail) = refusal_of(exec.execute(&refuted, &ctx()));
+    let (code, detail) = refusal_of(exec.execute_kernel(&refuted, &ctx()));
     assert_eq!(
         (code.as_str(), detail.as_str()),
         (
@@ -564,13 +569,13 @@ fn unsupported_requests_are_scientific_refusals_that_do_no_work() {
     let mut bad_route = base.clone();
     bad_route.worlds[1].routes = vec![WorldRoute { parent: 1, child: 0, source: 0 }];
     assert_eq!(
-        refusal_of(exec.execute(&bad_route, &ctx())).1,
+        refusal_of(exec.execute_kernel(&bad_route, &ctx())).1,
         antecedent_core::reason_details::cross_world_execution::INVALID_WORLD
     );
     let mut bad_quantity = base.clone();
     bad_quantity.quantity = FiniteQuantity::Probability(atom(5, 1, 0));
     assert_eq!(
-        refusal_of(exec.execute(&bad_quantity, &ctx())).1,
+        refusal_of(exec.execute_kernel(&bad_quantity, &ctx())).1,
         antecedent_core::reason_details::cross_world_execution::INVALID_QUANTITY
     );
 
@@ -578,7 +583,7 @@ fn unsupported_requests_are_scientific_refusals_that_do_no_work() {
     let mut none = base;
     none.units = Vec::new();
     assert_eq!(
-        refusal_of(exec.execute(&none, &ctx())).1,
+        refusal_of(exec.execute_kernel(&none, &ctx())).1,
         antecedent_core::reason_details::cross_world_execution::BOUNDS_EXCEEDED
     );
 
@@ -596,11 +601,11 @@ fn a_cancelled_execution_leaves_the_retained_state_unchanged() {
         FiniteQuantity::Probability(atom(0, 1, 0)),
     );
     let mut exec = FiniteScmExecutor::new();
-    exec.execute(&req, &ctx()).unwrap();
+    exec.execute_kernel(&req, &ctx()).unwrap();
     let (retained, counters) = (exec.retained_len(), exec.counters());
     let cancelled = ExecutionContext::for_tests(3);
     cancelled.cancellation.cancel();
-    let error = exec.execute(&req, &cancelled).expect_err("cancelled");
+    let error = exec.execute_kernel(&req, &cancelled).expect_err("cancelled");
     assert_eq!(error, antecedent_counterfactual::selective::CrossWorldExecutionError::Cancelled);
     assert_eq!((exec.retained_len(), exec.counters()), (retained, counters));
 }
@@ -653,7 +658,7 @@ fn a_shared_exogenous_term_is_executed_and_differs_from_independent_noise() {
     // X = 1 forces U = 1 (posterior mass 1), so under do(x0) Y = 0 xor 1 = 1.
     let mut exec = FiniteScmExecutor::new();
     let shared = exec
-        .execute(
+        .execute_kernel(
             &request(shared_noise_scm(), evidence.clone(), worlds.clone(), atom_y1_x0.clone()),
             &ctx(),
         )
@@ -665,7 +670,7 @@ fn a_shared_exogenous_term_is_executed_and_differs_from_independent_noise() {
     // With a separate term for Y, factual X carries no information about it:
     // P(Y_x0 = 1) = P(U_y = 1) = 0.3.
     let independent = exec
-        .execute(
+        .execute_kernel(
             &request(independent_noise_scm(), evidence, worlds.clone(), atom_y1_x0.clone()),
             &ctx(),
         )
@@ -680,7 +685,7 @@ fn a_shared_exogenous_term_is_executed_and_differs_from_independent_noise() {
     // the marginals are 0.7 and 0.3 (an independent-noise product is 0.21).
     let joint = FiniteQuantity::JointProbability(vec![atom(1, 1, 1), atom(0, 1, 1)]);
     let coupled = exec
-        .execute(&request(shared_noise_scm(), vec![unit("p", &[])], worlds, joint), &ctx())
+        .execute_kernel(&request(shared_noise_scm(), vec![unit("p", &[])], worlds, joint), &ctx())
         .unwrap();
     assert_eq!(coupled.matrix_row, "counterfactual.finite_shared_exogenous_scm.joint");
     assert!(coupled.value.abs() < TOL);
@@ -737,7 +742,7 @@ fn a_shared_term_keeps_one_realization_across_the_factual_and_counterfactual_wor
     // nested world gives Y = 1. Were U redrawn per world both would be 0.7.
     let mut exec = FiniteScmExecutor::new();
     let mut ask = |y: u8| {
-        exec.execute(
+        exec.execute_kernel(
             &request(
                 mediation_scm(),
                 vec![unit("u", &[(0, 1), (2, y)])],
@@ -782,7 +787,7 @@ fn a_joint_state_space_past_enumeration_is_eliminated_exactly_not_refused() {
         FiniteQuantity::Probability(atom(0, 1, 1)),
     );
     let mut exec = FiniteScmExecutor::new();
-    let out = exec.execute(&req, &ctx()).unwrap();
+    let out = exec.execute_kernel(&req, &ctx()).unwrap();
     assert!((out.value - 0.5).abs() < TOL, "{}", out.value);
     assert_eq!(out.method, ExogenousMethod::VariableElimination);
     assert_eq!(exec.counters().abductions, 1);
@@ -795,7 +800,7 @@ fn a_joint_state_space_past_enumeration_is_eliminated_exactly_not_refused() {
     assert_eq!(receipt.plan_digest.len(), 64);
     assert_eq!(exec.retained_len(), 0, "an eliminated execution retains nothing");
     // The same request again gives the same receipt, bit for bit.
-    let again = FiniteScmExecutor::new().execute(&req, &ctx()).unwrap();
+    let again = FiniteScmExecutor::new().execute_kernel(&req, &ctx()).unwrap();
     assert_eq!(again.receipt, out.receipt);
     assert_eq!(again.elimination, out.elimination);
     assert_eq!(again.value.to_bits(), out.value.to_bits());
@@ -863,11 +868,14 @@ fn elimination_agrees_with_enumeration_on_evidence_routes_and_shared_terms() {
     ];
     for (index, (scm, units, worlds, quantity)) in cases.into_iter().enumerate() {
         let enumerated = FiniteScmExecutor::new()
-            .execute(&request(scm.clone(), units.clone(), worlds.clone(), quantity.clone()), &ctx())
+            .execute_kernel(
+                &request(scm.clone(), units.clone(), worlds.clone(), quantity.clone()),
+                &ctx(),
+            )
             .unwrap();
         assert_eq!(enumerated.method, ExogenousMethod::JointEnumeration, "case {index}");
         let eliminated = FiniteScmExecutor::new()
-            .execute(&request(pad(scm, 17), units, worlds, quantity), &ctx())
+            .execute_kernel(&request(pad(scm, 17), units, worlds, quantity), &ctx())
             .unwrap();
         assert_eq!(eliminated.method, ExogenousMethod::VariableElimination, "case {index}");
         assert!(
@@ -901,7 +909,7 @@ fn elimination_refuses_refuted_evidence_and_keeps_the_joint_law_rule() {
         FiniteQuantity::Probability(atom(0, 2, 1)),
     );
     assert_eq!(
-        refusal_of(FiniteScmExecutor::new().execute(&refuted, &ctx())).1,
+        refusal_of(FiniteScmExecutor::new().execute_kernel(&refuted, &ctx())).1,
         antecedent_core::reason_details::cross_world_execution::EVIDENCE_OUTSIDE_MODEL_SUPPORT
     );
     // An undeclared coupling is refused exactly as on the enumerating route.
@@ -909,7 +917,7 @@ fn elimination_refuses_refuted_evidence_and_keeps_the_joint_law_rule() {
         request(scm, vec![unit("case", &[])], vec![do_x("x0", 0), do_x("x1", 1)], joint_y1_y0());
     undeclared.coupling = NoiseCoupling::Undeclared;
     assert_eq!(
-        refusal_of(FiniteScmExecutor::new().execute(&undeclared, &ctx())).0,
+        refusal_of(FiniteScmExecutor::new().execute_kernel(&undeclared, &ctx())).0,
         "joint_law_required"
     );
 }
@@ -951,7 +959,7 @@ fn one_exogenous_draw_is_used_by_every_mechanism_that_names_it() {
         (vec![(2, 0)], 1.0, 0.3),
     ] {
         let out = exec
-            .execute(
+            .execute_kernel(
                 &request(
                     three_mechanisms_one_term(),
                     vec![unit("case", &observed)],
@@ -974,7 +982,7 @@ fn one_exogenous_draw_is_used_by_every_mechanism_that_names_it() {
         FiniteQuantity::Probability(atom(0, 2, 1)),
     );
     assert_eq!(
-        refusal_of(exec.execute(&contradictory, &ctx())).1,
+        refusal_of(exec.execute_kernel(&contradictory, &ctx())).1,
         antecedent_core::reason_details::cross_world_execution::EVIDENCE_OUTSIDE_MODEL_SUPPORT
     );
 }
@@ -1017,13 +1025,13 @@ fn the_enumeration_bound_holds_at_its_edge_and_elimination_takes_over_past_it() 
         )
     };
     let mut exec = FiniteScmExecutor::new();
-    let at_edge = exec.execute(&ask(bound_probe(2)), &ctx()).unwrap();
+    let at_edge = exec.execute_kernel(&ask(bound_probe(2)), &ctx()).unwrap();
     // v1 takes the odd state of an eight-state term: probability 1/2.
     assert!((at_edge.value - 0.5).abs() < TOL);
     assert_eq!(at_edge.method, ExogenousMethod::JointEnumeration);
     assert_eq!(at_edge.work.abduction_states_enumerated, u64::try_from(MAX_JOINT_STATES).unwrap());
 
-    let past_edge = exec.execute(&ask(bound_probe(3)), &ctx()).unwrap();
+    let past_edge = exec.execute_kernel(&ask(bound_probe(3)), &ctx()).unwrap();
     assert!((past_edge.value - at_edge.value).abs() < TOL);
     assert_eq!(past_edge.method, ExogenousMethod::VariableElimination);
     assert_eq!(past_edge.work.abduction_states_enumerated, 0);
@@ -1082,14 +1090,14 @@ fn a_caller_retention_bound_evicts_what_the_default_keeps() {
         default.max_retained(),
         antecedent_counterfactual::selective::finite_executor::MAX_RETAINED
     );
-    default.execute(&req, &ctx()).unwrap();
+    default.execute_kernel(&req, &ctx()).unwrap();
     assert_eq!(default.retained_len(), 1);
-    assert_eq!(default.execute(&req, &ctx()).unwrap().work.abductions_reused, 1);
+    assert_eq!(default.execute_kernel(&req, &ctx()).unwrap().work.abductions_reused, 1);
 
     // A bound of zero retains nothing, so the same request abduces again.
     let mut none = FiniteScmExecutor::with_max_retained(0);
-    none.execute(&req, &ctx()).unwrap();
+    none.execute_kernel(&req, &ctx()).unwrap();
     assert_eq!(none.retained_len(), 0);
-    let again = none.execute(&req, &ctx()).unwrap();
+    let again = none.execute_kernel(&req, &ctx()).unwrap();
     assert_eq!((again.work.abductions, again.work.abductions_reused), (1, 0));
 }

@@ -415,7 +415,7 @@ pub fn consume_external_cyclic_artifact(
     {
         return Err(ExternalCyclicArtifactError::Mismatch);
     }
-    let report = record.request.execute(resolver, ctx)?;
+    let report = record.request.execute_kernel(resolver, ctx)?;
     let projected_bytes = crate::retained_allocation::allocation_bytes(&report).map_err(invalid)?;
     let _projection = ctx.acquire_admission(0, projected_bytes)?;
     if legacy_external_report(&report) != record.report {

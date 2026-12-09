@@ -166,7 +166,7 @@ fn fit(
 ) -> Result<EffectEstimate, EstimationError> {
     let (data, estimand, query) = build(raw);
     let problem = est.prepare(&data, &estimand, &query)?;
-    est.fit(&problem, &mut AipwWorkspace::default(), ctx, AssumptionSet::new())
+    est.fit_kernel(&problem, &mut AipwWorkspace::default(), ctx, AssumptionSet::new())
 }
 
 fn one_way(raw: &Raw) -> AipwAte {

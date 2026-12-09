@@ -237,7 +237,8 @@ mod tests {
         let pred =
             TemporalLinearPredictor::fit_kernel(&data, VariableId::from_raw(1), [lag1(0)], &policy)
                 .unwrap();
-        let yhat = pred.predict_conditional(&data, VariableId::from_raw(0), 1.0, &policy).unwrap();
+        let yhat =
+            pred.predict_conditional_kernel(&data, VariableId::from_raw(0), 1.0, &policy).unwrap();
         let mean: f64 = yhat.iter().sum::<f64>() / yhat.len() as f64;
         assert!((mean - 0.8).abs() < 0.03, "conditional mean={mean}");
     }
@@ -277,9 +278,11 @@ mod tests {
             TemporalLinearPredictor::fit_kernel(&data, VariableId::from_raw(1), [lag1(0)], &policy)
                 .unwrap();
         let x_id = VariableId::from_raw(0);
-        assert!(pred.predict_conditional(&data, x_id, f64::NAN, &policy).is_err());
-        assert!(pred.predict_conditional(&data, x_id, f64::INFINITY, &policy).is_err());
+        assert!(pred.predict_conditional_kernel(&data, x_id, f64::NAN, &policy).is_err());
+        assert!(pred.predict_conditional_kernel(&data, x_id, f64::INFINITY, &policy).is_err());
         // Holding a variable that is not in the design would silently change nothing.
-        assert!(pred.predict_conditional(&data, VariableId::from_raw(1), 1.0, &policy).is_err());
+        assert!(
+            pred.predict_conditional_kernel(&data, VariableId::from_raw(1), 1.0, &policy).is_err()
+        );
     }
 }

@@ -152,7 +152,7 @@ impl RegimeStability {
             DiscoveryWorkspace::default,
             |workspace, ctx, _r, (series, assignment)| {
                 let result = rpcmci
-                    .run(series, variables, assignment, workspace, ctx)
+                    .run_kernel(series, variables, assignment, workspace, ctx)
                     .map_err(ValidationError::from)?;
                 let mut per_regime_links = Vec::new();
                 for (idx, &(regime, _)) in result.graphs.graphs.iter().enumerate() {
@@ -274,7 +274,7 @@ mod tests {
         let stab = RegimeStability { rpcmci, assignment: assign, replicates: 3, block_size: 25 };
         let mut ws = DiscoveryWorkspace::default();
         let ctx = ExecutionContext::for_tests(3);
-        let report = stab.run(&data, &vars, &mut ws, &ctx).unwrap();
+        let report = stab.run_kernel(&data, &vars, &mut ws, &ctx).unwrap();
         assert_eq!(report.replicates, 3);
         assert!(!report.per_regime.is_empty());
     }
@@ -312,10 +312,12 @@ mod tests {
             block_size: 25,
         };
         let ctx = ExecutionContext::for_tests(3);
-        let err = stab.run(&gappy, &vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap_err();
+        let err =
+            stab.run_kernel(&gappy, &vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap_err();
         assert_eq!(err, ValidationError::NotApplicable { message: GAP_MASK_REFUSAL });
         // Complete data: the partial mask is replaced by yxz and the check runs.
-        let report = stab.run(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap();
+        let report =
+            stab.run_kernel(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap();
         assert_eq!(report.replicates, 2);
     }
 }

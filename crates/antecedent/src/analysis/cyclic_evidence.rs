@@ -1646,7 +1646,7 @@ mod tests {
         let old = ConsumedCyclicFamily::consume(v1, v1_identity, &ctx).unwrap();
         assert!(old.contract_metadata().is_none());
         assert_eq!(old.artifact(), v1);
-        let (report, current) = request.export(&ctx).unwrap();
+        let (report, current) = request.export_kernel(&ctx).unwrap();
         let current = ConsumedCyclicFamily::consume(&current, &report.identity, &ctx).unwrap();
         assert!(current.contract_metadata().is_some());
         let prepared = Study::prepare_cyclic_family(&request, &ctx).unwrap();

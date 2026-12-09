@@ -92,7 +92,7 @@ impl CompiledPatientSurrogate {
         ctx: &ExecutionContext,
     ) -> Result<PatientSurrogateResult, PatientSurrogateProgramError> {
         let publication = self.0.gate(ctx)?;
-        publication.finish(Ok(self.0.input().evaluate(ctx)?))
+        publication.finish(Ok(self.0.input().evaluate_kernel(ctx)?))
     }
 
     /// Execute and export the result with its original patient-level evidence.

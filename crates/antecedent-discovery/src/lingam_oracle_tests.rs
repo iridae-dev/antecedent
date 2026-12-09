@@ -163,7 +163,12 @@ fn run(cols: Vec<Vec<f64>>) -> crate::lingam::StaticDagDiscoveryResult {
     let data = continuous_table(&refs, cols);
     let vars: Vec<VariableId> = (0..p as u32).map(VariableId::from_raw).collect();
     DirectLingam::new()
-        .run(&data, &vars, &mut DiscoveryWorkspace::default(), &ExecutionContext::for_tests(1))
+        .run_kernel(
+            &data,
+            &vars,
+            &mut DiscoveryWorkspace::default(),
+            &ExecutionContext::for_tests(1),
+        )
         .unwrap()
 }
 

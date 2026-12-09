@@ -92,7 +92,7 @@ fn probability_of_necessity_is_the_abduced_posterior_mass() {
         FiniteQuantity::Probability(atom(0, 1, 0)),
     );
     let mut exec = FiniteScmExecutor::new();
-    let out = exec.execute(&req, &ctx()).unwrap();
+    let out = exec.execute_kernel(&req, &ctx()).unwrap();
     assert!((out.value - 5.0 / 7.0).abs() < TOL, "{}", out.value);
     assert!((out.units[0].evidence_probability - 0.28).abs() < TOL);
     assert_eq!(out.label, "point_only");
@@ -172,7 +172,7 @@ fn mediation_worlds() -> Vec<FiniteWorld> {
 fn natural_effects_are_recomputed_from_coupled_worlds() {
     let mut exec = FiniteScmExecutor::new();
     let run = |exec: &mut FiniteScmExecutor, quantity| {
-        exec.execute(
+        exec.execute_kernel(
             &request(mediation(), vec![unit("u", &[])], mediation_worlds(), quantity),
             &ctx(),
         )
@@ -277,7 +277,7 @@ fn shared_exogenous_cross_world_values_equal_an_independent_enumeration() {
             .map_or_else(|| vec![unit("u", &[])], |(x, y)| vec![unit("u", &[(0, x), (2, y)])]);
         let mut exec = FiniteScmExecutor::new();
         for (x_do, m_do) in [(1u8, 0u8), (0, 1), (0, 0), (1, 1)] {
-            let out = exec.execute(
+            let out = exec.execute_kernel(
                 &request(
                     mediation_scm(),
                     units.clone(),

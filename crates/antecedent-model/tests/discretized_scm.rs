@@ -132,7 +132,7 @@ fn closed_form_oracle_agrees_and_the_computed_bound_holds_and_shrinks() {
         let lo = n / 4;
         let hi = 3 * n / 4 - 1;
         let x = model.level_values("X").unwrap().to_vec();
-        let result = model.mean_contrast(&contrast("Y", "X", hi, lo), &ctx()).unwrap();
+        let result = model.mean_contrast_kernel(&contrast("Y", "X", hi, lo), &ctx()).unwrap();
         // Independent closed form: E[Y | do(X = x)] = 0.5 + 6.5 x.
         near(result.closed_form, 6.5 * (x[hi] - x[lo]), 1e-9);
         near(result.arms[0].closed_form_mean, 0.5 + 6.5 * x[hi], 1e-9);
@@ -159,7 +159,7 @@ fn closed_form_oracle_agrees_and_the_computed_bound_holds_and_shrinks() {
 fn intervening_on_the_outcome_is_exact_and_has_zero_bound() {
     let model = build(chain(), 8);
     let result = model
-        .mean_contrast(
+        .mean_contrast_kernel(
             &DiscreteContrast {
                 outcome: "Y".into(),
                 arms: vec![DiscreteArm { weight: 1.0, interventions: vec![("Y".into(), 3)] }],

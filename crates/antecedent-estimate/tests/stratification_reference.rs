@@ -83,7 +83,7 @@ fn pooled_effect_and_standard_error_match_the_reference() {
                     .with_sampling_weights(SamplingWeights::new(floats(&case["weights"])).unwrap());
             }
             let prepared = estimator.prepare(&data, &estimand, &query).unwrap();
-            let got = estimator.fit(
+            let got = estimator.fit_kernel(
                 &prepared,
                 &mut PropensityEstimationWorkspace::default(),
                 &ExecutionContext::for_tests(3),

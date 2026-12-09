@@ -111,7 +111,7 @@ fn the_aipw_point_is_the_hand_computed_doubly_robust_estimate_of_the_fold_map_fi
     let estimator = DmlAte::new().with_folds(FOLDS).with_outcome_prior(source(mean, sd));
     let problem = estimator.prepare(&data, &estimand, &query).unwrap();
     let ctx = ExecutionContext::for_tests(4_101);
-    let fit = estimator.fit(&problem, &ctx, AssumptionSet::new()).unwrap();
+    let fit = estimator.fit_kernel(&problem, &ctx, AssumptionSet::new()).unwrap();
     assert_hand_computed(&fit, &d, mean, sd);
 }
 
@@ -124,14 +124,16 @@ fn the_aipw_estimator_route_is_the_hand_computed_doubly_robust_estimate_of_the_f
         AipwAte::new().with_bootstrap_replicates(0).with_outcome_prior(source(mean, sd));
     let problem = estimator.prepare(&data, &estimand, &query).unwrap();
     let ctx = ExecutionContext::for_tests(4_105);
-    let fit =
-        estimator.fit(&problem, &mut AipwWorkspace::default(), &ctx, AssumptionSet::new()).unwrap();
+    let fit = estimator
+        .fit_kernel(&problem, &mut AipwWorkspace::default(), &ctx, AssumptionSet::new())
+        .unwrap();
     assert_hand_computed(&fit, &d, mean, sd);
     // The bootstrap refits the unregularized nuisances, so a prior with one is refused.
     let boot = AipwAte::new().with_bootstrap_replicates(50).with_outcome_prior(source(mean, sd));
     let problem = boot.prepare(&data, &estimand, &query).unwrap();
-    let refused =
-        boot.fit(&problem, &mut AipwWorkspace::default(), &ctx, AssumptionSet::new()).unwrap_err();
+    let refused = boot
+        .fit_kernel(&problem, &mut AipwWorkspace::default(), &ctx, AssumptionSet::new())
+        .unwrap_err();
     assert_eq!(refused.reason_code(), Some("route_not_supported"), "{refused}");
 }
 
@@ -147,7 +149,7 @@ fn the_aipw_estimator_route_stays_consistent_under_a_misspecified_prior() {
                 .with_outcome_prior(source([10.0, -5.0], [1e-3, 1e-3]));
             let problem = estimator.prepare(&data, &estimand, &query).unwrap();
             estimator
-                .fit(
+                .fit_kernel(
                     &problem,
                     &mut AipwWorkspace::default(),
                     &ExecutionContext::for_tests(8_000 + rep),
@@ -278,7 +280,7 @@ fn a_correct_propensity_keeps_the_estimate_consistent_under_a_badly_misspecified
             DmlAte::new().with_folds(FOLDS).with_outcome_prior(source([10.0, -5.0], [1e-3, 1e-3]));
         let problem = estimator.prepare(&data, &estimand, &query).unwrap();
         let fit = estimator
-            .fit(&problem, &ExecutionContext::for_tests(7_000 + rep), AssumptionSet::new())
+            .fit_kernel(&problem, &ExecutionContext::for_tests(7_000 + rep), AssumptionSet::new())
             .unwrap();
         estimates.push(fit.ate);
     }
@@ -391,7 +393,7 @@ mod composed {
         let estimator = DmlAte::new().with_folds(FOLDS).with_outcome_prior(source);
         let problem = estimator.prepare(&data, &estimand, &query).unwrap();
         let fit = estimator
-            .fit(&problem, &ExecutionContext::for_tests(4_201), AssumptionSet::new())
+            .fit_kernel(&problem, &ExecutionContext::for_tests(4_201), AssumptionSet::new())
             .unwrap();
         hand_computed(&fit, &d, mean, v0);
         // The treatment coordinate has no column in the per-arm regression: it is dropped, and

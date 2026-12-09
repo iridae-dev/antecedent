@@ -666,7 +666,7 @@ mod tests {
         g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
             .unwrap();
         (compiled.with_mechanisms(store), data)
     }
@@ -690,7 +690,7 @@ mod tests {
         let (model, data) = binary_treatment_scm();
         let ctx = ExecutionContext::for_tests(1);
         let sampler = WeightingDoSampler::new(VariableId::from_raw(0), VariableId::from_raw(1));
-        let res = sampler.estimate(&model, &data, 1.0, &ctx).unwrap();
+        let res = sampler.estimate_kernel(&model, &data, 1.0, &ctx).unwrap();
         let mean = WeightingDoSampler::weighted_mean(&res);
         assert!((mean - 2.0).abs() < 1e-9, "mean={mean}");
     }
@@ -744,7 +744,7 @@ mod tests {
         g.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
             .unwrap();
         (compiled.with_mechanisms(store), data)
     }
@@ -791,7 +791,7 @@ mod tests {
             OwnedColumnarStorage::try_new(schema.build().unwrap(), columns, None, None).unwrap(),
         );
         let result = WeightingDoSampler::new(VariableId::from_raw(1), VariableId::from_raw(2))
-            .estimate(&model, &data, 2.1, &ExecutionContext::for_tests(1))
+            .estimate_kernel(&model, &data, 2.1, &ExecutionContext::for_tests(1))
             .unwrap();
         assert!(
             result
@@ -818,13 +818,13 @@ mod tests {
         let sampler = WeightingDoSampler::new(VariableId::from_raw(1), VariableId::from_raw(2));
 
         // Well-supported: treatment_value near the center of the observed t range.
-        let healthy = sampler.estimate(&model, &data, 0.0, &ctx).unwrap();
+        let healthy = sampler.estimate_kernel(&model, &data, 0.0, &ctx).unwrap();
         let healthy_ess = healthy.ess.expect("weighted branch must report ess");
 
         // Tail: treatment_value far beyond the observed t range (~[-5, 5]), but not so far
         // that every kernel weight underflows to zero (which would instead trip the
         // "zero weight mass" error path, not the degeneracy path this test targets).
-        let degenerate = sampler.estimate(&model, &data, 20.0, &ctx).unwrap();
+        let degenerate = sampler.estimate_kernel(&model, &data, 20.0, &ctx).unwrap();
         let degenerate_ess = degenerate.ess.expect("weighted branch must report ess");
 
         assert!(
@@ -868,7 +868,7 @@ mod tests {
 
         let ctx = ExecutionContext::for_tests(1);
         let sampler = WeightingDoSampler::new(VariableId::from_raw(1), VariableId::from_raw(2));
-        let result = sampler.estimate(&broken_model, &data, 0.0, &ctx);
+        let result = sampler.estimate_kernel(&broken_model, &data, 0.0, &ctx);
 
         match result {
             Err(_) => {} // honest refusal: acceptable
@@ -930,7 +930,7 @@ mod tests {
         g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
             .unwrap();
         compiled.with_mechanisms(store)
     }
@@ -981,7 +981,7 @@ mod tests {
         g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
             .unwrap();
         let model = compiled.with_mechanisms(store);
 
@@ -990,11 +990,11 @@ mod tests {
         let mut ws = MechanismWorkspace::default();
         let iv = [Intervention::set(VariableId::from_raw(0), Value::f64(1.0))];
         let kde = KdeDoSampler::new(VariableId::from_raw(1))
-            .sample(&model, &iv, 40, &mut rng, &mut ws, &ctx)
+            .sample_kernel(&model, &iv, 40, &mut rng, &mut ws, &ctx)
             .unwrap();
         assert_eq!(kde.values.len(), 40);
         let mcmc = McmcDoSampler::new(VariableId::from_raw(1))
-            .sample(&model, &iv, 30, &mut rng, &mut ws, &ctx)
+            .sample_kernel(&model, &iv, 30, &mut rng, &mut ws, &ctx)
             .unwrap();
         assert_eq!(mcmc.values.len(), 30);
         assert!(mcmc.accept_rate.unwrap() > 0.0);
@@ -1005,7 +1005,7 @@ mod tests {
         let nan_step = McmcDoSampler { proposal_sd: f64::NAN, ..McmcDoSampler::new(outcome) };
         let endless = McmcDoSampler { burn_in: usize::MAX, ..McmcDoSampler::new(outcome) };
         for sampler in [wrapping, nan_step, endless] {
-            assert!(sampler.sample(&model, &iv, 30, &mut rng, &mut ws, &ctx).is_err());
+            assert!(sampler.sample_kernel(&model, &iv, 30, &mut rng, &mut ws, &ctx).is_err());
         }
     }
 
@@ -1029,7 +1029,7 @@ mod tests {
             ),
         ];
         for (case, sampler) in cases {
-            let result = sampler.sample(&model, &iv, 30, &mut rng, &mut ws, &ctx);
+            let result = sampler.sample_kernel(&model, &iv, 30, &mut rng, &mut ws, &ctx);
             assert!(
                 matches!(result, Err(ModelError::Shape { .. })),
                 "{case}: refused as a shape error before any sampling work"

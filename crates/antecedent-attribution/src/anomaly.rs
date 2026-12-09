@@ -270,7 +270,7 @@ fn score_anomalies_grouped(
 
     let engine = CounterfactualEngine::from_ref(model);
     let mut ctx = ctx.clone();
-    let exo = engine.abduct(data, AbductionMissingPolicy::Error, &ctx)?;
+    let exo = engine.abduct_kernel(data, AbductionMissingPolicy::Error, &ctx)?;
     // The exact-Shapley payoff is deterministic given (row, mask), so the
     // coalition cache changes nothing numerically — but a context without it forces
     // 2^k·(1 + k/2) evaluations per row instead of 2^k.
@@ -811,7 +811,7 @@ mod tests {
         g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
             .unwrap();
         (compiled.with_mechanisms(store), data)
     }
@@ -996,7 +996,7 @@ mod tests {
         g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let compiled = CompiledCausalModel::compile(g).unwrap();
         let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+            .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
             .unwrap();
         let model = compiled.with_mechanisms(store);
         let q = AnomalyAttributionQuery::new([VariableId::from_raw(1)], 100);

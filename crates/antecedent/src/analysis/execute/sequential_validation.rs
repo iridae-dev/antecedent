@@ -487,7 +487,7 @@ impl SequentialPass<'_> {
             let prior = estimator.prior_in_force(mechanism.prepared.design.ncols);
             let prior = PriorPredictiveCheck::for_estimator_kernel(estimator, ctx)
                 .with_n_sims(predictive_sims)
-                .check_with_prior(&mechanism.prepared, &prior, ctx)?;
+                .check_with_prior_kernel(&mechanism.prepared, &prior, ctx)?;
             // Mechanism rows are time-ordered: `full` adds the lag-1 residual
             // autocorrelation discrepancy.
             let post_check = PosteriorPredictiveCheck::for_estimator_kernel(estimator, ctx)

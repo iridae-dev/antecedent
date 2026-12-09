@@ -1110,7 +1110,7 @@ fn joint_coefficient_posterior_interval_contains_the_exact_weighted_mass() {
         slope_shift: b.clone(),
         domain: FixedBridgeDomain(ValueInterval { low: 0., high: 3. }),
     };
-    let result = declaration.interval(&source, 0.5, &ctx).unwrap();
+    let result = declaration.interval_kernel(&source, 0.5, &ctx).unwrap();
     // Posterior atoms after transformation are 0 (mass 4/8), 4 (2/8), and 12 (2/8).
     assert_eq!(result.endpoints, [0., 4.]);
     assert_eq!(result.attained_mass, 0.75);
@@ -1118,18 +1118,20 @@ fn joint_coefficient_posterior_interval_contains_the_exact_weighted_mass() {
     let mut changed = values.clone();
     changed.swap(5, 11);
     let repaired_source = DistributionArtifact::new(meta.clone(), changed).unwrap();
-    let other = declaration.interval(&repaired_source, 0.5, &ctx).unwrap();
+    let other = declaration.interval_kernel(&repaired_source, 0.5, &ctx).unwrap();
     // Same slope and source marginal values, different row coupling.
     assert_eq!(other.endpoints, [0., 5.]);
     assert_ne!(other.identity, result.identity);
     meta.identity.alignment = DrawAlignment::IndependentMarginals;
     assert!(
-        declaration.interval(&DistributionArtifact::new(meta, values).unwrap(), 0.5, &ctx).is_err()
+        declaration
+            .interval_kernel(&DistributionArtifact::new(meta, values).unwrap(), 0.5, &ctx)
+            .is_err()
     );
     bridge.source_value = ValueKind::Bootstrap;
     assert!(
         PosteriorAffineBridge { contract: bridge, ..declaration }
-            .interval(&source, 0.5, &ctx)
+            .interval_kernel(&source, 0.5, &ctx)
             .is_err()
     );
 }
@@ -1173,7 +1175,7 @@ fn whole_trial_bootstrap_interval_refits_both_sources_before_taking_quantiles() 
             replicates: 101,
             release_design: None,
         };
-        let result = experiment.construct(&ctx).unwrap();
+        let result = experiment.construct_kernel(&ctx).unwrap();
         let mut rng = CausalRng::from_seed(derive_stream(323, BRIDGE_DRAWS_STREAM));
         let mut external_rng = CausalRng::from_seed(derive_stream(323, 0xa1ff_1e02_0001));
         let mut reference = Vec::new();
@@ -1208,7 +1210,7 @@ fn whole_trial_bootstrap_interval_refits_both_sources_before_taking_quantiles() 
         near(result.endpoints[1], reference[90], 1e-12);
         // Calibration annotates and never gates: the off-design 80% construction is returned
         // with exactly the endpoints checked above, and its slot carries no coverage receipt.
-        let published = experiment.interval(&ctx).unwrap();
+        let published = experiment.interval_kernel(&ctx).unwrap();
         assert_eq!(
             published.interval.endpoints.map(f64::to_bits),
             result.endpoints.map(f64::to_bits)
@@ -1225,7 +1227,7 @@ fn whole_trial_bootstrap_interval_refits_both_sources_before_taking_quantiles() 
         for records in [Vec::new(), vec![record]] {
             let governed =
                 crate::calibration_test_support::with_calibration_records(records, || {
-                    experiment.interval(&ctx).unwrap()
+                    experiment.interval_kernel(&ctx).unwrap()
                 });
             assert!(!governed.is_calibrated(), "{:?}", governed.calibration);
             assert_ne!(
@@ -1236,7 +1238,7 @@ fn whole_trial_bootstrap_interval_refits_both_sources_before_taking_quantiles() 
         }
         let guarded =
             crate::calibration_test_support::with_calibration_records(vec![record], || {
-                experiment.interval(&ctx).unwrap()
+                experiment.interval_kernel(&ctx).unwrap()
             });
         assert_eq!(
             guarded.calibration.reason.as_deref(),
@@ -1277,20 +1279,20 @@ fn trial_bootstrap_publication_is_keyed_to_the_declared_release_design() {
         replicates: 399,
         release_design: None,
     };
-    let generic = experiment.construct(&ctx).unwrap();
+    let generic = experiment.construct_kernel(&ctx).unwrap();
     // An undeclared design is still published; its calibration slot says no record measured it.
-    let undeclared = experiment.interval(&ctx).unwrap();
+    let undeclared = experiment.interval_kernel(&ctx).unwrap();
     assert_eq!(undeclared.interval.endpoints, generic.endpoints);
     assert!(!undeclared.is_calibrated());
 
     experiment.release_design = Some(TrialBridgeReleaseDesign::SharedUniformGaussianV1);
-    let scoped = experiment.construct(&ctx).unwrap();
+    let scoped = experiment.construct_kernel(&ctx).unwrap();
     assert_ne!(scoped.identity, generic.identity);
     assert_eq!(scoped.endpoints, generic.endpoints);
     assert!(scoped.basis.key.functional.starts_with("release_design=shared_uniform_gaussian_v1;"));
 
     experiment.release_design = Some(TrialBridgeReleaseDesign::IndependentShiftedUniformV1);
-    assert!(experiment.construct(&ctx).is_err());
+    assert!(experiment.construct_kernel(&ctx).is_err());
 
     experiment.contract.source_dependence =
         Some(SourceMappingDependence::Independent { evidence: "distinct trial series".into() });
@@ -1298,13 +1300,13 @@ fn trial_bootstrap_publication_is_keyed_to_the_declared_release_design() {
         study_id: "separate-source".into(),
         surrogate_effects: vec![0.25; 23],
     };
-    assert!(experiment.construct(&ctx).is_err(), "measured sample counts must match");
+    assert!(experiment.construct_kernel(&ctx).is_err(), "measured sample counts must match");
 
     experiment.study = TrialMeanStudy::Independent {
         study_id: "separate-source".into(),
         surrogate_effects: vec![0.25; 24],
     };
-    let independent = experiment.construct(&ctx).unwrap();
+    let independent = experiment.construct_kernel(&ctx).unwrap();
     assert_ne!(independent.identity, scoped.identity);
     assert_ne!(independent.basis.key.dependence, scoped.basis.key.dependence);
     assert!(independent.basis.key.functional.starts_with(

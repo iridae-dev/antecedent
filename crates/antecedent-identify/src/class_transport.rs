@@ -77,7 +77,7 @@ fn identify_member(
     let diagram = SelectionDiagram::try_new(admg.clone(), selection_targets.to_vec())
         .map_err(IdentificationError::construction)?;
     match context {
-        Some(ctx) => TransportIdentifier::new().identify_with_context(&diagram, query, ctx),
+        Some(ctx) => TransportIdentifier::new().identify_with_context_kernel(&diagram, query, ctx),
         None => TransportIdentifier::new().identify(&diagram, query),
     }
 }

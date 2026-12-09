@@ -157,15 +157,15 @@ fn static_skeleton_searches_match_across_thread_counts() {
         let pc = Pc::new()
             .with_fdr(false)
             .with_constraints(static_constraints())
-            .run(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx)
+            .run_kernel(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx)
             .unwrap();
         let fci = Fci::new()
             .with_constraints(static_constraints())
-            .run(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx)
+            .run_kernel(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx)
             .unwrap();
         let rfci = Rfci::new()
             .with_constraints(static_constraints())
-            .run(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx)
+            .run_kernel(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx)
             .unwrap();
         (
             (links(&pc.evidence.links), sepsets(&pc.sepsets), pc.performance.ci_tests),
@@ -195,12 +195,12 @@ fn temporal_searches_match_across_thread_counts() {
         let plus = PcmciPlus::new()
             .with_fdr(false)
             .with_constraints(constraints.clone())
-            .run(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx)
+            .run_kernel(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx)
             .unwrap();
         let lpcmci = Lpcmci::new()
             .with_fdr(false)
             .with_constraints(constraints.clone())
-            .run(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx)
+            .run_kernel(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx)
             .unwrap();
         (
             (links(&plus.evidence.links), sepsets(&plus.sepsets), plus.performance.ci_tests),

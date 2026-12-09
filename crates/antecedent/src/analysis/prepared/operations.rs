@@ -510,14 +510,15 @@ impl CheckedAipwOperation {
         }
         let mut workspace = antecedent_estimate::AipwWorkspace::default();
         let estimate = if sink.is_some() {
-            let point = self.fitter.fit_checked_point(&self.preparation, &mut workspace, ctx)?;
+            let point =
+                self.fitter.fit_checked_point_kernel(&self.preparation, &mut workspace, ctx)?;
             clock.finish(STAGE_ESTIMATE_POINT);
             crate::analysis::stage::emit_stage(
                 sink,
                 &crate::analysis::stage::StageEvent::Point { estimate: point.clone() },
             );
             clock.begin(ctx, crate::analysis::stage::STAGE_UNCERTAINTY, 0.55)?;
-            let filled = self.fitter.attach_bootstrap(
+            let filled = self.fitter.attach_bootstrap_kernel(
                 self.preparation.problem(),
                 &mut workspace,
                 ctx,
@@ -527,7 +528,7 @@ impl CheckedAipwOperation {
             crate::analysis::stage::emit_uncertainty(sink, &filled);
             filled
         } else {
-            self.fitter.fit_checked(&self.preparation, &mut workspace, ctx)?
+            self.fitter.fit_checked_kernel(&self.preparation, &mut workspace, ctx)?
         };
         let cancelled = estimate.uncertainty.bootstrap.cancelled || ctx.cancellation.is_cancelled();
         if sink.is_some() && !cancelled {
@@ -1276,14 +1277,16 @@ impl CheckedLinearOperation {
         clock.begin(ctx, STAGE_ESTIMATE_POINT, 0.25)?;
         let point = if self.default_id {
             self.fitter
-                .fit_point(
+                .fit_point_kernel(
                     self.preparation.problem(),
                     workspace,
                     self.preparation.required_assumptions().clone(),
                 )
                 .map_err(CausalError::from)?
         } else {
-            self.fitter.fit_checked(&self.preparation, workspace, ctx).map_err(CausalError::from)?
+            self.fitter
+                .fit_checked_kernel(&self.preparation, workspace, ctx)
+                .map_err(CausalError::from)?
         };
         clock.finish(STAGE_ESTIMATE_POINT);
         crate::analysis::stage::emit_stage(
@@ -1294,7 +1297,7 @@ impl CheckedLinearOperation {
         clock.begin(ctx, crate::analysis::stage::STAGE_UNCERTAINTY, 0.55)?;
         let estimate = if self.default_id {
             self.fitter
-                .attach_bootstrap(self.preparation.problem(), workspace, ctx, point)
+                .attach_bootstrap_kernel(self.preparation.problem(), workspace, ctx, point)
                 .map_err(CausalError::from)?
         } else {
             point

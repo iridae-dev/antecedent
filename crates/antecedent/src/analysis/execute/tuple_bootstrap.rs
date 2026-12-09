@@ -249,7 +249,7 @@ fn prepare_tuple_target(
         source
     } else {
         adjusted_owned = observation
-            .adjust_temporal_series(
+            .adjust_temporal_series_kernel(
                 source,
                 target.query,
                 target.adjustment,
@@ -363,7 +363,7 @@ impl TupleReplicateFit<'_> {
                 let values = match fitted {
                     PreparedTupleTarget::Curve(surface) => {
                         let outcomes = observation
-                            .adjust_temporal_anchors(
+                            .adjust_temporal_anchors_kernel(
                                 source,
                                 target.query,
                                 target.adjustment,
@@ -380,7 +380,7 @@ impl TupleReplicateFit<'_> {
                         // rows; the pseudo-outcomes replace the lag-0 outcome column.
                         let outcomes = if *observation_adjusted {
                             observation
-                                .adjust_temporal_anchors(
+                                .adjust_temporal_anchors_kernel(
                                     source,
                                     target.query,
                                     target.adjustment,

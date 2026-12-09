@@ -18,7 +18,7 @@ fn input() -> NestedMarkovInput {
 #[test]
 fn posterior_receipt_replays_and_every_changed_output_refuses() {
     let ctx = ExecutionContext::for_tests(0);
-    let artifact = Artifact::build(
+    let artifact = Artifact::build_kernel(
         &input(),
         &FitOptions::default(),
         Prior::default(),
@@ -102,7 +102,7 @@ fn fractional_sampling_cancel_and_proposal_bounds_remain_refusals() {
     let ctx = ExecutionContext::for_tests(0);
     let mut declaration = input();
     declaration.regimes[0].cells[0] = 1.5;
-    let err = Artifact::build(
+    let err = Artifact::build_kernel(
         &declaration,
         &FitOptions::default(),
         Prior::default(),
@@ -111,7 +111,7 @@ fn fractional_sampling_cancel_and_proposal_bounds_remain_refusals() {
     )
     .unwrap_err();
     assert!(err.to_string().contains("integer multinomial"));
-    let err = Artifact::build(
+    let err = Artifact::build_kernel(
         &input(),
         &FitOptions::default(),
         Prior::default(),

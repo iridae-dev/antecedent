@@ -172,7 +172,7 @@ pub fn discover_cyclic_fci(
             "cyclic FCI requires simple sigma-faithful SCMs and independent equilibrium replicates; these are scientific assumptions",
         ));
     }
-    let discovery = engine.run(data, variables, workspace, ctx)?;
+    let discovery = engine.run_kernel(data, variables, workspace, ctx)?;
     Ok(CyclicFciResult {
         discovery,
         premises,

@@ -103,7 +103,11 @@ fn minnesota_bvar_matches_independent_standardized_ridge_solve() {
     graph.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
     let compiled = CompiledCausalModel::compile(graph).unwrap();
     let (store, _) = MechanismRegistry::with_bayesian_families()
-        .assign_and_fit(&compiled, &data, SelectionPolicy::RequireFamily(MechanismFamily::Bvar))
+        .assign_and_fit_kernel(
+            &compiled,
+            &data,
+            SelectionPolicy::RequireFamily(MechanismFamily::Bvar),
+        )
         .unwrap();
     let MechanismSlot::Bvar { intercept, coeffs, sigma } = store.get(DenseNodeId::from_raw(2))
     else {

@@ -404,7 +404,7 @@ fn gaussian_functional(outcomes: Vec<usize>) -> CyclicFamilyRequest {
         scc_product_density: true,
     };
     let identified =
-        CyclicFamilyRequest::Graph { request: source.clone() }.execute(&ctx()).unwrap();
+        CyclicFamilyRequest::Graph { request: source.clone() }.execute_kernel(&ctx()).unwrap();
     let CyclicFamilyAnswer::Graph(CyclicGraphReport::Identify { program: Some(program), .. }) =
         identified.answer
     else {

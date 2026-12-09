@@ -228,7 +228,7 @@ fn fci_under_a_dsep_oracle_recovers_the_mag_skeleton_and_colliders_with_sound_ma
         fci.constraints.alpha = 0.5;
         let mut ws = DiscoveryWorkspace::default();
         let result = fci
-            .run(&data, &variables, &mut ws, &ExecutionContext::for_tests(11))
+            .run_kernel(&data, &variables, &mut ws, &ExecutionContext::for_tests(11))
             .unwrap_or_else(|e| panic!("case {case}: {e}"));
         let pag = &result.evidence.graph;
         let adjacent = |i: usize, j: usize| {

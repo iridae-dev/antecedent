@@ -129,7 +129,8 @@ fn main() {
         let mut samples = Vec::with_capacity(RUNS);
         for _ in 0..RUNS {
             let started = Instant::now();
-            let result = fci.run(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap();
+            let result =
+                fci.run_kernel(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx).unwrap();
             samples.push((started.elapsed(), result));
         }
         println!(

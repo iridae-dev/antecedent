@@ -74,15 +74,16 @@ fn engine() -> (CounterfactualEngine, TabularData) {
     g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
     let compiled = CompiledCausalModel::compile(g).unwrap();
     let (store, _) = MechanismRegistry::standard()
-        .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+        .assign_and_fit_kernel(&compiled, &data, SelectionPolicy::BestScore)
         .unwrap();
     (CounterfactualEngine::new(compiled.with_mechanisms(store)), data)
 }
 
 fn bench_cf(c: &mut Criterion) {
     let (eng, data) = engine();
-    let exo =
-        eng.abduct(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1)).unwrap();
+    let exo = eng
+        .abduct_kernel(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
+        .unwrap();
     let ctx = ExecutionContext::for_tests(1);
     c.bench_function("counterfactual_predict_n100", |b| {
         b.iter(|| {
@@ -95,7 +96,7 @@ fn bench_cf(c: &mut Criterion) {
                 )]),
             }];
             let res = eng
-                .predict(&exo, &worlds, &[VariableId::from_raw(1)], false, &mut ws, &ctx)
+                .predict_kernel(&exo, &worlds, &[VariableId::from_raw(1)], false, &mut ws, &ctx)
                 .unwrap();
             assert!(res.finite_outcome_count(0, DenseNodeId::from_raw(1)) > 0);
             res
@@ -113,7 +114,7 @@ fn bench_cf(c: &mut Criterion) {
                 )]),
             }];
             let res = eng
-                .predict(&exo, &worlds, &[VariableId::from_raw(1)], false, &mut ws, &ctx)
+                .predict_kernel(&exo, &worlds, &[VariableId::from_raw(1)], false, &mut ws, &ctx)
                 .unwrap();
             assert!(res.finite_outcome_count(0, DenseNodeId::from_raw(1)) > 0);
             res
@@ -198,7 +199,7 @@ fn bench_cf_policy(c: &mut Criterion) {
     let run = |world: &CounterfactualWorld, ws: &mut MechanismWorkspace| {
         let started = Instant::now();
         let result = eng
-            .predict_retaining_outcomes(
+            .predict_retaining_outcomes_kernel(
                 &exo,
                 std::slice::from_ref(world),
                 &[outcome],
@@ -222,10 +223,11 @@ fn bench_cf_policy(c: &mut Criterion) {
 
     // Streaming and retained results are the same bits.
     let node = DenseNodeId::from_raw(2);
-    let retained =
-        eng.predict(&exo, std::slice::from_ref(&policy), &[outcome], false, &mut ws, &ctx).unwrap();
+    let retained = eng
+        .predict_kernel(&exo, std::slice::from_ref(&policy), &[outcome], false, &mut ws, &ctx)
+        .unwrap();
     let streamed = eng
-        .predict_retaining_outcomes(
+        .predict_retaining_outcomes_kernel(
             &exo,
             std::slice::from_ref(&policy),
             &[outcome],

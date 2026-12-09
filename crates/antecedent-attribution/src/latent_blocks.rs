@@ -294,10 +294,16 @@ pub fn distribution_change_blocks(
         refit_populations(graph_model, &baseline_data, &comparison_data, refit, ctx)?
     } else {
         let registry = MechanismRegistry::standard();
-        let (baseline, _) =
-            registry.assign_and_fit(graph_model, &baseline_data, SelectionPolicy::BestScore)?;
-        let (comparison, _) =
-            registry.assign_and_fit(graph_model, &comparison_data, SelectionPolicy::BestScore)?;
+        let (baseline, _) = registry.assign_and_fit_kernel(
+            graph_model,
+            &baseline_data,
+            SelectionPolicy::BestScore,
+        )?;
+        let (comparison, _) = registry.assign_and_fit_kernel(
+            graph_model,
+            &comparison_data,
+            SelectionPolicy::BestScore,
+        )?;
         (baseline, comparison)
     };
     let abduct = |store: &CompiledMechanismStore,
@@ -306,7 +312,7 @@ pub fn distribution_change_blocks(
         let model = graph_model
             .clone()
             .with_mechanisms(CompiledMechanismStore { slots: Arc::clone(&store.slots) });
-        let exogenous = CounterfactualEngine::from_ref(&model).abduct(
+        let exogenous = CounterfactualEngine::from_ref(&model).abduct_kernel(
             population,
             AbductionMissingPolicy::Error,
             ctx,

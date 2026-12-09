@@ -560,7 +560,8 @@ fn ppc_prior_sensitivity_prior_predictive_equals_the_exact_reference() {
         let name = case["name"].as_str().unwrap();
         same(&regen_prior(case), &case["draws"], name);
         let prep = problem(case);
-        let report = prior_check(case).check_with_prior(&prep, &prior_set(case), &ctx()).unwrap();
+        let report =
+            prior_check(case).check_with_prior_kernel(&prep, &prior_set(case), &ctx()).unwrap();
         assert_eq!(report.kind, PredictiveCheckKind::Prior);
         assert_report(&report, &case["expected"], name);
         assert!(report.residual.is_empty() && report.serial.is_none());
@@ -584,7 +585,8 @@ fn ppc_prior_sensitivity_prior_predictive_mean_follows_the_exact_law() {
         }
         let name = case["name"].as_str().unwrap();
         let prep = problem(case);
-        let report = prior_check(case).check_with_prior(&prep, &prior_set(case), &ctx()).unwrap();
+        let report =
+            prior_check(case).check_with_prior_kernel(&prep, &prior_set(case), &ctx()).unwrap();
         let n_sims = f64::from(report.n_sims);
         let bound = ((2.0e9_f64).ln() / (2.0 * n_sims)).sqrt() + 1.0 / (n_sims + 1.0);
         let law = &case["expected_law"];
@@ -619,26 +621,26 @@ fn ppc_prior_sensitivity_prior_predictive_reads_every_option_and_refuses_bad_inp
     let prep = problem(case);
     let prior = prior_set(case);
     let base = prior_check(case);
-    let a = base.check_with_prior(&prep, &prior, &ctx()).unwrap();
+    let a = base.check_with_prior_kernel(&prep, &prior, &ctx()).unwrap();
     assert_eq!(a.n_sims, 40);
     let b = PriorPredictiveCheck { seed: base.seed + 1, ..base.clone() }
-        .check_with_prior(&prep, &prior, &ctx())
+        .check_with_prior_kernel(&prep, &prior, &ctx())
         .unwrap();
     assert_ne!(a.predictive_mean, b.predictive_mean, "seed");
     let c = PriorPredictiveCheck { n_sims: 20, ..base.clone() }
-        .check_with_prior(&prep, &prior, &ctx())
+        .check_with_prior_kernel(&prep, &prior, &ctx())
         .unwrap();
     assert_eq!(c.n_sims, 20);
     let d = PriorPredictiveCheck { family: GlmFamily::PoissonLog, ..base.clone() }
-        .check_with_prior(&prep, &prior, &ctx())
+        .check_with_prior_kernel(&prep, &prior, &ctx())
         .unwrap();
     assert_ne!(a.predictive_mean, d.predictive_mean, "family");
     // A prior without Gaussian coefficients, or of the wrong dimension, is refused.
-    let missing = base.check_with_prior(&prep, &PriorSet::new(), &ctx()).unwrap_err();
+    let missing = base.check_with_prior_kernel(&prep, &PriorSet::new(), &ctx()).unwrap_err();
     assert!(format!("{missing:?}").contains("missing Gaussian coefficients"), "{missing:?}");
     let mut short = PriorSet::new();
     short.push(PriorSpec::GaussianCoefficients(GaussianCoefficientPrior::isotropic(2, 1.0)));
-    let wrong_dimension = base.check_with_prior(&prep, &short, &ctx()).unwrap_err();
+    let wrong_dimension = base.check_with_prior_kernel(&prep, &short, &ctx()).unwrap_err();
     assert!(
         format!("{wrong_dimension:?}").contains("coefficient dimension mismatch"),
         "{wrong_dimension:?}"
@@ -654,11 +656,11 @@ fn ppc_prior_sensitivity_prior_predictive_reads_every_option_and_refuses_bad_inp
     let mut loose4 = loose.clone();
     loose4.specs[1] = PriorSpec::KnownResidualVariance(4.0);
     let sd1 = PriorPredictiveCheck { n_sims: 4000, ..base.clone() }
-        .check_with_prior(&prep, &loose, &ctx())
+        .check_with_prior_kernel(&prep, &loose, &ctx())
         .unwrap()
         .predictive_sd;
     let sd4 = PriorPredictiveCheck { n_sims: 4000, ..base }
-        .check_with_prior(&prep, &loose4, &ctx())
+        .check_with_prior_kernel(&prep, &loose4, &ctx())
         .unwrap()
         .predictive_sd;
     assert!((sd4 / sd1 - 2.0).abs() < 1e-6, "sd ratio {}", sd4 / sd1);

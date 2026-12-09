@@ -1386,7 +1386,7 @@ impl super::super::Study {
             let outcome = if conditional {
                 let q = antecedent_core::ConditionalEffectQuery::try_new(query.clone())?;
                 ConditionalLinearAdjustment::new()
-                    .estimate(data, &atom.estimand, &q, inner)
+                    .estimate_kernel(data, &atom.estimand, &q, inner)
                     .map_err(CausalError::from)
             } else {
                 estimate_static_effect(

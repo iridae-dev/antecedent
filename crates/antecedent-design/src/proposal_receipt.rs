@@ -1198,10 +1198,10 @@ fn run_family(
                     regime
                 })
                 .collect();
-            f.check_regimes(as_proposed, ctx)
+            f.check_regimes_kernel(as_proposed, ctx)
         }
         RepairFamilyRef::Backdoor(f) => f.check_regimes(regimes, ctx),
-        RepairFamilyRef::ZTransport(f) => f.check_regimes(
+        RepairFamilyRef::ZTransport(f) => f.check_regimes_kernel(
             regimes
                 .iter()
                 .cloned()
@@ -1212,10 +1212,10 @@ fn run_family(
                 .collect(),
             ctx,
         ),
-        RepairFamilyRef::FrontDoor(f) => f.check_regimes(regimes, ctx),
-        RepairFamilyRef::Instrument(f) => f.check_regimes(regimes, ctx),
-        RepairFamilyRef::Hedge(f) => f.check_regimes(regimes, ctx),
-        RepairFamilyRef::Sensitivity(f) => f.check_regimes(regimes, ctx),
+        RepairFamilyRef::FrontDoor(f) => f.check_regimes_kernel(regimes, ctx),
+        RepairFamilyRef::Instrument(f) => f.check_regimes_kernel(regimes, ctx),
+        RepairFamilyRef::Hedge(f) => f.check_regimes_kernel(regimes, ctx),
+        RepairFamilyRef::Sensitivity(f) => f.check_regimes_kernel(regimes, ctx),
     };
     verdict.map_err(|RepairCancelled| ProposalReceiptError::cancelled())
 }

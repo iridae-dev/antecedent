@@ -728,7 +728,7 @@ fn native_continuous_history_default_bootstrap_is_fixed_and_replays() {
     assert_eq!(default.law(), explicit.law());
     // The compatibility recipe belongs to inference, not the context RNG.
     assert_eq!(
-        recipe.execute_native(&JointDesignInference::Frequentist, &other_ctx).unwrap(),
+        recipe.execute_native_kernel(&JointDesignInference::Frequentist, &other_ctx).unwrap(),
         *default.law()
     );
     let artifact = default.export_artifact().unwrap();

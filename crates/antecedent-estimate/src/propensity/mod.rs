@@ -272,11 +272,11 @@ mod tests {
         let boot = PropensityWeighting::new().with_bootstrap_replicates(30);
         let prep = boot.prepare(&data, &estimand, &query).unwrap();
         let mut ws = PropensityEstimationWorkspace::default();
-        let full = boot.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let full = boot.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         let point_only = boot.clone().with_bootstrap_replicates(0);
-        let point = point_only.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let point = point_only.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert!(point.se_bootstrap().is_none());
-        let attached = boot.attach_bootstrap(&prep, &mut ws, &ctx(), point).unwrap();
+        let attached = boot.attach_bootstrap_kernel(&prep, &mut ws, &ctx(), point).unwrap();
         assert_eq!(attached.ate.to_bits(), full.ate.to_bits());
         assert_eq!(attached.se_analytic().to_bits(), full.se_analytic().to_bits());
         assert!(full.se_bootstrap().is_some());
@@ -295,11 +295,11 @@ mod tests {
         let boot = PropensityStratification::new().with_bootstrap_replicates(30);
         let prep = boot.prepare(&data, &estimand, &query).unwrap();
         let mut ws = PropensityEstimationWorkspace::default();
-        let full = boot.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let full = boot.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         let point_only = boot.clone().with_bootstrap_replicates(0);
-        let point = point_only.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let point = point_only.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert!(point.se_bootstrap().is_none());
-        let attached = boot.attach_bootstrap(&prep, &mut ws, &ctx(), point).unwrap();
+        let attached = boot.attach_bootstrap_kernel(&prep, &mut ws, &ctx(), point).unwrap();
         assert_eq!(attached.ate.to_bits(), full.ate.to_bits());
         assert!(full.se_bootstrap().is_some());
         assert_eq!(attached.se_bootstrap(), full.se_bootstrap());
@@ -317,7 +317,7 @@ mod tests {
         let est = PropensityWeighting::new().with_bootstrap_replicates(30);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = PropensityEstimationWorkspace::default();
-        let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert!((effect.ate - 2.0).abs() < 0.3, "ate={}", effect.ate);
         assert!(effect.se_bootstrap().is_some());
         assert!(effect.diagnostics.overlap_report.is_some());
@@ -332,7 +332,7 @@ mod tests {
         let est = PropensityWeighting::new().with_bootstrap_replicates(0);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = PropensityEstimationWorkspace::default();
-        let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert!((effect.ate - 2.0).abs() < 0.4, "att={}", effect.ate);
     }
 
@@ -345,7 +345,7 @@ mod tests {
         let trimmed = PropensityWeighting { overlap: trim_overlap(), ..untrimmed.clone() };
         let mut ws = PropensityEstimationWorkspace::default();
         let raw = untrimmed
-            .fit(
+            .fit_kernel(
                 &untrimmed.prepare(&data, &estimand, &query).unwrap(),
                 &mut ws,
                 &ctx(),
@@ -353,7 +353,7 @@ mod tests {
             )
             .unwrap();
         let clean = trimmed
-            .fit(
+            .fit_kernel(
                 &trimmed.prepare(&data, &estimand, &query).unwrap(),
                 &mut ws,
                 &ctx(),
@@ -409,7 +409,7 @@ mod tests {
         let est = PropensityStratification::new().with_bootstrap_replicates(30);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = PropensityEstimationWorkspace::default();
-        let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert!((effect.ate - 2.0).abs() < 0.3, "ate={}", effect.ate);
         assert!(effect.se_bootstrap().is_some());
     }
@@ -436,7 +436,7 @@ mod tests {
         let est = PropensityMatching::new().with_bootstrap_replicates(30);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = PropensityEstimationWorkspace::default();
-        let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert!((effect.ate - 2.0).abs() < 0.3, "att={}", effect.ate);
         assert!(effect.se_bootstrap().is_none());
         assert!(effect.se_analytic().is_finite() && effect.se_analytic() > 0.0);
@@ -451,10 +451,10 @@ mod tests {
         let est = PropensityMatching::new().with_bootstrap_replicates(0);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = PropensityEstimationWorkspace::default();
-        let _ = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let _ = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         let builds_after_first = ws.matching_index_builds;
         assert!(builds_after_first >= 1);
-        let _ = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let _ = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert_eq!(
             ws.matching_index_builds, builds_after_first,
             "identical donor geometry must not rebuild MatchingIndex"
@@ -469,11 +469,11 @@ mod tests {
         let est = PropensityWeighting::new().with_bootstrap_replicates(40);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = PropensityEstimationWorkspace::default();
-        let _ = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let _ = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         let ols_grows = ws.propensity.ols.grow_count;
         let score_grows = ws.propensity.scores_grow_count;
         let scratch_ptr = ws.propensity.ols.scratch.as_ptr();
-        let _ = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let _ = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert_eq!(ws.propensity.ols.grow_count, ols_grows);
         assert_eq!(ws.propensity.scores_grow_count, score_grows);
         assert_eq!(ws.propensity.ols.scratch.as_ptr(), scratch_ptr);
@@ -502,7 +502,7 @@ mod tests {
         let est = DistanceMatching::new().with_bootstrap_replicates(30);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = PropensityEstimationWorkspace::default();
-        let effect = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let effect = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert!((effect.ate - 2.0).abs() < 0.3, "att={}", effect.ate);
         assert!(effect.se_bootstrap().is_none());
         assert!(effect.se_analytic().is_finite() && effect.se_analytic() > 0.0);
@@ -578,9 +578,9 @@ mod tests {
 
         let mut ws = PropensityEstimationWorkspace::default();
         let prep = untrimmed.prepare(&data, &estimand, &query).unwrap();
-        let raw = untrimmed.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let raw = untrimmed.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         let prep = trimmed.prepare(&data, &estimand, &query).unwrap();
-        let clean = trimmed.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let clean = trimmed.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
 
         assert!((raw.ate - 2.0).abs() > 1.0, "outlier should distort untrimmed ate={}", raw.ate);
         assert!((clean.ate - 2.0).abs() < 0.35, "trimmed ate={}", clean.ate);
@@ -599,9 +599,9 @@ mod tests {
 
         let mut ws = PropensityEstimationWorkspace::default();
         let prep = untrimmed.prepare(&data, &estimand, &query).unwrap();
-        let raw = untrimmed.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let raw = untrimmed.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         let prep = trimmed.prepare(&data, &estimand, &query).unwrap();
-        let clean = trimmed.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let clean = trimmed.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
 
         assert!((raw.ate - 2.0).abs() > 1.0, "outlier should distort untrimmed att={}", raw.ate);
         assert!((clean.ate - 2.0).abs() < 0.35, "trimmed att={}", clean.ate);
@@ -627,7 +627,7 @@ mod tests {
         // length mismatch first); the multiway variance itself is then refused because
         // matching has no valid clustered standard error.
         let err = est
-            .fit(
+            .fit_kernel(
                 &est.prepare(&data, &estimand, &query).unwrap(),
                 &mut ws,
                 &ctx(),
@@ -651,9 +651,9 @@ mod tests {
 
         let mut ws = PropensityEstimationWorkspace::default();
         let prep = untrimmed.prepare(&data, &estimand, &query).unwrap();
-        let raw = untrimmed.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let raw = untrimmed.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         let prep = trimmed.prepare(&data, &estimand, &query).unwrap();
-        let clean = trimmed.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let clean = trimmed.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
 
         assert!((raw.ate - 2.0).abs() > 1.0, "outlier should distort untrimmed att={}", raw.ate);
         assert!((clean.ate - 2.0).abs() < 0.35, "trimmed att={}", clean.ate);
@@ -679,7 +679,7 @@ mod tests {
         // length mismatch first); the multiway variance itself is then refused because
         // matching has no valid clustered standard error.
         let err = est
-            .fit(
+            .fit_kernel(
                 &est.prepare(&data, &estimand, &query).unwrap(),
                 &mut ws,
                 &ctx(),
@@ -722,7 +722,9 @@ mod tests {
                     .with_panel_times(times.clone());
                 let mut ws = PropensityEstimationWorkspace::default();
                 let prep = propensity.prepare(&data, &estimand, &query).unwrap();
-                let err = propensity.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap_err();
+                let err = propensity
+                    .fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new())
+                    .unwrap_err();
                 assert!(
                     matches!(
                         err,
@@ -739,7 +741,8 @@ mod tests {
                     .with_panel_times(times.clone());
                 let mut ws = PropensityEstimationWorkspace::default();
                 let prep = distance.prepare(&data, &estimand, &query).unwrap();
-                let err = distance.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap_err();
+                let err =
+                    distance.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap_err();
                 assert!(
                     matches!(
                         err,
@@ -752,7 +755,7 @@ mod tests {
             let supported = PropensityMatching::new().with_bootstrap_replicates(0);
             let mut ws = PropensityEstimationWorkspace::default();
             let prep = supported.prepare(&data, &estimand, &query).unwrap();
-            let fit = supported.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+            let fit = supported.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
             assert!(fit.se_analytic().is_finite() && fit.se_analytic() > 0.0, "{target:?}");
         }
     }
@@ -781,7 +784,7 @@ mod tests {
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         assert!(prep.target_weights.is_some());
         let mut ws = PropensityEstimationWorkspace::default();
-        let fit = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
+        let fit = est.fit_kernel(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap();
         assert!((fit.ate - 2.0).abs() < 0.35, "weighted ate={}", fit.ate);
     }
 

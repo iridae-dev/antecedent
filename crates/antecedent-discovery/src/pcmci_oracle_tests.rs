@@ -294,7 +294,7 @@ fn pcmci_under_a_dsep_oracle_returns_exactly_the_lagged_parents() {
                 graph: Arc::clone(&graph),
                 observed: (0..m).collect(),
             }))
-            .run(
+            .run_kernel(
                 &data,
                 &variables,
                 &mut DiscoveryWorkspace::default(),
@@ -344,7 +344,7 @@ fn pcmci_plus_under_a_dsep_oracle_recovers_adjacencies_and_sound_orientations() 
                 graph: Arc::clone(&graph),
                 observed: (0..m).collect(),
             }))
-            .run(
+            .run_kernel(
                 &data,
                 &variables,
                 &mut DiscoveryWorkspace::default(),

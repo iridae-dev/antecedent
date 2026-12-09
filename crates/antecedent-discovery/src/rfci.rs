@@ -650,7 +650,8 @@ mod tests {
         let rfci =
             Rfci::new().with_fdr(false).with_ci(Arc::new(OracleCi::new(adjacencies.clone())));
         let mut ws = DiscoveryWorkspace::default();
-        let result = rfci.run(&data, &vars, &mut ws, &ExecutionContext::for_tests(seed)).unwrap();
+        let result =
+            rfci.run_kernel(&data, &vars, &mut ws, &ExecutionContext::for_tests(seed)).unwrap();
         assert_eq!(result.algorithm.id.as_ref(), "rfci");
         // No Possible-D-Sep iteration label.
         assert!(result.iterations.iter().all(|i| !i.label.contains("possible_d_sep")));
@@ -688,7 +689,7 @@ mod tests {
         let mut ws = DiscoveryWorkspace::default();
         let err = Rfci::new()
             .with_fdr(true)
-            .run(&data, &vars, &mut ws, &ExecutionContext::for_tests(4))
+            .run_kernel(&data, &vars, &mut ws, &ExecutionContext::for_tests(4))
             .unwrap_err();
         assert!(
             matches!(err, DiscoveryError::Unsupported { message } if message.contains("Lemma 3.1")),

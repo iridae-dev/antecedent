@@ -135,7 +135,7 @@ fn assess(
 ) -> StalenessReport {
     let base =
         StalenessBaseline::build_kernel(&baseline.data(), &plan(bayesian), policy, &ctx()).unwrap();
-    base.assess(&new.data(), policy, &ctx()).unwrap()
+    base.assess_kernel(&new.data(), policy, &ctx()).unwrap()
 }
 
 fn exceeded(report: &StalenessReport, kind: FindingKind, subject: &str) -> bool {
@@ -250,13 +250,13 @@ fn schema_change_and_too_few_rows_are_refused_with_a_next_attempt() {
         TabularData::from_f64_columns(columns.iter().map(|(n, v)| (*n, v.as_slice()))).unwrap();
     let baseline =
         StalenessBaseline::build_kernel(&base.data(), &plan(false), &policy(), &ctx()).unwrap();
-    let report = baseline.assess(&wider, &policy(), &ctx()).unwrap();
+    let report = baseline.assess_kernel(&wider, &policy(), &ctx()).unwrap();
     assert_eq!(report.recommendation, Recommendation::Refuse);
     assert!(exceeded(&report, FindingKind::SchemaChange, "schema"));
     assert!(report.next_attempt.contains("project the new data"));
 
     let tiny = Scenario::null(12, 53).data();
-    let report = baseline.assess(&tiny, &policy(), &ctx()).unwrap();
+    let report = baseline.assess_kernel(&tiny, &policy(), &ctx()).unwrap();
     assert_eq!(report.recommendation, Recommendation::Refuse);
     assert!(exceeded(&report, FindingKind::InsufficientData, "complete_rows"));
     assert!(!report.next_attempt.is_empty());
@@ -318,7 +318,7 @@ fn values_beyond_the_recorded_range_are_support_loss() {
         TabularData::from_f64_columns(columns.iter().map(|(n, v)| (*n, v.as_slice()))).unwrap();
     let baseline =
         StalenessBaseline::build_kernel(&base.data(), &plan(false), &policy(), &ctx()).unwrap();
-    let report = baseline.assess(&data, &policy(), &ctx()).unwrap();
+    let report = baseline.assess_kernel(&data, &policy(), &ctx()).unwrap();
     let support =
         report.findings().find(|f| f.kind == FindingKind::SupportLoss && f.subject == "z2");
     assert!(support.is_some(), "{report:#?}");
@@ -389,7 +389,7 @@ fn categorical_levels_that_appear_or_disappear_are_level_changes() {
         &(0..n).map(|i| i % 3).collect::<Vec<_>>(),
     );
     let baseline = StalenessBaseline::build_kernel(&old, &plan(false), &policy(), &ctx()).unwrap();
-    let report = baseline.assess(&new, &policy(), &ctx()).unwrap();
+    let report = baseline.assess_kernel(&new, &policy(), &ctx()).unwrap();
     assert!(exceeded(&report, FindingKind::LevelChange, "region:d"), "{report:#?}");
     assert!(exceeded(&report, FindingKind::LevelChange, "region:c"));
     assert_eq!(report.recommendation, Recommendation::Refresh);
@@ -405,7 +405,7 @@ fn an_exported_baseline_is_consumed_without_the_producer() {
     let bytes = baseline.export().unwrap();
     drop(baseline);
     let direct =
-        StalenessBaseline::consume(&bytes).unwrap().assess(&new, &policy(), &ctx()).unwrap();
+        StalenessBaseline::consume(&bytes).unwrap().assess_kernel(&new, &policy(), &ctx()).unwrap();
     let consumed = assess_exported_baseline(&bytes, &new, &policy(), &ctx()).unwrap();
     assert_eq!(consumed.identity, direct.identity);
     assert_eq!(consumed.recommendation, direct.recommendation);
@@ -438,7 +438,8 @@ fn reports_are_identical_across_thread_counts_and_concurrent_callers() {
     let new =
         Scenario { z1_weights: [0.1, 0.15, 0.2, 0.25, 0.3], ..Scenario::null(800, 132) }.data();
     let baseline = StalenessBaseline::build_kernel(&base, &plan(true), &policy(), &ctx()).unwrap();
-    let reference = baseline.assess(&new, &policy(), &ExecutionContext::for_tests(1)).unwrap();
+    let reference =
+        baseline.assess_kernel(&new, &policy(), &ExecutionContext::for_tests(1)).unwrap();
     std::thread::scope(|scope| {
         let handles: Vec<_> = [1u32, 2, 4, 8]
             .into_iter()
@@ -446,7 +447,7 @@ fn reports_are_identical_across_thread_counts_and_concurrent_callers() {
                 let (baseline, new) = (&baseline, &new);
                 scope.spawn(move || {
                     baseline
-                        .assess(new, &policy(), &ExecutionContext::production(99, threads))
+                        .assess_kernel(new, &policy(), &ExecutionContext::production(99, threads))
                         .unwrap()
                 })
             })
@@ -470,7 +471,7 @@ fn a_tiny_admission_pool_refuses_before_allocating() {
     ));
     let baseline = StalenessBaseline::build_kernel(&data, &plan(false), &policy(), &ctx()).unwrap();
     assert!(matches!(
-        baseline.assess(&data, &policy(), &tiny),
+        baseline.assess_kernel(&data, &policy(), &tiny),
         Err(StalenessError::Admission { .. })
     ));
 }
@@ -507,7 +508,7 @@ fn masked_numeric_and_categorical_profiles_exclude_screen_rows_and_keep_source_i
     assert_eq!(baseline.wire().overlap, expected.wire().overlap);
     assert_eq!(baseline.wire().checks, expected.wire().checks);
     assert_ne!(baseline.snapshot(), expected.snapshot());
-    let report = baseline.assess(&masked, &policy(), &ctx()).unwrap();
+    let report = baseline.assess_kernel(&masked, &policy(), &ctx()).unwrap();
     assert_eq!(report.new_rows, 200);
     assert_eq!(report.old_snapshot, report.new_snapshot);
     assert_eq!(report.recommendation, Recommendation::Reuse);
@@ -523,7 +524,7 @@ fn nonunit_active_observation_weights_refuse_unweighted_profiles() {
     ));
     let ordinary = StalenessBaseline::build_kernel(&data, &plan(false), &policy(), &ctx()).unwrap();
     assert!(matches!(
-        ordinary.assess(&weighted, &policy(), &ctx()),
+        ordinary.assess_kernel(&weighted, &policy(), &ctx()),
         Err(StalenessError::Unsupported(_))
     ));
     let unit = data.with_weights(vec![1.0; 400].into()).unwrap();
@@ -550,7 +551,7 @@ fn exported_assessment_funds_decoded_baseline_and_workspace_together_and_release
     assert_eq!(pool.available().bytes(), generous);
 
     let tiny = ctx().with_admission(AdmissionPool::fixed(1, 1));
-    let workspace = match baseline.assess(&data, &policy(), &tiny).unwrap_err() {
+    let workspace = match baseline.assess_kernel(&data, &policy(), &tiny).unwrap_err() {
         StalenessError::Admission { bytes, .. } => bytes,
         other => panic!("expected workspace admission refusal, got {other:?}"),
     };
@@ -575,7 +576,7 @@ fn exported_assessment_funds_decoded_baseline_and_workspace_together_and_release
     ));
     assert_eq!(pool.available().bytes(), 1);
 
-    let expected = baseline.assess(&data, &policy(), &ctx()).unwrap();
+    let expected = baseline.assess_kernel(&data, &policy(), &ctx()).unwrap();
     let pool = AdmissionPool::fixed(1, generous);
     let context = ctx().with_admission(pool.clone());
     let report = assess_exported_baseline(&bytes, &data, &policy(), &context).unwrap();

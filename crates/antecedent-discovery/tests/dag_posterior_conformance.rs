@@ -92,15 +92,17 @@ fn static_engines(
         .map(|engine| {
             let post = match *engine {
                 "ExactDagPosterior" => {
-                    ExactDagPosterior::new().run(data, vars, &prior, family, &mut ws, &ctx)
+                    ExactDagPosterior::new().run_kernel(data, vars, &prior, family, &mut ws, &ctx)
                 }
                 "StructureMcmc" => {
-                    StructureMcmc::new().run(data, vars, &prior, family, &mut ws, &ctx)
+                    StructureMcmc::new().run_kernel(data, vars, &prior, family, &mut ws, &ctx)
                 }
-                "OrderMcmc" => OrderMcmc::new().run(data, vars, &prior, family, &mut ws, &ctx),
+                "OrderMcmc" => {
+                    OrderMcmc::new().run_kernel(data, vars, &prior, family, &mut ws, &ctx)
+                }
                 "CiScreenedPosterior" => CiScreenedPosterior::new()
                     .with_mcmc(StructureMcmc::new().with_diagnostics_gate(screened_gate))
-                    .run(data, vars, &prior, family, &mut ws, &ctx),
+                    .run_kernel(data, vars, &prior, family, &mut ws, &ctx),
                 other => panic!("fixture names engine {other}, which this test does not run"),
             };
             ((*engine).to_owned(), post.unwrap_or_else(|e| panic!("{engine}: {e}")))

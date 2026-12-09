@@ -126,7 +126,7 @@ fn the_search_reaches_the_closed_form_tracking_optimum_on_held_out_noise() {
         PolicySearchOptions { seed: 5, max_evaluations: 600, ..PolicySearchOptions::default() },
     )
     .unwrap()
-    .execute(&src, &ctx)
+    .execute_kernel(&src, &ctx)
     .unwrap();
     // Optimal price 25 gives demand N(30, 1): expected loss 1 per step, utility -HORIZON.
     let optimum = -(HORIZON as f64);

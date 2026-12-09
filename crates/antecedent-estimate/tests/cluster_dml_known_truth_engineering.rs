@@ -105,7 +105,7 @@ fn balanced_cluster_effects_have_exact_cross_fitted_scores_and_sampling_variance
         .with_bootstrap_replicates(0)
         .with_cluster_ids(raw.cluster.clone());
     let fitted = est
-        .fit(
+        .fit_kernel(
             &est.prepare(&data, &estimand, &query).unwrap(),
             &mut AipwWorkspace::default(),
             &ExecutionContext::for_tests(72),

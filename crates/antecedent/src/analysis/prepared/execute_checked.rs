@@ -196,7 +196,7 @@ impl PreparedStudy {
         let mut workspace = antecedent_estimate::FrontDoorWorkspace::default();
         let estimate = operation
             .fitter
-            .fit_checked(&operation.preparation, &mut workspace, ctx)
+            .fit_checked_kernel(&operation.preparation, &mut workspace, ctx)
             .map_err(CausalError::from)?;
         self.assemble_checked_static_effect(
             data,
@@ -246,11 +246,13 @@ impl PreparedStudy {
         }
         let estimate = match operation {
             CheckedIvOperation::Wald { fitter, preparation } => {
-                fitter.fit_checked(preparation, ctx).map_err(CausalError::from)?
+                fitter.fit_checked_kernel(preparation, ctx).map_err(CausalError::from)?
             }
             CheckedIvOperation::TwoSls { fitter, preparation } => {
                 let mut workspace = antecedent_estimate::TwoStageLeastSquaresWorkspace::default();
-                fitter.fit_checked(preparation, &mut workspace, ctx).map_err(CausalError::from)?
+                fitter
+                    .fit_checked_kernel(preparation, &mut workspace, ctx)
+                    .map_err(CausalError::from)?
             }
         };
         self.assemble_checked_static_effect(
@@ -315,7 +317,7 @@ impl PreparedStudy {
         };
         let estimate = operation
             .fitter
-            .fit(
+            .fit_kernel(
                 &operation.preparation,
                 &mut workspace,
                 ctx,

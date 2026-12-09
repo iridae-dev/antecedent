@@ -139,7 +139,7 @@ fn jpcmci_plus_tigramite_matrix_is_reproducible() {
         });
         let mut workspace = DiscoveryWorkspace::default();
         let result = algorithm
-            .run(&data, &variables, &mut workspace, &ExecutionContext::for_tests(0x4A_C0))
+            .run_kernel(&data, &variables, &mut workspace, &ExecutionContext::for_tests(0x4A_C0))
             .unwrap();
         let native: BTreeSet<LinkKey> = result
             .evidence

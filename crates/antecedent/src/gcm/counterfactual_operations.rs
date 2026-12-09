@@ -370,7 +370,7 @@ impl CheckedCounterfactualOperation {
         // is moved back out without a copy.
         let model = Arc::new(model);
         let engine = CounterfactualEngine::shared(Arc::clone(&model));
-        let exo = engine.abduct(data, AbductionMissingPolicy::Error, ctx)?;
+        let exo = engine.abduct_kernel(data, AbductionMissingPolicy::Error, ctx)?;
         let ite = ite_from_abduction(
             &engine,
             exo,
@@ -398,7 +398,7 @@ impl CheckedCounterfactualOperation {
         let nodes = contrast_outcome_nodes(&model, &target.outcomes)?;
         let model = Arc::new(model);
         let engine = CounterfactualEngine::shared(Arc::clone(&model));
-        let exo = engine.abduct(data, AbductionMissingPolicy::Error, ctx)?;
+        let exo = engine.abduct_kernel(data, AbductionMissingPolicy::Error, ctx)?;
         let set = contrasts_from_abduction(&engine, exo, &target.request(), &nodes, ctx)?;
         drop(engine);
         let model = Arc::try_unwrap(model).unwrap_or_else(|shared| (*shared).clone());
@@ -551,7 +551,7 @@ impl NestedCounterfactualOperation {
             fit_nested_mechanisms(&compiled, data, self.outcome_mechanism, self.query.outcome)?;
         let engine = CounterfactualEngine::new(compiled.with_mechanisms(store));
         let exo = engine
-            .abduct(data, AbductionMissingPolicy::Error, ctx)
+            .abduct_kernel(data, AbductionMissingPolicy::Error, ctx)
             .map_err(CausalError::rejected)?;
         let control_outer = [self.outer_world.clone()];
         let active_inner = [self.active_inner_world.clone()];
@@ -620,7 +620,7 @@ pub(crate) fn fit_nested_mechanisms_polled(
     };
     match mechanism {
         NestedOutcomeMechanism::LinearGaussian => Ok(MechanismRegistry::standard()
-            .assign_and_fit_polled(
+            .assign_and_fit_polled_kernel(
                 compiled,
                 data,
                 SelectionPolicy::RequireFamily(MechanismFamily::LinearGaussian),
@@ -663,7 +663,7 @@ fn fit_non_separable_nested_outcome_polled(
 ) -> Result<CompiledMechanismStore, CausalError> {
     let registry = MechanismRegistry::standard();
     let (_, mut assignments) = registry
-        .assign_and_fit_polled(
+        .assign_and_fit_polled_kernel(
             compiled,
             data,
             SelectionPolicy::RequireFamily(MechanismFamily::LinearGaussian),
@@ -687,10 +687,10 @@ fn fit_non_separable_nested_outcome_polled(
         });
     }
     let weights = vec![1.0_f64; data.row_count()];
-    registry.refit_weighted_polled(compiled, data, &assignments, &weights, cancelled).map_err(|e| {
-        match e {
+    registry
+        .refit_weighted_polled_kernel(compiled, data, &assignments, &weights, cancelled)
+        .map_err(|e| match e {
             ModelError::Cancelled => CausalError::Cancelled { stage },
             other => map_mechanism_fit(other),
-        }
-    })
+        })
 }

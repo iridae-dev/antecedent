@@ -291,7 +291,7 @@ impl CompiledNestedMarkovPosterior {
     pub fn fit(&self, ctx: &ExecutionContext) -> Result<NestedPosteriorArtifact, IoError> {
         let publication = self.program.gate(ctx).map_err(|refusal| io_refusal(&refusal))?;
         let input = self.program.input();
-        publication.finish(NestedPosteriorArtifact::build(
+        publication.finish(NestedPosteriorArtifact::build_kernel(
             &input.input,
             &input.options,
             input.prior.clone(),
@@ -312,7 +312,7 @@ impl CompiledNestedMarkovPosterior {
     ) -> Result<(NestedPosteriorArtifact, MeasuredInference), IoError> {
         let publication = self.program.gate(ctx).map_err(|refusal| io_refusal(&refusal))?;
         let input = self.program.input();
-        publication.finish(NestedPosteriorArtifact::build_measured(
+        publication.finish(NestedPosteriorArtifact::build_measured_kernel(
             &input.input,
             &input.options,
             input.prior.clone(),

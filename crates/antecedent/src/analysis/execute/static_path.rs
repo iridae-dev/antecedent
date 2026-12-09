@@ -382,7 +382,7 @@ impl<'a> StaticAteExecution<'a> {
             return Err(CausalError::Cancelled { stage: "estimate_point" });
         }
         let ceiling = ctx.memory_limit_bytes().unwrap_or(u64::MAX / 4);
-        let streamed = fitter.estimate_streamed(
+        let streamed = fitter.estimate_streamed_kernel(
             &self.data_est,
             &self.estimand_est,
             &self.query_est,
@@ -451,7 +451,7 @@ impl<'a> StaticAteExecution<'a> {
                 // Its bootstrap belongs to the uncertainty stage below, even
                 // though the checked receipt retains the same bound design.
                 fitter
-                    .fit_point(
+                    .fit_point_kernel(
                         receipt.problem(),
                         &mut ws.estimate.linear,
                         receipt.required_assumptions().clone(),
@@ -459,7 +459,7 @@ impl<'a> StaticAteExecution<'a> {
                     .map_err(CausalError::from)?
             } else {
                 fitter
-                    .fit_checked(receipt, &mut ws.estimate.linear, ctx)
+                    .fit_checked_kernel(receipt, &mut ws.estimate.linear, ctx)
                     .map_err(CausalError::from)?
             }
         } else if let Some(estimate) = streamed_nuisance {
@@ -476,22 +476,22 @@ impl<'a> StaticAteExecution<'a> {
             }
             operation
                 .fitter
-                .fit_checked(&operation.preparation, &mut ws.estimate.aipw, ctx)
+                .fit_checked_kernel(&operation.preparation, &mut ws.estimate.aipw, ctx)
                 .map_err(CausalError::from)?
         } else if let Some(operation) = prepared_frontdoor {
             self.check_prepared_frontdoor_lowering(operation)?;
             operation
                 .fitter
-                .fit_checked(&operation.preparation, &mut ws.frontdoor, ctx)
+                .fit_checked_kernel(&operation.preparation, &mut ws.frontdoor, ctx)
                 .map_err(CausalError::from)?
         } else if let Some((fitter, receipt)) = &checked.frontdoor_linear {
-            fitter.fit_checked(receipt, &mut ws.frontdoor, ctx).map_err(CausalError::from)?
+            fitter.fit_checked_kernel(receipt, &mut ws.frontdoor, ctx).map_err(CausalError::from)?
         } else if let Some((fitter, receipt)) = &checked.frontdoor_functional {
             fitter.fit_checked(receipt, ctx).map_err(CausalError::from)?
         } else if let Some((fitter, receipt)) = &checked.wald {
-            fitter.fit_checked(receipt, ctx).map_err(CausalError::from)?
+            fitter.fit_checked_kernel(receipt, ctx).map_err(CausalError::from)?
         } else if let Some((fitter, receipt)) = &checked.two_sls {
-            fitter.fit_checked(receipt, &mut ws.iv, ctx).map_err(CausalError::from)?
+            fitter.fit_checked_kernel(receipt, &mut ws.iv, ctx).map_err(CausalError::from)?
         } else {
             estimate_static_effect(
                 &checked.spec,
@@ -627,11 +627,11 @@ impl<'a> StaticAteExecution<'a> {
         }
         Ok(match operation {
             super::super::prepared::CheckedIvOperation::Wald { fitter, preparation } => {
-                fitter.fit_checked(preparation, ctx).map_err(CausalError::from)?
+                fitter.fit_checked_kernel(preparation, ctx).map_err(CausalError::from)?
             }
-            super::super::prepared::CheckedIvOperation::TwoSls { fitter, preparation } => {
-                fitter.fit_checked(preparation, iv_workspace, ctx).map_err(CausalError::from)?
-            }
+            super::super::prepared::CheckedIvOperation::TwoSls { fitter, preparation } => fitter
+                .fit_checked_kernel(preparation, iv_workspace, ctx)
+                .map_err(CausalError::from)?,
         })
     }
 
@@ -758,7 +758,7 @@ impl<'a> StaticAteExecution<'a> {
             crate::estimator_spec::declared_sampling(self.study.declared.sampling_design);
         fitter.inference.bootstrap_replicates = self.study.settings.bootstrap_replicates;
         let filled = fitter
-            .attach_bootstrap(receipt.problem(), &mut ws.frontdoor, ctx, point)
+            .attach_bootstrap_kernel(receipt.problem(), &mut ws.frontdoor, ctx, point)
             .map_err(CausalError::from)?;
         self.clock.finish(super::super::stage::STAGE_UNCERTAINTY);
         super::super::stage::emit_uncertainty(self.study.stage_sink.as_ref(), &filled);
@@ -821,7 +821,7 @@ impl<'a> StaticAteExecution<'a> {
                 .map_err(CausalError::from)?
         };
         let filled = est
-            .attach_bootstrap(&prep, &mut ws.estimate.linear, ctx, point)
+            .attach_bootstrap_kernel(&prep, &mut ws.estimate.linear, ctx, point)
             .map_err(CausalError::from)?;
         self.finish_filled_uncertainty(&filled);
         Ok(filled)

@@ -271,7 +271,7 @@ fn pseudo_outcomes_weights_and_the_composed_surface_match_the_exact_reference() 
 
         // Row by row, the pseudo-outcome series and its weights.
         let (_, adjusted) = estimator
-            .adjust_temporal_series(&case.series, &case.query, &adjustment, &regressors)
+            .adjust_temporal_series_kernel(&case.series, &case.query, &adjustment, &regressors)
             .unwrap_or_else(|e| panic!("{name}: {e}"));
         let want = floats(&case.entry["pseudo"]);
         let want_weights = floats(&case.entry["weights"]);
@@ -386,7 +386,7 @@ fn the_outer_bootstrap_regenerates_the_library_streams_and_recomputes_the_band_e
         let estimator = ObservationMechanismEstimator::new(case.options);
         for (r, anchors) in regenerated.iter().enumerate() {
             let got = estimator
-                .adjust_temporal_anchors(
+                .adjust_temporal_anchors_kernel(
                     &case.series,
                     &case.query,
                     &adjustment,

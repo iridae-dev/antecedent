@@ -2163,8 +2163,8 @@ impl AssociationEstimator {
                         .map_err(level_error)?;
                 let (lower, upper) =
                     posterior.credible_interval(SPREAD_LEVEL).map_err(level_error)?;
-                let post = posterior.posterior();
-                let hyper = posterior.prior();
+                let post = posterior.posterior_kernel();
+                let hyper = posterior.prior_hyperparameters();
                 out.push((
                     TermPosterior {
                         mean: posterior.mean(),
@@ -2198,8 +2198,8 @@ impl AssociationEstimator {
                     .map_err(level_error)?;
                 let (lower, upper) =
                     posterior.credible_interval(SPREAD_LEVEL).map_err(level_error)?;
-                let post = posterior.posterior();
-                let hyper = posterior.prior();
+                let post = posterior.posterior_kernel();
+                let hyper = posterior.prior_hyperparameters();
                 out.push((
                     TermPosterior {
                         mean: posterior.mean(),

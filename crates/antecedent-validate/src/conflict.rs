@@ -139,6 +139,21 @@ pub fn apply_conflict_and_compose(
     policy: &ConflictPolicy,
     signals: &[ConflictSignals],
 ) -> Result<(ComposedPrior, ConflictSummary), ValidationError> {
+    apply_conflict_and_compose_kernel(sources, baseline, policy, signals)
+}
+
+/// The conflict-shrunk composition the compiled route and the deprecated entry both run.
+///
+/// # Errors
+///
+/// Invalid conflict policy or composition failures from `antecedent-prob`.
+#[doc(hidden)]
+pub fn apply_conflict_and_compose_kernel(
+    sources: &[ExternalPriorSource],
+    baseline: &PriorSet,
+    policy: &ConflictPolicy,
+    signals: &[ConflictSignals],
+) -> Result<(ComposedPrior, ConflictSummary), ValidationError> {
     policy.validate()?;
     let requested: Vec<f64> = sources.iter().map(|s| s.weight.alpha).collect();
     let mut applied = Vec::with_capacity(sources.len());
@@ -190,7 +205,7 @@ fn estimate_conflict_signals(
         let requested: Vec<f64> = sources.iter().map(|s| s.weight.alpha).collect();
         let provisional =
             compose_external_priors_with_alphas_kernel(sources, &requested, &alphas, baseline)?;
-        let rep = ppc.check_with_prior(problem, &provisional.prior, ctx)?;
+        let rep = ppc.check_with_prior_kernel(problem, &provisional.prior, ctx)?;
         let pred_var = (rep.predictive_sd * rep.predictive_sd).max(1e-12);
         // KL(N(obs, pred_var) ‖ N(pred_mean, pred_var)) = 0.5 (Δμ)² / var
         // Equivalent: distance of observed from predictive under predictive variance.
@@ -219,7 +234,7 @@ pub fn compose_with_conflict_policy(
 ) -> Result<(ComposedPrior, ConflictSummary), ValidationError> {
     policy.validate()?;
     let signals = estimate_conflict_signals(sources, baseline, problem, ctx, ppc)?;
-    apply_conflict_and_compose(sources, baseline, policy, &signals)
+    apply_conflict_and_compose_kernel(sources, baseline, policy, &signals)
 }
 
 #[cfg(test)]
@@ -289,9 +304,13 @@ mod tests {
             ess: None,
         }];
         let signals = [ConflictSignals { p_value: Some(0.001), kl: Some(2.0) }];
-        let (composed, summary) =
-            apply_conflict_and_compose(&sources, &baseline, &ConflictPolicy::new(), &signals)
-                .unwrap();
+        let (composed, summary) = apply_conflict_and_compose_kernel(
+            &sources,
+            &baseline,
+            &ConflictPolicy::new(),
+            &signals,
+        )
+        .unwrap();
         assert!(summary.alphas_applied[0] < summary.alphas_requested[0]);
         assert!((summary.alphas_applied[0] - composed.alphas_applied[0]).abs() < 1e-12);
     }
@@ -315,7 +334,9 @@ mod invalid_public_policy_tests {
         ] {
             assert!(policy.validate().is_err());
             assert_eq!(policy.shrink_alpha(0.8, Some(0.5), Some(0.0)), 0.0);
-            assert!(apply_conflict_and_compose(&[], &PriorSet::new(), &policy, &[]).is_err());
+            assert!(
+                apply_conflict_and_compose_kernel(&[], &PriorSet::new(), &policy, &[]).is_err()
+            );
         }
         assert_eq!(
             ConflictPolicy::try_new(0.0, 0.0).unwrap().shrink_alpha(0.8, Some(0.5), None),

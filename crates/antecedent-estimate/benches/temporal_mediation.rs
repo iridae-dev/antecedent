@@ -121,14 +121,16 @@ fn bench_mediation(c: &mut Criterion) {
     c.bench_function("mediation_sparse_200", |b| {
         let (data, q, estimand) = mediated(200);
         b.iter(|| {
-            let r = est.estimate(&data, &estimand, &q, &ExecutionContext::for_tests(1)).unwrap();
+            let r =
+                est.estimate_kernel(&data, &estimand, &q, &ExecutionContext::for_tests(1)).unwrap();
             black_box(r.mediated);
         });
     });
     c.bench_function("mediation_stress_800", |b| {
         let (data, q, estimand) = mediated(800);
         b.iter(|| {
-            let r = est.estimate(&data, &estimand, &q, &ExecutionContext::for_tests(2)).unwrap();
+            let r =
+                est.estimate_kernel(&data, &estimand, &q, &ExecutionContext::for_tests(2)).unwrap();
             black_box(r.total);
         });
     });
@@ -136,7 +138,7 @@ fn bench_mediation(c: &mut Criterion) {
     {
         let (data, q, estimand) = mediated(200);
         let t0 = Instant::now();
-        let r = est.estimate(&data, &estimand, &q, &ExecutionContext::for_tests(1)).unwrap();
+        let r = est.estimate_kernel(&data, &estimand, &q, &ExecutionContext::for_tests(1)).unwrap();
         let elapsed = t0.elapsed();
         assert!(r.mediated.is_some());
         soft_budget::check(elapsed < SPARSE_BUDGET, || {
@@ -146,7 +148,7 @@ fn bench_mediation(c: &mut Criterion) {
     {
         let (data, q, estimand) = mediated(800);
         let t0 = Instant::now();
-        let r = est.estimate(&data, &estimand, &q, &ExecutionContext::for_tests(2)).unwrap();
+        let r = est.estimate_kernel(&data, &estimand, &q, &ExecutionContext::for_tests(2)).unwrap();
         let elapsed = t0.elapsed();
         assert!(r.total.is_some());
         soft_budget::check(elapsed < STRESS_BUDGET, || {

@@ -163,7 +163,7 @@ fn refuter_equals_the_sixty_digit_reference() {
         let prep = est.prepare(&data, &estimand, &query).unwrap();
         let mut ws = EstimationWorkspace::default();
         let ctx = ExecutionContext::for_tests(SEED);
-        let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+        let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
         let centre = entry["centre"].as_f64().unwrap();
         assert!((original.ate - centre).abs() <= 1e-8 * centre.abs().max(1.0), "{name} centre");
         let problem = RefutationProblem::new(
@@ -223,7 +223,7 @@ fn invalid_strengths_are_refused() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(SEED);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     let problem = RefutationProblem::new(
         &data,
         &estimand,
@@ -259,7 +259,7 @@ fn an_outcome_determined_by_the_adjustment_set_is_refused() {
     let prep = est.prepare(&data, &estimand, &query).unwrap();
     let mut ws = EstimationWorkspace::default();
     let ctx = ExecutionContext::for_tests(SEED);
-    let original = est.fit(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
+    let original = est.fit_kernel(&prep, &mut ws, &ctx, AssumptionSet::new()).unwrap();
     let problem = RefutationProblem::new(
         &data,
         &estimand,
