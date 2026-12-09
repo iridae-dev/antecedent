@@ -1152,7 +1152,13 @@ class InterimLookPlanTest(unittest.TestCase):
         with patch.object(groups, "FIRST_NSIM", 400), patch.object(groups, "RECHECK_NSIM", 20000):
             with self.assertRaisesRegex(SystemExit, "at most one"):
                 groups.interim_nsim(self.context(decision.ID))
-        self.assertEqual(groups.interim_nsim("not json"), 0)
+        with self.assertRaisesRegex(SystemExit, "cannot read the registered looks"):
+            groups.interim_nsim("not json")
+        with patch("measurement_family.current_config", side_effect=FileNotFoundError):
+            self.assertEqual(groups.interim_nsim(), 0)
+        with patch("measurement_family.current_config", side_effect=ValueError("bad manifest")):
+            with self.assertRaisesRegex(SystemExit, "bad manifest"):
+                groups.interim_nsim()
 
     def registry(self, directory, replicates):
         path = Path(directory) / "records.toml"

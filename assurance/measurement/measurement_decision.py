@@ -59,6 +59,16 @@ LOOKS = (
 )
 PROTOCOLS = {RETAINED_ID: RETAINED_LOOKS, ID: LOOKS}
 
+# Nominal-coverage functionals of the prespecified short-history panel cells: their records are
+# accepted only from this many attempted replicates, so a look between the first pass and the
+# final recheck could not decide them. The collector verifies them and the runner schedules
+# them from these one definitions.
+PANEL_NOMINAL_FUNCTIONALS = frozenset({
+    "synthetic_control/posterior_average+donors=40+post_periods=5",
+    "synthetic_control/predictive_path_average+donors=40+post_periods=5",
+})
+PANEL_NOMINAL_ATTEMPTS = 2000
+
 
 def looks_of(protocol: Any) -> tuple[dict, ...]:
     """The registered look table of a protocol id."""
