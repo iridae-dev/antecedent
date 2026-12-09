@@ -682,7 +682,7 @@ class SequentialContrast:
     baseline: Sequence[str] = ()
     intermediate: Sequence[str] = ()
     folds: int | Sequence[int] = 2
-    min_probability: float = 0.05
+    min_probability: float = _native.default_sequential_min_probability()
     kind: Literal["sequential_contrast"] = field(
         default="sequential_contrast", init=False, repr=False
     )
@@ -1472,7 +1472,7 @@ def trajectory_survival_bootstrap(
     *,
     active: Sequence[bool],
     control: Sequence[bool],
-    minimum_probability: float = 0.05,
+    minimum_probability: float = _native.default_sequential_min_probability(),
     replicates: int = 999,
     execution: Execution | None = None,
 ) -> TrajectorySurvivalIntervals:
@@ -1508,7 +1508,7 @@ def trajectory_survival_contrast(
     *,
     active: Sequence[bool],
     control: Sequence[bool],
-    minimum_probability: float = 0.05,
+    minimum_probability: float = _native.default_sequential_min_probability(),
 ) -> tuple[float, float]:
     """The weighted product-limit ``(survival difference, restricted-mean difference)``."""
     data = _trajectories(
@@ -1528,7 +1528,7 @@ def trajectory_hazard_credible_interval(
     *,
     active: Sequence[bool],
     control: Sequence[bool],
-    minimum_probability: float = 0.05,
+    minimum_probability: float = _native.default_sequential_min_probability(),
 ) -> tuple[float, float]:
     """A credible interval for the trajectory survival contrast: always refused.
 

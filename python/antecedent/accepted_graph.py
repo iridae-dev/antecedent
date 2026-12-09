@@ -866,93 +866,31 @@ def _pending_edges(graph: _GraphTypes) -> tuple[PendingEdge, ...]:
     return ()
 
 
-def _find_cycle(edges: Sequence[tuple[str, str]]) -> list[tuple[str, str]] | None:
-    """DFS cycle detection; returns the edges of one directed cycle, else None."""
-    adjacency: dict[str, list[str]] = {}
-    for a, b in edges:
-        adjacency.setdefault(a, []).append(b)
-        adjacency.setdefault(b, [])
-    WHITE, GRAY, BLACK = 0, 1, 2
-    color: dict[str, int] = dict.fromkeys(adjacency, WHITE)
-    path: list[str] = []
-
-    def visit(node: str) -> list[tuple[str, str]] | None:
-        color[node] = GRAY
-        path.append(node)
-        for neighbor in adjacency[node]:
-            if color[neighbor] == GRAY:
-                ring = [*path[path.index(neighbor) :], neighbor]
-                return list(zip(ring, ring[1:], strict=False))
-            if color[neighbor] == WHITE:
-                found = visit(neighbor)
-                if found is not None:
-                    return found
-        path.pop()
-        color[node] = BLACK
-        return None
-
-    for node in list(adjacency):
-        if color[node] == WHITE:
-            found = visit(node)
-            if found is not None:
-                return found
-    return None
-
-
 def _review_cpdag(
     accepted: AcceptedGraph, graph: Cpdag, marks: Mapping[tuple[str, str], tuple[str, str]]
 ) -> AcceptedGraph:
-    directed: list[tuple[str, str]] = []
-    undirected_pairs: set[frozenset[str]] = set()
-    for src, tgt, kind in graph.edges():
-        if kind == "directed":
-            directed.append((src, tgt))
-        else:
-            undirected_pairs.add(frozenset((src, tgt)))
-
-    resolved: dict[frozenset[str], tuple[str, str]] = {}
+    undirected_pairs = {
+        frozenset((src, tgt)) for src, tgt, kind in graph.edges() if kind != "directed"
+    }
+    orientations: list[tuple[str, str]] = []
     for edge, mark in marks.items():
         src, tgt = edge
-        key = frozenset((src, tgt))
-        if key not in undirected_pairs:
+        if frozenset((src, tgt)) not in undirected_pairs:
             raise CausalValueError(f"({src!r}, {tgt!r}) is not a pending edge on this Cpdag")
-        at_source, at_target = mark
-        if (at_source, at_target) == ("tail", "arrow"):
-            resolved[key] = (src, tgt)
-        elif (at_source, at_target) == ("arrow", "tail"):
-            resolved[key] = (tgt, src)
+        if tuple(mark) == ("tail", "arrow"):
+            orientations.append((src, tgt))
+        elif tuple(mark) == ("arrow", "tail"):
+            orientations.append((tgt, src))
         else:
             raise CausalValueError(
                 f"mark {mark!r} for ({src!r}, {tgt!r}) is not a valid Cpdag orientation; "
                 'use ("tail", "arrow") or ("arrow", "tail")'
             )
 
-    new_directed = list(directed)
-    new_undirected: list[tuple[str, str]] = []
-    # Sorted for deterministic output — sets have no stable iteration order.
-    for pair in sorted(undirected_pairs, key=lambda p: tuple(sorted(p))):
-        if pair in resolved:
-            new_directed.append(resolved[pair])
-        else:
-            a, b = tuple(sorted(pair))
-            new_undirected.append((a, b))
-
-    cycle = _find_cycle(new_directed)
-    if cycle is not None:
-        # Name the orientations the caller supplied; the rest of the cycle is
-        # structure the CPDAG already fixed.
-        oriented = set(resolved.values())
-        culprits = [e for e in cycle if e in oriented] or cycle
-        named = ", ".join(f"{a!r}->{b!r}" for a, b in culprits)
-        raise CausalValueError(f"orienting {named} would create a directed cycle")
-
-    names = list(graph.nodes())
-    new_graph: _GraphTypes
-    if new_undirected:
-        new_graph = Cpdag.from_directed_undirected(names, new_directed, new_undirected)
-    else:
-        # Fully resolved — collapse to a Dag so .prepare() works immediately.
-        new_graph = Dag.from_edges(names, new_directed)
+    # The graph class applies each orientation and refuses one that closes a directed cycle.
+    oriented = graph.orient(orientations)
+    pending = any(kind != "directed" for _, _, kind in oriented.edges())
+    new_graph: _GraphTypes = oriented if pending else oriented.try_into_dag()
     return accepted.replace(new_graph)
 
 

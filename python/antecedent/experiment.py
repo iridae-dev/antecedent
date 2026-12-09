@@ -174,14 +174,10 @@ class MultiArmExperimentDesign:
             raise CausalValueError(
                 "multi-arm assignment and outcome units must be distinct non-empty labels"
             )
+        # Positivity and unit row totals are checked by the query's own validation
+        # (multi-arm probability rows), not here.
         probabilities = np.asarray(self.assignment_probabilities, dtype=np.float64)
-        if (
-            probabilities.shape != (n, len(labels))
-            or not np.isfinite(probabilities).all()
-            or np.any(probabilities <= 0)
-            or np.any(probabilities >= 1)
-            or not np.allclose(probabilities.sum(axis=1), 1.0, rtol=0, atol=1e-8)
-        ):
+        if probabilities.shape != (n, len(labels)) or not np.isfinite(probabilities).all():
             raise CausalValueError(
                 "multi-arm probability rows must be positive, finite, and sum to one"
             )

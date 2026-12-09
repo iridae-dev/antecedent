@@ -27,6 +27,7 @@ use antecedent::inference::measurement_error::{
 use pyo3::prelude::*;
 use serde_json::{Map, Value as Json, json};
 
+use crate::measured_exposure_api::flags;
 use crate::measurement_model_api::{
     index, list, member, object, opt_flag, parse, present, real, reals, text, unsigned,
 };
@@ -135,15 +136,43 @@ fn structure_of(map: &Map<String, Json>) -> PyResult<ExposureErrorStructure> {
 fn measurement_exposure_misclassification(declaration_json: &str) -> PyResult<Outcome> {
     let value = parse(declaration_json, "exposure misclassification")?;
     let map = object(&value, "exposure misclassification")?;
-    let counts_map = object(member(map, "counts")?, "counts")?;
-    let counts = ExposureOutcomeCounts {
-        exposed_cases: unsigned(counts_map, "exposed_cases")?,
-        cases: unsigned(counts_map, "cases")?,
-        exposed_controls: unsigned(counts_map, "exposed_controls")?,
-        controls: unsigned(counts_map, "controls")?,
+    let counts = if let Some(columns) = present(map, "columns") {
+        // Row-level recorded exposure and outcome: cases are the rows with outcome 1, and the
+        // by-outcome correction is defined only for a 0/1 outcome.
+        let columns = object(columns, "columns")?;
+        let recorded = flags(columns, "recorded")?;
+        let outcome = reals(columns, "outcome")?;
+        if recorded.len() != outcome.len() || outcome.iter().any(|y| *y != 0.0 && *y != 1.0) {
+            return Err(crate::value_err(
+                "exposure misclassification by outcome needs a 0/1 outcome aligned with the \
+                 recorded exposure",
+            ));
+        }
+        let count = |keep: &dyn Fn(bool, bool) -> bool| {
+            recorded.iter().zip(&outcome).filter(|(exposed, y)| keep(**exposed, **y == 1.0)).count()
+                as u64
+        };
+        ExposureOutcomeCounts {
+            exposed_cases: count(&|exposed, case| exposed && case),
+            cases: count(&|_, case| case),
+            exposed_controls: count(&|exposed, case| exposed && !case),
+            controls: count(&|_, case| !case),
+        }
+    } else {
+        let counts_map = object(member(map, "counts")?, "counts")?;
+        ExposureOutcomeCounts {
+            exposed_cases: unsigned(counts_map, "exposed_cases")?,
+            cases: unsigned(counts_map, "cases")?,
+            exposed_controls: unsigned(counts_map, "exposed_controls")?,
+            controls: unsigned(counts_map, "controls")?,
+        }
     };
     let structure = structure_of(object(member(map, "structure")?, "structure")?)?;
-    let min_youden = real(map, "min_youden")?;
+    let min_youden = if present(map, "min_youden").is_some() {
+        real(map, "min_youden")?
+    } else {
+        crate::measured_exposure_api::DEFAULT_MIN_YOUDEN
+    };
     let level = level_of(map)?;
     let ctx = execution_context(0, None, None);
     let compiled = Study::compile_exposure_misclassification(counts, structure, min_youden, &ctx)

@@ -19,6 +19,10 @@ pub(crate) const SEED: u64 = 1;
 /// Seed of the entry points that already default to zero (`seed=0`).
 pub(crate) const SEED_ZERO: u64 = 0;
 
+/// Smallest fitted action probability a sequential contrast or trajectory contrast accepts
+/// (`min_probability=0.05`); below it the inverse-probability weights are unstable.
+pub(crate) const SEQUENTIAL_MIN_PROBABILITY: f64 = 0.05;
+
 #[cfg(test)]
 mod tests {
     use super::{ALPHA, SEED, SEED_ZERO};

@@ -281,6 +281,12 @@ pub(crate) mod transport_defaults {
     pub(crate) const COVERAGE_LEVEL: f64 = 0.95;
 }
 
+/// The default smallest fitted action probability of the sequential regime contrasts.
+#[pyfunction]
+fn default_sequential_min_probability() -> f64 {
+    crate::defaults::SEQUENTIAL_MIN_PROBABILITY
+}
+
 /// The study builder's omitted-default table, read from the builder itself.
 ///
 /// `bootstrap` applies on resampling routes (the builder omits it on static and
@@ -395,6 +401,7 @@ fn register_native_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(set_value_error_class, m)?)?;
     m.add_function(wrap_pyfunction!(set_not_identified_error_class, m)?)?;
     m.add_function(wrap_pyfunction!(omitted_defaults, m)?)?;
+    m.add_function(wrap_pyfunction!(default_sequential_min_probability, m)?)?;
     m.add_function(wrap_pyfunction!(default_user_threads, m)?)?;
     m.add_function(wrap_pyfunction!(identification_status_names, m)?)?;
     m.add_function(wrap_pyfunction!(runtime_refusal_codes, m)?)?;

@@ -43,6 +43,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, TypedDict
 
 from ._coerce import coerce_data, coerce_temporal_data
+from ._native import soft_tier_log_penalty as _soft_tier_log_penalty
 from ._native import (
     DiscoveredLink,
     GraphEdge,
@@ -1508,11 +1509,10 @@ class StructurePrior:
             out["edge_prior_default"] = self.default_edge_probability
         if self.soft_tiers:
             out["soft_tiers"] = [list(tier) for tier in self.soft_tiers]
-            out["soft_tier_penalty"] = (
-                self.soft_tier_log_penalty
-                if self.soft_tier_log_penalty is not None
-                else -math.log(float(self.soft_tier_odds_factor or 1.0))
-            )
+            if self.soft_tier_log_penalty is not None:
+                out["soft_tier_penalty"] = self.soft_tier_log_penalty
+            elif self.soft_tier_odds_factor is not None:
+                out["soft_tier_penalty"] = _soft_tier_log_penalty(self.soft_tier_odds_factor)
         return out
 
     def _wire(self) -> dict[str, Any]:
