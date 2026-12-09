@@ -258,4 +258,27 @@ fn a_justification_from_the_same_rows_is_refused() {
     assert_eq!(refusal(data), Some(detail::KNOWLEDGE_FROM_SAME_DATA));
     assert_eq!(refusal(unknown), Some(detail::KNOWLEDGE_OVERLAP_UNDECIDABLE));
     check_scope_independence(&scope_of(disjoint), &[data], &ledger).unwrap();
+
+    // The independent source justifies the whole scope the search then runs under: the
+    // admitted scope drives the compiled search to the same structure as the analyst's scope.
+    let justified = |a: u32, b: u32, kind: FixedKind| FixedStatement {
+        a: id(a),
+        b: id(b),
+        kind,
+        justification: ScopeJustification::LedgerSource(*disjoint.digest().as_bytes()),
+    };
+    let admitted = ScopeReceipt::new(
+        &(0..4).map(id).collect::<Vec<_>>(),
+        vec![id(3)],
+        vec![
+            justified(0, 1, FixedKind::Present),
+            justified(1, 2, FixedKind::Present),
+            justified(0, 2, FixedKind::Absent { separating_set: Some(vec![id(1)]) }),
+        ],
+    )
+    .unwrap();
+    check_scope_independence(&admitted, &[data], &ledger).unwrap();
+    let (searched, _) = scoped(admitted, 3);
+    let (assumed_scope, _) = scoped(true_scope(), 3);
+    assert_eq!(edges(&searched), edges(&assumed_scope));
 }
