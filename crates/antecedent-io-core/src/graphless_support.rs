@@ -845,6 +845,12 @@ pub const FACTORIAL_BERNOULLI_DESIGN: &str = "factorial_2x2_bernoulli";
 #[doc(hidden)]
 pub const INCIDENCE_MIN_EVENT_RISK_SET: usize = 25;
 
+/// Fewest valid draws behind a published survival or incidence scalar interval. The registered
+/// designs run 299 arm-stratified draws, and an interval from fewer was not part of the measured
+/// design.
+#[doc(hidden)]
+pub const SURVIVAL_SCALAR_MIN_DRAWS: u32 = 299;
+
 /// Minimum observed subjects per arm for a delayed-entry incidence interval.
 #[doc(hidden)]
 #[must_use]
@@ -871,7 +877,7 @@ pub fn delayed_entry_incidence_support_profile(
         && requested.is_some_and(|requested| {
             requested < antecedent_stats::survival::SURVIVAL_BAND_MIN_REPLICATES
         })
-        && completed.is_some_and(|completed| completed >= 299)
+        && completed.is_some_and(|completed| completed >= SURVIVAL_SCALAR_MIN_DRAWS)
 }
 
 /// Calibration target for the audited delayed-entry incidence study.

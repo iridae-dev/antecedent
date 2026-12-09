@@ -9,10 +9,44 @@ use super::{
     graphless_status_ok, interval_bound_replay,
 };
 use crate::graphless_support::{
-    GraphlessResampleSupport, delayed_entry_incidence_support_profile, graphless_admits_resampled,
-    survival_band_key, survival_pointwise_key,
+    GraphlessResampleSupport, SURVIVAL_SCALAR_MIN_DRAWS, delayed_entry_incidence_support_profile,
+    graphless_admits_resampled, graphless_route_thresholds, survival_band_key,
+    survival_pointwise_key,
 };
-use antecedent_stats::survival::{DELAYED_ENTRY_BAND_MIN_RISK_SET, delayed_entry_band_min_arm};
+use antecedent_stats::survival::{
+    DELAYED_ENTRY_BAND_MIN_RISK_SET, SURVIVAL_BAND_MIN_REPLICATES,
+    SURVIVAL_POINTWISE_MIN_REPLICATES, delayed_entry_band_min_arm, survival_bootstrap_loss_ok,
+};
+
+/// Route of the staggered never-treated event study: its intervals need the thresholds of this
+/// row.
+const EVENT_STUDY_KEY: GraphlessSupportKey<'static> = GraphlessSupportKey {
+    family: "difference_in_differences",
+    design: "staggered_event_study",
+    method: "never_treated_event_study_cluster_cr1",
+    inference_claim: "post_adoption_event_time_pointwise_95_normal_intervals",
+};
+/// Route of the panel two-by-two difference-in-differences with cluster-robust variance.
+const PANEL_KEY: GraphlessSupportKey<'static> = GraphlessSupportKey {
+    family: "difference_in_differences",
+    design: "panel_2x2",
+    method: "cluster_change_scores_cr1",
+    inference_claim: "pointwise_95_normal_interval",
+};
+/// Route of the repeated cross-section two-by-two with cluster-robust variance.
+const CROSS_SECTION_KEY: GraphlessSupportKey<'static> = GraphlessSupportKey {
+    family: "difference_in_differences",
+    design: "repeated_cross_section_2x2",
+    method: "four_cell_cluster_scores_cr1",
+    inference_claim: "pointwise_95_normal_interval",
+};
+
+/// Fewest treated clusters, and fewest comparison clusters, behind an event-time effect that is
+/// stored as a point estimate: a cluster-robust variance needs two clusters in each arm.
+const POINT_MIN_ARM_CLUSTERS: usize = 2;
+/// Fewest clusters in all behind an event-time effect stored as a point estimate: two in each
+/// arm.
+const POINT_MIN_CLUSTERS: usize = 4;
 
 /// Uncertainty label of the augmented panel's unsupported whole-cluster resample interval.
 const AUGMENTED_RESAMPLE_UNCERTAINTY: &str =
@@ -111,9 +145,9 @@ pub(in crate::analysis_result_artifact) fn validate_did_graphless(
                     && treated == expected_treated
                     && controls == control_count
                     && clusters == expected_clusters
-                    && treated >= 2
-                    && controls >= 2
-                    && clusters >= 4
+                    && treated >= POINT_MIN_ARM_CLUSTERS
+                    && controls >= POINT_MIN_ARM_CLUSTERS
+                    && clusters >= POINT_MIN_CLUSTERS
             })
             && representative.is_some_and(|effect| {
                 did.effect == effect.3 && did.standard_error == Some(effect.6)
@@ -134,15 +168,17 @@ pub(in crate::analysis_result_artifact) fn validate_did_graphless(
                 clusters_by_cohort.entry(*cohort).or_default().insert(cluster);
             }
             let controls = clusters_by_cohort.get(&0).map_or(0, std::collections::BTreeSet::len);
+            let interval_min_arm = graphless_route_thresholds(EVENT_STUDY_KEY)
+                .map(|route| route.min_assignment_units_per_arm);
             let valid = did.event_time_effects.iter().zip(&did.event_time_intervals_95).all(
                 |(effect, interval)| {
                     let treated = clusters_by_cohort
                         .get(&effect.0)
                         .map_or(0, std::collections::BTreeSet::len);
                     let supported = effect.2 >= 0
-                        && treated >= 24
-                        && controls >= 24
-                        && effect.7 >= 48
+                        && interval_min_arm.is_some_and(|min| {
+                            treated >= min && controls >= min && effect.7 >= min.saturating_mul(2)
+                        })
                         && effect.6.is_finite()
                         && effect.6 > 0.0;
                     match interval {
@@ -242,13 +278,21 @@ pub(in crate::analysis_result_artifact) fn validate_did_graphless(
         (None, None) => true,
         _ => false,
     };
+    let interval_group_min =
+        graphless_route_thresholds(PANEL_KEY).map(|route| route.min_assignment_units_per_arm);
+    let interval_cell_min =
+        graphless_route_thresholds(CROSS_SECTION_KEY).map(|route| route.min_block_arm);
     let interval_supported = query.augmented.is_none()
         && query.staggered_target.is_none()
         && !query.staggered_event_study
         && if query.repeated_cross_section {
-            !duplicate_subject && cell_clusters.iter().flatten().all(|members| members.len() >= 30)
+            !duplicate_subject
+                && interval_cell_min.is_some_and(|min| {
+                    cell_clusters.iter().flatten().all(|members| members.len() >= min)
+                })
         } else {
-            group_clusters.iter().all(|members| members.len() >= 30)
+            interval_group_min
+                .is_some_and(|min| group_clusters.iter().all(|members| members.len() >= min))
         };
     let interval_valid = if query.staggered_event_study {
         let representative_scalar_valid =
@@ -432,7 +476,7 @@ fn survival_support(
     let scalar_key = survival_pointwise_key(query.delayed_entry.is_some(), ipcw, incidence);
     let replicates_ok = curve.bootstrap_replicates_ok.unwrap_or(0);
     let scalar_supported = pointwise_bootstrap
-        && replicates_ok >= 299
+        && replicates_ok >= SURVIVAL_SCALAR_MIN_DRAWS
         && (!incidence
             || (curve.difference_band.is_none()
                 && delayed_entry_incidence_support_profile(
@@ -478,7 +522,7 @@ fn survival_support(
     };
     let band_supported = curve.difference_band.as_ref().is_some_and(|band| {
         band_valid
-            && band.replicates_ok >= 399
+            && band.replicates_ok >= SURVIVAL_BAND_MIN_REPLICATES
             && curve.assignment_counts.is_some_and(|[control, treated]| {
                 band_key.is_some_and(|key| {
                     graphless_admits_resampled(
@@ -540,9 +584,9 @@ fn survival_band_valid(
             };
             design_valid
                 && bootstrapped
-                && requested >= 399
-                && band.replicates_ok >= 399
-                && band.replicates_ok >= requested.saturating_sub(requested / 10)
+                && requested >= SURVIVAL_BAND_MIN_REPLICATES
+                && band.replicates_ok >= SURVIVAL_BAND_MIN_REPLICATES
+                && survival_bootstrap_loss_ok(band.replicates_ok, requested)
                 && band.replicates_ok <= requested
                 && band.times == curve.times
                 && band.difference.len() == curve.times.len()
@@ -595,10 +639,14 @@ pub(in crate::analysis_result_artifact) fn validate_survival_graphless(
         && curve.bootstrap_replicates_ok.is_none();
     let pointwise_bootstrap = curve.uncertainty
         == "subject_stratified_percentile_bootstrap_pointwise_95"
-        && curve.bootstrap_replicates_requested.is_some_and(|n| n >= 199)
+        && curve
+            .bootstrap_replicates_requested
+            .is_some_and(|n| n >= SURVIVAL_POINTWISE_MIN_REPLICATES)
         && curve.bootstrap_replicates_ok.is_some_and(|ok| {
             let requested = curve.bootstrap_replicates_requested.unwrap_or(0);
-            ok >= 199 && ok >= requested.saturating_sub(requested / 10) && ok <= requested
+            ok >= SURVIVAL_POINTWISE_MIN_REPLICATES
+                && survival_bootstrap_loss_ok(ok, requested)
+                && ok <= requested
         })
         && curve.difference_at_tau_interval.is_some_and(|limits| {
             limits[0].is_finite()
@@ -706,4 +754,48 @@ pub(in crate::analysis_result_artifact) fn validate_survival_graphless(
         return Err(IoError::Convert("invalid survival payload or fabricated uncertainty".into()));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod admission_tests {
+    use super::{
+        CROSS_SECTION_KEY, EVENT_STUDY_KEY, PANEL_KEY, SURVIVAL_BAND_MIN_REPLICATES,
+        SURVIVAL_POINTWISE_MIN_REPLICATES, SURVIVAL_SCALAR_MIN_DRAWS, graphless_route_thresholds,
+        survival_bootstrap_loss_ok,
+    };
+
+    /// The interval thresholds read from the rows are the values the validator stated inline.
+    #[test]
+    fn did_interval_thresholds_are_the_rows_values() {
+        let arm = |key| graphless_route_thresholds(key).unwrap().min_assignment_units_per_arm;
+        assert_eq!(arm(EVENT_STUDY_KEY), 24);
+        assert_eq!(arm(PANEL_KEY), 30);
+        assert_eq!(graphless_route_thresholds(CROSS_SECTION_KEY).unwrap().min_block_arm, 30);
+        assert_eq!(SURVIVAL_POINTWISE_MIN_REPLICATES, 199);
+        assert_eq!(SURVIVAL_SCALAR_MIN_DRAWS, 299);
+        assert_eq!(SURVIVAL_BAND_MIN_REPLICATES, 399);
+    }
+
+    /// Valid draws on both sides of the loss bound decide as the inline expression did.
+    #[test]
+    fn bootstrap_loss_bound_decides_as_before() {
+        for requested in [0_u32, 1, 9, 10, 199, 299, 399, 400, 1_000] {
+            for ok in [0, 1, requested.saturating_sub(requested / 10).saturating_sub(1)]
+                .into_iter()
+                .chain([
+                    requested.saturating_sub(requested / 10),
+                    requested.saturating_sub(requested / 10) + 1,
+                    requested,
+                ])
+            {
+                assert_eq!(
+                    survival_bootstrap_loss_ok(ok, requested),
+                    ok >= requested.saturating_sub(requested / 10),
+                    "{ok} of {requested}"
+                );
+            }
+        }
+        assert!(!survival_bootstrap_loss_ok(179, 200));
+        assert!(survival_bootstrap_loss_ok(180, 200));
+    }
 }
