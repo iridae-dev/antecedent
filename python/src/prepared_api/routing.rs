@@ -18,6 +18,31 @@ use crate::prepared_options::PrepareOptions;
 use crate::temporal_api::TemporalClassGraph;
 use crate::{graphs, py_err, py_msg, require_named_graph_order};
 
+/// Refuse an identifier or estimator the structure's class does not route.
+///
+/// `identifier` and `estimator` are what the caller declared (`None` takes the compiler's
+/// default for the class); `expected_estimators` lists the estimators the route runs.
+pub(super) fn require_class_strategy(
+    route: &str,
+    expected_identifier: &str,
+    expected_estimators: &[&str],
+    identifier: Option<&str>,
+    estimator: Option<&str>,
+) -> PyResult<()> {
+    let identifier_ok = identifier.is_none_or(|id| id == expected_identifier);
+    let estimator_ok = estimator.is_none_or(|est| expected_estimators.contains(&est));
+    if identifier_ok && estimator_ok {
+        return Ok(());
+    }
+    Err(crate::refusal(
+        antecedent::reason::reason_code!("strategy_incompatible"),
+        format!(
+            "{route} requires identifier {expected_identifier:?} and an estimator in \
+             {expected_estimators:?}; got identifier {identifier:?} and estimator {estimator:?}"
+        ),
+    ))
+}
+
 pub(super) fn parse_identifier(identifier: Option<String>) -> PyResult<Option<IdentifierId>> {
     identifier.map(|id| id.parse::<IdentifierId>().map_err(unknown_strategy_err)).transpose()
 }

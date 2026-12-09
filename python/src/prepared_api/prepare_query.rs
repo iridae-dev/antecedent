@@ -214,6 +214,28 @@ impl PyPreparedAnalysis {
             }
             let functional = crate::ate_api::parse_outcome_functional(outcome_functional.as_ref())?;
             let class = graph.map(|g| StaticClassGraph::extract(&g, &req.names)).transpose()?;
+            // An ADMG is read by IDC (the modifier-conditioned contrast); a Cpdag or Pag by one
+            // generalized adjustment set; a DAG by backdoor adjustment.
+            match &class {
+                Some(StaticClassGraph::Admg(_)) => super::routing::require_class_strategy(
+                    "Admg ConditionalEffect",
+                    "general.id",
+                    &["functional.effect"],
+                    identifier.as_deref(),
+                    estimator.as_deref(),
+                )?,
+                other => super::routing::require_class_strategy(
+                    if other.is_some() { "Cpdag/Pag ConditionalEffect" } else { "ConditionalEffect" },
+                    if other.is_some() { "generalized.adjustment" } else { "backdoor.adjustment" },
+                    &[if req.opts.inference.is_bayesian() {
+                        "conditional.bayesian"
+                    } else {
+                        "conditional.linear.adjustment"
+                    }],
+                    identifier.as_deref(),
+                    estimator.as_deref(),
+                )?,
+            }
             let data = req.load_columns(py, columns)?;
             req.off_gil(py, move |req| {
                 let query = conditional_query(

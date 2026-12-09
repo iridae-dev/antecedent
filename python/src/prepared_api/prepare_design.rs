@@ -802,7 +802,7 @@ impl PyPreparedAnalysis {
 
     /// Freeze a graphless randomized survival or competing-risk analysis.
     #[staticmethod]
-    #[pyo3(signature = (names, columns, duration, event, treatment, tau, target_cause=None, delayed_entry=None, *, independent_given=Vec::new(), censoring_times=Vec::new(), censoring_columns=Vec::new(), censoring_probability_floor=None, stratified_censoring=None, accepted=false, seed=1, threads=None, options=None))]
+    #[pyo3(signature = (names, columns, duration, event, treatment, tau, target_cause=None, delayed_entry=None, *, independent_given=Vec::new(), censoring_times=Vec::new(), censoring_columns=Vec::new(), censoring_probability_floor=None, stratified_censoring=None, randomized=true, independent_given_declared=true, accepted=false, seed=1, threads=None, options=None))]
     #[allow(clippy::too_many_arguments)]
     fn prepare_survival(
         py: Python<'_>,
@@ -819,12 +819,31 @@ impl PyPreparedAnalysis {
         censoring_columns: Vec<String>,
         censoring_probability_floor: Option<f64>,
         stratified_censoring: Option<(String, String, [f64; 2], f64)>,
+        randomized: bool,
+        independent_given_declared: bool,
         accepted: bool,
         seed: u64,
         threads: Option<u32>,
         options: Option<Bound<'_, PyDict>>,
     ) -> PyResult<Self> {
         crate::catch_ffi(|| {
+            if !randomized {
+                return Err(crate::refusal(
+                    "route_not_supported",
+                    "randomized survival requires randomized=True for individual assignment",
+                ));
+            }
+            if !independent_given_declared
+                || (censoring_probability_floor.is_none()
+                    && stratified_censoring.is_none()
+                    && !independent_given.is_empty())
+            {
+                return Err(crate::refusal(
+                    "route_not_supported",
+                    "survival requires IndependentGiven; conditional censoring also requires \
+                     known censoring survival",
+                ));
+            }
             if censoring_probability_floor.is_none()
                 && (!censoring_times.is_empty() || !censoring_columns.is_empty())
             {
@@ -833,6 +852,31 @@ impl PyPreparedAnalysis {
                 ));
             }
             let req = PrepareRequest::parse(names, options.as_ref(), seed, threads)?;
+            if let Some((entry, censor, _, _)) = &stratified_censoring {
+                let missing = [entry, censor]
+                    .into_iter()
+                    .filter(|name| !req.names.contains(*name))
+                    .collect::<Vec<_>>();
+                if !missing.is_empty() {
+                    return Err(crate::detail_refusal(
+                        antecedent::reason::reason_details::survival::CONDITIONAL_OBSERVATION_IDENTIFICATION_INPUTS,
+                        &format!("conditional survival identification columns are missing: {missing:?}"),
+                    ));
+                }
+            }
+            if censoring_probability_floor.is_some() {
+                let missing = censoring_columns
+                    .iter()
+                    .chain(&independent_given)
+                    .filter(|name| !req.names.contains(*name))
+                    .collect::<Vec<_>>();
+                if !missing.is_empty() {
+                    return Err(crate::refusal(
+                        "route_not_supported",
+                        format!("known censoring or conditioning columns are missing: {missing:?}"),
+                    ));
+                }
+            }
             req.refuse_design("randomized survival")?;
             let data = req.load_columns(py, columns)?;
             req.off_gil(py, move |req| {

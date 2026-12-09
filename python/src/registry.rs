@@ -281,6 +281,27 @@ pub(crate) mod transport_defaults {
     pub(crate) const COVERAGE_LEVEL: f64 = 0.95;
 }
 
+/// Keyword defaults of the discovery methods, read by the Python method classes.
+///
+/// `alpha` and `max_cond_size` come from the engine's discovery defaults; the others are the
+/// literals the native signatures repeat (tied by a test in `defaults.rs`).
+#[pyfunction]
+fn discovery_method_defaults(py: Python<'_>) -> PyResult<Py<PyAny>> {
+    use crate::defaults as d;
+    let dict = PyDict::new(py);
+    dict.set_item("alpha", antecedent::discovery_defaults::DEFAULT_ALPHA)?;
+    dict.set_item("max_cond_size", antecedent::discovery_defaults::DEFAULT_MAX_COND_SIZE)?;
+    dict.set_item("screened_max_cond_size", d::SCREENED_MAX_COND_SIZE)?;
+    dict.set_item("max_lag", d::MAX_LAG)?;
+    dict.set_item("starts", d::REGIME_STARTS)?;
+    dict.set_item("max_iterations", d::REGIME_MAX_ITERATIONS)?;
+    dict.set_item("switch_penalty", d::REGIME_SWITCH_PENALTY)?;
+    dict.set_item("prune_threshold", d::LINGAM_PRUNE_THRESHOLD)?;
+    dict.set_item("l1", d::NOTEARS_L1)?;
+    dict.set_item("threshold", d::NOTEARS_THRESHOLD)?;
+    Ok(dict.into_any().unbind())
+}
+
 /// The default smallest fitted action probability of the sequential regime contrasts.
 #[pyfunction]
 fn default_sequential_min_probability() -> f64 {
@@ -402,6 +423,7 @@ fn register_native_functions(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(set_not_identified_error_class, m)?)?;
     m.add_function(wrap_pyfunction!(omitted_defaults, m)?)?;
     m.add_function(wrap_pyfunction!(default_sequential_min_probability, m)?)?;
+    m.add_function(wrap_pyfunction!(discovery_method_defaults, m)?)?;
     m.add_function(wrap_pyfunction!(default_user_threads, m)?)?;
     m.add_function(wrap_pyfunction!(identification_status_names, m)?)?;
     m.add_function(wrap_pyfunction!(runtime_refusal_codes, m)?)?;

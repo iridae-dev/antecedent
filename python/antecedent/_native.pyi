@@ -2400,6 +2400,8 @@ class PreparedAnalysis:
         censoring_columns: list[str] = [],
         censoring_probability_floor: float | None = None,
         stratified_censoring: tuple[str, str, tuple[float, float], float] | None = None,
+        randomized: bool = True,
+        independent_given_declared: bool = True,
         accepted: bool = False,
         seed: int = 1,
         threads: int | None = None,
@@ -2851,6 +2853,8 @@ class PreparedAnalysis:
         threads: int | None = None,
         options: dict[str, Any] | None = None,
         as_average_effect: bool = False,
+        average_functional: bool = False,
+        average_target_population: bool = False,
     ) -> PreparedAnalysis: ...
     @staticmethod
     def prepare_temporal_mediation(
@@ -4805,6 +4809,7 @@ def uplift_by_score(
 
 def default_exposure_min_youden() -> float: ...
 def default_sequential_min_probability() -> float: ...
+def discovery_method_defaults() -> dict[str, Any]: ...
 def preference_curve_shape_relations(
     slopes: list[int], rule: str, id_prefix: str
 ) -> list[tuple[str, list[tuple[int, float]], str, float]]: ...

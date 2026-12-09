@@ -14,14 +14,13 @@ from typing import Any, Literal, cast
 
 import numpy as np
 
-from . import _reason_details as reason_details
 from ._columns import resolved, resolved_opt, resolved_scalar, scalar_or_values
 from ._native import PreparedAnalysis as _NativePreparedAnalysis
 from ._native import descending_score_bins as _descending_score_bins
 from ._temporal_design import TEMPORAL_DESIGN_QUERIES, temporal_design_keywords
 from .descriptive import Association
 from .discovery import DbnPosterior, ExactDagPosterior, GraphPosterior
-from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError, StructuredRefusal
+from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from .estimation import _RESPONSE_FAMILY, _not_applicable, _static_edges
 from .experiment import (
     BernoulliAssignment,
@@ -1178,18 +1177,6 @@ class _PrepareRoute:
         AverageEffect support cell; the result carries ``estimate.temporal_class.lag_zero_average_effect``.
         """
         query, graph = self.query, self.graph
-        if functional is not None:
-            raise CausalUnsupportedError(
-                "a lag-0 AverageEffect on a temporal graph is the mean contrast. Next attempt: "
-                "a temporal ResponseCurve for another functional",
-                reason_code="route_not_supported",
-            )
-        if getattr(query, "target_population", None) is not None:
-            raise CausalUnsupportedError(
-                "a lag-0 AverageEffect on a temporal graph is the contrast over all observed "
-                "periods; omit target_population",
-                reason_code="route_not_supported",
-            )
         try:
             control, active = float(query.control_level), float(query.active_level)
         except (TypeError, ValueError) as error:
@@ -1214,6 +1201,8 @@ class _PrepareRoute:
             accepted=self.accepted,
             class_graph=class_graph,
             as_average_effect=True,
+            average_functional=functional is not None,
+            average_target_population=getattr(query, "target_population", None) is not None,
             **_class_prior_kwargs(self.class_prior),
             **_max_completions_kwargs(self.max_completions),
             **self._common(),
@@ -2107,45 +2096,12 @@ class _PrepareRoute:
                 "Bayesian piecewise-exponential posterior (Bayesian(design_model=PiecewiseHazards))",
                 reason_code="option_not_applicable",
             )
-        if not query.randomized:
-            raise CausalUnsupportedError(
-                "randomized survival requires randomized=True for individual assignment",
-                reason_code="route_not_supported",
-            )
         assumption = query.observation_assumption
         learner = query.stratified_censoring
-        if not isinstance(assumption, IndependentGiven) or (
-            query.known_censoring is None and learner is None and tuple(assumption.variables)
-        ):
-            raise CausalUnsupportedError(
-                "survival requires IndependentGiven; conditional censoring also requires known censoring survival",
-                reason_code="route_not_supported",
-            )
         known = query.known_censoring
-        if learner is not None:
-            missing = [
-                name
-                for name in (learner.entry_stratum, learner.censoring_stratum)
-                if name not in self.names
-            ]
-            if missing:
-                raise StructuredRefusal(
-                    {
-                        "code": "route_not_supported",
-                        "detail": reason_details.survival.CONDITIONAL_OBSERVATION_IDENTIFICATION_INPUTS,
-                        "stage": "prepare",
-                        "message": f"conditional survival identification columns are missing: {missing}",
-                    }
-                )
-        if known is not None:
-            missing = [
-                name for name in (*known.columns, *assumption.variables) if name not in self.names
-            ]
-            if missing:
-                raise CausalUnsupportedError(
-                    f"known censoring or conditioning columns are missing: {missing}",
-                    reason_code="route_not_supported",
-                )
+        # The randomized-design, observation-assumption and column-presence refusals are the
+        # prepare call's own (reason code ``route_not_supported``).
+        independent = isinstance(assumption, IndependentGiven)
         event = (
             query.event_cause if isinstance(query, CompetingRisksOutcome) else query.event_observed
         )
@@ -2159,7 +2115,9 @@ class _PrepareRoute:
             float(query.tau),
             target_cause,
             query.delayed_entry,
-            independent_given=list(assumption.variables),
+            independent_given=list(assumption.variables) if independent else [],
+            randomized=bool(query.randomized),
+            independent_given_declared=independent,
             censoring_times=list(known.times) if known is not None else [],
             censoring_columns=list(known.columns) if known is not None else [],
             censoring_probability_floor=known.minimum_probability if known is not None else None,
@@ -2354,31 +2312,7 @@ class _PrepareRoute:
         self._refuse_estimator_config("ConditionalEffect (fixed conditional estimator)")
         mixed_graph = isinstance(graph, Admg)
         class_graph = isinstance(graph, (Pag, Cpdag)) or mixed_graph
-        if mixed_graph:
-            # A bidirected structure is read by IDC: the modifier-conditioned contrast.
-            expected_identifier = "general.id"
-            expected_estimator = "functional.effect"
-        else:
-            expected_identifier = "generalized.adjustment" if class_graph else "backdoor.adjustment"
-            expected_estimator = (
-                "conditional.bayesian"
-                if isinstance(self.inference, Bayesian)
-                else "conditional.linear.adjustment"
-            )
-        if self.identifier not in (None, expected_identifier) or self.estimator not in (
-            None,
-            expected_estimator,
-        ):
-            prefix = (
-                "Admg ConditionalEffect"
-                if mixed_graph
-                else "Cpdag/Pag ConditionalEffect"
-                if class_graph
-                else "ConditionalEffect"
-            )
-            raise CausalUnsupportedError(
-                f"{prefix} requires {expected_identifier} and {expected_estimator}"
-            )
+        # The identifier and estimator the structure routes are checked by the prepare call.
         native = _NativePreparedAnalysis.prepare_conditional(
             self.names,
             self.columns,
@@ -2764,12 +2698,6 @@ class _PrepareRoute:
 
     def _admg_response(self, response_options: Mapping[str, Any]) -> tuple[Any, Any]:
         query, graph = self.query, self.graph
-        if self.identifier not in (None, "general.id"):
-            raise CausalUnsupportedError("Admg response requires identifier='general.id'")
-        if self.estimator not in (None, "functional.effect"):
-            raise CausalUnsupportedError(
-                f"Admg response requires estimator='functional.effect'; got {self.estimator!r}"
-            )
         if isinstance(query, ResponseCurve):
             native = _NativePreparedAnalysis.prepare_class_response(
                 self.names,
@@ -2779,8 +2707,8 @@ class _PrepareRoute:
                 [query.treatment],
                 [query.outcome],
                 grid=list(query.grid),
-                identifier=self.identifier or "general.id",
-                estimator=self.estimator or "functional.effect",
+                identifier=self.identifier,
+                estimator=self.estimator,
                 response_options=_response_options_wire(response_options, self.seed)
                 if response_options
                 else None,
@@ -2802,8 +2730,8 @@ class _PrepareRoute:
             [query.outcome],
             intervention_kinds=kinds,
             intervention_parameters=parameters,
-            identifier=self.identifier or "general.id",
-            estimator=self.estimator or "functional.effect",
+            identifier=self.identifier,
+            estimator=self.estimator,
             accepted=self.accepted,
             **self._common(),
         )
@@ -2811,20 +2739,6 @@ class _PrepareRoute:
 
     def _class_response(self, response_options: Mapping[str, Any]) -> tuple[Any, Any]:
         query, graph = self.query, self.graph
-        if self.identifier not in (None, "generalized.adjustment"):
-            raise CausalUnsupportedError(
-                "Cpdag/Pag response requires identifier='generalized.adjustment'"
-            )
-        if isinstance(self.inference, Bayesian):
-            expected = "response.bayesian"
-        elif isinstance(query, ResponseCurve):
-            expected = "response.kennedy_dr"
-        else:
-            expected = "response.intervention_gcomp"
-        if self.estimator not in (None, expected):
-            raise CausalUnsupportedError(
-                f"Cpdag/Pag response requires estimator={expected!r}; got {self.estimator!r}"
-            )
         observation = getattr(query, "observation", None)
         if observation is not None:
             from .observation import Complete

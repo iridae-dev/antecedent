@@ -317,6 +317,8 @@ impl PyPreparedAnalysis {
         threads=None,
         options=None,
         as_average_effect=false,
+        average_functional=false,
+        average_target_population=false,
     ))]
     #[allow(clippy::too_many_arguments)]
     fn prepare_temporal_effect(
@@ -344,8 +346,24 @@ impl PyPreparedAnalysis {
         threads: Option<u32>,
         options: Option<Bound<'_, PyDict>>,
         as_average_effect: bool,
+        average_functional: bool,
+        average_target_population: bool,
     ) -> PyResult<Self> {
         crate::catch_ffi(|| {
+            if as_average_effect && average_functional {
+                return Err(crate::refusal(
+                    "route_not_supported",
+                    "a lag-0 AverageEffect on a temporal graph is the mean contrast. Next \
+                     attempt: a temporal ResponseCurve for another functional",
+                ));
+            }
+            if as_average_effect && average_target_population {
+                return Err(crate::refusal(
+                    "route_not_supported",
+                    "a lag-0 AverageEffect on a temporal graph is the contrast over all \
+                     observed periods; omit target_population",
+                ));
+            }
             let req = PrepareRequest::parse(names, options.as_ref(), seed, threads)?;
             let class_graph = extract_temporal_class(class_graph, &req.names)?;
             let input = req.load_weighted_series(py, columns, frame.as_ref())?;
@@ -512,5 +530,22 @@ impl PyPreparedAnalysis {
                 req.compile(builder, true)
             })
         })
+    }
+}
+  }
+}
+
+impl Inspect for CheckedBayesianConditionalOperation {
+    type Info = CheckedBayesianConditionalInfo;
+
+    fn info(&self) -> CheckedBayesianConditionalInfo {
+        CheckedBayesianConditionalInfo {
+            query: self.query().clone(),
+            inference: self.inference().clone(),
+            validation: self.validation(),
+            modifier_roles: Arc::from(self.modifier_roles()),
+            identification_status: self.identification().status,
+            estimand: self.estimand().clone(),
+        }
     }
 }

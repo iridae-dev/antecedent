@@ -338,6 +338,32 @@ impl PyPreparedAnalysis {
             req.refuse_prior("a Cpdag/Pag response envelope")?;
             let response_options = parse_response_options(response_options.as_ref())?;
             let graph = StaticClassGraph::extract(&graph, &req.names)?;
+            // An ADMG is identified by the general ID algorithm and read by the functional
+            // plug-in; a Cpdag or Pag by one generalized adjustment set.
+            if matches!(graph, StaticClassGraph::Admg(_)) {
+                super::routing::require_class_strategy(
+                    "Admg response",
+                    "general.id",
+                    &["functional.effect"],
+                    identifier.as_deref(),
+                    estimator.as_deref(),
+                )?;
+            } else {
+                let expected = if req.opts.inference.is_bayesian() {
+                    "response.bayesian"
+                } else if kind == "intervention_response" {
+                    "response.intervention_gcomp"
+                } else {
+                    "response.kennedy_dr"
+                };
+                super::routing::require_class_strategy(
+                    "Cpdag/Pag response",
+                    "generalized.adjustment",
+                    &[expected],
+                    identifier.as_deref(),
+                    estimator.as_deref(),
+                )?;
+            }
             let data = req.load_columns(py, columns)?;
             req.off_gil(py, move |req| {
                 let treatment_ids = crate::response_api::resolve_names(data.schema(), &treatments)?;

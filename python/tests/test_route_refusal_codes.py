@@ -1,0 +1,65 @@
+"""Prepare-time routing refusals come from the engine with their reason codes."""
+
+from __future__ import annotations
+
+import antecedent
+import numpy as np
+import pandas as pd
+import pytest
+from antecedent.errors import CausalError
+from antecedent.observation import IndependentGiven
+from antecedent.outcomes import require_success
+
+
+def _survival_data() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "duration": [1, 2, 3, 4, 2, 4, 4, 6],
+            "event": [1, 0, 1, 0, 1, 1, 0, 1],
+            "treated": [0, 0, 0, 0, 1, 1, 1, 1],
+            "w": [0, 1, 0, 1, 0, 1, 0, 1],
+        }
+    )
+
+
+def _reason(error: pytest.ExceptionInfo[BaseException]) -> str | None:
+    return getattr(error.value, "reason_code", None)
+
+
+def test_survival_requires_randomization_with_a_route_code() -> None:
+    query = antecedent.survival.SurvivalOutcome(
+        "duration", "event", "treated", tau=4, observation_assumption=IndependentGiven(())
+    )
+    with pytest.raises(CausalError, match="requires randomized=True") as error:
+        require_success(antecedent.analyze(_survival_data(), query=query))
+    assert _reason(error) == "route_not_supported"
+
+
+def test_survival_conditioning_without_known_censoring_is_refused() -> None:
+    query = antecedent.survival.SurvivalOutcome(
+        "duration",
+        "event",
+        "treated",
+        tau=4,
+        randomized=True,
+        observation_assumption=IndependentGiven(("w",)),
+    )
+    with pytest.raises(CausalError, match="requires IndependentGiven") as error:
+        require_success(antecedent.analyze(_survival_data(), query=query))
+    assert _reason(error) == "route_not_supported"
+
+
+def test_admg_conditional_refuses_a_backdoor_identifier_with_a_strategy_code() -> None:
+    rng = np.random.default_rng(0)
+    data = pd.DataFrame({"t": rng.normal(size=60), "y": rng.normal(size=60), "m": rng.normal(size=60)})
+    graph = antecedent.Admg.from_edges(["t", "y", "m"], [("t", "y"), ("m", "y")])
+    with pytest.raises(CausalError) as error:
+        require_success(
+            antecedent.analyze(
+                data,
+                graph=graph,
+                query=antecedent.ConditionalEffect("t", "y", "m"),
+                identifier="backdoor.adjustment",
+            )
+        )
+    assert _reason(error) == "strategy_incompatible"

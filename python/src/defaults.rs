@@ -23,6 +23,30 @@ pub(crate) const SEED_ZERO: u64 = 0;
 /// (`min_probability=0.05`); below it the inverse-probability weights are unstable.
 pub(crate) const SEQUENTIAL_MIN_PROBABILITY: f64 = 0.05;
 
+/// Conditioning-set cap of the searches that screen with a sparse first stage (LiNGAM, NOTEARS).
+pub(crate) const SCREENED_MAX_COND_SIZE: usize = 8;
+
+/// Lag window of the time-series searches (`max_lag=1`).
+pub(crate) const MAX_LAG: u32 = 1;
+
+/// Random starts of the regime-switching search (`starts=6`).
+pub(crate) const REGIME_STARTS: usize = 6;
+
+/// Iteration cap of the regime-switching search (`max_iterations=12`).
+pub(crate) const REGIME_MAX_ITERATIONS: usize = 12;
+
+/// Per-switch penalty of the regime-switching search (`switch_penalty=12.0`).
+pub(crate) const REGIME_SWITCH_PENALTY: f64 = 12.0;
+
+/// Absolute standardised coefficient below which LiNGAM prunes an edge (`prune_threshold=0.05`).
+pub(crate) const LINGAM_PRUNE_THRESHOLD: f64 = 0.05;
+
+/// NOTEARS L1 penalty (`l1=0.1`).
+pub(crate) const NOTEARS_L1: f64 = 0.1;
+
+/// NOTEARS edge threshold (`threshold=0.3`).
+pub(crate) const NOTEARS_THRESHOLD: f64 = 0.3;
+
 #[cfg(test)]
 mod tests {
     use super::{ALPHA, SEED, SEED_ZERO};
@@ -56,6 +80,67 @@ mod tests {
         assert!(seed_one > 0, "expected seed={SEED} literals");
         assert!(seed_zero > 0, "expected seed={SEED_ZERO} literals");
         assert_ne!(SEED, SEED_ZERO);
+    }
+
+    /// Every signature literal of these keywords is the constant the Python table reads.
+    #[test]
+    fn method_signature_literals_match_the_method_defaults() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let expected: [(&str, String); 4] = [
+            ("max_lag", super::MAX_LAG.to_string()),
+            ("min_probability", format!("{:?}", super::SEQUENTIAL_MIN_PROBABILITY)),
+            ("prune_threshold", format!("{:?}", super::LINGAM_PRUNE_THRESHOLD)),
+            ("l1", format!("{:?}", super::NOTEARS_L1)),
+        ];
+        let mut seen = std::collections::BTreeMap::<&str, usize>::new();
+        for entry in walk(&root) {
+            let text = std::fs::read_to_string(&entry).unwrap();
+            for attribute in signature_attributes(&text) {
+                for (name, value) in &expected {
+                    for literal in keyword_literals(&attribute, name) {
+                        assert_eq!(
+                            &literal,
+                            value,
+                            "{} has a {name} default other than {value}",
+                            entry.display()
+                        );
+                        *seen.entry(name).or_default() += 1;
+                    }
+                }
+                // NOTEARS is the one search that declares both an L1 penalty and a threshold.
+                if attribute.contains("l1=") {
+                    for literal in keyword_literals(&attribute, "threshold") {
+                        assert_eq!(literal, format!("{:?}", super::NOTEARS_THRESHOLD));
+                    }
+                }
+            }
+        }
+        for (name, _) in &expected {
+            assert!(seen.contains_key(name), "expected {name} literals in a signature");
+        }
+    }
+
+    /// The numeric literals following `name=` as a whole keyword (not a suffix of another).
+    fn keyword_literals(attribute: &str, name: &str) -> Vec<String> {
+        let needle = format!("{name}=");
+        let mut out = Vec::new();
+        for (at, _) in attribute.match_indices(&needle) {
+            let boundary = attribute[..at]
+                .chars()
+                .next_back()
+                .is_none_or(|c| !(c.is_alphanumeric() || c == '_'));
+            if !boundary {
+                continue;
+            }
+            let literal = attribute[at + needle.len()..]
+                .chars()
+                .take_while(|c| c.is_ascii_digit() || *c == '.')
+                .collect::<String>();
+            if !literal.is_empty() {
+                out.push(literal);
+            }
+        }
+        out
     }
 
     fn signature_attributes(text: &str) -> Vec<String> {
