@@ -236,7 +236,11 @@ fn derive(
     let source = BridgeSource { claim: &envelope, quantity: &contract.source.quantity };
     PreparedScientificBridge::prepare(contract.clone())
         .expect("supported")
-        .derive_with_standard_error(&source, standard_error)
+        .derive_with_standard_error_in(
+            &source,
+            standard_error,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
         .expect("derived")
 }
 
@@ -337,7 +341,9 @@ fn a_correction_inside_a_measured_record_is_published_bound_to_it() {
     let built =
         construct_bridged_claim_interval(result.bridged(), Some(0.02), 0.95).expect("built");
     checked_bridge_slot(&built.basis, "normal_delta_method_clipped", (100, 400));
-    let interval = assert_published(result.bridged_interval(0.95));
+    let interval = assert_published(
+        result.bridged_interval_in(0.95, &antecedent_core::ExecutionContext::for_tests(0)),
+    );
     let p = 11.0_f64 / 70.0;
     assert!(close(interval.value, p, 1e-12));
     assert!(interval.lower < p && p < interval.upper);
@@ -365,7 +371,9 @@ fn a_trial_level_prediction_interval_inside_a_measured_record_is_published_bound
     let result = derive(&contract, 1.2, "mmol_per_l", Some(0.1));
     let built = construct_bridged_claim_interval(result.bridged(), Some(0.1), 0.95).expect("built");
     checked_bridge_slot(&built.basis, "student_t_prediction_interval", (15, 40));
-    let interval = assert_published(result.bridged_interval(0.95));
+    let interval = assert_published(
+        result.bridged_interval_in(0.95, &antecedent_core::ExecutionContext::for_tests(0)),
+    );
     assert!(interval.lower < interval.value && interval.value < interval.upper);
     assert_eq!(interval.mapping.as_str(), "trial_level_linear");
     assert_eq!(interval.degrees_of_freedom, Some(18.0));

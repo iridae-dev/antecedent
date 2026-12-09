@@ -431,6 +431,7 @@ def joint_effects(
     covariance: str = "model_based",
     snapshot: str | None = None,
     artifact_id: str = _DEFAULT_ARTIFACT_ID,
+    execution: Execution | None = None,
 ) -> JointEffects:
     """Estimate ``treatments`` jointly with one shared adjustment set and row snapshot.
 
@@ -490,7 +491,9 @@ def joint_effects(
         "covariance": covariance,
         "contrasts": declared_contrasts,
     }
-    report, artifact, refusal = _evaluate(
+    execution = resolve_execution(execution)
+    report, artifact, refusal = execution._call(
+        _evaluate,
         y,
         list(adjustment.values()),
         [v for _, v, _ in prepared],

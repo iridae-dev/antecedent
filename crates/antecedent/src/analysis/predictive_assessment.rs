@@ -439,6 +439,10 @@ impl PreparedPredictiveAssessment {
     /// # Errors
     /// The support refusal of the unit in a release build; an invalid request, an undeclared
     /// dependence, an in-sample or unverified predictor, or a degenerate sample variance.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use expected_score_interval_with_context; removed in 4.0"
+    )]
     pub fn expected_score_interval(
         &self,
         query: &ScoreIntervalQuery,

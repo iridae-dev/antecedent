@@ -155,9 +155,10 @@ pub fn derive_measurement_bridge_expecting_in(
         evidence,
     );
     bridge
-        .derive_with_standard_error(
+        .derive_with_standard_error_in(
             &BridgeSource { claim: &claim, quantity: q },
             Some(replayed.variance.sqrt()),
+            ctx,
         )
         .map_err(|e| e.to_string())
 }

@@ -147,7 +147,12 @@ fn two_outcomes_under_two_interventions_recover_the_known_effects() {
         [Intervention::set(v(0), Value::f64(1.0)), Intervention::set(v(1), Value::f64(1.0))];
     let control =
         [Intervention::set(v(0), Value::f64(0.0)), Intervention::set(v(1), Value::f64(0.0))];
-    let fitted = antecedent::gcm::fit_gcm(graph.clone(), &data).unwrap();
+    let fitted = antecedent::gcm::fit_gcm_in(
+        graph.clone(),
+        &data,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     let routed = antecedent::gcm::counterfactual_contrasts(
         fitted.model,
         &data,

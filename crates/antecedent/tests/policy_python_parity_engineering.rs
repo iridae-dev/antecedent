@@ -5,7 +5,7 @@
 
 use antecedent::gcm::{
     FittedGcm, PreparedPolicy, TemporalPlan, counterfactual_policy, counterfactual_temporal_policy,
-    fit_gcm, fit_gcm_with, noise_table_from_columns, policy_value, registry_from_candidates,
+    fit_gcm_in, fit_gcm_with_in, noise_table_from_columns, policy_value, registry_from_candidates,
     replay_noise, sample_do, sample_with_noise,
 };
 use antecedent_core::{
@@ -52,7 +52,7 @@ fn fitted_price_model(shift: f64) -> (FittedGcm, TabularData) {
             .unwrap();
     let mut graph = Dag::with_variables(2);
     graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-    (fit_gcm(graph, &data).unwrap(), data)
+    (fit_gcm_in(graph, &data, &antecedent_core::ExecutionContext::for_tests(0)).unwrap(), data)
 }
 
 #[test]
@@ -165,7 +165,14 @@ fn a_discrete_parent_policy_has_portable_rust_python_bits() {
         ..Default::default()
     };
     let registry = registry_from_candidates(&["discrete"]).unwrap();
-    let fitted = fit_gcm_with(graph, &data, &registry, &options).unwrap();
+    let fitted = fit_gcm_with_in(
+        graph,
+        &data,
+        &registry,
+        &options,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     let program = |rate| {
         Intervention::transform(
             VariableId::from_raw(0),

@@ -178,7 +178,11 @@ impl PreparedSmoothedDoseNative {
         let model: antecedent::io::smoothed_dose_posterior_artifact::SmoothedDosePosteriorModelWire =
             serde_json::from_str(model).map_err(value_error)?;
         let inner = self.inner.clone();
-        let result = crate::detach_catch(py, move || inner.posterior(model).map_err(error))?;
+        // Built on the calling thread: the Execution's policy is thread-local.
+        let ctx = execution_context(self.seed, self.memory_bytes, None);
+        let result = crate::detach_catch(py, move || {
+            inner.posterior_with_context(model, &ctx).map_err(error)
+        })?;
         let payload = posterior_json(&result, &self.names)?;
         let framed =
             frame_named_artifact(POSTERIOR_PREFIX, &self.names, result.export().map_err(error)?)?;

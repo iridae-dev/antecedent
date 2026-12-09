@@ -15,7 +15,7 @@ mod candidate;
 mod measurement;
 use antecedent::analysis::recalc_cell::{
     CellRequest, CellSession, CellSpec, ScoreQuantity, ScoreResumeRequest, ScoreResumeSession,
-    execute_cell_with_receipt, execute_resumed_retarget,
+    execute_cell_with_receipt, execute_resumed_retarget_in,
 };
 use antecedent::analysis::recalc_dr::{DrEstimator, DrRequest, DrSession, execute_dr_with_receipt};
 use antecedent::analysis::recalc_receipt::{LawValue, TargetWeights, UtilitySpec};
@@ -89,8 +89,12 @@ fn portable(
         quantity,
         changed_inputs: vec![],
     };
-    let out = execute_resumed_retarget(&mut session, &request)
-        .map_err(|e| failure(seed, mode, "portable.retarget", e))?;
+    let out = execute_resumed_retarget_in(
+        &mut session,
+        &request,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .map_err(|e| failure(seed, mode, "portable.retarget", e))?;
     if out.receipt.totals().fold_fits + out.receipt.totals().model_fits != 0
         || (out.law.ate - law.ate).abs() > 1e-10
         || (out.law.std_error - law.std_error).abs() > 1e-10
@@ -164,8 +168,9 @@ fn fit_inner(n: usize, seed: u64, mode: u8) -> Result<Sample, FitFailure> {
         let mut session = CellSession::new();
         let first = execute_cell_with_receipt(&mut session, &req, &ctx)
             .map_err(|e| failure(seed, mode, "cell.execute", e))?;
-        let artifact =
-            session.export_scores().map_err(|e| failure(seed, mode, "cell.export_scores", e))?;
+        let artifact = session
+            .export_scores_in(&antecedent_core::ExecutionContext::for_tests(0))
+            .map_err(|e| failure(seed, mode, "cell.export_scores", e))?;
         req.spec.target = Some(weights.clone());
         let weighted = execute_cell_with_receipt(&mut session, &req, &ctx)
             .map_err(|e| failure(seed, mode, "cell.weighted_retarget", e))?;

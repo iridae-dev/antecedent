@@ -92,6 +92,7 @@ impl VectorTreatment {
     /// # Errors
     /// `route_not_supported` for incompatible treatments, `design_rank_deficient`,
     /// `invalid_argument` or a bound exceeded; see [`VectorTreatmentArtifactError::refusal`].
+    #[deprecated(since = "3.1.0", note = "use VectorTreatment::evaluate_with; removed in 4.0")]
     pub fn evaluate(
         request: &VectorTreatmentRequest,
     ) -> Result<Self, VectorTreatmentArtifactError> {

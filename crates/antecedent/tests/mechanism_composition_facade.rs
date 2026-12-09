@@ -219,7 +219,9 @@ fn fitted_slots_compose_into_the_hand_computed_scm() {
     assert_eq!(prepared.variables(), ["M", "X", "Y"]);
     assert!(prepared.declared_mechanisms().is_empty());
 
-    let obs = prepared.intervention_law(&[]).unwrap();
+    let obs = prepared
+        .intervention_law_in(&[], &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     near(obs.mean_of("X").unwrap(), 1.0);
     near(obs.mean_of("M").unwrap(), 2.5);
     near(obs.mean_of("Y").unwrap(), 7.0);
@@ -230,13 +232,17 @@ fn fitted_slots_compose_into_the_hand_computed_scm() {
     near(obs.covariance_of("X", "Y").unwrap(), 26.0);
     near(obs.covariance_of("M", "Y").unwrap(), 55.0);
 
-    let do_x = prepared.intervention_law(&[("X", 2.0)]).unwrap();
+    let do_x = prepared
+        .intervention_law_in(&[("X", 2.0)], &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     near(do_x.mean_of("M").unwrap(), 4.5);
     near(do_x.mean_of("Y").unwrap(), 13.5);
     near(do_x.variance_of("M").unwrap(), 1.0);
     near(do_x.variance_of("Y").unwrap(), 9.25);
     near(do_x.covariance_of("M", "Y").unwrap(), 3.0);
-    let do_m = prepared.intervention_law(&[("M", 1.0)]).unwrap();
+    let do_m = prepared
+        .intervention_law_in(&[("M", 1.0)], &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     near(do_m.mean_of("Y").unwrap(), 2.5);
     near(do_m.variance_of("Y").unwrap(), 1.25);
 
@@ -247,7 +253,12 @@ fn fitted_slots_compose_into_the_hand_computed_scm() {
             ContrastArm { weight: -1.0, interventions: vec![("X".into(), 0.0)] },
         ],
     };
-    near(prepared.mean_contrast(&contrast).unwrap(), 6.5);
+    near(
+        prepared
+            .mean_contrast_in(&contrast, &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap(),
+        6.5,
+    );
 }
 
 #[test]
@@ -261,8 +272,12 @@ fn listing_order_does_not_change_the_plan_or_the_law_and_sampling_is_determinist
     assert_eq!(forward.plan_identity_hex(), backward.plan_identity_hex());
     assert_eq!(forward.plan_identity_version(), 2);
     assert_eq!(
-        forward.intervention_law(&[("X", 2.0)]).unwrap(),
-        backward.intervention_law(&[("X", 2.0)]).unwrap()
+        forward
+            .intervention_law_in(&[("X", 2.0)], &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap(),
+        backward
+            .intervention_law_in(&[("X", 2.0)], &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap()
     );
 
     let n = 200_000;
@@ -297,7 +312,14 @@ fn declared_mechanisms_are_labelled_and_need_acknowledgement() {
     request.admit_declared_mechanisms = true;
     let prepared = StudyBuilder::mechanism_composition(request, &ctx()).unwrap();
     assert_eq!(prepared.declared_mechanisms(), ["M"]);
-    near(prepared.intervention_law(&[("X", 2.0)]).unwrap().mean_of("Y").unwrap(), 13.5);
+    near(
+        prepared
+            .intervention_law_in(&[("X", 2.0)], &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap()
+            .mean_of("Y")
+            .unwrap(),
+        13.5,
+    );
 }
 
 #[test]
@@ -497,7 +519,9 @@ fn shared_latents_are_exact_and_a_dropped_latent_is_refused() {
         request_of(mechanisms)
     };
     let prepared = StudyBuilder::mechanism_composition(build(true), &ctx()).unwrap();
-    let law = prepared.intervention_law(&[]).unwrap();
+    let law = prepared
+        .intervention_law_in(&[], &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     near(law.variance_of("A").unwrap(), 5.0);
     near(law.variance_of("B").unwrap(), 10.0);
     near(law.covariance_of("A", "B").unwrap(), 6.0);
@@ -525,9 +549,19 @@ fn unknown_dependence_stays_unknown_and_refuses_the_uncertainty_claim() {
     let prepared =
         StudyBuilder::mechanism_composition(request_of(uncertain_chain()), &ctx()).unwrap();
     // Point execution is unaffected ...
-    near(prepared.mean_contrast(&ate_at(2.0)).unwrap(), 13.5);
+    near(
+        prepared
+            .mean_contrast_in(&ate_at(2.0), &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap(),
+        13.5,
+    );
     // ... but the uncertainty claim is a joint-law refusal, not independence.
-    let refusal = prepared.mean_contrast_uncertainty(&ate_at(2.0)).unwrap_err();
+    let refusal = prepared
+        .mean_contrast_uncertainty_in(
+            &ate_at(2.0),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .unwrap_err();
     assert_eq!(refusal.code(), "joint_law_required");
     assert_eq!(
         details(&refusal),
@@ -535,7 +569,9 @@ fn unknown_dependence_stays_unknown_and_refuses_the_uncertainty_claim() {
     );
     assert!(refusal.refusals[0].remedy.is_some());
     // The interval refuses for the same reason: an unknown dependence is never independence.
-    let closed = prepared.interval(&ate_at(2.0), 0.95).unwrap_err();
+    let closed = prepared
+        .interval_in(&ate_at(2.0), 0.95, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap_err();
     assert_eq!(closed.code(), "joint_law_required");
 
     // Independence declared over shared evidence is contradicted, not accepted.
@@ -567,7 +603,12 @@ fn independent_assumption_and_declared_covariance_give_different_checked_varianc
     let independent = StudyBuilder::mechanism_composition(request, &ctx()).unwrap();
     // A product of path coefficients is nonlinear in the parameters: a declared
     // independence is not a joint law for it, whatever its justification.
-    let refusal = independent.mean_contrast_uncertainty(&ate_at(2.0)).unwrap_err();
+    let refusal = independent
+        .mean_contrast_uncertainty_in(
+            &ate_at(2.0),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .unwrap_err();
     assert_eq!(refusal.code(), "joint_law_required");
     assert_eq!(
         details(&refusal),
@@ -580,7 +621,12 @@ fn independent_assumption_and_declared_covariance_give_different_checked_varianc
     let mut request = request_of(uncertain_chain());
     request.dependence = DependenceInput::CrossCovariance { blocks: cross_blocks() };
     let declared = StudyBuilder::mechanism_composition(request, &ctx()).unwrap();
-    let v = declared.mean_contrast_uncertainty(&ate_at(2.0)).unwrap();
+    let v = declared
+        .mean_contrast_uncertainty_in(
+            &ate_at(2.0),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .unwrap();
     assert!((v.variance - 0.648_625).abs() < 1e-12, "{}", v.variance);
     assert_eq!(v.dependence, "declared_cross_covariance");
     assert!((v.variance - 0.540_625 - 0.108).abs() < 1e-12);
@@ -599,7 +645,9 @@ fn independent_assumption_and_declared_covariance_give_different_checked_varianc
     near(grad("Y", ParameterTerm::Coefficient("M".into())), 4.5);
     assert!((v.standard_error - 0.648_625_f64.sqrt()).abs() < 1e-12);
     // Independent closed form of the interval: 13.5 -/+ z(0.975) * sqrt(0.648625).
-    let band = declared.interval(&ate_at(2.0), 0.95).unwrap();
+    let band = declared
+        .interval_in(&ate_at(2.0), 0.95, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     let half = 1.959_963_984_540_054 * 0.648_625_f64.sqrt();
     near(band.lower, 13.5 - half);
     near(band.upper, 13.5 + half);
@@ -652,7 +700,12 @@ fn independent_assumption_and_declared_covariance_give_different_checked_varianc
         covariance,
     };
     let joint = StudyBuilder::mechanism_composition(request, &ctx()).unwrap();
-    let w = joint.mean_contrast_uncertainty(&ate_at(2.0)).unwrap();
+    let w = joint
+        .mean_contrast_uncertainty_in(
+            &ate_at(2.0),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .unwrap();
     assert!((w.variance - 0.648_625).abs() < 1e-12, "{}", w.variance);
     assert_eq!(w.dependence, "joint_gaussian_covariance");
 }
@@ -664,7 +717,12 @@ fn a_missing_cross_covariance_pair_is_unknown_for_that_pair() {
     let mut request = request_of(uncertain_chain());
     request.dependence = DependenceInput::CrossCovariance { blocks };
     let prepared = StudyBuilder::mechanism_composition(request, &ctx()).unwrap();
-    let refusal = prepared.mean_contrast_uncertainty(&ate_at(2.0)).unwrap_err();
+    let refusal = prepared
+        .mean_contrast_uncertainty_in(
+            &ate_at(2.0),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .unwrap_err();
     let found = details(&refusal);
     assert_eq!(found.len(), 2);
     assert!(found.iter().all(|d| {
@@ -732,7 +790,11 @@ fn finite_tables_match_the_enumerated_scm() {
     assert_eq!(prepared.family(), MechanismFamily::Tabular);
     assert_eq!(prepared.declared_mechanisms(), ["M", "X", "Y"]);
     // A Gaussian query of a finite composition is refused, not coerced.
-    assert!(prepared.intervention_law(&[]).is_err());
+    assert!(
+        prepared
+            .intervention_law_in(&[], &antecedent_core::ExecutionContext::for_tests(0))
+            .is_err()
+    );
     let obs = prepared.finite_law(&[], &ctx()).unwrap();
     near(obs.probability(&[("Y", "1")]).unwrap(), 0.396);
     near(obs.probability(&[("X", "1"), ("M", "1"), ("Y", "1")]).unwrap(), 0.252);
@@ -883,7 +945,9 @@ fn a_finite_artifact_matches_the_enumerated_truth_and_an_uncertainty_claim_needs
 #[test]
 fn refresh_keeps_the_plan_recomputes_the_numbers_and_refuses_other_mechanisms() {
     let prepared = StudyBuilder::mechanism_composition(request_of(chain()), &ctx()).unwrap();
-    let before = prepared.intervention_law(&[("X", 2.0)]).unwrap();
+    let before = prepared
+        .intervention_law_in(&[("X", 2.0)], &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
 
     // M refitted on new data: intercept 1, coefficient 3. E[M|do(X=2)] = 7 and
     // E[Y|do(X=2)] = -1 + 1 + 3*7 = 21.
@@ -899,7 +963,9 @@ fn refresh_keeps_the_plan_recomputes_the_numbers_and_refuses_other_mechanisms() 
         uncertainty: None,
     };
     let refreshed = prepared.refresh_mechanisms(vec![refit.clone()], None, &ctx()).unwrap();
-    let after = refreshed.intervention_law(&[("X", 2.0)]).unwrap();
+    let after = refreshed
+        .intervention_law_in(&[("X", 2.0)], &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     near(after.mean_of("M").unwrap(), 7.0);
     near(after.mean_of("Y").unwrap(), 21.0);
     // Kept: the semantic coordinates of the plan.
@@ -914,7 +980,12 @@ fn refresh_keeps_the_plan_recomputes_the_numbers_and_refuses_other_mechanisms() 
     // Recomputed: the provenance, hence the plan identity, and the numbers.
     assert_ne!(refreshed.plan_identity_hex(), prepared.plan_identity_hex());
     // The prepared composition it was called on is unchanged.
-    assert_eq!(prepared.intervention_law(&[("X", 2.0)]).unwrap(), before);
+    assert_eq!(
+        prepared
+            .intervention_law_in(&[("X", 2.0)], &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap(),
+        before
+    );
     near(before.mean_of("Y").unwrap(), 13.5);
 
     // Refused: another mechanism family, other parents, an unknown variable.
@@ -947,7 +1018,12 @@ fn refresh_keeps_the_plan_recomputes_the_numbers_and_refuses_other_mechanisms() 
         ]
     );
     // Still unchanged after three refusals.
-    assert_eq!(prepared.intervention_law(&[("X", 2.0)]).unwrap(), before);
+    assert_eq!(
+        prepared
+            .intervention_law_in(&[("X", 2.0)], &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap(),
+        before
+    );
 }
 
 #[test]
@@ -985,7 +1061,12 @@ fn a_dependence_declared_for_the_earlier_fit_is_unknown_again_after_a_refit() {
             &ctx(),
         )
         .unwrap();
-    let refusal = refreshed.mean_contrast_uncertainty(&ate_at(2.0)).unwrap_err();
+    let refusal = refreshed
+        .mean_contrast_uncertainty_in(
+            &ate_at(2.0),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .unwrap_err();
     assert_eq!(refusal.code(), "joint_law_required");
     assert_eq!(
         details(&refusal),

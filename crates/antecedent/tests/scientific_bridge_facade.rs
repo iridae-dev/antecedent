@@ -191,7 +191,12 @@ fn the_correction_agrees_with_the_independent_corrected_prevalence_routine() {
     let contract = correction_contract();
     let prepared = PreparedScientificBridge::prepare(contract.clone()).expect("supported");
     let source_claim = claim(2, 0.31, "probability");
-    let result = prepared.derive(&source(&source_claim, &contract)).expect("derived");
+    let result = prepared
+        .derive_in(
+            &source(&source_claim, &contract),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .expect("derived");
     assert!(close(result.value(), 11.0 / 70.0, 1e-12), "{}", result.value());
 
     // 310 of 1000 recorded positives, through the stats-level routine that

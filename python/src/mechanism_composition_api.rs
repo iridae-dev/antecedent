@@ -540,18 +540,33 @@ impl PreparedCompositionHandle {
 
     /// The first-order interval of a contrast at `level` with its calibration slot
     /// (`not_measured` until a coverage record measures the construction), or the refusal.
-    fn interval(&self, contrast_json: &str, level: f64) -> PyResult<Refused<String>> {
+    #[pyo3(signature = (contrast_json, level, *, seed=0, cancel=None))]
+    fn interval(
+        &self,
+        contrast_json: &str,
+        level: f64,
+        seed: u64,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Refused<String>> {
+        let ctx = crate::transport_common::execution_context(seed, None, cancel);
         let contrast = parse_contrast(&parse(contrast_json, "contrast")?)?;
-        Ok(match self.inner.interval(&contrast, level) {
+        Ok(match self.inner.interval_in(&contrast, level, &ctx) {
             Ok(done) => (Some(interval_json(&done)), None),
             Err(refusal) => refused(&refusal),
         })
     }
 
     /// The joint Gaussian law under `do(interventions)`.
-    fn intervention_law(&self, interventions_json: &str) -> PyResult<Refused<String>> {
+    #[pyo3(signature = (interventions_json, *, seed=0, cancel=None))]
+    fn intervention_law(
+        &self,
+        interventions_json: &str,
+        seed: u64,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Refused<String>> {
+        let ctx = crate::transport_common::execution_context(seed, None, cancel);
         let interventions = parse_interventions(&parse(interventions_json, "interventions")?)?;
-        Ok(match self.inner.intervention_law(&borrowed(&interventions)) {
+        Ok(match self.inner.intervention_law_in(&borrowed(&interventions), &ctx) {
             Ok(law) => (
                 Some(
                     json!({
@@ -568,9 +583,16 @@ impl PreparedCompositionHandle {
     }
 
     /// `sum_k weight_k * E[outcome | do(arm_k)]`.
-    fn mean_contrast(&self, contrast_json: &str) -> PyResult<Refused<f64>> {
+    #[pyo3(signature = (contrast_json, *, seed=0, cancel=None))]
+    fn mean_contrast(
+        &self,
+        contrast_json: &str,
+        seed: u64,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Refused<f64>> {
+        let ctx = crate::transport_common::execution_context(seed, None, cancel);
         let contrast = parse_contrast(&parse(contrast_json, "contrast")?)?;
-        Ok(match self.inner.mean_contrast(&contrast) {
+        Ok(match self.inner.mean_contrast_in(&contrast, &ctx) {
             Ok(value) => (Some(value), None),
             Err(refusal) => refused(&refusal),
         })
@@ -578,9 +600,16 @@ impl PreparedCompositionHandle {
 
     /// The first-order delta-method variance of a contrast, with its
     /// gradient and how the dependence was supported.
-    fn mean_contrast_uncertainty(&self, contrast_json: &str) -> PyResult<Refused<String>> {
+    #[pyo3(signature = (contrast_json, *, seed=0, cancel=None))]
+    fn mean_contrast_uncertainty(
+        &self,
+        contrast_json: &str,
+        seed: u64,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Refused<String>> {
+        let ctx = crate::transport_common::execution_context(seed, None, cancel);
         let contrast = parse_contrast(&parse(contrast_json, "contrast")?)?;
-        Ok(match self.inner.mean_contrast_uncertainty(&contrast) {
+        Ok(match self.inner.mean_contrast_uncertainty_in(&contrast, &ctx) {
             Ok(u) => (
                 Some(
                     json!({

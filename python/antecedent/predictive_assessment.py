@@ -1123,6 +1123,7 @@ class PredictiveAssessment(ScientificResult):
         *,
         reference: str | None = None,
         level: float = 0.95,
+        execution: Execution | None = None,
     ) -> ScoreInterval:
         """The interval of a predictor's expected score, or of the expected difference to ``reference``.
 
@@ -1148,12 +1149,16 @@ class PredictiveAssessment(ScientificResult):
             raise CausalTypeError("name both the predictor and the score of the interval")
         if score not in SCORES:
             raise CausalValueError(f"unknown score `{score}`; use one of {', '.join(SCORES)}")
+        controls = resolve_execution(execution)
         payload = _unwrap(
-            self._handle.score_interval(
+            controls._call(
+                self._handle.score_interval,
                 _name(predictor, "predictor"),
                 None if reference is None else _name(reference, "reference"),
                 score,
                 float(level),
+                seed=controls.seed,
+                cancel=controls.cancel,
             )
         )
         return ScoreInterval(**json.loads(payload))

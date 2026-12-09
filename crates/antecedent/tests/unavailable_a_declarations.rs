@@ -73,7 +73,12 @@ fn categorical(
 fn published_categorical_contrasts_equal_the_group_mean_algebra() {
     antecedent::evidence_unit!("capability", "design_based.categorical_treatment_declared");
     let request = categorical_request(CovarianceKindWire::ModelBased);
-    let fit = CategoricalTreatment::evaluate(&request).unwrap().report();
+    let fit = CategoricalTreatment::evaluate_with(
+        &request,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap()
+    .report();
 
     assert_eq!(fit.calibration, "not_measured");
     assert_eq!(fit.result.level_order, ["a", "b", "c"]);

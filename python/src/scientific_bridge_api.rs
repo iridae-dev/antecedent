@@ -1195,7 +1195,15 @@ impl PreparedBridgeHandle {
     }
 
     /// Derive the claim for a declared source claim, or the refusal.
-    fn derive(&self, source_json: &str) -> PyResult<Derived> {
+    #[pyo3(signature = (source_json, *, seed=0, cancel=None))]
+    fn derive(
+        &self,
+        source_json: &str,
+        seed: u64,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Derived> {
+        // Built on the calling thread: the Execution's policy is thread-local.
+        let ctx = crate::transport_common::execution_context(seed, None, cancel);
         crate::catch_ffi(|| {
             let parsed = parse(source_json, "source claim")?;
             let map = object(&parsed, "source")?;
@@ -1210,7 +1218,7 @@ impl PreparedBridgeHandle {
                     })?),
                 };
             let nonlinear = parse_nonlinear(map)?;
-            Ok(match self.inner.derive_propagating(&source, standard_error, nonlinear) {
+            Ok(match self.inner.derive_propagating_in(&source, standard_error, nonlinear, &ctx) {
                 Ok(inner) => (Some(BridgedClaimHandle { inner }), None),
                 Err(refusal) => (None, Some(refusal_json(&refusal))),
             })
@@ -1336,8 +1344,15 @@ impl BridgedClaimHandle {
     }
 
     /// The interval of the bridged value at `level` as JSON, or the typed refusal.
-    fn bridged_interval(&self, level: f64) -> (Option<String>, Option<String>) {
-        match self.inner.bridged_interval(level) {
+    #[pyo3(signature = (level, *, seed=0, cancel=None))]
+    fn bridged_interval(
+        &self,
+        level: f64,
+        seed: u64,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> (Option<String>, Option<String>) {
+        let ctx = crate::transport_common::execution_context(seed, None, cancel);
+        match self.inner.bridged_interval_in(level, &ctx) {
             Ok(interval) => (
                 Some(
                     json!({
@@ -1708,13 +1723,16 @@ impl PreparedDistributionBridgeHandle {
     }
 
     /// Produce the bootstrap source using the same trial rows as the fitted mapping.
+    #[pyo3(signature = (draws, seed, *, cancel=None))]
     fn shared_trial_bootstrap_source(
         &self,
         draws: usize,
         seed: u64,
+        cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<(Option<PyJointDistributionArtifact>, Option<String>)> {
+        let ctx = crate::transport_common::execution_context(seed, None, cancel);
         crate::catch_ffi(|| {
-            Ok(match self.inner.shared_trial_bootstrap_source(draws, seed) {
+            Ok(match self.inner.shared_trial_bootstrap_source_in(draws, seed, &ctx) {
                 Ok(artifact) => {
                     (Some(PyJointDistributionArtifact { artifact, source_claim: None }), None)
                 }
@@ -1724,16 +1742,18 @@ impl PreparedDistributionBridgeHandle {
     }
 
     /// Bridge the draws of an aligned draw table, or the refusal.
-    #[pyo3(signature = (distribution, seed, claim_kind=None))]
+    #[pyo3(signature = (distribution, seed, claim_kind=None, *, cancel=None))]
     fn derive(
         &self,
         distribution: PyRef<'_, PyJointDistributionArtifact>,
         seed: u64,
         claim_kind: Option<&str>,
+        cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<DerivedDistribution> {
+        let ctx = crate::transport_common::execution_context(seed, None, cancel);
         crate::catch_ffi(|| {
             let kind = claim_kind_of(claim_kind)?;
-            Ok(match self.inner.derive(distribution.inner(), kind, seed) {
+            Ok(match self.inner.derive_in(distribution.inner(), kind, seed, &ctx) {
                 Ok(inner) => (Some(BridgedDistributionHandle { inner, identity: None }), None),
                 Err(refusal) => (None, Some(refusal_json(&refusal))),
             })
@@ -1794,8 +1814,15 @@ impl BridgedDistributionHandle {
     }
 
     /// The interval of the bridged value at `level` as JSON, or the typed refusal.
-    fn bridged_interval(&self, level: f64) -> (Option<String>, Option<String>) {
-        match self.inner.bridged_interval(level) {
+    #[pyo3(signature = (level, *, seed=0, cancel=None))]
+    fn bridged_interval(
+        &self,
+        level: f64,
+        seed: u64,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> (Option<String>, Option<String>) {
+        let ctx = crate::transport_common::execution_context(seed, None, cancel);
+        match self.inner.bridged_interval_in(level, &ctx) {
             Ok(interval) => (
                 Some(
                     json!({

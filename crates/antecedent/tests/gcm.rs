@@ -14,7 +14,7 @@ use std::sync::Arc;
 use antecedent::gcm::{
     AbductionMissingPolicy, CounterfactualEngine, CounterfactualWorld, KdeDoSampler, McmcDoSampler,
     MechanismWorkspace, WeightingDoSampler, anomaly_attribution, arrow_strengths,
-    counterfactual_ite, fit_gcm, sample_do,
+    counterfactual_ite, fit_gcm_in, sample_do,
 };
 use antecedent_core::{
     CausalRng, CausalSchemaBuilder, ExecutionContext, Intervention, MeasurementSpec, RoleHint,
@@ -77,7 +77,7 @@ fn gcm_fit_intervene() {
     let true_mean = expected["true_interventional_mean_y"].as_f64().unwrap();
     let tol = expected["tolerance"].as_f64().unwrap();
     let (data, g) = chain_data(40, false);
-    let fitted = fit_gcm(g, &data).unwrap();
+    let fitted = fit_gcm_in(g, &data, &antecedent_core::ExecutionContext::for_tests(0)).unwrap();
     let ctx = ExecutionContext::for_tests(1);
     let mut rng = CausalRng::from_seed(7);
     let batch = sample_do(
@@ -105,7 +105,7 @@ fn gcm_interventional_distribution_query() {
     let true_mean = expected["true_interventional_mean_y"].as_f64().unwrap();
     let tol = expected["tolerance"].as_f64().unwrap();
     let (data, g) = chain_data(40, false);
-    let fitted = fit_gcm(g, &data).unwrap();
+    let fitted = fit_gcm_in(g, &data, &antecedent_core::ExecutionContext::for_tests(0)).unwrap();
     let ctx = ExecutionContext::for_tests(1);
     let mut rng = CausalRng::from_seed(7);
     let q = InterventionalDistributionQuery::new(
@@ -127,7 +127,7 @@ fn gcm_interventional_distribution_query() {
 #[test]
 fn gcm_shift_intervention_differs_from_hard_set() {
     let (data, g) = chain_data(40, false);
-    let fitted = fit_gcm(g, &data).unwrap();
+    let fitted = fit_gcm_in(g, &data, &antecedent_core::ExecutionContext::for_tests(0)).unwrap();
     let ctx = ExecutionContext::for_tests(1);
     let x = VariableId::from_raw(0);
     let delta = 5.0;
@@ -230,7 +230,7 @@ fn gcm_anomaly() {
     let expected = load_expected_json(&fixture_dir("gcm_anomaly"));
     let idx = expected["planted_outlier_index"].as_u64().unwrap() as usize;
     let (data, g) = chain_data(30, true);
-    let fitted = fit_gcm(g, &data).unwrap();
+    let fitted = fit_gcm_in(g, &data, &antecedent_core::ExecutionContext::for_tests(0)).unwrap();
     let scores = anomaly_attribution(&fitted.model, &data, [VariableId::from_raw(1)], 100).unwrap();
     assert!(scores[0].scores[idx] > scores[0].scores[0]);
     // Reference values from the definition: score = -ln P(|Z| >= |z|), z = (y - median) /
@@ -271,7 +271,7 @@ fn gcm_cf_ite() {
     let true_ite = expected["true_mean_ite"].as_f64().unwrap();
     let tol = expected["tolerance"].as_f64().unwrap();
     let (data, g) = chain_data(50, false);
-    let fitted = fit_gcm(g, &data).unwrap();
+    let fitted = fit_gcm_in(g, &data, &antecedent_core::ExecutionContext::for_tests(0)).unwrap();
     let ctx = ExecutionContext::for_tests(1);
     let ite = counterfactual_ite(
         fitted.model.clone(),
@@ -346,7 +346,7 @@ fn binary_treatment_scm(n: usize) -> (antecedent::gcm::CompiledCausalModel, Tabu
     let data = TabularData::new(OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap());
     let mut g = Dag::with_variables(2);
     g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-    let fitted = fit_gcm(g, &data).unwrap();
+    let fitted = fit_gcm_in(g, &data, &antecedent_core::ExecutionContext::for_tests(0)).unwrap();
     (fitted.model, data)
 }
 

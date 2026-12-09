@@ -31,7 +31,7 @@ use std::sync::Arc;
 
 use antecedent::analysis::model_operation::ModelOperationAnswer;
 use antecedent::gcm::{
-    AbductionMissingPolicy, CounterfactualEngine, MechanismWorkspace, fit_gcm,
+    AbductionMissingPolicy, CounterfactualEngine, MechanismWorkspace, fit_gcm_in,
     nested_counterfactual, nested_counterfactual_with_exo, nested_hard_counterfactual,
     population_do_contrast,
 };
@@ -163,7 +163,9 @@ fn mediation_target() -> NestedCounterfactualTarget {
 fn the_nested_counterfactual_query_equals_the_direct_entries_and_the_operation_form() {
     on_large_stack(|| {
         let (data, graph) = linear();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let target = mediation_target();
         let spec = NestedSpec {
             outer: &target.outer,
@@ -212,7 +214,9 @@ fn the_nested_counterfactual_query_equals_the_direct_entries_and_the_operation_f
 fn the_population_do_contrast_query_draws_from_the_target_seed_like_the_direct_entry() {
     on_large_stack(|| {
         let (data, graph) = linear();
-        let fitted = fit_gcm(graph.clone(), &data).unwrap();
+        let fitted =
+            fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let target_seed = 41;
         let direct = population_do_contrast(
             &fitted.model,

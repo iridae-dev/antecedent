@@ -374,7 +374,9 @@ fn assert_bridge_bundle_replay(kind: ValueKind, semantic: DistributionMeaningWir
     declaration.target_value = kind;
     let source = draws_table(64, 1.0, 0.3, semantic);
     let prepared = PreparedScientificBridgeDistribution::prepare(declaration.clone()).unwrap();
-    let result = prepared.derive(&source, None, 41).unwrap();
+    let result = prepared
+        .derive_in(&source, None, 41, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     let bridge_artifact = result.export("bridge-bundle-terminal").unwrap();
     let mut builder = BundleBuilder::new();
     let source_bytes = source.to_bytes("bridge-bundle-source-node").unwrap();
@@ -436,7 +438,9 @@ fn a_bridge_of_draws_is_prepared_derived_exported_and_consumed_independently() {
     let prepared = PreparedScientificBridgeDistribution::prepare(uncertain()).expect("prepare");
     assert!(!prepared.transported());
     let table = draws_table(3_000, 1.0, 0.3, DistributionMeaningWire::CausalFunctionalPosterior);
-    let result = prepared.derive(&table, None, 7).expect("derive");
+    let result = prepared
+        .derive_in(&table, None, 7, &antecedent_core::ExecutionContext::for_tests(0))
+        .expect("derive");
     let inspection = result.inspect();
     assert_eq!(inspection.n_draws, 3_000);
     assert_eq!(inspection.reading, "uncalibrated_spread");
@@ -464,7 +468,7 @@ fn a_bridge_of_draws_is_prepared_derived_exported_and_consumed_independently() {
         );
         PreparedScientificBridgeDistribution::prepare(declared)
             .unwrap()
-            .derive(&table, None, 7)
+            .derive_in(&table, None, 7, &antecedent_core::ExecutionContext::for_tests(0))
             .unwrap()
             .inspect()
             .mean
@@ -498,7 +502,9 @@ fn a_bridge_of_draws_is_prepared_derived_exported_and_consumed_independently() {
             antecedent_core::reason_details::scientific_bridge::INTERVAL_NOT_SUPPORTED
         )
     );
-    let refusal = result.bridged_interval(0.95).unwrap_err();
+    let refusal = result
+        .bridged_interval_in(0.95, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap_err();
     assert_eq!(
         code(&refusal),
         (
@@ -540,7 +546,9 @@ fn only_a_posterior_or_predictive_law_is_prepared_and_an_associational_claim_is_
     let table = draws_table(500, 1.0, 0.3, DistributionMeaningWire::CausalFunctionalPosterior);
     // A mean names no draws: the table's kind is refused as a substitution.
     let prepared = PreparedScientificBridgeDistribution::prepare(mean).unwrap();
-    let refusal = prepared.derive(&table, None, 1).unwrap_err();
+    let refusal = prepared
+        .derive_in(&table, None, 1, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap_err();
     assert_eq!(
         refusal.detail,
         antecedent_core::reason_details::scientific_bridge::VALUE_KIND_SUBSTITUTION
@@ -567,7 +575,14 @@ fn only_a_posterior_or_predictive_law_is_prepared_and_an_associational_claim_is_
     );
     // An associational source claim is never a bridge source.
     let prepared = PreparedScientificBridgeDistribution::prepare(uncertain()).unwrap();
-    let refusal = prepared.derive(&table, Some(ClaimKind::Associational), 1).unwrap_err();
+    let refusal = prepared
+        .derive_in(
+            &table,
+            Some(ClaimKind::Associational),
+            1,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .unwrap_err();
     assert_eq!(
         code(&refusal),
         (
@@ -584,10 +599,11 @@ fn an_exact_map_publishes_its_interval_as_an_exact_transform_and_a_line_of_few_t
     let exact = contract(BridgeMapping::Affine { intercept: 0.5, slope: 2.0 }, None, None);
     let result = PreparedScientificBridgeDistribution::prepare(exact)
         .unwrap()
-        .derive(&table, None, 3)
+        .derive_in(&table, None, 3, &antecedent_core::ExecutionContext::for_tests(0))
         .unwrap();
-    let interval =
-        result.bridged_interval(0.95).expect("an exact transform of the source interval");
+    let interval = result
+        .bridged_interval_in(0.95, &antecedent_core::ExecutionContext::for_tests(0))
+        .expect("an exact transform of the source interval");
     assert_eq!(interval.supported_by, "exact_transform_of_declared_source_interval");
     let sd = result.bridged().source_variance().sqrt();
     let half = antecedent_stats::normal_ppf(0.975) * 2.0 * sd;
@@ -631,14 +647,22 @@ fn an_exact_map_publishes_its_interval_as_an_exact_transform_and_a_line_of_few_t
         );
         PreparedScientificBridgeDistribution::prepare(line)
             .unwrap()
-            .derive(&near_two, None, 3)
+            .derive_in(&near_two, None, 3, &antecedent_core::ExecutionContext::for_tests(0))
             .unwrap()
     };
     let few = bridged_line(5);
     let many = bridged_line(20);
     antecedent_io_core::calibration_test_support::assert_status_follows_records(
-        || many.bridged_interval(0.95).expect("reported whatever its calibration").calibration,
-        || few.bridged_interval(0.95).expect("reported whatever its calibration").calibration,
+        || {
+            many.bridged_interval_in(0.95, &antecedent_core::ExecutionContext::for_tests(0))
+                .expect("reported whatever its calibration")
+                .calibration
+        },
+        || {
+            few.bridged_interval_in(0.95, &antecedent_core::ExecutionContext::for_tests(0))
+                .expect("reported whatever its calibration")
+                .calibration
+        },
     );
 }
 
@@ -648,7 +672,7 @@ fn a_chain_of_bridge_transport_and_utility_propagates_the_mapping_and_the_source
     let table = draws_table(rows, 1.0, 0.3, DistributionMeaningWire::CausalFunctionalPosterior);
     let result = PreparedScientificBridgeDistribution::prepare(uncertain())
         .unwrap()
-        .derive(&table, None, 9)
+        .derive_in(&table, None, 9, &antecedent_core::ExecutionContext::for_tests(0))
         .unwrap();
     let parts = result.chain_stage("terminal").expect("an affine bridge is a stage of a chain");
     let stages = vec![
@@ -709,7 +733,7 @@ fn a_predictive_bridge_handoff_compiles_as_a_predictive_law() {
     let table = draws_table(1_001, 1.0, 0.3, DistributionMeaningWire::PosteriorPredictive);
     let result = PreparedScientificBridgeDistribution::prepare(declaration)
         .expect("predictive bridge")
-        .derive(&table, None, 9)
+        .derive_in(&table, None, 9, &antecedent_core::ExecutionContext::for_tests(0))
         .expect("predictive mapped draws");
     let parts = result.chain_stage("terminal").expect("aligned bridge stage");
     assert_eq!(parts.reading, ChainReading::Predictive);

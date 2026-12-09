@@ -578,13 +578,18 @@ impl PredictiveAssessmentHandle {
 
     /// The interval of one predictor's expected score (or of the expected difference to
     /// `reference`) as JSON with its calibration status, or the typed refusal.
+    #[pyo3(signature = (predictor, reference, score, level, *, seed=0, cancel=None))]
     fn score_interval(
         &self,
         predictor: &str,
         reference: Option<&str>,
         score: &str,
         level: f64,
+        seed: u64,
+        cancel: Option<crate::PyCancellationToken>,
     ) -> PyResult<Refused<String>> {
+        // Built on the calling thread: the Execution's policy is thread-local.
+        let ctx = execution_context(seed, None, cancel);
         crate::catch_ffi(|| {
             let Some(kind) = ScoreKind::from_name(score) else {
                 return Err(crate::value_err(format!("unknown score `{score}`")));
@@ -595,7 +600,7 @@ impl PredictiveAssessmentHandle {
                 score: kind,
                 level,
             };
-            Ok(match self.inner.expected_score_interval(&query) {
+            Ok(match self.inner.expected_score_interval_with_context(&query, &ctx) {
                 Ok(interval) => (
                     Some(
                         json!({

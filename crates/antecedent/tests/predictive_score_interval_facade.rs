@@ -145,7 +145,12 @@ fn an_expected_score_interval_inside_a_measured_design_is_bound_to_its_record() 
     for (design, n, dependence, construction) in cases {
         let prepared = assess(&spec(design, n, FitDeclaration::NotFitted, true));
         for score in [ScoreKind::Crps, ScoreKind::Log] {
-            let interval = prepared.expected_score_interval(&mean_query(score)).expect("measured");
+            let interval = prepared
+                .expected_score_interval_with_context(
+                    &mean_query(score),
+                    &antecedent_core::ExecutionContext::for_tests(0),
+                )
+                .expect("measured");
             assert!(interval.lower < interval.mean && interval.mean < interval.upper);
             assert_eq!(interval.cases, n);
             assert_eq!(interval.dependence, dependence);
@@ -168,12 +173,15 @@ fn an_expected_score_interval_inside_a_measured_design_is_bound_to_its_record() 
             }
         }
         let difference = prepared
-            .expected_score_interval(&ScoreIntervalQuery {
-                predictor: "forecast_b".to_owned(),
-                reference: Some("forecast_a".to_owned()),
-                score: ScoreKind::Crps,
-                level: 0.95,
-            })
+            .expected_score_interval_with_context(
+                &ScoreIntervalQuery {
+                    predictor: "forecast_b".to_owned(),
+                    reference: Some("forecast_a".to_owned()),
+                    score: ScoreKind::Crps,
+                    level: 0.95,
+                },
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
             .expect("measured difference");
         assert!(difference.lower < difference.upper);
         assert_eq!(difference.reference.as_deref(), Some("forecast_a"));
@@ -183,17 +191,28 @@ fn an_expected_score_interval_inside_a_measured_design_is_bound_to_its_record() 
 #[test]
 fn the_serial_log_score_and_difference_are_measured_but_the_serial_crps_mean_is_a_boundary() {
     let prepared = assess(&spec(Design::Serial, 1600, FitDeclaration::NotFitted, true));
-    prepared.expected_score_interval(&mean_query(ScoreKind::Log)).expect("measured");
     prepared
-        .expected_score_interval(&ScoreIntervalQuery {
-            predictor: "forecast_b".to_owned(),
-            reference: Some("forecast_a".to_owned()),
-            score: ScoreKind::Crps,
-            level: 0.95,
-        })
+        .expected_score_interval_with_context(
+            &mean_query(ScoreKind::Log),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .expect("measured");
+    prepared
+        .expected_score_interval_with_context(
+            &ScoreIntervalQuery {
+                predictor: "forecast_b".to_owned(),
+                reference: Some("forecast_a".to_owned()),
+                score: ScoreKind::Crps,
+                level: 0.95,
+            },
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
         .expect("measured");
     let boundary = prepared
-        .expected_score_interval(&mean_query(ScoreKind::Crps))
+        .expected_score_interval_with_context(
+            &mean_query(ScoreKind::Crps),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
         .expect("a named boundary is reported, annotated");
     assert!(boundary.lower < boundary.upper);
     // A boundary is a property of the supplied record: a record of this construction that
@@ -211,7 +230,13 @@ fn the_serial_log_score_and_difference_are_measured_but_the_serial_crps_mean_is_
     below.observed = 0.5;
     let slot_under = |records| {
         antecedent_io_core::calibration_test_support::with_calibration_records(records, || {
-            prepared.expected_score_interval(&mean_query(ScoreKind::Crps)).unwrap().calibration
+            prepared
+                .expected_score_interval_with_context(
+                    &mean_query(ScoreKind::Crps),
+                    &antecedent_core::ExecutionContext::for_tests(0),
+                )
+                .unwrap()
+                .calibration
         })
     };
     assert_eq!(slot_under(vec![record]).status, CalibrationStatus::Calibrated);
@@ -308,7 +333,10 @@ fn the_published_score_interval_equals_the_student_t_reference_of_the_declared_d
                     level,
                 };
                 let got = prepared
-                    .expected_score_interval(&query)
+                    .expected_score_interval_with_context(
+                        &query,
+                        &antecedent_core::ExecutionContext::for_tests(0),
+                    )
                     .unwrap_or_else(|err| panic!("{name} {suffix} {level}: {err:?}"));
                 let want = &want_set[format!("{name}_{suffix}")];
                 let tag = format!("{name} {suffix} level {level}");

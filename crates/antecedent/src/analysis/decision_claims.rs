@@ -655,8 +655,10 @@ fn build(
     binding: &ScenarioClaimBinding,
     policy: StructuralPolicy,
     expected: Option<&ClaimSource>,
+    ctx: &antecedent_core::ExecutionContext,
 ) -> Result<(ScenarioClaims, crate::analysis::supplied_terminal::FamilyPublication), ClaimError> {
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family_ambient(
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
         crate::planner::lowered::ProgramCell::DecisionScenarioClaims,
         if input.kind == ClaimKind::GraphDependent {
             "antecedent.claims.cpdag_completion_atoms"
@@ -752,13 +754,34 @@ fn build(
 /// weights (`decision_claims.probabilities_not_declared`), a source that
 /// differs from `expected` (`decision_claims.identity_mismatch`), and any
 /// refusal of the design adapter.
+#[deprecated(since = "3.1.0", note = "use scenario_claims_in; removed in 4.0")]
 pub fn scenario_claims(
     report: &ScenarioSetReport,
     binding: &ScenarioClaimBinding,
     policy: StructuralPolicy,
     expected: Option<&ClaimSource>,
 ) -> Result<ScenarioClaims, ClaimError> {
-    let (claims, publication) = prepare_scenario_claims(report, binding, policy, expected)?;
+    scenario_claims_in(
+        report,
+        binding,
+        policy,
+        expected,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`scenario_claims`] under the execution context `ctx`.
+///
+/// # Errors
+/// As [`scenario_claims`].
+pub fn scenario_claims_in(
+    report: &ScenarioSetReport,
+    binding: &ScenarioClaimBinding,
+    policy: StructuralPolicy,
+    expected: Option<&ClaimSource>,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<ScenarioClaims, ClaimError> {
+    let (claims, publication) = prepare_scenario_claims(report, binding, policy, expected, ctx)?;
     publication.finish(Ok(claims))
 }
 
@@ -767,6 +790,7 @@ fn prepare_scenario_claims(
     binding: &ScenarioClaimBinding,
     policy: StructuralPolicy,
     expected: Option<&ClaimSource>,
+    ctx: &antecedent_core::ExecutionContext,
 ) -> Result<(ScenarioClaims, crate::analysis::supplied_terminal::FamilyPublication), ClaimError> {
     build(
         &Input {
@@ -781,6 +805,7 @@ fn prepare_scenario_claims(
         binding,
         policy,
         expected,
+        ctx,
     )
 }
 
@@ -791,13 +816,34 @@ fn prepare_scenario_claims(
 /// # Errors
 /// As [`scenario_claims`], plus a completion receipt that disagrees with the
 /// scenario results, and a report in which nothing was enumerated.
+#[deprecated(since = "3.1.0", note = "use cpdag_claims_in; removed in 4.0")]
 pub fn cpdag_claims(
     report: &CpdagScenarioReport,
     binding: &ScenarioClaimBinding,
     policy: StructuralPolicy,
     expected: Option<&ClaimSource>,
 ) -> Result<ScenarioClaims, ClaimError> {
-    let (claims, publication) = prepare_cpdag_claims(report, binding, policy, expected)?;
+    cpdag_claims_in(
+        report,
+        binding,
+        policy,
+        expected,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`cpdag_claims`] under the execution context `ctx`.
+///
+/// # Errors
+/// As [`cpdag_claims`].
+pub fn cpdag_claims_in(
+    report: &CpdagScenarioReport,
+    binding: &ScenarioClaimBinding,
+    policy: StructuralPolicy,
+    expected: Option<&ClaimSource>,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<ScenarioClaims, ClaimError> {
+    let (claims, publication) = prepare_cpdag_claims(report, binding, policy, expected, ctx)?;
     publication.finish(Ok(claims))
 }
 
@@ -806,6 +852,7 @@ fn prepare_cpdag_claims(
     binding: &ScenarioClaimBinding,
     policy: StructuralPolicy,
     expected: Option<&ClaimSource>,
+    ctx: &antecedent_core::ExecutionContext,
 ) -> Result<(ScenarioClaims, crate::analysis::supplied_terminal::FamilyPublication), ClaimError> {
     let inner = report.report.as_ref();
     let results = inner.map_or(&[][..], |r| r.scenarios.as_slice());
@@ -833,6 +880,7 @@ fn prepare_cpdag_claims(
         binding,
         policy,
         expected,
+        ctx,
     )
 }
 
@@ -864,6 +912,7 @@ fn check_causal(
 /// A binding whose causal identity is not `causal_identification`, any refusal of
 /// [`scenario_claims`], and any refusal of the structural evaluation or the
 /// robustness assessment (including a `policy` different from the contract's).
+#[deprecated(since = "3.1.0", note = "use evaluate_scenario_decision_in; removed in 4.0")]
 pub fn evaluate_scenario_decision(
     contract: &AdmissibleDecisionContract,
     causal_identification: &str,
@@ -872,8 +921,32 @@ pub fn evaluate_scenario_decision(
     policy: StructuralPolicy,
     expected: Option<&ClaimSource>,
 ) -> Result<ScenarioDecision, DecisionFacadeRefusal> {
+    evaluate_scenario_decision_in(
+        contract,
+        causal_identification,
+        report,
+        binding,
+        policy,
+        expected,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`evaluate_scenario_decision`] under the execution context `ctx`.
+///
+/// # Errors
+/// As [`evaluate_scenario_decision`].
+pub fn evaluate_scenario_decision_in(
+    contract: &AdmissibleDecisionContract,
+    causal_identification: &str,
+    report: &ScenarioSetReport,
+    binding: &ScenarioClaimBinding,
+    policy: StructuralPolicy,
+    expected: Option<&ClaimSource>,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<ScenarioDecision, DecisionFacadeRefusal> {
     check_causal(causal_identification, binding)?;
-    let (claims, publication) = prepare_scenario_claims(report, binding, policy, expected)
+    let (claims, publication) = prepare_scenario_claims(report, binding, policy, expected, ctx)
         .map_err(|error| error.to_refusal())?;
     publication.finish(finish(contract, claims))
 }
@@ -882,6 +955,7 @@ pub fn evaluate_scenario_decision(
 ///
 /// # Errors
 /// As [`evaluate_scenario_decision`], with [`cpdag_claims`].
+#[deprecated(since = "3.1.0", note = "use evaluate_cpdag_decision_in; removed in 4.0")]
 pub fn evaluate_cpdag_decision(
     contract: &AdmissibleDecisionContract,
     causal_identification: &str,
@@ -890,8 +964,32 @@ pub fn evaluate_cpdag_decision(
     policy: StructuralPolicy,
     expected: Option<&ClaimSource>,
 ) -> Result<ScenarioDecision, DecisionFacadeRefusal> {
+    evaluate_cpdag_decision_in(
+        contract,
+        causal_identification,
+        report,
+        binding,
+        policy,
+        expected,
+        &crate::analysis::supplied_terminal::ambient_context(),
+    )
+}
+
+/// [`evaluate_cpdag_decision`] under the execution context `ctx`.
+///
+/// # Errors
+/// As [`evaluate_cpdag_decision`].
+pub fn evaluate_cpdag_decision_in(
+    contract: &AdmissibleDecisionContract,
+    causal_identification: &str,
+    report: &CpdagScenarioReport,
+    binding: &ScenarioClaimBinding,
+    policy: StructuralPolicy,
+    expected: Option<&ClaimSource>,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<ScenarioDecision, DecisionFacadeRefusal> {
     check_causal(causal_identification, binding)?;
-    let (claims, publication) = prepare_cpdag_claims(report, binding, policy, expected)
+    let (claims, publication) = prepare_cpdag_claims(report, binding, policy, expected, ctx)
         .map_err(|error| error.to_refusal())?;
     publication.finish(finish(contract, claims))
 }

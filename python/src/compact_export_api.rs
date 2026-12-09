@@ -171,12 +171,14 @@ fn evaluate_compact_export(
                 .collect(),
         })
         .collect();
+    // Built on the calling thread: the Execution's policy is thread-local.
+    let ctx = crate::execution_api::context(0);
     let limits = limits_of(max_bytes);
     detach_catch(py, move || match CompactExport::consume(artifact, &limits, &expected_identity) {
         Ok(export) => {
             let results: Vec<serde_json::Value> = queries
                 .iter()
-                .map(|query| match evaluate_export_with_refusal(&export, query, None) {
+                .map(|query| match evaluate_export_with_refusal(&export, query, Some(&ctx)) {
                     Ok(point) => serde_json::json!({ "ok": point_value(&point) }),
                     Err(error) => {
                         serde_json::json!({ "refusal": refusal_value(&error, "evaluate") })

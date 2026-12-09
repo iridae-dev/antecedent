@@ -1773,7 +1773,16 @@ pub mod rollout_artifact {
     /// # Errors
     /// The support refusal of the rollout unit, changed expectations, an unsupported source
     /// law or an inconsistent decision and ranking.
+    #[deprecated(since = "3.1.0", note = "use consume_within; removed in 4.0")]
     pub fn consume(
+        bytes: &[u8],
+        expected: &RolloutExpectation,
+    ) -> Result<RolloutArtifact, IoError> {
+        consume_ambient(bytes, expected)
+    }
+
+    /// [`consume`] under the calling thread's workflow context, or the production default.
+    fn consume_ambient(
         bytes: &[u8],
         expected: &RolloutExpectation,
     ) -> Result<RolloutArtifact, IoError> {
@@ -1793,12 +1802,15 @@ pub mod rollout_artifact {
     /// # Errors
     /// As [`consume`], and `external_binding_mismatch` when the bytes are not the retained
     /// artifact.
+    #[deprecated(since = "3.1.0", note = "use consume_expecting_within; removed in 4.0")]
     pub fn consume_expecting(
         bytes: &[u8],
         expected: &RolloutExpectation,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<RolloutArtifact, IoError> {
-        antecedent_io_core::load_expecting(bytes, retained, |bound| consume(bound, expected))
+        antecedent_io_core::load_expecting(bytes, retained, |bound| {
+            consume_ambient(bound, expected)
+        })
     }
 
     /// [`consume`] admitting the sizes `ctx`'s memory limit allows, for the artifact and the

@@ -94,10 +94,13 @@ fn ordered_request() -> CategoricalTreatmentRequest {
 
 #[test]
 fn the_posterior_contrasts_match_the_normal_equations_reference() {
-    let sealed = CategoricalTreatment::evaluate(&abc_request())
-        .unwrap()
-        .with_posterior(&declaration(1.0))
-        .unwrap();
+    let sealed = CategoricalTreatment::evaluate_with(
+        &abc_request(),
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap()
+    .with_posterior(&declaration(1.0))
+    .unwrap();
     let posterior = sealed.posterior().expect("a posterior section");
     close(posterior.variance_shape, 6.5, 1e-12, "a_n");
     close(posterior.variance_scale, 25.182_098_765_432, 1e-9, "b_n");
@@ -141,10 +144,13 @@ fn the_posterior_contrasts_match_the_normal_equations_reference() {
 
 #[test]
 fn the_section_states_its_estimand_prior_and_standing() {
-    let sealed = CategoricalTreatment::evaluate(&abc_request())
-        .unwrap()
-        .with_posterior(&declaration(1.0))
-        .unwrap();
+    let sealed = CategoricalTreatment::evaluate_with(
+        &abc_request(),
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap()
+    .with_posterior(&declaration(1.0))
+    .unwrap();
     let posterior = sealed.posterior().unwrap();
     assert!(posterior.estimand.starts_with("superpopulation_dummy_coefficient_contrast"));
     assert_eq!(posterior.likelihood, "gaussian_homoskedastic_dummy_regression");
@@ -153,17 +159,24 @@ fn the_section_states_its_estimand_prior_and_standing() {
     assert_eq!(posterior.declaration, declaration(1.0));
     assert_eq!(sealed.report().posterior.as_ref(), Some(posterior));
     // The frequentist fit is the same with and without the section.
-    let plain = CategoricalTreatment::evaluate(&abc_request()).unwrap();
+    let plain = CategoricalTreatment::evaluate_with(
+        &abc_request(),
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     assert!(plain.posterior().is_none());
     assert_eq!(plain.fit(), sealed.fit());
 }
 
 #[test]
 fn the_ordered_levels_report_monotonicity_bounds() {
-    let sealed = CategoricalTreatment::evaluate(&ordered_request())
-        .unwrap()
-        .with_posterior(&declaration(1.0))
-        .unwrap();
+    let sealed = CategoricalTreatment::evaluate_with(
+        &ordered_request(),
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap()
+    .with_posterior(&declaration(1.0))
+    .unwrap();
     let mono = sealed.posterior().unwrap().monotonicity.as_ref().expect("monotonicity");
     assert_eq!(mono.direction, "non_decreasing");
     // P(step >= 0) per adjacent step, from scipy.stats.t; Bonferroni lower and Frechet upper bound.
@@ -175,10 +188,13 @@ fn the_ordered_levels_report_monotonicity_bounds() {
 
 #[test]
 fn an_independent_consumer_recomputes_the_section_and_refuses_edits() {
-    let sealed = CategoricalTreatment::evaluate(&abc_request())
-        .unwrap()
-        .with_posterior(&declaration(1.0))
-        .unwrap();
+    let sealed = CategoricalTreatment::evaluate_with(
+        &abc_request(),
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap()
+    .with_posterior(&declaration(1.0))
+    .unwrap();
     let bytes = sealed.export("posterior").unwrap();
     let again = CategoricalTreatment::consume(&bytes, Some(sealed.identity())).unwrap();
     assert_eq!(again.posterior(), sealed.posterior());
@@ -210,10 +226,13 @@ fn an_independent_consumer_recomputes_the_section_and_refuses_edits() {
 
     // Even a coherent replacement computed under a different prior is not the
     // artifact whose identity the independent consumer retained.
-    let replacement = CategoricalTreatment::evaluate(&abc_request())
-        .unwrap()
-        .with_posterior(&declaration(4.0))
-        .unwrap();
+    let replacement = CategoricalTreatment::evaluate_with(
+        &abc_request(),
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap()
+    .with_posterior(&declaration(4.0))
+    .unwrap();
     let changed = replacement.export("different-prior").unwrap();
     assert!(CategoricalTreatment::consume(&changed, None).is_ok());
     assert_eq!(
@@ -231,13 +250,23 @@ fn an_independent_consumer_recomputes_the_section_and_refuses_edits() {
     );
 
     // An artifact sealed without the section stays readable and carries none.
-    let plain = CategoricalTreatment::evaluate(&abc_request()).unwrap().export("plain").unwrap();
+    let plain = CategoricalTreatment::evaluate_with(
+        &abc_request(),
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap()
+    .export("plain")
+    .unwrap();
     assert!(CategoricalTreatment::consume(&plain, None).unwrap().posterior().is_none());
 }
 
 #[test]
 fn an_invalid_prior_or_level_is_a_typed_refusal() {
-    let sealed = CategoricalTreatment::evaluate(&abc_request()).unwrap();
+    let sealed = CategoricalTreatment::evaluate_with(
+        &abc_request(),
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     let error = sealed.clone().with_posterior(&declaration(0.0)).unwrap_err();
     let (code, detail, _) = error.refusal().expect("a coded refusal");
     assert_eq!(code, "invalid_argument");

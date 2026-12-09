@@ -11,7 +11,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::cross_world::{CrossWorldOptions, evaluate_cross_world_effect};
-use antecedent::gcm::{NestedOutcomeMechanism, counterfactual_ite, fit_gcm};
+use antecedent::gcm::{NestedOutcomeMechanism, counterfactual_ite, fit_gcm_in};
 use antecedent_core::{CrossWorldQuery, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
@@ -213,7 +213,9 @@ fn edge_answer_differs_from_the_node_level_intervention() {
     let fixture = NoisyLinear::new(300);
     let data = fixture.table();
     let node_total = counterfactual_ite(
-        fit_gcm(mediation_dag(), &data).unwrap().model,
+        fit_gcm_in(mediation_dag(), &data, &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap()
+            .model,
         &data,
         v(X),
         v(Y),

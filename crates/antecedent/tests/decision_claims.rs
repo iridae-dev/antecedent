@@ -15,8 +15,8 @@ use std::sync::Arc;
 
 use antecedent::analysis::decision_claims::{
     ClaimError, NOT_ENUMERATED_ATOM, OutcomeBinding, ScenarioClaimBinding, atom_leaders,
-    cpdag_claims, evaluate_cpdag_decision, evaluate_scenario_decision, report_identified_utilities,
-    scenario_claims,
+    cpdag_claims_in, evaluate_cpdag_decision_in, evaluate_scenario_decision_in,
+    report_identified_utilities, scenario_claims_in,
 };
 use antecedent::{
     AdmissibilityRules, AdmissibleDecisionContract, AtomSupport, BoundDecisionContract,
@@ -337,7 +337,14 @@ fn b_claims_scenario_atoms_keep_status_weight_support_and_unrenormalized_mass() 
     let report = mixed_report(Some(weights));
     let bound = bound(0.2, StructuralPolicy::ReportOnly);
     let binding = binding(&bound);
-    let claims = scenario_claims(&report, &binding, StructuralPolicy::ReportOnly, None).unwrap();
+    let claims = scenario_claims_in(
+        &report,
+        &binding,
+        StructuralPolicy::ReportOnly,
+        None,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
 
     let statuses: Vec<(&str, &str)> =
         claims.atoms.iter().map(|a| (a.id.as_str(), a.status)).collect();
@@ -380,7 +387,9 @@ fn b_claims_scenario_atoms_keep_status_weight_support_and_unrenormalized_mass() 
 
     // Evaluated mass 0.5; unidentified 0.25; unevaluated 0.15 + 0.1 undeclared.
     // Nothing is renormalized over the two identified scenarios.
-    let decided = bound.evaluate_claims(&claims.adapted).unwrap();
+    let decided = bound
+        .evaluate_claims_in(&claims.adapted, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     let structural = &decided.structural;
     assert!(near(structural.evaluated_mass.unwrap(), 0.5));
     assert!(near(structural.unidentified_mass.unwrap(), 0.25));
@@ -402,12 +411,20 @@ fn b_claims_scenario_atoms_keep_status_weight_support_and_unrenormalized_mass() 
 fn b_claims_unweighted_report_gives_unweighted_atoms() {
     let report = mixed_report(None);
     let bound = bound(0.2, StructuralPolicy::ReportOnly);
-    let claims =
-        scenario_claims(&report, &binding(&bound), StructuralPolicy::ReportOnly, None).unwrap();
+    let claims = scenario_claims_in(
+        &report,
+        &binding(&bound),
+        StructuralPolicy::ReportOnly,
+        None,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     assert!(!claims.declared_weights);
     assert!(claims.adapted.atoms.iter().all(|a| a.probability.is_none()));
     assert!(claims.residual_mass.is_none());
-    let decided = bound.evaluate_claims(&claims.adapted).unwrap();
+    let decided = bound
+        .evaluate_claims_in(&claims.adapted, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     assert!(decided.structural.unidentified_mass.is_none());
 }
 
@@ -416,13 +433,14 @@ fn b_claims_policies_reach_the_hand_derived_choices() {
     let report = two_report();
     // Cost 0.05: treat beats hold in both scenarios (0.51 > 0.28, 0.30 > 0.175).
     let invariant = bound(0.05, StructuralPolicy::RequireInvariantBestAction);
-    let decided = evaluate_scenario_decision(
+    let decided = evaluate_scenario_decision_in(
         invariant.decision(),
         invariant.causal_identification(),
         &report,
         &binding(&invariant),
         StructuralPolicy::RequireInvariantBestAction,
         None,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     assert_eq!(
@@ -444,13 +462,14 @@ fn b_claims_policies_reach_the_hand_derived_choices() {
         ("b_standardize".to_owned(), vec!["hold".to_owned()]),
     ];
     let invariant = bound(0.2, StructuralPolicy::RequireInvariantBestAction);
-    let decided = evaluate_scenario_decision(
+    let decided = evaluate_scenario_decision_in(
         invariant.decision(),
         invariant.causal_identification(),
         &report,
         &binding(&invariant),
         StructuralPolicy::RequireInvariantBestAction,
         None,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     assert_eq!(
@@ -462,13 +481,14 @@ fn b_claims_policies_reach_the_hand_derived_choices() {
 
     // Worst cases: treat min(0.36, 0.15) = 0.15 < hold min(0.28, 0.175) = 0.175.
     let maximin = bound(0.2, StructuralPolicy::Maximin);
-    let decided = evaluate_scenario_decision(
+    let decided = evaluate_scenario_decision_in(
         maximin.decision(),
         maximin.causal_identification(),
         &report,
         &binding(&maximin),
         StructuralPolicy::Maximin,
         None,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     assert_eq!(
@@ -477,13 +497,14 @@ fn b_claims_policies_reach_the_hand_derived_choices() {
     );
 
     let report_only = bound(0.2, StructuralPolicy::ReportOnly);
-    let decided = evaluate_scenario_decision(
+    let decided = evaluate_scenario_decision_in(
         report_only.decision(),
         report_only.causal_identification(),
         &report,
         &binding(&report_only),
         StructuralPolicy::ReportOnly,
         None,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     assert_eq!(decided.decision.structural.verdict, StructuralVerdict::ReportOnly);
@@ -494,13 +515,14 @@ fn b_claims_unresolved_scenarios_leave_invariance_and_worst_case_unchecked() {
     let report = mixed_report(None);
     for policy in [StructuralPolicy::RequireInvariantBestAction, StructuralPolicy::Maximin] {
         let bound = bound(0.05, policy);
-        let decided = evaluate_scenario_decision(
+        let decided = evaluate_scenario_decision_in(
             bound.decision(),
             bound.causal_identification(),
             &report,
             &binding(&bound),
             policy,
             None,
+            &antecedent_core::ExecutionContext::for_tests(0),
         )
         .unwrap();
         assert!(matches!(
@@ -533,7 +555,9 @@ fn b_claims_identified_sets_give_one_interval_per_action() {
     );
     assert!(near(utilities[0].utility.lower, 0.15) && near(utilities[0].utility.upper, 0.36));
     assert!(near(utilities[1].utility.lower, 0.175) && near(utilities[1].utility.upper, 0.28));
-    let decided = invariant.evaluate_identified_sets(&utilities).unwrap();
+    let decided = invariant
+        .evaluate_identified_sets_in(&utilities, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     assert_eq!(
         decided.verdict,
         IdentifiedVerdict::NoNecessarilyBest {
@@ -548,7 +572,9 @@ fn b_claims_identified_sets_give_one_interval_per_action() {
     let utilities =
         report_identified_utilities(maximin.decision(), &report, &binding(&maximin), &supported)
             .unwrap();
-    let decided = maximin.evaluate_identified_sets(&utilities).unwrap();
+    let decided = maximin
+        .evaluate_identified_sets_in(&utilities, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     assert_eq!(decided.verdict, IdentifiedVerdict::WorstCaseChoice("hold".into()));
 
     // Cost 0.05: treat in [0.30, 0.51] lies wholly above hold in [0.175, 0.28].
@@ -556,7 +582,9 @@ fn b_claims_identified_sets_give_one_interval_per_action() {
     let utilities =
         report_identified_utilities(cheap.decision(), &report, &binding(&cheap), &supported)
             .unwrap();
-    let decided = cheap.evaluate_identified_sets(&utilities).unwrap();
+    let decided = cheap
+        .evaluate_identified_sets_in(&utilities, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     assert_eq!(decided.verdict, IdentifiedVerdict::NecessarilyBest("treat".into()));
 }
 
@@ -624,9 +652,14 @@ fn b_claims_bayes_needs_declared_weights_and_never_reads_completion_counts() {
     let binding = binding(&bayes);
 
     // An unweighted scenario set declares no probabilities.
-    let error =
-        scenario_claims(&two_report(), &binding, StructuralPolicy::BayesOverStructures, None)
-            .unwrap_err();
+    let error = scenario_claims_in(
+        &two_report(),
+        &binding,
+        StructuralPolicy::BayesOverStructures,
+        None,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap_err();
     assert_eq!(error, ClaimError::ProbabilitiesNotDeclared { completion_counts: false });
     let refusal = error.to_refusal();
     assert_eq!(
@@ -637,20 +670,27 @@ fn b_claims_bayes_needs_declared_weights_and_never_reads_completion_counts() {
 
     // Completions of a CPDAG carry counts, never probabilities.
     let completions = cpdag_of(two_report(), 2);
-    let error = cpdag_claims(&completions, &binding, StructuralPolicy::BayesOverStructures, None)
-        .unwrap_err();
+    let error = cpdag_claims_in(
+        &completions,
+        &binding,
+        StructuralPolicy::BayesOverStructures,
+        None,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap_err();
     assert_eq!(error, ClaimError::ProbabilitiesNotDeclared { completion_counts: true });
     assert_eq!(
         error.to_refusal().supplied.as_deref(),
         Some("completion counts (never probabilities)")
     );
-    let refusal = evaluate_cpdag_decision(
+    let refusal = evaluate_cpdag_decision_in(
         bayes.decision(),
         bayes.causal_identification(),
         &completions,
         &binding,
         StructuralPolicy::BayesOverStructures,
         None,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap_err();
     assert_eq!(
@@ -660,13 +700,14 @@ fn b_claims_bayes_needs_declared_weights_and_never_reads_completion_counts() {
 
     // Declared weights are read; unresolved mass then blocks a Bayes choice.
     let report = mixed_report(Some([0.3, 0.2, 0.25, 0.15]));
-    let decided = evaluate_scenario_decision(
+    let decided = evaluate_scenario_decision_in(
         bayes.decision(),
         bayes.causal_identification(),
         &report,
         &binding,
         StructuralPolicy::BayesOverStructures,
         None,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     let structural = &decided.decision.structural;
@@ -679,7 +720,14 @@ fn b_claims_cpdag_completions_are_graph_dependent_unweighted_atoms() {
     let completions = cpdag_of(two_report(), 2);
     let maximin = bound(0.2, StructuralPolicy::Maximin);
     let binding = binding(&maximin);
-    let claims = cpdag_claims(&completions, &binding, StructuralPolicy::Maximin, None).unwrap();
+    let claims = cpdag_claims_in(
+        &completions,
+        &binding,
+        StructuralPolicy::Maximin,
+        None,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     assert_eq!(claims.adapted.kind, ClaimKind::GraphDependent);
     assert_eq!(claims.source.kind, "cpdag_completions");
     assert_eq!(claims.source.cpdag_identity.as_deref(), Some("cpdag-1"));
@@ -694,13 +742,14 @@ fn b_claims_cpdag_completions_are_graph_dependent_unweighted_atoms() {
     assert_eq!(claims.adapted.completion_counts, [(NOT_ENUMERATED_ATOM.to_owned(), 2)]);
 
     // Each graph names its own leader, and the unread completions block a worst case.
-    let decided = evaluate_cpdag_decision(
+    let decided = evaluate_cpdag_decision_in(
         maximin.decision(),
         maximin.causal_identification(),
         &completions,
         &binding,
         StructuralPolicy::Maximin,
         None,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     assert_eq!(
@@ -718,7 +767,14 @@ fn b_claims_cpdag_completions_are_graph_dependent_unweighted_atoms() {
     // A receipt that disagrees with the scenario results is refused.
     let mut broken = completions.clone();
     broken.completions.pop();
-    let error = cpdag_claims(&broken, &binding, StructuralPolicy::Maximin, None).unwrap_err();
+    let error = cpdag_claims_in(
+        &broken,
+        &binding,
+        StructuralPolicy::Maximin,
+        None,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap_err();
     assert_eq!(error, ClaimError::IdentityMismatch("completions".into()));
 }
 
@@ -728,26 +784,49 @@ fn b_claims_a_changed_scenario_digest_is_refused() {
     let bound = bound(0.2, StructuralPolicy::Maximin);
     let binding = binding(&bound);
     let policy = StructuralPolicy::Maximin;
-    let source = scenario_claims(&report, &binding, policy, None).unwrap().source;
+    let source = scenario_claims_in(
+        &report,
+        &binding,
+        policy,
+        None,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap()
+    .source;
     assert_eq!(source.scenarios.len(), 2);
     assert_eq!(source.premises_digest, "premises-1");
 
     // The same report reads back to the same identity.
-    let again = scenario_claims(&report, &binding, policy, Some(&source)).unwrap();
+    let again = scenario_claims_in(
+        &report,
+        &binding,
+        policy,
+        Some(&source),
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     assert_eq!(again.source, source);
 
     // A changed law under one scenario changes its digest.
     let mut changed = report.clone();
     changed.scenarios[1].distribution.as_mut().unwrap().probabilities = Arc::from(vec![0.5, 0.5]);
-    let error = scenario_claims(&changed, &binding, policy, Some(&source)).unwrap_err();
+    let error = scenario_claims_in(
+        &changed,
+        &binding,
+        policy,
+        Some(&source),
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap_err();
     assert_eq!(error, ClaimError::IdentityMismatch("b_standardize".into()));
-    let refusal = evaluate_scenario_decision(
+    let refusal = evaluate_scenario_decision_in(
         bound.decision(),
         bound.causal_identification(),
         &changed,
         &binding,
         policy,
         Some(&source),
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap_err();
     assert_eq!(refusal.detail, antecedent_core::reason_details::decision_claims::IDENTITY_MISMATCH);
@@ -756,24 +835,46 @@ fn b_claims_a_changed_scenario_digest_is_refused() {
     // A dropped scenario, changed premises and changed data are refused likewise.
     let mut dropped = report.clone();
     dropped.scenarios.pop();
-    let error = scenario_claims(&dropped, &binding, policy, Some(&source)).unwrap_err();
+    let error = scenario_claims_in(
+        &dropped,
+        &binding,
+        policy,
+        Some(&source),
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap_err();
     assert_eq!(error, ClaimError::IdentityMismatch("scenario_set".into()));
     let premises = ScenarioClaimBinding { premises_digest: "premises-2".into(), ..binding.clone() };
-    let error = scenario_claims(&report, &premises, policy, Some(&source)).unwrap_err();
+    let error = scenario_claims_in(
+        &report,
+        &premises,
+        policy,
+        Some(&source),
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap_err();
     assert_eq!(error, ClaimError::IdentityMismatch("premises_digest".into()));
     let data = ScenarioClaimBinding { data_digest: "data-2".into(), ..binding.clone() };
-    let error = scenario_claims(&report, &data, policy, Some(&source)).unwrap_err();
+    let error = scenario_claims_in(
+        &report,
+        &data,
+        policy,
+        Some(&source),
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap_err();
     assert_eq!(error, ClaimError::IdentityMismatch("data_digest".into()));
 
     // A binding for another causal contract is not the bound decision's.
     let foreign = ScenarioClaimBinding { causal_contract_id: "other".into(), ..binding.clone() };
-    let refusal = evaluate_scenario_decision(
+    let refusal = evaluate_scenario_decision_in(
         bound.decision(),
         bound.causal_identification(),
         &report,
         &foreign,
         policy,
         None,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap_err();
     assert_eq!(refusal.detail, antecedent_core::reason_details::decision_claims::IDENTITY_MISMATCH);
@@ -784,13 +885,14 @@ fn b_claims_a_changed_scenario_digest_is_refused() {
 fn b_claims_a_policy_other_than_the_contracts_is_refused() {
     let report = two_report();
     let bound = bound(0.2, StructuralPolicy::Maximin);
-    let refusal = evaluate_scenario_decision(
+    let refusal = evaluate_scenario_decision_in(
         bound.decision(),
         bound.causal_identification(),
         &report,
         &binding(&bound),
         StructuralPolicy::ReportOnly,
         None,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap_err();
     assert_eq!(refusal.detail, antecedent_core::reason_details::decision_adapters::POLICY_MISMATCH);

@@ -107,7 +107,9 @@ fn a_pooled_interval_inside_the_measured_scope_is_bound_to_its_record() {
     for (result, method) in
         [(fixed, "wald_z"), (gaussian, "independent_gaussian_study_t"), (random, "hksj_t")]
     {
-        let interval = session.pooled_interval(result).unwrap();
+        let interval = session
+            .pooled_interval_in(result, &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap();
         assert_eq!(interval.method, method);
         assert!(interval.lower < interval.estimate && interval.estimate < interval.upper);
         assert!((interval.level - 0.95).abs() < 1e-12);
@@ -131,7 +133,9 @@ fn a_pooled_interval_inside_the_measured_scope_is_bound_to_its_record() {
         )
         .unwrap()
         .result;
-    let interval = session.pooled_interval(three).unwrap();
+    let interval = session
+        .pooled_interval_in(three, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     assert!(interval.lower < interval.estimate && interval.estimate < interval.upper);
     // A record measured over more studies than these three does not cover them. The shipped
     // measurement records are not read, so refreshing measurement cannot change this.
@@ -195,7 +199,9 @@ fn pooled_intervals_use_the_actual_study_count_across_the_measured_family() {
             )
             .unwrap()
             .result;
-        let published = session.pooled_interval(fixed).unwrap();
+        let published = session
+            .pooled_interval_in(fixed, &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap();
         let z_half = 1.959_963_984_540_054 / sw.sqrt();
         close(0.5 * (published.upper - published.lower), z_half, "fixed-effect half-width");
         assert_eq!(published.method, "wald_z");
@@ -221,7 +227,9 @@ fn pooled_intervals_use_the_actual_study_count_across_the_measured_family() {
             .random_effects(pooling("random", summaries), BetweenStudy::DerSimonianLaird, &c)
             .unwrap()
             .result;
-        let published = session.pooled_interval(random).unwrap();
+        let published = session
+            .pooled_interval_in(random, &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap();
         close(published.estimate, mu, "random-effects estimate");
         // The tabulated quantile carries ten digits.
         let half = 0.5 * (published.upper - published.lower);

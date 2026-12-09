@@ -11,7 +11,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use antecedent::gcm::fit_gcm;
+use antecedent::gcm::fit_gcm_in;
 use antecedent::gcm::{
     DifferenceMeasure, DistributionChangeOptions, MechanismChangeMethod, StructureChangeOptions,
     attribute_distribution_change, attribute_structure_change, mechanism_change_detection,
@@ -76,7 +76,7 @@ fn two_period_chain() -> (CompiledCausalModel, TabularData) {
     let data = TabularData::new(OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap());
     let mut g = Dag::with_variables(2);
     g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-    let fitted = fit_gcm(g, &data).unwrap();
+    let fitted = fit_gcm_in(g, &data, &antecedent_core::ExecutionContext::for_tests(0)).unwrap();
     (fitted.model, data)
 }
 

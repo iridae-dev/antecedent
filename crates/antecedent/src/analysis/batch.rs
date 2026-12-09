@@ -647,7 +647,7 @@ impl BatchStudy {
             })
             .map_err(batch_map_error)?;
         let (mut out, uses): (Vec<_>, Vec<_>) = completed.into_iter().unzip();
-        attach_batch_joint_inference(&mut out, &data, queries, self.screen.as_ref());
+        attach_batch_joint_inference(&mut out, &data, queries, self.screen.as_ref(), ctx);
         attach_shared_design_diagnostics(
             &mut out,
             shared.as_ref(),
@@ -1356,7 +1356,8 @@ impl PreparedBatch {
             &bound.queries,
             bound.screen.as_ref(),
             bound.family_contrast,
-            bound.family_posterior.map(|options| (options, ctx)),
+            bound.family_posterior,
+            ctx,
         );
         attach_shared_design_diagnostics(
             &mut results,
@@ -1428,7 +1429,8 @@ impl PreparedBatch {
             &self.queries,
             self.screen.as_ref(),
             self.family_contrast,
-            self.family_posterior.map(|options| (options, ctx)),
+            self.family_posterior,
+            ctx,
         );
         attach_shared_design_diagnostics(
             &mut out,

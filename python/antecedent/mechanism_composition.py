@@ -981,25 +981,55 @@ class PreparedMechanismComposition(ScientificResult):
     plan_identity_version: int | None = None
     _scope: Mapping[str, Any] | None = field(default=None, repr=False, compare=False)
 
-    def interval(self, contrast: MeanContrast, level: float = 0.95) -> FirstOrderInterval:
+    def interval(
+        self,
+        contrast: MeanContrast,
+        level: float = 0.95,
+        *,
+        execution: Execution | None = None,
+    ) -> FirstOrderInterval:
         """The first-order interval of a contrast at ``level`` with its calibration slot.
 
         The slot status is ``not_measured`` while no coverage record measures the delta-method
         construction. Raises ``joint_law_required`` when the parameter dependence is unknown.
         """
-        wire = json.loads(_unwrap(self._handle.interval(_dumps(contrast.to_wire()), level)))
+        controls = resolve_execution(execution)
+        wire = json.loads(
+            _unwrap(
+                controls._call(
+                    self._handle.interval,
+                    _dumps(contrast.to_wire()),
+                    level,
+                    seed=controls.seed,
+                    cancel=controls.cancel,
+                )
+            )
+        )
         return _first_order_interval(wire)
 
     @outcome_operation
     def intervention_law(
-        self, interventions: Mapping[str, float] | None = None
+        self,
+        interventions: Mapping[str, float] | None = None,
+        *,
+        execution: Execution | None = None,
     ) -> JointGaussianLaw:
         """The joint Gaussian law under ``do(interventions)``; no interventions is the
         observational law of the composition."""
         wire = {"interventions": _pairs(interventions or {}, "variable")}
         for pair in wire["interventions"]:
             pair[1] = _number(pair[1], "intervention value")
-        law = json.loads(_unwrap(self._handle.intervention_law(_dumps(wire))))
+        controls = resolve_execution(execution)
+        law = json.loads(
+            _unwrap(
+                controls._call(
+                    self._handle.intervention_law,
+                    _dumps(wire),
+                    seed=controls.seed,
+                    cancel=controls.cancel,
+                )
+            )
+        )
         variables = tuple(law["variables"])
         n = len(variables)
         return JointGaussianLaw(
@@ -1009,19 +1039,41 @@ class PreparedMechanismComposition(ScientificResult):
         )
 
     @outcome_operation
-    def mean_contrast(self, contrast: MeanContrast) -> float:
+    def mean_contrast(
+        self, contrast: MeanContrast, *, execution: Execution | None = None
+    ) -> float:
         """``sum_k weight_k * E[outcome | do(arm_k)]``, exact given the declared mechanisms."""
-        return float(_unwrap(self._handle.mean_contrast(_dumps(contrast.to_wire()))))
+        controls = resolve_execution(execution)
+        return float(
+            _unwrap(
+                controls._call(
+                    self._handle.mean_contrast,
+                    _dumps(contrast.to_wire()),
+                    seed=controls.seed,
+                    cancel=controls.cancel,
+                )
+            )
+        )
 
     @outcome_operation
-    def mean_contrast_uncertainty(self, contrast: MeanContrast) -> FunctionalUncertainty:
+    def mean_contrast_uncertainty(
+        self, contrast: MeanContrast, *, execution: Execution | None = None
+    ) -> FunctionalUncertainty:
         """The first-order delta-method variance of a contrast, from the declared parameter law.
 
         Raises ``joint_law_required`` when the dependence between more than one mechanism is
         unknown or a cross-covariance pair is missing.
         """
+        controls = resolve_execution(execution)
         wire = json.loads(
-            _unwrap(self._handle.mean_contrast_uncertainty(_dumps(contrast.to_wire())))
+            _unwrap(
+                controls._call(
+                    self._handle.mean_contrast_uncertainty,
+                    _dumps(contrast.to_wire()),
+                    seed=controls.seed,
+                    cancel=controls.cancel,
+                )
+            )
         )
         return FunctionalUncertainty(
             point=float(wire["point"]),

@@ -522,6 +522,7 @@ def mediation_effects(
     bootstrap_replicates: int = METHOD["nonlinear_mediation"]["bootstrap_replicates"],
     seed: int = DEFAULT_SEED,
     data_binding: Literal["embedded", "digest"] = "embedded",
+    execution: Execution | None = None,
 ) -> MediationEffects:
     """Estimate the natural direct, indirect and total effects through a continuous mediator.
 
@@ -579,7 +580,9 @@ def mediation_effects(
         "bootstrap_replicates": _count(bootstrap_replicates, "bootstrap_replicates"),
         "seed": _seed(seed),
     }
-    report, artifact, refusal = _evaluate(
+    execution = resolve_execution(execution)
+    report, artifact, refusal = execution._call(
+        _evaluate,
         a,
         m,
         y,

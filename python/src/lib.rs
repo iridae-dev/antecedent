@@ -279,6 +279,7 @@ mod temporal_counterfactual_api;
 mod temporal_extension_api;
 mod temporal_support;
 mod temporal_transport_api;
+mod tolerances_api;
 mod transport_admg_conditional_api;
 mod transport_buffers;
 mod transport_common;
@@ -292,7 +293,6 @@ mod transport_joint_sensitivity_api;
 mod transport_mixed_api;
 mod transport_mz_api;
 mod transport_revalidation_api;
-mod tolerances_api;
 mod transport_scenario_api;
 mod transport_statistical_api;
 mod transport_z_api;
@@ -361,7 +361,7 @@ use antecedent::discovery::{
 };
 use antecedent::error::PendingEdge as FacadePendingEdge;
 use antecedent::execution::{CachePolicy, KernelPolicy};
-use antecedent::gcm::fit_gcm;
+use antecedent::gcm::fit_gcm_in;
 use antecedent::graph::{
     Cpdag, CpdagReview, Dag, DagReview, DenseNodeId, Endpoint, GraphError, Lag, MarkedEdge,
     MiddleMark, NodeRef, Pag, PagReview, TemporalCpdag, TemporalCpdagReview, TemporalGraphReview,

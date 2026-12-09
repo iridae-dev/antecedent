@@ -915,10 +915,18 @@ impl EvidenceLedgerHandle {
     /// The measured 95% interval of a pooled result, or the typed refusal
     /// (`not_supported`) when no currently attesting coverage record
     /// governs the construction.
-    fn pooled_interval(&self, result: &str) -> PyResult<Refused<String>> {
+    #[pyo3(signature = (result, *, seed=0, cancel=None))]
+    fn pooled_interval(
+        &self,
+        result: &str,
+        seed: u64,
+        cancel: Option<crate::PyCancellationToken>,
+    ) -> PyResult<Refused<String>> {
+        // Built on the calling thread: the Execution's policy is thread-local.
+        let ctx = execution_context(seed, None, cancel);
         crate::catch_ffi(|| {
             let result = result_id(result)?;
-            Ok(match self.inner.pooled_interval(result) {
+            Ok(match self.inner.pooled_interval_in(result, &ctx) {
                 Ok(interval) => {
                     let slot = interval.report.scalars.first().map(|s| {
                         json!({

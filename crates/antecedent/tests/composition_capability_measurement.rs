@@ -871,7 +871,12 @@ fn rollout_values() -> Vec<f64> {
     )
     .unwrap();
     let bytes = artifact.to_bytes("rollout").unwrap();
-    let decoded = antecedent::design::rollout_artifact::consume(&bytes, &artifact.binding).unwrap();
+    let decoded = antecedent::design::rollout_artifact::consume_within(
+        &bytes,
+        &artifact.binding,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     let ranking = antecedent_design::design_ranking_artifact::consume(
         &decoded.ranking_artifact,
         &ConsumeExpectation::default(),

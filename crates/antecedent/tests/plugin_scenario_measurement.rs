@@ -19,7 +19,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use antecedent::analysis::decision_claims::{
-    OutcomeBinding, ScenarioClaimBinding, evaluate_scenario_decision,
+    OutcomeBinding, ScenarioClaimBinding, evaluate_scenario_decision_in,
 };
 use antecedent::{
     AdmissibilityRules, AdmissibleDecisionContract, AtomSupport, BoundDecisionContract,
@@ -384,13 +384,14 @@ fn scenario_ranges_match_the_hand_utilities() {
         "data-1",
     )
     .with_default_support(AtomSupport::supported());
-    let decided = evaluate_scenario_decision(
+    let decided = evaluate_scenario_decision_in(
         bound.decision(),
         bound.causal_identification(),
         &two_report(),
         &binding,
         StructuralPolicy::RequireInvariantBestAction,
         None,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     let range = |id: &str| {

@@ -109,7 +109,9 @@ fn evaluate_vector_treatment(
         contrasts: declared.contrasts,
     };
     let artifact_id = artifact_id.to_owned();
-    detach_catch(py, move || match VectorTreatment::evaluate(&request) {
+    // Built on the calling thread: the Execution's policy is thread-local.
+    let ctx = crate::execution_api::context(0);
+    detach_catch(py, move || match VectorTreatment::evaluate_with(&request, &ctx) {
         Ok(done) => {
             let report = serde_json::to_string(&done.report())
                 .map_err(|e| crate::serialization_err(e.to_string()))?;

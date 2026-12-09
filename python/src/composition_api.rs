@@ -23,8 +23,8 @@ use std::sync::Arc;
 use crate::bridge::{check_declared_size, external_refusal_json, serialization};
 use antecedent::analysis::decision_claims::{
     ClaimError, IntervalReading, OutcomeBinding, ScenarioClaimBinding, ScenarioDecision,
-    envelope_identified_utilities, evaluate_cpdag_decision, evaluate_scenario_decision,
-    interval_identified_utilities, report_identified_utilities, weighted_identified_utilities,
+    envelope_identified_utilities, interval_identified_utilities, report_identified_utilities,
+    weighted_identified_utilities,
 };
 use antecedent::analysis::design_ranking::DesignRankingArtifactWire;
 use antecedent::analysis::input_decision_programs::{

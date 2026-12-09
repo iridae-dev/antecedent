@@ -11,8 +11,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::analysis::recalc_cell::{
-    ScoreQuantity, ScoreResumeRequest, ScoreResumeSession, execute_resumed_retarget,
-    freeze_crossfit_scores,
+    ScoreQuantity, ScoreResumeRequest, ScoreResumeSession, execute_resumed_retarget_in,
+    freeze_crossfit_scores_in,
 };
 use antecedent::analysis::recalc_receipt::{
     RecalcOutcome, RecalcRequest, RecalcSession, TargetWeights, UtilitySpec, execute_with_receipt,
@@ -139,7 +139,13 @@ fn frozen_scores_resume_in_a_fresh_session_to_the_hand_effect_and_hand_decision(
     let base = request(2.0, 2.0, 0.5);
     let first = go(&mut session, &base);
     assert_eq!(first.receipt.totals().fold_fits, 10);
-    let artifact = freeze_crossfit_scores(&session, N as u64, RetargetSupport::Supported).unwrap();
+    let artifact = freeze_crossfit_scores_in(
+        &session,
+        N as u64,
+        RetargetSupport::Supported,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     let bytes = artifact.to_bytes("exact-effect-scores").unwrap();
 
     // A fresh process sees only the bytes: no data, no learner, no fit.
@@ -176,7 +182,12 @@ fn frozen_scores_resume_in_a_fresh_session_to_the_hand_effect_and_hand_decision(
         quantity: ScoreQuantity::AverageEffect,
         changed_inputs: Vec::new(),
     };
-    let resumed = execute_resumed_retarget(&mut fresh, &resume).unwrap();
+    let resumed = execute_resumed_retarget_in(
+        &mut fresh,
+        &resume,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     assert_eq!(resumed.receipt.totals().fold_fits, 0);
     // Reweighting a constant effect leaves it at 2; the rule gives 4 * 2 - 1 = 7.
     close(resumed.law.ate, 2.0, "resumed effect");

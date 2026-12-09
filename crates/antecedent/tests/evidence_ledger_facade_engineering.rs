@@ -646,7 +646,9 @@ fn pooled_intervals_refuse_study_counts_outside_the_measured_family() {
             .result;
         for result in [fixed, random] {
             // The interval is reported; its calibration says no record measured this count.
-            let interval = session.pooled_interval(result).unwrap();
+            let interval = session
+                .pooled_interval_in(result, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
             assert!(interval.lower < interval.estimate && interval.estimate < interval.upper);
             assert_eq!(interval.report.scalars[0].calibration.status, "not_measured", "{k}");
             assert_eq!(interval.report.calibration, "not_measured", "{k}");
@@ -666,7 +668,9 @@ fn legacy_hksj_records_cannot_support_not_measured_study_counts() {
             // The original numerical construction remains available to replay.
             assert_eq!(session.pooled_interval_candidate(result).unwrap().method, "hksj_t");
             // The interval is reported; its calibration says no record measured this count.
-            let interval = session.pooled_interval(result).expect("reported");
+            let interval = session
+                .pooled_interval_in(result, &antecedent_core::ExecutionContext::for_tests(0))
+                .expect("reported");
             assert!(interval.lower < interval.estimate && interval.estimate < interval.upper);
             assert_ne!(interval.report.scalars[0].calibration.status, "calibrated");
         }
@@ -678,12 +682,18 @@ fn a_pooled_interval_refuses_without_a_measured_record() {
     let s = scenario();
     // The small fixture has no coverage record of its sample size: the interval is reported
     // and its calibration is not `calibrated`.
-    let interval = s.session.pooled_interval(s.r_all).unwrap();
+    let interval = s
+        .session
+        .pooled_interval_in(s.r_all, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     assert!(interval.lower < interval.estimate && interval.estimate < interval.upper);
     assert_ne!(interval.report.scalars[0].calibration.status, "calibrated");
     assert_eq!(interval.report.calibration, interval.report.scalars[0].calibration.status.as_str());
     let unknown = ResultId::from_hex(&"ab".repeat(32)).unwrap();
-    let refusal = s.session.pooled_interval(unknown).unwrap_err();
+    let refusal = s
+        .session
+        .pooled_interval_in(unknown, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap_err();
     assert_eq!(refusal.code, "invalid_argument");
 }
 
@@ -1120,7 +1130,9 @@ fn equal_study_gaussian_pool_has_a_distinct_conservative_interval_and_durable_re
     assert_eq!(&*candidate.basis.estimator, "evidence.synthesis.equal_study_gaussian");
     assert!(candidate.basis.functional.contains("equal_study_gaussian"));
     // The interval is reported with its calibration annotation.
-    let published = session.pooled_interval(result).expect("the interval is reported");
+    let published = session
+        .pooled_interval_in(result, &antecedent_core::ExecutionContext::for_tests(0))
+        .expect("the interval is reported");
     assert_eq!(published.lower.to_bits(), candidate.lower.to_bits());
     assert_eq!(published.upper.to_bits(), candidate.upper.to_bits());
     assert_eq!(published.method, "independent_gaussian_study_t");

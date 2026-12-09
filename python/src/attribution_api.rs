@@ -227,7 +227,7 @@ fn sample_do_py(
         // its label lists the wrapped variables, so the contract states that caller code, not
         // a fitted family, produced those mechanisms.
         let g = dag_from_named_edges(data.schema(), &edges)?;
-        let fitted = fit_gcm(g.clone(), &data).map_err(py_err)?;
+        let fitted = fit_gcm_in(g.clone(), &data, &ctx).map_err(py_err)?;
         let (model, wrapped) = Python::attach(|py| {
             let dict = w.bind(py);
             let wrapped = dict

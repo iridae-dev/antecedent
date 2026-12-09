@@ -13,8 +13,8 @@
 use std::sync::Arc;
 
 use antecedent::gcm::{
-    CounterfactualEngine, MechanismWorkspace, counterfactual_contrasts, fit_gcm,
-    fit_gcm_counterfactual, interventional_mean, simultaneous_hard_counterfactual,
+    CounterfactualEngine, MechanismWorkspace, counterfactual_contrasts, fit_gcm_counterfactual_in,
+    fit_gcm_in, interventional_mean, simultaneous_hard_counterfactual,
 };
 use antecedent::{CompiledExecution, RefuteSuite, SimulationOutcome, Study};
 use antecedent_core::{
@@ -69,7 +69,12 @@ fn counterfactual_contrasts_equal_the_compiled_counterfactual_route() {
     let active = [hard(0, 1.0), hard(1, 1.0)];
     let control = [hard(0, 0.0), hard(1, 0.0)];
 
-    let fitted = fit_gcm_counterfactual(&Arc::new(graph.clone()), &data).unwrap();
+    let fitted = fit_gcm_counterfactual_in(
+        &Arc::new(graph.clone()),
+        &data,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     let direct =
         counterfactual_contrasts(fitted.model, &data, &[v(2), v(3)], (&active, &control), &ctx)
             .unwrap();
@@ -100,7 +105,8 @@ fn counterfactual_contrasts_equal_the_compiled_counterfactual_route() {
 fn interventional_mean_equals_the_mean_of_the_compiled_interventional_sample() {
     let (data, graph) = scm();
     let ctx = ExecutionContext::for_tests(0x5EED_0017);
-    let fitted = fit_gcm(graph.clone(), &data).unwrap();
+    let fitted =
+        fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0)).unwrap();
     let interventions: Arc<[Intervention]> = Arc::from([hard(0, 1.0)]);
     let draws = 64;
 
@@ -141,7 +147,8 @@ fn interventional_mean_equals_the_mean_of_the_compiled_interventional_sample() {
 fn simultaneous_hard_counterfactual_equals_the_mean_of_the_compiled_counterfactual() {
     let (data, graph) = scm();
     let ctx = ExecutionContext::for_tests(0x5EED_0017);
-    let fitted = fit_gcm(graph.clone(), &data).unwrap();
+    let fitted =
+        fit_gcm_in(graph.clone(), &data, &antecedent_core::ExecutionContext::for_tests(0)).unwrap();
     let outer = [hard(0, 1.0)];
     let inner = [hard(1, 0.5)];
 

@@ -243,10 +243,23 @@ fn a_refit_keeps_the_derivation_and_a_change_of_population_requires_reidentifica
     assert!(report.is_settled());
     // The numbers are those of the existing refresh path.
     near(
-        session.composition().unwrap().mean_contrast(&slope()).unwrap(),
-        direct.mean_contrast(&slope()).unwrap(),
+        session
+            .composition()
+            .unwrap()
+            .mean_contrast_in(&slope(), &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap(),
+        direct
+            .mean_contrast_in(&slope(), &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap(),
     );
-    near(session.composition().unwrap().mean_contrast(&slope()).unwrap(), 1.5);
+    near(
+        session
+            .composition()
+            .unwrap()
+            .mean_contrast_in(&slope(), &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap(),
+        1.5,
+    );
     assert_eq!(session.lineage().len(), 3);
 
     // Another population: the specialization does not stand for the variable, so the
@@ -257,11 +270,22 @@ fn a_refit_keeps_the_derivation_and_a_change_of_population_requires_reidentifica
         RevisionContext { population_id: "pop_b".into(), regime_id: "observational".into() };
     let specialized = linear("Y", "pop_b", 0.0, 1.0, &[("X", 0.5)], "fit:Y:pop_b", fx.fit1, None);
     let strict = RevisionOptions { require_derivation_reuse: true, ..RevisionOptions::default() };
-    let composed = session.composition().unwrap().mean_contrast(&slope()).unwrap();
+    let composed = session
+        .composition()
+        .unwrap()
+        .mean_contrast_in(&slope(), &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     let report = session
         .specialize("Y", pop_b, specialized, &strict)
         .expect("the specialization is recorded with its open identification");
-    near(session.composition().unwrap().mean_contrast(&slope()).unwrap(), composed);
+    near(
+        session
+            .composition()
+            .unwrap()
+            .mean_contrast_in(&slope(), &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap(),
+        composed,
+    );
     let outcome = &report.outcomes()[0];
     assert!(outcome.classification.has(RevisionClass::Population));
     assert!(!outcome.reuse.is_reusable());
@@ -606,7 +630,12 @@ fn partial_pooling_shrinks_a_specialization_and_composes_again() {
         &ctx(),
     )
     .unwrap();
-    near(recomposed.mean_contrast(&slope()).unwrap(), expected_parent);
+    near(
+        recomposed
+            .mean_contrast_in(&slope(), &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap(),
+        expected_parent,
+    );
 
     let export = pooled.export(&ctx()).unwrap();
     let consumed = consume_mechanism_revision_artifact(

@@ -112,7 +112,10 @@ fn evaluate_nonlinear_mediation(
         },
     };
     let artifact_id = artifact_id.to_owned();
-    detach_catch(py, move || match NonlinearMediation::estimate(&request) {
+    // Built on the calling thread: the Execution's policy is thread-local. The bootstrap seed
+    // is the request's own declared seed.
+    let ctx = crate::execution_api::context(0);
+    detach_catch(py, move || match NonlinearMediation::estimate_with(&request, &ctx) {
         Ok(done) => {
             let report = serde_json::to_string(done.report())
                 .map_err(|e| crate::serialization_err(e.to_string()))?;

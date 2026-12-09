@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use antecedent::analysis::decision_claims::{
-    OutcomeBinding, ScenarioClaimBinding, report_identified_utilities, scenario_claims,
+    OutcomeBinding, ScenarioClaimBinding, report_identified_utilities, scenario_claims_in,
 };
 use antecedent::{
     AdmissibilityRules, AdmissibleDecisionContract, AtomSupport, BoundDecisionContract,
@@ -292,9 +292,17 @@ fn binding(bound: &BoundDecisionContract) -> ScenarioClaimBinding {
 fn unrenormalized_weighted_values_and_intervals_match_the_hand_arithmetic() {
     let report = mixed_report(Some([0.3, 0.2, 0.25, 0.15]));
     let bound = bound(COST, StructuralPolicy::ReportOnly);
-    let claims =
-        scenario_claims(&report, &binding(&bound), StructuralPolicy::ReportOnly, None).unwrap();
-    let decided = bound.evaluate_claims(&claims.adapted).unwrap();
+    let claims = scenario_claims_in(
+        &report,
+        &binding(&bound),
+        StructuralPolicy::ReportOnly,
+        None,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
+    let decided = bound
+        .evaluate_claims_in(&claims.adapted, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     let structural = &decided.structural;
     assert!(near(structural.evaluated_mass.unwrap(), 0.5));
     let weighted =
@@ -326,7 +334,9 @@ fn unweighted_envelope_intervals_are_the_hand_derived_ranges() {
     .unwrap();
     assert!(near(utilities[0].utility.lower, 0.26) && near(utilities[0].utility.upper, 0.3225));
     assert!(near(utilities[1].utility.lower, 0.275) && near(utilities[1].utility.upper, 0.30625));
-    let decided = bound.evaluate_identified_sets(&utilities).unwrap();
+    let decided = bound
+        .evaluate_identified_sets_in(&utilities, &antecedent_core::ExecutionContext::for_tests(0))
+        .unwrap();
     // The lower endpoints favor hold, the upper endpoints favor treat.
     assert_eq!(decided.lower_leader.as_deref(), Some("hold"));
     assert_eq!(decided.upper_leader.as_deref(), Some("treat"));
