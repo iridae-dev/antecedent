@@ -8,7 +8,6 @@
 //! missing data are missing at random given the observed predictors, so the pooled effect also
 //! recovers the simulated effect where the complete cases are shifted.
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::too_many_lines,
     reason = "integration test with deterministic fixtures and a hand-written reference"

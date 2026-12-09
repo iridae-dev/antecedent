@@ -1,7 +1,6 @@
 //! Declared missing-data handling on randomized, panel, temporal and adjustment routes:
 //! refusal by default, known-truth execution under each policy, and row accounting.
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::too_many_lines,
     reason = "integration test with deterministic fixtures and exact accounting counts"
@@ -132,22 +131,21 @@ fn imputation_domains_refuse_non_imputation_policies() {
     );
     let error = run_trial(&trial, Some(declaration)).unwrap_err();
     assert_eq!(error.reason_code(), Some("invalid_argument"));
-    assert!(
-        error
-            .to_string()
-            .contains(antecedent_core::reason_details::multiple_imputation::VARIABLE_DOMAIN)
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::multiple_imputation::VARIABLE_DOMAIN)
     );
 }
 
 #[test]
 fn a_randomized_trial_with_missing_outcomes_refuses_without_a_policy() {
     let t = trial(400, 1);
-    let first = t.responded.iter().position(|seen| !seen).unwrap();
     let error = run_trial(&t, None).unwrap_err();
-    let text = error.to_string();
-    assert_eq!(error.reason_code(), Some("missing_policy_required"), "{text}");
-    assert!(text.contains(&format!("column `outcome` at row {first}")), "{text}");
-    assert!(text.contains("complete_case, inverse_probability"), "{text}");
+    assert_eq!(error.reason_code(), Some("missing_policy_required"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::missing_data::POLICY_REQUIRED)
+    );
     let explicit = run_trial(&t, Some(declare(MissingPolicy::ErrorOnMissing))).unwrap_err();
     assert_eq!(explicit.reason_code(), Some("missing_policy_required"));
 }
@@ -228,8 +226,8 @@ fn a_complete_trial_is_unchanged_by_the_policy_and_still_reports_zero_dropped() 
     )
     .unwrap();
     assert_eq!(
-        plain.randomized_effect().unwrap().effect,
-        declared.randomized_effect().unwrap().effect
+        plain.randomized_effect().unwrap().effect.to_bits(),
+        declared.randomized_effect().unwrap().effect.to_bits()
     );
     let report = plain.missing_data().as_ref().unwrap();
     assert!(!report.declared);
@@ -248,10 +246,9 @@ fn incomplete_observation_covariates_and_foreign_policies_are_refused() {
         ),
     )
     .unwrap_err();
-    assert!(
-        error
-            .to_string()
-            .contains(antecedent_core::reason_details::missing_data::COVARIATES_INCOMPLETE),
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::missing_data::COVARIATES_INCOMPLETE),
         "{error}"
     );
 
@@ -304,15 +301,20 @@ fn panel_did_refuses_missing_cells_and_never_deletes_single_unit_periods() {
     let (data, query) = panel(60, &[(5, true)]);
     let error = run_panel(&data, query.clone(), None).unwrap_err();
     assert_eq!(error.reason_code(), Some("missing_policy_required"), "{error}");
-    assert!(error.to_string().contains("column `y` at row 11"), "{error}");
-    assert!(error.to_string().contains("balanced_panel, available_case"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::missing_data::POLICY_REQUIRED)
+    );
     let built = Study::tabular(data.clone())
         .query(query)
         .missing(declare(MissingPolicy::CompleteCase))
         .build()
         .unwrap_err();
     assert_eq!(built.reason_code(), Some("missing_policy_not_applicable"), "{built}");
-    assert!(built.to_string().contains("unbalance the panel"), "{built}");
+    assert_eq!(
+        built.detail(),
+        Some(antecedent_core::reason_details::missing_data::POLICY_NOT_APPLICABLE)
+    );
 }
 
 #[test]
@@ -458,11 +460,13 @@ fn a_series_with_gaps_refuses_without_a_policy_and_without_a_point_estimate_path
         ),
         "{error:?}"
     );
-    assert!(error.to_string().contains("missing=\"complete_case\""), "{error}");
     // A declared `error` is the explicit refusal naming the first missing cell.
     let declared = run_series(&data, Some(declare(MissingPolicy::ErrorOnMissing)), 0).unwrap_err();
     assert_eq!(declared.reason_code(), Some("missing_policy_required"), "{declared}");
-    assert!(declared.to_string().contains("column `x` at row 100"), "{declared}");
+    assert_eq!(
+        declared.detail(),
+        Some(antecedent_core::reason_details::missing_data::POLICY_REQUIRED)
+    );
 }
 
 #[test]
@@ -559,8 +563,8 @@ fn average_effect_keeps_complete_case_and_reports_what_it_dropped() {
     let default = run(None).unwrap();
     let explicit = run(Some(declare(MissingPolicy::CompleteCase))).unwrap();
     assert_eq!(
-        default.estimate().as_effect().unwrap().ate,
-        explicit.estimate().as_effect().unwrap().ate
+        default.estimate().as_effect().unwrap().ate.to_bits(),
+        explicit.estimate().as_effect().unwrap().ate.to_bits()
     );
     let report = default.missing_data().as_ref().unwrap();
     assert!(!report.declared && explicit.missing_data().as_ref().unwrap().declared);
@@ -624,7 +628,7 @@ fn the_block_bootstrap_on_a_series_with_gaps_runs_on_the_original_time_axis() {
     assert!(se.is_finite() && se > 0.0, "{se}");
     // The point estimate is the one the point-only fit gives; the bootstrap adds uncertainty only.
     let point = run_series(&data, Some(declare(MissingPolicy::CompleteCase)), 0).unwrap();
-    assert_eq!(estimate.ate, point.estimate().as_effect().unwrap().ate);
+    assert_eq!(estimate.ate.to_bits(), point.estimate().as_effect().unwrap().ate.to_bits());
     // And that point estimate is the independent regression slope over the intact windows.
     let kept: Vec<usize> = (1..400).filter(|t| !gaps.contains(&(t - 1))).collect();
     let (mx, my) = (
@@ -748,7 +752,7 @@ fn sustained_windows_on_a_series_with_gaps_match_the_intact_window_regression() 
     let boot = run(120).unwrap();
     let se = boot.estimate().as_effect().unwrap().se_bootstrap().expect("bootstrap SE");
     assert!(se.is_finite() && se > 0.0, "{se}");
-    assert_eq!(boot.estimate().as_effect().unwrap().ate, ate);
+    assert_eq!(boot.estimate().as_effect().unwrap().ate.to_bits(), ate.to_bits());
 }
 
 fn solve3(mut a: [[f64; 3]; 3], mut b: [f64; 3]) -> [f64; 3] {

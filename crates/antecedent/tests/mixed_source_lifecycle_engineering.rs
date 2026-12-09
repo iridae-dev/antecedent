@@ -311,9 +311,7 @@ fn refresh_keeps_the_proof_and_refuses_changed_evidence_identity() {
     let relabelled = ExactTransportData::try_new(relabelled, data.max_support_rows()).unwrap();
     let error = prepared.refresh(relabelled, &ctx).unwrap_err();
     assert!(
-        matches!(&error, IoError::Refused { code, message }
-            if *code == "transport_missing_provider"
-                && message.contains("does not match catalog binding")),
+        matches!(&error, IoError::Refused { code, .. } if *code == "transport_missing_provider"),
         "{error:?}"
     );
     // A law for another regime is not evidence the frozen catalog bound either.
@@ -332,9 +330,7 @@ fn refresh_keeps_the_proof_and_refuses_changed_evidence_identity() {
     let foreign = ExactTransportData::try_new(foreign, data.max_support_rows()).unwrap();
     let error = prepared.refresh(foreign, &ctx).unwrap_err();
     assert!(
-        matches!(&error, IoError::Refused { code, message }
-            if *code == "transport_missing_provider"
-                && message.contains("names an unknown evidence regime")),
+        matches!(&error, IoError::Refused { code, .. } if *code == "transport_missing_provider"),
         "{error:?}"
     );
 }

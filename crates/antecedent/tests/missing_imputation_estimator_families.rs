@@ -13,7 +13,6 @@
     reason = "these tests call the direct discovery functions the compiled route is compared with"
 )]
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::too_many_lines,
     reason = "integration test with deterministic fixtures and a hand-written reference"
@@ -86,9 +85,10 @@ fn raw_columns(n: usize, seed: u64) -> Vec<Vec<f64>> {
     vec![t, y, z, w]
 }
 
-fn refusal(error: &CausalError) -> String {
+/// The registered detail of a `missing_policy_not_applicable` refusal.
+fn refusal(error: &CausalError) -> Option<&str> {
     assert_eq!(error.reason_code(), Some("missing_policy_not_applicable"), "{error}");
-    error.to_string()
+    error.detail()
 }
 
 fn report_of(result: &StudyResult) -> &ImputationReport {
@@ -187,9 +187,10 @@ fn graph_selection_is_rerun_on_every_completed_table_and_the_posteriors_are_stac
     assert!(result.interval().is_none(), "the composite interval is not supported");
     let interval_refusal = GraphSelectionPerImputation::interval().unwrap_err();
     assert_eq!(interval_refusal.reason_code(), Some("route_not_supported"));
-    assert!(interval_refusal.to_string().contains(
-        antecedent_core::reason_details::graph_selection_imputation::INTERVAL_NOT_MEASURED
-    ));
+    assert_eq!(
+        interval_refusal.detail(),
+        Some(antecedent_core::reason_details::graph_selection_imputation::INTERVAL_NOT_MEASURED)
+    );
     let effect = result.estimate().as_effect().unwrap();
     let pooled_mean = effect.ate;
     let pooled_sd = effect.uncertainty.analytic.se;

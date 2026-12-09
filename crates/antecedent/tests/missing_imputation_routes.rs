@@ -8,7 +8,6 @@
 //! report must equal that reference, so the dispatch, the vector pooling and the write-back
 //! into the result are all checked against numbers this file computes.
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::too_many_lines,
     clippy::type_complexity,
@@ -208,7 +207,7 @@ fn assert_vector_matches(report: &ImputationReport, points: &[Vec<f64>], covs: &
     assert!(close(vector.average_relative_increase.unwrap(), reference.relative_increase, 1e-6));
     let wald = vector.wald.as_ref().expect("the within covariance is invertible");
     assert!(close(wald.statistic, hand_wald(&reference), 1e-6), "Wald {}", wald.statistic);
-    assert_eq!(wald.df_numerator, p as f64);
+    assert_eq!(wald.df_numerator.to_bits(), (p as f64).to_bits());
     assert_eq!(vector.coordinate_df.len(), p);
     assert_eq!(vector.coordinate_fraction_missing_information.len(), p);
     // The scalar fields describe the first coordinate.
@@ -290,9 +289,10 @@ fn report_of(result: &StudyResult) -> &ImputationReport {
     missing.imputation.as_ref().expect("an imputation report")
 }
 
-fn refusal(error: &CausalError) -> String {
+/// The registered detail of a `missing_policy_not_applicable` refusal.
+fn refusal(error: &CausalError) -> Option<&str> {
     assert_eq!(error.reason_code(), Some("missing_policy_not_applicable"), "{error}");
-    error.to_string()
+    error.detail()
 }
 
 // ------------------------------------------------------------------ conditional effect
@@ -766,8 +766,11 @@ fn an_interventional_distribution_pools_its_atoms_and_mean() {
 
         // Without bootstrap replicates the plug-in publishes no variance to pool.
         let error = run_distribution(&data, 0, Some(declaration(spec()))).unwrap_err();
-        let text = refusal(&error);
-        assert!(text.contains("standard error"), "{text}");
+        assert_eq!(
+            refusal(&error),
+            Some(antecedent_core::reason_details::missing_data::MULTIPLE_IMPUTATION),
+            "{error}"
+        );
     });
 }
 
@@ -867,7 +870,10 @@ fn a_static_mediation_pools_the_contrast_and_its_unvaried_components() {
         // A mediation fit without bootstrap replicates publishes no variance to pool.
         let error = run_mediation(&data, MediationContrast::Mediated, 0, Some(declaration(spec())))
             .unwrap_err();
-        assert!(refusal(&error).contains("standard error"));
+        assert_eq!(
+            refusal(&error),
+            Some(antecedent_core::reason_details::missing_data::MULTIPLE_IMPUTATION)
+        );
     });
 }
 
@@ -1187,7 +1193,11 @@ fn a_temporal_effect_imputes_by_the_lagged_model_and_pools_the_block_bootstrap()
             Some(declaration(spec().with_model(ImputationModel::JointNormal))),
         )
         .unwrap_err();
-        assert!(refusal(&joint).contains("chained-equations"), "{joint}");
+        assert_eq!(
+            refusal(&joint),
+            Some(antecedent_core::reason_details::multiple_imputation::DYNAMICS_JOINT_NORMAL),
+            "{joint}"
+        );
     });
 }
 

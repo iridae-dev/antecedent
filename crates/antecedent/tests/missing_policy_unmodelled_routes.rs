@@ -110,7 +110,11 @@ fn synthetic_control_runs_undeclared_and_refuses_every_missing_data_policy() {
             .build()
             .unwrap_err();
         assert_eq!(error.reason_code(), Some("missing_policy_not_applicable"), "{error}");
-        assert!(error.to_string().contains("reads its rows in its own way"), "{error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::missing_data::POLICY_NOT_APPLICABLE),
+            "{error}"
+        );
     }
 }
 
@@ -129,7 +133,11 @@ fn the_local_polynomial_ratio_runs_undeclared_and_refuses_every_missing_data_pol
             .build()
             .unwrap_err();
         assert_eq!(error.reason_code(), Some("missing_policy_not_applicable"), "{error}");
-        assert!(error.to_string().contains("reads its rows in its own way"), "{error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::missing_data::POLICY_NOT_APPLICABLE),
+            "{error}"
+        );
     }
 }
 
@@ -181,6 +189,10 @@ fn the_counterfactual_runs_undeclared_and_refuses_every_missing_data_policy() {
             .build()
             .unwrap_err();
         assert_eq!(error.reason_code(), Some("missing_policy_not_applicable"), "{error}");
-        assert!(error.to_string().contains("reads its rows in its own way"), "{error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::missing_data::POLICY_NOT_APPLICABLE),
+            "{error}"
+        );
     }
 }

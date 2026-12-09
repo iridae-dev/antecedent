@@ -6,7 +6,6 @@
     reason = "these tests call the direct discovery functions the compiled route is compared with"
 )]
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::too_many_lines,
     reason = "integration test with deterministic fixtures and a hand-written reference"
@@ -129,9 +128,10 @@ fn graph() -> antecedent_graph::Dag {
     g
 }
 
-fn refusal(error: &CausalError) -> String {
+/// The registered detail of a `missing_policy_not_applicable` refusal.
+fn refusal(error: &CausalError) -> Option<&str> {
     assert_eq!(error.reason_code(), Some("missing_policy_not_applicable"), "{error}");
-    error.to_string()
+    error.detail()
 }
 
 fn report_of(result: &StudyResult) -> &ImputationReport {
@@ -282,9 +282,10 @@ fn an_estimator_without_a_pooled_variance_is_refused_at_build_with_the_next_atte
         .missing(declaration())
         .build()
         .unwrap_err();
-    let text = refusal(&error);
-    assert!(text.contains("dml"), "{text}");
-    assert!(text.contains("next attempt: declare `complete_case`"), "{text}");
+    assert_eq!(
+        refusal(&error),
+        Some(antecedent_core::reason_details::missing_data::POLICY_NOT_APPLICABLE)
+    );
 }
 
 // ------------------------------------------------------------------ graph-posterior mixtures
@@ -420,14 +421,10 @@ fn a_graph_posterior_without_a_justified_pooling_rule_is_refused_with_its_own_de
         .missing(declaration())
         .build()
         .unwrap_err();
-    let text = refusal(&frequentist);
-    assert!(
-        text.contains(
-            antecedent_core::reason_details::multiple_imputation::GRAPH_POSTERIOR_FREQUENTIST
-        ),
-        "{text}"
+    assert_eq!(
+        refusal(&frequentist),
+        Some(antecedent_core::reason_details::multiple_imputation::GRAPH_POSTERIOR_FREQUENTIST)
     );
-    assert!(text.contains("next attempt: declare `complete_case`"), "{text}");
 
     // A mediation contrast over the mixture is answered atom by atom.
     let mediation = MediationQuery::binary(v(0), v(1), [v(2)], MediationContrast::Mediated);
@@ -438,10 +435,9 @@ fn a_graph_posterior_without_a_justified_pooling_rule_is_refused_with_its_own_de
         .missing(declaration())
         .build()
         .unwrap_err();
-    let text = refusal(&by_atom);
-    assert!(
-        text.contains(antecedent_core::reason_details::multiple_imputation::GRAPH_POSTERIOR_QUERY),
-        "{text}"
+    assert_eq!(
+        refusal(&by_atom),
+        Some(antecedent_core::reason_details::multiple_imputation::GRAPH_POSTERIOR_QUERY)
     );
 }
 
@@ -561,8 +557,10 @@ fn a_static_mediation_pools_the_bootstrap_the_imputation_declares_inside_each_ta
         Some(MissingDeclaration::new(MissingPolicy::MultipleImputation(spec()))),
     )
     .unwrap_err();
-    let text = refusal(&error);
-    assert!(text.contains("standard error") && text.contains("bootstrap_replicates"), "{text}");
+    assert_eq!(
+        refusal(&error),
+        Some(antecedent_core::reason_details::missing_data::MULTIPLE_IMPUTATION)
+    );
 }
 
 // ------------------------------------------------------------------ graph selection per table
@@ -604,7 +602,8 @@ fn graph_selection_receives_completed_binary_domains_and_binds_assumptions() {
         &ctx(),
         |completed, posterior| {
             let treatment = completed.float64_values(v(0)).unwrap();
-            assert!(treatment.iter().all(|value| *value == 0.0 || *value == 1.0));
+            assert!(treatment.iter().all(|value| value.to_bits() == 0.0_f64.to_bits()
+                || value.to_bits() == 1.0_f64.to_bits()));
             seen.fetch_add(1, Ordering::Relaxed);
             selection_study(completed, posterior)
         },

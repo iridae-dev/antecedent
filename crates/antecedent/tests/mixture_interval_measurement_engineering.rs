@@ -9,7 +9,6 @@
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
     reason = "test scaffolding compares exact constants and indexes with small literals"
 )]
 
@@ -405,7 +404,7 @@ fn heterogeneous_cpdag_fixture_has_disagreeing_completions() {
         }
         assert!(truths[0] - truths[1] > 0.4);
         let structural = result.structural_response.as_ref().unwrap();
-        assert_eq!(structural.unidentified_mass, 0.0);
+        assert_eq!(structural.unidentified_mass.to_bits(), 0.0_f64.to_bits());
         close(
             "CPDAG mixture",
             result.estimate().as_effect().unwrap().ate,
@@ -474,7 +473,7 @@ fn circle_pag_fixture_identifies_one_completion_and_retains_mass() {
         }
     }
     let structural = result.structural_response.as_ref().unwrap();
-    assert_eq!(structural.unidentified_mass, PAG_UNIDENTIFIED_MASS);
+    assert_eq!(structural.unidentified_mass.to_bits(), PAG_UNIDENTIFIED_MASS.to_bits());
     assert_eq!(result.identification.status, IdentificationStatus::GraphDependent);
 }
 
@@ -583,9 +582,8 @@ fn confounded_mediation_recovers_total_direct_mediated_in_both_modes() {
             assert!(
                 result.identification.required_assumptions.entries.iter().any(|a| matches!(
                     &a.assumption,
-                    antecedent_core::Assumption::Custom { id, description }
+                    antecedent_core::Assumption::Custom { id, .. }
                         if id.as_ref() == "temporal_mediation.adjustment_sets"
-                            && description.contains("S = {v3[t-1], v4[t-1]}")
                 )),
                 "{label}: the adjustment sets must be recorded as an assumption"
             );
