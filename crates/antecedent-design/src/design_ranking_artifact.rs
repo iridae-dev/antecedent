@@ -214,12 +214,6 @@ pub fn stacked_structures_identity(
 }
 
 impl PriorWire {
-    /// Whether the belief is a stack of structures.
-    #[must_use]
-    pub const fn is_stacked(&self) -> bool {
-        matches!(self, Self::StackedStructures { .. })
-    }
-
     /// The identity a stacked belief carries, recomputed from its parts.
     #[must_use]
     pub fn stacked_identity(&self) -> Option<String> {
