@@ -160,6 +160,7 @@ fn structure_change_impl(
         players.len(),
         &query.allocation,
         options.n_samples,
+        ctx,
     )?;
 
     // Player → dense-node mapping hoisted out of the per-coalition path (this is

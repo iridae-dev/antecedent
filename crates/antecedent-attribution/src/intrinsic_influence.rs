@@ -688,7 +688,7 @@ pub fn intrinsic_influence_with_temporal_runs(
     let draws_per_coalition = rows_per_batch
         .checked_mul(query.replicates)
         .ok_or_else(|| over_budget("the draws per coalition value overflow"))?;
-    plan_within_budget(players.len(), config, draws_per_coalition)?;
+    plan_within_budget(players.len(), config, draws_per_coalition, ctx)?;
 
     let spec = Game {
         players: &players,
@@ -997,6 +997,7 @@ fn plan_within_budget(
     n_players: usize,
     config: ShapleyConfig,
     draws_per_coalition: usize,
+    ctx: &ExecutionContext,
 ) -> Result<(), AttributionError> {
     let sampled_visits = match config.mode {
         ShapleyMode::MonteCarlo { n_samples }
@@ -1014,6 +1015,7 @@ fn plan_within_budget(
         n_players,
         &antecedent_core::AllocationMethod::Shapley { approximation: config },
         draws_per_coalition,
+        ctx,
     )
     .map_err(|_| over_budget("planned coalition values times draws exceed the simulation ceiling"))
 }
@@ -1326,8 +1328,13 @@ fn fit_component(
     };
     let per_coalition = spec.outer * spec.inner * spec.replicates;
     let refits = 1 + replicates as usize;
-    if plan_within_budget(spec.players.len(), spec.config, per_coalition.saturating_mul(refits))
-        .is_err()
+    if plan_within_budget(
+        spec.players.len(),
+        spec.config,
+        per_coalition.saturating_mul(refits),
+        ctx,
+    )
+    .is_err()
     {
         return Ok(FitComponent::Unquantified(REASON_OVER_BUDGET));
     }

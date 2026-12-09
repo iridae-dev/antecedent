@@ -42,7 +42,7 @@ pub trait CoalitionPayoff {
     /// Sampled draws one evaluation of `v(S)` performs (`1` for a closed-form payoff).
     ///
     /// [`estimate_shapley`] multiplies the planned number of coalition evaluations by this
-    /// count and refuses a plan above `MAX_COALITION_SAMPLE_BUDGET` before evaluating
+    /// count and refuses a plan above the composition work limit before evaluating
     /// anything, so every caller is guarded without having to remember a separate check.
     fn samples_per_evaluation(&self) -> usize {
         1
@@ -148,9 +148,9 @@ pub(crate) fn check_shapley_size(
     Ok(())
 }
 
-/// Default ceiling on `planned coalition evaluations × per-coalition sample draws` for the
-/// sampled change-attribution payoffs (`distribution_change`, `structure_change`);
-/// [`ShapleyConfig::sample_budget`] replaces it per query.
+/// Ceiling on `planned coalition evaluations × per-coalition sample draws` for the sampled
+/// change-attribution payoffs (`distribution_change`, `structure_change`): the execution's
+/// composition work limit unless [`ShapleyConfig::sample_budget`] replaces it per query.
 ///
 /// Rationale: each coalition evaluation on those paths ancestrally samples
 /// `n_samples` rows through every mechanism in the model, so total work scales with
@@ -165,15 +165,14 @@ pub(crate) fn check_shapley_size(
 /// permutations plans `200 × 65 × 2_000 = 2.6e7`), while an exact override at
 /// `k = 20` (`2^20 × 2_000 ≈ 2.1e9`) or an oversized Monte Carlo schedule is
 /// refused up front instead of silently running for hours.
-pub(crate) const MAX_COALITION_SAMPLE_BUDGET: u64 = 100_000_000;
-
+///
 /// Fail-closed guard on the planned sampling volume of a coalition game.
 ///
 /// `planned coalition evaluations` counts the *distinct* coalition masks the
 /// estimator schedules (exact: `2^k`; Monte Carlo / permutation: `samples × (k+1)`
 /// marginal-chain evaluations) — the irreducible minimum with a warm coalition
 /// cache. Multiplied by the per-coalition draw count `n_samples_per_eval` and
-/// compared against the configured budget (default [`MAX_COALITION_SAMPLE_BUDGET`]). Non-Shapley allocations pass:
+/// compared against the configured budget (default the execution's composition work limit). Non-Shapley allocations pass:
 /// sequential allocation is `O(k)` evaluations and path-based allocation performs
 /// no coalition sampling at all.
 ///
@@ -186,11 +185,12 @@ pub(crate) fn check_coalition_sample_budget(
     n_players: usize,
     allocation: &AllocationMethod,
     n_samples_per_eval: usize,
+    ctx: &ExecutionContext,
 ) -> Result<(), AttributionError> {
     let AllocationMethod::Shapley { approximation } = allocation else {
         return Ok(());
     };
-    check_shapley_sample_budget(n_players, approximation, n_samples_per_eval)
+    check_shapley_sample_budget(n_players, approximation, n_samples_per_eval, ctx)
 }
 
 /// [`check_coalition_sample_budget`] for a Shapley configuration.
@@ -198,6 +198,7 @@ pub(crate) fn check_shapley_sample_budget(
     n_players: usize,
     approximation: &ShapleyConfig,
     n_samples_per_eval: usize,
+    ctx: &ExecutionContext,
 ) -> Result<(), AttributionError> {
     let planned: u128 = match approximation.mode {
         // Distinct coalitions. Exact mode rejects `k > MAX_EXACT_COALITION_PLAYERS`
@@ -211,7 +212,7 @@ pub(crate) fn check_shapley_sample_budget(
         _ => return Ok(()),
     };
     let total = planned.saturating_mul(n_samples_per_eval.max(1) as u128);
-    let budget = approximation.sample_budget.unwrap_or(MAX_COALITION_SAMPLE_BUDGET);
+    let budget = approximation.sample_budget.unwrap_or_else(|| ctx.composition_work_limit());
     if total > u128::from(budget) {
         return Err(AttributionError::SizeLimit {
             kind: "planned coalition sample draws",
@@ -449,7 +450,7 @@ pub fn estimate_shapley<P: CoalitionPayoff>(
     }
     let n = players.len();
     check_shapley_size(n, config)?;
-    check_shapley_sample_budget(n, config, payoff.samples_per_evaluation())?;
+    check_shapley_sample_budget(n, config, payoff.samples_per_evaluation(), ctx)?;
     let mut payoff = Prefetched::new(payoff);
     let payoff = &mut payoff;
 
@@ -925,9 +926,10 @@ mod tests {
 
     #[test]
     fn coalition_sample_budget_guard_refuses_runaway_plans() {
-        // Exact k=20 with the default 2_000 draws/coalition plans ~2.1e9 draws.
+        // Exact k=22 with the default 2_000 draws/coalition plans ~8.4e9 draws.
         let exact = AllocationMethod::Shapley { approximation: ShapleyConfig::exact() };
-        let err = check_coalition_sample_budget(20, &exact, 2_000).unwrap_err();
+        let err = check_coalition_sample_budget(22, &exact, 2_000, &ExecutionContext::for_tests(1))
+            .unwrap_err();
         assert!(
             matches!(
                 err,
@@ -938,18 +940,29 @@ mod tests {
 
         // Oversized Monte Carlo schedule: 1e6 permutations × 65 chain evals × 2_000 draws.
         let mc = AllocationMethod::Shapley { approximation: ShapleyConfig::monte_carlo(1_000_000) };
-        assert!(check_coalition_sample_budget(64, &mc, 2_000).is_err());
+        assert!(
+            check_coalition_sample_budget(64, &mc, 2_000, &ExecutionContext::for_tests(1)).is_err()
+        );
 
         // Supported defaults pass with wide margin.
-        assert!(check_coalition_sample_budget(12, &exact, 2_000).is_ok());
+        assert!(
+            check_coalition_sample_budget(12, &exact, 2_000, &ExecutionContext::for_tests(1))
+                .is_ok()
+        );
         let mc_default =
             AllocationMethod::Shapley { approximation: ShapleyConfig::monte_carlo(200) };
-        assert!(check_coalition_sample_budget(64, &mc_default, 2_000).is_ok());
+        assert!(
+            check_coalition_sample_budget(64, &mc_default, 2_000, &ExecutionContext::for_tests(1))
+                .is_ok()
+        );
 
         // Non-Shapley allocations never coalition-sample at scale; always pass.
         let seq =
             AllocationMethod::Sequential { order: std::sync::Arc::from(Vec::<ComponentId>::new()) };
-        assert!(check_coalition_sample_budget(64, &seq, usize::MAX).is_ok());
+        assert!(
+            check_coalition_sample_budget(64, &seq, usize::MAX, &ExecutionContext::for_tests(1))
+                .is_ok()
+        );
     }
 
     #[test]
@@ -1372,10 +1385,26 @@ mod tests {
         }
 
         let cfg = ShapleyConfig::permutation(10);
-        assert!(check_shapley_sample_budget(10, &cfg, 1_000).is_ok());
-        assert!(check_shapley_sample_budget(10, &cfg.with_sample_budget(1_000), 1_000).is_err());
         assert!(
-            check_shapley_sample_budget(10, &cfg.with_sample_budget(u64::MAX), 1 << 40).is_ok()
+            check_shapley_sample_budget(10, &cfg, 1_000, &ExecutionContext::for_tests(1)).is_ok()
+        );
+        assert!(
+            check_shapley_sample_budget(
+                10,
+                &cfg.with_sample_budget(1_000),
+                1_000,
+                &ExecutionContext::for_tests(1)
+            )
+            .is_err()
+        );
+        assert!(
+            check_shapley_sample_budget(
+                10,
+                &cfg.with_sample_budget(u64::MAX),
+                1 << 40,
+                &ExecutionContext::for_tests(1)
+            )
+            .is_ok()
         );
     }
 }

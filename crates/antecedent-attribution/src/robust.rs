@@ -41,7 +41,8 @@ use crate::shapley::{CoalitionPayoff, estimate_shapley};
 /// Options for the robust estimator.
 #[derive(Clone, Debug)]
 pub struct RobustChangeOptions {
-    /// Cap on units used for regression / evaluation.
+    /// Retired row cap, no longer read: the rows a fit reads are admitted against the
+    /// execution's memory limit instead. Deprecated; slated for removal in 4.0.
     pub max_rows: usize,
     /// Monte Carlo draws used by the nonlinear path to integrate `E[f(X)]` per
     /// coalition. Ignored when every player's mechanism is linear-family (that
@@ -119,15 +120,13 @@ fn robust_impl(
 
     let (baseline_data, comparison_data) = resolve_change_populations(data, query)?;
 
-    if baseline_data.row_count() > options.max_rows
-        || comparison_data.row_count() > options.max_rows
-    {
-        return Err(AttributionError::SizeLimit {
-            kind: "units",
-            requested: baseline_data.row_count().max(comparison_data.row_count()),
-            max: options.max_rows,
-        });
-    }
+    // The two populations' columns are what the fits read; admit them against the memory limit
+    // (a refusal names the budget) instead of capping the row count.
+    let _row_lease = admit_population_rows(
+        ctx,
+        baseline_data.row_count().saturating_add(comparison_data.row_count()),
+        graph_model.n_nodes(),
+    )?;
 
     let outcome_dense = resolve_outcome_dense(graph_model, query.outcome)?;
     let players = mechanism_players(graph_model, outcome_dense, query.max_components)?;
@@ -171,6 +170,7 @@ fn robust_impl(
         players.len(),
         &query.allocation,
         samples_per_eval,
+        ctx,
     )?;
 
     let (v0, v_full, estimate) = if all_linear {
@@ -465,6 +465,24 @@ struct RobustMechanismPayoff<'a> {
 struct McSampling {
     n_samples: usize,
     seed: u64,
+}
+
+/// Lease the dense columns of both populations before any fit reads them.
+fn admit_population_rows(
+    ctx: &ExecutionContext,
+    rows: usize,
+    n_nodes: usize,
+) -> Result<antecedent_core::execution::AdmissionLease, AttributionError> {
+    let bytes = rows
+        .checked_mul(n_nodes.max(1))
+        .and_then(|cells| cells.checked_mul(size_of::<f64>()))
+        .and_then(|bytes| u64::try_from(bytes).ok())
+        .ok_or_else(|| AttributionError::Budget {
+            message: "robust population size overflow".to_owned(),
+        })?;
+    ctx.acquire_admission(0, bytes).map_err(|error| AttributionError::Budget {
+        message: format!("admission pool cannot fund the robust populations: {error}"),
+    })
 }
 
 /// Lease the sample matrix and noise column each payoff holds: one for the caller and one

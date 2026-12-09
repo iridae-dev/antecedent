@@ -639,6 +639,7 @@ fn distribution_change_with_mechanisms(
         players.len(),
         &query.allocation,
         options.n_samples,
+        ctx,
     )?;
 
     // Player → dense-node mapping hoisted out of the per-coalition path (was an
