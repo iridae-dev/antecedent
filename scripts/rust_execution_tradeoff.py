@@ -89,7 +89,7 @@ def _record_helper(root, syntax: str) -> bool:
             "letContractSource::Law(law)=sourceelse{"
             "returnErr(TerminalError::Refused(record_needs_law(&handle.lowered().scientific().plan_id)));};"
             "let(scoped,publication)=crate::analysis::supplied_terminal::enter(ctx,handle)?;"
-            "publication.finish(PreferenceDecisionArtifact::evaluate_with_context("
+            "publication.finish(PreferenceDecisionArtifact::evaluate_with_context_kernel("
             "contract.clone(),law,measure.cloned(),options,&scoped).map_err(TerminalError::Kernel))"
         )
     )

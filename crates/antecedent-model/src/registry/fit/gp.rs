@@ -17,7 +17,10 @@ use antecedent_stats::{chol_log_det, chol_solve, cholesky_spd};
 /// and its `n^2` Gram matrices fit the memory limit, and the inducing-point approximation of
 /// [`GP_INDUCING_POINTS`] points otherwise.
 #[cfg(feature = "gaussian-process")]
-#[deprecated(note = "no longer read: the exact or sparse fit is decided from the execution budget")]
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer read: the exact or sparse fit is decided from the execution budget"
+)]
 pub const GP_EXACT_MAX_ROWS: usize = 1_000;
 
 /// Inducing points of the sparse Gaussian-process fit used when the exact fit exceeds the budget.

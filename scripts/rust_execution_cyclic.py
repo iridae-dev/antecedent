@@ -425,7 +425,7 @@ def _decision_archive(root, source: str, fn, body: str) -> bool:
     owner = (fn.impl_owner or "").rsplit("::", 1)[-1]
     if fn.name != "export" or not owner.startswith("Compiled"):
         return False
-    bound = "MAX_JOINT_COMPONENT_BYTES" if source == _COMPONENT else "MAX_ARTIFACT_BYTES"
+    bound = "antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx)"
     if not _guard(body, f"bytes.len()>{bound}") or not body.endswith("Ok(bytes)"):
         return False
     identity = "program_identity:*self.lowered.identity().as_bytes()"

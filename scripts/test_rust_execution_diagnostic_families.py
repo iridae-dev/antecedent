@@ -46,7 +46,7 @@ class DiagnosticFamilyExecutionTests(unittest.TestCase):
     def test_batch_cannot_publish_a_member_or_an_unavailable_report(self):
         key = (_DATA, "antecedent::PreparedBatch", "diagnose_data")
         self.assertEqual(self.witnesses(key, change=lambda text: text.replace(
-            "evaluate(plan.study(), policy, ctx, false).map(|report| (*report).clone())",
+            "evaluate(plan.study(), policy, &scoped, false).map(|report| (*report).clone())",
             "plan.diagnose_data(policy, ctx)",
         )), [])
         self.assertEqual(self.witnesses(key, change=lambda text: text.replace(
@@ -79,8 +79,8 @@ class DiagnosticFamilyExecutionTests(unittest.TestCase):
     def test_staleness_comparison_cannot_publish_its_intermediate_baseline(self):
         key = (_STALENESS, "antecedent::PreparedStudy", "staleness")
         self.assertEqual(self.witnesses(key, change=lambda text: text.replace(
-            "self.build_staleness_baseline(policy, ctx)?",
-            "self.staleness_baseline(policy, ctx)?",
+            "self.build_staleness_baseline(policy, &scoped)?",
+            "self.staleness_baseline(policy, &scoped)?",
         )), [])
 
     def test_empty_target_refutations_cannot_publish(self):

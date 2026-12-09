@@ -1319,3 +1319,25 @@ level = "intermediate"
 dependencies = []
 runtime = "under 10 seconds"
 claim = "The synthetic held-out Brier score is 3/16 and the mapped mean is 1/2. Measurement and behavior transport are declared assumptions; the point decision does not propagate their uncertainty."
+
+[[example]]
+id = "assess_reuse_observations"
+title = "Assess an observational fit before reusing it for a decision"
+summary = "Adjust a simulated confounded effect, adapt its posterior as a study-ranking prior, and combine it with randomized trials to see how much a concordant and a conflicting trial move the borrowed estimate."
+python = "examples/python/assess_reuse_observations.py"
+topic = "Evidence and composition"
+level = "advanced"
+dependencies = []
+runtime = "up to 1 min"
+claim = "The adjusted effect recovers the declared mechanism (effect -0.5, confounded by a measured covariate) where the raw association does not. Borrowing is compared with a weak prior and a trial-only reference, so the pull of a conflicting trial is visible. The graph, the common-effect assumption and the source-to-prior correspondence are declared, not validated by this example."
+
+[[example]]
+id = "shared_budget_allocation"
+title = "Compare a menu of allocations under one shared budget"
+summary = "Compile two independently sampled response studies into one decision over whole allocations, exclude those over a combined budget, and compare the ranking with an enumerated least-squares reference."
+python = "examples/python/shared_budget_allocation.py"
+topic = "Decisions and study planning"
+level = "intermediate"
+dependencies = []
+runtime = "under 1 min"
+claim = "Five of the nine allocations meet the 3-dollar combined budget and the best of them (dose 1 for each outcome) is selected; every expected value agrees with the independent least-squares reference to within 0.1. The menu is finite and declared, not a continuous allocation solver, and interactions between the two interventions are not modelled."

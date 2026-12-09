@@ -76,7 +76,7 @@ class CompositionFamilyExecutionTests(unittest.TestCase):
     def test_unchecked_source_resume_cannot_earn_the_verification_receipt(self):
         key = ("crates/antecedent/src/analysis/source_evidence.rs", "antecedent::analysis::source_evidence::SourceResolution", "execute")
         self.assertEqual(self.witnesses(key, change=lambda text: text.replace(
-            "evidence.require_same_source(&SourceEvidence::from_result(&bytes)?)?;",
+            "evidence.require_same_source(&SourceEvidence::from_result_within(&bytes, &scoped)?)?;",
             "drop(bytes);",
         )), [])
 

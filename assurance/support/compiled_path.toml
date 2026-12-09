@@ -4757,9 +4757,6 @@ reason = "construction, serialization, identity or gating helper; computes no es
 path = "antecedent_io_core::provider_envelope::open_provider_envelope_expecting"
 disposition = "consumer"
 [[row]]
-path = "antecedent_io_core::provider_envelope::open_verified_provider_envelope"
-disposition = "consumer"
-[[row]]
 path = "antecedent_io_core::provider_envelope::open_verified_provider_envelope_expecting"
 disposition = "consumer"
 [[row]]
@@ -8027,7 +8024,9 @@ disposition = "not_scientific"
 reason = "deprecated wrapper that returns the point value of mean_contrast_in under the ambient execution context; adds no claim"
 [[row]]
 path = "antecedent::ScientificBridgeDistributionResult::bridged_interval"
-disposition = "consumer"
+disposition = "forwarder"
+unit = "ScientificBridgeInterval"
+direct = true
 [[row]]
 path = "antecedent::analysis::api::consume_admg_conditional_transport_artifact"
 disposition = "consumer"
@@ -8085,3 +8084,164 @@ path = "antecedent::analysis::vector_treatment::VectorTreatment::evaluate"
 disposition = "forwarder"
 unit = "VectorTreatmentFit"
 direct = true
+[[row]]
+path = "antecedent::analysis::inverse_query::consume_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::EvidencePlanArtifact::from_bytes_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::RepairReportArtifact::from_bytes_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::decision_artifact::DecisionContractArtifact::from_bytes_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::decision_artifact::DecisionResultArtifact::from_bytes_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::decision_reliability::DecisionReliabilityArtifact::from_bytes_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::decision_robust_artifact::AdmissibleContractArtifact::from_bytes_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::decision_robust_artifact::RobustResultArtifact::from_bytes_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::design_ranking_artifact::DesignRankingArtifactWire::from_bytes_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::inverse_query_artifact::InverseQueryArtifact::from_bytes_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::preference_artifact::AcceptedPreferencesArtifact::from_bytes_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::preference_artifact::PreferenceDecisionArtifact::from_bytes_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::rollout_artifact::RolloutArtifact::from_bytes_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::sequential_evaluation_artifact::SequentialEvaluationArtifact::from_bytes_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::source_evidence::SourceEvidence::consume_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::source_evidence::SourceEvidence::from_result_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::transported_decision_artifact::consume_transported_decision_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_design::transported_decision_artifact::consume_transported_decision_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io::effect_constancy_artifact::EffectConstancyArtifact::from_bytes_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io::mechanism_discrepancy_artifact::MechanismDiscrepancyArtifact::from_bytes_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::PropagationChainRecordWire::decode_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact::from_bytes_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractArtifact::from_bytes_with_source_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::bayesian_prior_recalc_artifact::BoundBayesianPriorWire::decode_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::callback_result_artifact::CallbackResultArtifact::from_bytes_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::cohort_decision::CohortDecisionSource::consume_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::composition_verification_artifact::CompositionVerificationArtifact::from_bytes_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::cross_world_execution_artifact::CrossWorldExecutionArtifact::from_bytes_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::distribution_artifact::DistributionArtifact::from_bytes_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::external_callback_artifact::ExternalCallbackArtifact::consume_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::external_claim_artifact::ExternalClaimArtifact::from_bytes_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::external_column_claim_artifact::ExternalColumnClaimArtifact::from_bytes_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::frozen_scores_artifact::FrozenScoreTable::from_bytes_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::patient_surrogate::StoredPatientSurrogate::decode_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::patient_surrogate::StoredPatientSurrogate::open_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::policy_program_artifact::decode_policy_program_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::policy_program_artifact::decode_policy_program_with_expecting_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::policy_program_artifact::decode_policy_program_with_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::policy_program_artifact::decode_policy_program_within"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::provider_envelope::open_provider_envelope_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::provider_envelope::open_provider_envelope_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::provider_envelope::open_verified_provider_envelope_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::provider_envelope::open_verified_provider_envelope_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::provider_verification_artifact::receipt_from_bytes_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::provider_verification_artifact::receipt_from_bytes_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifact::from_bytes_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::selective_discovery_artifact::SelectiveDiscoveryArtifact::from_bytes_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::sensitivity_artifact::SensitivityArtifact::from_bytes_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::staleness_artifact::StalenessBaselineWire::consume_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact::from_bytes_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifact::from_bytes_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::composition::BundleBuilder::add_sequential_decision_draws"
+disposition = "not_scientific"
+reason = "adds sequential decision draws to a bundle under the ambient context; returns no result type and computes no estimate"
+[[row]]
+path = "antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking::to_bytes"
+disposition = "not_scientific"
+reason = "serializes a ranking under the ambient context; computes no estimate, identification or ranking"

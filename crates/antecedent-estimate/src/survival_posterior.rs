@@ -35,7 +35,10 @@ use crate::survival::SurvivalRows;
 pub const MIN_HAZARD_POSTERIOR_DRAWS: usize = 200;
 /// Former ceiling on the posterior draws of one request. No longer enforced: the draw buffers
 /// are admitted against the execution context's memory limit.
-#[deprecated(note = "draw buffers are bounded by the execution context's memory limit")]
+#[deprecated(
+    since = "3.1.0",
+    note = "draw buffers are bounded by the execution context's memory limit"
+)]
 pub const MAX_HAZARD_POSTERIOR_DRAWS: usize = 200_000;
 
 /// Independent gamma prior on every interval hazard, in events per unit time.

@@ -123,11 +123,17 @@ pub const DEFAULT_BAND_REPLICATES: usize = 2000;
 /// Retired replicate cap of a band. The cost of a band is bounded by the execution's
 /// fit work limit (replicates, times clusters, times coordinates) and its memory by the
 /// admission pool; this value is no longer read.
-#[deprecated(note = "no longer enforced: a band is bounded by the execution's work limit")]
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: a band is bounded by the execution's work limit"
+)]
 pub const MAX_BAND_REPLICATES: usize = 100_000;
 /// Retired multiplier-operation cap of a band, superseded by the execution's fit work
 /// limit; this value is no longer read.
-#[deprecated(note = "no longer enforced: a band is bounded by the execution's work limit")]
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: a band is bounded by the execution's work limit"
+)]
 pub const MAX_BAND_WORK: u128 = 10_000_000_000;
 
 /// Stream key of the simultaneous-band multipliers.

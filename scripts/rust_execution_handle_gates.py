@@ -149,7 +149,7 @@ def _observation(root, index, source: str, owner: str, fn, raw: str, syntax: str
             "ifself.execute(ctx)?!=*report{returnErr(",
             "letbytes=antecedent_io::to_cbor(&FittedDependentMeasurementWire{",
             "program_identity:*self.lowered.identity().as_bytes()", "..report.clone()",
-            "ifbytes.len()>MAX_ARTIFACT_BYTES{returnErr(", "Ok(bytes)",
+            "ifbytes.len()>antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx){returnErr(", "Ok(bytes)",
         ) and body.endswith("Ok(bytes)"):
             return "forwarded", "Archives the measurement report after a full replay comparison"
         if fn.name == "consume" and _guard(
@@ -260,7 +260,7 @@ def _graph_preparation(root, body: str, name: str) -> bool:
 
 
 def _archive_decision(source: str, owner: str, body: str) -> bool:
-    size = "MAX_BYTES" if source == _MAR else "MAX_ARTIFACT_BYTES"
+    size = "antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx)"
     if not body.endswith("Ok(bytes)") or not _guard(body, f"bytes.len()>{size}"):
         return False
     if owner == "CompiledGraphImputationEffectDecision":

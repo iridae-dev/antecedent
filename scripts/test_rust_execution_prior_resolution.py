@@ -37,7 +37,7 @@ class PriorResolutionBoundaryTests(unittest.TestCase):
                 )
 
     def test_builder_cannot_use_the_standalone_alpha_publisher(self):
-        key = (_ALPHA, "antecedent::OutcomePriorSelection", "resolve")
+        key = (_ALPHA, "antecedent::OutcomePriorSelection", "resolve_in")
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             for source, *_ in _ENTRIES[key][1]:
@@ -54,7 +54,7 @@ class PriorResolutionBoundaryTests(unittest.TestCase):
             self.assertEqual(self.witnesses(key, root=root), [])
 
     def test_admitted_publisher_must_report_the_actual_interval_method(self):
-        key = (_ALPHA, "antecedent::OutcomePriorSelection", "resolve")
+        key = (_ALPHA, "antecedent::OutcomePriorSelection", "resolve_in")
         self.assertEqual(self.witnesses(key, change=lambda text: text.replace(
             '"alpha_selected_bias_aware"', '"alpha_selected_uniform"',
         )), [])

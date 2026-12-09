@@ -78,15 +78,24 @@ pub use imputation::{
 
 /// Former row ceiling of a measurement-error correction. No longer enforced: the work of a
 /// correction is charged against the execution context's work limit instead.
-#[deprecated(note = "rows are bounded by the execution context's work limit, not a constant")]
+#[deprecated(
+    since = "3.1.0",
+    note = "rows are bounded by the execution context's work limit, not a constant"
+)]
 pub const MAX_MEASUREMENT_ROWS: usize = 1 << 26;
 /// Former covariate ceiling of the linear correction. No longer enforced: the work of a
 /// correction is charged against the execution context's work limit instead.
-#[deprecated(note = "covariates are bounded by the execution context's work limit, not a constant")]
+#[deprecated(
+    since = "3.1.0",
+    note = "covariates are bounded by the execution context's work limit, not a constant"
+)]
 pub const MAX_MEASUREMENT_COVARIATES: usize = 64;
 /// Former category ceiling of a confusion matrix. No longer enforced: the work of a correction
 /// is charged against the execution context's work limit instead.
-#[deprecated(note = "categories are bounded by the execution context's work limit, not a constant")]
+#[deprecated(
+    since = "3.1.0",
+    note = "categories are bounded by the execution context's work limit, not a constant"
+)]
 pub const MAX_MEASUREMENT_CATEGORIES: usize = 16;
 
 /// Charge `work` logical operations against the active execution context's work limit.

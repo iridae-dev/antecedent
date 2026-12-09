@@ -290,12 +290,14 @@ def case_deprecated_replacement_not_compiled(root: Path) -> str:
     return "does not name an owner or a route"
 
 
-def plant_kernel_method(root: Path, **extra: str) -> None:
-    """A run method of a re-exported kernel type, classified as a forwarder of its route."""
+def plant_kernel_method(root: Path, *, deprecated: bool = False, **extra: object) -> None:
+    """A run method of a re-exported kernel type, classified as a forwarder of its route.
+    A non-deprecated one must be classified as what it is; a deprecated one is a direct wrapper."""
+    mark = '#[deprecated(since = "1.0.0")] ' if deprecated else ""
     append(
         root,
         "release/public_api/antecedent-estimate.txt",
-        f"pub fn <antecedent_estimate::AipwAte>::fn planted_kernel_fit(&self, ctx: {CTX}) -> {RESULT}\n",
+        f"{mark}pub fn <antecedent_estimate::AipwAte>::fn planted_kernel_fit(&self, ctx: {CTX}) -> {RESULT}\n",
     )
     append(
         root,
@@ -731,10 +733,10 @@ def run_classification_cases() -> None:
         accepted = compiled_path_problems(bound, ROOT)
         if accepted:
             failures.append(f"a deprecated loader naming its bound form was refused: {accepted[:3]}")
-        # A kernel forwarder naming its route is accepted.
+        # A deprecated kernel forwarder naming its route is accepted.
         kernel = Path(scratch) / "kernel"
         shutil.copytree(base, kernel)
-        plant_kernel_method(kernel, unit=compiled_route())
+        plant_kernel_method(kernel, deprecated=True, unit=compiled_route(), direct=True)
         accepted = compiled_path_problems(kernel, ROOT)
         if accepted:
             failures.append(f"a kernel forwarder naming its route was refused: {accepted[:3]}")

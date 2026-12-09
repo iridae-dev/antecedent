@@ -17,7 +17,7 @@ _TRIAL_EVALUATORS = (
     "design_based.learned_trial_aipw_bootstrap",
 )
 _FAMILY_BINDINGS = (
-    "usecrate::analysis::supplied_terminal::{enter_family,rendered_question};",
+    "usecrate::analysis::supplied_terminal::enter_family;",
     "usecrate::planner::lowered::ProgramCell;",
 )
 _CONTINUOUS_UNITS = {
@@ -27,29 +27,29 @@ _CONTINUOUS_UNITS = {
 }
 _TRIAL_ENTRIES = {
     "estimate": "fit_with_publication(ctx,self.state.options.bootstrap!=0,fit_question(&self.state),"
-    "||self.fit_retained(ctx))",
+    "|scoped|self.fit_retained(scoped))",
     "refresh": "letcandidate=self.bind_snapshot(input,ctx)?;letquestion=fit_question(&candidate.state);"
-    "fit_with_publication(ctx,candidate.state.options.bootstrap!=0,question,||{"
-    "letresult=candidate.fit_retained(ctx)?;*self=candidate;Ok(result)})",
+    "fit_with_publication(ctx,candidate.state.options.bootstrap!=0,question,|scoped|{"
+    "letresult=candidate.fit_retained(scoped)?;*self=candidate;Ok(result)})",
 }
 
 
 def _gate(cell, unit):
     return (
-        f'let(_,publication)=enter_family(ctx,ProgramCell::{cell},{unit}.as_str(),self.question(""))'
+        f'let(scoped,publication)=enter_family(ctx,ProgramCell::{cell},{unit}.as_str(),self.question(""))'
         ".map_err(learned_transport_refusal)?;"
     )
 
 
 _CONTINUOUS_ENTRIES = {
     "estimate": _gate("LearnedContinuousTrialPoint", "CONTINUOUS_POINT")
-    + "publication.finish(self.fit_artifact(ctx,CONTINUOUS_POINT,antecedent_estimate::estimate_learned_continuous))",
+    + "publication.finish(self.fit_artifact(&scoped,CONTINUOUS_POINT,antecedent_estimate::estimate_learned_continuous))",
     "interval": _gate("LearnedContinuousTrialAnalytic", "CONTINUOUS_ANALYTIC")
-    + "letresult=self.fit_artifact(ctx,CONTINUOUS_ANALYTIC,antecedent_estimate::learned_continuous::"
+    + "letresult=self.fit_artifact(&scoped,CONTINUOUS_ANALYTIC,antecedent_estimate::learned_continuous::"
     "estimate_learned_continuous_analytic_interval)?;publication.returned_interval(\"\");Ok(result)",
     "bootstrap_interval": 'antecedent_estimate::refuse_cancelled(ctx,"").map_err(estimate_err)?;'
     + _gate("LearnedContinuousTrialBootstrap", "CONTINUOUS_BOOTSTRAP")
-    + "letmutctx=ctx.clone();ctx.rng=antecedent_core::RngFactory::from_seed(self.seed);"
+    + "letmutctx=scoped;ctx.rng=antecedent_core::RngFactory::from_seed(self.seed);"
     "letrun=antecedent_estimate::learned_continuous_interval_internal("
     "&self.identification,&self.input,&self.options,&ctx).map_err(estimate_err)?;"
     "letcalibration=bootstrap_interval_slot(run.interval.is_some(),self.options.coverage_level,"
@@ -101,16 +101,18 @@ def _trial_output(root):
         and _normalize(_local(root, _TRIAL, "fit_retained")) == _TRIAL_FIT
         and set(_TRIAL_EVALUATORS) <= registered_units(root)
         and _normalize(_local(root, _TRIAL, "fit_question")) == (
-            "lettag=ifstate.options.bootstrap!=0{\"\"}else{\"\"};rendered_question(tag,&[&state.diagram,"
-            "&state.query,&state.options,&state.seed,&input_identity(&state.input)])"
+            "lettag=ifstate.options.bootstrap!=0{\"\"}else{\"\"};letmutd=Declaration::new(tag);"
+            "d.field(\"\",state.diagram.causal_graph()).field(\"\",&SetOf(state.diagram.selection_targets()))"
+            ".field(\"\",&Encoded(&state.query)).field(\"\",&Wire(&state.options)).field(\"\",&state.seed)"
+            ".field(\"\",&Digest(input_identity(&state.input)));d.finish()"
         )
         and _normalize(_local(root, _TRIAL, "fit_with_publication")) == (
-            "ifbootstrap{let(_,publication)=enter_family(ctx,ProgramCell::LearnedTrialAipwBootstrap,"
-            "\"\",question).map_err(learned_transport_refusal)?;letresult=fit()?;"
+            "ifbootstrap{let(scoped,publication)=enter_family(ctx,ProgramCell::LearnedTrialAipwBootstrap,"
+            "\"\",question).map_err(learned_transport_refusal)?;letresult=fit(&scoped)?;"
             "ifresult.wire.result.interval.is_some(){publication.returned_interval(antecedent_estimate::PERCENTILE_BOOTSTRAP);}"
-            "else{publication.returned();}Ok(result)}else{let(_,publication)=enter_family(ctx,"
+            "else{publication.returned();}Ok(result)}else{let(scoped,publication)=enter_family(ctx,"
             "ProgramCell::LearnedTrialAipwPoint,\"\",question).map_err(learned_transport_refusal)?;"
-            "publication.finish(fit())}"
+            "publication.finish(fit(&scoped))}"
         )
     )
 

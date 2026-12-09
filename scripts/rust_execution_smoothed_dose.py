@@ -87,7 +87,7 @@ _PUBLICATIONS = {
 def _publication(root, definition, name):
     fingerprint, constant, helpers, witness = _PUBLICATIONS[name]
     bindings = ["use crate::support::unit::UnitId;",
-                "use crate::analysis::supplied_terminal::{enter_family, enter_family_unscoped, rendered_question};"]
+                "use crate::analysis::supplied_terminal::{enter_family, enter_family_ambient};"]
     if constant is not None:
         bindings.append(f'const {constant}: UnitId = UnitId::new("design_based.smoothed_dose_response");')
     if (
@@ -104,7 +104,7 @@ _PREPARATIONS = {
         "antecedent_estimate::refuse_cancelled(ctx,\"\").map_err(estimate_err)?;",
         "query.validate().map_err(err)?;",
         "if!variable_names.is_empty()&&variable_names.len()!=diagram.causal_graph().nodes().len()",
-        "letidentification=TransportIdentifier::new().identify_with_context(&diagram,&query.transport_query(),ctx)?;",
+        "letidentification=TransportIdentifier::new().identify_with_context_kernel(&diagram,&query.transport_query(),ctx)?;",
         "let(input,zero_weight_rows)=input.without_zero_weight_rows().map_err(estimate_err)?;",
         "antecedent_estimate::validate_smoothed_dose(&identification,&query,&input,&options).map_err(estimate_err)?;",
         "Ok(PreparedSmoothedDose{diagram,query,identification,input:std::sync::Arc::new(input),options,"
@@ -128,7 +128,7 @@ _PREPARATIONS = {
     ),
 }
 _PREPARATION_CALLS = """
-    .identify_with_context .into .len .map_err .nodes .self.clone Err Ok TransportIdentifier::new
+    .identify_with_context_kernel .into .len .map_err .nodes .self.clone Err Ok TransportIdentifier::new
     antecedent_estimate::refuse_cancelled antecedent_estimate::validate_smoothed_dose
     antecedent_estimate::smoothed_dose::smoothed_dose_memory_cap
     antecedent_estimate::smoothed_dose::smoothed_dose_workspace_bytes
@@ -169,7 +169,7 @@ def _learner_preparation(root, body: str) -> bool:
     return (
         _normalize(body) ==
         "request.learners.admit_portable()?;request.query.validate()?;"
-        "letidentification=TransportIdentifier::new().identify_with_context("
+        "letidentification=TransportIdentifier::new().identify_with_context_kernel("
         "&request.diagram,&request.query.transport_query(),ctx)?;"
         "antecedent_estimate::validate_smoothed_dose("
         "&identification,&request.query,&request.input,&request.options)?;"

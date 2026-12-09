@@ -36,7 +36,7 @@ class CounterfactualTransportExecutionTests(TestCase):
         self.assertEqual(self.check("refresh", _PREPARED)["disposition"], "computed")
         self.assertIsNone(self.check(
             "refresh", _PREPARED,
-            mutate=lambda text: text.replace("self.evaluate_retained(&evidence, ctx)", "self.evaluate(&evidence, ctx)"),
+            mutate=lambda text: text.replace("self.evaluate_retained(&evidence, &scoped)", "self.evaluate(&evidence, &scoped)"),
         ))
         self.assertEqual(self.check("estimate", _PREPARED)["disposition"], "consumer")
 

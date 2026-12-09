@@ -36,13 +36,19 @@ use crate::splitmix::{seed_mix, splitmix64};
 
 /// Retired replicate cap. The replicate count is bounded by the execution's fit work
 /// limit and memory limit instead (see `charge_interval_work`); this value is no longer read.
-#[deprecated(note = "no longer enforced: the replicate count is bounded by the execution budget")]
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the replicate count is bounded by the execution budget"
+)]
 pub const INTERVAL_MAX_REPLICATES: usize = 2000;
 /// Fewest replicates an interval may use.
 pub const INTERVAL_MIN_REPLICATES: usize = 20;
 /// Retired unit cap. The panel size is bounded by the execution's fit work limit and
 /// memory limit instead; this value is no longer read.
-#[deprecated(note = "no longer enforced: the panel size is bounded by the execution budget")]
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the panel size is bounded by the execution budget"
+)]
 pub const INTERVAL_MAX_UNITS: usize = 100_000;
 /// Fewest repeated units an interval is attempted with by default.
 pub(crate) const DEFAULT_MIN_UNITS: usize = 20;

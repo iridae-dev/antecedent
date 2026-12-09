@@ -26,8 +26,8 @@ removed_in = "4.0"
 file = "crates/antecedent-attribution/src/robust.rs"
 kind = "member"
 item = "max_rows"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-contract/src/bridge/propagation/joint.rs"
@@ -1062,22 +1062,22 @@ removed_in = "4.0"
 file = "crates/antecedent-estimate/src/count_fitted_posterior.rs"
 kind = "member"
 item = "MAX_ASSIGNMENTS"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-estimate/src/count_fitted_posterior.rs"
 kind = "member"
 item = "MAX_DRAWS"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-estimate/src/count_fitted_posterior.rs"
 kind = "member"
 item = "MAX_ENUMERATION_WORK"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-estimate/src/counterfactual_transport_sampled.rs"
@@ -1118,8 +1118,8 @@ removed_in = "4.0"
 file = "crates/antecedent-estimate/src/dose_basis_regression.rs"
 kind = "member"
 item = "MAX_BASIS_DRAWS"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-estimate/src/dr.rs"
@@ -1370,8 +1370,8 @@ removed_in = "4.0"
 file = "crates/antecedent-estimate/src/quantile_posterior.rs"
 kind = "member"
 item = "MAX_QUANTILE_POSTERIOR_DRAWS"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-estimate/src/recovery_sampled.rs"
@@ -1426,36 +1426,36 @@ removed_in = "4.0"
 file = "crates/antecedent-estimate/src/survival_posterior.rs"
 kind = "member"
 item = "MAX_HAZARD_POSTERIOR_DRAWS"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-estimate/src/temporal_dependent_interval.rs"
 kind = "member"
 item = "INTERVAL_MAX_REPLICATES"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-estimate/src/temporal_dependent_interval.rs"
 kind = "member"
 item = "INTERVAL_MAX_UNITS"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-estimate/src/temporal_design/mod.rs"
 kind = "member"
 item = "MAX_BAND_REPLICATES"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-estimate/src/temporal_design/mod.rs"
 kind = "member"
 item = "MAX_BAND_WORK"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-estimate/src/temporal_mediation.rs"
@@ -2329,15 +2329,15 @@ removed_in = "4.0"
 file = "crates/antecedent-learn/src/spec.rs"
 kind = "member"
 item = "MAX_GBT_DEPTH"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-learn/src/spec.rs"
 kind = "member"
 item = "MAX_GBT_TREES"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-model/src/compose/descriptor.rs"
@@ -2616,8 +2616,8 @@ removed_in = "4.0"
 file = "crates/antecedent-model/src/registry/fit/gp.rs"
 kind = "member"
 item = "GP_EXACT_MAX_ROWS"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-model/src/registry/mod.rs"
@@ -2763,8 +2763,8 @@ removed_in = "4.0"
 file = "crates/antecedent-stats/src/continuous_error.rs"
 kind = "member"
 item = "MAX_SIMEX_LAMBDAS"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-stats/src/joint_law.rs"
@@ -2777,22 +2777,22 @@ removed_in = "4.0"
 file = "crates/antecedent-stats/src/measurement_error.rs"
 kind = "member"
 item = "MAX_MEASUREMENT_CATEGORIES"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-stats/src/measurement_error.rs"
 kind = "member"
 item = "MAX_MEASUREMENT_COVARIATES"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-stats/src/measurement_error.rs"
 kind = "member"
 item = "MAX_MEASUREMENT_ROWS"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-stats/src/propagation_chain.rs"
@@ -3057,6 +3057,13 @@ removed_in = "4.0"
 file = "crates/antecedent/src/analysis/composition.rs"
 kind = "fn"
 item = "mean_decision_bytes"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/composition_sequential_bundle.rs"
+kind = "fn"
+item = "add_sequential_decision_draws"
 since = "3.1.0"
 removed_in = "4.0"
 

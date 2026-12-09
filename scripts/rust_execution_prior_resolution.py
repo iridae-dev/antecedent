@@ -31,7 +31,7 @@ _SELECT = 'crates/antecedent-prob/src/power_prior_alpha.rs'
 _CONFLICT = 'crates/antecedent-validate/src/conflict.rs'
 
 _ENTRIES = {
-    (_ALPHA, 'antecedent::OutcomePriorSelection', 'resolve'): (
+    (_ALPHA, 'antecedent::OutcomePriorSelection', 'resolve_in'): (
         pin("prior_resolution.1"),
         (
             (_UNIT, None, 'begin_publication',

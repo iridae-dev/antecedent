@@ -128,7 +128,7 @@ _GRID_ENTRY = {
     ),
     "deferred_snapshot": (
         "letcatalog=rebind_snapshots(query.functional.catalog(),",
-        ".bind_catalog_with_context(&catalog,",
+        ".bind_catalog_with_context_kernel(&catalog,",
         "ifshape!=super::statistical::statistical_shape_wires(self.state.template.laws.clone())?",
         "frozen.rng=antecedent_core::RngFactory::from_seed(self.state.seed);",
         "DeferredTransportGrid::compile(query,input,&frozen)",
@@ -143,7 +143,7 @@ _GRID_ENTRY = {
     "replace_snapshot": ("letcandidate=self.replacement(input,ctx)?;*self=candidate;Ok(())",),
 }
 _GRID_CALLS = """
-    .bind_catalog_with_context .chain .cloned .collect .filter .iter .map .map_err .ok_or_else
+    .bind_catalog_with_context_kernel .chain .cloned .collect .filter .iter .map .map_err .ok_or_else
     Arc::clone DeferredTransportGrid::compile DeferredTransportGrid::compile_retained Err Ok Some .query
     StatisticalOptionsWire::from_options TransportGridData::Exact TransportGridData::Statistical
     antecedent_core::RngFactory::from_seed antecedent_identify::verify_classical_transport
@@ -167,7 +167,7 @@ _DEFERRED_ENTRY = {
         "ifshape(&input)?!=shape(&self.input)?",
         "ifold==new",
         "letcatalog=rebind_snapshots(query.functional.catalog(),",
-        ".bind_catalog_with_context(&catalog,",
+        ".bind_catalog_with_context_kernel(&catalog,",
         "frozen.rng=antecedent_core::RngFactory::from_seed(self.seed);",
         "Self::compile_retained(query,input,None,&frozen)",
     ),
@@ -191,7 +191,7 @@ _DEFERRED_ENTRY = {
     ),
 }
 _DEFERRED_CALLS = """
-    .bind_catalog_with_context .chain .collect .filter .iter .map .map_err Arc::clone Arc::new Err Ok
+    .bind_catalog_with_context_kernel .chain .collect .filter .iter .map .map_err Arc::clone Arc::new Err Ok
     RetainedGridData::Exact RetainedGridData::Statistical Self::compile_retained Some
     antecedent_core::RngFactory::from_seed build_grid ctx.acquire_admission ctx.clone data.laws err
     grid_provider_data input.as_ref law.regime query.functional.catalog query.functional.derivation
@@ -262,14 +262,14 @@ def _grid_replay(root, index, body: str) -> bool:
         and _safe(premises, """
             .any .entries .iter .len .map .map_err Err ExactTransportData::try_new Ok Some a.len
             antecedent_estimate::empirical_table::validate_options data.laws err law.origin
-            options.to_options proof.bind_catalog_with_context rebuild_checked_proof request
+            options.to_options proof.bind_catalog_with_context_kernel rebuild_checked_proof request
             super::statistical::validate_sample_summaries validate_grid wire.at.iter wire.catalog.to_catalog
             wire.laws.iter wire.options.is_some wire.samples.is_empty
         """)
         and _ordered(premises,
                      "let(diagram,proof)=rebuild_checked_proof(",
                      "letcatalog=wire.catalog.to_catalog()?;",
-                     "letfunctional=proof.bind_catalog_with_context(&catalog,",
+                     "letfunctional=proof.bind_catalog_with_context_kernel(&catalog,",
                      "validate_grid(&functional,",
                      "letdata=ExactTransportData::try_new(",
                      "validate_sample_summaries(&wire.samples,&data,&catalog)?;",

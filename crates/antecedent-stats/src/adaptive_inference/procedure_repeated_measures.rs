@@ -55,7 +55,6 @@
 #![allow(
     clippy::needless_range_loop,
     clippy::cast_possible_wrap,
-    clippy::cast_possible_truncation,
     reason = "the correlation matrix and weight vectors are addressed by unit-measurement index"
 )]
 
@@ -891,7 +890,11 @@ pub fn exact_fixed_contrast_law(
         // the total that the exact undefined mass `p^n + q^n` leaves.
         let (ln_p, ln_q) = (p.ln(), q.ln());
         let units = f64::from(n);
-        #[allow(clippy::cast_sign_loss, reason = "the mode is clamped between one and n - 1")]
+        #[allow(
+            clippy::cast_sign_loss,
+            clippy::cast_possible_truncation,
+            reason = "the mode is clamped between one and n - 1, and n is a u32"
+        )]
         let mode = ((units + 1.0) * p).floor().clamp(1.0, units - 1.0) as u32;
         let ln_mode = ln_gamma(units + 1.0)
             - ln_gamma(f64::from(mode) + 1.0)
@@ -911,6 +914,10 @@ pub fn exact_fixed_contrast_law(
         let total: f64 = mass.iter().sum();
         let scale = if total > 0.0 { (1.0 - undefined_mass) / total } else { 0.0 };
         for (index, m) in mass.iter().enumerate() {
+            #[allow(
+                clippy::cast_possible_truncation,
+                reason = "the mass has n - 1 entries and n is a u32"
+            )]
             let k = index as u32 + 1;
             components.push(MixtureComponent {
                 weight: m * scale,
@@ -1164,6 +1171,10 @@ pub fn simulate_repeated_measures(
 /// # Errors
 /// As [`simulate_repeated_measures`], and a capacity refusal for a request
 /// over the replication bound, the work budget or the memory budget.
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "the measurements per unit are at most MAX_MEASUREMENTS_PER_UNIT, which a u32 holds"
+)]
 pub fn simulate_repeated_measures_within(
     spec: &RepeatedMeasuresSpec,
     arm_means: &[f64],

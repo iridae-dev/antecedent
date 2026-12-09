@@ -93,7 +93,7 @@ def _verified_replay(root, source: str, module: str, body: str) -> bool:
         "let_lease=ctx.admit_scratch(1,(bytes.len()asu64).saturating_mul(4)).map_err(|_|{"
         "ifctx.cancellation.is_cancelled(){PatientSurrogateError::Cancelled}"
         "else{PatientSurrogateError::Resource}})?;"
-        "consume_stored(&StoredPatientSurrogate::open(bytes,program,result)?,ctx)"
+        "consume_stored(&StoredPatientSurrogate::open_in(bytes,program,result,ctx)?,ctx)"
     ) and _local_function(root, source, "consume_stored") == (
         "letcompiled=Study::compile_patient_surrogate(stored.request.clone(),ctx)?;"
         "letresult=compiled.execute(ctx)?;stored.verify(compiled.lowered().identity(),&result)?;"
