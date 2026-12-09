@@ -84,6 +84,13 @@ const CYCLIC_POSTERIOR_WARMUP: usize = 500;
 const CYCLIC_POSTERIOR_DRAWS: usize = 1000;
 /// Proposal scale of a cyclic conditional-structure posterior.
 const CYCLIC_POSTERIOR_PROPOSAL_SCALE: f64 = 0.05;
+/// Smallest Youden index (sensitivity plus specificity minus one) a binary misclassification
+/// model may carry.
+pub(crate) const MIN_YOUDEN: f64 = 0.1;
+/// Smallest reliability a continuous or replicated measurement model may carry.
+const MIN_RELIABILITY: f64 = 0.1;
+/// Smallest net detection of a binary exposure detection.
+const MIN_NET_DETECTION: f64 = 0.1;
 /// Permutations of a fitted-model falsification evaluation.
 const EVALUATION_PERMUTATIONS: usize = 20;
 
@@ -157,6 +164,11 @@ fn method_defaults(py: Python<'_>) -> PyResult<Py<PyAny>> {
 
     let evaluation = section(py, &table, "model_evaluation")?;
     evaluation.set_item("n_permutations", EVALUATION_PERMUTATIONS)?;
+
+    let measurement = section(py, &table, "measurement_model")?;
+    measurement.set_item("min_youden", MIN_YOUDEN)?;
+    measurement.set_item("min_reliability", MIN_RELIABILITY)?;
+    measurement.set_item("min_net_detection", MIN_NET_DETECTION)?;
 
     let falsification = section(py, &table, "graph_falsification")?;
     falsification.set_item("significance", FALSIFICATION_SIGNIFICANCE)?;

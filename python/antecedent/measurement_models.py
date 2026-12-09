@@ -348,7 +348,7 @@ class ClassicalErrorParameters:
 
     error_variance: float
     error_variance_standard_error: float = 0.0
-    min_reliability: float = 0.1
+    min_reliability: float = METHOD["measurement_model"]["min_reliability"]
 
     def to_wire(self) -> dict[str, Any]:
         """The declaration the native layer reads."""
@@ -388,7 +388,7 @@ class BinaryParameters:
     """Binary misclassification: one shared entry, or one per arm when differential by arm."""
 
     rates: tuple[BinaryRates, ...]
-    min_youden: float = 0.1
+    min_youden: float = METHOD["measurement_model"]["min_youden"]
 
     def to_wire(self) -> dict[str, Any]:
         """The declaration the native layer reads."""
@@ -404,7 +404,7 @@ class RepeatedParameters:
     """Replicated measurements: the error variance is estimated from the analysis sample."""
 
     min_replicated_units: int
-    min_reliability: float = 0.1
+    min_reliability: float = METHOD["measurement_model"]["min_reliability"]
 
     def to_wire(self) -> dict[str, Any]:
         """The declaration the native layer reads."""
