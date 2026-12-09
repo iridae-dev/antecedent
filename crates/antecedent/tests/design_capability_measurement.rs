@@ -24,7 +24,7 @@ use antecedent::analysis::input_decision_programs::{
     compile_evidence_obligations, compile_finite_action_decision, compile_prior_signal_adaptation,
 };
 use antecedent::analysis::repair::consume_repair_artifact;
-use antecedent::design::proposal_receipt::{ProposalBundle, verify};
+use antecedent::design::proposal_receipt::{ProposalBundle, verify_in};
 use antecedent::{BayesianConfig, Dag as StudyDag, InferenceMode, RefuteSuite, Study};
 use antecedent_contract::{
     EvidenceObligation, EvidenceObligationKind, EvidenceObligationSpec, ObligationProvenance,
@@ -1118,7 +1118,13 @@ fn receipt_binds_the_repair_and_the_net_value() {
             )
             .unwrap();
             let bundle = ProposalBundle::build(&repair, ranking.artifact()).unwrap();
-            verify(&bundle, &repair, ranking.artifact()).unwrap();
+            verify_in(
+                &bundle,
+                &repair,
+                ranking.artifact(),
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
+            .unwrap();
             let wide_receipt = bundle.proposal(&wide.semantic_id()).unwrap();
             let cheap_receipt = bundle.proposal(&cheap.semantic_id()).unwrap();
             vec![

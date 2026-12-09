@@ -1291,7 +1291,11 @@ fn reading_of(claim: &PropagationClaim, rows: usize) -> (Option<(f64, f64)>, Cal
         .composed_interval_basis(NORMAL_APPROXIMATION_CONSTRUCTION, rows as u64)
         .expect("composed key");
     let interval = claim
-        .check_composed_interval(NORMAL_APPROXIMATION_CONSTRUCTION, rows as u64)
+        .check_composed_interval_in(
+            NORMAL_APPROXIMATION_CONSTRUCTION,
+            rows as u64,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
         .expect("the compiled composition publishes its normal approximation")
         .bounds();
     (interval, basis)

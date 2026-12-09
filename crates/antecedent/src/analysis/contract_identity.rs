@@ -21,6 +21,7 @@ use antecedent_io::{
     prior_set_identity,
 };
 use antecedent_stats::{GlmFamily, GlmOptions, NbAlphaPolicy};
+use std::fmt::Write as _;
 
 use crate::estimator_spec::EstimatorSpec;
 use crate::inference::BayesianConfig;
@@ -347,7 +348,7 @@ fn construction_key(
     }
     let mut key = construction.name().to_owned();
     if level.to_bits() != antecedent_estimate::DECLARED_INTERVAL_LEVEL.to_bits() {
-        key.push_str(&format!(";level={:016x}", level.to_bits()));
+        let _ = write!(key, ";level={:016x}", level.to_bits());
     }
     for profile in profiles {
         key.push_str(";profile=");

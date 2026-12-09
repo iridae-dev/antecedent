@@ -20,7 +20,7 @@
 //! executes and asserts about.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::analysis::joint_law_propagation::consume_joint_distribution;
+use antecedent::analysis::joint_law_propagation::consume_joint_distribution_in;
 use antecedent::analysis::joint_law_propagation::{
     CorrelationRangeSummary, ExceedanceQuery, LinearDependence, MixtureComponent, MomentInput,
     PropagationDraws, ValueFunctional, propagate_composed_exceedance, propagate_correlation_range,
@@ -176,7 +176,13 @@ fn composed_interval_facade_normal_bounds_follow_the_closed_form_contrast_varian
     // Var(A - B) = 4 + 9 - 2 * 3 = 7 at mean 5 - 2 = 3.
     assert!((claim.value("mean").expect("mean") - 3.0).abs() < 1e-15);
     assert!((claim.value("variance").expect("variance") - 7.0).abs() < 1e-12);
-    let interval = claim.check_composed_interval("normal_approximation", 200).expect("interval");
+    let interval = claim
+        .check_composed_interval_in(
+            "normal_approximation",
+            200,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .expect("interval");
     antecedent::evidence_unit!("capability", "propagation_chain.joint_law_composed_interval");
     assert!((interval.nominal_level() - 0.95).abs() < 1e-12);
     let half = Z975 * 7.0_f64.sqrt();
@@ -238,8 +244,12 @@ fn two_point_bytes(identity: DistributionIdentity) -> Vec<u8> {
 #[test]
 fn joint_consumption_facade_matches_the_enumerated_two_point_law() {
     let expected = two_point_identity(DrawAlignment::Joint);
-    let loaded =
-        consume_joint_distribution(&two_point_bytes(expected.clone()), &expected).expect("consume");
+    let loaded = consume_joint_distribution_in(
+        &two_point_bytes(expected.clone()),
+        &expected,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .expect("consume");
     antecedent::evidence_unit!("capability", "propagation_chain.joint_distribution_moments");
     // Hand values from the law: E[X] = 1/2, E[Y] = 1, E[XY] = 1/2 (0) + 1/2 (2) = 1,
     // Cov = 1 - 1/2 = 1/2.
@@ -251,11 +261,23 @@ fn joint_consumption_facade_matches_the_enumerated_two_point_law() {
     // A consumer whose own identity differs (here: marginals instead of one joint draw
     // realization) refuses the bytes.
     let marginals = two_point_identity(DrawAlignment::IndependentMarginals);
-    assert!(consume_joint_distribution(&two_point_bytes(expected), &marginals).is_err());
+    assert!(
+        consume_joint_distribution_in(
+            &two_point_bytes(expected),
+            &marginals,
+            &antecedent_core::ExecutionContext::for_tests(0)
+        )
+        .is_err()
+    );
 
     // Independent marginals supply the means but never the dependence.
     let bytes = two_point_bytes(marginals.clone());
-    let artifact = consume_joint_distribution(&bytes, &marginals).expect("marginals");
+    let artifact = consume_joint_distribution_in(
+        &bytes,
+        &marginals,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .expect("marginals");
     assert!((artifact.mean(0).expect("mean") - 0.5).abs() < 1e-12);
     assert!(artifact.covariance(0, 1).is_err());
     assert!(artifact.joint_expectation(0, 1, |x, y| x * y).is_err());

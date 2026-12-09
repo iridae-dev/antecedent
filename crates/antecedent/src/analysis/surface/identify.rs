@@ -556,7 +556,7 @@ pub mod sid {
     /// Finite, explicitly supplied graph/selection scenarios for one transport question.
     pub mod scenarios {
         pub use antecedent_identify::sid::scenarios::{
-            ScenarioCoordinate, TransportScenario, TransportScenarioSet,
+            SCENARIO_WEIGHT_TOLERANCE, ScenarioCoordinate, TransportScenario, TransportScenarioSet,
         };
     }
     /// One finite temporal transport sequence: exact and point-only.

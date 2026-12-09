@@ -531,11 +531,7 @@ fn consume_scenario_covariance_artifact(
         .strip_prefix(COVARIANCE_PREFIX)
         .ok_or_else(|| serialization_error("invalid scenario covariance artifact format"))?
         .to_vec();
-    let limits = ScenarioCovarianceConsumeLimits {
-        max_rows: max_rows,
-        max_replicates: max_replicates,
-        max_compositions: max_compositions,
-    };
+    let limits = ScenarioCovarianceConsumeLimits { max_rows, max_replicates, max_compositions };
     crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_bytes, cancel);
         match ScenarioCovarianceArtifactWire::consume_with_limits(&bytes, limits, &ctx) {

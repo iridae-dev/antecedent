@@ -7,10 +7,10 @@ use super::{
     DistributionAvailability, EvidenceKind, EvidenceRegime, HypotheticalBinding, LineageBinding,
     ObservedLaw, Pair, ProposalBundle, ProposalReceipt, ProposalReceiptError, PyModule,
     PyModuleMethods, PyResult, REPAIR_PREFIX, RegimeId, RegimeKind, RepairContractStage,
-    RepairReportArtifact, Serialize, ValuationBinding, Value, VariableId, build_bundle, check_size,
-    execution_context, intervention_assignments, json, on_arrival, parse_candidates, pyclass,
-    pyfunction, pymethods, resolve, serialization, unframe_named_artifact, value_err,
-    verify_bundle, wrap_pyfunction,
+    RepairReportArtifact, Serialize, ValuationBinding, Value, VariableId,
+    build_bundle_in as build_bundle, check_size, execution_context, intervention_assignments, json,
+    on_arrival, parse_candidates, pyclass, pyfunction, pymethods, resolve, serialization,
+    unframe_named_artifact, value_err, verify_bundle, wrap_pyfunction,
 };
 
 // ---------------------------------------------------------------------------
@@ -433,7 +433,8 @@ impl PyProposalBundle {
     /// seals are checked; a caller consumes each artifact independently first.
     fn verify(&self, repair: &[u8], ranking: &[u8]) -> PyResult<Option<String>> {
         let (repair, ranking) = decode_artifacts(repair, ranking)?;
-        Ok(verify_bundle(&self.inner, &repair, &ranking)
+        let ctx = execution_context(0, None, None);
+        Ok(verify_bundle(&self.inner, &repair, &ranking, &ctx)
             .err()
             .map(|error| proposal_refusal_json(&error)))
     }
@@ -485,7 +486,8 @@ fn proposal_bundle_build(
     ranking: &[u8],
 ) -> PyResult<(Option<PyProposalBundle>, Option<String>)> {
     let (repair, ranking) = decode_artifacts(repair, ranking)?;
-    Ok(match build_bundle(&repair, &ranking) {
+    let ctx = execution_context(0, None, None);
+    Ok(match build_bundle(&repair, &ranking, &ctx) {
         Ok(inner) => (Some(PyProposalBundle { inner }), None),
         Err(error) => (None, Some(proposal_refusal_json(&error))),
     })

@@ -40,7 +40,8 @@ mod common;
 use std::sync::Arc;
 
 use antecedent::analysis::horizon_composition::{
-    HORIZON_BLOCK_BOOTSTRAP_INTERVAL, HORIZON_BLOCK_WEIGHT_INTERVAL, horizon_composition_interval,
+    HORIZON_BLOCK_BOOTSTRAP_INTERVAL, HORIZON_BLOCK_WEIGHT_INTERVAL,
+    horizon_composition_interval_in,
 };
 use antecedent::analysis::joint_law_composed_basis::composed_basis;
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
@@ -158,8 +159,14 @@ fn replicate(
             .ok()?
             .run(&ExecutionContext::for_tests(seed))
             .ok()?;
-        let interval =
-            horizon_composition_interval(result.response()?, 1, &coefficients, operation).ok()?;
+        let interval = horizon_composition_interval_in(
+            result.response()?,
+            1,
+            &coefficients,
+            operation,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .ok()?;
         let basis = composed_basis(
             &interval.composed.coordinate.id(),
             interval.composed.plan.route.as_str(),

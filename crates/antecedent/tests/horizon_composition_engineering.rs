@@ -6,8 +6,8 @@
 use std::sync::Arc;
 
 use antecedent::analysis::horizon_composition::{
-    HORIZON_BLOCK_BOOTSTRAP_INTERVAL, HORIZON_BLOCK_WEIGHT_INTERVAL, compose_horizons,
-    compose_horizons_with, horizon_composition_interval, horizon_draws,
+    HORIZON_BLOCK_BOOTSTRAP_INTERVAL, HORIZON_BLOCK_WEIGHT_INTERVAL, compose_horizons_in,
+    compose_horizons_with, horizon_composition_interval_in, horizon_draws,
 };
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_contract::PropagationOperation;
@@ -95,7 +95,13 @@ fn coupled_horizons_compose_with_the_spread_of_the_realizations() {
     assert_eq!(draws.horizons, vec![1, 2]);
     assert_eq!(draws.columns.len(), 2);
     assert_eq!(draws.center, vec![1.0, 3.0]);
-    let contrast = compose_horizons(&draws, &[-1.0, 1.0], PropagationOperation::Contrast).unwrap();
+    let contrast = compose_horizons_in(
+        &draws,
+        &[-1.0, 1.0],
+        PropagationOperation::Contrast,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     let x: Vec<f64> = rows.iter().map(|row| row[0]).collect();
     let mean = x.iter().sum::<f64>() / x.len() as f64;
     let var = x.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (x.len() as f64 - 1.0);
@@ -109,10 +115,11 @@ fn coupled_horizons_compose_with_the_spread_of_the_realizations() {
     assert!(contrast.coordinate.id().ends_with("|horizons=1,2"));
     assert!(contrast.plan.alignment_id.as_deref().is_some_and(|id| id.contains("#joint:200:")));
     // The same combination over a different horizon set is a different coordinate.
-    let one = compose_horizons(
+    let one = compose_horizons_in(
         &horizon_draws(&response(Some(&rows)), 0).unwrap(),
         &[0.5, 0.5],
         PropagationOperation::WeightedSum,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     assert_ne!(one.coordinate.id(), contrast.coordinate.id());
@@ -128,7 +135,15 @@ fn horizons_fit_one_by_one_are_refused_not_paired_by_index() {
     let rows = coupled_rows();
     let draws = horizon_draws(&response(Some(&rows)), 0).unwrap();
     assert!(horizon_draws(&response(Some(&rows)), 3).is_err());
-    assert!(compose_horizons(&draws, &[1.0], PropagationOperation::Sum).is_err());
+    assert!(
+        compose_horizons_in(
+            &draws,
+            &[1.0],
+            PropagationOperation::Sum,
+            &antecedent_core::ExecutionContext::for_tests(0)
+        )
+        .is_err()
+    );
 }
 
 #[test]
@@ -218,8 +233,13 @@ fn the_compiled_temporal_response_retains_joint_horizons_in_both_modes() {
             let kept = compiled_study(InferenceMode::Frequentist, true, 60).run(&ctx).unwrap();
             let draws = horizon_draws(kept.response().unwrap(), 1).unwrap();
             assert_eq!(draws.horizons, vec![1, 2]);
-            let cumulative =
-                compose_horizons(&draws, &[1.0, 1.0], PropagationOperation::Sum).unwrap();
+            let cumulative = compose_horizons_in(
+                &draws,
+                &[1.0, 1.0],
+                PropagationOperation::Sum,
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
+            .unwrap();
             assert!(cumulative.spread.standard_deviation > 0.0);
             let plain = compiled_study(InferenceMode::Frequentist, false, 60).run(&ctx).unwrap();
             assert!(horizon_draws(plain.response().unwrap(), 1).is_err(), "off by default");
@@ -232,8 +252,13 @@ fn the_compiled_temporal_response_retains_joint_horizons_in_both_modes() {
             assert_eq!(posterior.prior().name(), "dirichlet_block_weights(1)");
             let kept = study.run(&ctx).unwrap();
             let draws = horizon_draws(kept.response().unwrap(), 1).unwrap();
-            let contrast =
-                compose_horizons(&draws, &[-1.0, 1.0], PropagationOperation::Contrast).unwrap();
+            let contrast = compose_horizons_in(
+                &draws,
+                &[-1.0, 1.0],
+                PropagationOperation::Contrast,
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
+            .unwrap();
             assert!(contrast.spread.standard_deviation > 0.0);
             let conjugate = compiled_study(bayesian, false, 0).run(&ctx).unwrap();
             assert!(
@@ -281,7 +306,13 @@ fn the_horizons_of_an_intervention_level_response_compose_too() {
         )]),
     };
     let draws = horizon_draws(&response, 0).unwrap();
-    let cumulative = compose_horizons(&draws, &[1.0, 1.0], PropagationOperation::Sum).unwrap();
+    let cumulative = compose_horizons_in(
+        &draws,
+        &[1.0, 1.0],
+        PropagationOperation::Sum,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     assert_eq!(cumulative.coordinate.horizons, vec![1, 2]);
     assert!(cumulative.spread.standard_deviation > 0.0);
 }
@@ -313,11 +344,12 @@ fn the_compiled_horizon_interval_runs_the_retained_temporal_response_in_both_mod
                 ));
                 let result = study.run(&ctx).unwrap();
                 let response = result.response().unwrap();
-                let interval = horizon_composition_interval(
+                let interval = horizon_composition_interval_in(
                     response,
                     1,
                     &[1.0, 1.0],
                     PropagationOperation::Sum,
+                    &antecedent_core::ExecutionContext::for_tests(0),
                 )
                 .unwrap();
                 assert_eq!(interval.construction, construction);

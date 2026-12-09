@@ -183,13 +183,14 @@ fn uncertain_initial_state_matches_the_enumerated_sum() {
     let cells = [(0, 0, 0.2, 3), (0, 1, 0.8, 1), (1, 0, 0.0, 1), (1, 1, 1.0, 1)];
     let p_s1 = 0.4;
     let want = marginalized(&cells, p_s1);
-    let prepared = TemporalInitialState::prepare(
+    let prepared = TemporalInitialState::prepare_in(
         premises(),
         [0, 0],
         target_law(p_s1),
         None,
         panel("period-1", 0, &cells),
         Some(&window(ObservationPeriod { start: 0, end: 10 })),
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     let got = prepared.marginalized().value;
@@ -214,13 +215,14 @@ fn new_period_refresh_reevaluates_the_replacement_panel() {
     let p_s1 = 0.4;
     let old_truth = marginalized(&old_cells, p_s1);
     let new_truth = marginalized(&new_cells, p_s1);
-    let prepared = TemporalInitialState::prepare(
+    let prepared = TemporalInitialState::prepare_in(
         premises(),
         [0, 0],
         target_law(p_s1),
         None,
         panel("period-1", 0, &old_cells),
         Some(&window(ObservationPeriod { start: 0, end: 10 })),
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     let refreshed = prepared

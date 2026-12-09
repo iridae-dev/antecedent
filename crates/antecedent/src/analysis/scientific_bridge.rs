@@ -673,6 +673,10 @@ impl ScientificBridgeResult {
     /// no standard error, and `route_not_supported` with
     /// `scientific_bridge.interval_scope_outside_measured` for a map the construction does not
     /// cover.
+    #[allow(
+        clippy::result_large_err,
+        reason = "the closure carries the refusal the route publishes"
+    )]
     pub fn bridged_interval(
         &self,
         level: f64,
@@ -824,6 +828,10 @@ impl PreparedScientificBridgeDistribution {
     ///
     /// # Errors
     /// Returns a typed refusal for incompatible trial evidence or excessive bootstrap work.
+    #[allow(
+        clippy::result_large_err,
+        reason = "the closure carries the refusal the route publishes"
+    )]
     pub fn shared_trial_bootstrap_source(
         &self,
         draws: usize,

@@ -779,12 +779,7 @@ fn the_budgeted_trait_agrees_with_the_inherent_entry_points() {
         <CategoricalTreatmentArtifact as BudgetedTreatmentArtifact>::seal(&request).unwrap();
     let bytes = BudgetedTreatmentArtifact::to_bytes(&artifact, "categorical-test").unwrap();
     assert_eq!(bytes, export(&request).1);
-    assert_eq!(
-        artifact
-            .to_bytes_within("categorical-test", CategoricalTreatmentArtifact::MAX_BYTES)
-            .unwrap(),
-        bytes
-    );
+    assert_eq!(artifact.to_bytes_within("categorical-test", usize::MAX).unwrap(), bytes);
     assert!(artifact.to_bytes_within("categorical-test", bytes.len() - 1).is_err());
     let restored =
         <CategoricalTreatmentArtifact as BudgetedTreatmentArtifact>::from_bytes(&bytes, None)

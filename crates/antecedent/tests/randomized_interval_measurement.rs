@@ -575,7 +575,9 @@ fn measure_decision_margin(test: &'static str, centered: bool) {
         let retained =
             compile_and_evidence_from_cluster(recipe, "calibration_evidence", &ctx).unwrap();
         let ev = retained.numerical_evidence();
-        let result = derive(ev, &request, &quantity).unwrap();
+        let result =
+            derive_in(ev, &request, &quantity, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap();
         let interval = result.sampling.map(|s| (s.lower, s.upper));
         let basis = decision_interval_calibration_basis(ev, &request, &quantity).unwrap();
         (interval, basis)
@@ -734,7 +736,10 @@ fn decision_margin_matched_pair_delta_interval() {
         )
         .unwrap();
         let ev = retained.numerical_evidence();
-        let interval = derive(ev, &req, &q).unwrap().sampling.map(|s| (s.lower, s.upper));
+        let interval = derive_in(ev, &req, &q, &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap()
+            .sampling
+            .map(|s| (s.lower, s.upper));
         let basis = decision_interval_calibration_basis(ev, &req, &q).unwrap();
         (interval, basis)
     }) {
@@ -825,7 +830,10 @@ fn decision_margin_switchback_delta_interval() {
         )
         .unwrap();
         let ev = retained.numerical_evidence();
-        let interval = derive(ev, &req, &q).unwrap().sampling.map(|s| (s.lower, s.upper));
+        let interval = derive_in(ev, &req, &q, &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap()
+            .sampling
+            .map(|s| (s.lower, s.upper));
         let basis = decision_interval_calibration_basis(ev, &req, &q).unwrap();
         (interval, basis)
     }) {
@@ -954,7 +962,10 @@ fn decision_margin_lagged_excursion_delta_interval() {
         )
         .unwrap();
         let ev = retained.numerical_evidence();
-        let interval = derive(ev, &req, &q).unwrap().sampling.map(|s| (s.lower, s.upper));
+        let interval = derive_in(ev, &req, &q, &antecedent_core::ExecutionContext::for_tests(0))
+            .unwrap()
+            .sampling
+            .map(|s| (s.lower, s.upper));
         let basis = decision_interval_calibration_basis(ev, &req, &q).unwrap();
         (interval, basis)
     }) {
@@ -1063,7 +1074,10 @@ fn decision_margin_static_regime_bootstrap_delta_interval() {
         .unwrap();
         let ev = bound.numerical_evidence();
         let interval =
-            derive(ev, &request, &quantity).unwrap().sampling.map(|s| (s.lower, s.upper));
+            derive_in(ev, &request, &quantity, &antecedent_core::ExecutionContext::for_tests(0))
+                .unwrap()
+                .sampling
+                .map(|s| (s.lower, s.upper));
         let basis = decision_interval_calibration_basis(ev, &request, &quantity).ok();
         (interval, basis)
     }) {
@@ -1171,9 +1185,14 @@ fn decision_margin_adaptive_regime_jackknife_delta_interval() {
             Ok(bound) => {
                 let ev = bound.numerical_evidence();
                 (
-                    derive(ev, &request, &quantity)
-                        .ok()
-                        .and_then(|r| r.sampling.map(|s| (s.lower, s.upper))),
+                    derive_in(
+                        ev,
+                        &request,
+                        &quantity,
+                        &antecedent_core::ExecutionContext::for_tests(0),
+                    )
+                    .ok()
+                    .and_then(|r| r.sampling.map(|s| (s.lower, s.upper))),
                     decision_interval_calibration_basis(ev, &request, &quantity).ok(),
                 )
             }

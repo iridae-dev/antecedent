@@ -20,11 +20,12 @@ use antecedent::decision_evidence::{
     compile_and_evidence_from_joint_switchback, compile_and_evidence_from_matched_pairs,
     compile_joint_excursion, compile_joint_experiment, compile_joint_static_regime,
     compile_joint_switchback, compile_matched_pair_design, compiled_decision_refusal, decide,
-    decide_with_proxy, decide_with_temporal_bridge, derive, evidence_from_compiled_adaptive_regime,
-    evidence_from_compiled_cluster, evidence_from_compiled_excursion,
-    evidence_from_compiled_experiment, evidence_from_compiled_static_regime,
-    evidence_from_joint_excursion, evidence_from_joint_static_regime,
-    evidence_from_joint_switchback, evidence_from_matched_pairs, plan_evidence,
+    decide_with_proxy, decide_with_temporal_bridge, derive_in as derive,
+    evidence_from_compiled_adaptive_regime, evidence_from_compiled_cluster,
+    evidence_from_compiled_excursion, evidence_from_compiled_experiment,
+    evidence_from_compiled_static_regime, evidence_from_joint_excursion,
+    evidence_from_joint_static_regime, evidence_from_joint_switchback, evidence_from_matched_pairs,
+    plan_evidence,
 };
 use pyo3::prelude::*;
 use serde_json::{Map, Value as Json, json};
@@ -1511,7 +1512,15 @@ fn decision_evidence_evaluate(
                 if !cands.is_empty() {
                     return Err(invalid("planning needs a decision frame"));
                 }
-                out.insert("derived".into(), derived_json(&derive(&ev, &req, &q)?));
+                out.insert(
+                    "derived".into(),
+                    derived_json(&derive(
+                        &ev,
+                        &req,
+                        &q,
+                        &crate::transport_common::execution_context(0, None, None),
+                    )?),
+                );
             }
             out.insert("estimate_identity".into(), Json::String(ev.estimate_identity()));
             Ok(Json::Object(out))

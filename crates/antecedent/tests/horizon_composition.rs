@@ -11,7 +11,8 @@
 use std::sync::Arc;
 
 use antecedent::analysis::horizon_composition::{
-    HORIZON_BLOCK_BOOTSTRAP_INTERVAL, HORIZON_BLOCK_WEIGHT_INTERVAL, horizon_composition_interval,
+    HORIZON_BLOCK_BOOTSTRAP_INTERVAL, HORIZON_BLOCK_WEIGHT_INTERVAL,
+    horizon_composition_interval_in,
 };
 use antecedent_contract::PropagationOperation;
 use antecedent_core::{
@@ -126,11 +127,12 @@ fn interval_response(weighted: bool, influence: &[f64], rows: usize) -> CausalRe
 fn a_linear_composition_interval_equals_the_hand_construction() {
     let z = 1.959_963_984_540_054_f64;
     let short = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0];
-    let bootstrap = horizon_composition_interval(
+    let bootstrap = horizon_composition_interval_in(
         &interval_response(false, &short, 6),
         0,
         &[-1.0, 1.0],
         PropagationOperation::Contrast,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     assert_eq!(bootstrap.construction, HORIZON_BLOCK_BOOTSTRAP_INTERVAL);
@@ -143,11 +145,12 @@ fn a_linear_composition_interval_equals_the_hand_construction() {
     assert!(bootstrap.composed.coordinate.id().ends_with("|horizons=1,2"));
     antecedent::evidence_unit!("capability", "propagation_chain.horizon_composition_functional");
 
-    let weights = horizon_composition_interval(
+    let weights = horizon_composition_interval_in(
         &interval_response(true, &short, 6),
         0,
         &[-1.0, 1.0],
         PropagationOperation::Contrast,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     let reference = 2.776_445_105_197_793_4 / z * 1.5_f64.sqrt() / 1.25;
@@ -163,11 +166,12 @@ fn a_linear_composition_interval_equals_the_hand_construction() {
     let runs: Vec<f64> = (0..rows).map(|t| if (t / 5) % 2 == 0 { 1.0 } else { -1.0 }).collect();
     let mut persistent = vec![0.0; rows];
     persistent.extend_from_slice(&runs);
-    let widened = horizon_composition_interval(
+    let widened = horizon_composition_interval_in(
         &interval_response(false, &persistent, rows),
         0,
         &[-1.0, 1.0],
         PropagationOperation::Contrast,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap();
     let factor = antecedent_estimate::kernel_bias_factor(&runs, 3);
@@ -178,20 +182,22 @@ fn a_linear_composition_interval_equals_the_hand_construction() {
     // No readings, a nonlinear operation and too few weighted blocks have no interval.
     let rows4 = [[3.0, 15.0], [-1.0, 7.0], [5.0, -1.0], [-3.0, -9.0]];
     assert!(
-        horizon_composition_interval(
+        horizon_composition_interval_in(
             &response(Some(&rows4)),
             0,
             &[-1.0, 1.0],
-            PropagationOperation::Contrast
+            PropagationOperation::Contrast,
+            &antecedent_core::ExecutionContext::for_tests(0)
         )
         .is_err()
     );
     assert!(
-        horizon_composition_interval(
+        horizon_composition_interval_in(
             &interval_response(false, &short, 6),
             0,
             &[-1.0, 1.0],
-            PropagationOperation::NonlinearFunctional
+            PropagationOperation::NonlinearFunctional,
+            &antecedent_core::ExecutionContext::for_tests(0)
         )
         .is_err()
     );
@@ -199,7 +205,13 @@ fn a_linear_composition_interval_equals_the_hand_construction() {
     let last = few.support.diagnostics.len() - 2;
     few.support.diagnostics[last].values = Arc::from([3.0, 6.0, 1.3, 1.25, 1.0, 2.0, 2.0, 4.0]);
     assert!(
-        horizon_composition_interval(&few, 0, &[-1.0, 1.0], PropagationOperation::Contrast)
-            .is_err()
+        horizon_composition_interval_in(
+            &few,
+            0,
+            &[-1.0, 1.0],
+            PropagationOperation::Contrast,
+            &antecedent_core::ExecutionContext::for_tests(0)
+        )
+        .is_err()
     );
 }

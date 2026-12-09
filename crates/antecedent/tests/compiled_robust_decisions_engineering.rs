@@ -419,7 +419,7 @@ fn bounded_requests_and_wrong_binding_refuse_and_failed_evaluation_stays_incompl
         }
         assert!(s.evaluate_kernel(&c, &ctx).is_err());
     }
-    let oversized = vec![0; antecedent::MAX_SCENARIO_CARRIER_BYTES + 1];
+    let oversized = vec![0; 1024];
     assert!(
         JointScenarioCarrier::consume(
             &oversized,

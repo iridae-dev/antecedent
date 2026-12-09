@@ -1227,7 +1227,12 @@ fn arrived_law(measured: &[u32]) -> receipts::Arrival {
 fn proposal_receipts_rank_sufficiency_before_net_value_and_reidentify_on_arrival() {
     antecedent::evidence_unit!("capability", "planning.proposal_receipt_arrival");
     let fx = receipt_fixture();
-    let bundle = receipts::build_bundle(&fx.repair, &fx.ranking).unwrap();
+    let bundle = receipts::build_bundle_in(
+        &fx.repair,
+        &fx.ranking,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     let minimal = bundle.proposal(fx.minimal.semantic_id().as_ref()).expect("minimal proposed");
     let irrelevant =
         bundle.proposal(fx.irrelevant.semantic_id().as_ref()).expect("irrelevant proposed");
@@ -1246,12 +1251,24 @@ fn proposal_receipts_rank_sufficiency_before_net_value_and_reidentify_on_arrival
 
     // The retained artifacts verify the bundle; a ranking that values the studies differently
     // does not.
-    receipts::verify(&bundle, &fx.repair, &fx.ranking).unwrap();
+    receipts::verify_in(
+        &bundle,
+        &fx.repair,
+        &fx.ranking,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap();
     let revalued = seal_study_ranking(vec![
         ranked_study(&fx.minimal, 0.8),
         ranked_study(&fx.irrelevant, 0.625),
     ]);
-    let error = receipts::verify(&bundle, &fx.repair, &revalued).unwrap_err();
+    let error = receipts::verify_in(
+        &bundle,
+        &fx.repair,
+        &revalued,
+        &antecedent_core::ExecutionContext::for_tests(0),
+    )
+    .unwrap_err();
     assert!(error.detail.starts_with("proposal_receipt."), "{}", error.detail);
 
     let family = RepairFamilyRef::Backdoor(&fx.family);

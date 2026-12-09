@@ -856,8 +856,8 @@ where
 {
     let artifact = A::seal(request).unwrap();
     let bytes = artifact.to_bytes("vector-test").unwrap();
-    assert_eq!(artifact.to_bytes_within("vector-test", A::MAX_BYTES).unwrap(), bytes);
-    let over_budget = artifact.to_bytes_within("vector-test", bytes.len() - 1).unwrap_err();
+    assert_eq!(artifact.to_bytes_within("vector-test", None).unwrap(), bytes);
+    let over_budget = artifact.to_bytes_within("vector-test", Some(bytes.len() - 1)).unwrap_err();
     let shown = format!("{over_budget:?}");
     assert!(
         shown.contains("route_not_supported")

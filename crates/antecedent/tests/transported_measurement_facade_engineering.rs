@@ -5,8 +5,8 @@
 
 use antecedent::analysis::transported_measurement::{
     DETAIL_TRANSPORT_RECEIPT_MISMATCH, ErrorParameter, InvarianceDeclaration,
-    PopulationErrorStructure, TransportBasis, transport_measurement,
-    transport_measurement_estimate, verify_measurement_transport,
+    PopulationErrorStructure, TransportBasis, transport_measurement_estimate,
+    transport_measurement_in, verify_measurement_transport,
 };
 use antecedent::{
     MeasurementAnalysisBinding, MeasurementInput, consume_measurement_model_artifact,
@@ -261,10 +261,11 @@ fn a_route_with_nothing_to_carry_is_refused_by_the_transport_decision() {
     replicated.route = MeasurementRoute::RepeatedMeasurements;
     replicated.parameters =
         MeasurementParameters::Repeated { min_replicated_units: 20, min_reliability: 0.1 };
-    let error = transport_measurement(
+    let error = transport_measurement_in(
         &[replicated],
         Some(&premise(&[ErrorParameter::ErrorVariance])),
         &binding("clinic_b", "observational"),
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .unwrap_err();
     assert_eq!(error.code, "route_not_supported");

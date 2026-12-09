@@ -795,7 +795,7 @@ fn joint_law_check_composed_interval(
         Ok(claim) => claim,
         Err(refusal) => return (None, Some(refusal_json(&refusal))),
     };
-    match claim.check_composed_interval(construction, evidence_rows) {
+    match claim.check_composed_interval_in(construction, evidence_rows, &ctx) {
         Ok(support) => {
             // The deprecated `calibration` key stays until 4.0; `measurement` replaces it.
             #[allow(deprecated)]

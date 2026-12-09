@@ -58,8 +58,8 @@ use antecedent::design::decision_structural::{
 use antecedent::design::proposal_receipt::{
     Arrival, ArrivalVerdict, ArrivedEvidence, BaseFailureBinding, ChangedPremise, CostBinding,
     DecisionReceipt, HypotheticalBinding, LineageBinding, ObservedLaw, ProposalBundle,
-    ProposalReceipt, ProposalReceiptError, ValuationBinding, build_bundle, on_arrival,
-    verify as verify_bundle,
+    ProposalReceipt, ProposalReceiptError, ValuationBinding, build_bundle_in as build_bundle,
+    on_arrival, verify_in as verify_bundle,
 };
 use antecedent::estimate::transport_scenarios::ScenarioSetReport;
 use antecedent::io::distribution_artifact::{DistributionCalibration, DistributionTrust};

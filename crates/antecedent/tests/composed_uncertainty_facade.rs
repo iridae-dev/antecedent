@@ -188,7 +188,13 @@ fn a_composed_interval_is_reported_with_its_calibration_at_its_coordinate() {
 
     // The normal approximation of a linear contrast of aligned draws is built from the
     // claim's mean -0.7 and variance 1.61 (independent closed form): z(0.975) = 1.959964.
-    let support = claim.check_composed_interval("normal_approximation", 200).expect("interval");
+    let support = claim
+        .check_composed_interval_in(
+            "normal_approximation",
+            200,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .expect("interval");
     assert!((support.nominal_level() - 0.95).abs() < 1e-12);
     let half = 1.959_963_984_540_054 * 1.61_f64.sqrt();
     let (lower, upper) = support.bounds().expect("bounds");
@@ -197,13 +203,29 @@ fn a_composed_interval_is_reported_with_its_calibration_at_its_coordinate() {
 
     // Below the measured size the interval is still reported; a construction without draws
     // in the claim reports no bounds.
-    let small = claim.check_composed_interval("normal_approximation", 100).expect("small");
+    let small = claim
+        .check_composed_interval_in(
+            "normal_approximation",
+            100,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .expect("small");
     assert!(small.bounds().is_some());
     let other = claim
-        .check_composed_interval("aligned_draw_equal_tail_exchangeable_rank", 200)
+        .check_composed_interval_in(
+            "aligned_draw_equal_tail_exchangeable_rank",
+            200,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
         .expect("construction");
     assert!(other.bounds().is_none());
-    let error = claim.check_composed_interval("normal_approximation", 0).expect_err("rows");
+    let error = claim
+        .check_composed_interval_in(
+            "normal_approximation",
+            0,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .expect_err("rows");
     assert_eq!(error.code(), "invalid_argument");
 
     // An interval of the whole composition without a named construction is refused.
@@ -495,8 +517,13 @@ fn an_envelope_has_no_composed_interval_and_an_edited_artifact_is_refused() {
         &ctx(),
     )
     .expect("envelope");
-    let error =
-        envelope.check_composed_interval("normal_approximation", 200).expect_err("envelope");
+    let error = envelope
+        .check_composed_interval_in(
+            "normal_approximation",
+            200,
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .expect_err("envelope");
     assert_eq!(error.code(), "uncertainty_representation_insufficient");
     assert_eq!(
         error.details(),

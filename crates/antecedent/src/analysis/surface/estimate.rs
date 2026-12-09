@@ -604,6 +604,9 @@ pub fn compare_raw_adjusted(
 }
 
 /// Deterministic adaptive resampling in waves, with cancellation and failure accounting.
+/// Level at which a declared interval construction is published.
+pub use antecedent_estimate::DECLARED_INTERVAL_LEVEL;
+
 pub mod adaptive_resample_waves {
     pub use antecedent_estimate::adaptive_resample_waves::StopReason;
 }

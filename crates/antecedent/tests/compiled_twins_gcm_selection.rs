@@ -127,7 +127,7 @@ fn the_compiled_selection_equals_the_direct_fit_on_a_multi_node_varying_table() 
         assert_eq!(got.selected, want.selected);
         assert_eq!(got.candidates.len(), want.candidates.len());
         assert!(!got.candidates.is_empty());
-        for (a, b) in got.candidates.iter().zip(&want.candidates) {
+        for (a, b) in got.candidates.iter().zip(want.candidates.iter()) {
             assert_eq!(a.family, b.family);
             assert_eq!(a.score.to_bits(), b.score.to_bits());
         }

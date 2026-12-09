@@ -20,7 +20,7 @@ use antecedent::decision_evidence::{
     compile_and_evidence_from_joint_excursion, compile_and_evidence_from_joint_static_regime,
     compile_and_evidence_from_joint_switchback, compile_and_evidence_from_matched_pairs,
     compile_joint_excursion, compile_joint_static_regime, compile_joint_switchback,
-    compile_matched_pair_design, derive,
+    compile_matched_pair_design, derive_in,
 };
 use antecedent_estimate::joint_design::cluster_decision::JointClusterRecipe;
 use antecedent_estimate::joint_design::excursion::ExcursionOutcome;
@@ -594,7 +594,12 @@ fn static_regime_matches_the_gformula() {
                 expr: UtilityExpr::Input(0),
                 inputs: vec![InputBinding::Measured("value".into())],
             };
-            let Ok(derived) = derive(retained.numerical_evidence(), &request, &quantity) else {
+            let Ok(derived) = derive_in(
+                retained.numerical_evidence(),
+                &request,
+                &quantity,
+                &antecedent_core::ExecutionContext::for_tests(0),
+            ) else {
                 return (Vec::new(), false);
             };
             let Some(contrast) = derived.contrast else { return (Vec::new(), false) };

@@ -68,7 +68,7 @@ pub const MAX_ARRIVAL_BYTES: usize = 32 * 1024 * 1024;
 
 /// Optional caller byte bounds of an arrival request and artifact, checked before decoding.
 /// The default states none: the execution context's memory limit admits the bytes.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct ArrivalLimits {
     /// Largest self-contained artifact body; `None` states no bound of the caller's own.
     pub max_bytes: Option<usize>,
@@ -89,11 +89,6 @@ impl ArrivalLimits {
     }
 }
 
-impl Default for ArrivalLimits {
-    fn default() -> Self {
-        Self { max_bytes: None, max_source_artifact_bytes: None }
-    }
-}
 /// Actual arrived-study input, retaining the original proposal-producing artifacts.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

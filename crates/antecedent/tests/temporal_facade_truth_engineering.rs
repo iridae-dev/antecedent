@@ -146,13 +146,14 @@ fn the_published_marginalized_effect_is_the_hand_target_sum_over_the_initial_sta
         vec![(0, 0.3), (1, 0.7)],
     )
     .expect("a target law");
-    let prepared = TemporalInitialState::prepare(
+    let prepared = TemporalInitialState::prepare_in(
         premises(),
         SEQUENCE,
         InitialStateSpec::Law(law),
         Some(1),
         panel(),
         None,
+        &antecedent_core::ExecutionContext::for_tests(0),
     )
     .expect("the marginalized effect");
     let hand = 0.3 * hand_response(0) + 0.7 * hand_response(1);
