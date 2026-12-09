@@ -445,6 +445,30 @@ def test_the_interval_route_reports_the_bootstrap_interval_with_its_calibration(
     assert consumed.interval is None
 
 
+def test_failed_bootstrap_replicates_are_reported_and_withhold_the_interval():
+    query, data = fixture(n_trial=1200, n_target=600)
+    dose = np.asarray(data.dose)[np.asarray(data.source, dtype=bool)]
+    # Distinct source doses under each grid kernel (Epanechnikov weight is positive strictly
+    # inside the bandwidth); the point run passes at the smallest count, a resample that
+    # drops any of those doses falls below it.
+    floor = min(np.unique(dose[np.abs(dose - grid) < H]).size for grid in GRID)
+    study = advanced.prepare_smoothed_dose(
+        query,
+        data,
+        options=options(bootstrap=20, min_distinct_doses=floor),
+        execution=ac.Execution(seed=4),
+    )
+    interval = require_success(study.interval())
+    failures = interval["failure_reasons"]
+    assert failures, "no replicate fell below the distinct-dose floor"
+    replicates = [replicate for replicate, _ in failures]
+    assert replicates == sorted(set(replicates))
+    assert all(0 <= replicate < 20 for replicate in replicates)
+    assert all(isinstance(reason, str) and reason for _, reason in failures)
+    assert all(band is None for band in interval["intervals"])
+    assert interval["reason"] == "bootstrap_replicate_failure"
+
+
 def posterior_model(**kwargs):
     arguments = {
         "intercept_scale": 10.0,
