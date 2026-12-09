@@ -117,7 +117,9 @@ fn context(
     cancel: Option<crate::PyCancellationToken>,
 ) -> ExecutionContext {
     let mut ctx = crate::py_execution_context_cancel(seed, 1, cancel);
-    ctx.set_memory_limit(memory);
+    if memory.is_some() {
+        ctx.set_memory_limit(memory);
+    }
     ctx
 }
 fn bounds(

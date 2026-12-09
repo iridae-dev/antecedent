@@ -257,6 +257,24 @@ mod tests {
     }
 
     #[test]
+    fn an_explicit_memory_limit_replaces_the_policy_admission_and_none_keeps_it() {
+        let _scope = enter(Some(policy(128)));
+        let kept = crate::transport_common::execution_context(1, None, None);
+        assert_eq!(kept.memory_limit_bytes(), Some(128));
+        let explicit = crate::transport_common::execution_context(1, Some(4096), None);
+        assert_eq!(explicit.memory_limit_bytes(), Some(4096));
+    }
+
+    #[test]
+    fn the_policy_identification_limit_reaches_every_applied_context() {
+        let mut outer = policy(128);
+        let scoped = Arc::get_mut(&mut outer).unwrap();
+        scoped.context = scoped.context.with_id_work_limit(5);
+        let _scope = enter(Some(outer));
+        assert_eq!(context(3).id_work_limit(), 5);
+    }
+
+    #[test]
     fn nested_policies_restore_and_keep_the_same_admission_pool() {
         assert!(capture().is_none());
         let mut outer = policy(128);

@@ -242,7 +242,9 @@ fn prepare_counterfactual_id_native(
     let kept_levels = levels.clone();
     let prepared = detach_catch(py, move || {
         let mut ctx = crate::py_execution_context_cancel(seed, 1, cancel);
-        ctx.set_memory_limit(memory_bytes);
+        if memory_bytes.is_some() {
+            ctx.set_memory_limit(memory_bytes);
+        }
         prepare_counterfactual_id(graph, names, levels, &query, options, &ctx).map_err(refused)
     })?;
     Ok(NativePreparedCounterfactualId { prepared, levels: kept_levels })
@@ -262,7 +264,9 @@ fn consume_counterfactual_id_artifact_native(
 ) -> PyResult<(String, Vec<u8>)> {
     detach_catch(py, move || {
         let mut ctx = py_execution_context(seed, 1);
-        ctx.set_memory_limit(memory_bytes);
+        if memory_bytes.is_some() {
+            ctx.set_memory_limit(memory_bytes);
+        }
         let mut limits = CounterfactualIdConsumeLimits::default();
         if let Some(bytes) = memory_bytes {
             limits.search_memory_bytes = bytes;

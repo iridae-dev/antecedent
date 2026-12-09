@@ -198,7 +198,9 @@ pub(crate) fn context(
         return Err(crate::value_err("threads must be positive"));
     }
     let mut ctx = crate::py_execution_context_cancel(seed, threads, cancel);
-    ctx.set_memory_limit(max_bytes);
+    if max_bytes.is_some() {
+        ctx.set_memory_limit(max_bytes);
+    }
     Ok(ctx)
 }
 /// A joint-panel refusal raised as its Python exception, for bridges outside this module.

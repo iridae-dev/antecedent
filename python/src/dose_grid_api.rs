@@ -47,7 +47,9 @@ fn dose_context(
         0,
         threads.unwrap_or_else(antecedent::execution::default_user_threads),
     );
-    ctx.set_memory_limit(max_bytes);
+    if max_bytes.is_some() {
+        ctx.set_memory_limit(max_bytes);
+    }
     crate::apply_cancel(&mut ctx, cancel);
     Ok(ctx)
 }

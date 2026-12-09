@@ -49,7 +49,9 @@ struct PreparedLearnedTrial {
 impl PreparedLearnedTrial {
     fn ctx(&self, cancel: Option<crate::PyCancellationToken>) -> ExecutionContext {
         let mut ctx = ExecutionContext::production_default(self.seed);
-        ctx.set_memory_limit(self.memory_bytes);
+        if self.memory_bytes.is_some() {
+            ctx.set_memory_limit(self.memory_bytes);
+        }
         crate::apply_cancel(&mut ctx, cancel);
         crate::execution_api::apply(&mut ctx);
         ctx
@@ -152,7 +154,9 @@ impl PreparedLearnedTrial {
             trial_request(graph, selections, source, target, treatment, outcome)?;
         let options: TrialAipwOptions = serde_json::from_str(&options).map_err(err)?;
         let mut ctx = ExecutionContext::production_default(seed);
-        ctx.set_memory_limit(memory_bytes);
+        if memory_bytes.is_some() {
+            ctx.set_memory_limit(memory_bytes);
+        }
         crate::apply_cancel(&mut ctx, cancel);
         crate::execution_api::apply(&mut ctx);
         let inner = self
@@ -297,7 +301,9 @@ fn prepare_learned_trial(
     let input = parse_input(data, &graph.names)?;
     let options: TrialAipwOptions = serde_json::from_str(&options).map_err(err)?;
     let mut ctx = ExecutionContext::production_default(seed);
-    ctx.set_memory_limit(memory_bytes);
+    if memory_bytes.is_some() {
+        ctx.set_memory_limit(memory_bytes);
+    }
     crate::apply_cancel(&mut ctx, cancel);
     crate::execution_api::apply(&mut ctx);
     let inner =
