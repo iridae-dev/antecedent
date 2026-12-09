@@ -541,14 +541,13 @@ fn temporal_anomaly(accepted: bool, bayesian: bool) -> Run {
     })
 }
 
-#[allow(clippy::float_cmp, reason = "the pinned shift is an exact planted value")]
 fn temporal_change(accepted: bool, bayesian: bool) -> Run {
     let builder = temporal_builder(change_series(0.0), accepted)
         .query(CausalQuery::ChangeAttribution(change_query()))
         .inference(inference_of(bayesian, 4));
     let pin = staged_pin();
     Run::new(builder, SEED, move |_, result| {
-        assert_eq!(pin["change"]["total_change"].as_f64().unwrap(), 5.0);
+        assert_eq!(pin["change"]["total_change"].as_f64().unwrap().to_bits(), 5.0_f64.to_bits());
         let expected = complete_window_mean_shift(0.0);
         assert!((expected - 4.9).abs() < 1e-12);
         // The original 0.1 model-sampling band around the complete-window truth.

@@ -239,5 +239,5 @@ fn a_cancelled_context_refuses_the_transfer_with_the_cancellation_code() {
         &ctx,
     )
     .unwrap_err();
-    assert!(error.to_string().contains("mapped_posterior_transfer.cancelled"), "{error}");
+    assert_eq!(error.reason_code(), Some("execution_cancelled"), "{error}");
 }

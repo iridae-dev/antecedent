@@ -315,7 +315,14 @@ pub fn prepare_effect(case: &Case) -> Result<Run, String> {
                 .iter()
                 .find(|d| d.code.as_ref() == "estimate.graph_posterior.temporal_admg_window")
                 .expect("window disclosure");
-            assert!(window.message.contains("3 periods"), "{}", window.message);
+            assert!(
+                window.fields.iter().any(|(key, value)| {
+                    key.as_ref() == "window_periods"
+                        && value.split(',').any(|periods| periods == "3")
+                }),
+                "{:?}",
+                window.fields
+            );
             if case.suite() != RefuteSuite::None {
                 // One mixed report per refuter, not one per atom.
                 let mut found = refuter_ids(result);

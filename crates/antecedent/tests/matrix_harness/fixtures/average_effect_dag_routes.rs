@@ -26,8 +26,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the pins compare exact literal constants")]
-
 use std::sync::Arc;
 
 use antecedent::analysis::StudyBuilder;
@@ -186,7 +184,7 @@ fn assert_evalue_fields(result: &StudyResult, ran: bool) {
     let report = report(result, "sensitivity.evalue");
     assert_eq!(diagnostics.evalue, Some(report.comparison));
     let threshold = diagnostics.evalue_threshold.expect("threshold must accompany the evalue");
-    assert_eq!(threshold, antecedent_validate::DEFAULT_EVALUE_THRESHOLD);
+    assert_eq!(threshold.to_bits(), antecedent_validate::DEFAULT_EVALUE_THRESHOLD.to_bits());
     assert_eq!(report.passed, report.comparison >= threshold, "the typed pair is the verdict");
 }
 
@@ -199,7 +197,7 @@ fn linear_adjustment(case: &Case) -> Result<Run, String> {
         "../../../../../assurance/verification/conformance/validate/refuters/expected.json"
     ));
     let bands = refuters["expected"].clone();
-    assert_eq!(bands["original_ate"].as_f64().unwrap(), truth);
+    assert_eq!(bands["original_ate"].as_f64().unwrap().to_bits(), truth.to_bits());
     let builder =
         with_dag(Study::tabular(data), dag(3, &[(2, 0), (2, 1), (0, 1)]), case.accepted())
             .query(AverageEffectQuery::binary_ate(vid(0), vid(1)))

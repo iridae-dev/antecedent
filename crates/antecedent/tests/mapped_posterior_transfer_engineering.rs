@@ -14,9 +14,12 @@ use antecedent_prob::{
     PriorSpec, fit_conjugate_gaussian,
 };
 
-fn assert_refused<T, E: std::fmt::Debug>(result: Result<T, E>, expected: &str) {
-    let text = format!("{:?}", result.err().expect("the request must be refused"));
-    assert!(text.contains(expected), "expected {expected}: {text}");
+fn assert_refused<T>(result: Result<T, antecedent::error::CausalError>, expected: &str) {
+    let error = result.err().expect("the request must be refused");
+    let codes = antecedent_core::reason_details::codes_of(expected)
+        .unwrap_or_else(|| panic!("{expected} is not a registered detail"));
+    let code = error.reason_code().unwrap_or_else(|| panic!("{expected}: uncoded {error:?}"));
+    assert!(codes.contains(&code), "expected {expected} under {codes:?}, got {code}");
 }
 
 fn quantity(id: &str, functional: &str) -> ScientificQuantity {

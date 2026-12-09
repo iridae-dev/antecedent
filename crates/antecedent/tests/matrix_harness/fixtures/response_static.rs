@@ -355,7 +355,9 @@ fn assert_route_reports(case: &Case, result: &StudyResult) {
     assert!(report(result, "curve.random_common_cause").is_none());
     assert!(
         result.diagnostics.iter().any(|d| d.code.as_ref() == "refute.curve.check_not_applicable"
-            && d.message.contains("random common cause")),
+            && d.fields.iter().any(|(key, value)| {
+                key.as_ref() == "check" && value.as_ref() == "random_common_cause"
+            })),
         "the inapplicable random common cause is not stated"
     );
 }
