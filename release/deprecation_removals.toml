@@ -86,6 +86,13 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "crates/antecedent-core/src/execution/budget.rs"
+kind = "member"
+item = "SCALAR_BASELINE_ENV"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "crates/antecedent-core/src/recalc.rs"
 kind = "fn"
 item = "set_representation"
@@ -537,6 +544,13 @@ removed_in = "4.0"
 file = "crates/antecedent-design/src/preference_decision_artifact.rs"
 kind = "fn"
 item = "evaluate_with_context"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-design/src/preference_set_learning.rs"
+kind = "member"
+item = "SMALLEST_CONFLICT_SUBSET_BUDGET"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -1195,6 +1209,13 @@ removed_in = "4.0"
 file = "crates/antecedent-estimate/src/glm_adjustment.rs"
 kind = "fn"
 item = "fit"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-estimate/src/interval_construction.rs"
+kind = "fn"
+item = "is_formed_by"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -1964,6 +1985,13 @@ removed_in = "4.0"
 [[deprecation]]
 file = "crates/antecedent-io/src/categorical_treatment_artifact.rs"
 kind = "member"
+item = "CATEGORICAL_MAX_LEVELS"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-io/src/categorical_treatment_artifact.rs"
+kind = "member"
 item = "MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES"
 since = "3.1.0"
 removed_in = "4.0"
@@ -2270,6 +2298,13 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "crates/antecedent-io/src/vector_treatment_artifact.rs"
+kind = "member"
+item = "VECTOR_TREATMENT_MAX_ADJUSTMENT"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "crates/antecedent-kernels/src/view.rs"
 kind = "fn"
 item = "as_column_major_slice"
@@ -2280,6 +2315,13 @@ removed_in = "4.0"
 file = "crates/antecedent-kernels/src/welford.rs"
 kind = "fn"
 item = "mass_squared"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-learn/src/dr_replay.rs"
+kind = "member"
+item = "MAX_REPLAY_COVARIATES"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -2329,6 +2371,20 @@ removed_in = "4.0"
 file = "crates/antecedent-model/src/discretized_scm.rs"
 kind = "fn"
 item = "new"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-model/src/do_sampler.rs"
+kind = "member"
+item = "MAX_MCMC_ITERATIONS"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-model/src/do_sampler.rs"
+kind = "member"
+item = "MAX_MCMC_KDE_EVALUATIONS"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -2433,7 +2489,21 @@ removed_in = "4.0"
 [[deprecation]]
 file = "crates/antecedent-model/src/nonlinear_sde.rs"
 kind = "member"
+item = "MAX_SDE_INPUTS"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-model/src/nonlinear_sde.rs"
+kind = "member"
 item = "MAX_SDE_KNOTS"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-model/src/nonlinear_sde.rs"
+kind = "member"
+item = "MAX_SDE_PARAMETERS"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -2448,6 +2518,13 @@ removed_in = "4.0"
 file = "crates/antecedent-model/src/nonlinear_sde.rs"
 kind = "member"
 item = "MAX_SDE_RETAINED_CELLS"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-model/src/nonlinear_sde.rs"
+kind = "member"
+item = "MAX_SDE_STATE"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -2599,6 +2676,27 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "crates/antecedent-model/src/typed_mechanism_transport.rs"
+kind = "member"
+item = "MAX_POLYNOMIAL_DEGREE"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-model/src/typed_mechanism_transport.rs"
+kind = "member"
+item = "MAX_TYPED_DRAWS"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-model/src/typed_mechanism_transport.rs"
+kind = "member"
+item = "MAX_TYPED_PARENTS"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "crates/antecedent-prob/src/external_prior.rs"
 kind = "fn"
 item = "compose_external_priors_with_alphas"
@@ -2616,8 +2714,8 @@ removed_in = "4.0"
 file = "crates/antecedent-state/src/suff_stats.rs"
 kind = "member"
 item = "MAX_OLS_COLUMNS"
-since = ""
-removed_in = "unscheduled"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-state/src/weighted_refresh.rs"
@@ -2648,11 +2746,32 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "crates/antecedent-stats/src/cluster.rs"
+kind = "member"
+item = "MAX_CLUSTER_DIMENSIONS"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-stats/src/cluster.rs"
+kind = "member"
+item = "MAX_MULTIWAY_WORK"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "crates/antecedent-stats/src/continuous_error.rs"
 kind = "member"
 item = "MAX_SIMEX_LAMBDAS"
 since = ""
 removed_in = "unscheduled"
+
+[[deprecation]]
+file = "crates/antecedent-stats/src/joint_law.rs"
+kind = "member"
+item = "MAX_COMPONENTS"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-stats/src/measurement_error.rs"
@@ -2674,6 +2793,13 @@ kind = "member"
 item = "MAX_MEASUREMENT_ROWS"
 since = ""
 removed_in = "unscheduled"
+
+[[deprecation]]
+file = "crates/antecedent-stats/src/propagation_chain.rs"
+kind = "member"
+item = "MAX_EXPRESSION_TERMS"
+since = "3.1.0"
+removed_in = "4.0"
 
 [[deprecation]]
 file = "crates/antecedent-stats/src/synthesis.rs"
@@ -2728,6 +2854,27 @@ removed_in = "4.0"
 file = "crates/antecedent-validate/src/conflict.rs"
 kind = "fn"
 item = "apply_conflict_and_compose"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-validate/src/joint_mechanism_sensitivity.rs"
+kind = "member"
+item = "JOINT_SENSITIVITY_MAX_MEMORY_BYTES"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-validate/src/joint_mechanism_sensitivity.rs"
+kind = "member"
+item = "JOINT_SENSITIVITY_MAX_OUTCOME_CATEGORIES"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent-validate/src/joint_mechanism_sensitivity.rs"
+kind = "member"
+item = "JOINT_SENSITIVITY_MAX_PARENT_LEVELS"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -2910,6 +3057,34 @@ removed_in = "4.0"
 file = "crates/antecedent/src/analysis/composition.rs"
 kind = "fn"
 item = "mean_decision_bytes"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/conditional_study_ranking.rs"
+kind = "fn"
+item = "consume"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/conditional_study_ranking.rs"
+kind = "fn"
+item = "execute"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/conditional_study_ranking.rs"
+kind = "fn"
+item = "inspect_retained"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/conditional_study_ranking.rs"
+kind = "fn"
+item = "to_bytes"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -3631,6 +3806,13 @@ removed_in = "4.0"
 file = "crates/antecedent/src/analysis/smoothed_dose.rs"
 kind = "fn"
 item = "posterior"
+since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/structure_members.rs"
+kind = "member"
+item = "MAX_MEMBERS"
 since = "3.1.0"
 removed_in = "4.0"
 
