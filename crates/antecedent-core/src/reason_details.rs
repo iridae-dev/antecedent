@@ -1286,6 +1286,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "interference_exposure.exposure_absent",
     "interference_exposure.non_finite_input",
     "interference_exposure.zero_exposure_probability",
+    "interference_observational.cluster_boundary",
     "interference_posterior.unit_schema_mismatch",
     "intrinsic_influence.correlated_noise",
     "intrinsic_influence.draw_budget_exceeded",
@@ -4831,6 +4832,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("interference_exposure.exposure_absent", &["invalid_argument"]),
     ("interference_exposure.non_finite_input", &["invalid_argument"]),
     ("interference_exposure.zero_exposure_probability", &["positivity_violated"]),
+    ("interference_observational.cluster_boundary", &["invalid_argument"]),
     ("interference_posterior.unit_schema_mismatch", &["route_not_supported"]),
     ("intrinsic_influence.correlated_noise", &["route_not_supported"]),
     ("intrinsic_influence.draw_budget_exceeded", &["route_not_supported"]),
@@ -10165,6 +10167,12 @@ pub mod interference_exposure {
     pub const NON_FINITE_INPUT: &str = "interference_exposure.non_finite_input";
     /// Detail `interference_exposure.zero_exposure_probability`.
     pub const ZERO_EXPOSURE_PROBABILITY: &str = "interference_exposure.zero_exposure_probability";
+}
+
+/// Details in the `interference_observational` family.
+pub mod interference_observational {
+    /// Detail `interference_observational.cluster_boundary`.
+    pub const CLUSTER_BOUNDARY: &str = "interference_observational.cluster_boundary";
 }
 
 /// Details in the `interference_posterior` family.

@@ -20838,6 +20838,12 @@ codes = ["invalid_argument"]
 meaning = "A fully resident retained result has no disk artifact to read."
 
 [[detail]]
+id = "interference_observational.cluster_boundary"
+family = "interference_observational"
+codes = ["invalid_argument"]
+meaning = "A network edge of an observational partial-interference design joins units of different clusters, or carries a negative or non-finite weight."
+
+[[detail]]
 id = "joint_panel.feature_variable_not_in_model"
 family = "joint_panel"
 codes = ["invalid_argument"]

@@ -13,7 +13,7 @@ from typing import Any
 import antecedent as ant
 import numpy as np
 import pytest
-from antecedent.errors import CausalUnsupportedError, CausalValueError
+from antecedent.errors import CausalEstimateError, CausalUnsupportedError, CausalValueError
 from antecedent.outcomes import require_success
 
 STATIC_DAG = [("z", "t"), ("z", "y"), ("t", "y")]
@@ -111,3 +111,17 @@ def test_a_route_that_does_not_enforce_the_controls_refuses_them() -> None:
 def test_unknown_draw_controls_are_invalid() -> None:
     with pytest.raises(CausalValueError, match="unknown Bayesian draw_controls 'strict'"):
         _analyze(_linear_scm(200), draw_controls="strict")  # type: ignore[arg-type]
+
+
+def test_a_single_posterior_draw_stays_an_estimate_error_with_its_code_and_detail() -> None:
+    with pytest.raises(CausalEstimateError) as caught:
+        require_success(
+            ant.analyze(
+                _linear_scm(),
+                graph=STATIC_DAG,
+                query=ant.AverageEffect("t", "y"),
+                inference=ant.Bayesian(n_draws=1),
+            )
+        )
+    assert caught.value.reason_code == "invalid_argument"
+    assert caught.value.detail == "bayesian_draws.below_two"

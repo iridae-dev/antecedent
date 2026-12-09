@@ -1708,6 +1708,10 @@ class interference_exposure:  # noqa: N801
     ZERO_EXPOSURE_PROBABILITY: Final = "interference_exposure.zero_exposure_probability"
 
 
+class interference_observational:  # noqa: N801
+    CLUSTER_BOUNDARY: Final = "interference_observational.cluster_boundary"
+
+
 class interference_posterior:  # noqa: N801
     UNIT_SCHEMA_MISMATCH: Final = "interference_posterior.unit_schema_mismatch"
 
@@ -5947,6 +5951,7 @@ ALL: Final[tuple[str, ...]] = (
     "interference_exposure.exposure_absent",
     "interference_exposure.non_finite_input",
     "interference_exposure.zero_exposure_probability",
+    "interference_observational.cluster_boundary",
     "interference_posterior.unit_schema_mismatch",
     "intrinsic_influence.correlated_noise",
     "intrinsic_influence.draw_budget_exceeded",
@@ -9503,6 +9508,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "interference_exposure.exposure_absent": ("invalid_argument",),
     "interference_exposure.non_finite_input": ("invalid_argument",),
     "interference_exposure.zero_exposure_probability": ("positivity_violated",),
+    "interference_observational.cluster_boundary": ("invalid_argument",),
     "interference_posterior.unit_schema_mismatch": ("route_not_supported",),
     "intrinsic_influence.correlated_noise": ("route_not_supported",),
     "intrinsic_influence.draw_budget_exceeded": ("route_not_supported",),

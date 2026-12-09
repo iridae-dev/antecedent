@@ -570,6 +570,37 @@ impl IntoCausalPyErr for RustCausalError {
     }
 }
 
+/// Whether a coded estimator refusal is one that was raised as an uncoded estimator error
+/// (data, stats or unsupported) before it carried a code, and so stays a `CausalEstimateError`.
+fn keeps_estimate_class(error: &antecedent::estimate::EstimationError) -> bool {
+    use antecedent::reason::reason_details as detail;
+    const KEPT: &[&str] = &[
+        detail::transport_design::NO_SOURCE_OR_TARGET_ROWS,
+        detail::transport_design::PROBABILITY_OUTSIDE_UNIT,
+        detail::transport_design::OUTCOME_NOT_FINITE,
+        detail::transport_design::TOO_FEW_CLUSTERS,
+        detail::cross_fit::ARM_MISSING_IN_FOLD,
+        detail::iv_wald::INSTRUMENT_ARM_ABSENT,
+        detail::score_dependence::LABELS_SHORT,
+        detail::dose_response::GRID_OUTSIDE_DOSE_SUPPORT,
+        detail::bayesian_draws::BELOW_TWO,
+        detail::static_mediation_prior::TARGET_UNBOUND,
+        detail::mapped_posterior_transfer::COEFFICIENT_MAP,
+        detail::complier_posterior::WEAK_FIRST_STAGE,
+        detail::cell_aipw::EMPTY_CELL,
+        detail::interference::CLUSTER_ARM_TOO_THIN,
+        detail::interference_observational::CLUSTER_BOUNDARY,
+        detail::joint_cells_caller_learners::BUILT_IN_LEARNER_DECLARED,
+        detail::iv_bounds::INSTRUMENTAL_INEQUALITY_VIOLATED,
+        detail::bayesian_derivative::BACKEND_NOT_READ,
+        detail::bayesian_derivative::PRIOR_NOT_READ,
+    ];
+    error
+        .coded_refusal()
+        .and_then(|(_, refusal)| refusal.detail())
+        .is_some_and(|id| KEPT.contains(&id))
+}
+
 /// The Python exception of an error's class, before its reason code is attached (see
 /// [`reason_code_of`]).
 pub(crate) fn uncoded_py_err(error: RustCausalError) -> PyErr {
@@ -595,6 +626,23 @@ pub(crate) fn uncoded_py_err(error: RustCausalError) -> PyErr {
             message.as_str(),
             &fields,
         ),
+        // A refusal that was an uncoded estimator error before it named a code and a detail
+        // keeps the estimate class a caller already catches; its code and detail are attributes.
+        RustCausalError::Estimate(e @ antecedent::estimate::EstimationError::Refused { .. })
+            if keeps_estimate_class(&e) =>
+        {
+            let message = e.to_string();
+            let err =
+                attach_reason_from_message(CausalEstimateError::new_err(message.clone()), &message);
+            if let Some((_, refusal)) = e.coded_refusal()
+                && let Some(detail) = refusal.detail()
+            {
+                Python::attach(|py| {
+                    let _ = err.value(py).setattr("detail", detail);
+                });
+            }
+            err
+        }
         // A reason-coded estimator refusal is the one refusal class, as a Rust
         // `Unsupported` refusal is.
         RustCausalError::Estimate(
