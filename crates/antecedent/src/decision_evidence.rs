@@ -29,11 +29,6 @@ use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::planner::lowered::ProgramCell;
 pub(crate) use antecedent_core::reason_details::decision_evidence::PUBLICATION_NOT_SUPPORTED;
 
-const MARGIN_INTERVAL_UNIT: crate::support::UnitId =
-    crate::analysis::supplied_terminal::family_unit(
-        crate::planner::lowered::ProgramCell::DecisionMarginIntervalCandidates,
-    );
-
 /// Evaluate a derived quantity over joint evidence, decided under the experimental-margin
 /// interval unit ([`antecedent_design::decision_evidence::derive`]).
 ///
@@ -46,15 +41,13 @@ pub fn derive(
     request: &Request,
     quantity: &DerivedQuantity,
 ) -> Result<DerivedResult, EvidenceRefusal> {
-    crate::support::unit::require_program_unscoped(
-        &crate::support::unit::SupportKey::Unit(MARGIN_INTERVAL_UNIT),
+    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        ProgramCell::DecisionMarginIntervalCandidates,
         "antecedent.decision_evidence.derive",
+        rendered_question("antecedent.decision_evidence.derive.v1", &[evidence, request, quantity]),
     )
     .map_err(|refusal| EvidenceRefusal::Invalid(refusal.to_string()))?;
-    let route = ProgramCell::DecisionMarginIntervalCandidates.plan_route();
-    let unit = crate::support::UnitRef::Capability(MARGIN_INTERVAL_UNIT);
-    crate::analysis::program_handle::ProgramPublication::family_step(route.as_str(), &unit)
-        .finish(antecedent_design::decision_evidence::derive(evidence, request, quantity))
+    publication.finish(antecedent_design::decision_evidence::derive(evidence, request, quantity))
 }
 
 /// Center fixed-coefficient pretreatment adjustment at the population pretreatment mean.

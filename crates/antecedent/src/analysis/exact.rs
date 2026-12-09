@@ -26,7 +26,7 @@ use super::transport_common::{
     GraphFields, assignments, digest, err, law_wires, ordered_laws, rebind_snapshots,
     rebuild_checked_proof, requirements,
 };
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_terminal::{enter_family, enter_family_dispatch, rendered_question};
 use crate::planner::lowered::ProgramCell;
 use crate::support::unit::UnitId;
 
@@ -432,7 +432,7 @@ impl PreparedStudy<ExactPreparedState> {
         antecedent_validate::FixedGraphMechanismSensitivityResult,
         antecedent_validate::FixedGraphSensitivityError,
     > {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family_dispatch(
             ctx,
             ProgramCell::FixedGraphOutcomeKernelSensitivity,
             "PreparedStudy<ExactPreparedState>::mechanism_sensitivity",
@@ -446,7 +446,7 @@ impl PreparedStudy<ExactPreparedState> {
             self.state.functional.derivation().query(),
             &self.state.functional,
             spec,
-            ctx,
+            &scoped,
         ))
     }
 
@@ -464,7 +464,7 @@ impl PreparedStudy<ExactPreparedState> {
         antecedent_validate::FixedGraphMechanismSensitivityResult,
         antecedent_validate::FixedGraphSensitivityError,
     > {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family_dispatch(
             ctx,
             ProgramCell::FixedGraphTreatmentLevelKernelSensitivity,
             "PreparedStudy<ExactPreparedState>::mechanism_sensitivity_at_treatment_level",
@@ -479,7 +479,7 @@ impl PreparedStudy<ExactPreparedState> {
             &self.state.functional,
             spec,
             treatment_level,
-            ctx,
+            &scoped,
         ))
     }
 
@@ -497,7 +497,7 @@ impl PreparedStudy<ExactPreparedState> {
         antecedent_validate::FixedGraphRootMechanismSensitivityResult,
         antecedent_validate::FixedGraphSensitivityError,
     > {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family_dispatch(
             ctx,
             ProgramCell::FixedGraphRootMechanismSensitivity,
             "PreparedStudy<ExactPreparedState>::mechanism_sensitivity_root_mechanism",
@@ -512,7 +512,7 @@ impl PreparedStudy<ExactPreparedState> {
             &self.state.functional,
             spec,
             mechanism,
-            ctx,
+            &scoped,
         ))
     }
 
@@ -530,7 +530,7 @@ impl PreparedStudy<ExactPreparedState> {
         antecedent_validate::FixedGraphConditionalMechanismSensitivityResult,
         antecedent_validate::FixedGraphSensitivityError,
     > {
-        let (_, publication) = enter_family(
+        let (scoped, publication) = enter_family_dispatch(
             ctx,
             ProgramCell::FixedGraphConditionalMechanismSensitivity,
             "PreparedStudy<ExactPreparedState>::mechanism_sensitivity_conditional_mechanism",
@@ -545,7 +545,7 @@ impl PreparedStudy<ExactPreparedState> {
             &self.state.functional,
             spec,
             mechanism,
-            ctx,
+            &scoped,
         ))
     }
 

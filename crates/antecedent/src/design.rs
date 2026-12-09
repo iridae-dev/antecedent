@@ -1495,18 +1495,18 @@ pub mod proposal_receipt {
         arrival: &Arrival,
         ctx: &ExecutionContext,
     ) -> Result<ArrivalVerdict, ProposalReceiptError> {
-        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
             ctx,
             crate::planner::lowered::ProgramCell::ProposalReceiptArrival,
             "antecedent.proposals.on_arrival",
             crate::analysis::supplied_terminal::rendered_question(
                 "antecedent.design.proposal_receipt.v1",
-                &[receipt, &candidate, arrival],
+                &[receipt, &family, &candidate, arrival],
             ),
         )
         .map_err(refused)?;
         publication.finish(antecedent_design::proposal_receipt::on_arrival(
-            receipt, family, candidate, arrival, ctx,
+            receipt, family, candidate, arrival, &scoped,
         ))
     }
 }

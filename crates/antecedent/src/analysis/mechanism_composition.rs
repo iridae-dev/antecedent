@@ -160,27 +160,43 @@ impl From<MechanismCompositionRefusal> for IoError {
     }
 }
 
+/// The identity of an operation over a composition: the entry, the composition it runs over
+/// and each input of the call, so the program of one call is not the program of another.
+pub(super) fn question_of(
+    entry: &'static str,
+    subject: &dyn std::fmt::Debug,
+    inputs: &[&dyn std::fmt::Debug],
+) -> [u8; 32] {
+    let mut parts: Vec<&dyn std::fmt::Debug> = Vec::with_capacity(1 + inputs.len());
+    parts.push(subject);
+    parts.extend_from_slice(inputs);
+    crate::analysis::supplied_terminal::rendered_question(entry, &parts)
+}
+
 pub(super) fn publish_mechanism<T>(
     ctx: Option<&ExecutionContext>,
     entry: &'static str,
+    question: [u8; 32],
     compute: impl FnOnce() -> Result<T, MechanismCompositionRefusal>,
 ) -> Result<T, MechanismCompositionRefusal> {
     publish_mechanism_in(
         ctx,
         crate::planner::lowered::ProgramCell::MechanismCompositionAcyclicJointModel,
         entry,
+        question,
         compute,
     )
 }
 
-/// Publish `compute` through the program family `cell` names.
+/// Publish `compute` through the program family `cell` names. `question` identifies every
+/// input of the call ([`question_of`]).
 pub(super) fn publish_mechanism_in<T>(
     ctx: Option<&ExecutionContext>,
     cell: crate::planner::lowered::ProgramCell,
     entry: &'static str,
+    question: [u8; 32],
     compute: impl FnOnce() -> Result<T, MechanismCompositionRefusal>,
 ) -> Result<T, MechanismCompositionRefusal> {
-    let question = crate::analysis::supplied_terminal::rendered_question(entry, &[]);
     let publication = match ctx {
         Some(ctx) => crate::analysis::supplied_terminal::enter_family(ctx, cell, entry, question)
             .map(|(_scoped, publication)| publication),
@@ -785,6 +801,12 @@ impl PreparedMechanismComposition {
         super::mechanism_revision::bind_identity(self.plan.identity_hex(), self.lineage_binding)
     }
 
+    /// The composition as a declared input of a program: its bound identity and every number
+    /// of its model.
+    pub(super) fn declared_identity(&self) -> String {
+        format!("{}|{:?}", self.bound_identity_hex(), self.spec)
+    }
+
     /// Digest of the premises of the composition (target context, admissions, and each
     /// mechanism's context, output and parent coordinates and shared latent causes): equal for
     /// compositions an identification derivation can be reused between.
@@ -936,6 +958,11 @@ impl PreparedMechanismComposition {
         publish_mechanism(
             None,
             "antecedent.mechanism_composition.PreparedMechanismComposition.interval",
+            question_of(
+                "antecedent.mechanism_composition.PreparedMechanismComposition.interval",
+                &self.declared_identity(),
+                &[&contrast, &level],
+            ),
             || {
                 let uncertainty = self.contrast_uncertainty(contrast)?;
                 FirstOrderInterval::wald(uncertainty.point, uncertainty.variance, level)
@@ -987,6 +1014,11 @@ impl PreparedMechanismComposition {
         publish_mechanism(
             None,
             "antecedent.mechanism_composition.PreparedMechanismComposition.intervention_law",
+            question_of(
+                "antecedent.mechanism_composition.PreparedMechanismComposition.intervention_law",
+                &self.declared_identity(),
+                &[&interventions],
+            ),
             || self.gaussian()?.law(interventions).map_err(model_refusal),
         )
     }
@@ -1003,6 +1035,11 @@ impl PreparedMechanismComposition {
         publish_mechanism(
             None,
             "antecedent.mechanism_composition.PreparedMechanismComposition.mean_contrast",
+            question_of(
+                "antecedent.mechanism_composition.PreparedMechanismComposition.mean_contrast",
+                &self.declared_identity(),
+                &[&contrast],
+            ),
             || self.gaussian()?.mean_contrast(contrast).map_err(model_refusal),
         )
     }
@@ -1023,6 +1060,11 @@ impl PreparedMechanismComposition {
         publish_mechanism(
             None,
             "antecedent.mechanism_composition.PreparedMechanismComposition.mean_contrast_uncertainty",
+            question_of(
+                "antecedent.mechanism_composition.PreparedMechanismComposition.mean_contrast_uncertainty",
+                &self.declared_identity(),
+                &[&contrast],
+            ),
             || self.contrast_uncertainty(contrast),
         )
     }
@@ -1066,6 +1108,11 @@ impl PreparedMechanismComposition {
         publish_mechanism(
             Some(ctx),
             "antecedent.mechanism_composition.PreparedMechanismComposition.sample",
+            question_of(
+                "antecedent.mechanism_composition.PreparedMechanismComposition.sample",
+                &self.declared_identity(),
+                &[&interventions, &n_rows],
+            ),
             || self.gaussian()?.sample(interventions, n_rows, ctx).map_err(model_refusal),
         )
     }
@@ -1085,6 +1132,11 @@ impl PreparedMechanismComposition {
         publish_mechanism(
             Some(ctx),
             "antecedent.mechanism_composition.PreparedMechanismComposition.finite_law",
+            question_of(
+                "antecedent.mechanism_composition.PreparedMechanismComposition.finite_law",
+                &self.declared_identity(),
+                &[&interventions],
+            ),
             || self.finite()?.law(interventions, ctx).map_err(model_refusal),
         )
     }
@@ -1203,6 +1255,11 @@ impl PreparedMechanismComposition {
         publish_mechanism(
             Some(ctx),
             "antecedent.mechanism_composition.PreparedMechanismComposition.export",
+            question_of(
+                "antecedent.mechanism_composition.PreparedMechanismComposition.export",
+                &self.declared_identity(),
+                &[&query],
+            ),
             || {
                 let wire = MechanismCompositionArtifactWire::seal(&self.spec, query, ctx)
                     .map_err(artifact_refusal)?;

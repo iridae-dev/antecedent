@@ -548,7 +548,20 @@ impl NativeJointDesignResult {
     /// # Errors
     /// Invalid level or coefficients, a level the retained law cannot resolve, a withheld or
     /// unbounded component, or a law that carries no joint uncertainty.
+    #[deprecated(
+        since = "3.1.0",
+        note = "a bare interval, derived again at the caller's level with no calibration key; use contrast_interval_reading, which publishes the interval with its basis and its standing against the coverage records"
+    )]
     pub fn contrast_interval(
+        &self,
+        coefficients: &[f64],
+        level: f64,
+    ) -> Result<[f64; 2], JointPanelError> {
+        self.retained_contrast_interval(coefficients, level)
+    }
+
+    /// The interval [`Self::contrast_interval_reading`] publishes with its calibration key.
+    fn retained_contrast_interval(
         &self,
         coefficients: &[f64],
         level: f64,
@@ -896,13 +909,14 @@ impl NativeJointDesignResult {
     /// the shipped coverage records: calibrated only at a measured level, construction,
     /// support condition, sample size and resampling or posterior size.
     /// # Errors
-    /// As [`Self::contrast_interval`] and [`Self::contrast_interval_basis`].
+    /// As [`Self::contrast_interval_basis`], and the refusals of the retained law's interval
+    /// (invalid level or coefficients, a level the law cannot resolve, a withheld component).
     pub fn contrast_interval_reading(
         &self,
         coefficients: &[f64],
         level: f64,
     ) -> Result<super::super::JointResponseReading<[f64; 2]>, JointPanelError> {
-        let bounds = self.contrast_interval(coefficients, level)?;
+        let bounds = self.retained_contrast_interval(coefficients, level)?;
         let basis = self.contrast_interval_basis(level)?;
         let calibration =
             crate::analysis::joint_law_composed_basis::slot_for("joint_panel.joint_design", &basis);

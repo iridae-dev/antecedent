@@ -62,7 +62,7 @@ pub fn mnar_sensitivity(
         "mnar_sensitivity",
         crate::analysis::supplied_terminal::rendered_question(
             "antecedent.mnar_sensitivity.v1",
-            &[spec],
+            &[&data_identity(data), spec],
         ),
     )
     .map_err(|refusal| MnarSensitivityError {
@@ -71,6 +71,29 @@ pub fn mnar_sensitivity(
         message: refusal.message().to_owned(),
     })?;
     publication.finish(antecedent_validate::mnar_sensitivity::mnar_sensitivity(data, spec))
+}
+
+/// Identity of the data a sensitivity analysis reads: the treatment, the outcome with its
+/// missing entries and the covariate columns, by their exact values.
+fn data_identity(data: &MnarData<'_>) -> [u8; 32] {
+    let mut writer = antecedent_core::CanonicalWriter::new("antecedent.mnar_sensitivity.data.v1");
+    writer.word(data.treatment.len() as u64).reals(data.treatment);
+    writer.word(data.outcome.len() as u64);
+    for outcome in data.outcome {
+        match outcome {
+            Some(value) => {
+                writer.word(1).real(*value);
+            }
+            None => {
+                writer.word(0);
+            }
+        }
+    }
+    writer.word(data.covariates.len() as u64);
+    for column in data.covariates {
+        writer.word(column.len() as u64).reals(column);
+    }
+    writer.finish()
 }
 
 fn unreadable(message: String) -> MnarSensitivityError {
@@ -246,4 +269,27 @@ pub fn mnar_sensitivity_for_study(
         Err(error) => return Err(not_valid(format!("the adjustment set is invalid: {error}"))),
     }
     run_ids(table, query.treatment, query.outcome, adjustment, spec)
+}
+
+#[cfg(test)]
+mod identity_tests {
+    use super::*;
+
+    #[test]
+    fn the_program_identity_covers_the_data() {
+        let treatment = [0.0, 1.0, 0.0, 1.0];
+        let outcome = [Some(1.0), Some(2.0), None, Some(3.0)];
+        let changed = [Some(1.0), Some(2.0), None, Some(3.5)];
+        let missing = [Some(1.0), Some(2.0), Some(0.0), Some(3.0)];
+        let base = data_identity(&MnarData::new(&treatment, &outcome));
+        assert_eq!(base, data_identity(&MnarData::new(&treatment, &outcome)));
+        assert_ne!(base, data_identity(&MnarData::new(&treatment, &changed)));
+        assert_ne!(base, data_identity(&MnarData::new(&treatment, &missing)));
+        let column = [0.1, 0.2, 0.3, 0.4];
+        let columns: [&[f64]; 1] = [&column];
+        assert_ne!(
+            base,
+            data_identity(&MnarData::new(&treatment, &outcome).with_covariates(&columns))
+        );
+    }
 }

@@ -943,7 +943,7 @@ pub fn evaluate_graph(
 ///
 /// Propagates model fit / assignment failures.
 pub fn fit_gcm(graph: Dag, data: &TabularData) -> Result<FittedGcm, CausalError> {
-    let publication = admit_mechanism_selection(None, "fit_gcm")?;
+    let (_, publication) = admit_mechanism_selection(None, "fit_gcm", &graph, data, &[])?;
     publication.finish(fit_gcm_internal(graph, data))
 }
 
@@ -952,23 +952,38 @@ pub(crate) fn fit_gcm_internal(graph: Dag, data: &TabularData) -> Result<FittedG
 }
 
 /// Enter the mechanism-selection family: under the caller's context when it holds one,
-/// otherwise under the default context.
+/// otherwise under the default context. The program's identity covers the entry, the graph,
+/// the table the mechanisms are fitted to and the selection declared for the fit (`selection`),
+/// so a fit of other data or another candidate set is another program. A caller's context is
+/// returned scoped to the program, which the fit runs under.
 fn admit_mechanism_selection(
     ctx: Option<&ExecutionContext>,
     entry: &'static str,
-) -> Result<crate::analysis::supplied_terminal::FamilyPublication, CausalError> {
+    graph: &Dag,
+    data: &TabularData,
+    selection: &[&dyn std::fmt::Debug],
+) -> Result<
+    (Option<ExecutionContext>, crate::analysis::supplied_terminal::FamilyPublication),
+    CausalError,
+> {
     use crate::analysis::supplied_terminal::{
-        enter_family, enter_family_unscoped, rendered_question,
+        enter_family_dispatch, enter_family_unscoped, rendered_question, table_identity,
     };
 
     let cell = crate::planner::lowered::ProgramCell::GcmMechanismSelection;
     let evaluator = "gcm fit mechanism selection";
-    let question = rendered_question("antecedent.gcm.mechanism_selection.v1", &[&entry]);
+    let table = table_identity(data);
+    let mut parts: Vec<&dyn std::fmt::Debug> = Vec::with_capacity(3 + selection.len());
+    parts.extend([&entry as &dyn std::fmt::Debug, graph, &table]);
+    parts.extend_from_slice(selection);
+    let question = rendered_question("antecedent.gcm.mechanism_selection.v1", &parts);
     match ctx {
-        Some(ctx) => enter_family(ctx, cell, evaluator, question)
-            .map(|(_, publication)| publication)
+        Some(ctx) => enter_family_dispatch(ctx, cell, evaluator, question)
+            .map(|(scoped, publication)| (Some(scoped), publication))
             .map_err(CausalError::from),
-        None => enter_family_unscoped(cell, evaluator, question).map_err(CausalError::from),
+        None => enter_family_unscoped(cell, evaluator, question)
+            .map(|publication| (None, publication))
+            .map_err(CausalError::from),
     }
 }
 
@@ -1005,7 +1020,8 @@ pub fn fit_gcm_counterfactual(
     graph: &Arc<Dag>,
     data: &TabularData,
 ) -> Result<FittedGcm, CausalError> {
-    let publication = admit_mechanism_selection(None, "fit_gcm_counterfactual")?;
+    let (_, publication) =
+        admit_mechanism_selection(None, "fit_gcm_counterfactual", graph, data, &[])?;
     publication.finish(fit_gcm_counterfactual_internal(graph, data))
 }
 
@@ -1043,7 +1059,8 @@ pub fn fit_gcm_with(
     registry: &MechanismRegistry,
     options: &SelectionOptions,
 ) -> Result<FittedGcm, CausalError> {
-    let publication = admit_mechanism_selection(None, "fit_gcm_with")?;
+    let (_, publication) =
+        admit_mechanism_selection(None, "fit_gcm_with", &graph, data, &[registry, options])?;
     publication.finish(fit_gcm_with_internal(graph, data, registry, options))
 }
 
@@ -1071,7 +1088,9 @@ pub fn fit_gcm_polled(
     selection: Option<(&MechanismRegistry, &SelectionOptions)>,
     ctx: &ExecutionContext,
 ) -> Result<FittedGcm, CausalError> {
-    let publication = admit_mechanism_selection(Some(ctx), "fit_gcm_polled")?;
+    let (scoped, publication) =
+        admit_mechanism_selection(Some(ctx), "fit_gcm_polled", &graph, data, &[&selection])?;
+    let ctx = scoped.as_ref().unwrap_or(ctx);
     let compiled = CompiledCausalModel::compile(graph)?;
     let standard = MechanismRegistry::standard();
     let defaults = SelectionOptions::default();

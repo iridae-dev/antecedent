@@ -1710,7 +1710,7 @@ pub mod nested_markov_binary {
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<PilotReport, Box<antecedent_estimate::nested_markov_binary::NestedMarkovRefusal>>
     {
-        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
             ctx,
             crate::planner::lowered::ProgramCell::BinaryNestedMarkovPilot,
             "evaluate_nested_markov_pilot",
@@ -1730,7 +1730,7 @@ pub mod nested_markov_binary {
             })
         })?;
         publication.finish(antecedent_estimate::nested_markov_binary::evaluate_nested_markov_pilot(
-            input, options, ctx,
+            input, options, &scoped,
         ))
     }
 }

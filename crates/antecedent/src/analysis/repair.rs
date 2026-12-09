@@ -120,13 +120,20 @@ pub fn repair_contract(
     limits: RepairLimits,
     ctx: &ExecutionContext,
 ) -> Result<RepairReport, RepairError> {
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
         ctx,
         crate::planner::lowered::ProgramCell::CallerRepairRanking,
         "antecedent.analysis.repair.repair_contract",
         crate::analysis::supplied_terminal::rendered_question(
             "antecedent.repair.contract.v1",
-            &[&candidates, &objective, &limits],
+            &[
+                &family.family_id(),
+                &family.contract_id(),
+                &family.unresolved_obligations(),
+                &candidates,
+                &objective,
+                &limits,
+            ],
         ),
     )
     .map_err(|refusal| RepairError {
@@ -135,7 +142,7 @@ pub fn repair_contract(
         message: refusal.to_string(),
         receipt: None,
     })?;
-    publication.finish(antecedent_design::repair(family, candidates, objective, limits, ctx))
+    publication.finish(antecedent_design::repair(family, candidates, objective, limits, &scoped))
 }
 
 /// Read a `repair_search_receipt_v1` container and replay it under the
@@ -151,7 +158,7 @@ pub fn consume_repair_artifact(
     limits: RepairConsumeLimits,
     ctx: &ExecutionContext,
 ) -> Result<(RepairReportArtifact, RepairReport), RepairArtifactError> {
-    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter_family_dispatch(
         ctx,
         crate::planner::lowered::ProgramCell::RepairSearchReceipt,
         "antecedent.analysis.repair.consume_repair_artifact",
@@ -166,6 +173,6 @@ pub fn consume_repair_artifact(
         message: refusal.to_string(),
     })?;
     let artifact = RepairReportArtifact::from_bytes(bytes)?;
-    let report = artifact.consume(limits, ctx)?;
+    let report = artifact.consume(limits, &scoped)?;
     publication.finish(Ok((artifact, report)))
 }

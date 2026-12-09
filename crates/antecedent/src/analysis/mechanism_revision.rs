@@ -150,7 +150,7 @@ use super::mechanism_composition::{
     DependenceInput, MechanismCompositionRefusal, MechanismCompositionRequest, MechanismInput,
     MechanismRefit, MechanismSource, PreparedMechanismComposition, declaration_of,
     dependence_describes_estimates, joint_law_not_for_revised_estimates,
-    model_refusal as composition_refusal, publish_mechanism_in,
+    model_refusal as composition_refusal, publish_mechanism_in, question_of,
 };
 
 type Refusal = MechanismCompositionRefusal;
@@ -319,13 +319,17 @@ fn structural_refusal(error: &StructuralError) -> Refusal {
 }
 
 /// Publish through the program family of a mechanism revision operation.
+///
+/// `question` identifies every input of the call ([`question_of`]): the program of one call is
+/// not the program of another.
 fn publish_revision<T>(
     ctx: Option<&ExecutionContext>,
     cell: crate::planner::lowered::ProgramCell,
     entry: &'static str,
+    question: [u8; 32],
     compute: impl FnOnce() -> Result<T, Refusal>,
 ) -> Result<T, Refusal> {
-    publish_mechanism_in(ctx, cell, entry, compute).map_err(|mut refusal| {
+    publish_mechanism_in(ctx, cell, entry, question, compute).map_err(|mut refusal| {
         // A publication refusal names the revision family's own detail.
         for item in &mut refusal.refusals {
             if item.detail
@@ -1483,7 +1487,11 @@ impl MechanismRevisionSession {
                 "antecedent.mechanism_revision.MechanismRevisionSession.stack_interventional",
             ),
         };
-        publish_revision(Some(ctx), cell, entry, || {
+        let candidate_identities: Vec<String> =
+            candidates.iter().map(StackCandidate::declared_identity).collect();
+        let question =
+            question_of(entry, &candidate_identities, &[&validation, &memberships, &config]);
+        publish_revision(Some(ctx), cell, entry, question, || {
             // The gate reads the ledger only; running it here lets the unit publish its own
             // overlap refusals.
             let report = check_stacking_memberships(ledger.ledger(), &memberships)
@@ -1662,6 +1670,11 @@ impl MechanismRevisionSession {
             Some(ctx),
             POOLING_CELL,
             "antecedent.mechanism_revision.MechanismRevisionSession.pool",
+            question_of(
+                "antecedent.mechanism_revision.MechanismRevisionSession.pool",
+                request,
+                &[],
+            ),
             || {
                 // The gate reads the ledger only; running it here lets the unit publish its own
                 // exchangeability and overlap refusals.
@@ -1766,6 +1779,12 @@ pub struct StackCandidate {
 }
 
 impl StackCandidate {
+    /// The candidate as a declared input of a program: its label, its composition with every
+    /// number of its model, and its version.
+    fn declared_identity(&self) -> String {
+        format!("{}|{}|{:?}", self.label, self.composition.declared_identity(), self.version)
+    }
+
     /// The identity of the structure the candidate stands for: its declared graph and the
     /// composition compiled for it. The label is a display name and never an identity.
     fn atom_id(&self) -> Result<String, Refusal> {
@@ -1847,6 +1866,16 @@ pub struct StackedMechanismComposition {
     history: Vec<LineageStep>,
     /// A candidate rests on a version made from a discovered structure.
     selection_dependent: bool,
+}
+
+impl StackedMechanismComposition {
+    /// The stack as a declared input of a program: its fitted models, its configuration and each
+    /// candidate it mixes.
+    fn declared_identity(&self) -> String {
+        let candidates: Vec<String> =
+            self.candidates.iter().map(StackCandidate::declared_identity).collect();
+        format!("{:?}|{:?}|{}", self.stack, self.config, candidates.join(","))
+    }
 }
 
 /// One action of a decision over a stack: the regime its outcome column is read under and the
@@ -1933,6 +1962,11 @@ impl StackedMechanismComposition {
             None,
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.mixture_mean_contrast",
+            question_of(
+                "antecedent.mechanism_revision.StackedMechanismComposition.mixture_mean_contrast",
+                &self.declared_identity(),
+                &[&contrast],
+            ),
             || self.gaussian()?.mixture_mean_contrast(contrast).map_err(stacked_refusal),
         )
     }
@@ -1952,6 +1986,11 @@ impl StackedMechanismComposition {
             None,
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.mean_contrast_uncertainty",
+            question_of(
+                "antecedent.mechanism_revision.StackedMechanismComposition.mean_contrast_uncertainty",
+                &self.declared_identity(),
+                &[&contrast, &dependence],
+            ),
             || {
                 self.require_interval_claimable()?;
                 self.gaussian()?
@@ -1975,6 +2014,11 @@ impl StackedMechanismComposition {
             None,
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.outcome_interval",
+            question_of(
+                "antecedent.mechanism_revision.StackedMechanismComposition.outcome_interval",
+                &self.declared_identity(),
+                &[&interventions, &outcome, &level],
+            ),
             || {
                 self.require_interval_claimable()?;
                 self.gaussian()?
@@ -1997,6 +2041,11 @@ impl StackedMechanismComposition {
             None,
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.outcome_mixture",
+            question_of(
+                "antecedent.mechanism_revision.StackedMechanismComposition.outcome_mixture",
+                &self.declared_identity(),
+                &[&interventions, &outcome],
+            ),
             || self.gaussian()?.outcome_mixture(interventions, outcome).map_err(stacked_refusal),
         )
     }
@@ -2017,6 +2066,11 @@ impl StackedMechanismComposition {
             None,
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.contrast_interval",
+            question_of(
+                "antecedent.mechanism_revision.StackedMechanismComposition.contrast_interval",
+                &self.declared_identity(),
+                &[&contrast, &level],
+            ),
             || {
                 self.require_interval_claimable()?;
                 self.gaussian()?.contrast_interval(contrast, level).map_err(stacked_refusal)
@@ -2041,6 +2095,11 @@ impl StackedMechanismComposition {
             Some(ctx),
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.sample",
+            question_of(
+                "antecedent.mechanism_revision.StackedMechanismComposition.sample",
+                &self.declared_identity(),
+                &[&interventions, &n_rows],
+            ),
             || self.gaussian()?.sample(interventions, n_rows, ctx).map_err(stacked_refusal),
         )
     }
@@ -2060,6 +2119,11 @@ impl StackedMechanismComposition {
             Some(ctx),
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.outcome_distribution",
+            question_of(
+                "antecedent.mechanism_revision.StackedMechanismComposition.outcome_distribution",
+                &self.declared_identity(),
+                &[&interventions, &outcome],
+            ),
             || {
                 self.finite()?
                     .outcome_distribution(interventions, outcome, ctx)
@@ -2083,6 +2147,11 @@ impl StackedMechanismComposition {
             Some(ctx),
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.event_probability",
+            question_of(
+                "antecedent.mechanism_revision.StackedMechanismComposition.event_probability",
+                &self.declared_identity(),
+                &[&interventions, &event],
+            ),
             || self.finite()?.event_probability(interventions, event, ctx).map_err(stacked_refusal),
         )
     }
@@ -2164,6 +2233,11 @@ impl StackedMechanismComposition {
             Some(ctx),
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.arm_evidence",
+            question_of(
+                "antecedent.mechanism_revision.StackedMechanismComposition.arm_evidence",
+                &self.declared_identity(),
+                &[&outcome, &arms, &draws],
+            ),
             || {
                 let invalid = |why: String| unsupported(&why);
                 let columns: Vec<ScientificQuantity> = arms
@@ -2297,6 +2371,11 @@ impl StackedMechanismComposition {
             None,
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.decide",
+            question_of(
+                "antecedent.mechanism_revision.StackedMechanismComposition.decide",
+                &self.declared_identity(),
+                &[contract, &atoms],
+            ),
             || {
                 let result =
                     evaluate_structural(contract, &atoms).map_err(|e| structural_refusal(&e))?;
@@ -2355,6 +2434,11 @@ impl StackedMechanismComposition {
             Some(ctx),
             STACKED_CELL,
             "antecedent.mechanism_revision.StackedMechanismComposition.export",
+            question_of(
+                "antecedent.mechanism_revision.StackedMechanismComposition.export",
+                &self.declared_identity(),
+                &[&query],
+            ),
             || {
                 let family = match &self.stack {
                     Stack::Gaussian(_) => "linear_gaussian",
@@ -2559,6 +2643,7 @@ impl PooledMechanismSet {
             Some(ctx),
             if self.joint.is_some() { JOINT_CELL } else { POOLING_CELL },
             "antecedent.mechanism_revision.PooledMechanismSet.export",
+            question_of("antecedent.mechanism_revision.PooledMechanismSet.export", self, &[]),
             || {
                 let wire = match (&self.joint, &self.premises) {
                     (Some(joint), _) => MechanismRevisionArtifactWire::seal_joint_pooling(
