@@ -45,11 +45,23 @@ pub use simulation::{sample_sde_paths, simulate_sde};
 use world::action_cell;
 pub use world::{BASELINE_WORLD, SdeAction, SdeContrast, SdeWorld, WorldPlan};
 
-/// Largest state dimension.
+/// Historical ceiling on the state dimension.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: certification is charged to the fit work limit of the execution context; removed in 4.0"
+)]
 pub const MAX_SDE_STATE: usize = 16;
-/// Largest number of external inputs.
+/// Historical ceiling on the number of external inputs.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: certification is charged to the fit work limit of the execution context; removed in 4.0"
+)]
 pub const MAX_SDE_INPUTS: usize = 8;
-/// Largest number of named parameters.
+/// Historical ceiling on the number of named parameters.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: certification is charged to the fit work limit of the execution context; removed in 4.0"
+)]
 pub const MAX_SDE_PARAMETERS: usize = 64;
 /// Largest number of knots of one input or action schedule.
 #[deprecated(
@@ -81,7 +93,6 @@ pub const MAX_SDE_RETAINED_CELLS: usize = 1 << 25;
     note = "scheme steps are charged to the execution context's fit work limit; removed in 4.0"
 )]
 pub const MAX_SDE_STEP_EVALUATIONS: u64 = 150_000_000;
-const MAX_PATH_SAMPLES: usize = 1 << 16;
 /// Iterations of a long loop between cancellation polls.
 const CANCEL_STRIDE: usize = 4096;
 const ROUNDING_MARGIN: f64 = 1e-9;
@@ -403,14 +414,19 @@ impl SdeSystem {
         let k = self.inputs.len();
         let p = self.parameters.len();
         if d == 0
-            || d > MAX_SDE_STATE
-            || k > MAX_SDE_INPUTS
-            || p > MAX_SDE_PARAMETERS
             || self.drift.len() != d
             || self.diffusion.len() != d
             || !(self.boundaries.is_empty() || self.boundaries.len() == d)
         {
             return Err(bad("SDE shape"));
+        }
+        // Certification differentiates each of the `d` drift and diffusion expressions with
+        // respect to every state, input and parameter over the declared box: work `d * d * (d + k + p)`.
+        let (dd, kk, pp) = (d as u128, k as u128, p as u128);
+        if dd * dd * (dd + kk + pp)
+            > u128::from(antecedent_core::numerical_admission::fit_work_limit())
+        {
+            return Err(bad("SDE shape exceeds the execution fit work limit"));
         }
         let mut names = std::collections::BTreeSet::new();
         for name in self
@@ -712,7 +728,7 @@ pub struct SdeSimulationPolicy {
     /// numerical-approximation error.
     #[serde(default = "default_true")]
     pub check_step: bool,
-    /// Retain the declared-step final state of every path (capped), keeping the joint
+    /// Retain the declared-step final state of every path (charged to the execution's memory limit), keeping the joint
     /// response distribution available beyond its moments.
     #[serde(default)]
     pub retain_final_samples: bool,
@@ -738,7 +754,6 @@ impl SdeSimulationPolicy {
             || self.paths < 2
             || !self.weak_tolerance.is_finite()
             || self.weak_tolerance < 0.0
-            || (self.retain_final_samples && self.paths > MAX_PATH_SAMPLES)
         {
             return Err(bad(
                 "SDE simulation policy (step > 0, steps divisible by output_every, at least 2 paths)",
