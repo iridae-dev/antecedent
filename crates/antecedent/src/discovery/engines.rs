@@ -430,7 +430,7 @@ pub(crate) fn discover_exact_pag_posterior(
 }
 
 /// Metropolis posterior over PAG classes of the Gaussian maximal ancestral graphs of two to
-/// eight variables.
+/// 31 variables (the width of the node-set masks); the context's fit work limit bounds the run.
 ///
 /// # Errors
 ///

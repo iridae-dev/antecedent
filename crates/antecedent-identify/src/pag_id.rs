@@ -84,9 +84,20 @@ pub struct PagIdentification {
     pub work: u64,
 }
 
+/// Bytes of live state each charged operation may add (a memo entry and its work-log share).
+const STEP_BYTES: u64 = 256;
+/// Storage leased from the admission pool at a time as the live state grows.
+const LEASE_CHUNK_BYTES: u64 = 1 << 20;
+
+/// The search budget with live state charged as it grows: every operation adds
+/// [`STEP_BYTES`], and storage is leased from the context's admission pool in chunks ahead
+/// of it, so the memory admitted follows what is actually used, not a worst case at the work
+/// limit.
 struct Meter<'a> {
     budget: SearchBudget<'a>,
     admitted_bytes: u64,
+    leased_bytes: u64,
+    leases: Vec<antecedent_core::execution::AdmissionLease>,
 }
 
 impl<'a> Meter<'a> {
@@ -96,9 +107,10 @@ impl<'a> Meter<'a> {
             // ProgramLimits rejects a visit at max_depth; SearchBudget includes its last level.
             depth: antecedent_expr::ProgramLimits::default().max_depth - 1,
         };
-        let budget = SearchBudget::with_memory(limits, admitted_bytes, ctx)
+        // The memory cap is the context's hard limit; the live bytes grow from the base state.
+        let budget = SearchBudget::with_memory(limits, u64::MAX, ctx)
             .map_err(|receipt| Self::error(&receipt, admitted_bytes))?;
-        Ok(Self { budget, admitted_bytes })
+        Ok(Self { budget, admitted_bytes, leased_bytes: admitted_bytes, leases: Vec::new() })
     }
 
     fn error(receipt: &SearchReceipt, bytes: u64) -> PagIdError {
@@ -125,6 +137,13 @@ impl<'a> Meter<'a> {
     }
 
     fn step(&mut self) -> Result<(), PagIdError> {
+        self.admitted_bytes = self.admitted_bytes.saturating_add(STEP_BYTES);
+        if self.admitted_bytes > self.leased_bytes {
+            let lease =
+                self.budget.lease_storage(LEASE_CHUNK_BYTES).map_err(|stop| self.stopped(stop))?;
+            self._leases.push(lease);
+            self.leased_bytes = self.leased_bytes.saturating_add(LEASE_CHUNK_BYTES);
+        }
         self.budget.charge(0, self.admitted_bytes).map_err(|stop| self.stopped(stop))
     }
 
@@ -630,11 +649,11 @@ pub fn identify_pag_direct(
     if population.trim().is_empty() {
         return Err(PagIdError::Invalid("the observational population is required"));
     }
+    // The base state is admitted here; the search's growth is admitted per operation by the
+    // meter, so the admission never under- or over-states what the run actually holds.
     let nodes = pag.node_count() as u64;
-    let estimate = nodes
-        .saturating_mul(256)
-        .saturating_add(nodes.saturating_mul(nodes).saturating_mul(48))
-        .saturating_add(ctx.id_work_limit().min(100_000).saturating_mul(256));
+    let estimate =
+        nodes.saturating_mul(256).saturating_add(nodes.saturating_mul(nodes).saturating_mul(48));
     let _lease = ctx.acquire_serial_numerical_admission(estimate)?;
     let mut meter = Meter::new(ctx, estimate)?;
     let graph = Graph::new(pag, &mut meter)?;
