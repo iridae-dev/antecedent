@@ -31,8 +31,6 @@ use antecedent_core::ExecutionContext;
 use antecedent_core::reason_details::mechanism_revision as reason;
 use antecedent_model::compose::{Domain, SampleTable, TabularRow};
 
-const REASON: &str = "verification: earn through assurance/verification/verification_records.py";
-
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(5)
 }
@@ -246,7 +244,6 @@ fn interventional_rows_separate_observationally_equivalent_structures_by_the_clo
         "capability",
         "structural.mechanism_revision_interventional_stacking"
     );
-    let _ = REASON;
     let fx = fixture();
     let (session, candidates) = gaussian_session(&fx);
     // Two rows, both under do(X = 1): y = 1 (a row A explains) and y = -0.5 (a row B explains).

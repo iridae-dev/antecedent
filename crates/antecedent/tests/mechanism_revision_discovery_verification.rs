@@ -42,8 +42,6 @@ use antecedent_model::compose::{
     UncertaintyMeaning,
 };
 
-const REASON: &str = "verification: earn through assurance/verification/verification_records.py";
-
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(5)
 }
@@ -229,7 +227,6 @@ fn validation_options(fx: &Fixture, source: SourceId) -> RevisionOptions<'_> {
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_collider_class_proposes_the_added_parent_with_its_obligation() {
     antecedent::evidence_unit!("capability", "structural.mechanism_revision_discovery_proposals");
-    let _ = REASON;
     let fx = fixture();
     let session = session(&fx);
     // X -> M <- Z against the live X -> M: exactly one parent is added, to M.

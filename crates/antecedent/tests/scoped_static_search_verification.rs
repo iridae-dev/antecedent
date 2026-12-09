@@ -27,8 +27,6 @@ use antecedent_discovery::selective::{
 
 const SEED: u64 = 4_242;
 const ROWS: usize = 4_000;
-const REASON: &str = "verification: earn through assurance/verification/verification_records.py";
-
 struct Lcg(u64);
 
 impl Lcg {
@@ -137,7 +135,6 @@ fn scoped(
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_scoped_oracle_search_equals_the_full_search_restricted_to_the_scope() {
     antecedent::evidence_unit!("capability", "discovery.scoped_static_search");
-    let _ = REASON;
     let (full_outcome, _) = full(3);
     let (scoped_outcome, _) = scoped(true_scope(), 3);
     let planted: Vec<Edge> = vec![
