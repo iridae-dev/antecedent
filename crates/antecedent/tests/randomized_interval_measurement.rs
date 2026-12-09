@@ -1101,6 +1101,7 @@ fn decision_margin_static_regime_bootstrap_delta_interval() {
 /// not left empty.
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[allow(clippy::too_many_lines, reason = "one fixture whose setup and assertions stay together")]
 #[doc = "antecedent-measurement-group 754 grid"]
 #[doc = "antecedent-measurement-assay capability:planning.decision_margin_interval_candidates adaptive_regime_bcacb3b2b9f5a2fad48f12ab6ad621524e720bc9f9aaffd2388383bda95561c7 cov.decision_evidence.observational.frequentist.delta_method_normal_95.l95.decision_margin_adaptive_regime_jackknife_delta_interval.v2_validation_none"]
 fn decision_margin_adaptive_regime_jackknife_delta_interval() {

@@ -8,7 +8,7 @@ use super::{
     ObservedLaw, Pair, ProposalBundle, ProposalReceipt, ProposalReceiptError, PyModule,
     PyModuleMethods, PyResult, REPAIR_PREFIX, RegimeId, RegimeKind, RepairContractStage,
     RepairReportArtifact, Serialize, ValuationBinding, Value, VariableId,
-    build_bundle_in as build_bundle, check_size, execution_context, intervention_assignments, json,
+    build_bundle, check_size, execution_context, intervention_assignments, json,
     on_arrival, parse_candidates, pyclass, pyfunction, pymethods, resolve, serialization,
     unframe_named_artifact, value_err, verify_bundle, wrap_pyfunction,
 };
