@@ -121,11 +121,11 @@ pub const MIN_CLUSTERS: usize = 2;
 /// Default Gaussian multiplier replicates of a simultaneous band.
 pub const DEFAULT_BAND_REPLICATES: usize = 2000;
 /// Retired replicate cap of a band. The cost of a band is bounded by the execution's
-/// composition work limit (replicates, times clusters, times coordinates) and its memory by the
+/// fit work limit (replicates, times clusters, times coordinates) and its memory by the
 /// admission pool; this value is no longer read.
 #[deprecated(note = "no longer enforced: a band is bounded by the execution's work limit")]
 pub const MAX_BAND_REPLICATES: usize = 100_000;
-/// Retired multiplier-operation cap of a band, superseded by the execution's composition work
+/// Retired multiplier-operation cap of a band, superseded by the execution's fit work
 /// limit; this value is no longer read.
 #[deprecated(note = "no longer enforced: a band is bounded by the execution's work limit")]
 pub const MAX_BAND_WORK: u128 = 10_000_000_000;
@@ -487,7 +487,7 @@ pub(crate) fn attach_band(
 /// Monte Carlo rank of [`NOMINAL_LEVEL`] among the replicate statistics.
 ///
 /// # Errors
-/// Fewer than two replicates, a coordinate out of range, a zero standard error, work (replicates times clusters times coordinates) above the execution's composition work
+/// Fewer than two replicates, a coordinate out of range, a zero standard error, work (replicates times clusters times coordinates) above the execution's fit work
 /// limit (typed refusals), admission or cancellation.
 pub fn sup_t_critical(
     residuals: &[f64],
@@ -521,16 +521,16 @@ pub fn sup_t_critical(
     let width = band_coordinates.len();
     let work =
         (replicates as u128).saturating_mul(g_count as u128).saturating_mul(width as u128 + 1);
-    if work > u128::from(ctx.composition_work_limit()) {
+    if work > u128::from(ctx.fit_work_limit()) {
         return Err(refuse(
             antecedent_core::reason_code!("execution_resource_limit"),
             "temporal_design.band_work_limit",
             &format!(
                 "a band of {replicates} replicates over {g_count} clusters and {width} \
-                 coordinates needs {work} multiplier operations, above the composition work \
+                 coordinates needs {work} multiplier operations, above the fit work \
                  limit {}. Next attempt: fewer replicates, a coarser grid, or a larger \
                  work limit",
-                ctx.composition_work_limit()
+                ctx.fit_work_limit()
             ),
         ));
     }
@@ -795,7 +795,7 @@ mod tests {
 
         // Replicates x clusters x coordinates past the execution's work limit is the typed
         // resource-limit refusal; the same band under the default limit is admitted.
-        let tight = ExecutionContext::for_tests(1).with_composition_work_limit(100);
+        let tight = ExecutionContext::for_tests(1).with_fit_work_limit(100);
         let error = sup_t_critical(&residuals, 2, 1.0, &se, &band, 50, &tight).unwrap_err();
         assert_eq!(error.reason_code(), Some("execution_resource_limit"), "{error:?}");
         let many = vec![1.0; 40_000 * 2];

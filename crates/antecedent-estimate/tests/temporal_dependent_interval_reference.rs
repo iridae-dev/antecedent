@@ -323,13 +323,9 @@ fn a_studentized_request_beyond_the_work_limit_is_refused_not_rerouted() {
         method: IntervalMethod::Studentized,
         ..DependentIntervalConfig::default()
     };
-    let error = dependent_unit_interval(
-        &panel,
-        &estimator,
-        &config,
-        &ctx().with_composition_work_limit(10_000),
-    )
-    .expect_err("a request for the bootstrap-t must not return another construction");
+    let error =
+        dependent_unit_interval(&panel, &estimator, &config, &ctx().with_fit_work_limit(10_000))
+            .expect_err("a request for the bootstrap-t must not return another construction");
     let (code, message) = refusal_message(error);
     assert_eq!(code, "route_not_supported");
     assert!(

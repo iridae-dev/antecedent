@@ -68,7 +68,7 @@ impl Default for ElasticNetSpec {
 }
 
 /// Retired tree-count cap, no longer read: a boosted fit's working set is admitted against the
-/// context's memory limit and its work is charged against the composition work limit.
+/// context's memory limit and its work is charged against the fit work limit.
 #[deprecated(note = "no longer enforced: a boosted fit is bounded by the execution budget")]
 pub const MAX_GBT_TREES: u32 = 10_000;
 
@@ -79,7 +79,7 @@ pub const MAX_GBT_DEPTH: u32 = 20;
 
 /// Gradient-boosted trees (Forust in F). Public name is not the provider.
 ///
-/// The size of a fit is bounded by the execution's memory limit and composition work limit,
+/// The size of a fit is bounded by the execution's memory limit and fit work limit,
 /// not by a cap on `trees` or `depth`; the fit refuses as [`LearnError::ResourceLimit`] or
 /// [`LearnError::Admission`] when the budget cannot fund it.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]

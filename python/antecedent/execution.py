@@ -219,6 +219,13 @@ class Execution:
     * ``hmc_work_limit`` -- bound on total HMC sampling and diagnostic work. ``None`` selects the
       engine default (4 billion); a higher value authorizes more work without changing the
       requested sampling schedule.
+    * ``composition_work_limit`` -- bound on the total logical operations of a composition route
+      and on the sampled draws of a Shapley attribution. ``None`` selects the engine default
+      (4 billion); a request over the bound is refused without reducing its declared counts.
+    * ``fit_work_limit`` -- bound on the total logical operations of a resampling or model-fitting
+      kernel: dependent-interval and band resampling, evidence synthesis, boosted-tree and
+      Gaussian-process fits, and the measurement-error and trajectory fits. ``None`` selects the
+      engine default (2**48), which admits every size the former fixed caps admitted.
     * ``temporal_materialization`` -- a :class:`TemporalMaterializationLimits`; ``None`` selects
       the engine defaults.
     * ``randomization_test`` -- a :class:`RandomizationTestLimits`; ``None`` selects the engine
@@ -249,6 +256,8 @@ class Execution:
     pulse_extrapolation_ranges: float | None = None
     exposure_probability_work_limit: int | None = None
     hmc_work_limit: int | None = None
+    composition_work_limit: int | None = None
+    fit_work_limit: int | None = None
     temporal_materialization: TemporalMaterializationLimits | None = None
     randomization_test: RandomizationTestLimits | None = None
     _handle: Any = field(init=False, repr=False, compare=False)
@@ -258,6 +267,8 @@ class Execution:
         _integer(self.threads, "threads", positive=True)
         _integer(self.exposure_probability_work_limit, "exposure_probability_work_limit")
         _integer(self.hmc_work_limit, "hmc_work_limit")
+        _integer(self.composition_work_limit, "composition_work_limit")
+        _integer(self.fit_work_limit, "fit_work_limit")
         if self.callback_failure_capacity is None:
             raise CausalTypeError("callback_failure_capacity must be an integer")
         _integer(self.callback_failure_capacity, "callback_failure_capacity")
@@ -304,6 +315,8 @@ class Execution:
                 callback_failure_capacity=self.callback_failure_capacity,
                 exposure_probability_work_limit=self.exposure_probability_work_limit,
                 hmc_work_limit=self.hmc_work_limit,
+                composition_work_limit=self.composition_work_limit,
+                fit_work_limit=self.fit_work_limit,
                 randomization_test_max_row_visits=(
                     None
                     if self.randomization_test is None

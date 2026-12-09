@@ -11,7 +11,7 @@ use antecedent_stats::{chol_log_det, chol_solve, cholesky_spd};
 
 /// Retired fixed row threshold of the exact fit, no longer read. Whether a fit is exact or
 /// inducing-point is decided from the execution's budget (see `exact_fit_fits_budget`): the
-/// exact grid search runs while its `25 * n^3 / 3` flops fit the composition work limit and its
+/// exact grid search runs while its `25 * n^3 / 3` flops fit the fit work limit and its
 /// `n^2` Gram matrices fit the memory limit, and the inducing-point approximation of
 /// [`GP_INDUCING_POINTS`] points otherwise.
 #[cfg(feature = "gaussian-process")]
@@ -26,24 +26,40 @@ pub const GP_INDUCING_POINTS: usize = 256;
 #[cfg(feature = "gaussian-process")]
 const INDUCING_JITTER: f64 = 1e-6;
 
-/// Whether the exact grid search fits the execution's budget: 25 cells of an `n x n` Cholesky
-/// (`n^3 / 3` flops each) against the composition work limit, and the Gram matrix plus its
-/// factor (`2 n^2` floats) against the memory limit. A fit with no execution context uses the
-/// default work limit and no memory limit. The decision is a function of the row count and the
-/// budget alone, so the same data under the same budget always takes the same route.
+/// Flops of the exact grid search at 1 000 rows (`25 * n^3 / 3`), the largest sample the exact
+/// fit served before its route was decided from the budget. The exact search is refit on every
+/// scoring fold, so past this cost the inducing-point fit is the reasonable candidate even when
+/// the budget would admit more; a smaller budget lowers the threshold further.
+#[cfg(feature = "gaussian-process")]
+const GP_EXACT_WORK_CEILING: f64 = 25.0 * 1.0e9 / 3.0;
+
+/// Whether the exact grid search is used: its `25 * n^3 / 3` flops (25 grid cells of an
+/// `n x n` Cholesky) must fit both the fit work limit and the exact-search ceiling, and the Gram
+/// matrix plus its factor (`2 n^2` floats) the memory limit. A fit with no execution context
+/// uses the default work limit and no memory limit. The route is a function of the row count and
+/// the budget alone, and an approximate fit is stated on its assignment
+/// ([`super::super::MechanismAssignment::fit_statement`]).
 #[cfg(feature = "gaussian-process")]
 fn exact_fit_fits_budget(n: usize, ctx: Option<&antecedent_core::ExecutionContext>) -> bool {
     let n = n as f64;
     let work = 25.0 * n * n * n / 3.0;
     let work_limit = ctx.map_or(
-        antecedent_core::ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT,
-        antecedent_core::ExecutionContext::composition_work_limit,
+        antecedent_core::ExecutionContext::DEFAULT_FIT_WORK_LIMIT,
+        antecedent_core::ExecutionContext::fit_work_limit,
     ) as f64;
     let bytes = 16.0 * n * n;
     let memory_ok = ctx
         .and_then(antecedent_core::ExecutionContext::memory_limit_bytes)
         .is_none_or(|limit| bytes <= limit as f64);
-    work <= work_limit && memory_ok
+    work <= work_limit.min(GP_EXACT_WORK_CEILING) && memory_ok
+}
+
+#[cfg(all(test, feature = "gaussian-process"))]
+pub(crate) fn exact_fit_fits_budget_for_tests(
+    n: usize,
+    ctx: Option<&antecedent_core::ExecutionContext>,
+) -> bool {
+    exact_fit_fits_budget(n, ctx)
 }
 
 /// Hyperparameter grid of the GP fit, on the data's own scale.
@@ -235,14 +251,14 @@ fn fit_inducing_gaussian_process(
     let m = rows.len();
     let work = 5.0 * n as f64 * (m as f64) * (m as f64);
     let work_limit = ctx.map_or(
-        antecedent_core::ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT,
-        antecedent_core::ExecutionContext::composition_work_limit,
+        antecedent_core::ExecutionContext::DEFAULT_FIT_WORK_LIMIT,
+        antecedent_core::ExecutionContext::fit_work_limit,
     );
     if work > work_limit as f64 {
         return Err(ModelError::Unsupported {
             message: format!(
                 "GaussianProcess inducing-point fit of {n} rows needs about {work:.2e} flops, \
-                 above the composition work limit {work_limit}; raise the work limit, use \
+                 above the fit work limit {work_limit}; raise the work limit, use \
                  another mechanism family or subsample for data this large"
             ),
         });

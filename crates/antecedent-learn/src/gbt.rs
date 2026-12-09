@@ -46,12 +46,12 @@ fn check_design_cells(rows: usize, cols: usize) -> Result<u64, LearnError> {
 }
 
 /// Refuse a fit whose work (one pass over the design per tree) exceeds the execution's
-/// composition work limit. Forust cannot be interrupted, so this is the bound on a started fit.
+/// fit work limit. Forust cannot be interrupted, so this is the bound on a started fit.
 fn check_fit_work(cells: u64, spec: GbtSpec, ctx: &ExecutionContext) -> Result<(), LearnError> {
     let work = u128::from(cells).saturating_mul(u128::from(spec.trees));
-    if work > u128::from(ctx.composition_work_limit()) {
+    if work > u128::from(ctx.fit_work_limit()) {
         return Err(LearnError::ResourceLimit {
-            message: "gradient-boosted trees work above the composition work limit",
+            message: "gradient-boosted trees work above the fit work limit",
         });
     }
     Ok(())
@@ -90,7 +90,7 @@ fn gbt_working_bytes(
 ///
 /// Forust offers no interrupt, so a started fit cannot be cancelled and runs to completion.
 /// [`LearnerFactory::fit`] therefore refuses a fit whose trees times design cells exceed the
-/// composition work limit, admits the working set it
+/// fit work limit, admits the working set it
 /// estimates from rows, features, trees and depth against the context's memory budget before the
 /// design is copied, and polls cancellation before it starts and after Forust returns.
 #[derive(Clone, Copy, Debug)]
@@ -309,18 +309,18 @@ mod limit_tests {
     }
 
     #[test]
-    fn fit_work_is_bounded_by_the_composition_work_limit() {
+    fn fit_work_is_bounded_by_the_fit_work_limit() {
         let (x, y) = fixture();
         let view = DesignView::from_column_major(&x, 8, 1).unwrap();
         let spec = GbtSpec { trees: 50, depth: 2, learning_rate: 0.1 };
         let learner = GbtLearner::new(spec, PredictionTask::Regression);
         // 50 trees x 8 cells = 400 operations: refused under a limit of 399, admitted at 400.
-        let tight = ExecutionContext::for_tests(1).with_composition_work_limit(399);
+        let tight = ExecutionContext::for_tests(1).with_fit_work_limit(399);
         assert!(matches!(
             learner.fit(view, TargetView::new(&y), None, &tight),
             Err(LearnError::ResourceLimit { .. })
         ));
-        let enough = ExecutionContext::for_tests(1).with_composition_work_limit(400);
+        let enough = ExecutionContext::for_tests(1).with_fit_work_limit(400);
         assert!(learner.fit(view, TargetView::new(&y), None, &enough).is_ok());
     }
 

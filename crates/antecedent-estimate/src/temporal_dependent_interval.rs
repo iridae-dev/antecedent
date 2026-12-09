@@ -34,13 +34,13 @@ use antecedent_core::{CanonicalWriter, ExecutionContext, reason_code};
 use crate::error::EstimationError;
 use crate::splitmix::{seed_mix, splitmix64};
 
-/// Retired replicate cap. The replicate count is bounded by the execution's composition work
+/// Retired replicate cap. The replicate count is bounded by the execution's fit work
 /// limit and memory limit instead (see `charge_interval_work`); this value is no longer read.
 #[deprecated(note = "no longer enforced: the replicate count is bounded by the execution budget")]
 pub const INTERVAL_MAX_REPLICATES: usize = 2000;
 /// Fewest replicates an interval may use.
 pub const INTERVAL_MIN_REPLICATES: usize = 20;
-/// Retired unit cap. The panel size is bounded by the execution's composition work limit and
+/// Retired unit cap. The panel size is bounded by the execution's fit work limit and
 /// memory limit instead; this value is no longer read.
 #[deprecated(note = "no longer enforced: the panel size is bounded by the execution budget")]
 pub const INTERVAL_MAX_UNITS: usize = 100_000;
@@ -66,7 +66,7 @@ pub const TEMPORAL_INTERVAL_UNSUPPORTED_HISTORY: &str =
 /// Detail: more replicates than the retired cap (no longer returned; the work limit refuses).
 pub const TEMPORAL_INTERVAL_TOO_MANY_REPLICATES: &str =
     antecedent_core::reason_details::temporal_interval::TOO_MANY_REPLICATES;
-/// Refusal detail: the studentized request exceeds the composition work limit.
+/// Refusal detail: the studentized request exceeds the fit work limit.
 pub(crate) const TEMPORAL_INTERVAL_STUDENTIZED_BOUNDS_EXCEEDED: &str =
     antecedent_core::reason_details::temporal_interval::STUDENTIZED_BOUNDS_EXCEEDED;
 
@@ -909,7 +909,7 @@ fn draw_units(panel: &TemporalUnitPanel, replicate_id: u64) -> (Vec<&UnitHistori
     (selected, crate::util::canonical_word(&digest))
 }
 
-/// Refuse a request whose resampling work exceeds the execution's composition work limit: one
+/// Refuse a request whose resampling work exceeds the execution's fit work limit: one
 /// estimate of the original panel plus one per replicate, each reading every unit and history.
 /// The replicate buffer is separately admitted against the memory limit in `run_replicates`.
 fn charge_interval_work(
@@ -921,16 +921,16 @@ fn charge_interval_work(
     let histories = panel.units.iter().map(|unit| unit.histories.len() as u128).sum::<u128>();
     let per_pass = histories.saturating_add(panel.units.len() as u128);
     let work = (config.replicates as u128).saturating_add(1).saturating_mul(per_pass);
-    if work > u128::from(ctx.composition_work_limit()) {
+    if work > u128::from(ctx.fit_work_limit()) {
         return Err(EstimationError::refused_detail(
             reason_code!("route_not_supported"),
             detail,
             format!(
                 "{} replicates over {} units need {work} logical operations, above the \
-                 composition work limit {}",
+                 fit work limit {}",
                 config.replicates,
                 panel.units.len(),
-                ctx.composition_work_limit()
+                ctx.fit_work_limit()
             ),
         ));
     }
@@ -1048,7 +1048,7 @@ fn studentize_replicates(
 /// count; `route_not_supported` with `temporal_interval.unsupported_history` when the original panel (or
 /// too large a fraction of replicates) leaves a needed history unsupported;
 /// `route_not_supported` with `temporal_interval.studentized_bounds_exceeded` when the replicates
-/// times the panel's histories exceed the execution's composition work limit;
+/// times the panel's histories exceed the execution's fit work limit;
 /// `transport_budget_cancel` on cancellation.
 pub fn dependent_unit_interval<E: TemporalEstimator + ?Sized>(
     panel: &TemporalUnitPanel,

@@ -29,11 +29,11 @@
 use thiserror::Error;
 
 /// Retired study-count cap, no longer read: the cost of a synthesis is charged against the
-/// execution's composition work limit instead.
+/// execution's fit work limit instead.
 #[deprecated(note = "no longer enforced: synthesis work is bounded by the execution budget")]
 pub const MAX_STUDIES: usize = 256;
 /// Retired tau-support cap, no longer read: the cost of a synthesis is charged against the
-/// execution's composition work limit instead.
+/// execution's fit work limit instead.
 #[deprecated(note = "no longer enforced: synthesis work is bounded by the execution budget")]
 pub const MAX_TAU_SUPPORT: usize = 4096;
 /// Label every [`DependenceEnvelope`] carries: it is an assumption range.
@@ -181,11 +181,11 @@ pub struct CovarianceCheck {
     pub has_cross_covariance: bool,
 }
 
-/// Refuse a synthesis whose logical work exceeds the active workflow's composition work limit
+/// Refuse a synthesis whose logical work exceeds the active workflow's fit work limit
 /// (the finite default outside a workflow).
 fn charge_synthesis_work(work: u128) -> Result<(), SynthesisError> {
-    if work > u128::from(antecedent_core::numerical_admission::composition_work_limit()) {
-        return Err(SynthesisError::Shape("synthesis work exceeds the composition work limit"));
+    if work > u128::from(antecedent_core::numerical_admission::fit_work_limit()) {
+        return Err(SynthesisError::Shape("synthesis work exceeds the fit work limit"));
     }
     Ok(())
 }

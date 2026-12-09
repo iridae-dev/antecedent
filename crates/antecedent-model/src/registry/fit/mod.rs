@@ -24,6 +24,8 @@ mod tree;
 
 /// Family-specific fitters used by [`fit_family_weighted`].
 pub(super) use basis::*;
+#[cfg(all(test, feature = "gaussian-process"))]
+pub(super) use gp::exact_fit_fits_budget_for_tests;
 #[cfg(feature = "gaussian-process")]
 use gp::fit_gaussian_process;
 use hierarchical::{fit_hierarchical_glm, fit_hierarchical_linear};

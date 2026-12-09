@@ -258,6 +258,31 @@ pub struct MechanismAssignment {
     pub provenance: SelectionProvenance,
 }
 
+impl MechanismAssignment {
+    /// A statement of the fitting route when it was not the default, or `None`.
+    ///
+    /// A Gaussian-process mechanism is fit by the exact grid search while that search fits the
+    /// execution's work and memory budget, and by the inducing-point approximation otherwise.
+    /// The approximation keeps fewer training rows than the partition covered, so the route is
+    /// read off the fitted slot and [`SelectionProvenance::n_rows`]: the statement names the
+    /// approximation and its inducing-point count, and is absent for an exact fit or any other
+    /// family.
+    #[must_use]
+    pub fn fit_statement(&self) -> Option<String> {
+        match &self.fitted {
+            MechanismSlot::GaussianProcess { n_train, .. } if *n_train < self.provenance.n_rows => {
+                Some(format!(
+                    "gaussian_process_inducing_points: {n_train} inducing points stand in for \
+                     {} rows because the exact grid search exceeds the execution's fit work or \
+                     memory budget",
+                    self.provenance.n_rows
+                ))
+            }
+            _ => None,
+        }
+    }
+}
+
 /// Which rule decided that a node draws its mechanism from the discrete or the
 /// continuous family list.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
@@ -1119,14 +1144,14 @@ mod tests {
         assert_eq!(super::select::distinct_level_count(&[0.0, -0.0, 1e-8], 8), Some(2));
     }
 
-    /// When the O(n³) exact grid exceeds the execution's composition work limit, the GP family is
-    /// fit with inducing points instead and stays a scored candidate (the sparse fit keeps at
-    /// most [`GP_INDUCING_POINTS`] training rows in its slot). 900 rows is past the default
-    /// limit (`25 n³ / 3 ≈ 6e9` against `4e9`).
+    /// When the O(n³) exact grid exceeds the exact-search cost ceiling (1 000 rows at the default
+    /// budget) or the execution's fit work or memory budget, the GP family is fit with inducing
+    /// points instead and stays a scored candidate (the sparse fit keeps at most
+    /// [`GP_INDUCING_POINTS`] training rows in its slot).
     #[cfg(feature = "gaussian-process")]
     #[test]
     fn gp_family_uses_inducing_points_when_the_exact_fit_exceeds_the_work_budget() {
-        let n = 900;
+        let n = 1_001;
         let mut b = CausalSchemaBuilder::new();
         for name in ["x", "y"] {
             b.add_variable(
@@ -1167,6 +1192,37 @@ mod tests {
             child.failed_families
         );
         assert!(child.candidates.iter().any(|c| c.family == MechanismFamily::GaussianProcess));
+        // The route is stated, not silent: an inducing-point fit says so on its assignment.
+        let mut stated = child.clone();
+        stated.provenance.n_rows = n;
+        stated.fitted = MechanismSlot::GaussianProcess {
+            length_scale: 1.0,
+            variance: 1.0,
+            noise_std: 0.1,
+            mean: 0.0,
+            x_train: Arc::from(vec![0.0; 3]),
+            n_train: 3,
+            n_parents: 1,
+            alpha: Arc::from(vec![0.0; 3]),
+        };
+        let statement = stated.fit_statement().expect("an approximate fit is stated");
+        assert!(statement.contains("gaussian_process_inducing_points"), "{statement}");
+        assert!(statement.contains("3 inducing points"), "{statement}");
+        stated.provenance.n_rows = 3;
+        assert!(stated.fit_statement().is_none());
+    }
+
+    #[cfg(feature = "gaussian-process")]
+    #[test]
+    fn gp_route_is_decided_from_the_work_and_memory_budget() {
+        use super::fit::exact_fit_fits_budget_for_tests as fits;
+        let default = ExecutionContext::for_tests(1);
+        // Every size the exact fit served before stays exact at the default budget.
+        assert!(fits(1_000, Some(&default)));
+        assert!(!fits(1_001, Some(&default)));
+        // A small work or memory budget moves the same size to the approximation.
+        assert!(!fits(200, Some(&default.with_fit_work_limit(1_000))));
+        assert!(!fits(200, Some(&default.with_memory_limit(Some(1_000)))));
     }
 
     #[test]
