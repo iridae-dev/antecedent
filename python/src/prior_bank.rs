@@ -1439,11 +1439,7 @@ fn gamma_poisson_posterior_py(
     d.set_item("exposure", posterior.exposure())?;
     d.set_item("log_marginal_likelihood", posterior.log_marginal_likelihood())?;
     if let Some(t) = predictive_exposure {
-        let top = predictive_max.unwrap_or_else(|| {
-            let mean = posterior.predictive_mean(t);
-            let sd = posterior.predictive_variance(t).sqrt();
-            (mean + 8.0 * sd + 10.0) as u64
-        });
+        let top = predictive_max.unwrap_or_else(|| posterior.predictive_table_bound(t));
         let pmf = (0..=top)
             .map(|y| posterior.predictive_pmf(y, t))
             .collect::<Result<Vec<_>, _>>()
