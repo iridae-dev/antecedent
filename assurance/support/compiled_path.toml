@@ -4981,27 +4981,23 @@ disposition = "not_scientific"
 reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
 [[row]]
 path = "antecedent_prob::BetaBinomialPosterior::posterior"
-disposition = "forwarder"
-unit = "AssociationStatic"
-direct = true
+disposition = "not_scientific"
+reason = "the closed-form conjugate update of the declared prior by the observed counts: its hyperparameters are the posterior the mean, variance, quantiles and credible interval of the same type read, and it estimates nothing further"
 [[row]]
 path = "antecedent_prob::BetaBinomialPosterior::prior"
-disposition = "forwarder"
-unit = "AssociationStatic"
-direct = true
+disposition = "not_scientific"
+reason = "reads back the declared prior hyperparameters; it computes nothing"
 [[row]]
 path = "antecedent_prob::BetaSource::power_prior"
 disposition = "consumer"
 [[row]]
 path = "antecedent_prob::GammaPoissonPosterior::posterior"
-disposition = "forwarder"
-unit = "AssociationStatic"
-direct = true
+disposition = "not_scientific"
+reason = "the closed-form conjugate update of the declared prior by the observed counts: its hyperparameters are the posterior the mean, variance, quantiles and credible interval of the same type read, and it estimates nothing further"
 [[row]]
 path = "antecedent_prob::GammaPoissonPosterior::prior"
-disposition = "forwarder"
-unit = "AssociationStatic"
-direct = true
+disposition = "not_scientific"
+reason = "reads back the declared prior hyperparameters; it computes nothing"
 [[row]]
 path = "antecedent_prob::GammaSource::power_prior"
 disposition = "consumer"
