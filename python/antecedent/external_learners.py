@@ -515,7 +515,7 @@ def _fit_static_ate(
         tuple(receipts),
         policy,
         None if propensity is None else tuple(propensity),
-        tuple(identification),
+        identification,
     )
 
 
@@ -1004,7 +1004,7 @@ def _static_result(spec: Mapping[str, Any]) -> Any:
         estimator=effect.estimator,
         method=effect.score,
         adjustment=effect.adjustment_set,
-        identification=effect.identification,
+        identification=cast(tuple[str, str, int, int], effect.identification),
         provenance={
             "fold_receipts": effect.receipts,
             "fold_ids": effect.fold_ids,
@@ -1119,7 +1119,10 @@ def _temporal_result(spec: Mapping[str, Any]) -> Any:
         method,
         np.asarray([treatment[row] for row in scored], dtype=np.float64),
         np.asarray([outcome[row] for row in scored], dtype=np.float64),
-        **{key: np.asarray(values, dtype=np.float64) for key, values in arrays.items()},
+        **cast(
+            "dict[str, Any]",
+            {key: np.asarray(values, dtype=np.float64) for key, values in arrays.items()},
+        ),
         propensity_clip=learners.propensity_clip,
         **native_controls(
             execution,

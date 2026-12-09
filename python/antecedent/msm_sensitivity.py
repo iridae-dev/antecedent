@@ -52,8 +52,8 @@ from ._native import msm_sensitivity_artifact_run as _artifact_run
 from ._native import msm_sensitivity_run as _run
 from ._refusal import raise_refusal
 from ._validate import real
-from .execution import Execution, native_controls
 from .errors import CausalTypeError, CausalValueError, StructuredRefusal
+from .execution import Execution, native_controls
 from .joint_distribution import ScientificQuantity
 from .outcomes import require_success
 from .sensitivity_decision import SensitivityAction, SensitivityArtifact
@@ -701,7 +701,9 @@ def from_analysis(
     # treatment level, a stratum missing an arm and a sample beyond its reading.
     sample = [np.asarray(table[name], dtype=np.float64) for name in required]
     strata = [
-        MsmStratum(mass, propensity, OutcomeLaw(tv, tp), OutcomeLaw(cv, cp))
+        MsmStratum(
+            mass, propensity, OutcomeLaw(tuple(tv), tuple(tp)), OutcomeLaw(tuple(cv), tuple(cp))
+        )
         for mass, propensity, tv, tp, cv, cp in _empirical_strata(
             sample,
             float(query.control_level),

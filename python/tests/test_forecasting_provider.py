@@ -414,7 +414,6 @@ def test_the_temporal_propensity_clip_defaults_to_the_library_and_can_be_declare
 
 def test_a_forward_plan_with_fewer_than_two_scored_rows_is_refused_by_the_native_route():
     import numpy as np
-
     from antecedent import _native
 
     with pytest.raises(ValueError, match="at least two"):

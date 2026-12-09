@@ -25,7 +25,6 @@ from ._artifact_protocol import (
 from .errors import (
     CausalCancelledError,
     CausalError,
-    CausalResourceError,
     CausalTypeError,
     CausalUnsupportedError,
     CausalValueError,

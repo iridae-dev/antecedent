@@ -61,8 +61,8 @@ from ._artifact_protocol import (
 )
 from ._digest import canonical_digest
 from ._native import attribute_gap_to_columns as _attribute_gap_to_columns
-from ._native import raw_vs_adjusted as _raw_vs_adjusted
 from ._native import raw_contrast_from_arms as _raw_contrast_from_arms
+from ._native import raw_vs_adjusted as _raw_vs_adjusted
 from ._native import transform_mean_pair as _transform_mean_pair
 from ._native import transform_raw_arms as _transform_raw_arms
 from ._scientific import ScientificResult

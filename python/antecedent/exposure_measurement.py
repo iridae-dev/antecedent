@@ -67,7 +67,7 @@ import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 
@@ -437,8 +437,8 @@ class MisclassifiedExposure(ExposureMeasurement):
         """
         columns = _table_columns(data)
         return correct_exposure_misclassification_rows(
-            _binary(columns, self.variable),
-            _numeric(columns, outcome),
+            cast(Sequence[bool], _binary(columns, self.variable)),
+            cast(Sequence[float], _numeric(columns, outcome)),
             error=self.error,
             min_youden=self.min_youden,
         )

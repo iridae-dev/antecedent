@@ -22,7 +22,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass, field
 from numbers import Integral, Real
-from typing import Literal
+from typing import Literal, cast
 
 import numpy as np
 
@@ -1189,7 +1189,7 @@ def _require_common_bernoulli_design(design: object) -> None:
     _require_common_bernoulli_probability(
         [float(probabilities)]
         if isinstance(probabilities, Real)
-        else [float(value) for value in probabilities]
+        else [float(value) for value in cast(Sequence[float], probabilities)]
     )
 
 

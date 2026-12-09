@@ -221,7 +221,7 @@ def close(a: float, b: float, scale: float) -> bool:
 
 def close_all(a: list[float], b: list[float]) -> bool:
     scale = max(abs(v) for v in b)
-    return len(a) == len(b) and all(close(x, y, scale) for x, y in zip(a, b))
+    return len(a) == len(b) and all(close(x, y, scale) for x, y in zip(a, b, strict=True))
 
 
 def compare(document: dict, name: str, actual: dict) -> list[str]:

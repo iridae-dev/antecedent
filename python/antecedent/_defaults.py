@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._native import default_user_threads, method_defaults, omitted_defaults
+from ._native import method_defaults, omitted_defaults
 
 #: ``bootstrap`` (on routes that resample), ``refute`` (before any cell
 #: downgrade), ``latency`` (never injected), the Bayesian draw budgets, the

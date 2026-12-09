@@ -6,12 +6,9 @@
 
 use crate::bridge::{check_declared_len, check_declared_size};
 use antecedent::io::external_binding_wire::{
-    ColumnResponseWire, ContractWire, RefusalWire, ResponseWire,
-    bind_column, bind_response,
+    ColumnResponseWire, ContractWire, RefusalWire, ResponseWire, bind_column, bind_response,
 };
-use antecedent::io::external_claim_artifact::{
-    ExternalClaimArtifact, ExternalClaimIdentity,
-};
+use antecedent::io::external_claim_artifact::{ExternalClaimArtifact, ExternalClaimIdentity};
 use antecedent::io::external_column_claim_artifact::{
     ExternalColumnClaimArtifact, ExternalColumnIdentity,
 };

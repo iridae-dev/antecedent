@@ -133,6 +133,6 @@ def test_a_declared_size_is_admitted_against_the_execution_memory_limit():
         tight._call(_native.project_winning_design, rows)
     assert raised.value.reason_code == "execution_resource_limit"
     # With no memory limit the same declaration is no longer refused for its size.
-    with pytest.raises(ValueError) as parsed:
+    with pytest.raises(ValueError, match="not the stored ranking") as parsed:
         Execution()._call(_native.project_winning_design, rows)
     assert "too large" not in str(parsed.value)

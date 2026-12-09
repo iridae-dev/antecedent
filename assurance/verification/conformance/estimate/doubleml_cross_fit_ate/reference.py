@@ -209,7 +209,7 @@ def compare(document: dict, name: str, actual: dict) -> list[str]:
             if not all(
                 close(a, b)
                 for a, b in zip(
-                    case[key]["confint"][level], actual[key]["confint"][level]
+                    case[key]["confint"][level], actual[key]["confint"][level], strict=True
                 )
             ):
                 problems.append(

@@ -259,10 +259,10 @@ def test_rollout_native_sizes_have_no_fixed_ceiling() -> None:
     expected = json.dumps(rollout.expectation())
     # Bytes past the former fixed ceilings are read as input, so a corrupt payload is refused
     # as a corrupt container, never as a fixed-size violation.
-    with pytest.raises(Exception) as consumed:
+    with pytest.raises(_native.CausalSerializationError, match="bad artifact magic") as consumed:
         _native.consume_rollout(bytes(32 * 1024 * 1024 + 1), expected)
     assert "is too large" not in str(consumed.value)
-    with pytest.raises(Exception) as exported:
+    with pytest.raises(CausalValueError, match="rollout.invalid_request") as exported:
         _native.export_rollout(bytes(16 * 1024 * 1024 + 1), b"", "{}", "rollout")
     assert "is too large" not in str(exported.value)
 

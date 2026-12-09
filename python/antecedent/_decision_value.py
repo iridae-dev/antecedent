@@ -350,7 +350,6 @@ def _relation_of(left: Any, right: Any, sense: Sense, id: str | None = None) -> 
     difference = _binary("sub", left, right)
     parameters = tuple(p for p in difference._leaves if isinstance(p, Tradeoff))
     names = list(dict.fromkeys(p.id for p in parameters))
-    index = {name: i for i, name in enumerate(names)}
     # The linear form (and its refusals: an attribute, a parameter product, a non-affine
     # operator, no parameter at all) is Rust's, from the expression with its parameters named.
     indexed, bound = _relation_terms(json.dumps(difference._node), names)

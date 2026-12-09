@@ -6,7 +6,6 @@ import math
 
 import numpy as np
 import pytest
-
 from antecedent import _native
 from antecedent.mnar_sensitivity import MnarSensitivityRefusal, mnar_ate_sensitivity
 from antecedent.msm_sensitivity import msm_ate_sensitivity

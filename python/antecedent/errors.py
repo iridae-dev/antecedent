@@ -66,8 +66,8 @@ from ._native import (
 )
 from ._native import runtime_refusal_codes as _runtime_refusal_codes
 from ._native import set_not_identified_error_class as _set_not_identified_error_class
-from ._native import set_strategy_incompatible_error_class as _set_strategy_incompatible_error_class
 from ._native import set_review_error_class as _set_review_error_class
+from ._native import set_strategy_incompatible_error_class as _set_strategy_incompatible_error_class
 from ._native import set_unsupported_error_class as _set_unsupported_error_class
 from ._native import set_value_error_class as _set_value_error_class
 

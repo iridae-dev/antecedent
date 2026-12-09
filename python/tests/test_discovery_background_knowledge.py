@@ -22,9 +22,9 @@ from antecedent.accepted_graph import AcceptedGraph
 from antecedent.discovery import (
     FCI,
     GES,
+    NOTEARS,
     PC,
     PCMCI,
-    NOTEARS,
     RFCI,
     BackgroundKnowledge,
     LiNGAM,

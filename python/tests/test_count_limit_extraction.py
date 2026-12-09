@@ -18,6 +18,8 @@ def test_a_negative_or_oversized_count_limit_is_a_value_error_not_an_overflow(ba
 
 def test_a_valid_count_limit_still_reaches_the_native_consumer():
     # Past extraction the bytes are refused as an artifact, never as a limit.
-    with pytest.raises(Exception) as caught:
+    with pytest.raises(
+        _native.CausalSerializationError, match="artifact does not decode"
+    ) as caught:
         _native.consume_dose_grid_artifact(b"", max_rows=10, max_grid=10)
     assert "limit must be a nonnegative integer" not in str(caught.value)

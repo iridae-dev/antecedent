@@ -60,8 +60,8 @@ from .._artifact_protocol import (
 )
 from .._columns import coerce_fields
 from .._native import composition_lineage as _composition_lineage
-from .._native import weights_are_equal as _weights_are_equal
 from .._native import consume_design_ranking as _consume
+from .._native import weights_are_equal as _weights_are_equal
 from .._refusal import raise_refusal
 from .._validate import count as _count
 from ..artifacts import artifact_identity
@@ -780,7 +780,7 @@ def consume_rollout(
     *,
     expected_identity: Mapping[str, Any],
     retained_identity: str | None = None,
-    execution: "Execution | None" = None,
+    execution: Execution | None = None,
 ) -> RolloutResult:
     """Replay the original source/ranking under independently retained full inputs.
 
@@ -796,7 +796,6 @@ def consume_rollout(
     )
     data = container_bytes(data)
     from .._native import consume_rollout as _consume_rollout
-
     from ..execution import resolve_execution
 
     report = resolve_execution(execution)._call(

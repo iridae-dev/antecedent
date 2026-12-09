@@ -11,7 +11,6 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from antecedent import _native
-from antecedent import _reason_details as reason_details
 from antecedent.errors import (
     CausalCancelledError,
     CausalError,

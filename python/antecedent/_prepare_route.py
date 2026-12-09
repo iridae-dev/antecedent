@@ -2059,7 +2059,9 @@ class _PrepareRoute:
             float(query.tau),
             target_cause,
             query.delayed_entry,
-            independent_given=list(assumption.variables) if independent else [],
+            independent_given=(
+                list(assumption.variables) if isinstance(assumption, IndependentGiven) else []
+            ),
             randomized=bool(query.randomized),
             independent_given_declared=independent,
             censoring_times=list(known.times) if known is not None else [],
