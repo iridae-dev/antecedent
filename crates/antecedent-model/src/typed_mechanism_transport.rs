@@ -80,13 +80,25 @@ pub use fitting::{fit_mechanism, fit_mechanism_polled, refit_in_target, refit_in
 /// Version of this route's identity encoding.
 pub const TYPED_TRANSPORT_VERSION: u32 = 2;
 
-/// Most parents of one mechanism.
+/// Historical ceiling on the parents of one mechanism.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: a fit is charged to the fit work limit of the execution context; removed in 4.0"
+)]
 pub const MAX_TYPED_PARENTS: usize = 32;
-/// Highest polynomial degree of a mean basis.
+/// Historical ceiling on the polynomial degree of a mean basis.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: a fit is charged to the fit work limit of the execution context; removed in 4.0"
+)]
 pub const MAX_POLYNOMIAL_DEGREE: u8 = 6;
 /// Most free mean parameters of an expression mean.
 pub const MAX_EXPRESSION_PARAMETERS: usize = 64;
-/// Largest number of Monte Carlo units of one contrast arm.
+/// Historical ceiling on the Monte Carlo units of one contrast arm.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: contrast draws are charged to the composition work limit and memory limit of the execution context; removed in 4.0"
+)]
 pub const MAX_TYPED_DRAWS: usize = 1 << 24;
 /// Default level of the declared-invariance consistency test.
 pub const DEFAULT_INVARIANCE_LEVEL: f64 = 0.01;

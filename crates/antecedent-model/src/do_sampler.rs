@@ -484,9 +484,9 @@ impl McmcDoSampler {
         let iters = n_samples
             .checked_mul(self.thin.max(1))
             .and_then(|kept| kept.checked_add(self.burn_in))
-            .filter(|&iters| iters <= MAX_MCMC_ITERATIONS)
+            .filter(|&iters| u64::try_from(iters).is_ok_and(|iters| iters <= ctx.fit_work_limit()))
             .ok_or_else(|| ModelError::Shape {
-                message: "burn_in + n_samples * thin exceeds the supported chain length".into(),
+                message: "burn_in + n_samples * thin exceeds the execution fit work limit".into(),
             })?;
         // Every step evaluates a KDE over the whole pilot: bound the chain by that work, not
         // only by its length.
@@ -495,11 +495,12 @@ impl McmcDoSampler {
             .ok()
             .zip(u64::try_from(pilot_len).ok())
             .and_then(|(iters, pilot)| iters.checked_mul(pilot))
-            .is_none_or(|work| work > MAX_MCMC_KDE_EVALUATIONS)
+            .is_none_or(|work| work > ctx.fit_work_limit())
         {
             return Err(ModelError::Shape {
-                message: "the chain length times the pilot size exceeds the supported KDE work"
-                    .into(),
+                message:
+                    "the chain length times the pilot size exceeds the execution fit work limit"
+                        .into(),
             });
         }
         let pilot = sample_interventional(model, interventions, pilot_len, rng, ws, ctx)?;
@@ -582,10 +583,18 @@ impl McmcDoSampler {
     }
 }
 
-/// Longest random-walk chain (burn-in plus thinned draws) one call may run.
+/// Historical ceiling on the random-walk chain length (burn-in plus thinned draws).
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the chain length is charged to the fit work limit of the execution context; removed in 4.0"
+)]
 pub const MAX_MCMC_ITERATIONS: usize = 1_000_000_000;
 
-/// Most KDE density evaluations (chain steps times pilot size) one call may run.
+/// Historical ceiling on the KDE density evaluations (chain steps times pilot size).
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the evaluations are charged to the fit work limit of the execution context; removed in 4.0"
+)]
 pub const MAX_MCMC_KDE_EVALUATIONS: u64 = 10_000_000_000;
 
 /// Convenience: interventional mean of a variable from ancestral sampling.
