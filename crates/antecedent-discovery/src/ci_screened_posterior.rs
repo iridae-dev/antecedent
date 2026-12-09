@@ -890,7 +890,8 @@ fn soft_weight_note(
                     .test_batch_adhoc(&req, &mut ws, ctx)
                     .map_err(DiscoveryError::from)?
             }
-            CiSoftWeight::None => unreachable!(),
+            // The guard above returns for `None`; the arm answers it the same way.
+            CiSoftWeight::None => return Ok(None),
         };
         scores.push(out.results[0].statistic);
     }
