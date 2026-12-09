@@ -341,11 +341,30 @@ class InterimLookTests(MeasureFixture):
         panel = ("owner", "synthetic_control/posterior_average+donors=40+post_periods=5", "cov.one")
         self.assertTrue(cr._final_look_only(replace(g, assays=(panel,))))
         self.assertFalse(cr._final_look_only(replace(g, assays=(("owner", "other", "cov.two"),))))
+        # A group with no declared assays names no panel functional and keeps the interim look.
+        self.assertFalse(cr._final_look_only(g))
+        self.assertFalse(cr._final_look_only(replace(g, assays=())))
         with patch.object(cr, "_final_look_only", return_value=True):
             result, calls = self.run_measure([ASK.format(test=name) + PASSED, PASSED], g=g)
         self.assertEqual(result["decided_nsim"], 2000)
         self.assertEqual([c[1]["ANTECEDENT_MEASUREMENT_NSIM"] for c in calls], ["400", "2000"])
         self.assertEqual(calls[1][1]["ANTECEDENT_MEASUREMENT_REPLICATE_START"], "400")
+
+    def test_the_panel_slots_carry_the_panel_assays_in_the_source_definitions(self):
+        from measurement_decision import PANEL_NOMINAL_FUNCTIONALS
+
+        by_index = {g.index: g for g in cr.load_groups(REPO_ROOT)}
+        for index, name in (
+            (1683, "bayesian_synthetic_control_posterior_interval_forty_donors"),
+            (1684, "bayesian_synthetic_control_predictive_path_average_interval_forty_donors"),
+        ):
+            declared = by_index[index]
+            self.assertEqual(declared.tests, (name,))
+            self.assertTrue(
+                any(functional in PANEL_NOMINAL_FUNCTIONALS for _, functional, _ in declared.assays)
+            )
+            self.assertTrue(cr._final_look_only(declared))
+            self.assertEqual(cr._interim_look({"interim_nsim": 1000, "first_nsim": 400, "recheck_nsim": 2000}, declared), 0)
 
     def test_a_sharded_job_shards_each_extension_from_the_look_before_it(self):
         from measurement_shards import END_ENV, PRIOR_ENV, START_ENV, TALLY_ENV

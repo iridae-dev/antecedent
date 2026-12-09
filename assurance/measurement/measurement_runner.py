@@ -86,7 +86,12 @@ FIXED_BUDGET_TARGETS = frozenset(
 
 def _final_look_only(group: "GroupSpec") -> bool:
     """A group measuring a functional whose records the collector accepts only from the final
-    attempt count (`panel_prediction_problem`), so no earlier look could decide it."""
+    attempt count (`panel_prediction_problem`), so no earlier look could decide it.
+
+    A group declaring no assays is a precision or diagnostic group: the collector keys that
+    rule on the functional a record names, and only source-declared assays name the panel
+    functionals, so an undeclared group has no panel record to refuse and keeps the
+    interim look."""
     from measurement_decision import PANEL_NOMINAL_FUNCTIONALS
 
     return any(functional in PANEL_NOMINAL_FUNCTIONALS for _, functional, _ in group.assays)

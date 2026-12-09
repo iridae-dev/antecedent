@@ -13,6 +13,7 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
         _assurance_sys.path.append(_assurance_entry)
 
 
+import os
 import sys
 import tempfile
 import threading
@@ -1154,11 +1155,30 @@ class InterimLookPlanTest(unittest.TestCase):
                 groups.interim_nsim(self.context(decision.ID))
         with self.assertRaisesRegex(SystemExit, "cannot read the registered looks"):
             groups.interim_nsim("not json")
-        with patch("measurement_family.current_config", side_effect=FileNotFoundError):
+        import measurement_family as family
+
+        missing = FileNotFoundError(2, "No such file", str(groups.ROOT / family.MANIFEST_PATH))
+        with patch("measurement_family.current_config", side_effect=missing):
             self.assertEqual(groups.interim_nsim(), 0)
+        no_git = FileNotFoundError(2, "No such file or directory", "git")
+        with patch("measurement_family.current_config", side_effect=no_git):
+            with self.assertRaisesRegex(SystemExit, "cannot read the registered looks"):
+                groups.interim_nsim()
+        with patch("measurement_family.current_config", side_effect=FileNotFoundError):
+            with self.assertRaisesRegex(SystemExit, "cannot read the registered looks"):
+                groups.interim_nsim()
         with patch("measurement_family.current_config", side_effect=ValueError("bad manifest")):
             with self.assertRaisesRegex(SystemExit, "bad manifest"):
                 groups.interim_nsim()
+
+    def test_the_default_looks_come_from_the_registry(self):
+        import measurement_decision as decision
+
+        self.assertEqual(groups.FIRST_NSIM, int(os.environ.get("ANTECEDENT_MEASUREMENT_NSIM", decision.LOOKS[0]["planned_replicates"])))
+        self.assertEqual(
+            groups.RECHECK_NSIM,
+            int(os.environ.get("ANTECEDENT_MEASUREMENT_RECHECK_NSIM", decision.LOOKS[2]["planned_replicates"])),
+        )
 
     def registry(self, directory, replicates):
         path = Path(directory) / "records.toml"
