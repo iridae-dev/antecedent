@@ -41,7 +41,10 @@ class RustSource:
 
 
 def _spaces(text: str, a: int, b: int) -> str:
-    return "".join("\n" if c == "\n" else " " for c in text[a:b])
+    chunk = text[a:b]
+    if "\n" not in chunk:
+        return " " * len(chunk)
+    return "\n".join(" " * len(line) for line in chunk.split("\n"))
 
 
 def lex(text: str) -> RustSource:

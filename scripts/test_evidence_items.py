@@ -361,5 +361,22 @@ class SelectionTests(unittest.TestCase):
         self.assertTrue(all(n in loaded for n in names))
 
 
+class SelectedFullTests(unittest.TestCase):
+    def test_a_file_reads_its_locators_from_the_table_on_request(self):
+        groups = {"a.rs": [(["x", "y", "z"], [0, 2]), (["p"], [0])], "b.rs": [(["q"], [0])]}
+        selected = ei._SelectedFull(groups)
+        self.assertEqual(dict(selected), {"a.rs": {"x", "z", "p"}, "b.rs": {"q"}})
+        self.assertEqual(selected.get("c.rs", ()), ())
+        self.assertFalse(ei._SelectedFull({}))
+
+    def test_rows_are_dropped_only_when_a_selected_item_names_one(self):
+        results = [[[["m", "T", "."], [["a.rs", "f"], ["a.rs", "g"]]]], [], []]
+        checker = ei.ItemChecker.__new__(ei.ItemChecker)
+        checker.cache = {}
+        self.assertTrue(checker._drops(results, {"a.rs": {"g"}}))
+        self.assertFalse(checker._drops(results, {"a.rs": {"h"}, "b.rs": {"f"}}))
+        self.assertEqual(ei.drop_selected(results, {"a.rs": {"g"}})[0][0][1], [["a.rs", "f"]])
+
+
 if __name__ == "__main__":
     unittest.main()

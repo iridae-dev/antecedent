@@ -37,6 +37,7 @@ import json
 import posixpath
 import re
 import struct
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -722,24 +723,34 @@ def _parse_facts(path: Path, digest) -> dict:
 _ROOT_DIRS = ("tests", "benches", "examples")
 
 
-def own_files(root: Path, checker, dirs: list[str], files: list[str], own_target: str | None) -> list[str]:
-    """The Rust files of `files` that the binary of test target `own_target` compiles.
+def _own_base(root: Path, checker, dirs: list[str], files: list[str]) -> tuple[dict, dict, set[str]]:
+    """What `own_files` shares between targets: the root files of `files` (file -> the target stem
+    it is the root of, `None` for a bench or example), the targets by stem, and the roots the
+    other files pull in. Once per checker, directories and file list: it reads no target."""
+    cache = checker.__dict__.setdefault("_own_bases", {})
+    key = tuple(dirs), tuple(files)
+    if key not in cache:
+        prefixes = {"" if d in (".", "") else re.escape(d.rstrip("/")) + "/" for d in dirs}
+        pattern = re.compile("(?:%s)(%s)/([^/]+)\\.rs" % ("|".join(sorted(prefixes)), "|".join(_ROOT_DIRS))) if dirs else None
+        roots: dict[str, str | None] = {}
+        for rel in files:
+            m = pattern.fullmatch(rel) if pattern else None
+            if m:
+                roots[rel] = m.group(2) if m.group(1) == "tests" else None
+        by_stem: dict[str, list[str]] = {}
+        for rel, stem in roots.items():
+            if stem is not None:
+                by_stem.setdefault(stem, []).append(rel)
+        kept = [rel for rel in files if rel not in roots]
+        pulled = _pull_roots(root, checker, kept, roots, set(kept), set())
+        cache[key] = roots, by_stem, pulled
+    return cache[key]
 
-    A top-level file of a crate's `tests/`, `benches/` or `examples/` is the root of a binary of
-    its own; the binary of another target never reads it. It is kept when it is the target's own
-    root (`own_target`, `None` for a library's unit tests) or when a kept file can pull it in: a
-    string that names it (`#[path]`, `include!`) or a `mod` declaring a file of that name."""
-    prefixes = {"" if d in (".", "") else re.escape(d.rstrip("/")) + "/" for d in dirs}
-    pattern = re.compile("(?:%s)(%s)/([^/]+)\\.rs" % ("|".join(sorted(prefixes)), "|".join(_ROOT_DIRS))) if dirs else None
-    roots: dict[str, str | None] = {}
-    for rel in files:
-        m = pattern.fullmatch(rel) if pattern else None
-        if m:
-            roots[rel] = m.group(2) if m.group(1) == "tests" else None
-    kept = [rel for rel in files if rel not in roots]
-    pulled = {rel for rel, stem in roots.items() if own_target is not None and stem == own_target}
-    work = kept + sorted(pulled)
-    seen = set(work)
+
+def _pull_roots(root: Path, checker, work: list[str], roots: dict, seen: set[str], pulled: set[str]) -> set[str]:
+    """The root files the files of `work` can pull in, and the roots those pull in, added to `pulled`."""
+    work = list(work)
+    seen = set(seen) | pulled
     while work:
         rel = work.pop()
         facts = _facts(root, checker, rel)
@@ -750,26 +761,45 @@ def own_files(root: Path, checker, dirs: list[str], files: list[str], own_target
             seen.add(target)
             pulled.add(target)
             work.append(target)
+    return pulled
+
+
+def own_files(root: Path, checker, dirs: list[str], files: list[str], own_target: str | None) -> list[str]:
+    """The Rust files of `files` that the binary of test target `own_target` compiles.
+
+    A top-level file of a crate's `tests/`, `benches/` or `examples/` is the root of a binary of
+    its own; the binary of another target never reads it. It is kept when it is the target's own
+    root (`own_target`, `None` for a library's unit tests) or when a kept file can pull it in: a
+    string that names it (`#[path]`, `include!`) or a `mod` declaring a file of that name."""
+    roots, by_stem, base = _own_base(root, checker, dirs, files)
+    pulled = set(base)
+    if own_target is not None and by_stem.get(own_target):
+        own = sorted(by_stem[own_target])
+        pulled.update(_pull_roots(root, checker, own, roots, set(own), set(base)))
+        pulled.update(own)
     return [rel for rel in files if rel not in roots or rel in pulled]
 
 
-def _guard_index(root: Path, checker, dirs: list[str], own_target=LEGACY) -> dict:
-    """The facts of every Rust file under `dirs` (those the target compiles, when named),
-    indexed by name; once per checker and `dirs`, or once per pinned checkout and `dirs`
-    (no Rust file is a run output)."""
+def _guard_index(root: Path, checker, dirs: list[str]) -> dict:
+    """The facts of every Rust file under `dirs`, indexed by name; once per checker and `dirs`,
+    or once per pinned checkout and `dirs` (no Rust file is a run output). A target's own files
+    are a subset of these: `alias_files` and the row lists name the files they come from."""
     from evidence_manifests import pin_key
     pin = pin_key(checker.root)
     cache = checker.__dict__.setdefault("_guard_indexes", {}) if pin is None else _PINNED_GUARDS
-    key = (tuple(dirs), own_target) if pin is None else (pin, tuple(dirs), own_target)
+    key = tuple(dirs) if pin is None else (pin, tuple(dirs))
     if key not in cache:
-        index = {"aliases": {}, "unreadable": [], "inherent": {}, "impls": {}, "macros": {}, "inert": set()}
+        index = {"aliases": {}, "alias_files": {}, "alias_any": {}, "unreadable": [], "inherent": {},
+                 "impls": {}, "macros": {}, "inert": set()}
         files = _rust_files(checker, dirs)
-        if own_target is not LEGACY:
-            files = own_files(root, checker, dirs, files, own_target)
         for rel in files:
             facts = _facts(root, checker, rel)
             directory = next((d for d in dirs if rel.startswith(d.rstrip("/") + "/")), ".")
             index["aliases"].setdefault(directory, set()).update(facts["aliases"])
+            holders = index["alias_files"].setdefault(directory, {})
+            for alias in facts["aliases"]:
+                holders.setdefault(alias, []).append(rel)
+                index["alias_any"].setdefault(alias, []).append(rel)
             if facts["unreadable"] is not None:
                 index["unreadable"].append([rel, "file", facts["unreadable"]])
                 continue
@@ -781,8 +811,20 @@ def _guard_index(root: Path, checker, dirs: list[str], own_target=LEGACY) -> dic
                 index["macros"].setdefault(name, []).append([rel, locator, digest])
             index["inert"].update((rel, locator) for locator in facts["inert"])
         index["any_alias"] = set().union(*index["aliases"].values()) if index["aliases"] else set()
+        index["files"] = files
         cache[key] = index
         save_facts(root)
+    return cache[key]
+
+
+def _guard_kept(root: Path, checker, dirs: list[str], own_target, index: dict) -> frozenset[str] | None:
+    """The files a guard reads: those of the target's binary, or `None` for every file."""
+    if own_target is LEGACY:
+        return None
+    cache = checker.__dict__.setdefault("_guard_kept", {})
+    key = tuple(dirs), own_target
+    if key not in cache:
+        cache[key] = frozenset(own_files(root, checker, dirs, index["files"], own_target))
     return cache[key]
 
 
@@ -823,7 +865,7 @@ def guard_results(root: Path, checker, spec: dict, dirs: list[str], *, own_targe
 
 def drop_selected(results: list, selected) -> list:
     """`results` without the rows of items in `selected`: the item entry binds their text."""
-    if not isinstance(selected, dict):
+    if not isinstance(selected, Mapping):
         by_file: dict[str, set[str]] = {}
         for rel, locator in selected:
             by_file.setdefault(rel, set()).add(locator)
@@ -845,25 +887,46 @@ def _guard_rows(root: Path, checker, spec: dict, dirs: list[str], own_target=LEG
     macros: dict[str, list] = {m: [] for m in spec["macros"]}
     if not (inherent or impls or macros):
         return [[], [], []]
-    index = _guard_index(root, checker, dirs, own_target)
-    aliases, any_alias = index["aliases"], index["any_alias"]
+    index = _guard_index(root, checker, dirs)
+    kept = _guard_kept(root, checker, dirs, own_target, index)
+
+    def read(rel: str) -> bool:
+        return kept is None or rel in kept
+
+    def aliased(holders) -> bool:
+        return any(read(rel) for rel in holders)
+    alias_files, alias_any = index["alias_files"], index["alias_any"]
+    unreadable = [row for row in index["unreadable"] if read(row[0])]
+    # The rows a query finds depend on the files read, not on the record asking: records of one
+    # target and directories repeat the same queries.
+    asked = checker.__dict__.setdefault("_guard_queries", {}).setdefault(
+        (tuple(dirs), "all" if kept is None else ("own", own_target)), {})
     # An unreadable file may hold anything: every guard keeps its bytes.
     for bucket in (*inherent.values(), *impls.values(), *macros.values()):
-        bucket.extend(index["unreadable"])
+        bucket.extend(unreadable)
     for (method, type_name, directory), bucket in inherent.items():
-        prefix = directory.rstrip("/") + "/"
-        for rel, head, locator in index["inherent"].get(method, ()):
-            if directory != "." and not rel.startswith(prefix):
-                continue
-            if head == type_name or head == "*" or head in aliases.get(directory, ()):
-                bucket.append([rel, locator])
+        query = "inherent", method, type_name, directory
+        if query not in asked:
+            prefix = directory.rstrip("/") + "/"
+            holders = alias_files.get(directory, {})
+            asked[query] = [
+                [rel, locator] for rel, head, locator in index["inherent"].get(method, ())
+                if read(rel) and (directory == "." or rel.startswith(prefix))
+                and (head == type_name or head == "*" or aliased(holders.get(head, ())))]
+        bucket.extend(asked[query])
     for (name, heads, open_), bucket in impls.items():
-        wanted = set(heads)
-        for rel, head, locator in index["impls"].get(name, ()):
-            if open_ or head in wanted or head == "*" or head in any_alias:
-                bucket.append([rel, locator])
+        query = "impls", name, heads, open_
+        if query not in asked:
+            wanted = set(heads)
+            asked[query] = [
+                [rel, locator] for rel, head, locator in index["impls"].get(name, ())
+                if read(rel) and (open_ or head in wanted or head == "*" or aliased(alias_any.get(head, ())))]
+        bucket.extend(asked[query])
     for name, bucket in macros.items():
-        bucket.extend(index["macros"].get(name, ()))
+        query = "macros", name
+        if query not in asked:
+            asked[query] = [row for row in index["macros"].get(name, ()) if read(row[0])]
+        bucket.extend(asked[query])
     return [sorted([list(k), sorted(v)] for k, v in inherent.items()),
             sorted([[k[0], list(k[1]), k[2]], sorted(v)] for k, v in impls.items()),
             sorted([k, sorted(v)] for k, v in macros.items())]
@@ -876,6 +939,26 @@ def _walk(node):
 
 
 # ---------------------------------------------------------------------- checking
+
+class _SelectedFull(Mapping):
+    """File -> the locators a manifest binds whole there, read from the item tables when a file
+    is asked for. Empty exactly when no entry binds an item whole."""
+
+    def __init__(self, groups: dict[str, list[tuple[list[str], list[int]]]]):
+        self._groups = groups
+        self._read: dict[str, set[str]] = {}
+
+    def __getitem__(self, rel: str) -> set[str]:
+        if rel not in self._read:
+            self._read[rel] = {table[i] for table, full in self._groups[rel] for i in full}
+        return self._read[rel]
+
+    def __iter__(self):
+        return iter(self._groups)
+
+    def __len__(self) -> int:
+        return len(self._groups)
+
 
 class ItemChecker:
     """Currency of `rust_items`, `rust_names` and `rust_guards` entries."""
@@ -938,17 +1021,38 @@ class ItemChecker:
         return self.guard_digest(entry, selected) == entry["digest"]
 
     def selected_full(self, manifest: dict) -> dict[str, set[str]]:
-        """The items a manifest binds whole, by file: its item entries already keep their text."""
+        """The items a manifest binds whole, by file: its item entries already keep their text.
+        The locators of a file are read from its table when the file is asked for."""
         key = ("selected", id(manifest["inputs"]))
         held = self.cache.get(key)
         if held is None or held[0] is not manifest["inputs"]:
-            found: dict[str, set[str]] = {}
+            groups: dict[str, list[tuple[list[str], list[int]]]] = {}
             for entry in manifest["inputs"]:
                 if entry["kind"] == "rust_items" and entry["select"].get("full"):
-                    table = self.table(entry["table"])
-                    found.setdefault(entry["path"], set()).update(table[i] for i in entry["select"]["full"])
-            held = self.cache[key] = (manifest["inputs"], found)
+                    groups.setdefault(entry["path"], []).append(
+                        (self.table(entry["table"]), entry["select"]["full"]))
+            held = self.cache[key] = (manifest["inputs"], _SelectedFull(groups))
         return held[1]
+
+    def _drops(self, results: list, selected: Mapping) -> bool:
+        """Whether `selected` holds an item that some row of `results` names."""
+        held = self.cache.get(("row locators", id(results)))
+        if held is None or held[0] is not results:
+            rows: dict[str, set[str]] = {}
+            inherent, impls, macros = results
+            for _, found in (*inherent, *impls, *macros):
+                for row in found:
+                    rows.setdefault(row[0], set()).add(row[1])
+            held = self.cache[("row locators", id(results))] = results, rows
+        return any(not locators.isdisjoint(selected.get(rel, ())) for rel, locators in held[1].items())
+
+    def _spec_key(self, spec: dict) -> str:
+        """`canonical(spec)`, once per spec object (a manifest's specs are loaded once)."""
+        held = self.cache.setdefault(("spec keys",), {})
+        found = held.get(id(spec))
+        if found is None or found[0] is not spec:
+            found = held[id(spec)] = spec, canonical(spec)
+        return found[1]
 
     def guard_digest(self, entry: dict, selected=None) -> str:
         """The digest of what a guard keeps now. `selected` is the manifest's whole items (or a
@@ -957,14 +1061,17 @@ class ItemChecker:
         if guard_tree(self.checker, dirs) == entry["tree"]:
             return entry["digest"]
         own = entry["own_target"] if "own_target" in entry else LEGACY
-        key = ("guards", entry["digest"], canonical(entry["spec"]), tuple(dirs), own)
+        # What a guard keeps is a function of its spec, directories and target alone: records
+        # that bind the same guard at different digests share one reading.
+        key = ("guards", self._spec_key(entry["spec"]), tuple(dirs), own)
         if key not in self.cache:
             results = guard_results(self.checker.root, self.checker, entry["spec"], dirs, own_target=own)
             self.cache[key] = results, sha(canonical(results))
         results, whole = self.cache[key]
         if own is not LEGACY:
             chosen = selected() if callable(selected) else selected
-            kept = drop_selected(results, chosen) if chosen else results
-            if kept is not results:
-                return sha(canonical(kept))
+            if chosen and (not isinstance(chosen, Mapping) or self._drops(results, chosen)):
+                kept = drop_selected(results, chosen)
+                if kept is not results:
+                    return sha(canonical(kept))
         return whole
