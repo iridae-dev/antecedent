@@ -1444,55 +1444,6 @@ guard = { path = "crates/antecedent-model/src/compose/gaussian.rs", pattern = 's
 refusal = { path = "crates/antecedent-model/src/compose/gaussian.rs", pattern = 'saturating_mul\(sources\.max\(1\)\) > MAX_SAMPLE_CELLS[\s\S]{0,300}CompositionError::Unsupported' }
 
 [[bound]]
-record = "propagation_chain.classical_measurement_error"
-key = "max_rows"
-implementation = [{ path = "crates/antecedent-stats/src/measurement_error.rs", constant = "MAX_MEASUREMENT_ROWS" }]
-guard = { path = "crates/antecedent-stats/src/continuous_error.rs", pattern = 'n > MAX_MEASUREMENT_ROWS' }
-refusal = { path = "crates/antecedent-stats/src/continuous_error.rs", pattern = 'n > MAX_MEASUREMENT_ROWS \{[\s\S]{0,200}return Err\(MeasurementErrorError::Shape' }
-
-[[bound]]
-record = "propagation_chain.classical_measurement_error"
-key = "max_covariates"
-implementation = [{ path = "crates/antecedent-stats/src/measurement_error.rs", constant = "MAX_MEASUREMENT_COVARIATES" }]
-guard = { path = "crates/antecedent-stats/src/measurement_error.rs", pattern = 'p > MAX_MEASUREMENT_COVARIATES' }
-refusal = { path = "crates/antecedent-stats/src/measurement_error.rs", pattern = 'p > MAX_MEASUREMENT_COVARIATES \|\| n > MAX_MEASUREMENT_ROWS \{[\s\S]{0,200}return Err\(MeasurementErrorError::Shape' }
-
-[[bound]]
-record = "propagation_chain.repeated_measurement_error"
-key = "max_rows"
-implementation = [{ path = "crates/antecedent-stats/src/measurement_error.rs", constant = "MAX_MEASUREMENT_ROWS" }]
-guard = { path = "crates/antecedent-stats/src/measurement_error.rs", pattern = 'n > MAX_MEASUREMENT_ROWS' }
-refusal = { path = "crates/antecedent-stats/src/measurement_error.rs", pattern = 'n > MAX_MEASUREMENT_ROWS \{[\s\S]{0,200}return Err\(MeasurementErrorError::Shape' }
-
-[[bound]]
-record = "propagation_chain.repeated_measurement_error"
-key = "max_covariates"
-implementation = [{ path = "crates/antecedent-stats/src/measurement_error.rs", constant = "MAX_MEASUREMENT_COVARIATES" }]
-guard = { path = "crates/antecedent-stats/src/measurement_error.rs", pattern = 'p > MAX_MEASUREMENT_COVARIATES' }
-refusal = { path = "crates/antecedent-stats/src/measurement_error.rs", pattern = 'p > MAX_MEASUREMENT_COVARIATES \|\| n > MAX_MEASUREMENT_ROWS \{[\s\S]{0,200}return Err\(MeasurementErrorError::Shape' }
-
-[[bound]]
-record = "propagation_chain.external_latent_posterior_measurement"
-key = "max_rows"
-implementation = [{ path = "crates/antecedent-stats/src/measurement_error.rs", constant = "MAX_MEASUREMENT_ROWS" }]
-guard = { path = "crates/antecedent-stats/src/measurement_error.rs", pattern = 'n > MAX_MEASUREMENT_ROWS' }
-refusal = { path = "crates/antecedent-stats/src/measurement_error.rs", pattern = 'n > MAX_MEASUREMENT_ROWS \{[\s\S]{0,200}return Err\(MeasurementErrorError::Shape' }
-
-[[bound]]
-record = "propagation_chain.external_latent_posterior_measurement"
-key = "max_covariates"
-implementation = [{ path = "crates/antecedent-stats/src/measurement_error.rs", constant = "MAX_MEASUREMENT_COVARIATES" }]
-guard = { path = "crates/antecedent-stats/src/measurement_error.rs", pattern = 'p > MAX_MEASUREMENT_COVARIATES' }
-refusal = { path = "crates/antecedent-stats/src/measurement_error.rs", pattern = 'p > MAX_MEASUREMENT_COVARIATES \|\| n > MAX_MEASUREMENT_ROWS \{[\s\S]{0,200}return Err\(MeasurementErrorError::Shape' }
-
-[[bound]]
-record = "propagation_chain.probabilistic_categorical_measurement"
-key = "max_categories"
-implementation = [{ path = "crates/antecedent-stats/src/measurement_error.rs", constant = "MAX_MEASUREMENT_CATEGORIES" }]
-guard = { path = "crates/antecedent-stats/src/measurement_error/classification.rs", pattern = '!\(2\.\.=MAX_MEASUREMENT_CATEGORIES\)\.contains\(&levels\)' }
-refusal = { path = "crates/antecedent-stats/src/measurement_error/classification.rs", pattern = '!\(2\.\.=MAX_MEASUREMENT_CATEGORIES\)\.contains\(&levels\)[\s\S]{0,200}return Err\(MeasurementErrorError::Shape' }
-
-[[bound]]
 record = "propagation_chain.external_latent_posterior_measurement"
 key = "max_imputations"
 implementation = [{ path = "crates/antecedent-io-core/src/measurement_model_wire.rs", constant = "MAX_MEASUREMENT_IMPUTATIONS" }]

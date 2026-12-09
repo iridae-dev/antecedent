@@ -37,14 +37,20 @@ pub const ESTIMATOR_ID: &str = "observation.count_fitted_tables.dirichlet";
 pub const INTERVAL_METHOD: &str = "posterior_quantile";
 /// Functional identity of the coverage record.
 pub const FUNCTIONAL_ID: &str = "conditional_probability";
-/// Largest number of joint assignments one exact enumeration may visit.
+/// Former ceiling on the joint assignments one exact enumeration may visit. No longer
+/// enforced: the enumeration is charged against the execution context's work limit.
+#[deprecated(note = "enumeration is bounded by the execution context's work limit")]
 pub const MAX_ASSIGNMENTS: usize = 1 << 20;
-/// Largest number of posterior draws.
+/// Former ceiling on the posterior draws. No longer enforced: the draw buffer is admitted
+/// against the execution context's memory limit.
+#[deprecated(note = "draw buffers are bounded by the execution context's memory limit")]
 pub const MAX_DRAWS: usize = 100_000;
-/// Maximum logical conditional-lookup work of a point or posterior request.
-/// Each assignment charges one lookup plus every parent-index operation per
-/// node, and every evidence comparison. The posterior budget includes its point
-/// evaluation. This is a resource bound, not a measured timing guarantee.
+/// Former fixed ceiling on the logical conditional-lookup work of a point or posterior
+/// request. No longer enforced: each request is charged against the execution context's
+/// composition work limit. Each assignment charges one lookup plus every parent-index
+/// operation per node, and every evidence comparison; the posterior charge includes its
+/// point evaluation. This is a resource bound, not a measured timing guarantee.
+#[deprecated(note = "work is bounded by the execution context's composition work limit")]
 pub const MAX_ENUMERATION_WORK: usize = 100_000_000;
 /// Posterior-draw counts the calibration measured, ascending. An execution is
 /// governed by the largest class its draw count reaches ([`draw_class`]); the
@@ -161,7 +167,7 @@ impl CountFittedModel {
     /// # Errors
     /// A parent that is not earlier or is repeated, a table of the wrong shape, a declared row that is
     /// not a probability vector, no node, a cardinality below two, or an enumeration
-    /// larger than [`MAX_ASSIGNMENTS`].
+    /// whose assignment count overflows.
     pub fn new(nodes: Vec<CountNode>, rows: u64) -> Result<Self, EstimationError> {
         if nodes.is_empty() {
             return Err(unsupported("count-fitted model: no nodes"));
@@ -173,7 +179,6 @@ impl CountFittedModel {
             }
             assignments = assignments
                 .checked_mul(node.cardinality)
-                .filter(|&a| a <= MAX_ASSIGNMENTS)
                 .ok_or_else(|| unsupported("count-fitted model: enumeration is too large"))?;
             if node.parents.iter().any(|&p| p >= index) {
                 return Err(unsupported("count-fitted model: parents must precede their child"));
@@ -302,7 +307,8 @@ impl CountFittedModel {
             .zip(per_assignment)
             .and_then(|(n, per)| n.checked_mul(per))
             .and_then(|per| per.checked_mul(evaluations));
-        if work.is_none_or(|work| work > MAX_ENUMERATION_WORK) {
+        let limit = antecedent_core::numerical_admission::composition_work_limit();
+        if work.is_none_or(|work| u64::try_from(work).ok().is_none_or(|work| work > limit)) {
             return Err(crate::util::refuse(
                 antecedent_core::reason_code!("transport_budget_cancel"),
                 "count_fitted_posterior.work_limit",
@@ -316,7 +322,7 @@ impl CountFittedModel {
     ///
     /// # Errors
     /// An out-of-range query, evidence of zero probability, cancellation, or work
-    /// exceeding [`MAX_ENUMERATION_WORK`].
+    /// exceeding the execution context's composition work limit.
     pub fn point(&self, query: &PosteriorQuery, prior_alpha: f64) -> Result<f64, EstimationError> {
         self.validate_query(query)?;
         self.check_work(query, 1)?;
@@ -345,8 +351,8 @@ impl CountFittedModel {
     ///
     /// # Errors
     /// A level outside `(0, 1)`, a non-positive prior, a draw count outside
-    /// `[2, MAX_DRAWS]`, an out-of-range query, evidence of zero probability,
-    /// cancellation, or work exceeding [`MAX_ENUMERATION_WORK`].
+    /// at least two, an out-of-range query, evidence of zero probability,
+    /// cancellation, or work exceeding the execution context's composition work limit.
     #[allow(
         clippy::nonminimal_bool,
         reason = "a NaN level or width must fail the open-interval test"
@@ -362,7 +368,6 @@ impl CountFittedModel {
         if !(level.is_finite() && level > 0.0 && level < 1.0)
             || !(prior_alpha.is_finite() && prior_alpha > 0.0)
             || draws < 2
-            || draws as usize > MAX_DRAWS
         {
             return Err(unsupported("count-fitted posterior: invalid level, prior or draw count"));
         }
@@ -606,7 +611,7 @@ mod tests {
         )
         .unwrap();
         let query = PosteriorQuery { target: 0, level: 1, evidence: vec![] };
-        let error = model.posterior_interval(&query, 0.95, 1.0, MAX_DRAWS as u32, 1).unwrap_err();
+        let error = model.posterior_interval(&query, 0.95, 1.0, 100_000, 1).unwrap_err();
         assert_eq!(error.reason_code(), Some("transport_budget_cancel"));
         assert!(error.to_string().contains("work_limit"));
 
@@ -619,10 +624,28 @@ mod tests {
             .collect();
         let model = CountFittedModel::new(nodes, 2).unwrap();
         // Eight assignments, charging 1+2+3 parent-index/lookup operations.
-        let allowed = MAX_ENUMERATION_WORK / 48;
+        let allowed =
+            usize::try_from(antecedent_core::numerical_admission::composition_work_limit() / 48)
+                .unwrap();
         assert!(model.check_work(&query, allowed).is_ok());
         assert!(model.check_work(&query, allowed + 1).is_err());
         assert!((model.point(&query, 1.0).unwrap() - 0.5).abs() < 1e-12);
+    }
+
+    #[test]
+    fn enumeration_work_follows_the_execution_context_limit() {
+        let (model, query) = beta_four_eight();
+        let small = antecedent_core::ExecutionContext::for_tests(1).with_composition_work_limit(1);
+        let error = antecedent_core::numerical_admission::with_context(&small, || {
+            model.posterior_interval(&query, 0.95, 1.0, 20, 1)
+        })
+        .unwrap_err();
+        assert!(error.to_string().contains("work_limit"), "{error}");
+        let roomy = antecedent_core::ExecutionContext::for_tests(1);
+        antecedent_core::numerical_admission::with_context(&roomy, || {
+            model.posterior_interval(&query, 0.95, 1.0, 20, 1)
+        })
+        .unwrap();
     }
 
     #[test]
@@ -752,4 +775,189 @@ mod tests {
         assert_eq!(posterior(50_000), posterior(8000));
         assert_eq!(calibration_basis(300, 0.95, 3000).posterior_draws, Some(3000));
     }
+}
+b: &Rank) -> std::cmp::Ordering {
+    a.class.cmp(&b.class).then(a.key.cmp(&b.key)).then_with(|| {
+        if (a.estimate - b.estimate).abs() <= TIE_TOLERANCE {
+            std::cmp::Ordering::Equal
+        } else {
+            a.estimate.total_cmp(&b.estimate)
+        }
+    })
+}
+
+/// Upper and lower tail probabilities of `observed` under `law`, for the
+/// contrast of cell `plus` against cell `minus`.
+///
+/// # Errors
+/// A cell outside the procedure or a non-finite observed estimate.
+pub fn ordering_p_values(
+    law: &ProcedureLaw,
+    plus: usize,
+    minus: usize,
+    observed: &ObservedTerminal,
+) -> Result<OrderingPValues, Error> {
+    if plus >= law.cells || minus >= law.cells || plus == minus {
+        return Err(Error::Shape("a contrast needs two different cells of the procedure"));
+    }
+    if !observed.estimate.is_finite() {
+        return Err(Error::InvalidParameter("the observed estimate must be finite"));
+    }
+    let target = rank_of(
+        observed.look,
+        observed.rule_stopped,
+        observed.decision,
+        observed.estimate,
+        plus,
+        minus,
+    );
+    let (mut upper, mut lower, mut undefined) = (0.0, 0.0, 0.0);
+    for atom in &law.atoms {
+        let (Some(p), Some(m)) = (atom.cell_mean(plus), atom.cell_mean(minus)) else {
+            undefined += atom.probability;
+            continue;
+        };
+        let value = p - m;
+        let rank = rank_of(atom.look, atom.rule_stopped, atom.decision, value, plus, minus);
+        match compare(&rank, &target) {
+            std::cmp::Ordering::Greater => upper += atom.probability,
+            std::cmp::Ordering::Less => lower += atom.probability,
+            std::cmp::Ordering::Equal => {
+                upper += atom.probability;
+                lower += atom.probability;
+            }
+        }
+    }
+    Ok(OrderingPValues {
+        upper: upper + undefined,
+        lower: lower + undefined,
+        undefined_mass: undefined,
+    })
+}
+
+/// Candidate contrasts and nuisance baselines of an inversion.
+#[derive(Clone, Debug, PartialEq)]
+pub struct InversionGrid {
+    /// Contrast values `theta_plus - theta_minus` tested.
+    pub contrasts: Vec<f64>,
+    /// Baseline success probabilities of the minus arm (and of every other
+    /// arm) that the supremum is taken over.
+    pub baselines: Vec<f64>,
+}
+
+/// The confidence set of an inversion.
+#[derive(Clone, Debug, PartialEq)]
+pub struct InversionInterval {
+    /// The tested contrasts that were not rejected, ascending.
+    pub accepted: Vec<f64>,
+    /// Smallest accepted contrast.
+    pub lower: Option<f64>,
+    /// Largest accepted contrast.
+    pub upper: Option<f64>,
+    /// Laws evaluated (observed work).
+    pub laws_evaluated: usize,
+    /// Always [`DERIVED_NOT_MEASURED`]: exact for the declared grid and
+    /// procedure, with no measured coverage.
+    pub calibration: &'static str,
+}
+
+/// Invert the stagewise-ordered test of every grid contrast, taking the
+/// supremum of each tail probability over the declared baselines, and accept
+/// a contrast when neither tail probability falls below `alpha / 2`.
+///
+/// The accepted set is exact for the declared procedure and grid: each test
+/// uses the exact law of the whole procedure (policy, delay, exposure,
+/// stopping and selection) under the tested truth. Contrasts and baselines
+/// between the grid points, and baselines outside the grid, are not tested.
+///
+/// # Errors
+/// A premise failure, a contrast of arm 1 against arm 0 on a procedure with
+/// other than two arms in one context, an empty or oversized grid, or an
+/// enumeration failure.
+pub fn inversion_interval(
+    spec: &ProcedureSpec,
+    observed: &ObservedTerminal,
+    grid: &InversionGrid,
+    alpha: f64,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<InversionInterval, Error> {
+    inversion_interval_in(
+        spec,
+        observed,
+        grid,
+        alpha,
+        cancelled,
+        &crate::execution_quote::open_execution(),
+    )
+}
+
+/// [`inversion_interval`] against `ctx`'s execution budget.
+///
+/// # Errors
+/// A premise failure, a contrast of arm 1 against arm 0 on a procedure with
+/// other than two arms in one context, an empty or oversized grid, or an
+/// enumeration failure.
+pub fn inversion_interval_in(
+    spec: &ProcedureSpec,
+    observed: &ObservedTerminal,
+    grid: &InversionGrid,
+    alpha: f64,
+    cancelled: &dyn Fn() -> bool,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<InversionInterval, Error> {
+    admit(spec, UncertaintyParadigm::WholeProcedureInversion)?;
+    if spec.arms() != 2 {
+        return Err(Error::Shape(
+            "an inversion contrasts arm 1 against arm 0 of a two-arm procedure",
+        ));
+    }
+    if !(alpha.is_finite() && alpha > 0.0 && alpha < 1.0) {
+        return Err(Error::InvalidParameter("the miscoverage level must lie in (0, 1)"));
+    }
+    if grid.contrasts.is_empty() || grid.baselines.is_empty() {
+        return Err(Error::Shape("an inversion needs at least one contrast and one baseline"));
+    }
+    if grid.contrasts.len() * grid.baselines.len() > MAX_INVERSION_LAWS {
+        return Err(Error::Limit("the inversion grid exceeds its law bound"));
+    }
+    if grid
+        .contrasts
+        .iter()
+        .chain(&grid.baselines)
+        .any(|v| !v.is_finite() || !(-1.0..=1.0).contains(v))
+    {
+        return Err(Error::InvalidParameter("grid values must be finite and within [-1, 1]"));
+    }
+    let mut accepted = Vec::new();
+    let mut evaluated = 0;
+    for &delta in &grid.contrasts {
+        let (mut upper_p, mut lower_p) = (0.0_f64, 0.0_f64);
+        for &baseline in &grid.baselines {
+            let other = baseline + delta;
+            if !(0.0..=1.0).contains(&baseline) || !(0.0..=1.0).contains(&other) {
+                continue;
+            }
+            let law = enumerate_law_in(
+                spec,
+                &OutcomeKernel::Fixed { success_probabilities: vec![baseline, other] },
+                cancelled,
+                ctx,
+            )?;
+            evaluated += 1;
+            let p = ordering_p_values(&law, 1, 0, observed)?;
+            upper_p = upper_p.max(p.upper);
+            lower_p = lower_p.max(p.lower);
+        }
+        if upper_p >= alpha / 2.0 && lower_p >= alpha / 2.0 {
+            accepted.push(delta);
+        }
+    }
+    accepted.sort_by(f64::total_cmp);
+    Ok(InversionInterval {
+        lower: accepted.first().copied(),
+        upper: accepted.last().copied(),
+        accepted,
+        laws_evaluated: evaluated,
+        calibration: DERIVED_NOT_MEASURED,
+    })
 }

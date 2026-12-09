@@ -226,13 +226,6 @@ The table between the markers below is generated from the records. Prose outside
 | structural.mechanism_composition_acyclic_joint_model | max_latents | 256 | `crates/antecedent-model/src/compose/descriptor.rs` |
 | structural.mechanism_composition_acyclic_joint_model | max_finite_states | 1048576 | `crates/antecedent-model/src/compose/descriptor.rs` |
 | structural.mechanism_composition_acyclic_joint_model | max_sample_cells | 67108864 | `crates/antecedent-model/src/compose.rs` |
-| propagation_chain.classical_measurement_error | max_rows | 67108864 | `crates/antecedent-stats/src/measurement_error.rs` |
-| propagation_chain.classical_measurement_error | max_covariates | 64 | `crates/antecedent-stats/src/measurement_error.rs` |
-| propagation_chain.repeated_measurement_error | max_rows | 67108864 | `crates/antecedent-stats/src/measurement_error.rs` |
-| propagation_chain.repeated_measurement_error | max_covariates | 64 | `crates/antecedent-stats/src/measurement_error.rs` |
-| propagation_chain.external_latent_posterior_measurement | max_rows | 67108864 | `crates/antecedent-stats/src/measurement_error.rs` |
-| propagation_chain.external_latent_posterior_measurement | max_covariates | 64 | `crates/antecedent-stats/src/measurement_error.rs` |
-| propagation_chain.probabilistic_categorical_measurement | max_categories | 16 | `crates/antecedent-stats/src/measurement_error.rs` |
 | propagation_chain.external_latent_posterior_measurement | max_imputations | 10000 | `crates/antecedent-io-core/src/measurement_model_wire.rs` |
 | structural.pooled_differential_transport | max_artifact_bytes | 8388608 | `crates/antecedent-io-core/src/measurement_model_wire.rs` |
 | propagation_chain.bridge_interval_threshold | max_assumptions | 64 | `crates/antecedent-contract/src/bridge/contract.rs` |

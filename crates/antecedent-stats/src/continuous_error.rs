@@ -51,10 +51,7 @@ use antecedent_core::CausalRng;
 use antecedent_kernels::standard_normal;
 
 use crate::gram::{chol_solve, cholesky_spd, solve_spd};
-use crate::measurement_error::{
-    ErrorVariance, LinearErrorData, MAX_MEASUREMENT_COVARIATES, MAX_MEASUREMENT_ROWS,
-    MeasurementErrorError,
-};
+use crate::measurement_error::{ErrorVariance, LinearErrorData, MeasurementErrorError, admit_work};
 use crate::{FaerBackend, GlmDesignRef, GlmFamily, GlmOptions, LeastSquaresWorkspace, fit_glm};
 
 /// Default SIMEX grid of added-error multiples (the naive fit at `lambda = 0`
@@ -62,7 +59,9 @@ use crate::{FaerBackend, GlmDesignRef, GlmFamily, GlmOptions, LeastSquaresWorksp
 pub const DEFAULT_SIMEX_LAMBDAS: [f64; 4] = [0.5, 1.0, 1.5, 2.0];
 /// Default remeasurement replicates per `lambda`.
 pub const DEFAULT_SIMEX_REPLICATES: u32 = 50;
-/// Most `lambda` values in one SIMEX grid.
+/// Former ceiling on the `lambda` values in one SIMEX grid. No longer enforced: the cost is
+/// linear in the grid and the caller owns it, like the replicate count.
+#[deprecated(note = "the SIMEX grid size is the caller's, not a constant")]
 pub const MAX_SIMEX_LAMBDAS: usize = 32;
 
 /// Outcome model fitted on the (calibrated or remeasured) design.
@@ -157,13 +156,13 @@ impl SimexConfig {
     /// enough grid points.
     ///
     /// # Errors
-    /// A non-positive, non-finite or repeated `lambda`, too many or too few
-    /// grid points for the extrapolant, or a replicate count of zero (any positive count is valid:
+    /// A non-positive, non-finite or repeated `lambda`, an empty or too small
+    /// grid for the extrapolant, or a replicate count of zero (any positive count is valid:
     /// the cost is linear in it and the caller owns it).
     pub fn validate(&self) -> Result<(), MeasurementErrorError> {
-        if self.lambdas.is_empty() || self.lambdas.len() > MAX_SIMEX_LAMBDAS {
+        if self.lambdas.is_empty() {
             return Err(MeasurementErrorError::InvalidParameter(
-                "the SIMEX grid needs between one and 32 lambda values",
+                "the SIMEX grid needs at least one lambda value",
             ));
         }
         if self.lambdas.iter().any(|l| !(l.is_finite() && *l > 0.0)) {
@@ -251,9 +250,7 @@ struct Shape {
 fn check_data(data: &LinearErrorData<'_>) -> Result<Shape, MeasurementErrorError> {
     let n = data.y.len();
     let p = data.covariate_count;
-    if p > MAX_MEASUREMENT_COVARIATES || n > MAX_MEASUREMENT_ROWS {
-        return Err(MeasurementErrorError::Shape("exceeds the declared row or covariate bound"));
-    }
+    admit_work((p + 2).checked_mul(p + 2).and_then(|cells| cells.checked_mul(n.max(1))))?;
     if data.w.len() != n || p.checked_mul(n) != Some(data.covariates.len()) {
         return Err(MeasurementErrorError::Shape("columns differ in length"));
     }
@@ -729,9 +726,7 @@ pub fn error_variance_from_reliability(
     if n < 3 {
         return Err(MeasurementErrorError::TooFewRows { rows: n, minimum: 3 });
     }
-    if n > MAX_MEASUREMENT_ROWS {
-        return Err(MeasurementErrorError::Shape("exceeds the declared row bound"));
-    }
+    admit_work(Some(n))?;
     if observed.iter().any(|v| !v.is_finite()) {
         return Err(MeasurementErrorError::NonFinite("observed measurement"));
     }
