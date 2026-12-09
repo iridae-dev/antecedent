@@ -17,8 +17,6 @@
 //!   [-0.0833, 0.55] both contain 0.2, so the best action depends on where the range
 //!   sits: mixed at {2, 3}.
 
-#![allow(clippy::float_cmp, reason = "exact grid endpoints and copied surface values")]
-
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_io::error::IoError;
 use antecedent_io::msm_sensitivity_adapter::{
@@ -98,11 +96,11 @@ fn msm_adapter_builds_the_lambda_surface_with_distinct_uncertainty_kinds() {
     assert_eq!(built.grid(), &[1.0, 1.5, 2.0, 2.5, 3.0]);
     let surface = &built.quantities()[0];
     for (index, point) in result.grid.iter().enumerate() {
-        assert_eq!(surface.lower[index], point.lower);
-        assert_eq!(surface.upper[index], point.upper);
+        assert_eq!(surface.lower[index].to_bits(), point.lower.to_bits());
+        assert_eq!(surface.upper[index].to_bits(), point.upper.to_bits());
     }
     // Lambda = 1 is the identified point; the range widens from it.
-    assert_eq!(surface.lower[0], surface.upper[0]);
+    assert_eq!(surface.lower[0].to_bits(), surface.upper[0].to_bits());
     let uncertainty = built.uncertainty();
     assert_eq!(uncertainty.assumption_range.kind, "assumption_range");
     assert!(uncertainty.identified_bound.is_none());

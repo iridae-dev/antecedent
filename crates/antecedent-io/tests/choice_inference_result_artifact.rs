@@ -288,7 +288,6 @@ fn every_route_seals_and_a_fresh_consumer_replays_it() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the reference fixture pins exact values")]
 fn a_stopping_decision_is_the_contracts_rule_on_the_posterior() {
     let c = contract(categorical(true));
     let at_three =
@@ -299,7 +298,7 @@ fn a_stopping_decision_is_the_contracts_rule_on_the_posterior() {
     assert_eq!(at_six.values[0], 0.0);
     // the decision is the declared threshold applied to the posterior expected loss
     for r in [&at_three, &at_six] {
-        assert_eq!(r.values[3] == 1.0, r.values[2] <= 0.2 + 1e-12);
+        assert_eq!(r.values[3].to_bits() == 1.0_f64.to_bits(), r.values[2] <= 0.2 + 1e-12);
     }
     assert_eq!(
         at_six.unsupported_claim,
@@ -529,7 +528,6 @@ fn retained_native_posterior_is_replayed_and_bound_to_its_original_rows() {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the reference fixture pins exact values")]
 fn a_single_retained_source_is_screened_against_the_current_look() {
     let mut d = categorical(false);
     d.respondents = (0..80)
@@ -542,11 +540,11 @@ fn a_single_retained_source_is_screened_against_the_current_look() {
     let result =
         compute_choice_result(&contract(d), &ChoiceResultSpec::Posterior { look: 0 }, &ctx())
             .unwrap();
-    assert_eq!(result.values[12], 80.0);
-    assert_eq!(result.values[13], 1.0);
+    assert_eq!(result.values[12].to_bits(), 80.0_f64.to_bits());
+    assert_eq!(result.values[13].to_bits(), 1.0_f64.to_bits());
     assert!(result.values[14] > std::f64::consts::LN_10);
-    assert_eq!(result.values[0], 81.0);
-    assert_eq!(result.values[4], 81.0);
+    assert_eq!(result.values[0].to_bits(), 81.0_f64.to_bits());
+    assert_eq!(result.values[4].to_bits(), 81.0_f64.to_bits());
     let mut d = categorical(true);
     d.respondents = (0..80)
         .map(|i| ChoiceRespondent { id: format!("now{i}"), counts: vec![1, 0, 0] })

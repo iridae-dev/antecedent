@@ -960,7 +960,6 @@ mod prior_precision_tests {
     }
 
     #[test]
-    #[allow(clippy::float_cmp, reason = "the reference fixture pins exact values")]
     fn prior_precision_requires_symmetric_positive_definite_matrix() {
         assert!(!prior_precision_is_spd(&[1.0, 0.5, 0.0, 1.0], 2));
         assert!(!prior_precision_is_spd(&[1.0, 2.0, 2.0, 1.0], 2));
@@ -977,8 +976,8 @@ mod prior_precision_tests {
         let posterior = posterior_of(&prior, &data, &[]).unwrap();
         assert_eq!(posterior.mean, vec![0.0, 0.0]);
         assert_eq!(posterior.precision, prior.precision);
-        assert_eq!(posterior.shape, 2.0);
-        assert_eq!(posterior.rate, 3.0);
+        assert_eq!(posterior.shape.to_bits(), 2.0_f64.to_bits());
+        assert_eq!(posterior.rate.to_bits(), 3.0_f64.to_bits());
         let mut artifact = PeriodRefreshArtifactWire {
             version: 1,
             required_features: vec![],

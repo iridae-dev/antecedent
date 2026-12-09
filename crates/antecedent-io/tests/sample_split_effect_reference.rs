@@ -23,7 +23,6 @@ fn rel_err(got: f64, want: f64) -> f64 {
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the reference fixture pins exact values")]
 fn adjusted_effect_equals_exact_least_squares_including_offsets_and_near_collinearity() {
     let cases: Vec<Value> =
         serde_json::from_str(include_str!("oracle_data/sample_split_effect_reference.json"))
@@ -63,7 +62,11 @@ fn adjusted_effect_equals_exact_least_squares_including_offsets_and_near_colline
             let level = interval["level"].as_f64().unwrap();
             let got = adjusted_effect(&frame, 1, 0, &adjustment, level)
                 .unwrap_or_else(|e| panic!("{name}: {e:?}"));
-            assert_eq!(got.degrees_of_freedom, case["df"].as_f64().unwrap(), "{name}: df");
+            assert_eq!(
+                got.degrees_of_freedom.to_bits(),
+                case["df"].as_f64().unwrap().to_bits(),
+                "{name}: df"
+            );
             assert_eq!(got.rows, case["rows"].as_u64().unwrap(), "{name}: rows");
             let errors = [
                 rel_err(got.point, case["point"].as_f64().unwrap()),
@@ -91,7 +94,6 @@ fn adjusted_effect_equals_exact_least_squares_including_offsets_and_near_colline
 /// adjustment set is the true parents, and the interval equals exact least squares on the
 /// reference's analysis rows.
 #[test]
-#[allow(clippy::float_cmp, reason = "the reference fixture pins exact values")]
 fn the_split_effect_route_equals_the_split_by_definition_and_exact_least_squares() {
     use antecedent_core::{ExecutionContext, VariableId};
     use antecedent_discovery::selective::reuse::{SplitRule, split_rows};
@@ -150,7 +152,10 @@ fn the_split_effect_route_equals_the_split_by_definition_and_exact_least_squares
         .collect();
     assert_eq!(ran.effect.adjustment_set, expected_adjustment);
     let reference = &case["reference"];
-    assert_eq!(ran.effect.degrees_of_freedom, reference["df"].as_f64().unwrap());
+    assert_eq!(
+        ran.effect.degrees_of_freedom.to_bits(),
+        reference["df"].as_f64().unwrap().to_bits()
+    );
     for (got, key) in [
         (ran.effect.point, "point"),
         (ran.effect.standard_error, "se"),

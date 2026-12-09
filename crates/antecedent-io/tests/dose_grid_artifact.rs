@@ -9,8 +9,7 @@
 //! recomputed digests.
 #![allow(
     clippy::cast_precision_loss,
-    clippy::float_cmp,
-    reason = "exact deterministic design and bit-identical replay are the properties under test"
+    reason = "the deterministic design is built from small indices"
 )]
 
 use antecedent_io::IoError;
@@ -132,7 +131,7 @@ fn artifact_records_support_not_measured_calibration_and_no_band() {
     let wire = seal("level", 0.1);
     assert_eq!(wire.result.support.len(), GRID.len());
     for (row, dose) in wire.result.support.iter().zip(GRID) {
-        assert_eq!(row.dose, dose);
+        assert_eq!(row.dose.to_bits(), dose.to_bits());
         assert_eq!(row.label, "supported");
         assert!(row.local_ess >= wire.request.minimum_local_ess);
     }
@@ -145,7 +144,7 @@ fn artifact_records_support_not_measured_calibration_and_no_band() {
     assert!(wire.result.fits >= GRID.len());
     for point in &wire.result.levels {
         assert!(point.standard_error.is_finite() && point.standard_error > 0.0);
-        assert_eq!(point.nominal_level, 0.95);
+        assert_eq!(point.nominal_level.to_bits(), 0.95_f64.to_bits());
         assert!(point.lower < point.value && point.value < point.upper);
     }
 }
@@ -386,7 +385,7 @@ fn quadratic_mean_premise_and_required_feature_cannot_be_silently_changed() {
     assert_eq!(generic.data_digest, scoped.data_digest);
     // Exact-model scope changes the bias premise, not the sampling-variance engine.
     for (old, new) in generic.result.levels.iter().zip(&scoped.result.levels) {
-        assert_eq!(old.standard_error, new.standard_error);
+        assert_eq!(old.standard_error.to_bits(), new.standard_error.to_bits());
         assert_eq!(new.calibration, "not_measured");
         assert!(!old.smoothing_bias_included && new.smoothing_bias_included);
     }
