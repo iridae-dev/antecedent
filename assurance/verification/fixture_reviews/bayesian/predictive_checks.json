@@ -15,7 +15,7 @@
     {
       "role": "generator",
       "path": "assurance/verification/conformance/bayesian/predictive_checks/reference.py",
-      "sha256": "8cf867a2e038cb7de28b2484c24adaca3056107a9e4f3608a1c357dbfbda3d3e"
+      "sha256": "abf9efd01a4d42e64312d4215592a37b2a23415a13b5ef3d700d5b4e03f3e686"
     },
     {
       "role": "environment_lock",
@@ -39,7 +39,7 @@
         "fn the_prior_predictive_check_scores_the_observed_outcome_against_the_stated_prior_law",
         "fn the_posterior_predictive_check_scores_the_observed_outcome_against_the_fitted_replicates"
       ],
-      "sha256": "950a6583392c0959ac608ae79ef5c7a8270b23fe961448b6e5f84a03d4983c41"
+      "sha256": "989f080ec90b042e07f029659ac829279ec736262d9171cbe5b9a930fe084256"
     }
   ],
   "fixture_payload_sha256": "e94c9e1185d401a72afd3fe467661762ff642d3f4f29055c8b8e219e2cf0e0b3"

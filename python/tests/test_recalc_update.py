@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import evidence_ledger as el
+from antecedent.errors import CausalResourceError
 from antecedent.execution import Execution, ResourceLimits
 from antecedent.outcomes import require_success
 from antecedent.recalc import RecalcRefusal, Stage, Utility, session_standing
@@ -444,11 +445,10 @@ def test_a_single_group_is_refused_with_its_own_detail_and_the_work_bound_is_typ
     # The bound is the execution's memory limit, not a constant: the same request is refused
     # under a small limit and runs without one.
     bounded = Execution(seed=5, limits=ResourceLimits(memory_bytes=1_000_000))
-    with pytest.raises(RecalcRefusal) as error:
+    with pytest.raises(CausalResourceError, match="exceed the execution memory limit"):
         require_success(
             session.execute(UpdateRequest(big, "trial", rows, utility), execution=bounded)
         )
-    assert error.value.detail == reason_details.recalc.MEMORY_BUDGET_EXCEEDED
 
 
 def test_update_binds_into_the_evidence_ledger_standing_and_capabilities():

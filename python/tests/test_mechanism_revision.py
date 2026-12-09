@@ -429,10 +429,10 @@ def _law(a: float, b: float, candidate: str = "structure") -> JointDistributionA
         semantic="interventional_predictive",
         quantities=COLUMNS,
         alignment="joint",
-        source_id=candidate,
+        source_id="structure",
         provider_id="exact-law",
         rng_id="deterministic_exact",
-        snapshot_id="enumeration",
+        snapshot_id=candidate,
         causal_contract_id="checked",
     )
     return JointDistributionArtifact(

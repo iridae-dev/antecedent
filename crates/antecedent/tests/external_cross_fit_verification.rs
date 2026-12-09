@@ -69,7 +69,7 @@ fn through_the_entry(
         columns.push((name.as_str(), values.as_slice()));
     }
     let data = TabularData::from_f64_columns(columns).unwrap();
-    let mut graph = Dag::with_variables(2 + p);
+    let mut graph = Dag::with_variables(u32::try_from(2 + p).unwrap());
     let node = |i: usize| DenseNodeId::from_raw(u32::try_from(i).unwrap());
     graph.insert_directed(node(0), node(1)).unwrap();
     for k in 0..p {

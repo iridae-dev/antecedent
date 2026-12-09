@@ -41,11 +41,18 @@ import numpy as np
 from sklearn.linear_model import LinearRegression, LogisticRegression
 
 HERE = Path(__file__).resolve().parent
-CASES = ("five_folds_two_covariates", "two_folds", "clip_binds", "small_sample_three_folds")
+CASES = (
+    "five_folds_two_covariates",
+    "two_folds",
+    "clip_binds",
+    "small_sample_three_folds",
+)
 LEVELS = (0.95, 0.9)
 RTOL = 1e-9
 PINS = {"doubleml": "0.11.5", "scikit-learn": "1.9.1"}
-ORACLE_SCRIPT = "assurance/verification/conformance/estimate/doubleml_cross_fit_ate/reference.py"
+ORACLE_SCRIPT = (
+    "assurance/verification/conformance/estimate/doubleml_cross_fit_ate/reference.py"
+)
 
 
 MASK = (1 << 64) - 1
@@ -97,7 +104,9 @@ def splits(folds: list[int], k: int) -> list[tuple[np.ndarray, np.ndarray]]:
 
 def run(case: dict) -> dict:
     x = np.asarray(case["x"], dtype=float)
-    data = dml.DoubleMLData.from_arrays(x, np.asarray(case["y"], float), np.asarray(case["t"], float))
+    data = dml.DoubleMLData.from_arrays(
+        x, np.asarray(case["y"], float), np.asarray(case["t"], float)
+    )
     k = int(case["k"])
     clip = case["clip"] if case["clip"] is not None else 1e-12
     out = {}
@@ -143,7 +152,9 @@ def run(case: dict) -> dict:
 
 def write(inputs: Path, seed: int) -> int:
     if (HERE / "expected.json").exists():
-        raise SystemExit("expected.json is recorded once; remove it to author a new recording")
+        raise SystemExit(
+            "expected.json is recorded once; remove it to author a new recording"
+        )
     source = json.loads(inputs.read_text(encoding="utf-8"))
     cases = []
     for name in CASES:
@@ -191,13 +202,19 @@ def compare(document: dict, name: str, actual: dict) -> list[str]:
     for key in ("irm", "plr"):
         for field in ("coef", "se"):
             if not close(case[key][field], actual[key][field]):
-                problems.append(f"{name}.{key}.{field} differs from the regenerated DoubleML value")
+                problems.append(
+                    f"{name}.{key}.{field} differs from the regenerated DoubleML value"
+                )
         for level in map(str, LEVELS):
             if not all(
                 close(a, b)
-                for a, b in zip(case[key]["confint"][level], actual[key]["confint"][level])
+                for a, b in zip(
+                    case[key]["confint"][level], actual[key]["confint"][level]
+                )
             ):
-                problems.append(f"{name}.{key}.confint[{level}] differs from the regenerated value")
+                problems.append(
+                    f"{name}.{key}.confint[{level}] differs from the regenerated value"
+                )
     return problems
 
 
@@ -212,17 +229,25 @@ def check(self_test: bool) -> int:
         problems.extend(compare(document, name, actual))
         if self_test:
             changed = copy.deepcopy(document)
-            next(c for c in changed["cases"] if c["name"] == name)["irm"]["se"] *= 1.0001
+            next(c for c in changed["cases"] if c["name"] == name)["irm"]["se"] *= (
+                1.0001
+            )
             if not compare(changed, name, actual):
                 problems.append(f"fault escaped: {name} irm.se")
             changed = copy.deepcopy(document)
-            next(c for c in changed["cases"] if c["name"] == name)["plr"]["confint"]["0.9"][0] += 1e-6
+            next(c for c in changed["cases"] if c["name"] == name)["plr"]["confint"][
+                "0.9"
+            ][0] += 1e-6
             if not compare(changed, name, actual):
                 problems.append(f"fault escaped: {name} plr.confint")
     for package, version in PINS.items():
         if importlib.metadata.version(package) != version:
             problems.append(f"{package} is not the pinned version {version}")
-    print("\n".join(problems) if problems else "DoubleML references and fault controls passed")
+    print(
+        "\n".join(problems)
+        if problems
+        else "DoubleML references and fault controls passed"
+    )
     return int(bool(problems))
 
 
@@ -231,8 +256,15 @@ def main() -> int:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--write", action="store_true")
-    parser.add_argument("--seed", type=int, default=11, help="execution seed of the product run whose folds are used")
-    parser.add_argument("--inputs", type=Path, help="frozen hand-reference table read by --write")
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=11,
+        help="execution seed of the product run whose folds are used",
+    )
+    parser.add_argument(
+        "--inputs", type=Path, help="frozen hand-reference table read by --write"
+    )
     args = parser.parse_args()
     if args.write:
         if args.inputs is None:

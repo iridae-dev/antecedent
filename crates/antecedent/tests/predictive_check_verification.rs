@@ -78,7 +78,7 @@ fn checks(oracle: &Value, prior: Option<PriorSet>) -> Vec<PredictiveCheckReport>
         .unwrap()
         .run(&ExecutionContext::for_tests(3))
         .unwrap()
-        .predictive_checks
+        .predictive_checks.clone()
 }
 
 fn only(checks: &[PredictiveCheckReport], kind: PredictiveCheckKind) -> &PredictiveCheckReport {

@@ -2956,6 +2956,18 @@ fixtures = []
 why = "Only the study of (T, Y, Z1, Z2) repairs the contract (minimal back-door set {Z1, Z2}); the study of (T, Y, I, D) is insufficient yet has the larger net value 1/8 - 1/20 = 3/40 against 1/4 - 1/5 = 1/20, so by net value alone it would lead. The receipts put the sufficient study first (rank 0, insufficient rank 1), the bundle verifies against the retained artifacts and refuses a different ranking, and on arrival the checker derives adjustment set {Z1, Z2}."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/design_ranking_stacked_reference.rs"
+evidence_assertion = "a_sealed_stacked_belief_replays_to_the_exact_rational_value_of_information"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/design_ranking_stacked_reference.rs"
+evidence_assertion = "a_sealed_weighted_prior_replays_to_the_exact_rational_value_of_information"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/difference_in_differences_graphless_facade_truth.rs"
 evidence_assertion = "every_covariate_adjusted_method_publishes_the_standardised_closed_form"
 basis = ["declares", "returns"]
@@ -3597,6 +3609,24 @@ evidence_assertion = "planned_sample_sizes_feed_bound_design_ranking"
 basis = ["declares", "returns"]
 fixtures = []
 why = "Two plans' sample sizes are the candidates' samples of a bound decision ranking, and each scores the conjugate-normal value of sample information of its planned size."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/external_cross_fit_verification.rs"
+evidence_assertion = "the_cross_fitted_aipw_route_matches_doubleml_irm"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/external_cross_fit_verification.rs"
+evidence_assertion = "the_dml_routes_match_doubleml_irm_and_plr"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/external_cross_fit_verification.rs"
+evidence_assertion = "the_dr_learner_matches_econml_cate_standard_errors_and_pointwise_intervals"
+basis = ["declares"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/external_prior_composition_known_truth.rs"

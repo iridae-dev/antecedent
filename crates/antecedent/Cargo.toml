@@ -1906,6 +1906,14 @@ name = "predictive_check_verification"
 path = "tests/predictive_check_verification.rs"
 
 [[test]]
+name = "external_cross_fit_verification"
+path = "tests/external_cross_fit_verification.rs"
+
+[[test]]
+name = "design_ranking_stacked_reference"
+path = "tests/design_ranking_stacked_reference.rs"
+
+[[test]]
 name = "mechanism_partial_pooling_verification"
 path = "tests/mechanism_partial_pooling_verification.rs"
 

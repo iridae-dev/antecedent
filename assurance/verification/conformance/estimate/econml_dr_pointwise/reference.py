@@ -57,7 +57,9 @@ CASES = (
 ALPHAS = {"0.9": 0.1, "0.95": 0.05, "0.99": 0.01}
 RTOL = 1e-8
 PINS = {"econml": "0.17.1", "scikit-learn": "1.9.1"}
-ORACLE_SCRIPT = "assurance/verification/conformance/estimate/econml_dr_pointwise/reference.py"
+ORACLE_SCRIPT = (
+    "assurance/verification/conformance/estimate/econml_dr_pointwise/reference.py"
+)
 
 
 class ArmOLS(BaseEstimator, RegressorMixin):
@@ -164,12 +166,16 @@ def run(case: dict) -> dict:
 
 def write(inputs: Path, seed: int) -> int:
     if (HERE / "expected.json").exists():
-        raise SystemExit("expected.json is recorded once; remove it to author a new recording")
+        raise SystemExit(
+            "expected.json is recorded once; remove it to author a new recording"
+        )
     source = json.loads(inputs.read_text(encoding="utf-8"))
     cases = []
     for name in CASES:
         case = next(c for c in source["cases"] if c["name"] == name)
-        record = {key: case[key] for key in ("name", "t", "y", "x", "k", "clip", "trim")}
+        record = {
+            key: case[key] for key in ("name", "t", "y", "x", "k", "clip", "trim")
+        }
         record["fold_seed"] = seed
         record["folds"] = fold_plan(case["t"], int(case["k"]), seed)
         record["n"] = len(case["t"])
@@ -189,7 +195,14 @@ def write(inputs: Path, seed: int) -> int:
             "environment_lock": ORACLE_SCRIPT + ".lock",
             "versions": {
                 name: importlib.metadata.version(name)
-                for name in ("econml", "scikit-learn", "numpy", "scipy", "pandas", "statsmodels")
+                for name in (
+                    "econml",
+                    "scikit-learn",
+                    "numpy",
+                    "scipy",
+                    "pandas",
+                    "statsmodels",
+                )
             }
             | {"python": sys.version.split()[0]},
             "generation_location": "retained independent black-box harness; isolated locked environment",
@@ -223,7 +236,9 @@ def compare(document: dict, name: str, actual: dict) -> list[str]:
         for level in ALPHAS:
             for end in ("lower", "upper"):
                 if not close_all(case[group][level][end], actual[group][level][end]):
-                    problems.append(f"{name}.{group}[{level}].{end} differs from the regenerated value")
+                    problems.append(
+                        f"{name}.{group}[{level}].{end} differs from the regenerated value"
+                    )
     return problems
 
 
@@ -238,17 +253,25 @@ def check(self_test: bool) -> int:
         problems.extend(compare(document, name, actual))
         if self_test:
             changed = copy.deepcopy(document)
-            next(c for c in changed["cases"] if c["name"] == name)["stderr"][0] *= 1.0001
+            next(c for c in changed["cases"] if c["name"] == name)["stderr"][0] *= (
+                1.0001
+            )
             if not compare(changed, name, actual):
                 problems.append(f"fault escaped: {name} stderr")
             changed = copy.deepcopy(document)
-            next(c for c in changed["cases"] if c["name"] == name)["intervals"]["0.99"]["upper"][0] += 1e-5
+            next(c for c in changed["cases"] if c["name"] == name)["intervals"]["0.99"][
+                "upper"
+            ][0] += 1e-5
             if not compare(changed, name, actual):
                 problems.append(f"fault escaped: {name} interval")
     for package, version in PINS.items():
         if importlib.metadata.version(package) != version:
             problems.append(f"{package} is not the pinned version {version}")
-    print("\n".join(problems) if problems else "EconML references and fault controls passed")
+    print(
+        "\n".join(problems)
+        if problems
+        else "EconML references and fault controls passed"
+    )
     return int(bool(problems))
 
 
@@ -257,8 +280,15 @@ def main() -> int:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--write", action="store_true")
-    parser.add_argument("--seed", type=int, default=11, help="execution seed of the product run whose folds are used")
-    parser.add_argument("--inputs", type=Path, help="frozen hand-reference table read by --write")
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=11,
+        help="execution seed of the product run whose folds are used",
+    )
+    parser.add_argument(
+        "--inputs", type=Path, help="frozen hand-reference table read by --write"
+    )
     args = parser.parse_args()
     if args.write:
         if args.inputs is None:

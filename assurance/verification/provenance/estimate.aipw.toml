@@ -100,12 +100,12 @@ sha256 = "e9133468c75fb0a4dae5ae8989cc55ea0b37fad3048b7168082e344ed20c8559"
 role = "assertion"
 path = "crates/antecedent/tests/external_cross_fit_verification.rs"
 items = ["const DOUBLEML", "const ECONML", "fn assert_against_doubleml", "fn assert_interval", "fn close", "fn entry_folds", "fn floats", "fn folds", "fn overlap", "fn the_cross_fitted_aipw_route_matches_doubleml_irm", "fn through_the_entry"]
-sha256 = "4b43d47b3b0bf1533549179eba045c0b3c892fa723ca8355d40e821f2e35039e"
+sha256 = "2cb60d819c8de60ff64a6ddcb0feaf79d3bf917d7e277c5f4c5fe42d7ec6fdc4"
 
 [[method_review.artifacts]]
 role = "reference"
 path = "assurance/verification/conformance/estimate/doubleml_cross_fit_ate/reference.py"
-sha256 = "0e4298363758c100d1c5ff519231f3b2bde92714abdbf7d79eb5a95b348b0b85"
+sha256 = "a0ea534a4a2acaebb475096c5d94bea5cd9ce619284cee6cc0ce92f92e1875f4"
 
 [[method_review.artifacts]]
 role = "fixture"

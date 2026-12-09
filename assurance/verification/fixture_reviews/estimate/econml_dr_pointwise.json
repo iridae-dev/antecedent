@@ -14,7 +14,7 @@
     {
       "role": "generator",
       "path": "assurance/verification/conformance/estimate/econml_dr_pointwise/reference.py",
-      "sha256": "969978d11bd858dafc1d32820cdbeae8f9a86165e51dd38a4a311253e9536b1b"
+      "sha256": "e8ca3b60b8bc5a8bcc093d2d341f576b817dc9fb4aded118094a9f463e4a0734"
     },
     {
       "role": "environment_lock",
@@ -40,7 +40,7 @@
         "fn the_dr_learner_matches_econml_cate_standard_errors_and_pointwise_intervals",
         "fn through_the_entry"
       ],
-      "sha256": "b6d3d6ff3bcad58bfa744b8b1a92110a925cb837791f1201a26b360779dd461e"
+      "sha256": "53e51a5ad5f1884bed557a239e6e6a301067e27e1c2945f7fbb768d1582eb6dd"
     }
   ],
   "fixture_payload_sha256": "f948aef4aa26bd91c6de088363d38fb65d6e9ba41333827247155aef82b56789"

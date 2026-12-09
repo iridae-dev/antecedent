@@ -7932,9 +7932,9 @@
     "nuisance families are fixed GLM (propensity) and OLS (outcome), not the arbitrary ML learners the DML analysis admits",
     "on the full-sample paths under the iid SE kind the influence values are leverage-corrected before the variance (HC3-style, MacKinnon and White 1985): each centred value is divided by 1 - h_i, h_i = max(m_i / sum m, weighted OLS leverage of the row in the outcome arm the score uses: both arms for the ATE, the control arm for the ATT, the treated arm for the ATC), capped at 0.99. The plug-in variance of heavy-tailed influence values (sampling weights under informative selection) is biased low at practitioner sizes; every h_i tends to zero, so the asymptotic variance is unchanged. The propensity fit's own leverage is not included. Cross-fitted routes and the cluster, multiway and HAC kinds read the influence uncorrected"
    ],
-   "digest": "e9c973832f6590a0271d6c9c0f6d11f81f9edc9e621c2439522d6ae600dd172a",
+   "digest": "6b5edc94498be7e50c237b502029a044367446786252ca5b6bade70d018cf4ce",
    "id": "estimate.aipw",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the optional outcome-nuisance prior branch (outcome_prior set: the prior-regularized per-arm outcome regression of the cross-fitted ATE, delegated to the DML prior route), whose configuration guard and dispatch are read here only to establish that with the prior unset the reviewed routes run unchanged and that every other route refuses a set prior",
     "not covered by the method review: the bootstrap, penalised propensities, cluster-DML, sampling weights, custom targets, or the cluster, multiway and HAC kinds"
@@ -8826,9 +8826,9 @@
     "Robinson PLR is an ATE under a constant conditional effect; this restriction is recorded on the result",
     "learners never choose the adjustment set; identification stays upstream"
    ],
-   "digest": "d548aec85fa2313d57098355bf08b82d26142ac5d8779bdad67af532dd392948",
+   "digest": "900461dd5e683e12a9d5e4915b9f9750b2d64d13fecab599f25fd819f0267eb3",
    "id": "estimate.dml",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the optional outcome-nuisance prior (outcome_prior set: a prior-regularized per-arm outcome regression replacing the linear outcome learner), whose scope guard is read here only to establish that with the prior unset the reviewed route runs unchanged and that the partially linear score, whole-cluster folds and caller-supplied learner factories refuse a set prior",
     "not covered by the method review: the choice or tuning of a flexible learner, sampling weights, cluster-DML, the population interval, or the score table beyond its fold ids"
@@ -8860,9 +8860,9 @@
     "first slice regresses the DR pseudo-outcome on the full adjustment design, not a modifier subset",
     "ATE and its IID standard error use the cross-fitted DR score; fitted CATEs are separate predictions"
    ],
-   "digest": "3b8e7445e1229db07d3db61bc36f9211bb96b958d9aea3a89258840a398a6f7d",
+   "digest": "9892ae578a9e7e49e91c7988df93ab7f498e26208b7f27124362445e9e494242",
    "id": "estimate.dr.learner",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a penalised or nonlinear final stage, the cluster-DML publication, the population interval, or the weighted HC0 sandwich beyond the replication identity"
    ],
@@ -11466,9 +11466,9 @@
     "Each allocated record retains its original DGP, seed protocol, sample-size grid, scored counts, role and decision semantics. No unweighted record is borrowed by a weighted population and no normal record is borrowed by a Student or population-linear Gaussian construction.",
     "Point-route records retain ownership of input validation, declared target populations and their typed refusals. Cancellation is observed by those upstream executions; the endpoint selector itself is constant-work arithmetic on an existing estimate."
    ],
-   "digest": "b086eea827fc4dd0e90f8f08c9ead1f93526ec69ae080133e234cb831f0e7b8f",
+   "digest": "9892ea1ed03a639362ad23b06b4bbe62222411c05dde3c4c37ce6b5b516f350a",
    "id": "estimate.uncertainty",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -12736,11 +12736,11 @@
     "The Gaussian closed-form replay reuses the same expected-maximum-of-affine-functions routine as the evaluator, so the native Gaussian replay is a consistency check on the stored numbers and the stated inputs, not an independent derivation; the independent check is the closed-form constant asserted in the tests.",
     "The v1 annotation is historical metadata. Current calibration comes from the ranking unit's evidence. Exact-integration EVSI is a point value. A truncated catalog (bounded by max_candidates) is recorded in the search receipt and changes the identity without becoming a SearchBudget search.",
     "Independent consumers retain the validated provenance chain, including parent digests, rather than dropping it after arithmetic checks. Rank ordering uses a precomputed semantic-id lookup instead of repeatedly scanning the candidate table inside the comparator.",
-    "Decode is bounded before any work (8 MiB, 1,024 candidates, 65,536 states, 4 Mi table cells); stored bounds above the consumer's own maxima refuse. Corruption and truncation are serialization failures, not refusals."
+    "Decode is bounded before any work by limits derived from the execution context (DesignRankingReadLimits::within: the container, candidates, states and table cells are bounded by its memory limit, or the untrusted default when it sets none); stored bounds above the consumer's own limits refuse. Corruption and truncation are serialization failures, not refusals."
    ],
-   "digest": "ed82a9ee214b7f129e69cd93c05284efbddec4c5ded2f3823242eca56f4e08f5",
+   "digest": "5930436f5cb13fdf84510c262e4935048b2f64ee805c0d204448aa8193c713a5",
    "id": "planning.design_ranking_evaluation",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the canonical encoding and digest, the graded replay of externally attested laws and decision values, the rank and search receipts, the cost mapping, or the corruption and version handling, which the existing hand-constant tests cover"
    ],
