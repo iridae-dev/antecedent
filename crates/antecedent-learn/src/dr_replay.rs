@@ -40,7 +40,11 @@ use crate::spec::{LearnerSpec, resolve_for};
 
 /// Most rows a replay accepts: fold ids are recorded as `u32` row units.
 pub const MAX_REPLAY_ROWS: usize = 4_294_967_295;
-/// Most adjustment columns a replay accepts.
+/// Historical ceiling on the adjustment columns of a replay.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the columns are charged to the fit work limit and the memory limit of the execution context; removed in 4.0"
+)]
 pub const MAX_REPLAY_COVARIATES: usize = 4096;
 /// Most folds a replay accepts: fold ids are recorded as `u16`.
 pub const MAX_REPLAY_FOLDS: usize = 65_536;
@@ -432,6 +436,7 @@ struct Dimensions {
 fn check_dimensions(
     input: &DrReplayInput<'_>,
     spec: &DrReplaySpec,
+    ctx: &ExecutionContext,
 ) -> Result<Dimensions, DrReplayError> {
     if !input.intercept {
         return Err(DrReplayError::Unsupported(
@@ -443,11 +448,6 @@ fn check_dimensions(
     }
     if spec.folds > MAX_REPLAY_FOLDS {
         return Err(DrReplayError::Shape("the fold count exceeds the supported maximum"));
-    }
-    if input.covariates.len() > MAX_REPLAY_COVARIATES {
-        return Err(DrReplayError::Shape(
-            "the adjustment column count exceeds the supported maximum",
-        ));
     }
     let nrows = input.treatment.len();
     if input.outcome.len() != nrows
@@ -467,6 +467,13 @@ fn check_dimensions(
         .len()
         .checked_add(1)
         .ok_or(DrReplayError::Shape("design column count overflow"))?;
+    // The final-stage regression and the learners read every row of the design: `n * p^2`.
+    let fit_work = (nrows as u128).saturating_mul((design_ncols as u128).pow(2));
+    if fit_work > u128::from(ctx.fit_work_limit()) {
+        return Err(DrReplayError::Shape(
+            "the rows and adjustment columns exceed the execution's fit work limit",
+        ));
+    }
     // The design, the fold plan's train and validation lists (about one pass per fold), a dozen
     // per-row vectors (nuisances, scores, retained rows, predictions) and the planner's maps.
     let words = [design_ncols, 12, spec.folds]
@@ -535,7 +542,7 @@ pub fn replay_dr_ate(
         ));
     }
     spec.overlap.validate()?;
-    let Dimensions { nrows, design_ncols, bytes } = check_dimensions(&input, &spec)?;
+    let Dimensions { nrows, design_ncols, bytes } = check_dimensions(&input, &spec, ctx)?;
     check_values(&input)?;
     let _working = ctx.acquire_admission(0, bytes).map_err(admission_error)?;
 
@@ -1025,7 +1032,8 @@ mod tests {
             );
 
             let column: &[f64] = &table.x;
-            let wide: Vec<&[f64]> = vec![column; MAX_REPLAY_COVARIATES + 1];
+            let wide: Vec<&[f64]> = vec![column; 3];
+            let little_work = ExecutionContext::for_tests(5).with_fit_work_limit(10);
             let refused = replay_dr_ate(
                 DrReplayInput {
                     treatment: &table.t,
@@ -1035,7 +1043,7 @@ mod tests {
                     intercept: true,
                 },
                 spec(4, 5, CLIPPED),
-                &ctx,
+                &little_work,
             );
             assert!(
                 matches!(refused, Err(DrReplayError::Shape(_))),
