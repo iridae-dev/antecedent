@@ -45,7 +45,36 @@ NESTED = (
     "pub fn decode_with_expecting(bytes: &[u8], supply: &dyn Fn(&R) -> Option<C>,"
     " retained: &RetainedArtifactIdentity) -> Result<X, E> {\n    decode_with(bytes, supply)\n}\n"
 )
+CONTEXT_LOADER = (
+    "pub fn consume_within(bytes: &[u8], ctx: &ExecutionContext) -> Result<X, E> { todo!() }\n"
+)
+CONTEXT_BOUND = (
+    "pub fn consume_expecting_within(bytes: &[u8], retained: &RetainedArtifactIdentity,"
+    " ctx: &ExecutionContext) -> Result<X, E> {\n"
+    "    load_expecting(bytes, retained, |bytes| consume_within(bytes, ctx))\n}\n"
+)
+CONTEXT_BOUND_IN = CONTEXT_BOUND.replace("consume_expecting_within", "consume_expecting_in").replace(
+    "consume_within(bytes, ctx)", "consume_in(bytes, ctx)"
+)
+CONTEXT_LIMITS_BOUND = (
+    "pub fn consume_within_expecting(bytes: &[u8], limits: &L, retained: &RetainedArtifactIdentity)"
+    " -> Result<X, E> {\n    load_expecting(bytes, retained, |bytes| consume_within(bytes, limits))\n}\n"
+)
 CASES = [
+    ("a context loader with an expecting_within form", CONTEXT_LOADER + CONTEXT_BOUND, True),
+    ("a context loader without any bound form", CONTEXT_LOADER, False),
+    ("a context loader whose bound form is only the bound form itself", CONTEXT_BOUND, True),
+    ("an _in loader with an expecting_in form",
+     CONTEXT_LOADER.replace("consume_within", "consume_in") + CONTEXT_BOUND_IN, True),
+    ("an _in loader without any bound form", CONTEXT_LOADER.replace("consume_within", "consume_in"), False),
+    ("a context loader whose expecting_within form never binds",
+     CONTEXT_LOADER + CONTEXT_BOUND.replace(
+         "load_expecting(bytes, retained, |bytes| consume_within(bytes, ctx))", "consume_within(bytes, ctx)"),
+     False),
+    ("a limits loader with a within_expecting form", CONTEXT_LOADER + CONTEXT_LIMITS_BOUND, True),
+    ("a context form of an exempt helper",
+     "pub fn inspect_within(bytes: &[u8], ctx: &C) -> Result<X, E> { todo!() }\n"
+     "pub fn inspect_in(bytes: &[u8], ctx: &C) -> Result<X, E> { todo!() }\n", True),
     ("a bound loader", GOOD, True),
     ("a loader without a bound form", MISSING, False),
     ("a bound form that binds after reading", LATE, False),
@@ -74,7 +103,8 @@ def problems_of(src: str) -> list[str]:
     forms = scan.bound_forms(src)
     found = []
     for loader in scan.loaders("x.rs", src):
-        want = scan.bound_name(loader)
+        candidates = scan.bound_candidates(loader)
+        want = next((name for name in candidates if name in forms), candidates[0])
         if want not in forms or scan.form_problem(loader, forms[want], forms):
             found.append(want)
     return found
@@ -88,6 +118,12 @@ class RetainedLoaderScanTest(unittest.TestCase):
 
     def test_a_form_that_already_ends_in_expecting_is_named_retained(self):
         self.assertEqual(scan.bound_name("consume_expecting"), "consume_expecting_retained")
+
+    def test_context_forms_are_bound_by_expecting_before_the_suffix(self):
+        self.assertEqual(
+            scan.bound_candidates("from_bytes_in"), ["from_bytes_expecting_in", "from_bytes_in_expecting"]
+        )
+        self.assertEqual(scan.bound_candidates("consume_expecting_within"), ["consume_expecting_within_retained"])
 
     def test_the_repository_scan_runs(self):
         errors, listed = scan.problems()
