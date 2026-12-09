@@ -1201,6 +1201,20 @@ impl CausalError {
         registered_code_in(message)
     }
 
+    /// The registered detail id a reason-coded refusal names after its code
+    /// (`reason=<code>: <detail>: ...`), when it names one.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn reason_detail(&self) -> Option<String> {
+        use antecedent_core::reason_code::split_prefix;
+        let text = self.peeled().to_string();
+        let (_, tail) = split_prefix(&text)
+            .or_else(|| text.split_once(": ").and_then(|(_, rest)| split_prefix(rest)))?;
+        let (detail, _) = tail.split_once(':')?;
+        let detail = detail.trim();
+        antecedent_core::reason_details::codes_of(detail).map(|_| detail.to_owned())
+    }
+
     /// Whether this is an identification-class refusal: the question has no identified
     /// estimand under the declared structure (`effect_not_identified`, or a cross-world query
     /// the declared structure does not identify), and the search finished.

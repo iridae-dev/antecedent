@@ -441,6 +441,7 @@ impl super::Study {
                 mixture.unevaluable_mass
             ),
         )
+        .with_fields(by_rule.iter().map(|(rule, mass)| (format!("rule.{rule}"), mass.to_string())))
     }
 }
 

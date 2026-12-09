@@ -551,4 +551,5 @@ fn class_transport_diagnostic<G>(
             envelope.cases.len(),
         ),
     )
+    .with_fields(rules.iter().map(|(rule, count)| (format!("rule.{rule}"), count.to_string())))
 }

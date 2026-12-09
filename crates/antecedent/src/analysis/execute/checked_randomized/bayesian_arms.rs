@@ -331,16 +331,19 @@ fn arm_design_posterior(
                     .to_owned(),
             ),
         ],
-        diagnostics: vec![Diagnostic::new(
-            "estimate.randomized.bayesian_arm_contrast.estimand",
-            DiagnosticKind::Scientific,
-            DiagnosticSeverity::Info,
-            format!(
-                "estimand={estimand_name}: {statement}; arms {:?}; the credible interval is a \
+        diagnostics: vec![
+            Diagnostic::new(
+                "estimate.randomized.bayesian_arm_contrast.estimand",
+                DiagnosticKind::Scientific,
+                DiagnosticSeverity::Info,
+                format!(
+                    "estimand={estimand_name}: {statement}; arms {:?}; the credible interval is a \
                  posterior statement, not the design-based randomization interval",
-                rows.labels
-            ),
-        )],
+                    rows.labels
+                ),
+            )
+            .with_fields([("estimand", estimand_name)]),
+        ],
         notes: vec![
             format!("estimand={estimand_name}"),
             format!("prior {}", prior_text(model)),

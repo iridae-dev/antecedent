@@ -435,6 +435,11 @@ fn pooled_panel_estimand_diagnostic(clusters: PanelClusters, units: usize) -> Di
              routes report; under {label} heterogeneity the two differ"
         ),
     )
+    .with_fields([
+        ("estimand", "pooled_common_coefficient".to_owned()),
+        ("cluster", label.to_owned()),
+        ("units", units.to_string()),
+    ])
 }
 
 /// The estimand an equal-weight average of per-unit fits answers.
@@ -450,6 +455,11 @@ fn unit_average_estimand_diagnostic(code: &'static str, units: usize) -> Diagnos
              heterogeneity the two differ"
         ),
     )
+    .with_fields([
+        ("estimand", "equal_weight_unit_average".to_owned()),
+        ("cluster", "unit".to_owned()),
+        ("units", units.to_string()),
+    ])
 }
 
 /// The estimand record every panel route carries on its estimate.
