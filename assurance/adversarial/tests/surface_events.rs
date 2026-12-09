@@ -569,7 +569,7 @@ fn a_forecast_assessment_refuses_unordered_origins_and_unreachable_targets() {
 fn a_forecast_assessment_ignores_events_after_each_cutoff() {
     let ctx = ctx();
     let original = prepare_assessment(|_| {}).expect("compiles").execute(&ctx).expect("executes");
-    let inserted = 52.3171;
+    let inserted: f64 = 52.3171;
     assert!(
         assessment_request()
             .history
