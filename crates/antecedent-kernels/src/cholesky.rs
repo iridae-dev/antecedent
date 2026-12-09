@@ -284,7 +284,7 @@ mod tests {
         // [[4, 2], [2, 5]] = L L' with L = [[2, 0], [1, 2]].
         let mut l = [9.0; 4];
         cholesky_spd_into(&[4.0, 2.0, 2.0, 5.0], 2, &mut l).unwrap();
-        assert_eq!(l, [2.0, 0.0, 1.0, 2.0]);
+        assert_eq!(l.map(f64::to_bits), [2.0_f64, 0.0, 1.0, 2.0].map(f64::to_bits));
     }
 
     #[test]
@@ -367,12 +367,12 @@ mod tests {
         let mut l = [9.0; 4];
         // Perfectly correlated pair: [[1, 1], [1, 1]] = L L' with L = [[1, 0], [1, 0]].
         cholesky_psd_into(&[1.0, 1.0, 1.0, 1.0], 2, 1e-10, &mut l).unwrap();
-        assert_eq!(l, [1.0, 0.0, 1.0, 0.0]);
+        assert_eq!(l.map(f64::to_bits), [1.0_f64, 0.0, 1.0, 0.0].map(f64::to_bits));
         // A full-rank matrix factors as the SPD factorization does.
         let mut spd = [0.0; 4];
         cholesky_spd_into(&[4.0, 2.0, 2.0, 5.0], 2, &mut spd).unwrap();
         cholesky_psd_into(&[4.0, 2.0, 2.0, 5.0], 2, 1e-10, &mut l).unwrap();
-        assert_eq!(l, spd);
+        assert_eq!(l.map(f64::to_bits), spd.map(f64::to_bits));
         // Indefinite, and a zero pivot with a non-zero entry below it, are refused.
         assert_eq!(
             cholesky_psd_into(&[1.0, 2.0, 2.0, 1.0], 2, 1e-10, &mut l),

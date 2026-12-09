@@ -342,7 +342,7 @@ mod tests {
             PosteriorDraws::from_column_major(PosteriorSchema::coefficients(1), 2, vec![-1.0, 1.0])
                 .unwrap();
         assert!(draws.probability_below(0, f64::NAN).is_err());
-        assert_eq!(draws.probability_below(0, f64::NEG_INFINITY).unwrap(), 0.0);
+        assert_eq!(draws.probability_below(0, f64::NEG_INFINITY).unwrap().to_bits(), 0.0_f64.to_bits());
         assert_eq!(draws.probability_below(0, f64::INFINITY).unwrap().to_bits(), 1.0_f64.to_bits());
         assert_eq!(draws.probability_below(0, 0.0).unwrap().to_bits(), 0.5_f64.to_bits());
     }

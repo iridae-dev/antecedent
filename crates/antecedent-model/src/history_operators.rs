@@ -3276,8 +3276,8 @@ mod execution_tests {
         close(windowed.weight_sum, 12.0, 1e-12, "weight sum");
         // Mean one over the positive windows; zero windows keep a zero weight in place.
         close(windowed.weights.iter().sum::<f64>(), 3.0, 1e-12, "mean one");
-        assert_eq!(windowed.weights[1], 0.0);
-        assert_eq!(windowed.weights[4], 0.0);
+        assert_eq!(windowed.weights[1].abs().to_bits(), 0.0_f64.to_bits());
+        assert_eq!(windowed.weights[4].abs().to_bits(), 0.0_f64.to_bits());
         close(windowed.weights[2] / windowed.weights[0], 3.0, 1e-12, "ratio kept");
         // Kish: (sum w)^2 / sum w^2 = 144 / 56.
         close(windowed.effective_sample_size, 144.0 / 56.0, 1e-12, "ess");

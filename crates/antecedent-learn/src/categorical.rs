@@ -270,7 +270,7 @@ mod tests {
         // the empirical split: the joint is a statement about the observed support.
         let sparse_p = sparse.probabilities(&ExecutionContext::for_tests(3)).unwrap();
         assert!((sparse_p[0] - 0.5).abs() < 1e-9 && (sparse_p[1] - 0.5).abs() < 1e-9);
-        assert_eq!(sparse_p[2], 0.0);
+        assert_eq!((sparse_p[2]).to_bits(), 0.0_f64.to_bits());
         assert!(p.iter().all(|v| v.is_finite() && *v >= 0.0));
         assert!(
             FiniteJoint::fit(

@@ -1202,7 +1202,7 @@ mod tests {
                 sample_stochastic(&policy, 4, &mut rng, &mut out),
                 Err(ModelError::Unsupported { .. })
             ));
-            assert_eq!(out, [7.0; 4]);
+            assert!(out.iter().zip([7.0_f64; 4].iter()).all(|(x, y)| x.to_bits() == y.to_bits()));
             assert_eq!(rng.state(), before);
         }
         let mut rng = CausalRng::from_seed(12);
@@ -1212,7 +1212,7 @@ mod tests {
             sample_stochastic(&StochasticPolicy::bernoulli(0.5), 3, &mut rng, &mut out),
             Err(ModelError::Shape { .. })
         ));
-        assert_eq!(out, [7.0; 2]);
+        assert!(out.iter().zip([7.0_f64; 2].iter()).all(|(x, y)| x.to_bits() == y.to_bits()));
         assert_eq!(rng.state(), before);
     }
 
@@ -1240,7 +1240,7 @@ mod tests {
                 sample_stochastic(&policy, 4, &mut rng, &mut out),
                 Err(ModelError::Unsupported { .. })
             ));
-            assert_eq!(out, [7.0; 4]);
+            assert!(out.iter().zip([7.0_f64; 4].iter()).all(|(x, y)| x.to_bits() == y.to_bits()));
             assert_eq!(rng.state(), before);
         }
         let mut rng = CausalRng::from_seed(12);
@@ -1250,7 +1250,7 @@ mod tests {
             sample_stochastic(&StochasticPolicy::bernoulli(0.5), 3, &mut rng, &mut out),
             Err(ModelError::Shape { .. })
         ));
-        assert_eq!(out, [7.0; 2]);
+        assert!(out.iter().zip([7.0_f64; 2].iter()).all(|(x, y)| x.to_bits() == y.to_bits()));
         assert_eq!(rng.state(), before);
 
         // A manually populated overlay is refused before any node is sampled.

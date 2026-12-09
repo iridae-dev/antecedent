@@ -939,7 +939,7 @@ mod conditioning_scale_tests {
         let result = residual_overflow.condition(&[("x", -1e308)]).unwrap();
         assert!((result.mean[0] / -1e308 - 1.0).abs() < 1e-14);
         assert!((result.covariance[0] - 0.75).abs() < 1e-14);
-        assert_eq!(result.evidence_log_density, f64::NEG_INFINITY);
+        assert_eq!(result.evidence_log_density.to_bits(), f64::NEG_INFINITY.to_bits());
 
         // Mahalanobis itself exceeds f64, but the final -1/2 log-density
         // is representable; narrowing before the multiplication is incorrect.

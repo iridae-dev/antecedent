@@ -285,7 +285,7 @@ mod tests {
     fn sigmoid_is_stable_and_symmetric() {
         assert_eq!(sigmoid(0.0).to_bits(), 0.5_f64.to_bits());
         assert_eq!(sigmoid(f64::INFINITY).to_bits(), 1.0_f64.to_bits());
-        assert_eq!(sigmoid(f64::NEG_INFINITY), 0.0);
+        assert_eq!((sigmoid(f64::NEG_INFINITY)).abs().to_bits(), 0.0_f64.to_bits());
         assert_eq!(sigmoid(800.0).to_bits(), 1.0_f64.to_bits());
         assert!(sigmoid(f64::NAN).is_nan());
         // Reference: 1/(1+e^-2) = 0.8807970779778823 (mpmath).
@@ -304,13 +304,13 @@ mod tests {
         assert_eq!(mean(&[1.0, 2.0, 6.0]).to_bits(), 3.0_f64.to_bits());
         assert!(mean(&[1.0, f64::NAN]).is_nan());
         assert_eq!(dot(&[1.0, 2.0, 3.0], &[4.0, 5.0, 6.0]).to_bits(), 32.0_f64.to_bits());
-        assert_eq!(dot(&[], &[]), 0.0);
+        assert_eq!((dot(&[], &[])).abs().to_bits(), 0.0_f64.to_bits());
         assert!(dot(&[f64::NAN], &[0.0]).is_nan());
         // 1, 2, 3, 4: s^2 = 5/3.
         assert!((sample_std(&[1.0, 2.0, 3.0, 4.0]) - (5.0_f64 / 3.0).sqrt()).abs() < 1e-15);
         assert!(sample_std(&[1.0]).is_nan());
         assert!(sample_std(&[1.0, f64::NAN]).is_nan());
-        assert_eq!(sample_std(&[2.0, 2.0, 2.0]), 0.0);
+        assert_eq!((sample_std(&[2.0, 2.0, 2.0])).abs().to_bits(), 0.0_f64.to_bits());
     }
 
     #[test]
@@ -333,11 +333,11 @@ mod tests {
         // Huge logits do not overflow.
         let mut big = [1000.0, 1000.0];
         softmax_in_place(&mut big);
-        assert_eq!(big, [0.5, 0.5]);
+        assert_eq!(big.map(f64::to_bits), [0.5_f64, 0.5].map(f64::to_bits));
         // -inf is a zero probability.
         let mut z = [f64::NEG_INFINITY, 0.0];
         softmax_in_place(&mut z);
-        assert_eq!(z, [0.0, 1.0]);
+        assert_eq!(z.map(f64::to_bits), [0.0_f64, 1.0].map(f64::to_bits));
         // No finite logit, or a NaN, is NaN rather than uniform.
         let mut none = [f64::NEG_INFINITY, f64::NEG_INFINITY];
         softmax_in_place(&mut none);
@@ -375,19 +375,19 @@ mod tests {
         let mut r = [0.0; 6];
         midranks_into(&[5.0, 1.0, 5.0, 3.0, 5.0, 1.0], &mut r).unwrap();
         // sorted: 1,1 -> 1.5 ; 3 -> 3 ; 5,5,5 -> 5
-        assert_eq!(r, [5.0, 1.5, 5.0, 3.0, 5.0, 1.5]);
+        assert_eq!(r.map(f64::to_bits), [5.0_f64, 1.5, 5.0, 3.0, 5.0, 1.5].map(f64::to_bits));
         let mut e: [f64; 0] = [];
         midranks_into(&[], &mut e).unwrap();
         // -0.0 and 0.0 are tied.
         let mut z = [0.0; 2];
         midranks_into(&[0.0, -0.0], &mut z).unwrap();
-        assert_eq!(z, [1.5, 1.5]);
+        assert_eq!(z.map(f64::to_bits), [1.5_f64, 1.5].map(f64::to_bits));
         let mut short = [0.0];
         assert_eq!(
             midranks_into(&[1.0, 2.0], &mut short).unwrap_err(),
             crate::view::ViewError::InvalidShape { message: "midranks_into length mismatch" }
         );
-        assert_eq!(short, [0.0]);
+        assert_eq!(short.map(f64::to_bits), [0.0_f64].map(f64::to_bits));
     }
 
     /// Ordered integer for an IEEE-754 value, so adjacent floats differ by one.

@@ -553,7 +553,7 @@ mod tests {
             let rel = ((got - expected) / expected).abs();
             assert!(rel < 5e-15, "p={p:e}: got {got:.17e} want {expected:.17e} rel {rel:e}");
         }
-        assert_eq!(norm_inv(0.5), 0.0);
+        assert_eq!((norm_inv(0.5)).abs().to_bits(), 0.0_f64.to_bits());
         // Symmetry holds to rounding.
         for p in [1e-10, 1e-4, 0.2, 0.4] {
             assert!(
@@ -594,8 +594,8 @@ mod tests {
             // The survival-function form is the same function reflected.
             assert_eq!(log_norm_sf(-x).to_bits(), got.to_bits());
         }
-        assert_eq!(log_norm_sf(f64::INFINITY), f64::NEG_INFINITY);
-        assert_eq!(log_norm_cdf(f64::INFINITY), 0.0);
+        assert_eq!(log_norm_sf(f64::INFINITY).to_bits(), f64::NEG_INFINITY.to_bits());
+        assert_eq!((log_norm_cdf(f64::INFINITY)).abs().to_bits(), 0.0_f64.to_bits());
         assert!(log_norm_cdf(f64::NAN).is_nan());
     }
 
@@ -653,7 +653,7 @@ mod tests {
             assert!((0.0..=2.0).contains(&v), "erfc({x}) = {v} out of range");
         }
         // Underflows to exactly zero rather than to a small wrong number.
-        assert_eq!(erfc(30.0), 0.0);
+        assert_eq!((erfc(30.0)).abs().to_bits(), 0.0_f64.to_bits());
     }
 
     #[test]
@@ -710,7 +710,7 @@ mod tests {
     #[test]
     fn norm_sf_survives_where_one_minus_cdf_saturates() {
         // 1 - norm_cdf(x) hits exactly 0 around x = 9; norm_sf keeps going.
-        assert_eq!(1.0 - norm_cdf(9.0), 0.0);
+        assert_eq!((1.0 - norm_cdf(9.0)).abs().to_bits(), 0.0_f64.to_bits());
         let sf = norm_sf(9.0);
         assert!(sf > 0.0 && (sf - 1.128_588_405_953_842_2e-19).abs() / sf < 1e-13);
     }

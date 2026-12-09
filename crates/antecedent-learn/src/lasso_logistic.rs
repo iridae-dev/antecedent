@@ -545,7 +545,7 @@ mod tests {
         }
         for lambda in [5.1, 7.0, 50.0] {
             let beta = coefficients(&x, n, 2, &y, lambda).unwrap();
-            assert_eq!(beta[1], 0.0, "{lambda}: {beta:?}");
+            assert_eq!(beta[1].abs().to_bits(), 0.0_f64.to_bits(), "{lambda}: {beta:?}");
             assert!((beta[0] - logit((k0 + k1) / n as f64)).abs() < 1e-6, "{lambda}: {beta:?}");
         }
     }

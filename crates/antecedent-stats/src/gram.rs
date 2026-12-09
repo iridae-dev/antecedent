@@ -346,13 +346,13 @@ mod tests {
             let y = [1.0, 2.0, 3.0];
             let mut xty = [0.0; 2];
             form_xty(&x, 3, 2, &y, &mut xty);
-            assert_eq!(xty, [6.0, 5.0]);
+            assert!(xty.iter().zip([6.0_f64, 5.0].iter()).all(|(p, q)| p.to_bits() == q.to_bits()));
             let mut acc_xtx = [0.0; 4];
             let mut acc_xty = [0.0; 2];
             for r in 0..3 {
                 accumulate_xtx_xty_row(&[x[r], x[3 + r]], y[r], &mut acc_xtx, &mut acc_xty);
             }
-            assert_eq!(acc_xty, xty);
+            assert!(acc_xty.iter().zip(xty.iter()).all(|(p, q)| p.to_bits() == q.to_bits()));
         }
     }
 

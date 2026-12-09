@@ -78,6 +78,6 @@ fn gather_into_presized_buffer_allocates_nothing() {
         after, before,
         "gather into a pre-sized buffer must not heap-allocate (before={before} after={after})"
     );
-    assert_eq!(out[0], 0.0);
+    assert_eq!((out[0]).abs().to_bits(), 0.0_f64.to_bits());
     assert_eq!(out[1].to_bits(), 8.0_f64.to_bits());
 }

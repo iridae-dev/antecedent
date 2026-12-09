@@ -258,7 +258,7 @@ fn two_models_with_one_mag_disagree_and_the_route_refuses() {
     let envelope =
         identifier.identify_pag_path_specific_envelope(&mag, &effect_through_m()).unwrap();
     assert!(envelope.unidentified_weight.0 > 0.0, "{:?}", envelope.status);
-    assert_eq!(envelope.identified_weight.0, 0.0);
+    assert_eq!((envelope.identified_weight.0).to_bits(), 0.0_f64.to_bits());
     assert!(
         envelope
             .cases

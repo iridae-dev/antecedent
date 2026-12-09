@@ -279,7 +279,7 @@ fn a_treatment_with_only_invisible_edges_is_refused_with_the_candidate_that_reca
     let (_, found) = identified(&template, 0, 2, &[1], MediationContrast::NaturalIndirect, 3);
     let envelope = &found.envelope;
     assert!(envelope.unidentified_weight.0 > 0.0, "{:?}", envelope.status);
-    assert_eq!(envelope.identified_weight.0, 0.0);
+    assert_eq!((envelope.identified_weight.0).to_bits(), 0.0_f64.to_bits());
     assert!(
         envelope.cases.iter().all(|case| !carries_identified_mass(case.result.status)),
         "a refused candidate must leave no point behind"

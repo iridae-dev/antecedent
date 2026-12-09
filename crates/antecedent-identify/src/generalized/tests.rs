@@ -19,7 +19,7 @@ fn conditional_modifier_cannot_be_a_mediator() {
     );
     let conditional = ate.with_effect_modifiers([VariableId::from_raw(1)]);
     let env = id.identify_cpdag_envelope(&cpdag, &conditional).unwrap();
-    assert_eq!(env.identified_weight.0, 0.0);
+    assert_eq!((env.identified_weight.0).to_bits(), 0.0_f64.to_bits());
     assert_eq!(env.unidentified_weight.0.to_bits(), 1.0_f64.to_bits());
     assert!(
         env.cases[0]
@@ -44,7 +44,7 @@ fn pretreatment_modifier_can_open_a_collider_path() {
     let conditional = ate.with_effect_modifiers([VariableId::from_raw(2)]);
     let env = id.identify_pag_envelope(&pag, &conditional).unwrap();
     assert!(env.identified_weight.0 > 0.0);
-    assert_eq!(env.unidentified_weight.0, 0.0);
+    assert_eq!((env.unidentified_weight.0).to_bits(), 0.0_f64.to_bits());
     assert_eq!(
         env.cases[0].result.estimands[0].adjustment_set.as_ref(),
         &[VariableId::from_raw(1)]
@@ -302,7 +302,7 @@ fn invisible_directed_edge_does_not_identify_even_conditionally() {
     for query in [q.clone(), q.with_effect_modifiers([VariableId::from_raw(2)])] {
         let env = id.identify_pag_envelope(&pag, &query).unwrap();
         assert_eq!(env.status, IdentificationStatus::NotIdentified);
-        assert_eq!(env.identified_weight.0, 0.0);
+        assert_eq!((env.identified_weight.0).to_bits(), 0.0_f64.to_bits());
         assert!(env.cases[0].result.estimands.is_empty());
     }
     // R -> T with R nonadjacent to Y makes T -> Y visible.
@@ -379,7 +379,7 @@ fn a_declared_ceiling_keeps_the_certified_set_and_proved_nonidentification_stays
     };
     let q = AverageEffectQuery::binary_ate(VariableId::from_raw(1), VariableId::from_raw(2));
     let capped_env = capped_id.identify_pag_envelope(&capped_pag, &q).unwrap();
-    assert_eq!(capped_env.unidentified_weight.0, 0.0);
+    assert_eq!((capped_env.unidentified_weight.0).to_bits(), 0.0_f64.to_bits());
     assert_eq!(capped_env.status, IdentificationStatus::NonparametricallyIdentified);
     let capped_case = &capped_env.cases[0].result;
     assert_eq!(capped_case.status, IdentificationStatus::NonparametricallyIdentified);
@@ -450,7 +450,7 @@ fn cpdag_confounded_undirected_has_two_identified_completions() {
     let q = AverageEffectQuery::binary_ate(VariableId::from_raw(1), VariableId::from_raw(2));
     let env = id.identify_cpdag_envelope(&cpdag, &q).unwrap();
     assert_eq!(env.cases.len(), 2);
-    assert_eq!(env.unidentified_weight.0, 0.0);
+    assert_eq!((env.unidentified_weight.0).to_bits(), 0.0_f64.to_bits());
     assert_eq!(env.identified_weight.0.to_bits(), 2.0_f64.to_bits());
     assert!(
         env.cases
@@ -471,5 +471,5 @@ fn fully_oriented_cpdag_is_a_one_case_envelope() {
         .unwrap();
     assert_eq!(env.cases.len(), 1);
     assert_eq!(env.status, IdentificationStatus::NonparametricallyIdentified);
-    assert_eq!(env.unidentified_weight.0, 0.0);
+    assert_eq!((env.unidentified_weight.0).to_bits(), 0.0_f64.to_bits());
 }

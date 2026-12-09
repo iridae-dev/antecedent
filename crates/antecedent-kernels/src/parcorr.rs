@@ -861,7 +861,7 @@ mod tests {
             // Fixed order: a repeat is bit-identical.
             assert_eq!(got.to_bits(), dot(&a, &b).to_bits());
         }
-        assert_eq!(dot(&[], &[]), 0.0);
+        assert_eq!((dot(&[], &[])).abs().to_bits(), 0.0_f64.to_bits());
     }
 
     #[test]

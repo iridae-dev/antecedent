@@ -269,7 +269,7 @@ mod tests {
         let a = view.with_rows(RowSelection::new(&fold1)).unwrap();
         let b = view.with_rows(RowSelection::new(&fold2)).unwrap();
         assert_eq!(a.nrows(), 2);
-        assert_eq!(a.get(0, 1).unwrap(), 0.0);
+        assert_eq!((a.get(0, 1).unwrap()).to_bits(), 0.0_f64.to_bits());
         assert_eq!(a.get(1, 1).unwrap().to_bits(), 2.0_f64.to_bits());
         assert_eq!(b.get(0, 1).unwrap().to_bits(), 1.0_f64.to_bits());
         assert_eq!(b.get(1, 1).unwrap().to_bits(), 3.0_f64.to_bits());

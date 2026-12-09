@@ -1295,8 +1295,8 @@ mod ppf_domain_tests {
     #[test]
     fn ppf_preserves_mathematical_domain_and_tiny_probabilities() {
         use super::normal_ppf;
-        assert_eq!(normal_ppf(0.0), f64::NEG_INFINITY);
-        assert_eq!(normal_ppf(1.0), f64::INFINITY);
+        assert_eq!(normal_ppf(0.0).to_bits(), f64::NEG_INFINITY.to_bits());
+        assert_eq!(normal_ppf(1.0).to_bits(), f64::INFINITY.to_bits());
         for p in [-1.0, 2.0, f64::NAN] {
             assert!(normal_ppf(p).is_nan());
         }

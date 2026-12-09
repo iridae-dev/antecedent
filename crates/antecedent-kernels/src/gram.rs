@@ -286,7 +286,7 @@ mod tests {
         assert!(gauss_jordan_solve_with_pivot(&mut [1e-300], &mut [1e300], 1, 1).is_none());
         let mut rhs = [3.0, 4.0];
         assert!(gauss_jordan_solve_with_pivot(&mut [1.0, 0.0, 0.0, 1.0], &mut rhs, 2, 1).is_some());
-        assert_eq!(rhs, [3.0, 4.0]);
+        assert_eq!(rhs.map(f64::to_bits), [3.0_f64, 4.0].map(f64::to_bits));
     }
 
     #[test]
@@ -302,7 +302,7 @@ mod tests {
         let mut rhs = [1.0, 1.0];
         let pivot = gauss_jordan_solve_with_pivot(&mut a, &mut rhs, 2, 1).expect("regular");
         assert_eq!(pivot.to_bits(), 1e-6_f64.to_bits());
-        assert_eq!(rhs, [1.0, 1e6]);
+        assert_eq!(rhs.map(f64::to_bits), [1.0_f64, 1e6].map(f64::to_bits));
         let mut singular = [1.0, 0.0, 0.0, 1e-13];
         assert!(gauss_jordan_solve_with_pivot(&mut singular, &mut [1.0, 1.0], 2, 1).is_none());
         assert!(!gauss_jordan_solve(&mut [1.0, 0.0, 0.0, 1e-13], &mut [1.0, 1.0], 2, 1));

@@ -157,7 +157,7 @@ fn boundaries_reflect_and_clamp_and_inputs_interpolate() {
     assert_eq!(reflect.apply(12.0).to_bits(), 8.0_f64.to_bits());
     assert_eq!(reflect.apply(23.0).to_bits(), 3.0_f64.to_bits());
     let clamp = SdeBoundary { lower: Some(0.0), upper: None, rule: SdeBoundaryRule::Clamp };
-    assert_eq!(clamp.apply(-3.0), 0.0);
+    assert_eq!(clamp.apply(-3.0).abs().to_bits(), 0.0_f64.to_bits());
     assert_eq!(clamp.apply(4.0).to_bits(), 4.0_f64.to_bits());
     let one_sided = SdeBoundary { lower: Some(1.0), upper: None, rule: SdeBoundaryRule::Reflect };
     assert_eq!(one_sided.apply(-1.0).to_bits(), 3.0_f64.to_bits());
@@ -435,7 +435,7 @@ fn held_components_are_exact_and_share_noise_with_the_baseline_until_the_action(
     assert_eq!(base.mean[0], held.mean[0]);
     for t in 2..report.times.len() {
         assert_eq!(held.mean[t][1].to_bits(), 20.0_f64.to_bits());
-        assert_eq!(held.variance[t][1], 0.0);
+        assert_eq!(held.variance[t][1].abs().to_bits(), 0.0_f64.to_bits());
     }
 }
 

@@ -415,7 +415,7 @@ mod tests {
         let env = identify_pag_response_general(&pag, &response()).unwrap();
         assert!(env.cases.is_empty());
         assert_eq!(env.status, IdentificationStatus::NotIdentified);
-        assert_eq!(env.identified_weight.0, 0.0);
+        assert_eq!((env.identified_weight.0).to_bits(), 0.0_f64.to_bits());
         assert!(
             env.critical_graph_features.iter().any(|f| {
                 f.kind.as_ref() == "pag_completion_validation"
@@ -509,7 +509,7 @@ mod tests {
         });
         let env = identify_pag_response_general(&mag, &query).unwrap();
         assert_eq!(env.status, IdentificationStatus::NotIdentified, "{:?}", env.cases[0].result);
-        assert_eq!(env.identified_weight.0, 0.0);
+        assert_eq!((env.identified_weight.0).to_bits(), 0.0_f64.to_bits());
         assert!(
             env.cases[0]
                 .result
@@ -550,7 +550,7 @@ mod tests {
         });
         let env = identify_pag_response_general(&mag, &query).unwrap();
         assert_eq!(env.status, IdentificationStatus::NotIdentified, "{:?}", env.cases[0].result);
-        assert_eq!(env.identified_weight.0, 0.0);
+        assert_eq!((env.identified_weight.0).to_bits(), 0.0_f64.to_bits());
         assert!(
             env.cases[0]
                 .result

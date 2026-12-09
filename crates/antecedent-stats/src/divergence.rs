@@ -1010,7 +1010,7 @@ mod tests {
     #[test]
     fn classifier_treats_signed_zero_as_a_tie() {
         let (stat, p) = classifier_two_sample(&[0.0], &[-0.0]).unwrap();
-        assert_eq!(stat, 0.0);
+        assert_eq!(stat.to_bits(), 0.0_f64.to_bits());
         assert_eq!(p.to_bits(), 1.0_f64.to_bits());
     }
 
@@ -1221,7 +1221,7 @@ mod tests {
                 1.0_f64.to_bits(),
                 "{case}"
             );
-            assert_eq!(mean_diff_two_sample(&[0.0; 2], &[1e-20; 2]).unwrap().1, 0.0, "{case}");
+            assert_eq!(mean_diff_two_sample(&[0.0; 2], &[1e-20; 2]).unwrap().1.to_bits(), 0.0_f64.to_bits(), "{case}");
         };
         let checks: [(&str, &dyn Fn(&str)); 3] = [
             ("kernel statistic keeps small-unit distances and ties", &kernel_statistic),

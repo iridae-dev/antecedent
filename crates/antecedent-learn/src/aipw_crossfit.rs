@@ -680,9 +680,9 @@ mod tests {
         assert_eq!(clip_propensity(0.4, 0.05).to_bits(), 0.4_f64.to_bits());
         let mut scores = [0.0, 0.4, 1.0];
         clip_propensities(&mut scores, None);
-        assert_eq!(scores, [0.0, 0.4, 1.0]);
+        assert_eq!(scores.map(f64::to_bits), [0.0, 0.4, 1.0].map(f64::to_bits));
         clip_propensities(&mut scores, Some(0.05));
-        assert_eq!(scores, [0.05, 0.4, 0.95]);
+        assert_eq!(scores.map(f64::to_bits), [0.05, 0.4, 0.95].map(f64::to_bits));
     }
 
     #[test]

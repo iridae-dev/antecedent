@@ -590,7 +590,7 @@ mod tests {
             for samples in [vec![0.0; 15], vec![f64::NAN; 16]] {
                 let result = mcmc_summary(&samples, 2, 8, 1);
                 assert!(!result.max_rhat.is_finite());
-                assert_eq!(result.min_bulk_ess, 0.0);
+                assert_eq!(result.min_bulk_ess.to_bits(), 0.0_f64.to_bits());
                 assert!(!all_chains_moved(&samples, 2, 8, 1));
             }
             assert!(!all_chains_moved(&[], usize::MAX, 8, 1));
@@ -603,11 +603,11 @@ mod tests {
             let samples = vec![1.0; n_chains * n_draws];
             let d = diagnostics_one(&samples, n_chains, n_draws, 1, 0);
             assert!(d.rhat.is_nan(), "rhat={}", d.rhat);
-            assert_eq!(d.ess_bulk, 0.0);
-            assert_eq!(d.ess_tail, 0.0);
+            assert_eq!(d.ess_bulk.to_bits(), 0.0_f64.to_bits());
+            assert_eq!(d.ess_tail.to_bits(), 0.0_f64.to_bits());
             assert!(!all_chains_moved(&samples, n_chains, n_draws, 1));
             assert!(!max_split_rhat(&samples, n_chains, n_draws, 1).is_finite());
-            assert_eq!(min_bulk_ess(&samples, n_chains, n_draws, 1), 0.0);
+            assert_eq!(min_bulk_ess(&samples, n_chains, n_draws, 1).to_bits(), 0.0_f64.to_bits());
         }
     }
 

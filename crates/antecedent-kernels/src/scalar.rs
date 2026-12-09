@@ -366,7 +366,7 @@ mod tests {
         assert!(kish_ess(&[1.0, f64::INFINITY]).is_nan());
         assert!(kish_ess(&[f64::INFINITY, f64::NEG_INFINITY]).is_nan());
         // No mass.
-        assert_eq!(kish_ess(&[0.0, 0.0, 0.0]), 0.0);
+        assert_eq!((kish_ess(&[0.0, 0.0, 0.0])).abs().to_bits(), 0.0_f64.to_bits());
         // One-hot, normalised or not.
         assert!((kish_ess(&[0.0, 1.0, 0.0]) - 1.0).abs() < 1e-15);
         assert!((kish_ess(&[0.0, 7.5, 0.0]) - 1.0).abs() < 1e-15);

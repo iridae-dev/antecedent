@@ -865,7 +865,7 @@ mod tests {
         let baseline = gauss(0.0, 4.0);
         let (composed, _) = compose_with_transport(&sources, &baseline, &ctx).unwrap();
         assert!((composed.alphas_requested[0] - 0.8).abs() < 1e-12);
-        assert_eq!(composed.alphas_applied[0], 0.0);
+        assert_eq!(composed.alphas_applied[0].to_bits(), 0.0_f64.to_bits());
     }
 
     #[test]

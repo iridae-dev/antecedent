@@ -79,16 +79,16 @@ mod general_solve_tests {
         let mut off_diagonal = [0.0, 1e100, 1e-100, 0.0];
         let mut inverse = [1.0, 0.0, 0.0, 1.0];
         assert!(equilibrated_general_solve(&mut off_diagonal, &mut inverse, 2, 2));
-        assert_eq!(inverse[0], 0.0);
+        assert_eq!(inverse[0].abs().to_bits(), 0.0_f64.to_bits());
         assert!((inverse[1] / 1e-100 - 1.0).abs() < 1e-12);
         assert!((inverse[2] / 1e100 - 1.0).abs() < 1e-12);
-        assert_eq!(inverse[3], 0.0);
+        assert_eq!(inverse[3].abs().to_bits(), 0.0_f64.to_bits());
         // Finite extremes are admissible when all scaled quantities remain representable.
         let tiny = f64::from_bits(1);
         let mut extreme = [tiny, 0.0, 0.0, f64::MAX];
         let mut extreme_rhs = [tiny, f64::MAX];
         assert!(equilibrated_general_solve(&mut extreme, &mut extreme_rhs, 2, 1));
-        assert_eq!(extreme_rhs, [1.0, 1.0]);
+        assert!(extreme_rhs.iter().zip([1.0_f64, 1.0].iter()).all(|(x, y)| x.to_bits() == y.to_bits()));
         // Refuse overflow or underflow introduced while scaling instead of dropping signal.
         let mut inverse_overflow = [tiny];
         assert!(!equilibrated_general_solve(&mut inverse_overflow, &mut [1.0], 1, 1));

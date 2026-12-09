@@ -374,13 +374,13 @@ fn hmc_context_accounts_for_each_worker_workspace() {
 fn energy_error_above_threshold_is_divergent() {
     let (div, ap) = finalize_energy(1_001.0);
     assert!(div);
-    assert_eq!(ap, 0.0);
+    assert_eq!(ap.to_bits(), 0.0_f64.to_bits());
     let (div2, ap2) = finalize_energy(0.5);
     assert!(!div2);
     assert!((ap2 - (-0.5_f64).exp()).abs() < 1e-12);
     let (div3, ap3) = finalize_energy(f64::NAN);
     assert!(div3);
-    assert_eq!(ap3, 0.0);
+    assert_eq!(ap3.to_bits(), 0.0_f64.to_bits());
 }
 
 #[test]

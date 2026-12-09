@@ -125,7 +125,7 @@ mod tests {
         assert_eq!(&out[..3], &[1.0, 1.0, 1.0]);
         assert_eq!(out[3].to_bits(), 1e-20_f64.to_bits());
         assert!((out[4] - 4.0_f64.ln()).abs() < 1e-15);
-        assert_eq!(out[5], 0.0);
+        assert_eq!((out[5]).to_bits(), 0.0_f64.to_bits());
 
         // Without an intercept every column is transformed.
         let no_intercept = transform_all(&[2.0, 2.0], 2, 1).unwrap();

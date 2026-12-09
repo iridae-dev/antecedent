@@ -904,7 +904,7 @@ mod tests {
         };
         sweep(false, &mut grad_g, &mut hess, &mut eta_g, &mut work_g);
         sweep(true, &mut grad_h, &mut hess, &mut eta_h, &mut work_h);
-        assert_eq!(grad_g, grad_h);
+        assert!(grad_g.iter().zip(grad_h.iter()).all(|(p, q)| p.to_bits() == q.to_bits()));
         assert_eq!(eta_g, eta_h);
         assert_eq!(work_g, work_h);
     }

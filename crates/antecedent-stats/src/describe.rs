@@ -136,6 +136,6 @@ mod tests {
         }
         assert!(!iid_se(&[1.0, f64::INFINITY, 3.0]).is_finite(), "infinity among values");
         // A genuinely constant sample is still an exact zero.
-        assert_eq!(iid_se(&[2.0, 2.0, 2.0]), 0.0, "constant sample");
+        assert_eq!(iid_se(&[2.0, 2.0, 2.0]).to_bits(), 0.0_f64.to_bits(), "constant sample");
     }
 }

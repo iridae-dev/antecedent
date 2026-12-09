@@ -235,7 +235,7 @@ mod tests {
         let mut ws = LeastSquaresWorkspace::default();
         let fit =
             fit_huber_m(&x, n, 2, &y, &MEstimateOptions::default(), &FaerBackend, &mut ws).unwrap();
-        assert_eq!(fit.scale, 0.0);
+        assert_eq!(fit.scale.to_bits(), 0.0_f64.to_bits());
         assert!(!fit.scale_fallback && fit.converged);
         assert!(
             (fit.coefficients[0] - 3.0).abs() < 1e-9 && (fit.coefficients[1] - 0.5).abs() < 1e-9

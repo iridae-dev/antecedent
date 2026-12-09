@@ -323,9 +323,9 @@ mod tests {
         for x in [1.0, -3.5, 1e-300, 5e-324, 1.7e308, -2.225_073_858_507_201_4e-308, 0.1] {
             assert_eq!(Extended::from_f64(x).to_f64().to_bits(), x.to_bits(), "{x}");
         }
-        assert_eq!(Extended::from_f64(0.0).to_f64(), 0.0);
+        assert_eq!(Extended::from_f64(0.0).to_f64().abs().to_bits(), 0.0_f64.to_bits());
         assert!(Extended::from_f64(f64::NAN).to_f64().is_nan());
-        assert_eq!(Extended::from_f64(f64::INFINITY).to_f64(), f64::INFINITY);
+        assert_eq!(Extended::from_f64(f64::INFINITY).to_f64().to_bits(), f64::INFINITY.to_bits());
     }
 
     #[test]
@@ -333,7 +333,7 @@ mod tests {
         let tiny = Extended::from_f64(1e-200);
         let numerator = tiny.product(tiny).product(Extended::from_f64(3.0));
         let denominator = tiny.product(tiny).product(Extended::from_f64(2.0));
-        assert_eq!(numerator.to_f64(), 0.0, "the numerator alone underflows");
+        assert_eq!(numerator.to_f64().abs().to_bits(), 0.0_f64.to_bits(), "the numerator alone underflows");
         let quotient = numerator.quotient(denominator).to_f64();
         assert!((quotient - 1.5).abs() < 1e-15, "{quotient}");
     }

@@ -1234,7 +1234,7 @@ mod tests {
         let mut out = [0.0; 3];
         let mut ws = MechanismWorkspace::default();
         evaluate_column(&slot, parents, &noise, &mut out, &mut ws).unwrap();
-        assert_eq!(out, value);
+        assert!(out.iter().zip(value.iter()).all(|(x, y)| x.to_bits() == y.to_bits()));
     }
 
     #[test]
@@ -1276,7 +1276,7 @@ mod tests {
             let mut out = [0.0; 3];
             let mut ws = MechanismWorkspace::default();
             evaluate_column(&slot, parents, &noise, &mut out, &mut ws).unwrap();
-            assert_eq!(out, value);
+            assert!(out.iter().zip(value.iter()).all(|(x, y)| x.to_bits() == y.to_bits()));
         }
 
         // Case: invertible GP noise round trip.
@@ -1328,7 +1328,7 @@ mod tests {
         let mut out = [0.0; 2];
         evaluate_column(&slot, parents, &noise, &mut out, &mut MechanismWorkspace::default())
             .unwrap();
-        assert_eq!(out, value);
+        assert!(out.iter().zip(value.iter()).all(|(x, y)| x.to_bits() == y.to_bits()));
         assert_eq!(support_index(&[0.0, 5e-13], -0.0), Some(0));
         assert_eq!(support_index(&[0.0, 5e-13], 1e-13), None);
     }
@@ -1409,7 +1409,7 @@ mod tests {
         }
         let mut out = [0.0];
         evaluate_column(&slot, parents, &[0.6], &mut out, &mut ws).unwrap();
-        assert_eq!(out, [1.0]); // cdf = 0.2, 0.7, 1.0: u = 0.6 lies in the middle bin
+        assert!(out.iter().zip([1.0_f64].iter()).all(|(x, y)| x.to_bits() == y.to_bits())); // cdf = 0.2, 0.7, 1.0: u = 0.6 lies in the middle bin
     }
 
     /// A posterior family has no deterministic inversion: the RNG-free entry point
@@ -1435,7 +1435,7 @@ mod tests {
         let parents = ParentBatch { n_rows: 2, n_parents: 0, values: &[] };
         let mut noise = [0.0; 2];
         infer_noise_column(&slot, &[3.0, 3.0], parents, &mut noise).unwrap();
-        assert_eq!(noise, [0.0, 0.0]);
+        assert!(noise.iter().zip([0.0_f64, 0.0].iter()).all(|(x, y)| x.to_bits() == y.to_bits()));
         let err = infer_noise_column(&slot, &[3.0, 3.5], parents, &mut noise).unwrap_err();
         assert!(matches!(err, ModelError::Numerical { .. }), "{err:?}");
     }
@@ -1464,7 +1464,7 @@ mod tests {
             log_prob_column(&slot, &[observed], parents, &mut logp).unwrap();
             if supported {
                 assert!(result.is_ok(), "{constant}, {observed}: {result:?}");
-                assert_eq!(logp[0], 0.0);
+                assert_eq!(logp[0].abs().to_bits(), 0.0_f64.to_bits());
                 let mut replay = [0.0];
                 evaluate_column(
                     &slot,
@@ -1480,7 +1480,7 @@ mod tests {
                     matches!(result, Err(ModelError::Numerical { .. })),
                     "{constant}, {observed}: {result:?}"
                 );
-                assert_eq!(logp[0], f64::NEG_INFINITY);
+                assert_eq!(logp[0].to_bits(), f64::NEG_INFINITY.to_bits());
             }
         }
     }
@@ -1529,7 +1529,7 @@ mod tests {
             if expected.is_finite() {
                 assert!((lp[0] - expected).abs() < 1e-12, "value {value}");
             } else {
-                assert_eq!(lp[0], f64::NEG_INFINITY, "value {value}");
+                assert_eq!(lp[0].to_bits(), f64::NEG_INFINITY.to_bits(), "value {value}");
             }
         }
         // Logits 0 and -2000: P(1) = exp(-2000) underflows, its log-probability is -2000.
@@ -1597,7 +1597,7 @@ mod tests {
         let mut out = [0.0; 3];
         let mut ws = MechanismWorkspace::default();
         evaluate_column(&slot, parents, &noise, &mut out, &mut ws).unwrap();
-        assert_eq!(out, [7.0, 7.0, 7.0]);
+        assert!(out.iter().zip([7.0_f64, 7.0, 7.0].iter()).all(|(x, y)| x.to_bits() == y.to_bits()));
     }
 }
 

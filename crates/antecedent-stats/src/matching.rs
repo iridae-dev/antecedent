@@ -1435,7 +1435,7 @@ mod tests {
         .unwrap();
         let mut out = [f64::NAN; 1];
         idx.kth_distances(&[1.0], 1, 1, &mut out).unwrap();
-        assert_eq!(out[0], 0.0);
+        assert_eq!(out[0].to_bits(), 0.0_f64.to_bits());
         idx.kth_distances(&[1.0], 1, 2, &mut out).unwrap();
         assert_eq!(out[0].to_bits(), 1.0_f64.to_bits());
         // Unit-free: the old absolute 1e-15 test misclassified small-unit queries.
@@ -1465,10 +1465,10 @@ mod tests {
         .unwrap();
         let mut k1 = [0.0; 4];
         idx.kth_self_distances_of_donors_within(1, &mut k1, &ctx()).unwrap();
-        assert_eq!(k1, [1.0, 0.0, 0.0, 2.0]);
+        assert!(k1.iter().zip([1.0_f64, 0.0, 0.0, 2.0].iter()).all(|(p, q)| p.to_bits() == q.to_bits()));
         let mut k2 = [0.0; 4];
         idx.kth_self_distances_of_donors_within(2, &mut k2, &ctx()).unwrap();
-        assert_eq!(k2, [1.0, 1.0, 1.0, 2.0]);
+        assert!(k2.iter().zip([1.0_f64, 1.0, 1.0, 2.0].iter()).all(|(p, q)| p.to_bits() == q.to_bits()));
     }
 
     /// Continuous features of `n` rows (distinct with probability one).

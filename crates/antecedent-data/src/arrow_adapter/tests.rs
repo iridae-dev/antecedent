@@ -65,7 +65,7 @@ fn arrow_cdi_null_slots_copy_when_placeholders_and_borrow_when_nan() {
     use arrow_buffer::{NullBuffer, ScalarBuffer};
     // arrow-rs writes 0.0 under null slots, like most exporters.
     let placeholders = Float64Array::from(vec![Some(1.0), None, Some(3.0)]);
-    assert_eq!(placeholders.values()[1], 0.0);
+    assert_eq!((placeholders.values()[1]).abs().to_bits(), 0.0_f64.to_bits());
     let nan_slots = Float64Array::new(
         ScalarBuffer::from(vec![1.0, f64::NAN, 3.0]),
         Some(NullBuffer::from(vec![true, false, true])),

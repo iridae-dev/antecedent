@@ -2080,8 +2080,8 @@ mod tests {
             let knots = fit.smooths[0].knots.as_ref();
             let left = knots[CUBIC_DEGREE];
             let right = knots[knots.len() - CUBIC_ORDER];
-            assert_eq!(fit.smooth_derivative(0, left - 1.0).unwrap(), 0.0);
-            assert_eq!(fit.smooth_derivative(0, right + 2.0).unwrap(), 0.0);
+            assert_eq!(fit.smooth_derivative(0, left - 1.0).unwrap().to_bits(), 0.0_f64.to_bits());
+            assert_eq!(fit.smooth_derivative(0, right + 2.0).unwrap().to_bits(), 0.0_f64.to_bits());
             let h = (right - left) * 1e-6;
             for (endpoint, interior) in [(left, left + h), (right, right - h)] {
                 let difference = (fit.smooth_partial(0, endpoint).unwrap()

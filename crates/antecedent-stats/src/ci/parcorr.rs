@@ -361,7 +361,7 @@ mod tests {
     #[test]
     fn min_attainable_p_reports_permutation_resolution() {
         let pc = PartialCorrelation::new();
-        assert_eq!(pc.min_attainable_p(SignificanceMethod::Analytic), 0.0);
+        assert_eq!(pc.min_attainable_p(SignificanceMethod::Analytic).to_bits(), 0.0_f64.to_bits());
         let sig = SignificanceMethod::BlockShuffle { replicates: 99, block_size: 1 };
         assert!((pc.min_attainable_p(sig) - 0.01).abs() < 1e-15);
     }

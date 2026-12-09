@@ -364,8 +364,8 @@ mod tests {
         assert!(DistanceY::new(&x).correlate(&vec![2.0; 30]).is_nan());
         // A score for a procedure that needs a number: no spread is independence, not a value
         // for the correlation, and a non-finite value stays undefined.
-        assert_eq!(DistanceY::new(&x).correlate_or_zero_without_spread(&vec![2.0; 30]), 0.0);
-        assert_eq!(prepared.correlate_or_zero_without_spread(&x), 0.0);
+        assert_eq!(DistanceY::new(&x).correlate_or_zero_without_spread(&vec![2.0; 30]).to_bits(), 0.0_f64.to_bits());
+        assert_eq!(prepared.correlate_or_zero_without_spread(&x).to_bits(), 0.0_f64.to_bits());
         assert!(prepared.correlate_or_zero_without_spread(&vec![f64::NAN; 30]).is_nan());
         assert!(
             DistanceY::new(&[1.0, f64::NAN]).correlate_or_zero_without_spread(&[1.0, 2.0]).is_nan()

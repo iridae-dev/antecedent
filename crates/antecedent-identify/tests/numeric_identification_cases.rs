@@ -599,5 +599,5 @@ fn discriminating_path_visibility_matches_enumerated_effect() {
     )
     .unwrap();
     assert_eq!(refused.status, IdentificationStatus::NotIdentified);
-    assert_eq!(refused.identified_weight.0, 0.0);
+    assert_eq!((refused.identified_weight.0).to_bits(), 0.0_f64.to_bits());
 }

@@ -145,7 +145,7 @@ fn cyclic_general_systems_splitmix_and_box_muller_match_big_integer_definition()
         let ideal = case["ideal_value"].as_f64().unwrap();
         assert!((value - ideal).abs() <= 2e-8, "{case}");
         if case.get("label").and_then(Value::as_str) == Some("u1_max") {
-            assert_eq!(value, 0.0);
+            assert_eq!(value.abs().to_bits(), 0.0_f64.to_bits());
         }
     }
 }

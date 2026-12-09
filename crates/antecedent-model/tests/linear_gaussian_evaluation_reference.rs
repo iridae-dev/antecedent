@@ -205,7 +205,7 @@ fn the_report_matches_the_high_precision_evaluation() {
             .evaluate_kernel(&model, &data(N), &ExecutionContext::for_tests(1))
             .unwrap();
         assert_eq!(again.falsified, smallest < alpha / family.len() as f64, "alpha {alpha}");
-        assert_eq!(again.permutation_loglik, f64::NEG_INFINITY);
+        assert_eq!(again.permutation_loglik.to_bits(), f64::NEG_INFINITY.to_bits());
     }
 }
 

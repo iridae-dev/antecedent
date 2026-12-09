@@ -858,7 +858,7 @@ mod tests {
         // A genuinely constant column is still skipped (coefficient 0).
         let constant = vec![7.0; n];
         let fit = fit_lasso(&constant, n, 1, &y, &options).unwrap();
-        assert_eq!(fit.coefficients[0], 0.0);
+        assert_eq!(fit.coefficients[0].to_bits(), 0.0_f64.to_bits());
     }
 
     #[test]
