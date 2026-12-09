@@ -870,6 +870,11 @@ GRID_TO_ONCE_REVIEW = {
     1979: "The affine bridge reads one Gaussian source estimate with a fixed known SE of 0.05. Its scope is this fixed source law, with one prospective look schedule on the base seed stream.",
     1989: "Exact fixture: hand-computed score cases compared once; it already ran one execution, three times over the grid.",
     1990: "Exact fixture: a seeded split on a fixed generated table compared once with pinned reference tables; it already ran one execution, three times over the grid.",
+    1991: "Exact fixture: one fixed ranking law compared once with the pinned reliability figures; the tiled sizes repeat the same frequencies, so size looks test nothing.",
+    1992: "Exact fixture: the decision interval is compared once at the base sample size; the other sizes are checked in the test, so no size loses its check.",
+    2325: "Exact fixture: the vector treatment study is a deterministic comparison of returned values, scored once at the base sample size; the other sizes are checked in the test, so no size loses its check.",
+    2326: "Exact fixture: the categorical treatment study is a deterministic comparison of returned values, scored once at the base sample size; the other sizes are checked in the test, so no size loses its check.",
+    2327: "Exact fixture: the categorical monotonicity study is a deterministic comparison of returned values, scored once at the base sample size; the other sizes are checked in the test, so no size loses its check.",
     1996: "Exact fixture: the five published effect points use literal row counts and seeds with explicit Rubin arithmetic comparisons. The base point preserves the established fixture.",
 }
 

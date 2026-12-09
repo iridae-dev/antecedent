@@ -16,27 +16,27 @@
   "sources": [
     {
       "path": "crates/antecedent-design/tests/decision_reliability_interval_measurement.rs",
-      "sha256": "7cc061a0efe31b407185db60e5e67f2ec2c666eaa104779f80b7a1db20ca79c8",
+      "sha256": "49a6892ae07452add064a616cc3756929d74ea32e78c1d5362eb99bc42561b4d",
       "labelled_calls": [
         {
-          "line": 310,
+          "line": 311,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 352,
+          "line": 353,
           "call": ".labelled(",
           "argument": "\"shared_rho_0.5\""
         }
       ],
       "constructor_calls": [
         {
-          "line": 305,
+          "line": 306,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: interval_method }, LEVEL"
         },
         {
-          "line": 347,
+          "line": 348,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: interval_method }, LEVEL"
         }
@@ -81,11 +81,11 @@
     },
     {
       "path": "crates/antecedent-estimate/src/bayesian/tests.rs",
-      "sha256": "cfda3111f5931b70529bcd3225765dbfcdd3bfa87e441a2105a9b0b393a9a423",
+      "sha256": "51c8d42b7416fde59821f0b6a53f59fcd3e2ce4b41681a3353124e40129f6c02",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 1074,
+          "line": 1075,
           "call": "CoverageTally::new(",
           "argument": "name, level"
         }
@@ -94,7 +94,7 @@
     },
     {
       "path": "crates/antecedent-estimate/src/calibration_coverage.rs",
-      "sha256": "380bc7b24c80550bfbaa4c467c1231b1e82ccd9c3d88973818273a62b0e0ec97",
+      "sha256": "2f2a850572f25f0dc8b45b880022df5eda5401e9ba1a14dc6e79b8c24dd564cf",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -118,17 +118,17 @@
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 2008,
+          "line": 2009,
           "call": "CoverageTally::new(",
           "argument": "\"reported_level_below_floor\", REPORTED_LEVEL"
         },
         {
-          "line": 2030,
+          "line": 2031,
           "call": "CoverageTally::new(",
           "argument": "\"above_ceiling\", REPORTED_LEVEL"
         },
         {
-          "line": 2044,
+          "line": 2045,
           "call": "CoverageTally::new(",
           "argument": "\"skip_miss\", REPORTED_LEVEL"
         }
@@ -137,11 +137,11 @@
     },
     {
       "path": "crates/antecedent-estimate/src/dml.rs",
-      "sha256": "6c2002552b9b0fbd6f99e993c13660f3229570ec99d9cf59dec7f19bd9b65ab9",
+      "sha256": "c03cd31b72c328aff8ac28b49ba5eb69b320f2860793dcf51fc4411b8941ccbf",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 1904,
+          "line": 2030,
           "call": "CoverageTally::new(",
           "argument": "format!(\"learner_ate_known_truth_coverage {name}\"),\n                level,"
         }
@@ -349,7 +349,7 @@
     },
     {
       "path": "crates/antecedent-estimate/tests/coverage_determinism.rs",
-      "sha256": "9c3d3952600aa3d607b0ec6739ac5394b90a4fb1cc5f7ef4686132e4aa831f5d",
+      "sha256": "d902bd5131b15309ccf232a53c413b85d2974542882d5c52219c68f572f3a175",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -358,7 +358,7 @@
           "argument": "\"determinism.linear_adjustment\", 0.95"
         },
         {
-          "line": 160,
+          "line": 161,
           "call": "CoverageTally::new(",
           "argument": "\"determinism.ipw_bootstrap\", 0.95"
         }
@@ -561,7 +561,7 @@
     },
     {
       "path": "crates/antecedent-io/tests/nested_markov_bayesian_measurement.rs",
-      "sha256": "157630488d1bbe239a9bdffee2506de2b8818c191d2ccc55fd74c6ab8fdd283f",
+      "sha256": "9514eeeb99da0ceb0eba17a7879cf5e7af8e3f047905d43dd20363f09c5e05c1",
       "labelled_calls": [
         {
           "line": 295,
@@ -593,7 +593,7 @@
     },
     {
       "path": "crates/antecedent-model/tests/model_measurement.rs",
-      "sha256": "9651282af1a421a578cc218bfb784d067076570ec15be2cd7ebdeea9d2a63743",
+      "sha256": "8d63644bbe40a5a92e9d7184f9a7ca624ad5bfb0840f6f7027c753874d2c9cfc",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -1405,7 +1405,7 @@
     },
     {
       "path": "crates/antecedent/tests/common/measurement.rs",
-      "sha256": "6c8913518cffcc16a9d0c5159742dfceeb741ada710b036cdc17dca6a88caa54",
+      "sha256": "38b9441a8b9b223ebd18317b18f72d2fc9e88cad685904f8a023129d7dd539cd",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "Shared tally definition plus bounded unit fixtures; actual named hypothesis labels/levels come from audited caller sources."
@@ -1548,7 +1548,7 @@
     },
     {
       "path": "crates/antecedent/tests/composition_capability_measurement.rs",
-      "sha256": "95cb17bcb5bbeaa0e6edf7e9324cc02ca325d04078cb804d2830fe604ac19662",
+      "sha256": "1f503bec24f544df8492fb487ac813499aeea4c6b043af2b2a460f6113a00f41",
       "labelled_calls": [
         {
           "line": 95,
@@ -1780,37 +1780,37 @@
     },
     {
       "path": "crates/antecedent/tests/decision_reliability_measurement.rs",
-      "sha256": "cf79751b865d6c0dee50fbdfafc8bf2c20cfac6459e0cf6a8af4cd09ac9ed3cf",
+      "sha256": "ccccd5ac5e6f5201540059e8f7cdbfebf21af2d07b26e6047b8ab5199df516fb",
       "labelled_calls": [
         {
-          "line": 50,
+          "line": 74,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 696,
+          "line": 747,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 751,
+          "line": 802,
           "call": ".labelled(",
           "argument": "\"shared_rho_0.5\""
         }
       ],
       "constructor_calls": [
         {
-          "line": 49,
+          "line": 73,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: \"none\" }, LEVEL"
         },
         {
-          "line": 690,
+          "line": 741,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: interval_method },\n            known::LEVEL,"
         },
         {
-          "line": 744,
+          "line": 795,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: interval_method }, known::LEVEL"
         }
@@ -2036,7 +2036,7 @@
     },
     {
       "path": "crates/antecedent/tests/design_capability_measurement.rs",
-      "sha256": "21c6f79badf30d659aa41e988b43e62faa99fe59db9600d7599c56d34702bc2d",
+      "sha256": "fc65c17804b52d4ca590fe231a050d95e14dff7996d4b651dc0d4e4483f95d17",
       "labelled_calls": [
         {
           "line": 104,
@@ -2044,7 +2044,7 @@
           "argument": "label"
         },
         {
-          "line": 1273,
+          "line": 1277,
           "call": ".labelled(",
           "argument": "\"separated\""
         }
@@ -2056,7 +2056,7 @@
           "argument": "RecordKey { test, dgp, interval: \"none\" }, LEVEL"
         },
         {
-          "line": 1269,
+          "line": 1273,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"two_point_prior_gaussian_mean\", interval: \"none\" },\n        LEVEL,"
         }
@@ -2094,7 +2094,7 @@
     },
     {
       "path": "crates/antecedent/tests/diagnostic_fixture_measurement.rs",
-      "sha256": "c331c8ec0c99764e3430cd1dbc82384ceab129c79affd2bf437c8782c5b8e392",
+      "sha256": "e3eef7c1bd930d352bbeabd16c55273d36573d1d180df9d8818398e22d02e103",
       "labelled_calls": [
         {
           "line": 53,
@@ -2240,16 +2240,16 @@
     },
     {
       "path": "crates/antecedent/tests/discovery_producers_measurement.rs",
-      "sha256": "64d8723685d25135d2ce1bbfc88462f93f87e6a1e4881605fc6d320a5fbaa078",
+      "sha256": "fc09331ae1e5b7eb19ba145b995ccdd085ce6ac0bea98a4dd616798626cf1485",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 133,
+          "line": 142,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"planted_graph\", interval: \"none\" },\n        LEVEL,"
         }
       ],
-      "review": "Source-fixed planted discovery structures (chain, colliders, a lag-1 series and regime series) with literal edges and seeded streams. Each study scores recovery of the planted class, link set or regime graphs at the fixed level. The planted structure is declared before sampling. No label is chosen from outcomes."
+      "review": "Source-fixed planted discovery structures (chain, colliders, a lag-1 series and regime series) with literal edges and seeded streams. Each study scores recovery of the planted class, link set or regime graphs at the fixed level. The scoped search is scored on a planted four-variable structure against the planted class and against the hand count of its depth-zero tests. The planted structure is declared before sampling. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/discovery_statements_measurement.rs",
@@ -2420,122 +2420,122 @@
     },
     {
       "path": "crates/antecedent/tests/estimate_capability_measurement.rs",
-      "sha256": "cfe7e6b37d560baf7b23fda05560d1146e565c560e55782a1f1f0d8bd4ae2854",
+      "sha256": "9156474c714126cb747e1a940b754f136e8ca5e1ff34ae57190311c4d7349045",
       "labelled_calls": [
         {
-          "line": 99,
+          "line": 100,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 999,
+          "line": 1006,
           "call": ".labelled(",
           "argument": "cell.label(criterion)"
         },
         {
-          "line": 1727,
+          "line": 1748,
           "call": ".labelled(",
           "argument": "*label"
         },
         {
-          "line": 1924,
+          "line": 1945,
           "call": ".labelled(",
           "argument": "*label"
         },
         {
-          "line": 2806,
+          "line": 2827,
           "call": ".labelled(",
           "argument": "format!(\"j={j}\")"
         }
       ],
       "constructor_calls": [
         {
-          "line": 98,
+          "line": 99,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
         },
         {
-          "line": 998,
+          "line": 1005,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: \"none\" }, LEVEL"
         },
         {
-          "line": 1726,
+          "line": 1747,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, LEVEL"
         },
         {
-          "line": 1923,
+          "line": 1944,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: \"none\" }, LEVEL"
         },
         {
-          "line": 2287,
+          "line": 2308,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"dml_scores_recover_the_retargeted_effects\",\n            dgp: \"tilted_confounded_binary_treatment\",\n            interval: \"none\",\n        },\n        LEVEL,"
         },
         {
-          "line": 2378,
+          "line": 2399,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"batch_family_band_covers_both_effects\",\n            dgp: \"two_treatments_two_outcomes_one_confounder\",\n            interval: \"simultaneous_band\",\n        },\n        LEVEL,"
         },
         {
-          "line": 2564,
+          "line": 2585,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"latent_soft_forecast_recovers_the_shifted_means\",\n            dgp: \"two_version_gaussian_trial\",\n            interval: \"none\",\n        },\n        LEVEL,"
         },
         {
-          "line": 2655,
+          "line": 2676,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"graph_selection_point_recovers_the_effect\",\n            dgp: \"v_structure_outcome_missing_at_random\",\n            interval: \"none\",\n        },\n        LEVEL,"
         },
         {
-          "line": 2802,
+          "line": 2823,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"gam_data\", interval: \"analytic_se\" },\n                LEVEL,"
         },
         {
-          "line": 2903,
+          "line": 2924,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test,\n            dgp: \"randomized_uniform_quadratic_mean_gaussian_errors\",\n            interval: \"analytic_se\",\n        },\n        LEVEL,"
         },
         {
-          "line": 3025,
+          "line": 3046,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test,\n            dgp: \"randomized_uniform_quadratic_mean_gaussian_errors\",\n            interval: \"posterior_quantile\",\n        },\n        LEVEL,"
         },
         {
-          "line": 3284,
+          "line": 3305,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: \"student_t_hc3_sandwich\" },\n        level,"
         },
         {
-          "line": 3523,
+          "line": 3544,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"penalized_scm\", interval: case.interval },\n        LEVEL,"
         },
         {
-          "line": 3690,
+          "line": 3711,
           "call": "CoverageTally::new(",
           "argument": "\"mediator_placebo_centring\", 0.95"
         },
         {
-          "line": 3791,
+          "line": 3812,
           "call": "CoverageTally::new(",
           "argument": "test, 0.95"
         },
         {
-          "line": 3949,
+          "line": 3970,
           "call": "CoverageTally::new(",
           "argument": "\"bayesian_distribution_mean_adjusted\", 0.95"
         },
         {
-          "line": 4030,
+          "line": 4051,
           "call": "CoverageTally::new(",
           "argument": "name, 0.95"
         },
         {
-          "line": 4281,
+          "line": 4302,
           "call": "CoverageTally::new(",
           "argument": "name, LEVEL"
         }
@@ -3150,7 +3150,7 @@
     },
     {
       "path": "crates/antecedent/tests/grid_functional_effect_measurement.rs",
-      "sha256": "4dc0eb3d3120571881bcc3cf32cbf85752c3f2ffbd8d98640fd61f2c1be0dd54",
+      "sha256": "30ec03a1dfd26d5366f0bf45d93f45912ad3c1410e24430a33b1be358a0d2f49",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -3592,11 +3592,11 @@
     },
     {
       "path": "crates/antecedent/tests/joint_sensitivity_measurement_engineering.rs",
-      "sha256": "ffa4f9c0e4a230f49e593056901dda04a1c1d66176f85f0f218c0ac7cdbe961f",
+      "sha256": "eaae23e1cf9a400ad4a8c1759c607a4eb2b7726655ca2de64997e2f04e3aac68",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 245,
+          "line": 249,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"z_joint_surrogate_counts\", interval: INTERVAL },\n        REPORTED_LEVEL,"
         }
@@ -4491,8 +4491,51 @@
       "review": "One source-fixed diagnostic: a slope shift of 0.5 has Wald statistic 0.25/0.36, and a shift of both coefficients has statistic 25/6. The label is that literal statistic. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/mechanism_revision_discovery_measurement.rs",
+      "sha256": "767a0aa5f5f7a9fab655605be799ef5145dfe0843939174ec2c34af0e2e3188f",
+      "labelled_calls": [
+        {
+          "line": 165,
+          "call": ".labelled(",
+          "argument": "\"point\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 157,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"proposals_of_a_planted_structure_change_are_the_hand_set\",\n            dgp: \"planted_added_parent_on_a_three_variable_lineage\",\n            interval: \"none\",\n        },\n        REPORTED_LEVEL,"
+        }
+      ],
+      "review": "One exact fixture with a literal label: the proposals of a structure in which a second cause of one variable was planted, scored against the hand enumeration of the proposal set (count, kind, parent coordinates, obligation count, unresolved count). No tolerance band and no label chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/mechanism_revision_interventional_measurement.rs",
+      "sha256": "cc0e243c803293662109abfbc61d38af568c560a39598be395a14a3171592659",
+      "labelled_calls": [
+        {
+          "line": 454,
+          "call": ".labelled(",
+          "argument": "\"point\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 314,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test,\n            dgp: \"two_equivalent_structures_gaussian_slope_interventional_validation_rows\",\n            interval: \"stacked_mixture_central_interval\",\n        },\n        REPORTED_LEVEL,"
+        },
+        {
+          "line": 446,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test,\n            dgp: \"two_equivalent_structures_planted_generating_structure_decision\",\n            interval: \"none\",\n        },\n        REPORTED_LEVEL,"
+        }
+      ],
+      "review": "One source-fixed simulation design and one exact fixture with literal labels. Two structures of Y given X that share an observational law, the generating one fitted on its own sample and the reverse factorization on another, are stacked on a third sample observed under do(X = x0) with x0 alternating between -1 and 1; the equal-tailed interval of the stacked contrast is scored against the generating slope, and the decision over the structures against the action the generating structure makes optimal. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/mechanism_revision_measurement.rs",
-      "sha256": "29b9032b79a1937f8e2637d48a690c467f3dc5244ad7c9ae69ab52fb63081d7c",
+      "sha256": "37894ba21922d77c8c89c9b2878651c06fc003a0e83d9b467e5c6cebb6527a72",
       "labelled_calls": [
         {
           "line": 732,
@@ -4516,17 +4559,17 @@
     },
     {
       "path": "crates/antecedent/tests/mechanism_selection_measurement.rs",
-      "sha256": "39e76fc072c4b5485ae6701ce7447ebd1eddad2a8712778d21ecdb91837c9af1",
+      "sha256": "32a9a477a9df5b1a1a4a6922f1800142a247411aeefbde016296ad73472c3c9c",
       "labelled_calls": [
         {
-          "line": 69,
+          "line": 70,
           "call": ".labelled(",
           "argument": "\"exact_tie\""
         }
       ],
       "constructor_calls": [
         {
-          "line": 65,
+          "line": 66,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"constant_column\", interval: \"none\" },\n        LEVEL,"
         }
@@ -4761,11 +4804,11 @@
     },
     {
       "path": "crates/antecedent/tests/mixture_interval_measurement_engineering.rs",
-      "sha256": "96747ea7d775480ff7392f1112ddc839c70986e348485ca605569882d2cfc558",
+      "sha256": "624ac9621f408a572c8a1b3bc3ca9ae8f4884bc96aa78db31fd39e1207f0277b",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 237,
+          "line": 246,
           "call": "CoverageTally::new(",
           "argument": "\"rule\", 0.9"
         }
@@ -5906,7 +5949,7 @@
     },
     {
       "path": "crates/antecedent/tests/sample_split_effect_measurement.rs",
-      "sha256": "5d6ba1b154f8cd6402cf73fb8381284bee19c289b77a88bf40c42023850b3681",
+      "sha256": "e300404c4bac735d66ca1eb40416e632cdb49ba3cfcf5afe318caec6531b8017",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -5944,7 +5987,7 @@
     },
     {
       "path": "crates/antecedent/tests/sample_split_measurement.rs",
-      "sha256": "340fc2379ce51f087f8c4eb8fb60e04e5d207598a318a7b23eb4cd30fb459df4",
+      "sha256": "090a6f27a1fcac9b90734f4f561421cfdd689ee591e5cd420a5530024b55c04c",
       "labelled_calls": [
         {
           "line": 42,
@@ -6035,22 +6078,22 @@
     },
     {
       "path": "crates/antecedent/tests/sample_split_weighted_effect_measurement.rs",
-      "sha256": "ed9cface765afb06797f3ce46fd3850209b987c89bfe612a2beaf643cdafa7bc",
+      "sha256": "73461f2778d2b628b1a33de0960220dedfb55316633f7d84c827645cfa0a6c4c",
       "labelled_calls": [
         {
-          "line": 304,
+          "line": 305,
           "call": ".labelled(",
           "argument": "ALLOCATION_PROTOCOL"
         },
         {
-          "line": 306,
+          "line": 307,
           "call": ".labelled(",
           "argument": "CURRENT_PROTOCOL"
         }
       ],
       "constructor_calls": [
         {
-          "line": 290,
+          "line": 291,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"weighted_split_effect_interval_calibrated\",\n            dgp: \"crates/antecedent/tests/common/sparse_scm.rs::simulate\",\n            interval: INTERVAL,\n        },\n        REPORTED_LEVEL,"
         }
@@ -6072,7 +6115,7 @@
     },
     {
       "path": "crates/antecedent/tests/scientific_bridge_interval_measurement.rs",
-      "sha256": "15b5e0512351344b57c68604d649012b6a2b45cf9471588cc0cab1c52c608380",
+      "sha256": "368a1ab1ad604fd3f4b283068513b953c00db2e0553798803226403dac89136b",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -7208,37 +7251,37 @@
     },
     {
       "path": "crates/antecedent/tests/weighted_interval_measurement.rs",
-      "sha256": "ec3c6501a82423b12e5e7c9578b2fd7fa74a28c5355ec779bb91561d695e5bef",
+      "sha256": "a1e7cdd64e1c628850c76ae7e02e17a173cf39aa428ef83ef5fd8bdf5808b295",
       "labelled_calls": [
         {
-          "line": 602,
+          "line": 644,
           "call": ".labelled(",
           "argument": "\"population_linear\""
         },
         {
-          "line": 604,
+          "line": 646,
           "call": ".labelled(",
           "argument": "\"regression_linear_hc3\""
         }
       ],
       "constructor_calls": [
         {
-          "line": 600,
+          "line": 642,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 681,
+          "line": 723,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: method }, REPORTED_LEVEL"
         },
         {
-          "line": 766,
+          "line": 778,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"informative_sampling_heterogeneous_effect\", interval: method },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 1109,
+          "line": 1091,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"weighted_aipw_atc_interval\",\n            dgp: \"informative_sampling_constant_effect\",\n            interval: method,\n        },\n        REPORTED_LEVEL,"
         }
@@ -7247,7 +7290,7 @@
     },
     {
       "path": "crates/antecedent/tests/weighted_interval_measurement_engineering.rs",
-      "sha256": "154414bb68ec545eea3a8dde40da8fff75d953c5a4b5bc44f9d60c3bd7f1bf20",
+      "sha256": "9a9799d7aa69016617e7d2f8078d21cc2ae3d368f93f482fed32875be0e1facc",
       "labelled_calls": [
         {
           "line": 479,
