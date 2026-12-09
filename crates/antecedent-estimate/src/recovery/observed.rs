@@ -11,11 +11,14 @@ use antecedent_expr::{
     ExactEvaluationLimits, ExactEvaluationPlan, ExactEvaluationSpec, ExactTransportData, LawOrigin,
 };
 use antecedent_identify::recovery::MISSING_LEVEL;
-use antecedent_identify::{
-    RECOVERY_MAX_OBSERVED_CELLS, RecoveryDerivation, RecoveryDetail, RecoveryError,
-};
+use antecedent_identify::{RecoveryDerivation, RecoveryDetail, RecoveryError};
 
 use super::RecoveredLaw;
+
+/// Work units charged per cell of the dense observed law.
+const CELL_WORK: u128 = 1 << 12;
+/// Bytes held per cell of the dense observed law.
+const CELL_BYTES: u128 = 64;
 
 fn refuse(detail: RecoveryDetail, message: impl Into<String>) -> RecoveryError {
     RecoveryError::new(detail, message)
@@ -64,6 +67,7 @@ impl Axes {
 fn check_observed(
     derivation: &RecoveryDerivation,
     observed: &ExactDiscreteLaw,
+    ctx: &ExecutionContext,
 ) -> Result<Axes, RecoveryError> {
     use RecoveryDetail::{BoundsExceeded, EmpiricalNotSupported, InvalidObservedLaw};
     if observed.origin() != LawOrigin::SuppliedExact {
@@ -77,10 +81,18 @@ fn check_observed(
     }
     let query = derivation.query();
     let descriptor = derivation.observed();
-    if observed.probabilities().len() > RECOVERY_MAX_OBSERVED_CELLS {
+    // The dense law is bounded by the context: its cells are charged to the fit work limit
+    // and held in memory, not capped by a count.
+    let cells = observed.probabilities().len() as u128;
+    let over_memory = ctx
+        .memory_limit_bytes()
+        .is_some_and(|hard| cells.saturating_mul(CELL_BYTES) > u128::from(hard));
+    if cells.saturating_mul(CELL_WORK) > u128::from(ctx.fit_work_limit()) || over_memory {
         return Err(refuse(
             BoundsExceeded,
-            format!("more than {RECOVERY_MAX_OBSERVED_CELLS} observed-law cells"),
+            format!(
+                "{cells} observed-law cells are over the context fit work limit or memory limit"
+            ),
         ));
     }
     if observed.population() != query.population.as_ref()
@@ -181,7 +193,7 @@ pub fn evaluate_exact_recovery(
     observed: &ExactDiscreteLaw,
     ctx: &ExecutionContext,
 ) -> Result<RecoveredLaw, RecoveryError> {
-    let axes = check_observed(derivation, observed)?;
+    let axes = check_observed(derivation, observed, ctx)?;
     let query = derivation.query();
     let substantive = query.substantive();
     let responses: Vec<VariableId> = query.partially_observed.iter().map(|p| p.response).collect();
@@ -189,8 +201,9 @@ pub fn evaluate_exact_recovery(
         query.partially_observed.iter().map(|p| (p.variable, p.proxy)).collect();
     // The observed coordinate standing for each substantive variable.
     let coordinate = |v: VariableId| proxy_of.get(&v).copied().unwrap_or(v);
-    let data = ExactTransportData::try_new(vec![observed.clone()], RECOVERY_MAX_OBSERVED_CELLS)
-        .map_err(|e| refuse(RecoveryDetail::InvalidObservedLaw, e.to_string()))?;
+    let data =
+        ExactTransportData::try_new(vec![observed.clone()], observed.probabilities().len().max(1))
+            .map_err(|e| refuse(RecoveryDetail::InvalidObservedLaw, e.to_string()))?;
     let evaluator = derivation
         .arena()
         .compile(derivation.root())
@@ -313,7 +326,7 @@ pub fn evaluate_recovered_effect(
     if ctx.cancellation.is_cancelled() {
         return Err(refuse(Budget, "effect evaluation cancelled"));
     }
-    let data = ExactTransportData::try_new(vec![law.clone()], RECOVERY_MAX_OBSERVED_CELLS)
+    let data = ExactTransportData::try_new(vec![law.clone()], law.probabilities().len().max(1))
         .map_err(|e| refuse(HandoffMismatch, e.to_string()))?
         .with_world_bound_leaves(vec![law.regime()]);
     let plan = ExactEvaluationPlan::compile(

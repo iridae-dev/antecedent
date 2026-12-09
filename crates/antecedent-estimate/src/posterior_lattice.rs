@@ -17,7 +17,7 @@
 
 #![allow(
     clippy::cast_possible_wrap,
-    reason = "lattice indices and counts are bounded by MAX_TERM_CELLS and the convolution work bound"
+    reason = "lattice indices and counts are bounded by the fit work limit and the admitted memory"
 )]
 
 use antecedent_core::reason_code;
@@ -27,10 +27,10 @@ use crate::util::refuse;
 
 /// Lattice cells per smallest marginal scale.
 pub(crate) const CELLS_PER_SCALE: f64 = 16.0;
-/// Most cells one marginal may occupy.
-pub(crate) const MAX_TERM_CELLS: usize = 60_000;
-/// Most multiply-adds one convolution chain may perform.
-pub(crate) const MAX_CONVOLUTION_WORK: u64 = 400_000_000;
+/// Work charged per lattice cell of a discretized marginal: one CDF evaluation, which is an
+/// iterative special-function call. A marginal of `c` cells costs `c * CELL_WORK`, checked
+/// against the context's fit work limit before any cell is allocated.
+const CELL_WORK: u64 = 4096;
 
 /// A marginal law on the lattice: mass `pmf[j]` at lattice index `start + j`.
 pub(crate) struct LatticeTerm {
@@ -95,13 +95,26 @@ pub(crate) fn discretize(
     let last = (last_f as i64).max(first.checked_add(1).ok_or_else(numerical)?);
     let cells =
         usize::try_from(last.checked_sub(first).ok_or_else(numerical)?).map_err(|_| numerical())?;
-    if cells > MAX_TERM_CELLS {
+    let cell_work = u64::try_from(cells).ok().and_then(|c| c.checked_mul(CELL_WORK));
+    if cell_work.is_none_or(|w| w > antecedent_core::numerical_admission::fit_work_limit()) {
         return Err(limit(
             "posterior_lattice.too_concentrated",
-            "the posteriors differ in scale by too much for the contrast lattice; \
-             contrast the arms pairwise or use a coarser design",
+            "the posteriors differ in scale by too much for the contrast lattice within the \
+             fit work limit; contrast the arms pairwise, use a coarser design or raise the limit",
         ));
     }
+    let _cells_lease = u64::try_from(cells)
+        .ok()
+        .and_then(|c| c.checked_mul(std::mem::size_of::<f64>() as u64))
+        .and_then(|bytes| antecedent_core::numerical_admission::acquire(bytes))
+        .transpose()
+        .map_err(|error| {
+            refuse(
+                reason_code!("transport_budget_cancel"),
+                "posterior_lattice.admission",
+                &error.to_string(),
+            )
+        })?;
     let mut previous = cdf(first as f64 * h).ok_or_else(numerical)?;
     let mut pmf = Vec::with_capacity(cells);
     for index in first..last {
@@ -174,7 +187,7 @@ pub(crate) fn convolve_terms(
             .and_then(|ops| ops.checked_add(next_len))
             .ok_or_else(overflow)?;
         work = work.checked_add(step_work).ok_or_else(overflow)?;
-        if work > MAX_CONVOLUTION_WORK {
+        if work > antecedent_core::numerical_admission::fit_work_limit() {
             return Err(overflow());
         }
         let next_offset = coefficient
@@ -305,7 +318,11 @@ mod tests {
     #[test]
     fn oversized_and_unrepresentable_lattices_refuse_before_allocation() {
         let term = || LatticeTerm { start: 0, pmf: vec![0.5, 0.5] };
-        assert!(convolve_terms(&[(2_000_000_000, term())], 0.5, false).is_err());
+        let tight = antecedent_core::ExecutionContext::for_tests(1).with_fit_work_limit(1_000_000);
+        let refused = antecedent_core::numerical_admission::with_context(&tight, || {
+            convolve_terms(&[(2_000_000_000, term())], 0.5, false)
+        });
+        assert!(refused.is_err());
         assert!(
             convolve_terms(
                 &[(i64::MAX, LatticeTerm { start: 0, pmf: vec![0.2, 0.3, 0.5] })],
@@ -319,6 +336,20 @@ mod tests {
                 .is_err()
         );
         assert!(discretize(&|_| Some(0.5), 1e300, 1e300, 1.0).is_err());
+    }
+
+    #[test]
+    fn a_marginal_over_the_fit_work_limit_is_refused_and_one_within_it_is_not() {
+        let cdf = |x: f64| Some(x.clamp(0.0, 1.0));
+        let wide = antecedent_core::ExecutionContext::for_tests(1).with_fit_work_limit(1_000);
+        let refused = antecedent_core::numerical_admission::with_context(&wide, || {
+            discretize(&cdf, 0.0, 1.0, 0.01)
+        });
+        assert!(matches!(
+            refused,
+            Err(error) if error.reason_code() == Some("route_not_supported")
+        ));
+        assert!(discretize(&cdf, 0.0, 1.0, 0.01).is_ok());
     }
 
     #[test]

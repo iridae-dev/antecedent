@@ -638,8 +638,18 @@ struct Layout {
     complete: Vec<usize>,
 }
 
+/// Work units charged per cell of the dense observed law: its share of the row assignment,
+/// the resampled recoveries and the effect evaluation.
+const CELL_WORK: u128 = 1 << 12;
+/// Bytes held per cell of the dense observed law across the layout, the counts and one
+/// resampled law.
+const CELL_BYTES: u128 = 64;
+
 impl Layout {
-    fn new(query: &ObservationRecoveryQuery) -> Result<Self, SampledRecoveryError> {
+    fn new(
+        query: &ObservationRecoveryQuery,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, SampledRecoveryError> {
         let k = query.partially_observed.len();
         let m = query.fully_observed.len();
         // Pattern bits are `u8` masks, so each role holds at most seven variables; the dense
@@ -682,12 +692,17 @@ impl Layout {
             strides[axis] = cells;
             cells = cells.saturating_mul(*card);
         }
-        if cells > antecedent_identify::RECOVERY_MAX_OBSERVED_CELLS {
+        // The dense law is bounded by the context: each cell is processed once per replicate
+        // and per pattern, charged to the fit work limit, and held in memory a few times over.
+        let cell_work = (cells as u128).saturating_mul(CELL_WORK);
+        let bytes = (cells as u128).saturating_mul(CELL_BYTES);
+        let over_memory = ctx.memory_limit_bytes().is_some_and(|hard| bytes > u128::from(hard));
+        if cell_work > u128::from(ctx.fit_work_limit()) || over_memory {
             return Err(refusal(
                 SampledRecoveryDetail::BoundsExceeded,
                 format!(
-                    "{cells} observed-law cells; the dense law carries at most {}",
-                    antecedent_identify::RECOVERY_MAX_OBSERVED_CELLS
+                    "{cells} observed-law cells need {cell_work} work units and {bytes} bytes, \
+                     over the context fit work limit or memory limit"
                 ),
             ));
         }
@@ -1200,7 +1215,7 @@ pub fn estimate_sampled_recovery(
 ) -> Result<SampledRecoveryResult, SampledRecoveryError> {
     validate_config(config)?;
     let (treatment, outcome) = effect_variables(derivation)?;
-    let layout = Layout::new(derivation.query())?;
+    let layout = Layout::new(derivation.query(), ctx)?;
     check_input(derivation, input, &layout)?;
     let cells_of_row = input.rows.iter().map(|row| layout.cell(row.pattern)).collect();
     let run = Run { derivation, input, layout, cells_of_row, treatment, outcome, config, ctx };
