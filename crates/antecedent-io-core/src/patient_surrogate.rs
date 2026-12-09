@@ -527,7 +527,7 @@ impl PatientSurrogateRequest {
                 kind: PATIENT_SURROGATE_ARTIFACT_KIND,
                 note: "patient_surrogate",
                 // Writing applies no fixed ceiling; the reader's context bounds what it admits.
-                max_bytes: usize::MAX,
+                max_bytes: None,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -745,7 +745,7 @@ mod tests {
             &ArtifactContainer {
                 kind: PATIENT_SURROGATE_ARTIFACT_KIND,
                 note: "tampered",
-                max_bytes: MAX_BYTES,
+                max_bytes: Some(MAX_BYTES),
                 artifact_id: "patient-surrogate",
                 library_version: env!("CARGO_PKG_VERSION"),
             },

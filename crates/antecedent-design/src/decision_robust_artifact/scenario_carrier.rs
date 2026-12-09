@@ -18,11 +18,23 @@ use std::{io::Write, sync::Arc};
 
 const MAGIC: &[u8] = b"ANTE-JOINT-SCENARIOS-1";
 const RESULT_MAGIC: &[u8] = b"ANTE-COMPILED-ROBUST-1";
-/// Maximum encoded bytes of the narrow scenario carrier.
+/// Former fixed ceiling on the encoded bytes of the scenario carrier. No longer enforced: the
+/// execution context's memory limit (or the untrusted-artifact default when it sets none) is the
+/// ceiling.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the execution context's memory limit bounds the carrier; removed in 4.0"
+)]
 pub const MAX_SCENARIO_CARRIER_BYTES: usize = 64 * 1024 * 1024;
 /// Maximum scenarios, actions or constraints admitted by this compiler terminal.
 pub const MAX_COMPILED_ROBUST_ITEMS: usize = 256;
 const DOMAIN: &str = "antecedent.compiled_robust.scenarios.v1";
+
+/// The most bytes of a scenario carrier `ctx` admits: its memory limit, or the untrusted-artifact
+/// default when it sets none.
+fn carrier_ceiling(ctx: &ExecutionContext) -> usize {
+    antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx)
+}
 
 fn carrier_refused(message: impl Into<String>) -> IoError {
     IoError::Refused {
@@ -187,7 +199,7 @@ impl JointScenarioCarrier {
                     .ok_or(IoError::TooLarge)?;
             }
         }
-        if quote > MAX_SCENARIO_CARRIER_BYTES as u64 {
+        if quote > carrier_ceiling(ctx) as u64 {
             return Err(IoError::TooLarge);
         }
         let reservation = ctx.acquire_admission_product(0, quote, 6)?;
@@ -214,13 +226,17 @@ impl JointScenarioCarrier {
             laws,
             completion_counts: adapted.completion_counts,
         };
-        let carrier = Self::from_wire(wire, &reservation)?;
+        let carrier = Self::from_wire(wire, &reservation, carrier_ceiling(ctx))?;
         drop(reservation);
         let _workspace = ctx.acquire_admission(0, carrier.source_workspace_bytes(1)?)?;
         carrier.claims(StructuralPolicy::ReportOnly)?;
         Ok(carrier)
     }
-    fn from_wire(wire: ScenarioCarrierWire, reservation: &AdmissionLease) -> Result<Self, IoError> {
+    fn from_wire(
+        wire: ScenarioCarrierWire,
+        reservation: &AdmissionLease,
+        ceiling: usize,
+    ) -> Result<Self, IoError> {
         if wire.version != 1 {
             return Err(IoError::UnsupportedVersion { version: wire.version });
         }
@@ -244,7 +260,7 @@ impl JointScenarioCarrier {
         }
         check_atom_wires(&wire.atoms)?;
         let encoded = to_cbor(&wire)?;
-        if encoded.len().checked_add(MAGIC.len()).is_none_or(|n| n > MAX_SCENARIO_CARRIER_BYTES) {
+        if encoded.len().checked_add(MAGIC.len()).is_none_or(|n| n > ceiling) {
             return Err(IoError::TooLarge);
         }
         let digest = CanonicalWriter::digest_bytes_hex(DOMAIN, &encoded);
@@ -385,7 +401,8 @@ impl JointScenarioCarrier {
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
         cancelled(ctx)?;
-        if bytes.len() > MAX_SCENARIO_CARRIER_BYTES {
+        let ceiling = carrier_ceiling(ctx);
+        if bytes.len() > ceiling {
             return Err(IoError::TooLarge);
         }
         // Invalid inputs can contain densely encoded empty-string/count tuples
@@ -394,7 +411,7 @@ impl JointScenarioCarrier {
         let reservation = ctx.acquire_admission_product(0, bytes.len() as u64, 64)?;
         let body = bytes.strip_prefix(MAGIC).ok_or(IoError::BadMagic)?;
         let wire = antecedent_io_core::from_cbor(body)?;
-        let carrier = Self::from_wire(wire, &reservation)?;
+        let carrier = Self::from_wire(wire, &reservation, ceiling)?;
         drop(reservation);
         if carrier.identity() != expected_identity {
             return Err(carrier_refused(
@@ -601,13 +618,8 @@ impl JointScenarioCarrier {
             source: self.export(ctx)?,
             result: result_wire(&result.decision().robust),
         };
+        // Writing what was computed applies no ceiling; the workspace is admitted below.
         let size = cbor_len(&wire)?;
-        if size
-            .checked_add(RESULT_MAGIC.len() as u64)
-            .is_none_or(|n| n > 2 * MAX_SCENARIO_CARRIER_BYTES as u64)
-        {
-            return Err(IoError::TooLarge);
-        }
         let _workspace = ctx.acquire_admission_product(0, size, 2)?;
         let body = to_cbor(&wire)?;
         let mut bytes = Vec::with_capacity(RESULT_MAGIC.len() + body.len());
@@ -628,7 +640,8 @@ impl JointScenarioCarrier {
         ctx: &ExecutionContext,
     ) -> Result<ScenarioDecision, IoError> {
         cancelled(ctx)?;
-        if bytes.len() > 2 * MAX_SCENARIO_CARRIER_BYTES {
+        // The result frame embeds the source carrier, so it may be twice the carrier ceiling.
+        if bytes.len() > carrier_ceiling(ctx).saturating_mul(2) {
             return Err(IoError::TooLarge);
         }
         // Hostile CBOR may encode vectors of empty strings in one byte per

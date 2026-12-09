@@ -65,18 +65,17 @@ use antecedent_contract::{
 use antecedent_core::measurement_model::{MeasurementKind, RepresentationVersion};
 use antecedent_core::{ExecutionContext, IdentityDomain};
 use antecedent_model::compose::{
-    ComposedFinite, ComposedLinearGaussian, ComposedModelSpec, FiniteLaw, MAX_COMPOSED_MECHANISMS,
-    MechanismOrigin,
+    ComposedFinite, ComposedLinearGaussian, ComposedModelSpec, FiniteLaw, MechanismOrigin,
 };
 use antecedent_model::observation_query::{
-    BetaBernoulli, Direction, FiniteBayesModel, MAX_BAYES_HYPOTHESES, MAX_BAYES_OBSERVATION_LEVELS,
-    condition, condition_gaussian, condition_on_measured, conditioning_and_intervention, intervene,
-    intervened_law, observations_required_binary_signal, observations_required_conjugate,
-    required_bayes_factor, threshold_crossing_observations,
+    BetaBernoulli, Direction, FiniteBayesModel, condition, condition_gaussian,
+    condition_on_measured, conditioning_and_intervention, intervene, intervened_law,
+    observations_required_binary_signal, observations_required_conjugate, required_bayes_factor,
+    threshold_crossing_observations,
 };
 use antecedent_model::observation_uncertainty::{
-    GaussianSufficient, MAX_REDRAW_QUANTITIES, MAX_REDRAWS, MAX_RETAINED_REGRESSORS,
-    ParameterDraws, RetainedMechanism, TableCountRow, TableCounts, redraw_conditional,
+    GaussianSufficient, ParameterDraws, RetainedMechanism, TableCountRow, TableCounts,
+    redraw_conditional,
 };
 use serde::{Deserialize, Serialize};
 
@@ -109,8 +108,12 @@ pub const OBSERVATION_QUERY_DEPENDENT_MEASURED_VERSION: u32 = 4;
 /// Required feature of dependent-error conditioning.
 pub const OBSERVATION_QUERY_DEPENDENT_MEASURED_FEATURE: &str =
     "observation_query_dependent_measured_v1";
-/// Most retained mechanisms, and most parent-configuration rows of one retained
-/// table, a redraw query may carry.
+/// Former cap on retained mechanisms and parent-configuration rows of one retained table; the
+/// sizes are now admitted against the execution context's memory and work limits.
+#[deprecated(
+    since = "3.1.0",
+    note = "retained sizes are admitted against the context; removed in 4.0"
+)]
 pub const OBSERVATION_QUERY_MAX_RETAINED_ROWS: usize = 4096;
 /// The reading of the spread of redrawn parameters: a spread of exact posterior
 /// draws with no coverage statement.
@@ -221,8 +224,12 @@ pub fn observation_query_identity(
 // ----------------------------------------------------------------- execution
 
 /// Check the structural bounds of a declared observation query without
-/// evaluating its model or conditioning a law. Assignment lists carry no
-/// count cap beyond the artifact byte budget; model evaluation checks names.
+/// evaluating its model or conditioning a law. No count is capped by a fixed constant: the
+/// declared tables are admitted against the active workflow's memory limit and fit work limit
+/// (the finite default work limit applies outside a workflow), the same budget execution and
+/// replay charge. Only representation bounds remain (a joint query needs at least two
+/// indicators; a product of level counts must not overflow `usize`). Model evaluation checks
+/// names.
 ///
 /// # Errors
 /// A malformed or oversized declaration.
@@ -239,12 +246,9 @@ pub fn check_query_bounds(
         | ObservationQueryWire::ConditionalInterventionalOutcome { .. }
         | ObservationQueryWire::ThresholdCrossing { .. } => Ok(()),
         ObservationQueryWire::JointMeasuredOutcome { measured, dependence, .. } => {
-            if measured.len() < 2
-                || measured.len() > 16
-                || dependence != "conditionally_independent_given_construct"
-            {
+            if measured.len() < 2 || dependence != "conditionally_independent_given_construct" {
                 return Err(ObservationQueryArtifactError::Malformed(
-                    "joint measurement needs 2-16 indicators and an explicit conditional-independence declaration".into(),
+                    "joint measurement needs at least two indicators and an explicit conditional-independence declaration".into(),
                 ));
             }
             let construct = &measured[0].construct;
@@ -261,11 +265,10 @@ pub fn check_query_bounds(
         }
         ObservationQueryWire::DependentMeasuredOutcome { measured, error_law, .. } => {
             let n = error_law.indicator_ids.len();
-            if !(2..=16).contains(&n)
+            if n < 2
                 || measured.len() != n
                 || error_law.indicator_levels.len() != n
                 || error_law.construct_levels.is_empty()
-                || error_law.construct_levels.len() > 16
                 || error_law.construct.trim().is_empty()
                 || error_law.population_id.trim().is_empty()
                 || error_law.regime_id.trim().is_empty()
@@ -287,7 +290,6 @@ pub fn check_query_bounds(
             let mut cells = 1usize;
             for (index, levels) in error_law.indicator_levels.iter().enumerate() {
                 if levels.is_empty()
-                    || levels.len() > 16
                     || levels.iter().any(|level| level.trim().is_empty())
                     || levels.iter().collect::<std::collections::BTreeSet<_>>().len()
                         != levels.len()
@@ -301,12 +303,13 @@ pub fn check_query_bounds(
                 cells = cells.checked_mul(levels.len()).ok_or(
                     ObservationQueryArtifactError::LimitsExceeded("dependent measurement cells"),
                 )?;
-                if cells > 65_536 {
-                    return Err(ObservationQueryArtifactError::LimitsExceeded(
-                        "dependent measurement cells",
-                    ));
-                }
             }
+            // The joint table holds one probability per construct level and indicator-level
+            // combination; the memory limit and the work limit decide whether it is admitted.
+            admit_values(
+                cells.saturating_mul(error_law.construct_levels.len()),
+                "dependent measurement cells",
+            )?;
             if error_law.probability_bits.len() != cells * error_law.construct_levels.len() {
                 return Err(ObservationQueryArtifactError::Malformed(
                     "dependent-error table has the wrong number of cells".into(),
@@ -328,33 +331,30 @@ pub fn check_query_bounds(
             Ok(())
         }
         ObservationQueryWire::ParameterRedraw { retained, draws, .. } => {
-            if retained.len() > MAX_COMPOSED_MECHANISMS || *draws > MAX_REDRAWS {
+            // Each draw refits every retained mechanism once.
+            if u64::from(*draws).saturating_mul(retained.len().max(1) as u64)
+                > antecedent_core::numerical_admission::fit_work_limit()
+            {
                 return Err(ObservationQueryArtifactError::LimitsExceeded("redraw"));
             }
             for item in retained {
                 match item {
                     RetainedMechanismWire::Gaussian { parents, gram_bits, xty_bits, .. } => {
-                        if parents.len() >= MAX_RETAINED_REGRESSORS
-                            || gram_bits.len() > MAX_RETAINED_REGRESSORS * MAX_RETAINED_REGRESSORS
-                            || xty_bits.len() > MAX_RETAINED_REGRESSORS
-                        {
-                            return Err(ObservationQueryArtifactError::LimitsExceeded(
-                                "retained regression",
-                            ));
-                        }
+                        // The Gram matrix is quadratic in the regressor count.
+                        admit_values(
+                            parents.len().saturating_add(1).saturating_pow(2),
+                            "retained regression",
+                        )?;
+                        admit_values(
+                            gram_bits.len().saturating_add(xty_bits.len()),
+                            "retained regression",
+                        )?;
                     }
                     RetainedMechanismWire::Table { rows, .. } => {
-                        if rows.len() > OBSERVATION_QUERY_MAX_RETAINED_ROWS
-                            || rows.iter().any(|(config, counts)| {
-                                config.len() > MAX_COMPOSED_MECHANISMS
-                                    || counts.len()
-                                        > antecedent_model::compose::MAX_LEVELS_PER_VARIABLE
-                            })
-                        {
-                            return Err(ObservationQueryArtifactError::LimitsExceeded(
-                                "retained table",
-                            ));
-                        }
+                        let values = rows.iter().fold(0usize, |total, (config, counts)| {
+                            total.saturating_add(config.len()).saturating_add(counts.len())
+                        });
+                        admit_values(values, "retained table")?;
                     }
                 }
             }
@@ -367,13 +367,10 @@ pub fn check_query_bounds(
             likelihood_bits,
             observations,
         } => {
-            if hypotheses.len() > MAX_BAYES_HYPOTHESES
-                || prior_bits.len() > MAX_BAYES_HYPOTHESES
-                || observation_levels.len() > MAX_BAYES_OBSERVATION_LEVELS
-                || likelihood_bits.len() > MAX_BAYES_HYPOTHESES * MAX_BAYES_OBSERVATION_LEVELS
-            {
-                return Err(ObservationQueryArtifactError::LimitsExceeded("bayes model"));
-            }
+            // The likelihood table is hypotheses x observation levels; it is admitted against the
+            // memory and work limits, not a fixed count.
+            admit_values(hypotheses.len().saturating_mul(observation_levels.len()), "bayes model")?;
+            admit_values(prior_bits.len().saturating_add(likelihood_bits.len()), "bayes model")?;
             if observations.len() as u64 > antecedent_core::numerical_admission::fit_work_limit() {
                 return Err(ObservationQueryArtifactError::LimitsExceeded("observations"));
             }
@@ -386,11 +383,28 @@ pub fn check_query_bounds(
 fn check_premises_bounds(
     premises: &MechanismCompositionPremisesWire,
 ) -> Result<(), ObservationQueryArtifactError> {
-    if premises.mechanisms.is_empty() || premises.mechanisms.len() > MAX_COMPOSED_MECHANISMS {
+    if premises.mechanisms.is_empty() {
         return Err(ObservationQueryArtifactError::LimitsExceeded("mechanisms"));
     }
-    if premises.edges.len() > MAX_COMPOSED_MECHANISMS * MAX_COMPOSED_MECHANISMS {
+    // A simple directed graph on `m` mechanisms has at most `m * m` edges; a longer list repeats
+    // edges. No fixed mechanism cap applies: the composition work limit governs compilation.
+    if premises.edges.len() > premises.mechanisms.len().saturating_mul(premises.mechanisms.len()) {
         return Err(ObservationQueryArtifactError::LimitsExceeded("edges"));
+    }
+    Ok(())
+}
+
+/// Admit a declared table of `values` `f64` entries against the active workflow: it must fit the
+/// memory limit when one is set, and scanning it must fit the fit work limit.
+fn admit_values(values: usize, what: &'static str) -> Result<(), ObservationQueryArtifactError> {
+    let values = values as u64;
+    if let Some(limit) = antecedent_core::numerical_admission::memory_limit_bytes()
+        && values.saturating_mul(8) > limit
+    {
+        return Err(ObservationQueryArtifactError::LimitsExceeded(what));
+    }
+    if values > antecedent_core::numerical_admission::fit_work_limit() {
+        return Err(ObservationQueryArtifactError::LimitsExceeded(what));
     }
     Ok(())
 }
@@ -763,9 +777,6 @@ fn evaluate_redraw(
         ctx,
     )
     .map_err(query_error)?;
-    if drawn.width() > MAX_REDRAW_QUANTITIES {
-        return Err(ObservationQueryArtifactError::LimitsExceeded("quantities"));
-    }
     let alignment_identity = parameter_draws_distribution(spec, query, &drawn)?
         .alignment_identity()
         .map_err(|error| digest_error(&error))?;
@@ -1559,5 +1570,63 @@ mod retained_tests {
         let refused =
             format!("{:?}", ObservationQueryArtifactWire::decode_expecting(bytes, &other).err());
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+}
+
+#[cfg(test)]
+mod bound_tests {
+    use super::*;
+
+    fn dependent(indicators: usize) -> ObservationQueryWire {
+        let ids: Vec<String> = (0..indicators).map(|i| format!("i{i:03}")).collect();
+        let levels = vec!["0".to_owned(), "1".to_owned()];
+        let cells = 1usize << indicators;
+        let row = 1.0 / cells as f64;
+        ObservationQueryWire::DependentMeasuredOutcome {
+            outcome: "y".into(),
+            interventions: Vec::new(),
+            observed: Vec::new(),
+            measured: ids.iter().map(|id| (id.clone(), "0".to_owned())).collect(),
+            error_law: DependentMeasurementWire {
+                construct: "c".into(),
+                population_id: "p".into(),
+                regime_id: "r".into(),
+                evidence_id: "e".into(),
+                indicator_ids: ids,
+                indicator_levels: vec![levels.clone(); indicators],
+                construct_levels: levels,
+                probability_bits: vec![row.to_bits(); cells * 2],
+            },
+        }
+    }
+
+    #[test]
+    fn a_seventeen_indicator_dependent_query_is_admitted_by_default() {
+        check_query_bounds(&dependent(17)).expect("the context's budget, not a fixed 16, decides");
+    }
+
+    #[test]
+    fn a_small_memory_limit_refuses_the_dependent_table() {
+        let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
+        let refused = antecedent_core::numerical_admission::with_context(&ctx, || {
+            check_query_bounds(&dependent(12))
+        });
+        assert!(matches!(
+            refused,
+            Err(ObservationQueryArtifactError::LimitsExceeded("dependent measurement cells"))
+        ));
+    }
+
+    #[test]
+    fn a_bayes_model_past_the_former_count_caps_is_admitted() {
+        let hypotheses: Vec<String> = (0..5000).map(|i| format!("h{i}")).collect();
+        let query = ObservationQueryWire::FinitePosterior {
+            prior_bits: vec![(1.0 / 5000.0_f64).to_bits(); 5000],
+            observation_levels: vec!["a".into(), "b".into()],
+            likelihood_bits: vec![0.5_f64.to_bits(); 10_000],
+            observations: vec!["a".into()],
+            hypotheses,
+        };
+        check_query_bounds(&query).expect("memory and work admit it");
     }
 }

@@ -990,7 +990,7 @@ fn encode_meta(meta: &ChoiceResultMeta, artifact_id: &str) -> Result<Vec<u8>, Er
             kind: ARTIFACT_KIND,
             note: "choice_inference_result",
             // A writer applies no fixed ceiling: the reader's context decides what it admits.
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },

@@ -185,8 +185,9 @@ pub(super) fn simulation_draw_limit(draws: usize, planned: u64, work_limit: u64)
     .with_supplied(format!("{draws} draws planning {planned} operations"))
 }
 
-/// A propagation whose planned operations pass the fit work limit.
-pub(super) fn propagation_work_limit(planned: u64, work_limit: u64) -> BridgeRefusal {
+/// A propagation or resampling whose planned operations pass the fit work limit.
+#[must_use]
+pub fn propagation_work_limit(planned: u64, work_limit: u64) -> BridgeRefusal {
     resource(
         STAGE_BIND,
         antecedent_core::reason_details::scientific_bridge::PROPAGATION_WORK_LIMIT,

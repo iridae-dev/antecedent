@@ -37,8 +37,9 @@ pub struct ArtifactContainer<'a> {
     pub kind: &'a str,
     /// Provenance note stored in the manifest.
     pub note: &'a str,
-    /// Largest accepted file, and the largest sum of declared section sizes.
-    pub max_bytes: usize,
+    /// Largest file a writer may produce; `None` applies no ceiling (writing what was computed
+    /// never refuses on size; the reader's context bounds what it admits).
+    pub max_bytes: Option<usize>,
     /// Manifest artifact id. Blank ids are refused.
     pub artifact_id: &'a str,
     /// Producing crate's `CARGO_PKG_VERSION`.
@@ -905,7 +906,7 @@ pub fn encode_container(
     };
     let mut bytes = Vec::new();
     encoded.write_to(&mut bytes).map_err(CodecError::Encode)?;
-    if bytes.len() > header.max_bytes {
+    if header.max_bytes.is_some_and(|max| bytes.len() > max) {
         return Err(CodecError::FileTooLarge);
     }
     Ok(bytes)
@@ -1149,7 +1150,7 @@ mod sectioned_io_tests {
         ArtifactContainer {
             kind: KIND,
             note: "test",
-            max_bytes: 1 << 16,
+            max_bytes: Some(1 << 16),
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         }

@@ -625,7 +625,7 @@ fn encode_parts_impl(
             kind: ARTIFACT_KIND,
             note: "mechanism_discrepancy_wald_not_measured_never_certifies_invariance",
             // A writer applies no fixed ceiling: the reader decides what it admits.
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },

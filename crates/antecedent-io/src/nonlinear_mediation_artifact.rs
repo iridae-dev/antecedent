@@ -752,7 +752,7 @@ fn encode_parts_impl(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "nonlinear_mediation_point_with_diagnostics_not_measured",
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },

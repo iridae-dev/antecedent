@@ -159,7 +159,7 @@ fn encode_parts(
             kind,
             note,
             // Writing what was computed is always allowed; readers admit.
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -168,14 +168,15 @@ fn encode_parts(
     .map_err(|error| error.into_io("unsupported decision artifact layout"))
 }
 
-/// The most bytes of a decision artifact or declaration `ctx` admits: its memory limit (unbounded
-/// when it sets none), never below the untrusted-input default [`MAX_DECISION_ARTIFACT_BYTES`].
+/// The most bytes of a decision artifact or declaration `ctx` admits: its memory limit when set
+/// (tighter or larger than the untrusted-input default [`MAX_DECISION_ARTIFACT_BYTES`]),
+/// otherwise the shared untrusted-artifact ceiling.
 ///
 /// The `*_within` readers of the decision artifact family take this as their limit; the plain
 /// readers keep the default for context-free untrusted bytes.
 #[must_use]
 pub fn decision_read_limit(ctx: &antecedent_core::ExecutionContext) -> usize {
-    crate::error::read_budget(ctx).max(MAX_DECISION_ARTIFACT_BYTES)
+    crate::error::read_budget(ctx)
 }
 
 pub(crate) fn decode_bounded<T: serde::de::DeserializeOwned>(

@@ -576,7 +576,7 @@ pub fn encode_panel_execution(
         &crate::ArtifactContainer {
             kind: "joint_panel_execution",
             note: "historical_frozen_joint_panel",
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id: "joint_panel_execution",
             library_version: env!("CARGO_PKG_VERSION"),
         },

@@ -73,15 +73,14 @@ impl Default for EvidencePlanReadLimits {
 
 impl EvidencePlanReadLimits {
     /// The limits `ctx` admits: the container and the listed options are bounded by its memory
-    /// limit (unbounded when it sets none), never below the defaults.
+    /// limit, or the untrusted default when it sets none.
     #[must_use]
     pub fn within(ctx: &antecedent_core::ExecutionContext) -> Self {
         let budget = crate::error::read_budget(ctx);
-        let default = Self::default();
         Self {
-            max_bytes: budget.max(default.max_bytes),
-            max_routes: crate::error::budget_items(budget, 4096, default.max_routes),
-            max_options: crate::error::budget_items(budget, 256, default.max_options),
+            max_bytes: budget,
+            max_routes: crate::error::budget_items(budget, 4096),
+            max_options: crate::error::budget_items(budget, 256),
         }
     }
 }
@@ -373,7 +372,7 @@ impl EvidencePlanArtifact {
                 kind: EVIDENCE_PLAN_ARTIFACT_KIND,
                 note: "evidence_plan",
                 // Writing what was computed is always allowed; readers admit.
-                max_bytes: usize::MAX,
+                max_bytes: None,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },

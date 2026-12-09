@@ -73,16 +73,15 @@ pub(crate) fn charge_work(work: u128, limit: u64, what: &str) -> Result<(), Desi
     Ok(())
 }
 
-/// The byte budget a reader may admit under `ctx`: its memory limit, or unbounded when the
-/// context sets none (the input is already resident).
+/// The byte budget a reader may admit under `ctx`: its memory limit when set (tighter or
+/// larger than the untrusted default), otherwise the untrusted-input default ceiling.
 pub(crate) fn read_budget(ctx: &antecedent_core::ExecutionContext) -> usize {
-    ctx.memory_limit_bytes()
-        .map_or(usize::MAX, |limit| usize::try_from(limit).unwrap_or(usize::MAX))
+    antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx)
 }
 
-/// How many `unit`-byte items `budget` admits, never fewer than `floor`.
-pub(crate) fn budget_items(budget: usize, unit: usize, floor: usize) -> usize {
-    (budget / unit.max(1)).max(floor)
+/// How many `unit`-byte items `budget` admits.
+pub(crate) fn budget_items(budget: usize, unit: usize) -> usize {
+    budget / unit.max(1)
 }
 
 /// Refuse a design allocation of `bytes` that exceeds the execution context's memory limit.

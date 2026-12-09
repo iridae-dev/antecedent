@@ -97,7 +97,7 @@ impl CohortDecisionSource {
     /// # Errors
     /// A blank artifact id or an encoding failure; the byte size has no fixed ceiling.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, CohortRefusal> {
-        self.to_bytes_within(artifact_id, usize::MAX)
+        self.encode(artifact_id, None)
     }
 
     /// [`Self::to_bytes`] under the caller's byte bound.
@@ -108,6 +108,14 @@ impl CohortDecisionSource {
         &self,
         artifact_id: &str,
         max_bytes: usize,
+    ) -> Result<Vec<u8>, CohortRefusal> {
+        self.encode(artifact_id, Some(max_bytes))
+    }
+
+    fn encode(
+        &self,
+        artifact_id: &str,
+        max_bytes: Option<usize>,
     ) -> Result<Vec<u8>, CohortRefusal> {
         if artifact_id.trim().is_empty() {
             return Err(invalid(
@@ -139,7 +147,7 @@ impl CohortDecisionSource {
         };
         let mut bytes = Vec::new();
         encoded.write_to(&mut bytes).map_err(|e| io_refusal(&e))?;
-        if bytes.len() > max_bytes {
+        if max_bytes.is_some_and(|max| bytes.len() > max) {
             return Err(invalid(
                 antecedent_core::reason_details::cohort_decision::OVERSIZED,
                 bytes.len().to_string(),

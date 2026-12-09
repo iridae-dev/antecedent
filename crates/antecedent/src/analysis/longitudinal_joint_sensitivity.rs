@@ -514,13 +514,13 @@ impl LongitudinalSensitivityArtifact {
     /// Encode the report and its source data as a re-executable artifact.
     ///
     /// # Errors
-    /// Serialization failure or byte bound exceeded.
+    /// Serialization failure; writing applies no size ceiling.
     pub fn to_bytes(&self) -> Result<Vec<u8>, JointSensitivityError> {
         Ok(antecedent_io::artifact_codec::encode_sectioned_io(
             &antecedent_io::ArtifactContainer {
                 kind: ARTIFACT_KIND,
                 note: MODEL,
-                max_bytes: antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
+                max_bytes: None,
                 artifact_id: "longitudinal-joint-sensitivity",
                 library_version: env!("CARGO_PKG_VERSION"),
             },

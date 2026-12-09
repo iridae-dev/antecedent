@@ -363,7 +363,7 @@ fn encode_report(
             note: "model_conditional_calibration_not_measured",
             // A writer applies no fixed ceiling: the encoding admission above holds the bytes
             // against the context's memory limit, and the reader's context decides what it admits.
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -844,7 +844,7 @@ mod tests {
             &crate::ArtifactContainer {
                 kind: KIND,
                 note: "compression-budget",
-                max_bytes: usize::MAX,
+                max_bytes: None,
                 artifact_id: "budget",
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -936,7 +936,7 @@ mod tests {
             &crate::ArtifactContainer {
                 kind: KIND,
                 note: "tampered",
-                max_bytes: usize::MAX,
+                max_bytes: None,
                 artifact_id: "fit",
                 library_version: env!("CARGO_PKG_VERSION"),
             },

@@ -79,10 +79,7 @@ impl SourceEvidence {
         bytes: &[u8],
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, SourceEvidenceError> {
-        Self::from_result_bounded(
-            bytes,
-            crate::error::read_budget(ctx).max(MAX_SOURCE_EVIDENCE_BYTES),
-        )
+        Self::from_result_bounded(bytes, crate::error::read_budget(ctx))
     }
     fn from_result_bounded(bytes: &[u8], max: usize) -> Result<Self, SourceEvidenceError> {
         if bytes.len() > max {
@@ -325,10 +322,40 @@ impl SourceEvidence {
         &self.source
     }
     /// Bind contributors to actual utility expressions; no local diagnostic is synthesized.
+    /// The declaration size is bounded by the active workflow's memory limit, or the
+    /// untrusted-artifact default outside one.
     /// # Errors
     /// Invalid contract, unknown/duplicate action or excessive declaration size.
     pub fn project(&self, text: &str, actions: &[String]) -> Result<Self, SourceEvidenceError> {
-        if text.len() > 1024 * 1024 || actions.len() > 4096 {
+        self.project_bounded(
+            text,
+            actions,
+            antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
+        )
+    }
+    /// [`Self::project`] admitting the declaration against `ctx`'s memory limit.
+    /// # Errors
+    /// As [`Self::project`].
+    pub fn project_within(
+        &self,
+        text: &str,
+        actions: &[String],
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, SourceEvidenceError> {
+        self.project_bounded(text, actions, crate::error::read_budget(ctx))
+    }
+    fn project_bounded(
+        &self,
+        text: &str,
+        actions: &[String],
+        ceiling: usize,
+    ) -> Result<Self, SourceEvidenceError> {
+        // The declaration and the action list are held in memory: charge the text and each
+        // action's text plus its `String` header against the ceiling.
+        let held = actions.iter().fold(text.len(), |total, action| {
+            total.saturating_add(action.len()).saturating_add(std::mem::size_of::<String>())
+        });
+        if held > ceiling {
             return Err(invalid(antecedent_core::reason_details::source_evidence::LIMITS_EXCEEDED));
         }
         let contract = contract_from_json_refusal(text).map_err(|_| {
@@ -687,7 +714,7 @@ impl SourceEvidence {
         bytes: &[u8],
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, SourceEvidenceError> {
-        Self::consume_bounded(bytes, crate::error::read_budget(ctx).max(MAX_SOURCE_EVIDENCE_BYTES))
+        Self::consume_bounded(bytes, crate::error::read_budget(ctx))
     }
     pub(crate) fn consume_bounded(bytes: &[u8], max: usize) -> Result<Self, SourceEvidenceError> {
         if bytes.len() > max {

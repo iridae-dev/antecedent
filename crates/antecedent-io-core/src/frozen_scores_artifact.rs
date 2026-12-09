@@ -376,7 +376,7 @@ fn encode_parts_impl(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "frozen_scores",
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },

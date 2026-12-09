@@ -881,7 +881,7 @@ fn encode_container(
             kind: ARTIFACT_KIND,
             note: "predictive_assessment_point_only_not_measured",
             // A writer applies no fixed ceiling: the reader's context decides what it admits.
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },

@@ -287,7 +287,7 @@ pub fn encode_joint_response(
             note: "historical_joint_gaussian_execution",
             // A writer applies no fixed ceiling: the admission above holds the bytes against the
             // context's memory limit, and the reader's context decides what it admits.
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id: "joint_response",
             library_version: env!("CARGO_PKG_VERSION"),
         },

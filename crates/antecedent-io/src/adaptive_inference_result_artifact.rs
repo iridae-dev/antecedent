@@ -878,7 +878,7 @@ fn encode_meta(meta: &AdaptiveResultMeta, artifact_id: &str) -> Result<Vec<u8>, 
             kind: ARTIFACT_KIND,
             note: "adaptive_inference_result",
             // A writer applies no fixed ceiling: the reader's context decides what it admits.
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -1169,7 +1169,10 @@ mod retained_tests {
                 .unwrap();
         assert_eq!(replayed.result().values, old.result().values);
         assert_eq!(adaptive_inference_calibration(replayed.spec()), live_calibration);
-        assert_eq!(decode_meta(&historical, usize::MAX).unwrap().calibration, "measured_below_nominal");
+        assert_eq!(
+            decode_meta(&historical, usize::MAX).unwrap().calibration,
+            "measured_below_nominal"
+        );
 
         "calibrated".clone_into(&mut meta.calibration);
         Artifact::reseal_identity(&mut meta);

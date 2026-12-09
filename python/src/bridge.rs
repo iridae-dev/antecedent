@@ -14,12 +14,7 @@ const DECLARED_COPY_FACTOR: u64 = 8;
 /// The most artifact bytes the caller's execution context admits: its memory limit, or the
 /// untrusted-bytes default when it sets none (raise it by setting a larger memory limit).
 pub(crate) fn artifact_ceiling() -> usize {
-    let ctx = crate::execution_api::context(0);
-    if ctx.memory_limit_bytes().is_some() {
-        antecedent::io::artifact_admission::artifact_byte_ceiling(&ctx)
-    } else {
-        antecedent::io::artifact_admission::DEFAULT_UNTRUSTED_ARTIFACT_BYTES
-    }
+    antecedent::io::artifact_admission::artifact_byte_ceiling(&crate::execution_api::context(0))
 }
 
 /// Admit `len` declared bytes against the memory limit of the caller's execution context.

@@ -638,9 +638,21 @@ impl std::fmt::Display for DecisionContractError {
 
 impl std::error::Error for DecisionContractError {}
 
-const MAX_ACTIONS: usize = 1_024;
-const MAX_INPUTS: usize = 256;
+/// Deepest utility or constraint expression a contract may carry. This is a recursion bound,
+/// not a size limit: expression evaluation and canonical encoding recurse once per level, so the
+/// depth is held below what the native stack safely holds.
 const MAX_DEPTH: usize = 64;
+/// Bytes one declared action is charged against the memory limit, beyond its inputs.
+const ACTION_BYTES: u128 = 1_024;
+/// Bytes one declared input quantity (or search variable) is charged against the memory limit.
+const INPUT_BYTES: u128 = 64;
+
+/// Whether `count` declarations of `unit_bytes` each fit the active workflow's memory limit.
+/// With no memory limit the declarations, which are already resident, are admitted.
+pub(super) fn declared_fits_memory(count: usize, unit_bytes: u128) -> bool {
+    antecedent_core::numerical_admission::memory_limit_bytes()
+        .is_none_or(|limit| (count as u128).saturating_mul(unit_bytes) <= u128::from(limit))
+}
 
 impl DecisionContract {
     /// Check structure, units and scope.
@@ -660,8 +672,8 @@ impl DecisionContract {
         if self.actions.len() < minimum {
             return Err(E::InvalidDeclaration("a decision compares at least two actions"));
         }
-        if self.actions.len() > MAX_ACTIONS {
-            return Err(E::InvalidDeclaration("too many actions"));
+        if !declared_fits_memory(self.actions.len(), ACTION_BYTES) {
+            return Err(E::InvalidDeclaration("too many actions for the memory limit"));
         }
         if is_blank(&self.utility_units) || is_blank(&self.target_population) {
             return Err(E::InvalidDeclaration("utility units and target population are required"));
@@ -721,8 +733,10 @@ impl DecisionContract {
 
     fn validate_action(&self, action: &DecisionAction) -> Result<(), DecisionContractError> {
         use DecisionContractError as E;
-        if action.inputs.is_empty() || action.inputs.len() > MAX_INPUTS {
-            return Err(E::InvalidDeclaration("an action reads between one and 256 inputs"));
+        if action.inputs.is_empty() || !declared_fits_memory(action.inputs.len(), INPUT_BYTES) {
+            return Err(E::InvalidDeclaration(
+                "an action reads at least one input, within the memory limit",
+            ));
         }
         for (position, quantity) in action.inputs.iter().enumerate() {
             if quantity.validate().is_err() {

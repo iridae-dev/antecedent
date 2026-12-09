@@ -236,7 +236,7 @@ impl DecisionReliabilityArtifact {
                 kind: DECISION_RELIABILITY_KIND,
                 note: "decision reliability: separate uncertainty components over draws",
                 // Writing what was computed is always allowed; readers admit.
-                max_bytes: usize::MAX,
+                max_bytes: None,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -276,7 +276,7 @@ impl DecisionReliabilityArtifact {
         bytes: &[u8],
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, IoError> {
-        Self::read(bytes, crate::error::read_budget(ctx).max(MAX_DECISION_RELIABILITY_BYTES))
+        Self::read(bytes, crate::error::read_budget(ctx))
     }
 
     fn read(bytes: &[u8], max_bytes: usize) -> Result<Self, IoError> {

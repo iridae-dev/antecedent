@@ -832,13 +832,13 @@ pub fn encode_parts(
     meta: &RecalcReceiptMeta,
     artifact_id: &str,
 ) -> Result<Vec<u8>, RecalcReceiptArtifactError> {
-    encode_parts_impl(meta, artifact_id, usize::MAX)
+    encode_parts_impl(meta, artifact_id, None)
 }
 
 fn encode_parts_impl(
     meta: &RecalcReceiptMeta,
     artifact_id: &str,
-    max_bytes: usize,
+    max_bytes: Option<usize>,
 ) -> Result<Vec<u8>, RecalcReceiptArtifactError> {
     crate::artifact_codec::encode_sectioned(
         &crate::ArtifactContainer {
@@ -992,7 +992,7 @@ impl RecalcReceiptArtifact {
     /// # Errors
     /// An empty id or an encoding failure.
     pub fn to_bytes(&self, artifact_id: &str) -> Result<Vec<u8>, RecalcReceiptArtifactError> {
-        self.to_bytes_within(artifact_id, usize::MAX)
+        encode_parts_impl(&self.meta, artifact_id, None)
     }
 
     /// [`Self::to_bytes`] under an explicit byte bound.
@@ -1004,7 +1004,7 @@ impl RecalcReceiptArtifact {
         artifact_id: &str,
         max_bytes: usize,
     ) -> Result<Vec<u8>, RecalcReceiptArtifactError> {
-        encode_parts_impl(&self.meta, artifact_id, max_bytes)
+        encode_parts_impl(&self.meta, artifact_id, Some(max_bytes))
     }
 
     /// Consume an artifact by recomputation.

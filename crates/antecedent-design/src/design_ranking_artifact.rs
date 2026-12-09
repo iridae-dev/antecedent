@@ -134,19 +134,18 @@ impl Default for DesignRankingReadLimits {
 
 impl DesignRankingReadLimits {
     /// The limits `ctx` admits: the container, candidates, states and cells are bounded by its
-    /// memory limit (unbounded when it sets none), never below the defaults.
+    /// memory limit, or the untrusted default when it sets none.
     #[must_use]
     pub fn within(ctx: &antecedent_core::ExecutionContext) -> Self {
         Self::from_budget(crate::error::read_budget(ctx))
     }
 
     pub(crate) fn from_budget(budget: usize) -> Self {
-        let default = Self::default();
         Self {
-            max_bytes: budget.max(default.max_bytes),
-            max_candidates: crate::error::budget_items(budget, 4096, default.max_candidates),
-            max_states: crate::error::budget_items(budget, 64, default.max_states),
-            max_cells: crate::error::budget_items(budget, 64, default.max_cells),
+            max_bytes: budget,
+            max_candidates: crate::error::budget_items(budget, 4096),
+            max_states: crate::error::budget_items(budget, 64),
+            max_cells: crate::error::budget_items(budget, 8),
         }
     }
 }
@@ -1060,7 +1059,7 @@ impl DesignRankingArtifactWire {
                 kind: DESIGN_RANKING_ARTIFACT_KIND,
                 note: "design_ranking",
                 // Writing what was computed is always allowed; readers admit.
-                max_bytes: usize::MAX,
+                max_bytes: None,
                 artifact_id,
                 library_version: env!("CARGO_PKG_VERSION"),
             },

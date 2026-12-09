@@ -45,16 +45,12 @@ impl Default for ProviderEnvelopeLimits {
 
 impl ProviderEnvelopeLimits {
     /// The bounds an execution context admits: the header and the opaque artifact may each
-    /// occupy up to the context's memory limit, or are unbounded when it sets none.
+    /// occupy up to the context's memory limit, or the untrusted-artifact default when it sets
+    /// none.
     #[must_use]
     pub fn within(ctx: &antecedent_core::ExecutionContext) -> Self {
         let ceiling = crate::artifact_admission::artifact_byte_ceiling(ctx);
         Self { max_header_bytes: ceiling, max_artifact_bytes: ceiling }
-    }
-
-    /// No fixed ceiling: what a writer applies, since the reader's context bounds what it admits.
-    fn unbounded() -> Self {
-        Self { max_header_bytes: usize::MAX, max_artifact_bytes: usize::MAX }
     }
 
     /// Largest sealed result, container framing included.
@@ -214,19 +210,33 @@ fn validate(envelope: &ProviderEnvelope, limits: &ProviderEnvelopeLimits) -> Res
 /// Validate and seal an external result through the shared container.
 /// The opaque provider artifact is retained byte for byte.
 pub fn seal_provider_envelope(envelope: ProviderEnvelope) -> Result<Vec<u8>, String> {
-    seal_provider_envelope_within(envelope, &ProviderEnvelopeLimits::unbounded())
+    // Writing what was computed never refuses on size: the artifact is admitted at its own
+    // length and no header or container ceiling applies.
+    let limits = ProviderEnvelopeLimits {
+        max_header_bytes: 0,
+        max_artifact_bytes: envelope.external_artifact.as_ref().map_or(0, Vec::len),
+    };
+    seal_envelope(envelope, &limits, false)
 }
 
 /// [`seal_provider_envelope`] under the caller's bounds.
 pub fn seal_provider_envelope_within(
+    envelope: ProviderEnvelope,
+    limits: &ProviderEnvelopeLimits,
+) -> Result<Vec<u8>, String> {
+    seal_envelope(envelope, limits, true)
+}
+
+fn seal_envelope(
     mut envelope: ProviderEnvelope,
     limits: &ProviderEnvelopeLimits,
+    enforce_ceilings: bool,
 ) -> Result<Vec<u8>, String> {
     envelope.header.external_artifact_digest =
         envelope.external_artifact.as_ref().map(|artifact| antecedent_core::blake3_hex(artifact));
     validate(&envelope, limits)?;
     let header = to_cbor(&envelope.header).map_err(|error| error.to_string())?;
-    if header.len() > limits.max_header_bytes {
+    if enforce_ceilings && header.len() > limits.max_header_bytes {
         return Err("provider envelope header is too large".into());
     }
     let artifact = envelope.external_artifact.as_deref().unwrap_or(&[]);
@@ -235,7 +245,7 @@ pub fn seal_provider_envelope_within(
         &crate::ArtifactContainer {
             kind: ARTIFACT_KIND,
             note: "provider_result",
-            max_bytes: limits.max_envelope_bytes(),
+            max_bytes: enforce_ceilings.then(|| limits.max_envelope_bytes()),
             artifact_id: &artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },

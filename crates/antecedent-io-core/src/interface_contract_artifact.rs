@@ -648,7 +648,7 @@ fn encode_meta(meta: &InterfaceContractMeta, artifact_id: &str) -> Result<Vec<u8
             kind: ARTIFACT_KIND,
             note: "interface_contract",
             // Writing applies no fixed ceiling; the reader's context bounds what it admits.
-            max_bytes: usize::MAX,
+            max_bytes: None,
             artifact_id,
             library_version: env!("CARGO_PKG_VERSION"),
         },
@@ -855,7 +855,9 @@ mod memory_limit_tests {
     #[test]
     fn a_small_memory_limit_refuses_an_oversized_artifact() {
         let limits = InterfaceContractIntakeLimits { max_bytes: 1024, ..Default::default() };
-        assert!(InterfaceContractArtifact::from_bytes_within(&[0_u8; 4096], None, &limits).is_err());
+        assert!(
+            InterfaceContractArtifact::from_bytes_within(&[0_u8; 4096], None, &limits).is_err()
+        );
     }
 }
 
