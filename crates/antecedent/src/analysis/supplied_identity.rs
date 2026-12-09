@@ -100,7 +100,7 @@ impl Declaration {
     }
 
     /// Whether a runtime callback is bound.
-    #[cfg_attr(not(test), allow(dead_code, reason = "read by the identity tests"))]
+    #[cfg(test)]
     pub(crate) const fn has_callback(&self) -> bool {
         self.writer.has_runtime_callback()
     }

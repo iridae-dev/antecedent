@@ -160,7 +160,7 @@ pub struct CompiledGraphImputation {
     source: TabularData,
     source_digest: [u8; 32],
     _lease: antecedent_core::execution::AdmissionLease,
-    #[cfg_attr(not(test), allow(dead_code, reason = "inspected by the conformance tests"))]
+    #[cfg(test)]
     atoms: Vec<RetainedAtomBinding>,
     lowered: Arc<LoweredProgram>,
     source_bytes: Arc<[u8]>,
@@ -714,6 +714,7 @@ impl CompiledGraphImputation {
             source,
             source_digest,
             _lease: lease,
+            #[cfg(test)]
             atoms,
             lowered: Arc::new(lowered),
             source_bytes,

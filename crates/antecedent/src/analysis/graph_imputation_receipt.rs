@@ -7,15 +7,12 @@ use std::collections::BTreeSet;
 
 const TAG: &str = "antecedent.graph_imputation.composite_receipt.v1";
 
-/// Distinguishes scientifically unidentified mass from failed computation and a deliberate skip.
+/// Distinguishes scientifically unidentified mass from failed computation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum AtomStatus {
     Identified,
     Unidentified,
-    #[allow(dead_code, reason = "failure receipts are reserved for a later supported execution")]
     Failed,
-    #[allow(dead_code, reason = "subsampling is not supported in the bounded candidate")]
-    Subsampled,
 }
 
 impl AtomStatus {
@@ -24,7 +21,6 @@ impl AtomStatus {
             Self::Identified => 0,
             Self::Unidentified => 1,
             Self::Failed => 2,
-            Self::Subsampled => 3,
         }
     }
 }
@@ -55,8 +51,8 @@ pub(crate) struct TableReceipt {
 #[derive(Clone, Debug)]
 pub(crate) struct CompositeReceipt {
     pub(crate) identity: [u8; 32],
-    /// Per-table (unidentified, failed, skipped) weight; order is imputation order.
-    pub(crate) masses: Vec<[f64; 3]>,
+    /// Per-table (unidentified, failed) weight; order is imputation order.
+    pub(crate) masses: Vec<[f64; 2]>,
 }
 
 fn optional_digest(writer: &mut CanonicalWriter, value: Option<[u8; 32]>) {
@@ -92,7 +88,7 @@ pub(crate) fn seal(
         writer.word(table.atoms.len() as u64);
         let mut seen = BTreeSet::new();
         let mut total = 0.0;
-        let mut lost = [0.0; 3];
+        let mut lost = [0.0; 2];
         for atom in &table.atoms {
             if !seen.insert(atom.graph_mask)
                 || !atom.weight.is_finite()
@@ -110,16 +106,12 @@ pub(crate) fn seal(
                 AtomStatus::Failed if atom.program.is_none() || atom.execution.is_none() => {
                     return Err("failed graph lacks its prepared program or failure receipt");
                 }
-                AtomStatus::Subsampled if atom.execution.is_some() => {
-                    return Err("subsampled graph carries an execution");
-                }
                 _ => {}
             }
             total += atom.weight;
             match atom.status {
                 AtomStatus::Unidentified => lost[0] += atom.weight,
                 AtomStatus::Failed => lost[1] += atom.weight,
-                AtomStatus::Subsampled => lost[2] += atom.weight,
                 AtomStatus::Identified => {}
             }
             writer
@@ -179,7 +171,7 @@ mod tests {
     fn per_table_mass_is_distinct_and_all_source_mutations_change_identity() {
         let tables = vec![table(0), table(1)];
         let first = seal([8; 32], [9; 32], 2, &tables).unwrap();
-        assert_eq!(first.masses, vec![[0.2, 0.1, 0.0]; 2]);
+        assert_eq!(first.masses, vec![[0.2, 0.1]; 2]);
         assert_ne!(first.identity, seal([7; 32], [9; 32], 2, &tables).unwrap().identity);
         assert_ne!(first.identity, seal([8; 32], [7; 32], 2, &tables).unwrap().identity);
         let mut changed = tables.clone();
@@ -214,7 +206,6 @@ mod tests {
         changed[0].atoms[0].execution = None;
         assert!(seal([8; 32], [9; 32], 2, &changed).is_err());
         let mut changed = tables;
-        changed[0].atoms[1].status = AtomStatus::Subsampled;
         changed[0].atoms[1].execution = Some([2; 32]);
         assert!(seal([8; 32], [9; 32], 2, &changed).is_err());
     }
