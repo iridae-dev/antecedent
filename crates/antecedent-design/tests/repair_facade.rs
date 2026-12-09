@@ -470,10 +470,8 @@ fn subsets_larger_than_the_declared_depth_are_not_examined_and_say_so() {
 #[test]
 fn bounds_and_cancellation_are_refusals_or_reports_not_verdicts() {
     let family = backdoor_family();
-    let too_many_operations = RepairLimits {
-        search: SearchLimits { operations: 100_001, depth: 1 },
-        ..defaults()
-    };
+    let too_many_operations =
+        RepairLimits { search: SearchLimits { operations: 100_001, depth: 1 }, ..defaults() };
     let report = repair(
         &family,
         &[observation("a", &[T, Y, Z1], 1)],
@@ -695,7 +693,19 @@ fn leveled_experiment_is_a_restricted_domain_and_does_not_supply_an_unrestricted
 #[test]
 fn consumer_maxima_follow_the_execution_context() {
     let base = antecedent_design::RepairConsumeLimits::within(&ctx());
-    assert_eq!(base.search.operations as u64, ctx().fit_work_limit());
+    assert_eq!(base.max_operations(&ctx()) as u64, ctx().fit_work_limit());
     let tight = ctx().with_fit_work_limit(7);
-    assert_eq!(antecedent_design::RepairConsumeLimits::within(&tight).search.operations, 7);
+    assert_eq!(antecedent_design::RepairConsumeLimits::within(&tight).operations, Some(7));
+    // None derives the same bound from the context; an explicit value is honoured.
+    let derived = antecedent_design::RepairConsumeLimits::default();
+    assert_eq!(derived.operations, None);
+    assert_eq!(derived.max_operations(&tight), 7);
+    let explicit = antecedent_design::RepairConsumeLimits { operations: Some(3), ..derived };
+    assert_eq!(explicit.max_operations(&tight), 3);
+    // A context memory limit bounds an unset declaration, and the smaller of two wins.
+    let limited = ctx().with_memory_limit(Some(1 << 20));
+    assert_eq!(derived.max_memory_bytes(&limited), Some(1 << 20));
+    assert_eq!(derived.max_memory_bytes(&ctx()), None);
+    let lower = antecedent_design::RepairConsumeLimits { memory_limit_bytes: Some(10), ..derived };
+    assert_eq!(lower.max_memory_bytes(&limited), Some(10));
 }

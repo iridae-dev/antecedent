@@ -543,11 +543,11 @@ fn the_io_wire_replays_bytes_under_its_own_limits_and_the_stored_report() {
         exceeded("evaluation limits")
     );
     assert_eq!(
-        typed_err(TemporalTransportConsumeLimits { max_support_rows: 1, ..defaults }),
+        typed_err(TemporalTransportConsumeLimits { max_support_rows: Some(1), ..defaults }),
         exceeded("support rows")
     );
     assert_eq!(
-        typed_err(TemporalTransportConsumeLimits { max_laws: 0, ..defaults }),
+        typed_err(TemporalTransportConsumeLimits { max_laws: Some(0), ..defaults }),
         exceeded("law count")
     );
     // The data digest binds snapshot identities, not numbers: an edited law with the

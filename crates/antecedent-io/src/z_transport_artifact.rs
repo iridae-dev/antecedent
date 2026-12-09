@@ -341,7 +341,7 @@ impl ZTransportArtifactWire {
         IoError,
     > {
         let wire = Self::decode(bytes)?;
-        wire.check_limits(&limits)?;
+        wire.check_limits(&limits, ctx)?;
         crate::require_digest(
             &wire.premises_digest,
             premises_digest(
@@ -397,7 +397,7 @@ impl ZTransportArtifactWire {
             .map(ExactLawWire::to_law)
             .collect::<Result<Vec<_>, _>>()
             .map_err(|error| ZTransportArtifactError::LawInvalid(error.to_string()))?;
-        let data = ExactTransportData::try_new(laws, limits.max_support_rows)
+        let data = ExactTransportData::try_new(laws, limits.support_rows(ctx))
             .map_err(|error| ZTransportArtifactError::LawInvalid(error.to_string()))?;
         let request = Assignment::from_pairs(
             wire.request.iter().map(|(v, x)| (VariableId::from_raw(*v), x.to_value())),
@@ -436,8 +436,10 @@ impl ZTransportArtifactWire {
     fn check_limits(
         &self,
         limits: &ZTransportConsumeLimits,
+        ctx: &ExecutionContext,
     ) -> Result<(), ZTransportArtifactError> {
         if let Some(what) = limits.budget(
+            ctx,
             self.operation_limit,
             self.depth_limit,
             self.max_support_rows,
@@ -445,7 +447,7 @@ impl ZTransportArtifactWire {
         ) {
             return Err(ZTransportArtifactError::LimitsExceeded(what));
         }
-        if let Some(what) = limits.law_cells(&self.laws, true) {
+        if let Some(what) = limits.law_cells(ctx, &self.laws, true) {
             return Err(ZTransportArtifactError::LimitsExceeded(what));
         }
         Ok(())

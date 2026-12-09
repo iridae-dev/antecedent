@@ -91,10 +91,10 @@ pub struct TransportScenarioConsumeLimits {
     pub scenario_budget: SearchLimits,
     /// Largest exact-evaluation limits the consumer will replay.
     pub evaluation: ExactEvaluationLimits,
-    /// Largest support the replayed laws may materialize.
-    pub max_support_rows: usize,
-    /// Most laws an artifact may carry.
-    pub max_laws: usize,
+    /// Largest support the replayed laws may materialize; `None` derives it from the context.
+    pub max_support_rows: Option<usize>,
+    /// Most laws an artifact may carry; `None` derives it from the context.
+    pub max_laws: Option<usize>,
 }
 
 impl Default for TransportScenarioConsumeLimits {
@@ -103,8 +103,8 @@ impl Default for TransportScenarioConsumeLimits {
         Self {
             scenario_budget: SearchLimits { operations: sid.steps, depth: sid.depth },
             evaluation: ExactEvaluationLimits::default(),
-            max_support_rows: 1_000_000,
-            max_laws: 256,
+            max_support_rows: None,
+            max_laws: None,
         }
     }
 }
@@ -792,11 +792,16 @@ impl TransportScenarioArtifactWire {
         {
             return Err(exceeded("evaluation limits"));
         }
+        let replay = crate::ConsumeLimits {
+            max_support_rows: limits.max_support_rows,
+            max_laws: limits.max_laws,
+            ..crate::ConsumeLimits::default()
+        };
         if let Some(what) = crate::stored_law_bounds(
             self.max_support_rows,
-            limits.max_support_rows,
+            replay.support_rows(ctx),
             self.laws.len(),
-            limits.max_laws,
+            replay.laws(ctx),
         ) {
             return Err(exceeded(what));
         }

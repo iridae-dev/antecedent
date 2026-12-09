@@ -156,6 +156,10 @@ def consume_mixed_source_artifact(
     limits, requests and variable names are bound by the premises digest and the
     snapshot ids by the data-identity digest; relabelled names or any other edit
     is refused. Nothing the artifact recorded raises the consumer's limits.
+
+    ``max_support_rows``, ``max_laws`` and ``max_law_cells`` are the consumer's maxima; left as
+    ``None`` each is derived from the ``execution`` (its composition work limit and memory
+    limit), and stored sizes above it raise :class:`CausalResourceError`.
     """
     _retained.admit(
         artifact,

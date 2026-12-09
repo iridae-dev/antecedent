@@ -15,6 +15,7 @@ import pytest
 from antecedent import Admg, Cpdag
 from antecedent import _reason_details as reason_details
 from antecedent.errors import (
+    CausalResourceError,
     CausalSerializationError,
     CausalUnsupportedError,
     CausalValueError,
@@ -382,6 +383,25 @@ def test_weighted_report_executes_from_retained_plans_after_builder_disposal():
     assert weighted["identified_weighted_sums"]["y"] == pytest.approx(
         0.3 * STANDARDIZED + 0.2 * DIRECT
     )
+
+
+def test_scenario_consumer_row_and_law_bounds_default_to_the_execution():
+    prepared = _prepared_without_builder((0.3, 0.2, 0.4))
+    artifact = bytes(prepared.export())
+    # ``None`` (the default) derives the bounds from the execution; an explicit value wins.
+    default = transport.consume_transport_scenarios_artifact(artifact).to_dict()
+    unset = transport.consume_transport_scenarios_artifact(
+        artifact, max_support_rows=None, max_laws=None
+    ).to_dict()
+    assert unset == default
+    with pytest.raises(CausalResourceError):
+        transport.consume_transport_scenarios_artifact(artifact, max_support_rows=0)
+    with pytest.raises(CausalResourceError):
+        transport.consume_transport_scenarios_artifact(artifact, max_laws=0)
+    with pytest.raises(CausalResourceError):
+        transport.consume_transport_scenarios_artifact(
+            artifact, execution=Execution(composition_work_limit=1)
+        )
 
 
 def test_consume_rechecks_the_report_from_retained_plans_after_builder_disposal():

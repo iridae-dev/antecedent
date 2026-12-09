@@ -91,12 +91,12 @@ pub struct AdmgConditionalConsumeLimits {
     pub search: SearchLimits,
     /// Exact-evaluation operation and depth limits of the point replay.
     pub evaluation: ExactEvaluationLimits,
-    /// Largest support the replayed laws may materialize.
-    pub max_support_rows: usize,
-    /// Most laws an artifact may carry.
-    pub max_laws: usize,
-    /// Most cells one stored law may carry.
-    pub max_law_cells: usize,
+    /// Largest support the replayed laws may materialize; `None` derives it from the context.
+    pub max_support_rows: Option<usize>,
+    /// Most laws an artifact may carry; `None` derives it from the context.
+    pub max_laws: Option<usize>,
+    /// Most cells one stored law may carry; `None` derives it from the context.
+    pub max_law_cells: Option<usize>,
     /// Most requests an artifact may carry.
     pub max_requests: usize,
     /// Most observed variables an artifact may declare.
@@ -114,9 +114,9 @@ impl Default for AdmgConditionalConsumeLimits {
         Self {
             search: antecedent_identify::ADMG_CONDITIONAL_DEFAULT_LIMITS,
             evaluation: ExactEvaluationLimits::default(),
-            max_support_rows: 1_000_000,
-            max_laws: 1024,
-            max_law_cells: 1_000_000,
+            max_support_rows: None,
+            max_laws: None,
+            max_law_cells: None,
             max_requests: 64,
             max_observed: antecedent_identify::ADMG_CONDITIONAL_MAX_OBSERVED,
             max_treatments: antecedent_identify::ADMG_CONDITIONAL_MAX_TREATMENTS,
@@ -543,6 +543,7 @@ impl AdmgConditionalArtifactWire {
     fn check_limits(
         &self,
         limits: &AdmgConditionalConsumeLimits,
+        ctx: &ExecutionContext,
     ) -> Result<(), AdmgConditionalArtifactError> {
         let exceeded = AdmgConditionalArtifactError::LimitsExceeded;
         // The route's size bounds, checked before any digest is hashed: an
@@ -571,6 +572,7 @@ impl AdmgConditionalArtifactWire {
         }
         let replay = limits.replay();
         if let Some(what) = replay.budget(
+            ctx,
             self.operation_limit,
             self.depth_limit,
             self.max_support_rows,
@@ -581,7 +583,7 @@ impl AdmgConditionalArtifactWire {
         if self.requests.len() > limits.max_requests {
             return Err(exceeded("request count"));
         }
-        if let Some(what) = replay.law_cells(&self.laws, false) {
+        if let Some(what) = replay.law_cells(ctx, &self.laws, false) {
             return Err(exceeded(what));
         }
         Ok(())
@@ -600,7 +602,7 @@ impl AdmgConditionalArtifactWire {
         ctx: &ExecutionContext,
     ) -> Result<ConsumedAdmgConditional, IoError> {
         let wire = Self::decode(bytes)?;
-        wire.check_limits(&limits)?;
+        wire.check_limits(&limits, ctx)?;
         crate::require_digest(
             &wire.premises_digest,
             wire.expected_premises_digest(),

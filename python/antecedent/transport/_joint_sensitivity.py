@@ -191,6 +191,10 @@ def consume_joint_mechanism_sensitivity_artifact(
 
     Stored search limits above ``max_search_operations`` / ``max_search_depth`` /
     ``max_memory_bytes`` refuse before any replay (``joint_sensitivity.consumer_limits``).
+
+    ``max_support_rows``, ``max_laws`` and ``max_law_cells`` are the baseline replay's maxima;
+    left as ``None`` each is derived from the ``execution`` (its composition work limit and
+    memory limit).
     """
     _retained.admit(
         artifact,

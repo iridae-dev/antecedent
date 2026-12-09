@@ -1017,6 +1017,27 @@ def test_z_transport_consumer_limits_below_the_artifact_declared_limits_refuse()
         transport.consume_z_transport_artifact(artifact, max_laws=-1)
 
 
+def test_z_transport_consumer_bounds_default_to_the_execution_and_explicit_values_win():
+    """``None`` leaves each row, law and law-cell bound to the execution; it is neither a
+    memory-derived count nor a fixed one, and an explicit value is honoured over it."""
+    _, _, _, prepared, _ = fixture(False)
+    require_success(prepared.estimate())
+    artifact = bytes(prepared.export())
+    bounds = dict(max_support_rows=None, max_laws=None, max_law_cells=None)
+    assert transport.consume_z_transport_artifact(artifact, **bounds).to_dict()["premises_digest"]
+    # A composition work limit that cannot hold the stored support refuses the artifact.
+    with pytest.raises(CausalResourceError, match="consumer limit exceeded"):
+        transport.consume_z_transport_artifact(
+            artifact, execution=Execution(composition_work_limit=1), **bounds
+        )
+    # An explicit zero is honoured over the bound the default execution derives.
+    with pytest.raises(CausalResourceError, match="consumer limit exceeded"):
+        transport.consume_z_transport_artifact(artifact, max_support_rows=0)
+    # A memory limit larger than the stored artifact needs does not change the outcome.
+    roomy = Execution(limits=ResourceLimits(memory_bytes=1 << 33))
+    transport.consume_z_transport_artifact(artifact, execution=roomy, **bounds)
+
+
 def test_z_transport_estimate_reports_interval_method_and_reason_separately():
     _, _, _, prepared, _ = fixture(True)
     assert prepared.interval_method is None

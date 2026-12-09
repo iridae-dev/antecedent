@@ -1137,6 +1137,18 @@ def test_expected_identity_and_consumer_limits_are_enforced_before_a_number():
     with pytest.raises(CausalUnsupportedError) as raised:
         transport.consume_counterfactual_transport_artifact(artifact, max_laws=1)
     assert raised.value.reason_code == "route_not_supported"
+    # Unset bounds derive from the execution and an explicit one is honoured: the derived
+    # search bound is never below the contract maximum, so a lowered identification work limit
+    # still consumes a valid artifact.
+    transport.consume_counterfactual_transport_artifact(
+        artifact,
+        max_support_rows=None,
+        max_laws=None,
+        max_law_cells=None,
+        execution=Execution(id_work_limit=1),
+    )
+    with pytest.raises(CausalUnsupportedError):
+        transport.consume_counterfactual_transport_artifact(artifact, max_support_rows=0)
     token = CancellationToken()
     token.cancel()
     with pytest.raises(CausalError) as raised:

@@ -757,13 +757,10 @@ fn consume_repair_artifact(
     let (names, bytes) = unframe_named_artifact(REPAIR_PREFIX, artifact, "repair")?;
     crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_bytes, cancel);
-        let derived = RepairConsumeLimits::within(&ctx);
         let limits = RepairConsumeLimits {
-            search: SearchLimits {
-                operations: max_operations.unwrap_or(derived.search.operations),
-                depth: max_depth.unwrap_or(derived.search.depth),
-            },
-            memory_limit_bytes: memory_bytes.unwrap_or(derived.memory_limit_bytes),
+            operations: max_operations,
+            depth: max_depth,
+            memory_limit_bytes: memory_bytes,
         };
         let stored = RepairReportArtifact::from_bytes(&bytes).map_err(|e| artifact_error(&e))?;
         check_schema_names(&stored, &names)?;

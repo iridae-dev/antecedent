@@ -157,12 +157,53 @@ const INITIAL_COMPLEMENT_DEPTH: usize = 2;
 /// Default search limits: operations charged across every stage, and depth.
 pub const COUNTERFACTUAL_TRANSPORT_DEFAULT_LIMITS: SearchLimits =
     SearchLimits { operations: 50_000, depth: 64 };
-/// Default consumer maximum for stored artifacts. The witness verifier no longer reads its
-/// `operations`: its operation budget is the context's ID work limit (never below this
-/// value's default). An identify call's limits are the caller's declaration; this constant
-/// does not refuse a larger one.
+/// Contract maximum a stored decision's search limits are measured against when a context
+/// sets none: consumers derive their bound from the context
+/// ([`counterfactual_transport_consumer_search`]) and take this value's `operations` as the
+/// floor of that bound. The witness verifier does not read its `operations`: its operation
+/// budget is the context's ID work limit, never below this value's `operations` (a stored
+/// witness bounds its own work, so a lowered limit cannot make a valid witness fail). An
+/// identify call's limits are the caller's declaration; this constant does not refuse a
+/// larger one.
 pub const COUNTERFACTUAL_TRANSPORT_MAX_LIMITS: SearchLimits =
     SearchLimits { operations: 400_000, depth: 256 };
+/// The search limits a consumer admits of a stored decision under `ctx`: `operations` and
+/// `depth` when the consumer declares them, otherwise the context's ID work limit (never
+/// below the operations of [`COUNTERFACTUAL_TRANSPORT_MAX_LIMITS`]) for the operations and,
+/// since a search charges at least one operation per level, the operations for the depth.
+#[must_use]
+// doc(hidden): shared by the two counterfactual transport artifact consumers.
+#[doc(hidden)]
+pub fn counterfactual_transport_consumer_search(
+    ctx: &ExecutionContext,
+    operations: Option<usize>,
+    depth: Option<usize>,
+) -> SearchLimits {
+    let operations = operations.unwrap_or_else(|| {
+        usize::try_from(ctx.id_work_limit())
+            .unwrap_or(usize::MAX)
+            .max(COUNTERFACTUAL_TRANSPORT_MAX_LIMITS.operations)
+    });
+    SearchLimits { operations, depth: depth.unwrap_or(operations) }
+}
+
+/// The search memory cap a consumer admits of a stored decision under `ctx`: the declared
+/// one, otherwise the context's memory limit, otherwise the default search memory cap.
+#[must_use]
+// doc(hidden): shared by the two counterfactual transport artifact consumers.
+#[doc(hidden)]
+pub fn counterfactual_transport_consumer_memory(
+    ctx: &ExecutionContext,
+    declared: Option<u64>,
+) -> u64 {
+    match (declared, ctx.memory_limit_bytes()) {
+        (Some(declared), Some(hard)) => declared.min(hard),
+        (Some(declared), None) => declared,
+        (None, Some(hard)) => hard,
+        (None, None) => COUNTERFACTUAL_TRANSPORT_MEMORY_BYTES,
+    }
+}
+
 /// Recursion depth of the witness verifier. A representation bound on the derivation
 /// nesting a stored witness may encode (it guards stack depth, not work); the work itself is
 /// charged to the context's ID work limit.
@@ -1912,8 +1953,11 @@ fn assemble(
 /// declared class, agree on every regime of the declared family and give
 /// different, recorded query values. No theorem is trusted.
 ///
-/// The witness is untrusted input, so the verification runs under the limits of
-/// the context's ID work limit and a fixed recursion depth, charged to the context: the family
+/// The witness is untrusted input, so the verification runs under the context's ID work limit,
+/// never below the operations of [`COUNTERFACTUAL_TRANSPORT_MAX_LIMITS`] (the work of verifying
+/// a stored witness is bounded by the witness itself, so a lowered limit does not refuse a
+/// valid one; a raised limit admits larger witnesses), and a fixed recursion depth, charged
+/// to the context: the family
 /// enumeration, then the simulations of the exact evaluation (quoted before it
 /// starts, paid as it runs, polling cancellation), with its tables leased from
 /// the context's admission pool for the duration.
@@ -1941,7 +1985,9 @@ pub fn verify_counterfactual_transport_witness(
     let bad = || IdentificationError::invalid_derivation(INVALID_WITNESS);
     let memory = ctx.memory_limit_bytes().unwrap_or(COUNTERFACTUAL_TRANSPORT_MEMORY_BYTES);
     let verify_limits = SearchLimits {
-        operations: usize::try_from(ctx.id_work_limit()).unwrap_or(usize::MAX),
+        operations: usize::try_from(ctx.id_work_limit())
+            .unwrap_or(usize::MAX)
+            .max(COUNTERFACTUAL_TRANSPORT_MAX_LIMITS.operations),
         depth: WITNESS_VERIFY_MAX_DEPTH,
     };
     let budget = SearchBudget::with_memory(verify_limits, memory, ctx)

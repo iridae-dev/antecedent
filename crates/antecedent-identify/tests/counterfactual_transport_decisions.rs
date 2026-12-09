@@ -347,6 +347,26 @@ fn a_stopped_witness_verification_is_a_budget_stop_never_an_invalid_witness() {
 }
 
 #[test]
+fn a_lowered_id_work_limit_does_not_fail_a_valid_witness() {
+    let cases = all_cases();
+    let case = cases.iter().find(|c| c.name == "selection_on_outcome_mechanism").unwrap();
+    let decision = decide(case, &case.targets[0]);
+    let CounterfactualTransportDecision::ProvenNonTransportable(obstruction) = decision else {
+        panic!("expected an obstruction");
+    };
+    // Verifying a stored witness is bounded by the witness itself: the ID work limit funds the
+    // verification but never below the contract maximum, so a lowered limit still verifies it.
+    let lowered = ExecutionContext::for_tests(1).with_id_work_limit(1);
+    obstruction.verify(&lowered).unwrap();
+    // A raised limit verifies it too, and a pool too small to hold it still refuses as a
+    // memory stop, never as an invalid witness.
+    obstruction.verify(&ExecutionContext::for_tests(1).with_id_work_limit(1 << 40)).unwrap();
+    let starved = lowered.with_memory_limit(Some(1));
+    let error = obstruction.verify(&starved).unwrap_err();
+    assert!(error.is_budget_or_cancel(), "{error}");
+}
+
+#[test]
 fn selection_missing_factors_and_wrong_labels_never_identify() {
     let cases = all_cases();
     let case = cases.iter().find(|c| c.name == "joint_counterfactual_two_source_regimes").unwrap();

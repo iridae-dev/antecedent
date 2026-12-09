@@ -18,7 +18,6 @@ use antecedent::estimate::counterfactual_transport_sampled::{
     SampledIntervalOutcome, SampledRegimeCounts, SampledRegimeCountsParts, SampledTableKey,
     SampledTransportLimits, SampledTransportRequest, SamplingDesign, UnseenCellRule,
 };
-use antecedent::execution::SearchLimits;
 use antecedent::io::sampled_counterfactual_transport_artifact::{
     SampledCounterfactualTransportArtifactWire, SampledCounterfactualTransportConsumeLimits,
     SampledCounterfactualTransportExpectedIdentity,
@@ -450,16 +449,14 @@ fn consume_sampled_counterfactual_transport_artifact_native(
     let retained = crate::retained_artifact_api::retained(retained_identity)?;
     let defaults = SampledCounterfactualTransportConsumeLimits::default();
     let limits = SampledCounterfactualTransportConsumeLimits {
-        search: SearchLimits {
-            operations: max_search_operations.unwrap_or(defaults.search.operations),
-            depth: max_search_depth.unwrap_or(defaults.search.depth),
-        },
+        search_operations: max_search_operations,
+        search_depth: max_search_depth,
         evaluation: ExactEvaluationLimits {
             operations: max_operations.unwrap_or(defaults.evaluation.operations),
             depth: max_depth.unwrap_or(defaults.evaluation.depth),
         },
-        max_tables: max_tables.unwrap_or(defaults.max_tables),
-        max_table_cells: max_table_cells.unwrap_or(defaults.max_table_cells),
+        max_tables,
+        max_table_cells,
         ..defaults
     };
     let expected = SampledCounterfactualTransportExpectedIdentity {

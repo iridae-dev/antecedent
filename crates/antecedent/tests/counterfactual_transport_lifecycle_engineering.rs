@@ -854,7 +854,7 @@ fn edits_that_are_not_resealed_identity_versions_and_limits_are_refused() {
 
     // Consumer limits are checked before any work and are retryable bounds.
     let small_search =
-        Limits { search: SearchLimits { operations: 1, depth: 1 }, ..Limits::default() };
+        Limits { search_operations: Some(1), search_depth: Some(1), ..Limits::default() };
     let error =
         consume_counterfactual_transport_with_limits(&export.bytes, &none, small_search, &ctx())
             .unwrap_err();
@@ -872,12 +872,12 @@ fn edits_that_are_not_resealed_identity_versions_and_limits_are_refused() {
     )
     .unwrap_err();
     assert_eq!(error, E::LimitsExceeded("operation limit"));
-    let few_laws = Limits { max_laws: 1, ..Limits::default() };
+    let few_laws = Limits { max_laws: Some(1), ..Limits::default() };
     let error =
         consume_counterfactual_transport_with_limits(&export.bytes, &none, few_laws, &ctx())
             .unwrap_err();
     assert_eq!(error, E::LimitsExceeded("law count"));
-    let small_memory = Limits { search_memory_bytes: 1, ..Limits::default() };
+    let small_memory = Limits { search_memory_bytes: Some(1), ..Limits::default() };
     let error =
         consume_counterfactual_transport_with_limits(&export.bytes, &none, small_memory, &ctx())
             .unwrap_err();

@@ -6139,8 +6139,8 @@ def consume_transport_scenarios_artifact(
     max_depth: int = 256,
     max_operations: int = 10_000_000,
     max_evaluation_depth: int = 256,
-    max_support_rows: int = 1_000_000,
-    max_laws: int = 256,
+    max_support_rows: int | None = None,
+    max_laws: int | None = None,
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> str: ...
@@ -6182,8 +6182,8 @@ def consume_cpdag_scenarios_artifact(
     max_depth: int = 256,
     max_operations: int = 10_000_000,
     max_evaluation_depth: int = 256,
-    max_support_rows: int = 1_000_000,
-    max_laws: int = 256,
+    max_support_rows: int | None = None,
+    max_laws: int | None = None,
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> tuple[str | None, str | None]: ...
@@ -6248,8 +6248,8 @@ def consume_temporal_transport_artifact(
     max_depth: int = 256,
     max_operations: int = 10_000_000,
     max_evaluation_depth: int = 256,
-    max_support_rows: int = 1_000_000,
-    max_laws: int = 256,
+    max_support_rows: int | None = None,
+    max_laws: int | None = None,
     memory_bytes: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> str: ...

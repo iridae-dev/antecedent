@@ -432,30 +432,77 @@ macro_rules! sectioned_artifact_error {
 /// and law size. `ZTransportConsumeLimits` is this type; the artifacts that bound more
 /// (a search budget, a request count) carry these four fields flat and convert with
 /// `From`, so the checks below are the only interpretation of them.
-#[derive(Clone, Copy, Debug)]
+///
+/// A row, law or cell bound left `None` is derived from the execution context the replay
+/// runs under ([`Self::support_rows`], [`Self::laws`], [`Self::cells_per_law`]): a larger
+/// composition work limit or memory limit admits more, a smaller one fewer.
+#[derive(Clone, Copy, Debug, Default)]
 pub struct ConsumeLimits {
     /// Exact-evaluation operation and depth limits of the replay.
     pub evaluation: antecedent_expr::ExactEvaluationLimits,
-    /// Largest support the replayed laws may materialize.
-    pub max_support_rows: usize,
-    /// Most laws an artifact may carry.
-    pub max_laws: usize,
-    /// Most cells one stored law may carry.
-    pub max_law_cells: usize,
+    /// Largest support the replayed laws may materialize; `None` derives it from the context.
+    pub max_support_rows: Option<usize>,
+    /// Most laws an artifact may carry; `None` derives it from the context.
+    pub max_laws: Option<usize>,
+    /// Most cells one stored law may carry; `None` derives it from the context.
+    pub max_law_cells: Option<usize>,
 }
 
-impl Default for ConsumeLimits {
-    fn default() -> Self {
-        Self {
-            evaluation: antecedent_expr::ExactEvaluationLimits::default(),
-            max_support_rows: 1_000_000,
-            max_laws: 256,
-            max_law_cells: 1_000_000,
-        }
+/// Support rows an exact-law replay admits under the default composition work limit.
+const REPLAY_SUPPORT_ROWS: usize = 1_000_000;
+/// Laws an exact-law replay admits under the default composition work limit.
+const REPLAY_LAWS: usize = 1024;
+/// Cells of one law an exact-law replay admits under the default composition work limit.
+const REPLAY_LAW_CELLS: usize = 1_000_000;
+/// Bytes one materialized support row holds: its coordinate values and a probability.
+const SUPPORT_ROW_BYTES: u64 = 64;
+/// Bytes one stored law holds beyond its cells: axes, regime and snapshot identity.
+const LAW_BYTES: u64 = 4096;
+/// Bytes one stored law cell holds (`f64` probability).
+const LAW_CELL_BYTES: u64 = 8;
+
+/// The bound `ctx` admits for a replay count that is `baseline` under the default
+/// composition work limit: `baseline` scaled by the context's composition work limit and,
+/// when the context sets a memory limit, no more than fit in it at `unit_bytes` each.
+#[must_use]
+pub fn context_replay_bound(
+    ctx: &antecedent_core::ExecutionContext,
+    baseline: usize,
+    unit_bytes: u64,
+) -> usize {
+    let scaled = (baseline as u128).saturating_mul(u128::from(ctx.composition_work_limit()))
+        / u128::from(antecedent_core::ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT);
+    let scaled = usize::try_from(scaled).unwrap_or(usize::MAX);
+    match ctx.memory_limit_bytes() {
+        Some(limit) => scaled.min(usize::try_from(limit / unit_bytes.max(1)).unwrap_or(usize::MAX)),
+        None => scaled,
     }
 }
 
 impl ConsumeLimits {
+    /// The support-row bound the replay runs under: the explicit one, else the bound `ctx`
+    /// derives from its composition work limit and memory limit.
+    #[must_use]
+    pub fn support_rows(&self, ctx: &antecedent_core::ExecutionContext) -> usize {
+        self.max_support_rows
+            .unwrap_or_else(|| context_replay_bound(ctx, REPLAY_SUPPORT_ROWS, SUPPORT_ROW_BYTES))
+    }
+
+    /// The law-count bound the replay runs under: the explicit one, else the bound `ctx`
+    /// derives from its composition work limit and memory limit.
+    #[must_use]
+    pub fn laws(&self, ctx: &antecedent_core::ExecutionContext) -> usize {
+        self.max_laws.unwrap_or_else(|| context_replay_bound(ctx, REPLAY_LAWS, LAW_BYTES))
+    }
+
+    /// The per-law cell bound the replay runs under: the explicit one, else the bound `ctx`
+    /// derives from its composition work limit and memory limit.
+    #[must_use]
+    pub fn cells_per_law(&self, ctx: &antecedent_core::ExecutionContext) -> usize {
+        self.max_law_cells
+            .unwrap_or_else(|| context_replay_bound(ctx, REPLAY_LAW_CELLS, LAW_CELL_BYTES))
+    }
+
     /// The identification limits the replay verifies a proof under.
     #[must_use]
     pub const fn identification(&self) -> antecedent_identify::SidLimits {
@@ -470,6 +517,7 @@ impl ConsumeLimits {
     #[must_use]
     pub fn budget(
         &self,
+        ctx: &antecedent_core::ExecutionContext,
         operation_limit: usize,
         depth_limit: usize,
         stored_support_rows: usize,
@@ -480,25 +528,32 @@ impl ConsumeLimits {
         } else if depth_limit > self.evaluation.depth {
             Some("depth limit")
         } else {
-            stored_law_bounds(stored_support_rows, self.max_support_rows, law_count, self.max_laws)
+            stored_law_bounds(
+                stored_support_rows,
+                self.support_rows(ctx),
+                law_count,
+                self.laws(ctx),
+            )
         }
     }
 
     /// `law cells` when a stored law's probabilities, or its empirical counts
-    /// when `empirical` is set, exceed [`Self::max_law_cells`].
+    /// when `empirical` is set, exceed the per-law cell bound.
     #[must_use]
     pub fn law_cells(
         &self,
+        ctx: &antecedent_core::ExecutionContext,
         laws: &[crate::exact_law_wire::ExactLawWire],
         empirical: bool,
     ) -> Option<&'static str> {
+        let max_law_cells = self.cells_per_law(ctx);
         let over = laws.iter().any(|law| {
-            law.probabilities.len() > self.max_law_cells
+            law.probabilities.len() > max_law_cells
                 || (empirical
                     && law
                         .empirical_counts
                         .as_ref()
-                        .is_some_and(|counts| counts.len() > self.max_law_cells))
+                        .is_some_and(|counts| counts.len() > max_law_cells))
         });
         if over { Some("law cells") } else { None }
     }
@@ -1298,3 +1353,50 @@ mod outer_version_tests {
 
 #[cfg(test)]
 mod external_refusal_parts_tests;
+
+#[cfg(test)]
+mod consume_limit_tests {
+    use super::ConsumeLimits;
+    use antecedent_core::ExecutionContext;
+
+    #[test]
+    fn an_unset_bound_is_derived_from_the_context_and_an_explicit_one_is_honoured() {
+        let ctx = ExecutionContext::for_tests(0);
+        let derived = ConsumeLimits::default();
+        // The default execution admits what the fixed bounds admitted.
+        assert_eq!(derived.support_rows(&ctx), 1_000_000);
+        assert_eq!(derived.laws(&ctx), 1024);
+        assert_eq!(derived.cells_per_law(&ctx), 1_000_000);
+        // A larger composition work limit admits more; a smaller one fewer.
+        let roomy = ctx.with_composition_work_limit(8_000_000_000);
+        assert_eq!(derived.support_rows(&roomy), 2_000_000);
+        let tight = ctx.with_composition_work_limit(4_000_000);
+        assert_eq!(derived.support_rows(&tight), 1_000);
+        // A memory limit bounds the derived counts by what fits in it.
+        let small_memory = ctx.clone().with_memory_limit(Some(6_400));
+        assert_eq!(derived.support_rows(&small_memory), 100);
+        assert_eq!(derived.cells_per_law(&small_memory), 800);
+        // An explicit bound wins over the context.
+        let explicit = ConsumeLimits {
+            max_support_rows: Some(7),
+            max_laws: Some(3),
+            max_law_cells: Some(5),
+            ..ConsumeLimits::default()
+        };
+        assert_eq!(explicit.support_rows(&tight), 7);
+        assert_eq!(explicit.laws(&tight), 3);
+        assert_eq!(explicit.cells_per_law(&tight), 5);
+    }
+
+    #[test]
+    fn stored_sizes_over_the_derived_bound_are_named() {
+        let ctx = ExecutionContext::for_tests(0).with_composition_work_limit(4_000_000);
+        let derived = ConsumeLimits::default();
+        let ops = derived.evaluation.operations;
+        let depth = derived.evaluation.depth;
+        assert_eq!(derived.budget(&ctx, ops, depth, 1_000, 1), None);
+        assert_eq!(derived.budget(&ctx, ops, depth, 1_001, 1), Some("support rows"));
+        // One law is all the tight context admits (1,024 laws at the default work limit).
+        assert_eq!(derived.budget(&ctx, ops, depth, 1, 2), Some("law count"));
+    }
+}

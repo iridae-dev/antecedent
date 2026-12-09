@@ -410,7 +410,7 @@ fn cpdag_completion_scenarios_stage(
 
 /// Independently replay a framed completion artifact under the consumer's limits.
 #[pyfunction]
-#[pyo3(signature=(artifact, *, max_steps=100_000, max_depth=256, max_operations=10_000_000, max_evaluation_depth=256, max_support_rows=1_000_000, max_laws=256, memory_bytes=None, cancel=None))]
+#[pyo3(signature=(artifact, *, max_steps=100_000, max_depth=256, max_operations=10_000_000, max_evaluation_depth=256, max_support_rows=None, max_laws=None, memory_bytes=None, cancel=None))]
 #[allow(clippy::too_many_arguments)]
 fn consume_cpdag_scenarios_artifact(
     py: Python<'_>,
@@ -419,8 +419,8 @@ fn consume_cpdag_scenarios_artifact(
     max_depth: usize,
     max_operations: usize,
     max_evaluation_depth: usize,
-    max_support_rows: usize,
-    max_laws: usize,
+    max_support_rows: Option<usize>,
+    max_laws: Option<usize>,
     memory_bytes: Option<u64>,
     cancel: Option<crate::PyCancellationToken>,
 ) -> PyResult<(Option<String>, Option<Refusal>)> {

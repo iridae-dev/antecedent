@@ -2239,11 +2239,38 @@ pub(super) mod tests {
         );
 
         // Consumer limits bind whatever the artifact declared for itself.
-        let tight =
-            ZTransportConsumeLimits { max_law_cells: 4, ..ZTransportConsumeLimits::default() };
+        let tight = ZTransportConsumeLimits {
+            max_law_cells: Some(4),
+            ..ZTransportConsumeLimits::default()
+        };
         assert!(consume_z_transport_artifact_with_limits(&bytes, tight, &ctx).is_err());
-        let no_laws = ZTransportConsumeLimits { max_laws: 0, ..ZTransportConsumeLimits::default() };
+        let no_laws =
+            ZTransportConsumeLimits { max_laws: Some(0), ..ZTransportConsumeLimits::default() };
         assert!(consume_z_transport_artifact_with_limits(&bytes, no_laws, &ctx).is_err());
+        // Unset bounds derive from the context: one whose composition work limit cannot hold the
+        // stored support refuses it as a limits error, an explicit bound is honoured over it, and
+        // the default context admits it (above).
+        let starved = ctx.with_composition_work_limit(1);
+        assert!(matches!(
+            consume_z_transport_artifact_with_limits(
+                &bytes,
+                ZTransportConsumeLimits::default(),
+                &starved
+            ),
+            Err(IoError::ZTransport(
+                antecedent_io::z_transport_artifact::ZTransportArtifactError::LimitsExceeded(_)
+            ))
+        ));
+        let explicit = ZTransportConsumeLimits {
+            max_support_rows: Some(0),
+            ..ZTransportConsumeLimits::default()
+        };
+        assert!(matches!(
+            consume_z_transport_artifact_with_limits(&bytes, explicit, &ctx),
+            Err(IoError::ZTransport(
+                antecedent_io::z_transport_artifact::ZTransportArtifactError::LimitsExceeded(_)
+            ))
+        ));
         let mut oversize = wire;
         oversize.max_support_rows = usize::MAX;
         assert!(matches!(

@@ -19,6 +19,7 @@ use antecedent::io::recalc_receipt_artifact::{
     CapabilitiesWire, DeclaredStageWire, RecalcReceiptArtifact, ResumeWire, identities_from_wire,
     identities_to_wire, plan_to_wire,
 };
+use antecedent::io::z_transport_artifact::ZTransportConsumeLimits;
 use antecedent::prelude::{ExecutionContext, VariableId};
 use pyo3::prelude::*;
 use serde::Deserialize;
@@ -107,6 +108,9 @@ pub(crate) fn response_request(
 fn inspect_laws(laws: &Bound<'_, PyAny>, catalog: &Bound<'_, PyAny>) -> PyResult<()> {
     let len = sequence_len(laws, antecedent::reason::reason_details::recalc::STATIC_INVALID_DATA)?;
     let mut cells = 0usize;
+    // The bound the exact-law consumer derives from the caller's execution context.
+    let max_law_cells =
+        ZTransportConsumeLimits::default().cells_per_law(&crate::execution_api::context(0));
     for i in 0..len {
         let law = sequence_item(laws, i)?;
         let probabilities = law.getattr("probabilities")?;
@@ -120,7 +124,7 @@ fn inspect_laws(laws: &Bound<'_, PyAny>, catalog: &Bound<'_, PyAny>) -> PyResult
                 "law size overflow",
             )
         })?;
-        if cells > crate::bridge::cell_ceiling() {
+        if cells > max_law_cells {
             return Err(invalid(
                 antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
                 "law cells exceed1million",
@@ -131,7 +135,7 @@ fn inspect_laws(laws: &Bound<'_, PyAny>, catalog: &Bound<'_, PyAny>) -> PyResult
             && sequence_len(
                 &counts,
                 antecedent::reason::reason_details::recalc::STATIC_INVALID_DATA,
-            )? > crate::bridge::cell_ceiling()
+            )? > max_law_cells
         {
             return Err(invalid(
                 antecedent::reason::reason_details::recalc::LIMITS_EXCEEDED,
@@ -204,9 +208,10 @@ fn transport_request(
                 parse_law_table(&sequence_item(laws, i)?, &catalog, graph, RegimeCheck::Strict)
             })
             .collect::<PyResult<Vec<_>>>()?;
-    let data =
-        antecedent::estimate::ExactTransportData::try_new(tables, crate::bridge::cell_ceiling())
-            .map_err(crate::transport_common::error)?;
+    let max_support_rows =
+        ZTransportConsumeLimits::default().support_rows(&crate::execution_api::context(0));
+    let data = antecedent::estimate::ExactTransportData::try_new(tables, max_support_rows)
+        .map_err(crate::transport_common::error)?;
     Ok(MzRecalcRequest {
         graph: graph.aligned_to_names(&graph.names)?,
         variable_names: graph.names.clone(),

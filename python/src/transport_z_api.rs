@@ -62,7 +62,7 @@ impl StageLimits {
 }
 
 /// Consumer-side limits for replaying a portable artifact. Nothing the
-/// artifact stores raises them; `None` keeps the io crate's defaults.
+/// artifact stores raises them; `None` derives the bound from the execution context.
 fn consume_limits(
     max_operations: usize,
     max_depth: usize,
@@ -70,12 +70,11 @@ fn consume_limits(
     max_laws: Option<usize>,
     max_law_cells: Option<usize>,
 ) -> ZTransportConsumeLimits {
-    let defaults = ZTransportConsumeLimits::default();
     ZTransportConsumeLimits {
         evaluation: ExactEvaluationLimits { operations: max_operations, depth: max_depth },
-        max_support_rows: max_support_rows.unwrap_or_else(crate::bridge::cell_ceiling),
-        max_laws: max_laws.unwrap_or(defaults.max_laws),
-        max_law_cells: max_law_cells.unwrap_or(defaults.max_law_cells),
+        max_support_rows,
+        max_laws,
+        max_law_cells,
     }
 }
 

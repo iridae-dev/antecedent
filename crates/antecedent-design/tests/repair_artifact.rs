@@ -407,11 +407,25 @@ fn unknown_version_and_kind_are_refused_and_stored_limits_are_bounded() {
 
     // Stored limits above the consumer's maxima refuse before any work.
     let small = RepairConsumeLimits {
-        search: SearchLimits { operations: 1, depth: 1 },
+        operations: Some(1),
+        depth: Some(1),
         ..RepairConsumeLimits::default()
     };
     let error = artifact.consume(small, &ctx()).unwrap_err();
     assert_eq!(error.detail, antecedent_core::reason_details::repair_artifact::BOUNDS_EXCEEDED);
+
+    // Unset maxima derive from the context: the stored operations pass the default fit work
+    // limit and are refused once the context lowers it; an explicit maximum is honoured.
+    assert!(artifact.premises.limits.operations > 1);
+    artifact.consume(RepairConsumeLimits::default(), &ctx()).unwrap();
+    let lowered = ctx().with_fit_work_limit(1);
+    let error = artifact.consume(RepairConsumeLimits::default(), &lowered).unwrap_err();
+    assert_eq!(error.detail, antecedent_core::reason_details::repair_artifact::BOUNDS_EXCEEDED);
+    let roomy = RepairConsumeLimits {
+        operations: Some(artifact.premises.limits.operations),
+        ..RepairConsumeLimits::default()
+    };
+    artifact.consume(roomy, &lowered).unwrap();
 
     // A corrupt container is refused by the bounded reader.
     let good = artifact.to_bytes("repair-ok").unwrap();

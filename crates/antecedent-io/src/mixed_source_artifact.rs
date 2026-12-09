@@ -49,12 +49,12 @@ pub struct MixedSourceConsumeLimits {
     pub search: SearchLimits,
     /// Exact-evaluation operation and depth limits of the point replay.
     pub evaluation: ExactEvaluationLimits,
-    /// Largest support the replayed laws may materialize.
-    pub max_support_rows: usize,
-    /// Most laws an artifact may carry.
-    pub max_laws: usize,
-    /// Most cells one stored law may carry.
-    pub max_law_cells: usize,
+    /// Largest support the replayed laws may materialize; `None` derives it from the context.
+    pub max_support_rows: Option<usize>,
+    /// Most laws an artifact may carry; `None` derives it from the context.
+    pub max_laws: Option<usize>,
+    /// Most cells one stored law may carry; `None` derives it from the context.
+    pub max_law_cells: Option<usize>,
     /// Most requests an artifact may carry.
     pub max_requests: usize,
 }
@@ -64,9 +64,9 @@ impl Default for MixedSourceConsumeLimits {
         Self {
             search: antecedent_identify::MIXED_SOURCE_DEFAULT_LIMITS,
             evaluation: ExactEvaluationLimits::default(),
-            max_support_rows: 1_000_000,
-            max_laws: 256,
-            max_law_cells: 1_000_000,
+            max_support_rows: None,
+            max_laws: None,
+            max_law_cells: None,
             max_requests: 64,
         }
     }
@@ -416,6 +416,7 @@ impl MixedSourceArtifactWire {
     fn check_limits(
         &self,
         limits: &MixedSourceConsumeLimits,
+        ctx: &ExecutionContext,
     ) -> Result<(), MixedSourceArtifactError> {
         let exceeded = MixedSourceArtifactError::LimitsExceeded;
         if let Some(what) =
@@ -425,6 +426,7 @@ impl MixedSourceArtifactWire {
         }
         let replay = limits.replay();
         if let Some(what) = replay.budget(
+            ctx,
             self.operation_limit,
             self.depth_limit,
             self.max_support_rows,
@@ -435,7 +437,7 @@ impl MixedSourceArtifactWire {
         if self.requests.len() > limits.max_requests {
             return Err(exceeded("request count"));
         }
-        if let Some(what) = replay.law_cells(&self.laws, true) {
+        if let Some(what) = replay.law_cells(ctx, &self.laws, true) {
             return Err(exceeded(what));
         }
         Ok(())
@@ -453,7 +455,7 @@ impl MixedSourceArtifactWire {
         ctx: &ExecutionContext,
     ) -> Result<ConsumedMixedSource, IoError> {
         let wire = Self::decode(bytes)?;
-        wire.check_limits(&limits)?;
+        wire.check_limits(&limits, ctx)?;
         crate::require_digest(
             &wire.premises_digest,
             wire.expected_premises_digest(),
@@ -491,7 +493,7 @@ impl MixedSourceArtifactWire {
             .map(ExactLawWire::to_law)
             .collect::<Result<Vec<_>, _>>()
             .map_err(|error| MixedSourceArtifactError::LawInvalid(error.to_string()))?;
-        let data = ExactTransportData::try_new(laws, limits.max_support_rows)
+        let data = ExactTransportData::try_new(laws, limits.replay().support_rows(ctx))
             .map_err(|error| MixedSourceArtifactError::LawInvalid(error.to_string()))?;
         let requests = wire.requests.iter().map(|r| request_of(r)).collect::<Vec<_>>();
         let mut distributions = Vec::with_capacity(requests.len());

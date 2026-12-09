@@ -127,13 +127,13 @@ fn interval_bytes(input: &IntervalInput) -> [u8; 32] {
         .opt_text(input.expected.data_digest.as_deref());
     let limits = &input.limits;
     writer
-        .word(limits.search.operations as u64)
-        .word(limits.search.depth as u64)
-        .word(limits.search_memory_bytes)
+        .opt_word(limits.search_operations.map(|n| n as u64))
+        .opt_word(limits.search_depth.map(|n| n as u64))
+        .opt_word(limits.search_memory_bytes)
         .word(limits.evaluation.operations as u64)
         .word(limits.evaluation.depth as u64)
-        .word(limits.max_tables as u64)
-        .word(limits.max_table_cells as u64);
+        .opt_word(limits.max_tables.map(|n| n as u64))
+        .opt_word(limits.max_table_cells.map(|n| n as u64));
     writer.finish()
 }
 
@@ -348,7 +348,7 @@ mod site_tests {
             data_digest: data.map(str::to_owned),
         };
         let limits = SampledCounterfactualTransportConsumeLimits {
-            max_tables,
+            max_tables: Some(max_tables),
             ..SampledCounterfactualTransportConsumeLimits::default()
         };
         Study::compile_sampled_counterfactual_transport_interval(artifact, expected, limits, &ctx)

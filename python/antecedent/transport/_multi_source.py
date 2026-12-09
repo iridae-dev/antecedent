@@ -208,6 +208,10 @@ def consume_multi_source_z_transport_artifact(
     digest; relabelled names or any other edit is refused. An artifact that
     carries an interval is refused with ``not_supported`` while the interval
     route is not supported. Nothing the artifact recorded raises the consumer's limits.
+
+    ``max_support_rows``, ``max_laws`` and ``max_law_cells`` are the consumer's maxima; left as
+    ``None`` each is derived from the ``execution`` (its composition work limit and memory
+    limit), and stored sizes above it raise :class:`CausalResourceError`.
     """
     _retained.admit(
         artifact,

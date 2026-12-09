@@ -761,17 +761,15 @@ fn consume_counterfactual_transport_artifact_native(
 )> {
     let defaults = CounterfactualTransportConsumeLimits::default();
     let limits = CounterfactualTransportConsumeLimits {
-        search: SearchLimits {
-            operations: max_search_operations.unwrap_or(defaults.search.operations),
-            depth: max_search_depth.unwrap_or(defaults.search.depth),
-        },
+        search_operations: max_search_operations,
+        search_depth: max_search_depth,
         evaluation: ExactEvaluationLimits {
             operations: max_operations.unwrap_or(defaults.evaluation.operations),
             depth: max_depth.unwrap_or(defaults.evaluation.depth),
         },
-        max_support_rows: max_support_rows.unwrap_or_else(crate::bridge::cell_ceiling),
-        max_laws: max_laws.unwrap_or(defaults.max_laws),
-        max_law_cells: max_law_cells.unwrap_or(defaults.max_law_cells),
+        max_support_rows,
+        max_laws,
+        max_law_cells,
         ..defaults
     };
     let expected = CounterfactualTransportExpectedIdentity {
