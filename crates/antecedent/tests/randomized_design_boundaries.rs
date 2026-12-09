@@ -260,7 +260,13 @@ fn an_outcome_with_a_missing_value_is_refused_by_every_design_without_a_policy()
         let mut outcomes = outcomes_of(&case);
         outcomes[2] = f64::NAN;
         let error = effect_of(&case.query, &outcomes).unwrap_err();
-        assert!(error.reason_code().is_some(), "{}: {error}", case.name);
+        assert_eq!(error.reason_code(), Some("missing_policy_required"), "{}: {error}", case.name);
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::missing_data::POLICY_REQUIRED),
+            "{}: {error}",
+            case.name
+        );
     }
 }
 

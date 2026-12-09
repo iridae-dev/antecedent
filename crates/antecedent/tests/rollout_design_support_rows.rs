@@ -21,6 +21,7 @@ use std::sync::Arc;
 
 use antecedent::prelude::ExecutionContext;
 use antecedent::{BayesianConfig, InferenceMode, PanelDidQuery, PreparedStudy, Study, StudyResult};
+use antecedent_core::reason_details::analysis_result;
 use antecedent_core::{
     DidAggregation, DidComparisonGroup, DidNuisanceMethod, DidResamplingScheme,
     HeterogeneityRobustDid, RolloutDidEstimator, SyntheticControlQuery, VariableId,
@@ -410,26 +411,32 @@ fn supported_staggered_rollout_interval_round_trips_and_refuses_forgery() {
     let (names, body) = artifact(&prepared, &result, &ctx, label);
     assert!(body.quasi_rollout.as_ref().unwrap().supported, "{label}");
     // Too few never-treated units, too few clusters, and a refit count below the row.
-    assert!(matches!(
-        forged_section(&names, &body, "never_treated_units", 20.0),
-        IoError::Convert(_)
-    ));
-    assert!(matches!(forged_section(&names, &body, "clusters", 100.0), IoError::Convert(_)));
+    assert_detail(
+        &forged_section(&names, &body, "never_treated_units", 20.0),
+        analysis_result::SUPPORT_UNADMITTED,
+    );
+    assert_detail(
+        &forged_section(&names, &body, "clusters", 100.0),
+        analysis_result::SUPPORT_UNADMITTED,
+    );
     // A count restated above the query's still meets the row; the loader recounts it.
-    assert!(matches!(
-        forged_section(&names, &body, "never_treated_units", 4000.0),
-        IoError::Convert(_)
-    ));
-    assert!(matches!(forged_section(&names, &body, "treated_units", 4000.0), IoError::Convert(_)));
+    assert_detail(
+        &forged_section(&names, &body, "never_treated_units", 4000.0),
+        analysis_result::SUPPORT_COUNT_UNRECOMPUTED,
+    );
+    assert_detail(
+        &forged_section(&names, &body, "treated_units", 4000.0),
+        analysis_result::SUPPORT_COUNT_UNRECOMPUTED,
+    );
     let mut forged = body.clone();
     let section = forged.quasi_rollout.as_mut().unwrap();
     (section.replicates_ok, section.replicates_failed) = (100, 99);
-    assert!(matches!(refusal(&names, &forged), IoError::Convert(_)), "{label}: forged refits");
+    assert_detail(&refusal(&names, &forged), analysis_result::SUPPORT_UNADMITTED);
     // Another scheme than the one the query declared.
     let mut forged = body.clone();
     forged.quasi_rollout.as_mut().unwrap().uncertainty =
         "whole_cluster_bootstrap_refit_iqr_se_pointwise_and_sup_t_band".into();
-    assert!(matches!(refusal(&names, &forged), IoError::Convert(_)), "{label}: forged scheme");
+    assert_detail(&refusal(&names, &forged), analysis_result::SUPPORT_UNADMITTED);
 
     // Below the row, another aggregation and no resample run and state no support.
     let small = staggered(12, 20);
@@ -522,10 +529,19 @@ fn supported_staggered_rollout_posterior_round_trips_and_refuses_forgery() {
 
     let (names, body) = artifact(&prepared, &result, &ctx, label);
     assert!(body.diagnostics.iter().any(|diagnostic| diagnostic.code == POSTERIOR_ROW));
-    assert!(matches!(forged_posterior_row(&names, &body, "blocks", "100"), IoError::Convert(_)));
-    assert!(matches!(forged_posterior_row(&names, &body, "treated", "10"), IoError::Convert(_)));
+    assert_detail(
+        &forged_posterior_row(&names, &body, "blocks", "100"),
+        analysis_result::POSTERIOR_ROW_UNADMITTED,
+    );
+    assert_detail(
+        &forged_posterior_row(&names, &body, "treated", "10"),
+        analysis_result::POSTERIOR_ROW_UNADMITTED,
+    );
     let other = "bayesian_bootstrap_sun_abraham_never_treated";
-    assert!(matches!(forged_posterior_row(&names, &body, "method", other), IoError::Convert(_)));
+    assert_detail(
+        &forged_posterior_row(&names, &body, "method", other),
+        analysis_result::POSTERIOR_ROW_UNADMITTED,
+    );
 
     // Fewer draws, and another comparison group, run and state no row.
     assert!(!states_posterior_row(&fit_panel(&panel.0, query(), Some(bayes(None, 800)), 4).1));
@@ -567,11 +583,14 @@ fn supported_covariate_adjusted_interval_round_trips_and_refuses_forgery() {
     let (names, body) = artifact(&prepared, &result, &ctx, label);
     assert!(body.quasi_rollout.as_ref().unwrap().supported, "{label}");
     // Weaker overlap, and fewer treated units, than the row.
-    assert!(matches!(
-        forged_section(&names, &body, "comparison_propensity_max", 0.97),
-        IoError::Convert(_)
-    ));
-    assert!(matches!(forged_section(&names, &body, "treated_units", 40.0), IoError::Convert(_)));
+    assert_detail(
+        &forged_section(&names, &body, "comparison_propensity_max", 0.97),
+        analysis_result::SUPPORT_UNADMITTED,
+    );
+    assert_detail(
+        &forged_section(&names, &body, "treated_units", 40.0),
+        analysis_result::SUPPORT_UNADMITTED,
+    );
 
     // The bootstrap scheme was not measured, and a smaller panel is below the row.
     let bootstrap = query.with_resampling(DidResamplingScheme::ClusterBootstrap, 199);
@@ -608,21 +627,21 @@ fn supported_augmented_panel_interval_round_trips_and_refuses_forgery() {
     let mut forged = body.clone();
     let recorded = forged.panel_did.as_mut().unwrap().augmented.as_mut().unwrap();
     recorded.0 = 0.1;
-    assert!(matches!(refusal(&names, &forged), IoError::Convert(_)), "{label}");
+    assert_detail(&refusal(&names, &forged), analysis_result::SUPPORT_ROW_UNMET);
     // The section's own status is never a statement on an augmented panel.
     let mut flagged = body.clone();
     flagged.panel_did.as_mut().unwrap().graphless_support_status = Some("supported".to_owned());
-    assert!(matches!(refusal(&names, &flagged), IoError::Convert(_)), "{label}");
+    assert_detail(&refusal(&names, &flagged), analysis_result::PANEL_PAYLOAD_INVALID);
     // The interval is the Student reference on the completed refit count the section carries:
     // a radius from a different count, or a section without the count, is refused.
     let completed = stored.replicates_ok.expect("a resample interval records its completed refits");
     assert!((2..=199).contains(&completed), "{label}");
     let mut other_count = body.clone();
     other_count.panel_did.as_mut().unwrap().replicates_ok = Some(completed - 1);
-    assert!(matches!(refusal(&names, &other_count), IoError::Convert(_)), "{label}");
+    assert_detail(&refusal(&names, &other_count), analysis_result::PANEL_PAYLOAD_INVALID);
     let mut uncounted = body.clone();
     uncounted.panel_did.as_mut().unwrap().replicates_ok = None;
-    assert!(matches!(refusal(&names, &uncounted), IoError::Convert(_)), "{label}");
+    assert_detail(&refusal(&names, &uncounted), analysis_result::PANEL_PAYLOAD_INVALID);
     // The row is stated with or without the declaration that the predictions were not fitted
     // on the analysed rows; both were measured. A fit without the declaration states it.
     let mut in_sample = query.clone().with_resampling(DidResamplingScheme::ClusterBootstrap, 199);
@@ -642,7 +661,7 @@ fn supported_augmented_panel_interval_round_trips_and_refuses_forgery() {
     antecedent_io::encode_analysis_result_artifact(&stated, names.clone(), "no-statement")
         .expect("the unsupported result round trips");
     stated.diagnostics.push(claim);
-    assert!(matches!(refusal(&names, &stated), IoError::Convert(_)), "{label}");
+    assert_detail(&refusal(&names, &stated), analysis_result::SUPPORT_ROW_UNMET);
 }
 
 #[test]
@@ -659,9 +678,15 @@ fn supported_two_period_posterior_round_trips_and_refuses_forgery() {
 
     let (names, body) = artifact(&prepared, &result, &ctx, label);
     assert!(body.diagnostics.iter().any(|diagnostic| diagnostic.code == POSTERIOR_ROW));
-    assert!(matches!(forged_posterior_row(&names, &body, "treated", "5"), IoError::Convert(_)));
+    assert_detail(
+        &forged_posterior_row(&names, &body, "treated", "5"),
+        analysis_result::POSTERIOR_ROW_UNADMITTED,
+    );
     let other = "normal_inverse_gamma_change_score_posterior_prior_scale_10";
-    assert!(matches!(forged_posterior_row(&names, &body, "method", other), IoError::Convert(_)));
+    assert_detail(
+        &forged_posterior_row(&names, &body, "method", other),
+        analysis_result::POSTERIOR_ROW_UNADMITTED,
+    );
 
     // Another prior scale, fewer draws and fewer subjects run and state no row.
     assert!(!states_posterior_row(
@@ -688,15 +713,27 @@ fn supported_conformal_sets_round_trip_and_refuse_forgery() {
     let (names, body) = artifact(&prepared, &result, &ctx, label);
     assert!(body.quasi_rollout.as_ref().unwrap().supported, "{label}");
     // Fewer pre-periods or donors than the row, and a set reported unbounded.
-    assert!(matches!(forged_section(&names, &body, "pre_periods", 20.0), IoError::Convert(_)));
-    assert!(matches!(forged_section(&names, &body, "donors", 4.0), IoError::Convert(_)));
-    assert!(matches!(
-        forged_section(&names, &body, "unbounded_intervals", 1.0),
-        IoError::Convert(_)
-    ));
+    assert_detail(
+        &forged_section(&names, &body, "pre_periods", 20.0),
+        analysis_result::SUPPORT_UNADMITTED,
+    );
+    assert_detail(
+        &forged_section(&names, &body, "donors", 4.0),
+        analysis_result::SUPPORT_UNADMITTED,
+    );
+    assert_detail(
+        &forged_section(&names, &body, "unbounded_intervals", 1.0),
+        analysis_result::SUPPORT_UNADMITTED,
+    );
     // Counts restated above the query's still meet the row; the loader recounts them.
-    assert!(matches!(forged_section(&names, &body, "pre_periods", 159.0), IoError::Convert(_)));
-    assert!(matches!(forged_section(&names, &body, "donors", 40.0), IoError::Convert(_)));
+    assert_detail(
+        &forged_section(&names, &body, "pre_periods", 159.0),
+        analysis_result::SUPPORT_COUNT_UNRECOMPUTED,
+    );
+    assert_detail(
+        &forged_section(&names, &body, "donors", 40.0),
+        analysis_result::SUPPORT_COUNT_UNRECOMPUTED,
+    );
 
     // A shorter pre-period runs and states no support.
     let (short, query) = one_treated(62, 25);
@@ -719,23 +756,26 @@ fn supported_placebo_interval_round_trips_and_refuses_forgery() {
     let (names, body) = artifact(&prepared, &result, &ctx, label);
     assert!(body.quasi_rollout.as_ref().unwrap().supported, "{label}");
     // Fewer donors, fewer adopting units and fewer pre-adoption periods than the row.
-    assert!(matches!(
-        forged_section(&names, &body, "never_treated_donors", 6.0),
-        IoError::Convert(_)
-    ));
-    assert!(matches!(forged_section(&names, &body, "adopting_units", 2.0), IoError::Convert(_)));
-    assert!(matches!(
-        forged_section(&names, &body, "fewest_pre_periods", 10.0),
-        IoError::Convert(_)
-    ));
-    assert!(matches!(
-        forged_section(&names, &body, "never_treated_donors", 60.0),
-        IoError::Convert(_)
-    ));
-    assert!(matches!(
-        forged_section(&names, &body, "fewest_pre_periods", 25.0),
-        IoError::Convert(_)
-    ));
+    assert_detail(
+        &forged_section(&names, &body, "never_treated_donors", 6.0),
+        analysis_result::SUPPORT_UNADMITTED,
+    );
+    assert_detail(
+        &forged_section(&names, &body, "adopting_units", 2.0),
+        analysis_result::SUPPORT_UNADMITTED,
+    );
+    assert_detail(
+        &forged_section(&names, &body, "fewest_pre_periods", 10.0),
+        analysis_result::SUPPORT_UNADMITTED,
+    );
+    assert_detail(
+        &forged_section(&names, &body, "never_treated_donors", 60.0),
+        analysis_result::SUPPORT_COUNT_UNRECOMPUTED,
+    );
+    assert_detail(
+        &forged_section(&names, &body, "fewest_pre_periods", 25.0),
+        analysis_result::SUPPORT_COUNT_UNRECOMPUTED,
+    );
 
     // Fewer donors run and state no support.
     let (small, query) = staggered_synthetic(72, 8);
@@ -755,8 +795,14 @@ fn supported_synthetic_posterior_round_trips_and_refuses_forgery() {
 
     let (names, body) = artifact(&prepared, &result, &ctx, label);
     assert!(body.diagnostics.iter().any(|diagnostic| diagnostic.code == POSTERIOR_ROW));
-    assert!(matches!(forged_posterior_row(&names, &body, "rows", "12"), IoError::Convert(_)));
-    assert!(matches!(forged_posterior_row(&names, &body, "blocks", "3"), IoError::Convert(_)));
+    assert_detail(
+        &forged_posterior_row(&names, &body, "rows", "12"),
+        analysis_result::POSTERIOR_ROW_UNADMITTED,
+    );
+    assert_detail(
+        &forged_posterior_row(&names, &body, "blocks", "3"),
+        analysis_result::POSTERIOR_ROW_UNADMITTED,
+    );
 
     // Fewer draws, and a shorter pre-period, run and state no row; the supported fit's
     // statement beside the smaller posterior is refused, because the loader counts the draws
@@ -803,14 +849,25 @@ fn supported_predictive_path_round_trips_and_refuses_forgery() {
         .and_then(|row| row.fields.iter().find(|(key, _)| key == "inference_claim"))
         .map(|(_, value)| value.as_str());
     assert_eq!(claim, Some("per_period_and_average_95_posterior_predictive_intervals"));
-    assert!(matches!(forged_posterior_row(&names, &body, "rows", "12"), IoError::Convert(_)));
-    assert!(matches!(
-        forged_posterior_row(&names, &body, "all_reported_intervals", "false"),
-        IoError::Convert(_)
-    ));
+    assert_detail(
+        &forged_posterior_row(&names, &body, "rows", "12"),
+        analysis_result::POSTERIOR_ROW_UNADMITTED,
+    );
+    assert_detail(
+        &forged_posterior_row(&names, &body, "all_reported_intervals", "false"),
+        analysis_result::POSTERIOR_ROW_UNADMITTED,
+    );
 
     // A shorter pre-period runs and states no row.
     let (short, query) = one_treated(92, 20);
     let query = query.with_conformal_intervals();
     assert!(!states_posterior_row(&fit_synthetic(&short, query, Some(bayes(None, 2_000)), 11).1));
+}
+
+/// The registered detail id a coded refusal names.
+fn assert_detail(error: &IoError, detail: &str) {
+    let IoError::Refused { message, .. } = error else {
+        panic!("a coded refusal, got {error:?}");
+    };
+    assert_eq!(message.split_once(": ").map(|(id, _)| id), Some(detail), "{error}");
 }

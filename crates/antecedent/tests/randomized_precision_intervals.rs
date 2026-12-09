@@ -88,7 +88,7 @@ fn supported_ancova_and_fixed_cuped_intervals_round_trip_and_refuse_forgery() {
             "forged-interval",
         )
         .expect_err("a forged interval must not encode");
-        assert!(matches!(refused, antecedent_io::IoError::Convert(_)), "{label}: {refused}");
+        assert_randomized_payload_invalid(&refused, label);
         let mut forged = artifact;
         forged.randomized_effect.as_mut().unwrap().standard_error = Some(0.01);
         let refused = antecedent_io::encode_analysis_result_artifact(
@@ -97,7 +97,7 @@ fn supported_ancova_and_fixed_cuped_intervals_round_trip_and_refuse_forgery() {
             "forged-se",
         )
         .expect_err("a forged standard error must not encode");
-        assert!(matches!(refused, antecedent_io::IoError::Convert(_)), "{label}: {refused}");
+        assert_randomized_payload_invalid(&refused, label);
     }
 }
 
@@ -439,4 +439,16 @@ fn cluster_fixed_cuped_with_too_few_clusters_is_point_only_and_a_learned_slope_i
     // A slope fitted from these rows treats rows as independent; it is not a cluster route.
     let learned = query.with_ancova(vec![VariableId::from_raw(1)]);
     assert!(learned.validate().is_err(), "ANCOVA must not run on a cluster design");
+}
+
+/// The refusal of a forged randomized payload names its registered detail.
+fn assert_randomized_payload_invalid(error: &antecedent_io::IoError, label: &str) {
+    let antecedent_io::IoError::Refused { message, .. } = error else {
+        panic!("{label}: a coded refusal, got {error:?}");
+    };
+    assert_eq!(
+        message.split_once(": ").map(|(detail, _)| detail),
+        Some(antecedent_core::reason_details::analysis_result::RANDOMIZED_PAYLOAD_INVALID),
+        "{label}: {error}"
+    );
 }

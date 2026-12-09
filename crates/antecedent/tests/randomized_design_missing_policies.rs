@@ -224,6 +224,12 @@ fn every_design_refuses_an_outcome_with_holes_until_a_policy_is_declared() {
         let error =
             run(&case, None).err().unwrap_or_else(|| panic!("{}: averaged holes", case.name));
         assert_eq!(error.reason_code(), Some("missing_policy_required"), "{}: {error}", case.name);
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::missing_data::POLICY_REQUIRED),
+            "{}: {error}",
+            case.name
+        );
     }
 }
 

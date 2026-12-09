@@ -460,7 +460,10 @@ pub(in crate::analysis_result_artifact) fn validate_did_graphless(
         || result.interval_lower.is_some()
         || result.interval_upper.is_some()
     {
-        return Err(IoError::Convert("invalid panel DiD payload or fabricated interval".into()));
+        return Err(super::super::refusal::refuse(
+            antecedent_core::reason_details::analysis_result::PANEL_PAYLOAD_INVALID,
+            "invalid panel DiD payload or fabricated interval",
+        ));
     }
     Ok(())
 }
