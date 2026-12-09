@@ -51,6 +51,16 @@ fn is_certification_refusal(error: &CausalError) -> bool {
     ) || error.reason_code() == Some("effect_not_identified")
 }
 
+/// Whether the identifier declined to certify with exactly `message`.
+fn refused_with(error: &CausalError, message: &str) -> bool {
+    matches!(
+        error.peeled(),
+        CausalError::Identify(antecedent_identify::IdentificationError::NotCertified {
+            message: refused
+        }) if *refused == message
+    )
+}
+
 fn rules(result: &StudyResult) -> Vec<String> {
     result.identification.derivation.steps.iter().map(|step| step.rule.to_string()).collect()
 }
@@ -268,7 +278,7 @@ fn multi_step_sustained_on_the_autoregressive_graph_still_refuses() {
     let error = study(data, autoregressive_pulse_dag(true, false).into(), sustained)
         .run(&ExecutionContext::for_tests(1))
         .expect_err("multi-step sustained must not use parent adjustment");
-    assert!(is_certification_refusal(&error), "{error}");
+    assert!(refused_with(&error, antecedent_identify::LAGGED_CYCLE_REFUSAL), "{error}");
 }
 
 #[test]
@@ -281,7 +291,10 @@ fn treatment_parent_outside_max_history_lag_still_refuses() {
     )
     .run(&ExecutionContext::for_tests(1))
     .expect_err("a parent two slices back is not observed within a one-slice history");
-    assert!(is_certification_refusal(&error), "{error}");
+    assert!(
+        refused_with(&error, antecedent_identify::PARENT_BEYOND_HISTORY_LAG_REFUSAL),
+        "{error}"
+    );
 }
 
 /// `t@1 → t@0`, `t@1 → y@0`, `z@1 → y@0`, and `z@0 — t@0` unoriented: the

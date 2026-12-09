@@ -786,8 +786,10 @@ fn validate_query_vars_in_temporal_nodes(
     if !has_t || !has_y {
         return Err(CausalError::Compile {
             message: format!(
-                "query variables not in temporal graph (treatment present={has_t}, outcome \
-                 present={has_y})"
+                "{}invalid_argument: {}: query variables not in temporal graph (treatment \
+                 present={has_t}, outcome present={has_y})",
+                crate::error::REASON_PREFIX,
+                antecedent_core::reason_details::temporal_effect::QUERY_VARIABLES_NOT_IN_GRAPH
             ),
         });
     }

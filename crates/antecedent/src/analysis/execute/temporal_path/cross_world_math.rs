@@ -45,9 +45,11 @@ pub(in crate::analysis::execute) fn require_path_chain(
             _ => false,
         };
         if !reaches {
-            return Err(CausalError::Unsupported {
-                message: "temporal path-specific path nodes must be listed in causal order, each contemporaneous node reaching the next in the graph",
-            });
+            return Err(crate::unsupported_reason!(
+                "invalid_argument",
+                detail = antecedent_core::reason_details::temporal_path::NODES_NOT_CAUSALLY_ORDERED,
+                "temporal path-specific path nodes must be listed in causal order, each contemporaneous node reaching the next in the graph"
+            ));
         }
     }
     Ok(())

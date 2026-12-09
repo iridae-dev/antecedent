@@ -554,6 +554,13 @@ fn causal_refusal(error: HistoryOperatorError) -> CausalError {
             search_capped: true,
             message: error.to_string(),
         },
+        HistoryOperatorError::InformationRefused { .. } => CausalError::Compile {
+            message: format!(
+                "{}invalid_argument: {}: {error}",
+                crate::error::REASON_PREFIX,
+                antecedent_core::reason_details::temporal_response::DELAYED_FEEDBACK_UNAVAILABLE
+            ),
+        },
         other => CausalError::Compile { message: other.to_string() },
     }
 }

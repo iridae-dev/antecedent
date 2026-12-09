@@ -445,7 +445,7 @@ fn sequence_refuses_prior_transfer_without_a_new_filter() {
         .unwrap()
         .run(&ExecutionContext::for_tests(seed))
         .unwrap_err();
-    assert!(matches!(err.peeled(), antecedent::CausalError::Unsupported { .. }), "{err}");
+    assert_eq!(err.reason_code(), Some("prior_transfer_not_hydrated"), "{err}");
 }
 
 fn graph_x2y() -> TemporalDag {

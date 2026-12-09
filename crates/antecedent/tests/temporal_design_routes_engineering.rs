@@ -238,6 +238,7 @@ fn options_the_design_does_not_read_are_refused_with_the_next_attempt() {
         .and_then(|study| study.run(&ExecutionContext::for_tests(1)))
         .unwrap_err();
     assert_eq!(quantile.reason_code(), Some("required_option_missing"), "{quantile}");
+    assert_eq!(quantile.detail(), Some("temporal_design.bootstrap_replicates"), "{quantile}");
 }
 
 /// A multi-arm panel at lag 0 with arm effects `0, 0.5, 1.5` and a probability row that moves
@@ -914,6 +915,7 @@ fn the_observational_excursion_refuses_what_it_cannot_identify_or_resample() {
         .and_then(|study| study.run(&ctx));
     let error = missing.unwrap_err();
     assert_eq!(error.reason_code(), Some("required_option_missing"), "{error}");
+    assert_eq!(error.detail(), Some("temporal_design.bootstrap_replicates"), "{error}");
     // A treatment column that is not coded 0/1 is refused, not rounded.
     let (zeros, halves) = (vec![0.0; 240], vec![0.5; 240]);
     let wrong =
@@ -1041,6 +1043,7 @@ fn the_observational_regime_refuses_what_it_cannot_identify_or_resample() {
         .and_then(|study| study.run(&ctx));
     let error = missing.unwrap_err();
     assert_eq!(error.reason_code(), Some("required_option_missing"), "{error}");
+    assert_eq!(error.detail(), Some("temporal_design.bootstrap_replicates"), "{error}");
     // Identical paths, paths of different length, a lag and a repeated column are invalid.
     let mut bad = query.clone();
     bad.assignment = TemporalAssignment::ObservationalRegime {
@@ -1098,6 +1101,7 @@ fn the_observational_regime_refuses_what_it_cannot_identify_or_resample() {
         .and_then(|study| study.run(&ctx));
     let error = refused.unwrap_err();
     assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
+    assert_eq!(error.detail(), Some("temporal_design.regime_actions"), "{error}");
 }
 
 /// A factorial panel: main effects `1.0` and `0.5` and an interaction `0.4`, the factors drawn

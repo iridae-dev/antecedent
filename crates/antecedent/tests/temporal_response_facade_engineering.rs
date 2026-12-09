@@ -381,7 +381,11 @@ fn feedback_arriving_after_the_horizon_refuses_end_to_end() {
     let late = FeedbackDeclaration { delay_ticks: 3, ..declared_feedback() };
     let error = feedback_response(TemporalPolicy::pulse(-1), Some(late), &ctx).unwrap_err();
     // The declared delay of three ticks puts the first input at tick 2 of a one-step horizon.
-    assert!(matches!(error.peeled(), CausalError::Compile { .. }), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::temporal_response::DELAYED_FEEDBACK_UNAVAILABLE),
+        "{error}"
+    );
 }
 
 #[test]
@@ -1043,9 +1047,10 @@ fn joint_sequence_refuses_when_a_coordinate_is_not_on_the_graph() {
         .unwrap()
         .run(&ExecutionContext::for_tests(22))
         .unwrap_err();
-    assert!(
-        matches!(err.peeled(), CausalError::Compile { .. }),
-        "a query variable missing from the temporal graph is a compile refusal: {err}"
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::temporal_effect::QUERY_VARIABLES_NOT_IN_GRAPH),
+        "{err}"
     );
 }
 

@@ -650,7 +650,15 @@ fn observation_adjusted_sequence_refuses_an_autoregressive_outcome() {
             .unwrap()
             .run(&ExecutionContext::for_tests(41))
             .unwrap_err();
-        assert!(is_certification_refusal(&err), "replicates={replicates}: {err}");
+        assert!(
+            matches!(
+                err.peeled(),
+                CausalError::Identify(antecedent_identify::IdentificationError::NotCertified {
+                    message
+                }) if *message == antecedent_identify::LAGGED_CYCLE_REFUSAL
+            ),
+            "replicates={replicates}: {err}"
+        );
     }
 }
 

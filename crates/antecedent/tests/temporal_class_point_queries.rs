@@ -396,7 +396,7 @@ fn temporal_class_conditional_pulse_and_sustained_publish_the_marginal_point() {
     let error = mapped
         .estimate_retained(&ExecutionContext::for_tests(11))
         .expect_err("a mapped coefficient prior is refused");
-    assert!(matches!(error.peeled(), CausalError::Unsupported { .. }), "{error}");
+    assert_eq!(error.reason_code(), Some("prior_transfer_not_hydrated"), "{error}");
 }
 
 fn attach(functional: ResponseFunctional) -> ResponseQuery {

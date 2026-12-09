@@ -39,6 +39,7 @@ use crate::id::{IdIdentifier, ScheduleContrast};
 use crate::identifier::IdentificationWorkspace;
 use crate::prepared::PreparedAdmg;
 use crate::result::IdentificationResult;
+pub use crate::temporal_window::{HISTORY_LIMIT_REFUSAL, LAGGED_CYCLE_REFUSAL};
 
 /// Identifies [`TemporalEffectQuery`]s via backdoor adjustment over a finite
 /// unfolding of a stationary [`TemporalDag`] template.
@@ -60,6 +61,13 @@ pub struct TemporalBackdoorIdentifier {
 /// Derivation rule id of a single-step pulse identified by adjusting for the
 /// treatment's parents `pa(T[t])`.
 pub const PARENT_ADJUSTMENT_RULE: &str = "temporal.parent_adjustment";
+
+/// The [`IdentificationError::NotCertified`] message when a parent of the treatment lies beyond
+/// the query's `max_history_lag`, so parent adjustment cannot stand in for the unfolded window.
+pub const PARENT_BEYOND_HISTORY_LAG_REFUSAL: &str = "temporal unfolding cannot certify backdoor \
+     identification, and parent adjustment cannot stand in: a parent of the treatment lies \
+     beyond max_history_lag, so it is not observed within the permitted history (raise \
+     max_history_lag)";
 
 /// Backdoor identification result paired with the finite-unfolding context
 /// needed to reinterpret dense adjustment-set ids as `(variable, offset)`
@@ -533,10 +541,7 @@ impl TemporalBackdoorIdentifier {
                 .map_err(|_| IdentificationError::out_of_range("temporal parent lag overflow"))?;
             if query.max_history_lag.is_some_and(|cap| lag > cap) {
                 return Err(IdentificationError::NotCertified {
-                    message: "temporal unfolding cannot certify backdoor identification, and \
-                              parent adjustment cannot stand in: a parent of the treatment lies \
-                              beyond max_history_lag, so it is not observed within the permitted \
-                              history (raise max_history_lag)",
+                    message: PARENT_BEYOND_HISTORY_LAG_REFUSAL,
                 });
             }
             parent_keys.push(key);

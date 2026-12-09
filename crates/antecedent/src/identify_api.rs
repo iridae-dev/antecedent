@@ -540,10 +540,12 @@ fn identify_temporal_pag_mediation(
         })?;
     mediation.validate()?;
     let [horizon] = mediation.horizons.as_ref() else {
-        return Err(CausalError::Unsupported {
-            message: "mediation under a temporal PAG reads one outcome horizon; next attempt: \
-                      one study per horizon",
-        });
+        return Err(crate::unsupported_reason!(
+            "route_not_supported",
+            detail = antecedent_core::reason_details::temporal_pag_mediation::SINGLE_HORIZON_ONLY,
+            "mediation under a temporal PAG reads one outcome horizon; next attempt: one study \
+             per horizon"
+        ));
     };
     let mut effect =
         antecedent_core::TemporalEffectQuery::pulse(mediation.treatment, mediation.outcome, 1.0)

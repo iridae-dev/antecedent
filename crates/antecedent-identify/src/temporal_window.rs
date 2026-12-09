@@ -303,19 +303,24 @@ pub(crate) fn reaches_in_window(
 /// caller-set `max_history_lag` below `chain_cap` can stop growth early, and
 /// then raising it is the remedy.
 fn history_cap_refusal(history_cap: u32, chain_cap: u32) -> IdentificationError {
-    let message = if history_cap < chain_cap {
-        "temporal unfolding reached the query's max_history_lag while confounder ancestry \
-         still crossed the truncated boundary; cannot certify backdoor identification over \
-         the finite window (raise max_history_lag)"
-    } else {
-        "temporal unfolding reached its history cap while confounder ancestry still crossed \
-         the truncated boundary: an ancestor of the treatment or outcome lies on a lagged \
-         cycle (for example an autoregressive edge x(t-1) -> x(t)), so no finite window \
-         certifies backdoor identification; review whether that lagged edge belongs in the \
-         graph"
-    };
+    let message =
+        if history_cap < chain_cap { HISTORY_LIMIT_REFUSAL } else { LAGGED_CYCLE_REFUSAL };
     IdentificationError::NotCertified { message }
 }
+
+/// The [`IdentificationError::NotCertified`] message when window growth stopped at the query's
+/// `max_history_lag` with confounder ancestry still crossing the truncated boundary.
+pub const HISTORY_LIMIT_REFUSAL: &str = "temporal unfolding reached the query's max_history_lag \
+     while confounder ancestry still crossed the truncated boundary; cannot certify backdoor \
+     identification over the finite window (raise max_history_lag)";
+
+/// The [`IdentificationError::NotCertified`] message when window growth reached its history cap
+/// because an ancestor of the treatment or outcome lies on a lagged cycle.
+pub const LAGGED_CYCLE_REFUSAL: &str = "temporal unfolding reached its history cap while \
+     confounder ancestry still crossed the truncated boundary: an ancestor of the treatment or \
+     outcome lies on a lagged cycle (for example an autoregressive edge x(t-1) -> x(t)), so no \
+     finite window certifies backdoor identification; review whether that lagged edge belongs \
+     in the graph";
 
 /// Template edges replicated by the same shift rule as [`TemporalDag::unfold`].
 struct StationaryEdges {
