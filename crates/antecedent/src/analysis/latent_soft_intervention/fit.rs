@@ -8,9 +8,22 @@ use antecedent_stats::gram::{accumulate_xtx_xty_row, chol_solve, cholesky_spd, s
 use super::{LatentSoftInterventionRequest, LatentTargetHypothesis, cancelled, invalid};
 use crate::error::CausalError;
 
+/// Ridge precision on the gate coefficients: a zero-mean normal prior of variance 100 on each.
+/// It keeps the gate's curvature positive definite when the classes separate, so each Newton
+/// step is defined, and is small enough not to move a well-identified gate. A design choice,
+/// not a calibrated constant.
 const RIDGE: f64 = 0.01;
+/// Most expectation-maximization iterations before the fit is reported as not converged and
+/// refused. The relative likelihood change that ends the loop is `1e-7`; a fit still moving by
+/// more after this many iterations is not trusted. A design choice, not a calibrated constant.
 const ITERATIONS: usize = 80;
+/// Smallest share of the rows either latent class may hold. A class with a smaller share leaves
+/// its shift identified from a handful of rows, so the fit is refused rather than reported.
+/// A design choice, not a calibrated constant.
 const MIN_WEIGHT: f64 = 0.05;
+/// Relative drop of the penalized likelihood tolerated between iterations as rounding. A larger
+/// drop means the iteration is not a monotone ascent, so the fit is refused.
+const MONOTONE_TOLERANCE: f64 = 1e-8;
 
 #[derive(Clone)]
 pub(super) struct Equation {
@@ -396,7 +409,7 @@ fn fit_pair(
             return Ok(None);
         }
         likelihood -= 0.5 * RIDGE * dot(&fit.gate, &fit.gate);
-        if likelihood < previous - 1e-8 * (1.0 + previous.abs()) {
+        if likelihood < previous - MONOTONE_TOLERANCE * (1.0 + previous.abs()) {
             return Ok(None);
         }
         if (likelihood - previous).abs() <= 1e-7 * (1.0 + likelihood.abs()) {

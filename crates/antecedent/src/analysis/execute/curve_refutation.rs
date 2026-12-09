@@ -46,9 +46,15 @@ use antecedent_validate::RefutationReport;
 const CHEAP_REPLICATES: u32 = 24;
 /// Replicates per perturbation under `full` when the study requested none.
 const FULL_REPLICATES: u32 = 48;
-/// Fewest finite replicates a perturbation needs for a verdict.
+/// Fewest finite replicates a perturbation needs for a verdict: the sup-norm typicality
+/// statistic standardizes each grid point by the spread across replicates, and a spread over
+/// fewer than eight curves is too coarse to bound a typical deviation. A design choice, not a
+/// calibrated constant; the verdict is a refutation screen and publishes no interval.
 const MIN_REPLICATES: usize = 8;
-/// Largest share of failed refits a verdict tolerates.
+/// Largest share of failed refits a verdict tolerates: one in five. Failed refits are not
+/// missing at random (they concentrate where the data are least informative), so a verdict from
+/// the survivors above this share would describe an easier problem than the one asked. A design
+/// choice, not a calibrated constant.
 const MAX_FAILED_SHARE: f64 = 0.2;
 /// Share of rows the data-subset check keeps.
 pub(super) const SUBSET_FRACTION: f64 = 0.8;

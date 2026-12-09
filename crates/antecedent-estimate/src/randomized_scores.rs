@@ -4,6 +4,12 @@
 /// Minimum independently assigned rows for a pointwise interval of a contrast among three or
 /// more actions, and of the receipt-adjusted (Wald) contrast. Two-action score intervals are
 /// supported by arm counts instead (`MIN_EXPECTED_ARM_ROWS_FOR_INTERVAL`).
+///
+/// The multi-action coverage study (`independent_bernoulli_and_multi_arm_coverage`) measures
+/// the interval at 400 rows, so 400 is the smallest size with measured coverage for three or
+/// more actions. The complier-effect (Wald) route is held to the same row count, and its
+/// coverage study runs at 1,200 rows. The compiler's route table restates the count as the
+/// `min_rows` of those routes, and that row is what admission checks.
 pub(crate) const MIN_ROWS_FOR_INTERVAL: usize = 400;
 /// Minimum observed rows in each contrasted action for an interval.
 pub(crate) const MIN_ACTION_ROWS_FOR_INTERVAL: usize = 30;
@@ -14,7 +20,10 @@ pub(crate) const MIN_ACTION_ROWS_FOR_INTERVAL: usize = 30;
 /// the boundary cells (`independent_two_action_coverage_at_the_arm_support_boundary`) measures
 /// 0.94 to 0.98 here for 80 to 600 rows at probabilities 0.2 through 0.8.
 pub const MIN_EXPECTED_ARM_ROWS_FOR_INTERVAL: f64 = 40.0;
-/// Minimum declared probability for either contrasted action at every row.
+/// Minimum declared probability for either contrasted action at every row: the inverse
+/// probability weights are bounded by its reciprocal (5), which keeps the score variance, and so
+/// the normal approximation of the interval, in the range the coverage studies measured. The
+/// route table restates it as the `min_probability` of each route.
 pub(crate) const MIN_ACTION_PROBABILITY_FOR_INTERVAL: f64 = 0.2;
 use antecedent_core::ProbabilityTable;
 use antecedent_stats::NORMAL_Q975 as NORMAL_95;

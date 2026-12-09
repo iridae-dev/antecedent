@@ -757,7 +757,10 @@ impl Layout {
 /// asymptotic efficiency of the normal interquartile range relative to the standard deviation.
 const INTERQUARTILE_EFFICIENCY: f64 = 0.3675;
 
-/// Fewest finite replicates behind any reported standard error.
+/// Fewest finite replicates counted toward the Monte Carlo degrees of freedom of a standard
+/// error: the interquartile scale estimate behind it has `0.3675` degrees of freedom per
+/// replicate, so twenty replicates give 7.35. A smaller count is raised to this one in the
+/// critical value, so the critical value is never built from fewer.
 const MIN_REPLICATES: u32 = 20;
 
 /// Critical value of a pointwise interval: the Student-t quantile whose degrees of freedom
