@@ -72,6 +72,7 @@ from __future__ import annotations
 import ast
 import functools
 import json
+import os
 import re
 import sys
 from collections import Counter, defaultdict
@@ -101,6 +102,17 @@ ROUTE_REPLACEMENT_PREFIX = "route:"
 BOUND_REPLACEMENT_PREFIX = "bound:"
 
 DISPOSITIONS = ("owner", "forwarder", "consumer", "not_scientific")
+
+# A `forwarder` row without `direct = true` is a non-deprecated kernel item the facade
+# reaches. With this set, such a row fails: the item is deprecated as a direct wrapper, or it
+# is classified as what it is. Off until every kernel item that runs under a compiled route
+# has one; `COMPILED_PATH_STRICT_FORWARDERS=1` turns it on for a run.
+STRICT_FORWARDERS = False
+STRICT_FORWARDERS_ENV = "COMPILED_PATH_STRICT_FORWARDERS"
+
+
+def strict_forwarders() -> bool:
+    return STRICT_FORWARDERS or os.environ.get(STRICT_FORWARDERS_ENV) == "1"
 DISPOSITION_FIELD = {"owner": "unit", "forwarder": "unit", "not_scientific": "reason"}
 CONTEXT_TYPE = "ExecutionContext"
 DATA_TYPES = frozenset(
@@ -911,6 +923,7 @@ def _row_problems(
     fn: Fn | None = None,
     results: set[str] | None = None,
     root: Path | None = None,
+    strict: bool | None = None,
 ) -> list[str]:
     problems: list[str] = []
     disposition = row.get("disposition")
@@ -931,6 +944,12 @@ def _row_problems(
             problems.append(f"{where}: unit {row['unit']!r} does not name an owner or a route")
         if _direct(row) and require_snapshot and (line is None or "#[deprecated" not in line):
             problems.append(f"{where}: direct forwarder, but the snapshot shows no #[deprecated]")
+        if not _direct(row) and (strict_forwarders() if strict is None else strict):
+            problems.append(
+                f"{where}: forwarder without direct = true is a non-deprecated kernel item "
+                "reachable from the facade; deprecate it as a direct wrapper of its compiled "
+                "route, or classify it as an input or an owner"
+            )
         if not _direct(row) and fn is not None and fn.crate == FACADE:
             problems.append(
                 f"{where}: a facade item forwards only as a #[deprecated] direct entry "
