@@ -728,8 +728,8 @@ pub struct SdeSimulationPolicy {
     /// numerical-approximation error.
     #[serde(default = "default_true")]
     pub check_step: bool,
-    /// Retain the declared-step final state of every path (charged to the execution's memory limit), keeping the joint
-    /// response distribution available beyond its moments.
+    /// Retain the declared-step final state of every path (charged to the execution's memory
+    /// limit), keeping the joint response distribution available beyond its moments.
     #[serde(default)]
     pub retain_final_samples: bool,
 }

@@ -65,7 +65,10 @@ pub const MAX_ENUMERATED_RELABELLINGS: usize = 1 << 20;
 )]
 pub const MAX_FALSIFICATION_WORK: u128 = 10_000_000_000;
 
-/// Default ceiling on distinct conditional-independence tests a run may evaluate.
+/// Default of the declared search budget on distinct conditional-independence tests a run may
+/// evaluate. It is not a hard ceiling: the caller raises it through
+/// [`GraphFalsificationConfig::max_ci_tests`], the report states the value used, and exhausting it
+/// ends the run as an `Incomplete` outcome with a search receipt rather than a refusal.
 pub const DEFAULT_MAX_CI_TESTS: usize = 200_000;
 
 /// Index of the permutation stream within [`StreamDomain::Resample`].
