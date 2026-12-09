@@ -37,8 +37,8 @@ record_sha256 = "7125b3b9ac3e77022e833a13c5e40a866cd166e8626d4df1e7f30485a855fd5
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-discovery/src/rfci.rs"
-items = ["const ALGORITHM", "fn default", "fn new", "fn pop", "fn push", "fn remove_edge_update", "fn rfci_discriminating_paths", "fn rfci_unshielded_triples", "fn run", "fn sepset_vars", "fn with_ci", "fn with_fdr", "struct Rfci", "struct RfciGraph", "struct UnshieldedTriples", "fn orient_rfci"]
-sha256 = "d27c39b78d865e28f9cc8cf34c9a254a93d1531fd0a7dfd045008b985574b41c"
+items = ["const ALGORITHM", "fn default", "fn new", "fn orient_rfci", "fn pop", "fn push", "fn remove_edge_update", "fn rfci_discriminating_paths", "fn rfci_unshielded_triples", "fn run", "fn run_kernel", "fn sepset_vars", "fn with_ci", "fn with_fdr", "struct Rfci", "struct RfciGraph", "struct UnshieldedTriples"]
+sha256 = "ed49c5af8883b6b4f8b61e36e84ca30d5a7ebad10a6c2e6ce5d0be09f26ff941"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -50,4 +50,4 @@ sha256 = "20f0fc53b94c41c433c54de1faba16514a049cedc662448507363f58a2ac6015"
 role = "assertion"
 path = "crates/antecedent-discovery/tests/fci_pag_class_exhaustive.rs"
 items = ["fn adjacent", "fn ancestral", "fn classes", "fn connects", "fn fci_returns_the_invariant_pag_of_every_five_node_class", "fn fci_returns_the_invariant_pag_of_every_four_node_class", "fn fci_returns_the_invariant_pag_of_every_three_node_class", "fn head_at", "fn mark", "fn mark_in", "fn maximal", "fn msep", "fn new", "fn pairs", "fn rfci_returns_the_invariant_pag_of_every_three_and_four_node_class", "fn run_fci", "fn sweep", "fn table", "struct Mixed", "struct TableOracle", "type Code"]
-sha256 = "a9ec56fc64c478eb4321b8d2fb34f4b8497417b8a6bd2809b7a71eff0c0dfe8a"
+sha256 = "b6f4329f65bd4211bef13163f20e1479a7af10960035c30af8caf2c825e1420d"

@@ -39,8 +39,8 @@ record_sha256 = "12f1b063f3311cfd3fcf11887cff2e6dbf2f06a94b8803909178321fcb4e5c2
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-discovery/src/pcmci.rs"
-items = ["fn check_background_knowledge", "fn default", "fn new", "fn run", "fn run_with", "struct Pcmci"]
-sha256 = "97e08b2e94c8ac9523bc166e4a8cc02bcc00f6a8bfdf7bc3c4a65721195d141a"
+items = ["fn check_background_knowledge", "fn default", "fn new", "fn run", "fn run_kernel", "fn run_with", "struct Pcmci"]
+sha256 = "4b36fe99895b56395ab1da959adaaf63815ee0b46237d2fa5c8165f8fb0b2e6a"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -52,4 +52,4 @@ sha256 = "2de5f78173131073f45e6c84e700ad37e6a120b48e37f60d4ef2c686b4ce11bc"
 role = "assertion"
 path = "crates/antecedent-discovery/src/pcmci_oracle_tests.rs"
 items = ["const MAX_LAG", "const NOW", "const STEPS", "fn ancestors_or_self", "fn chance", "fn constraints", "fn d_separated", "fn key_of", "fn next", "fn node", "fn pcmci_plus_under_a_dsep_oracle_recovers_adjacencies_and_sound_orientations", "fn pcmci_under_a_dsep_oracle_returns_exactly_the_lagged_parents", "fn random_case", "fn series", "struct Lcg", "struct TemporalDsepOracle", "struct Unrolled", "type Case"]
-sha256 = "60981e4471cc5f39f3bf26ed53634ba2f6c4af9650dce2d425dc7708db291a83"
+sha256 = "201d7f261df7d995d71b2c49e1317bdbcf7588bb4b5f9c91cbdccd01f1750513"

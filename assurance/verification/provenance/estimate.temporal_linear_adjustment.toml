@@ -43,7 +43,7 @@ record_sha256 = "40b7b92ad8863900718a7bfc8cc234f0bf575e863570c5be749d63b5497cffe
 role = "implementation"
 path = "crates/antecedent-estimate/src/temporal_adjustment.rs"
 items = ["const CONDITIONAL_MARKER", "const CONDITIONAL_METHOD", "fn action_ns", "fn admit_temporal_history", "fn assignment", "fn censoring", "fn checked_effect_modifiers", "fn selected_window_design", "fn conditional_effect_variance", "fn conditional_method", "fn conditional_modifier_count", "fn default", "fn fit", "fn fit_conditional_point", "fn history", "fn history_operator_refusal", "fn horizon", "fn horizon_steps", "fn new", "fn offset_to_lag", "fn outcome_sample_anchor", "fn point_fitter", "fn point_fitter_with", "fn prepare", "fn prepare_aligned_with_extras", "fn prepare_windows", "fn prepare_with_extras", "fn prepare_with_gaps", "fn query_horizon_end", "fn refuse_conditional_bootstrap", "fn refuse_multi_step_schedule", "fn weight_windows", "struct AdmittedTemporalHistory", "struct GapSelection", "struct TemporalDesignInputs", "struct TemporalLinearAdjustment"]
-sha256 = "0e41d51df9c8a67f33f8bebb9da2d4b3e8af192b951a5e69b48ccede51517cda"
+sha256 = "98d4adb359d2c299c700332e3b146d1bb00c00fca60c03c78b786c60568d6b50"
 
 [[method_review.artifacts]]
 role = "assertion"
@@ -60,3 +60,9 @@ sha256 = "7cf8c4a5fc8268e8ca9daefb4e4b8f4d51038befc098199bfc0b857dc26b1964"
 role = "fixture"
 path = "crates/antecedent-estimate/tests/oracle_data/temporal_linear_adjustment_reference.json"
 sha256 = "6013ed018f88931b7a4483136e7bf8483fd93983ccdfbf82e08bbc12e8ebc65b"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-estimate/src/adjustment.rs"
+items = ["fn fit_kernel", "fn fit_point_kernel", "fn fit_point_with_ols_residuals_kernel"]
+sha256 = "eb0e9154a82876c0431994e9fe5d67a561a046918d89d508965d4eebf3f11f75"

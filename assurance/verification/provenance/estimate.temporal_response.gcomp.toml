@@ -50,7 +50,7 @@ record_sha256 = "60dc4e173a1f8a8a4e48b76f89eabf7f5a66211a09a90fb193084f7638028dc
 role = "implementation"
 path = "crates/antecedent-estimate/src/temporal_response/mod.rs"
 items = ["fn default", "fn estimate", "fn estimate_intervention_curve", "fn estimate_mean_curve", "fn fit_horizon", "fn fit_surface", "fn new", "struct SurfaceProblem", "struct TemporalResponseEstimator"]
-sha256 = "92d8494c65a9f110d7b0b9f237f935b49231c6c211747150e90fd5d80ad1c591"
+sha256 = "dd9554fa4315af71d6235e48de3063243f32abc248098c6afecb66868cffb545"
 
 [[method_review.artifacts]]
 role = "implementation"

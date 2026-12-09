@@ -40,14 +40,14 @@ record_sha256 = "5ae6796f99d5b703a84263ee2e8277a2dcd4f45b24c5be7d43b20cf56a6a8ef
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-discovery/src/ci_screened_posterior.rs"
-items = ["const SCREEN_DECISIVE_ODDS", "enum CiSoftWeight", "fn apply_screened_out_floor", "fn default", "fn merge_screening_constraints", "fn new", "fn partial_correlation_of", "fn pc_skeleton_pairs", "fn readmit_undecided_pairs", "fn removal_is_decisive", "fn run", "fn screened_out_note", "fn soft_weight_note", "fn with_ci", "fn with_constraints", "fn with_mcmc", "fn with_retain_undecided", "struct CiScreenedPosterior"]
-sha256 = "472fdc14019cc82c6e4f7ee8508d88db122716a53a208f978727b1e2827b764f"
+items = ["const SCREEN_DECISIVE_ODDS", "enum CiSoftWeight", "fn apply_screened_out_floor", "fn default", "fn merge_screening_constraints", "fn new", "fn partial_correlation_of", "fn pc_skeleton_pairs", "fn readmit_undecided_pairs", "fn removal_is_decisive", "fn run", "fn run_kernel", "fn screened_out_note", "fn soft_weight_note", "fn with_ci", "fn with_constraints", "fn with_mcmc", "fn with_retain_undecided", "struct CiScreenedPosterior"]
+sha256 = "c1f086f1b525a7dcf36d3505d3d6db29a8a3bc957bcbf4bf080508ada7439101"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-discovery/tests/ci_screened_posterior_reference.rs"
 items = ["const N", "fn constraints", "fn link", "fn note_value", "fn retained_pairs_marginals_and_floor_equal_the_restricted_enumeration", "fn run", "fn the_default_benjamini_hochberg_screen_keeps_the_same_pairs_on_decisive_data"]
-sha256 = "03424312ff3c11eadd4c04e185e4f95af32d5e48699fcd8cf55dde3c528584f8"
+sha256 = "e099ded01a331e451a5614d6ce730a3ba73f69569445c08cb3b442579e3c2d05"
 
 [[method_review.artifacts]]
 role = "reference"

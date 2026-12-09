@@ -38,6 +38,7 @@ GENERATORS = (
     "assurance/verification/conformance/validate/mnar_sensitivity/reference.py",
     "assurance/verification/conformance/design/adaptive_policy_search/reference.py",
     "assurance/verification/conformance/bayesian/posterior_moments/generate.py",
+    "assurance/verification/conformance/bayesian/predictive_checks/reference.py",
     "assurance/verification/conformance/estimate/noisy_estimators/generate_frontdoor.py",
     "assurance/verification/conformance/composition/release_boundary/reference.py",
     "assurance/verification/conformance/composition/rollout/reference.py",

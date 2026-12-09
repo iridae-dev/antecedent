@@ -38,8 +38,8 @@ record_sha256 = "8199403459296fcd48f49aff9635c6eded34b93eaf2c7e194eb122044e23a3d
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-estimate/src/adjustment.rs"
-items = ["fn with_treatment_declaration", "enum LinearFitKind", "fn coefficient_se_and_influence", "fn default", "fn fit", "fn fit_coefficients", "fn fit_point", "fn fit_point_with_ols_residuals", "fn fit_point_with_ols_residuals_unobserved", "fn new", "fn prepare", "fn prepare_unchecked", "fn prepare_with_backend", "fn refuse_non_finite_cells", "fn refuse_unweighted_routes", "fn with_sampling_weights", "struct EstimationWorkspace", "struct LinearAdjustmentAte", "struct PreparedEstimationProblem"]
-sha256 = "07fb06bea738cd0b8d8e0dbefab5c60d36dca4ead9b61975b6656df10c347ee9"
+items = ["enum LinearFitKind", "fn coefficient_se_and_influence", "fn default", "fn fit", "fn fit_coefficients", "fn fit_kernel", "fn fit_point", "fn fit_point_kernel", "fn fit_point_with_ols_residuals", "fn fit_point_with_ols_residuals_kernel", "fn fit_point_with_ols_residuals_unobserved", "fn new", "fn prepare", "fn prepare_unchecked", "fn prepare_with_backend", "fn refuse_non_finite_cells", "fn refuse_unweighted_routes", "fn with_sampling_weights", "fn with_treatment_declaration", "struct EstimationWorkspace", "struct LinearAdjustmentAte", "struct PreparedEstimationProblem"]
+sha256 = "2221d7ef0b9fc018bbe36d171bb4093db8bb4764eb130a0078106a7c468f2fe4"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -51,7 +51,7 @@ sha256 = "0916eb5658a2134cf247d454146b8b4b1390f7fb593f90e9edfc72093eaa886c"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/linear_adjustment_reference.rs"
 items = ["fn close", "fn estimator", "fn floats", "fn huber_effect_and_homoskedastic_form_standard_error_match_the_fixed_point_reference", "fn ols_effect_standard_errors_and_influence_match_the_exact_reference", "fn problem", "fn problem_for", "fn reference", "fn ridge_effect_and_influence_match_and_no_analytic_standard_error_is_published"]
-sha256 = "62d499e2dc74b0c8559a20740661166945479177ba20e13ee04a49114a8f0f77"
+sha256 = "958e1d8a70a2680205542efaba76b7b9e4232fd5ff4b6b93cbb5e535125e4503"
 
 [[method_review.artifacts]]
 role = "reference"
@@ -62,3 +62,9 @@ sha256 = "676844055530e33f1c0f73db0bc4abd85fb84d8a17c4944b59fca909ec13726e"
 role = "fixture"
 path = "crates/antecedent-estimate/tests/oracle_data/linear_adjustment_reference.json"
 sha256 = "56fd393a36ff2b6652b5d83d409eff99d0b6dc5aa20639ae152dd635e1fd91e3"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-estimate/src/adjustment/bootstrap.rs"
+items = ["fn attach_bootstrap_kernel"]
+sha256 = "0308cf94514832d86bf845cdb13b3b4ea6dde291398b265169c474170c3b95dd"

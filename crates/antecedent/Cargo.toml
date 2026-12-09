@@ -1902,6 +1902,10 @@ name = "mechanism_revision_verification"
 path = "tests/mechanism_revision_verification.rs"
 
 [[test]]
+name = "predictive_check_verification"
+path = "tests/predictive_check_verification.rs"
+
+[[test]]
 name = "mechanism_partial_pooling_verification"
 path = "tests/mechanism_partial_pooling_verification.rs"
 

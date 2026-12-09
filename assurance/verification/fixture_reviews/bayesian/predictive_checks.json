@@ -1,0 +1,46 @@
+{
+  "scope": "One frozen 20-row linear data set (t_i = i - 9.5, y = 2, 4, 3, 5, ..., 11, 13), the prior predictive check under the explicit prior beta ~ N((4, 0), diag(1e-4, 1e-4)) and the posterior predictive check under the default conjugate prior, each with 200 replicates: the observed mean and SD, the moments of the replicate mean and of the replicate cross-row SD, and the finite-sample Monte Carlo tails and two-sided p-values of the observed statistics. PyMC draws 200,000 replicates per law (pm.sample_prior_predictive with a deterministic fitted-mean replicate for the mean-only prior check; pm.sample with NUTS and pm.sample_posterior_predictive for the posterior check) and ArviZ summarises them (summary, mcse and the plot_bpv t-statistic Bayesian p-value); SciPy closed forms (norm, halfnorm, multivariate_t, t, invgamma) are the cross-check.",
+  "independence_basis": "Third-party PyMC 5.28.5, the reference implementation of prior and posterior predictive sampling, draws every replicate on the declared data and the stated models, and third-party ArviZ 0.20.0 summarises them (arviz.summary and arviz.mcse for the replicate-mean and cross-row SD moments with Monte Carlo standard errors; the arviz.plot_bpv t-statistic Bayesian p-value mean(T_rep <= T_obs), upper tail with >=, for the raw tail probabilities of the observed mean and SD). The script imports no Antecedent code and draws no replicate from the library. SciPy 1.14.1 closed-form distribution objects are only the cross-check: the script asserts every PyMC summary agrees with them within six Monte Carlo standard errors before writing the document, and records both. The prior check's mean-only replicate is the deterministic fitted mean X beta of the sampled prior (pm.Deterministic), because the library's replicate carries no observation noise there. The posterior replicate law (coefficients from the posterior, replicate variance SSR(beta) / chi2 with n + p degrees of freedom) is the definition the repository states for the check; it is built in PyMC as extra variables on the same posterior trace, and PyMC's textbook posterior predictive y ~ N(X beta, sigma2) is recorded as context. Reference covers: the replicate-mean and cross-row SD laws (mean, SD) and the raw tail probabilities of the observed statistics. Reference does not cover: the (1 + count) / (n + 1) finite-sample convention, the two-sided p = 2 min(tails) capped at 1, the mean-only dispersion rule (upper tail reported as 1) and the residual-shape and serial axes; PyMC and ArviZ do not publish them, so the executing test asserts them from the published rule, applied to the PyMC raw tail probabilities. The tolerance stored beside each value is six Monte Carlo standard errors of the 200-replicate summary.",
+  "historical_exposure": "Historical author exposure is unrecorded and remains unknown; the replicate law is repository-defined and the reference was written from the check's stated definition and the public PyMC and ArviZ documentation. No upstream implementation or test source was consulted or copied.",
+  "redistribution": "Repository-authored MIT OR Apache-2.0 reference script and deterministic inputs. PyMC, ArviZ, SciPy and NumPy run from an isolated locked script environment outside the product and ordinary CI; no upstream source is stored.",
+  "limitations": "One data set, one tight explicit prior for the prior check and the default prior for the posterior check. The published tails are 200-replicate Monte Carlo counts, so the comparison detects deviations larger than six standard errors of those counts (about 0.21 on the posterior tails) and shifts of the replicate-mean and SD moments larger than the stored tolerances. The mean-only prior check reports the cross-row SD's upper tail as 1 by rule, and the finite-sample convention and two-sided doubling are applied by rule; the test asserts them as stated and the oracle does not derive them. PyMC models the mean-only replicate only as a deterministic fitted mean and has no counterpart of the library's other replicate noise kinds; the library's likelihood replicate is built from PyMC primitives rather than taken from a packaged routine. Residual-shape and serial axes are not covered. The sampled posterior is NUTS with recorded diagnostics (no divergences, r_hat below 1.01) and a seeded 200,000-draw replicate set whose Monte Carlo error is recorded; library versions are read from the run. No calibration.",
+  "sources": [
+    "https://www.pymc.io/projects/docs/en/v5.28.5/api/generated/pymc.sample_prior_predictive.html",
+    "https://www.pymc.io/projects/docs/en/v5.28.5/api/generated/pymc.sample_posterior_predictive.html",
+    "https://python.arviz.org/en/v0.20.0/api/generated/arviz.plot_bpv.html",
+    "https://python.arviz.org/en/v0.20.0/api/generated/arviz.summary.html",
+    "https://docs.scipy.org/doc/scipy-1.14.1/reference/stats.html"
+  ],
+  "artifacts": [
+    {
+      "role": "generator",
+      "path": "assurance/verification/conformance/bayesian/predictive_checks/reference.py",
+      "sha256": "8cf867a2e038cb7de28b2484c24adaca3056107a9e4f3608a1c357dbfbda3d3e"
+    },
+    {
+      "role": "environment_lock",
+      "path": "assurance/verification/conformance/bayesian/predictive_checks/reference.py.lock",
+      "sha256": "09737fbe9250eb3be7d17bc9efcd84feb80c761ab0e3f43ef9a9142c06176b4e"
+    },
+    {
+      "role": "assertion_source",
+      "path": "crates/antecedent/tests/predictive_check_verification.rs",
+      "items": [
+        "const ORACLE",
+        "fn oracle",
+        "fn number",
+        "fn column",
+        "fn close",
+        "fn against",
+        "fn against_tail",
+        "fn checks",
+        "fn only",
+        "fn two_sided",
+        "fn the_prior_predictive_check_scores_the_observed_outcome_against_the_stated_prior_law",
+        "fn the_posterior_predictive_check_scores_the_observed_outcome_against_the_fitted_replicates"
+      ],
+      "sha256": "950a6583392c0959ac608ae79ef5c7a8270b23fe961448b6e5f84a03d4983c41"
+    }
+  ],
+  "fixture_payload_sha256": "e94c9e1185d401a72afd3fe467661762ff642d3f4f29055c8b8e219e2cf0e0b3"
+}

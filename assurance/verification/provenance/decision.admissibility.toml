@@ -41,20 +41,20 @@ record_sha256 = "4bfb952fa6488dc835381370c22f6c5ab363532e5dc27975109c0f7820727da
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/decision_contract.rs"
-items = ["const MAX_ACTIONS", "const MAX_DEPTH", "const MAX_INPUTS", "enum ActionKind", "enum DecisionContractError", "enum DecisionCriterion", "enum DecisionFunctional", "enum SourceRepresentation", "enum StructuralPolicy", "enum Tail", "enum UtilityExpr", "fn all_finite", "fn binary", "fn collect_inputs", "fn depth", "fn encode", "fn functional", "fn identity", "fn inputs_used", "fn minimum", "fn put_list", "fn tag", "fn valid", "fn validate", "fn validate_action", "fn validate_action_count", "fn validated_identity", "struct DecisionAction", "struct DecisionContract", "struct HardConstraint"]
-sha256 = "2d472a16fe96d1e8a6fb5cdb21b3ab599fec1975be6a6c5f3899b3124c88561a"
+items = ["const MAX_DEPTH", "enum ActionKind", "enum DecisionContractError", "enum DecisionCriterion", "enum DecisionFunctional", "enum SourceRepresentation", "enum StructuralPolicy", "enum Tail", "enum UtilityExpr", "fn all_finite", "fn binary", "fn collect_inputs", "fn declaration_identity", "fn depth", "fn encode", "fn functional", "fn identity", "fn identity_with", "fn inputs_used", "fn minimum", "fn put_list", "fn tag", "fn valid", "fn validate", "fn validate_action", "fn validate_action_count", "fn validated_identity", "struct DecisionAction", "struct DecisionContract", "struct HardConstraint"]
+sha256 = "aec97faa77f7b7acc7dcd2b880e808ffb8b5ecbdf99660d5068d4d691ba2e585"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/decision_contract/admissibility.rs"
-items = ["enum AdmissibilityError", "enum UncertaintyKind", "enum UncertaintyRequirement", "fn identity", "fn support_met", "fn tag", "fn to_refusal", "fn validate", "fn weakest_allowed", "struct AdmissibilityRules", "struct AdmissibleDecisionContract", "struct DeclaredExclusion", "struct SupportRule"]
-sha256 = "676a75c901515cfc14de86582389b03148fa4bd28e4a9de67ea668f78299309e"
+items = ["enum AdmissibilityError", "enum UncertaintyKind", "enum UncertaintyRequirement", "fn declaration_identity", "fn identity", "fn identity_over", "fn support_met", "fn tag", "fn to_refusal", "fn validate", "fn weakest_allowed", "struct AdmissibilityRules", "struct AdmissibleDecisionContract", "struct DeclaredExclusion", "struct SupportRule"]
+sha256 = "4a90ebc6c8534d6117b3cf1ae7a9920306ee566a08a1141f07215a4eebc1f55b"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/decision_contract/search.rs"
 items = ["fn expr", "fn identity", "fn validate"]
-sha256 = "1f29c38105765e6a4562eef8d2d1b6397362f8a8c7e88f7aafec11685aaafc4a"
+sha256 = "a3f2956631a03daeef41f453abb9fd041dc450de52c218c53cde159d341997d4"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

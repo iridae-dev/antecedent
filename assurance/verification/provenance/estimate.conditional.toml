@@ -40,14 +40,14 @@ record_sha256 = "66db77b211850b34e5393e4f7245dec91aa6e8694280173f3fe0006fb30ceff
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-estimate/src/conditional.rs"
-items = ["const MULTI_MODIFIER_REMEDY", "fn aipw_conditional_arm_scores", "fn binary_zero_one", "fn crossfit_substitution_record", "fn default", "fn estimate", "fn estimate_ate", "fn estimate_with_arm_scores", "fn estimate_with_means", "fn fit", "fn gram_inverse", "fn interaction", "fn inverse_weighted_leverage", "fn joint_modifier_record", "fn mean_response", "fn modifier_mean_variance", "fn ncols", "fn new", "fn plugin_arm_influence", "fn refuse_undeclared_levels", "fn with_means", "fn z_start", "struct ConditionalArmScores", "struct ConditionalLinearAdjustment", "struct InteractionFit", "struct InteractionLayout", "struct WeightedInteraction", "struct WeightedInteractionFit"]
-sha256 = "b6339742a5268e2c529e6f2cf96726497b980dab81805378fabc7ce9ad743e22"
+items = ["const MULTI_MODIFIER_REMEDY", "fn aipw_conditional_arm_scores", "fn binary_zero_one", "fn crossfit_substitution_record", "fn default", "fn estimate", "fn estimate_ate", "fn estimate_ate_kernel", "fn estimate_kernel", "fn estimate_with_arm_scores", "fn estimate_with_arm_scores_kernel", "fn estimate_with_means", "fn estimate_with_means_kernel", "fn fit", "fn gram_inverse", "fn interaction", "fn inverse_weighted_leverage", "fn joint_modifier_record", "fn mean_response", "fn modifier_mean_variance", "fn ncols", "fn new", "fn plugin_arm_influence", "fn refuse_undeclared_levels", "fn with_means", "fn z_start", "struct ConditionalArmScores", "struct ConditionalLinearAdjustment", "struct InteractionFit", "struct InteractionLayout", "struct WeightedInteraction", "struct WeightedInteractionFit"]
+sha256 = "63447f8e8f968eee32dc4583b0f1bf7901b67a32b0842d81be4435603e797a8d"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-estimate/tests/conditional_reference.rs"
 items = ["fn a_threshold_functional_is_refused_not_read_as_the_mean_contrast", "fn case", "fn declared_levels_modifiers_and_population_are_used_or_refused", "fn effect_standard_error_arm_means_and_influences_equal_the_multiprecision_fit", "fn floats", "fn near", "fn near_vec", "fn reference", "struct Case"]
-sha256 = "dce7ea2ebdcc845946b0077848b13801aa19ff4fa250218c5fcebe76dc8c4bed"
+sha256 = "b242f675cc24961373670aeab724f81eeb3c7f9553ae20935d29168307e10fa0"
 
 [[method_review.artifacts]]
 role = "reference"

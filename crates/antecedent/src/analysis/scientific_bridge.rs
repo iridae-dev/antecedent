@@ -1208,12 +1208,16 @@ impl ScientificBridgeDistributionResult {
     /// # Errors
     /// `route_not_supported` with `scientific_bridge.interval_scope_outside_measured`
     /// for a mapping with uncertain coefficients or a declared source-mapping covariance.
+    #[allow(
+        clippy::result_large_err,
+        reason = "the closure carries the refusal the route publishes"
+    )]
+    #[deprecated(since = "3.1.0", note = "use bridged_interval_in; removed in 4.0")]
     pub fn bridged_interval(
         &self,
         level: f64,
     ) -> Result<BridgedClaimInterval, ScientificBridgeRefusal> {
-        bridged_distribution_interval(&self.bridged, level)
-            .map_err(|refusal| ScientificBridgeRefusal::from_contract(&refusal))
+        self.bridged_interval_in(level, &crate::analysis::supplied_terminal::ambient_context())
     }
 
     /// [`Self::bridged_interval`] under the execution context `ctx`: its cancellation and

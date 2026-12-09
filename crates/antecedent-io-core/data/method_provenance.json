@@ -3434,7 +3434,7 @@
    ],
    "digest": "38ae4a5063f27d52614459631529bb3088cd0125d70ecaae23fe743a27a5b59a",
    "id": "cohort_decision.law_valued_request",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3563,7 +3563,7 @@
    ],
    "digest": "232e3400d89cfb367a10448071c9cf14953e8d926e9705dbe25bc4809335f61a",
    "id": "counterfactual.aap",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of the categorical posterior-noise path (a single rank-preserving draw, disclosed in the record), of LGSSM and discrete mechanisms, of ZeroFill prior imputation of absent columns, of nested counterfactuals beyond their existing unit tests, or of the temporal rollout"
    ],
@@ -3602,7 +3602,7 @@
    ],
    "digest": "914e7ef96a3be0171d5411a50eaf89d3fe3ad50da11f58aa5744e24c7b5de236",
    "id": "counterfactual.whole_path_uncertainty",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -4112,7 +4112,7 @@
    ],
    "digest": "4bfb952fa6488dc835381370c22f6c5ab363532e5dc27975109c0f7820727da6",
    "id": "decision.admissibility",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -4135,7 +4135,7 @@
    ],
    "digest": "768a89c3ba68611de53c9f5f238c21033b67b4b464da9d07131bbf5d6ffdd0b5",
    "id": "decision_reliability.combined_uncertainty",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -4204,7 +4204,7 @@
    ],
    "digest": "6690a439a1622c5be2d578eabaad5fdcdd6d2aa487d3d1f8cecd49128cb0c8cd",
    "id": "decision_reliability.producer_carrier",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -5983,7 +5983,7 @@
    ],
    "digest": "c304dafdd05ab3efcf97b18602769f9141b1099e30afc521cd406763469608ee",
    "id": "design_based.proposal_arrival",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -6142,7 +6142,7 @@
    ],
    "digest": "f910b465e050186fbff84480fb866c3bf4e1c8bea59d0d8a3c68cc218ad36152",
    "id": "design_based.repair_search_receipt",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -7081,7 +7081,7 @@
    ],
    "digest": "5ae6796f99d5b703a84263ee2e8277a2dcd4f45b24c5be7d43b20cf56a6a8ef9",
    "id": "discovery.ci_screened_posterior",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [],
    "sources": [
     {
@@ -7535,7 +7535,7 @@
    ],
    "digest": "0d61213d1eb5751c73a28107ca25b251df3a0da29413489fcdd4a8c582cbc576",
    "id": "discovery.meek_rules",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of collider orientation from separating sets, of the contemporaneous/temporal scope predicates used by PCMCI+, of FCI/R1-R10 rules, or of the skeleton search that supplies the input"
    ],
@@ -7660,7 +7660,7 @@
    ],
    "digest": "12f1b063f3311cfd3fcf11887cff2e6dbf2f06a94b8803909178321fcb4e5c29",
    "id": "discovery.pcmci",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of any CI test's validity, of the FDR family beyond switching it off, of the panel variant, or of the vector-variable extensions"
    ],
@@ -7706,7 +7706,7 @@
    ],
    "digest": "7125b3b9ac3e77022e833a13c5e40a866cd166e8626d4df1e7f30485a855fd51",
    "id": "discovery.rfci",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of the default conditioning bound, of five or more nodes, where RFCI may keep extra adjacencies that FCI removes, of the Lemma 3.2 check beyond the exercised graphs, of the discriminating-path budget, or of finite-sample CI errors"
    ],
@@ -7842,7 +7842,7 @@
    ],
    "digest": "5c421bb3547b4525e09b37fc5a15de29db9a6df722fac9cf3e5e026ccf1e3fff",
    "id": "discovery.selective_reuse",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -7852,7 +7852,7 @@
    ],
    "digest": "dedc263cab743c0c92c3c8f5d0977d4eff0140bc72593aad1e783af12739d9ba",
    "id": "discovery.selective_reuse_unsupported_guarantees",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -8686,7 +8686,7 @@
    ],
    "digest": "b3abf9dd36eb49ff1dc601521b4869ea0aed7d989a26452b93e1b6f7e76b7767",
    "id": "estimate.causal.forest",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the generalized-random-forest weighting, local centering, a pointwise CATE standard error or interval (the product publishes none), or the facade handling of sampling weights"
    ],
@@ -8762,7 +8762,7 @@
    ],
    "digest": "66db77b211850b34e5393e4f7245dec91aa6e8694280173f3fe0006fb30ceff1",
    "id": "estimate.conditional",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the cross-fitted AIPW arm scores used for a 0/1 treatment, robust or clustered covariance, the Bayesian conditional estimator, or repeated-sampling coverage"
    ],
@@ -8791,7 +8791,7 @@
    ],
    "digest": "55500849ca4cd8aa35a2d2285bf6ad283d3d6aee94ecfc73997ceb47a194d745",
    "id": "estimate.distance_matching",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the diagnostic propensity fit beyond its use as a refusal, k-nearest matching, trimming, sampling weights or the population-variance option"
    ],
@@ -9109,7 +9109,7 @@
    ],
    "digest": "c57c6e060b7619cf49893e433c77f4cd630e3786eee24356f4f2923a9efaaa44",
    "id": "estimate.gcm.fit.bayesian",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the anomaly route (the per-draw mean anomaly score), the intrinsic-influence and root-cause fitted-model routes, the per-unit intervals, the categorical-noise posterior, or the mechanism-family selection"
    ],
@@ -9538,7 +9538,7 @@
    ],
    "digest": "90d6b09e3c89ef6f143958936d61fe0fb35bf6d409512598ef00f6898e30094b",
    "id": "estimate.iv_2sls",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the moment-accumulating streamed variant beyond the shared classifier, the bootstrap (not published), the local-average-effect interpretation, checked-lowering plumbing, or Bayesian IV"
    ],
@@ -9681,7 +9681,7 @@
    ],
    "digest": "8199403459296fcd48f49aff9635c6eded34b93eaf2c7e194eb122044e23a3d5",
    "id": "estimate.linear_adjustment",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the lasso fit, the Huber sandwich variants and cluster, multiway or Newey-West covariances, sampling weights, treated or untreated target populations, categorical contrasts, the bootstrap, or the preparation of the design from a table"
    ],
@@ -10224,7 +10224,7 @@
    ],
    "digest": "54b79e2e49717ad198a984b7624e5ec9c8645db34b6dac75ef91ccc4ff7add4f",
    "id": "estimate.propensity_matching",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the population-variance option, sampling weights, trimming, or the unsupported cluster, multiway and HAC kinds"
    ],
@@ -10956,7 +10956,7 @@
    ],
    "digest": "bc25f4e2001fb1b3c59a9aec5c72daed592d03743b2edf095a0eb01e194ec239",
    "id": "estimate.survival.bayesian",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the competing-risk cumulative incidence (refused), the choice of cut points or prior, informative censoring or entry, the product-limit summary it is compared with in the record, the equal-tailed interval convention beyond its use of the draws, or coverage"
    ],
@@ -11237,7 +11237,7 @@
    ],
    "digest": "40b7b92ad8863900718a7bfc8cc234f0bf575e863570c5be749d63b5497cffeb",
    "id": "estimate.temporal_linear_adjustment",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the block bootstrap, the dependence-honest intervals, the panel stacking, the conditional marginal effect, sampling-weighted windows or the multi-step schedules (refused by the module)"
    ],
@@ -11267,7 +11267,7 @@
    ],
    "digest": "3c03f7de4126423f36861a117bf2b19e442be99281c8b6ee4d5f5ef2be306612",
    "id": "estimate.temporal_mediation",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the block bootstrap, the shared multi-horizon bootstrap, the influence-score block-length rule, the effect surface, or the Bayesian and sensitivity routes"
    ],
@@ -11328,7 +11328,7 @@
    ],
    "digest": "60dc4e173a1f8a8a4e48b76f89eabf7f5a66211a09a90fb193084f7638028dc6",
    "id": "estimate.temporal_response.gcomp",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the bands, the Bayesian surface, gapped series, observation corrections or Sequence overlays"
    ],
@@ -11478,7 +11478,7 @@
    ],
    "digest": "65bc937346a0807d7dadeea790d365f3aa9dea3059da384bf91d1587518d16f3",
    "id": "evidence_ledger.evidence_reuse",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11489,7 +11489,7 @@
    ],
    "digest": "6711c044681a87edb66325df44f01dde565ac4716a7fee4fae536cb53f0e9a89",
    "id": "evidence_ledger.overlap_accounting",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11499,7 +11499,7 @@
    ],
    "digest": "de50b29a8c471f68f522ab986f612e85da7b8ee711805eb46533825d75a6c31c",
    "id": "evidence_ledger.repeated_observation_use",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11510,7 +11510,7 @@
    ],
    "digest": "bd58e298fb8ba36c582bfaacf10a4c82a2751ed81f4631f9f21757305ccc638c",
    "id": "evidence_ledger.revision",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11520,7 +11520,7 @@
    ],
    "digest": "90b2f7a39a04dfd3f03d97478835a92d2a7b32f801526aad5efc83efd4faf83a",
    "id": "evidence_ledger.transport_provenance",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -12310,7 +12310,7 @@
    ],
    "digest": "3caab8b25598316a35710475db7e5efc7d9742bc15d8ef67ed21560bcc40dc5b",
    "id": "inference.measured_scalar",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -17462,7 +17462,7 @@
    ],
    "digest": "5699aaece5d3e0c604bbed1e797daad662c500255b0bb0c56c9a89805299cc39",
    "id": "recalculation.receipt",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -20708,7 +20708,7 @@
    ],
    "digest": "6997e288c9dca8424c4a0aa9258c61f520bedebeae00e0e67e2f05bddd3b31ee",
    "id": "transport.handoff_artifact",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },

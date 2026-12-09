@@ -1779,7 +1779,7 @@ fixtures = []
 evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_ranges.rs"
 evidence_assertion = "compiled_prior_sensitivity_equals_the_direct_check_on_the_refit_posteriors"
 basis = ["declares", "returns"]
-fixtures = ["assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_ranges.rs"
@@ -2167,7 +2167,7 @@ why = "`ConditionalEffect` x `Admg` and `TemporalAdmg` x `graph_posterior` x Fre
 evidence_test = "crates/antecedent/tests/conditional_study_ranking_exact.rs"
 evidence_assertion = "the_selected_action_and_candidate_order_follow_the_hand_derived_utilities"
 basis = ["declares", "returns"]
-fixtures = ["assurance/verification/conformance/estimate/path_specific_edge_gformula", "assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "assurance/verification/cyclic/recovered-asymptotic-normal/request.json", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
+fixtures = ["assurance/verification/conformance/estimate/path_specific_edge_gformula", "assurance/verification/cyclic/recovered-asymptotic-normal/request.json"]
 
 [[test]]
 evidence_test = "crates/antecedent/tests/continuous_chain_transport_measurement.rs"
@@ -3274,14 +3274,14 @@ why = "Independent check previously cited by the claim of matrix `Interventional
 evidence_test = "crates/antecedent/tests/dml_scores_retarget.rs"
 evidence_assertion = "a_dml_batch_retargets_its_own_scores_with_the_joint_covariance"
 basis = ["declares", "returns"]
-fixtures = ["assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
+fixtures = ["assurance/verification/conformance/response/temporal_soft_mean_mechanisms"]
 why = "Retarget after estimate: the estimate's own table is reweighted, uniform weights return the route's point and iid standard error, tilted weights and the cross-claim covariance equal the independent sums, and the prepare-time table equals the estimate's table."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/dml_scores_retarget.rs"
 evidence_assertion = "a_dml_fit_without_scores_refuses_the_retarget"
 basis = ["returns"]
-fixtures = ["assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
+fixtures = ["assurance/verification/conformance/response/temporal_soft_mean_mechanisms"]
 why = "A DML fit with no per-arm score (partially linear) or on a trimmed population keeps no table: every member fails with `score_table_unavailable`, before and after an estimate."
 
 [[test]]
@@ -3363,7 +3363,7 @@ fixtures = []
 evidence_test = "crates/antecedent/tests/estimate_facade_truth.rs"
 evidence_assertion = "dr_learner_and_causal_forest_batches_retarget_the_marginal_aipw_score_mean"
 basis = ["declares", "returns"]
-fixtures = ["assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
+fixtures = ["assurance/verification/conformance/response/temporal_soft_mean_mechanisms"]
 
 [[test]]
 evidence_test = "crates/antecedent/tests/estimate_facade_truth.rs"
@@ -5115,6 +5115,150 @@ fixtures = []
 why = "The two newly compiled validation suites keep the mechanism-refit interval of the original population contrast, including when a posterior places all its weight on that DAG."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "a_bidirected_edge_proposes_a_latent_cause_and_reports_the_confounding"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "a_collider_class_proposes_the_added_parent_with_its_obligation"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "a_decision_under_a_non_bayes_policy_keeps_the_declared_policy_and_no_probabilities"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "a_discovered_added_parent_composes_stacks_and_decides"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "a_discovered_reversal_composes_stacks_and_decides"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "a_lagged_structure_is_refused_by_name"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "a_new_collider_is_not_a_member_of_the_discovered_class"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "a_specialization_with_another_parent_set_is_not_poolable_with_its_parent"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "a_structural_identity_ignores_the_fit_and_follows_the_parents"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "a_structurally_different_successor_withdraws_what_rests_on_the_superseded_version"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "a_study_binding_follows_the_structure_of_the_live_mechanisms"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "an_accepted_proposal_adds_the_alternative_and_needs_reidentification"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "an_alternative_identical_to_a_live_version_is_refused"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "an_unchanged_structure_proposes_nothing"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "an_undirected_edge_keeps_the_current_orientation_and_proposes_the_reverse"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "an_unresolved_edge_proposes_nothing_and_is_reported"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "later_validation_never_reuses_earlier_rows_of_any_role"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "retiring_a_version_shared_by_every_candidate_withdraws_the_stacked_claim"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "swapping_merging_or_superseding_estimates_under_a_joint_law_is_refused"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "the_proposal_identity_does_not_depend_on_variable_or_edge_order"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_discovery_verification.rs"
+evidence_assertion = "withdrawing_the_rows_a_derived_fit_source_came_from_withdraws_the_claim"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_interventional_verification.rs"
+evidence_assertion = "degenerate_unknown_and_missing_regimes_are_refused_by_name"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_interventional_verification.rs"
+evidence_assertion = "finite_interventional_rows_follow_the_truncated_factorization_weights"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/mechanism_revision_interventional_verification.rs"
+evidence_assertion = "interventional_rows_separate_observationally_equivalent_structures_by_the_closed_form_weight"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/mechanism_revision_verification.rs"
 evidence_assertion = "a_bootstrap_of_rows_that_all_favour_one_candidate_has_no_weight_variance"
 basis = ["declares", "returns"]
@@ -6383,6 +6527,20 @@ fixtures = []
 why = "The sealed assessment of a standard-normal forecast at the outcomes 0 and 1 publishes the mean CRPS of the hand values 0.2336949772551 and 0.6024413576276163 (the closed form `y (2 Phi(y) - 1) + 2 phi(y) - 1 / sqrt(pi)` at `y = 0` and `y = 1`), and an exported artifact consumed against its retained identity replays the same report."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/predictive_check_verification.rs"
+evidence_assertion = "the_posterior_predictive_check_scores_the_observed_outcome_against_the_fitted_replicates"
+basis = ["declares"]
+fixtures = []
+why = "The posterior predictive check of the default prior on the linear data against the pinned posterior-predictive replicate law (closed-form mean moments, simulated spread and tails)."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/predictive_check_verification.rs"
+evidence_assertion = "the_prior_predictive_check_scores_the_observed_outcome_against_the_stated_prior_law"
+basis = ["declares"]
+fixtures = []
+why = "The prior predictive check of a tight explicit prior centred at 4 against the pinned Gaussian and half-normal replicate laws and their tails."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/predictive_score_interval_facade.rs"
 evidence_assertion = "the_published_score_interval_equals_the_student_t_reference_of_the_declared_dependence"
 basis = ["declares", "returns"]
@@ -6772,7 +6930,7 @@ fixtures = []
 evidence_test = "crates/antecedent/tests/recalc_composite_hand_utilities.rs"
 evidence_assertion = "composite_decision_equals_the_hand_utilities_of_the_analytic_front_door_response"
 basis = ["declares", "returns"]
-fixtures = ["assurance/verification/conformance/estimate/path_specific_edge_gformula", "assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
+fixtures = ["assurance/verification/conformance/estimate/path_specific_edge_gformula"]
 
 [[test]]
 evidence_test = "crates/antecedent/tests/recalc_design.rs"
@@ -6815,13 +6973,13 @@ fixtures = ["assurance/verification/conformance/recalculation/bayesian_retention
 evidence_test = "crates/antecedent/tests/recalc_static.rs"
 evidence_assertion = "empirical_refresh_reuses_only_unchanged_factor_inputs"
 basis = ["returns"]
-fixtures = ["assurance/verification/conformance/estimate/admg_frontdoor_functional", "assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
+fixtures = ["assurance/verification/conformance/estimate/admg_frontdoor_functional"]
 
 [[test]]
 evidence_test = "crates/antecedent/tests/recalc_static.rs"
 evidence_assertion = "frontdoor_actual_components_and_coordinate_reuse"
 basis = ["returns"]
-fixtures = ["assurance/verification/conformance/estimate/admg_frontdoor_functional", "assurance/verification/conformance/recalculation/checked_static_design", "assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
+fixtures = ["assurance/verification/conformance/estimate/admg_frontdoor_functional", "assurance/verification/conformance/recalculation/checked_static_design"]
 
 [[test]]
 evidence_test = "crates/antecedent/tests/recalc_static.rs"
@@ -6833,19 +6991,19 @@ fixtures = ["assurance/verification/conformance/estimate/admg_frontdoor_function
 evidence_test = "crates/antecedent/tests/recalc_static.rs"
 evidence_assertion = "graph_and_query_substitution_recheck_identification"
 basis = ["returns"]
-fixtures = ["assurance/verification/conformance/estimate/admg_frontdoor_functional", "assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
+fixtures = ["assurance/verification/conformance/estimate/admg_frontdoor_functional"]
 
 [[test]]
 evidence_test = "crates/antecedent/tests/recalc_static.rs"
 evidence_assertion = "refusal_is_transactional_and_receipts_do_not_grant_live_factors"
 basis = ["returns"]
-fixtures = ["assurance/verification/conformance/estimate/admg_frontdoor_functional", "assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
+fixtures = ["assurance/verification/conformance/estimate/admg_frontdoor_functional"]
 
 [[test]]
 evidence_test = "crates/antecedent/tests/recalc_static.rs"
 evidence_assertion = "verma_checked_scalar_functionals_match_enumerated_latent_scm"
 basis = ["declares", "returns"]
-fixtures = ["assurance/verification/conformance/recalculation/checked_static_design", "assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
+fixtures = ["assurance/verification/conformance/recalculation/checked_static_design"]
 
 [[test]]
 evidence_test = "crates/antecedent/tests/recalc_temporal.rs"
@@ -7324,6 +7482,41 @@ evidence_assertion = "the_compiled_discretized_bridge_equals_the_closed_form_gau
 basis = ["declares", "returns"]
 fixtures = []
 why = "The compiled discretized linear-Gaussian bridge of the chain `X = 1 + 2 e`, `M = 0.5 + 2 X + e`, `Y = -1 + 0.5 X + 3 M + 0.5 e` at four equal-probability levels has, for every variable, the interior edges `mu + sd (-z, 0, z)` (`z` the upper normal quartile) and cell values `mu + 4 sd (phi(z_j) - phi(z_{j+1}))` of its closed-form marginal (`N(1, 4)`, `N(2.5, 17)`, `N(7, 178.25)`), to 1e-11. Its compiled top-minus-bottom contrast `E[Y | do(X = x_3)] - E[Y | do(X = x_0)]` and both arm means equal, to 1e-10, the discretized law written out here: `M`'s row `N(0.5 + 2 x_j, 1)` and `Y`'s row `N(-1 + 0.5 x_j + 3 m_k, 0.25)` integrated over the cells by a series normal distribution function independent of the library's, then summed against the cell values. The closed form `0.5 + 6.5 x_j` and the computed error bound covering the discretization error are checked alongside."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/scoped_static_search_verification.rs"
+evidence_assertion = "a_false_fixed_statement_is_reported_not_honoured"
+basis = ["declares"]
+fixtures = []
+why = "fixing the true edge v1 - v2 absent removes it from the result; the full search keeps it"
+
+[[test]]
+evidence_test = "crates/antecedent/tests/scoped_static_search_verification.rs"
+evidence_assertion = "a_fixed_absent_pair_without_a_separating_set_leaves_its_triples_unresolved"
+basis = ["declares"]
+fixtures = []
+why = "without a separating set for v0, v2 the triple v0 - v1 - v2 is left unresolved, never a collider"
+
+[[test]]
+evidence_test = "crates/antecedent/tests/scoped_static_search_verification.rs"
+evidence_assertion = "a_justification_from_the_same_rows_is_refused"
+basis = ["declares"]
+fixtures = []
+why = "a source sharing rows with the data, one that is disjoint, and one with unknown rows"
+
+[[test]]
+evidence_test = "crates/antecedent/tests/scoped_static_search_verification.rs"
+evidence_assertion = "the_scoped_oracle_search_equals_the_full_search_restricted_to_the_scope"
+basis = ["declares"]
+fixtures = []
+why = "the class `v0 - v1`, `v1 -> v2`, `v3 -> v2` derived by hand; the scoped result equals the full one"
+
+[[test]]
+evidence_test = "crates/antecedent/tests/scoped_static_search_verification.rs"
+evidence_assertion = "the_scoped_search_runs_the_hand_counted_number_of_depth_zero_tests"
+basis = ["declares"]
+fixtures = []
+why = "6 pairs searched in full at depth zero, 3 under a scope that affects one of four variables"
 
 [[test]]
 evidence_test = "crates/antecedent/tests/sensitivity_facade_truth.rs"
@@ -9657,21 +9850,21 @@ why = "A treated unit that is exactly `0.6 d1 + 0.4 d2` before the intervention 
 evidence_test = "crates/antecedent/tests/target_constructed_refuters.rs"
 evidence_assertion = "a_declared_common_cause_and_graph_negative_controls_pass_on_a_sound_design"
 basis = ["declares", "returns"]
-fixtures = ["assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
+fixtures = []
 why = "`refute_prepared_target` on a simulated sound design (true effect 2): placebo, random common cause, bootstrap and graph negative controls all pass and the effect stays within .3 of 2"
 
 [[test]]
 evidence_test = "crates/antecedent/tests/target_constructed_refuters.rs"
 evidence_assertion = "the_retained_handle_passes_the_same_sound_design_and_keeps_the_effect_at_two"
 basis = ["declares", "returns"]
-fixtures = ["assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
+fixtures = []
 why = "The same sound design through the retained handle: the refuters read the preparation's own retained table, and again pass on the simulated truth (effect 2, no unobserved confounder)."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/target_native_validation.rs"
 evidence_assertion = "a_derivative_target_is_refuted_by_refits_of_its_own_program"
 basis = ["declares", "returns"]
-fixtures = ["assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/temporal_admg_derivative_known_truth.rs"

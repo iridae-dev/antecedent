@@ -49,8 +49,8 @@ sha256 = "35211f3ba5380a814eb8782bbbf8b4248ca21faa530ec9926c0fc3f456410fa8"
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-estimate/src/propensity/matching.rs"
-items = ["const BOUNDING_BOX_MIN_DIMENSION", "const DIRECT_RUN", "const MATCH_CANCELLATION_CHUNK", "enum CaliperScale", "enum SpatialIndex", "fn add_donor_usage", "fn check_label_lengths", "fn control_to_treated", "fn default", "fn donor_usage", "fn fit", "fn fit_linear_mean", "fn for_dimension", "fn from_donors", "fn match_diffs", "fn match_diffs_with", "fn match_nearest_k", "fn match_nearest_tied", "fn match_scalar_sorted", "fn match_target", "fn match_with_box_tree", "fn matched_outcome_diffs", "fn matched_point_effect", "fn matching_contrast", "fn mean_noise_inflation", "fn nearest", "fn new", "fn predict_linear", "fn prepare", "fn quote_exact_matching", "fn require_match_counts", "fn require_read_inference", "fn set_sizes", "fn treated_to_control", "fn with_caliper", "fn with_caliper_scale", "fn with_overlap", "fn with_sampling_weights", "struct MatchSide", "struct MatchedArms", "struct MatchedDiffs", "struct MatchedEffects", "struct MatchedEstimate", "struct MatchingSample", "struct PropensityMatching", "struct SortedScalarIndex", "struct TiedDonors"]
-sha256 = "23d50fe46000b3e32d7b84220acf5b90134c01eb225842fce6301803283f16d6"
+items = ["const BOUNDING_BOX_MIN_DIMENSION", "const DIRECT_RUN", "const MATCH_CANCELLATION_CHUNK", "enum CaliperScale", "enum SpatialIndex", "fn add_donor_usage", "fn check_label_lengths", "fn control_to_treated", "fn default", "fn donor_usage", "fn fit", "fn fit_kernel", "fn fit_linear_mean", "fn for_dimension", "fn from_donors", "fn match_diffs", "fn match_diffs_with", "fn match_nearest_k", "fn match_nearest_tied", "fn match_scalar_sorted", "fn match_target", "fn match_with_box_tree", "fn matched_outcome_diffs", "fn matched_point_effect", "fn matching_contrast", "fn mean_noise_inflation", "fn nearest", "fn new", "fn predict_linear", "fn prepare", "fn quote_exact_matching", "fn require_match_counts", "fn require_read_inference", "fn set_sizes", "fn treated_to_control", "fn with_caliper", "fn with_caliper_scale", "fn with_overlap", "fn with_sampling_weights", "struct MatchSide", "struct MatchedArms", "struct MatchedDiffs", "struct MatchedEffects", "struct MatchedEstimate", "struct MatchingSample", "struct PropensityMatching", "struct SortedScalarIndex", "struct TiedDonors"]
+sha256 = "8ebc01bd2e118fa93fc59c984c6d3e7b88f0bff136bae6926bc36ed432167770"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -62,7 +62,7 @@ sha256 = "a7117ae849251ac99674327216b65872aad74d651e24722b1a7ded173cd74422"
 role = "assertion"
 path = "crates/antecedent-estimate/tests/propensity_matching_reference.rs"
 items = ["fn cases", "fn close", "fn floats", "fn matched_effect_and_standard_error_match_the_exhaustive_reference"]
-sha256 = "aad0a7bbc3300dcd2a6189f854e5e1046616ce09dab2345f874abf35495bd825"
+sha256 = "1ea55f5ebe51211ac977df677dbc90b5e2291f88afb358f89b774a62bf6327fd"
 
 [[method_review.artifacts]]
 role = "reference"

@@ -146,6 +146,26 @@ def test_a_declaration_the_execution_cannot_hold_is_refused_before_anything_is_s
         )
 
 
+def test_a_store_the_admission_pool_cannot_hold_is_refused_before_anything_is_scored():
+    # One candidate on the schedule (4, 1024, 8) draws 1024 * 8 = 8_192 scores, each with a
+    # seed: 8_192 * 8 + 8_192 * 8 = 131_072 bytes. The request declaration is a few kilobytes
+    # (admitted at about eight times its length, so a limit of 100_000 bytes holds it), but the
+    # 131_072-byte store exceeds the 100_000 bytes the pool holds, so the compile refuses with
+    # the resource error naming the store, before anything is fitted or scored.
+    monte_carlo = dr.MonteCarlo(4, 1024, 8, 0.05)
+    limits = Execution(limits=ResourceLimits(memory_bytes=100_000))
+    for call in (sr.compile_for_study, sr.evaluate_for_study):
+        with pytest.raises(CausalError, match="Monte Carlo store"):
+            call(
+                _study_of(),
+                _bet(),
+                [_study("study-a")],
+                signal=_signal(),
+                monte_carlo=monte_carlo,
+                execution=limits,
+            )
+
+
 # ------------------------------------------------------------------------------ the decision
 
 

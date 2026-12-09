@@ -1,0 +1,5 @@
+# Pinned external baseline (oracle pin only). Capability inventory lives in domain TOMLs.
+project = "pymc"
+version = "5.28.5"
+source = "https://www.pymc.io/projects/docs/en/v5.28.5/"
+notes = "Reference implementation of prior and posterior predictive sampling (pymc.sample_prior_predictive, pymc.sample, pymc.sample_posterior_predictive) for the predictive-check fixture assurance/verification/conformance/bayesian/predictive_checks/. Run with arviz 0.20.0 (arviz.toml), scipy 1.14.1 (scipy.toml), numpy 2.1.3, pytensor 2.38.3 and matplotlib 3.9.4 (Agg, import compatibility for arviz only). Full dependency lock: assurance/verification/conformance/bayesian/predictive_checks/reference.py.lock."

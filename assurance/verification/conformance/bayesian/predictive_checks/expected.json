@@ -1,0 +1,607 @@
+{
+  "evidence_roles": [
+    "software",
+    "verification"
+  ],
+  "evidence_kind": "internal_known_truth",
+  "evidence_source": "crates/antecedent/tests/predictive_check_verification.rs",
+  "evidence_proposition": "The prior and posterior predictive checks of a Bayesian g-computation publish the observed mean and SD, the replicate mean and cross-row SD moments and the Monte Carlo tails that the stated replicate laws give, as sampled by PyMC (pm.sample_prior_predictive, pm.sample, pm.sample_posterior_predictive) and summarised by ArviZ (summary, mcse, plot_bpv t-statistic Bayesian p-value), with SciPy closed-form laws as the cross-check.",
+  "limitations": "One 20-row linear data set, one tight explicit prior for the prior check and the default prior for the posterior check. The library tails are 200-replicate Monte Carlo counts, so the comparison detects shifts larger than six Monte Carlo standard errors of those counts. The reference covers the replicate-law summaries and the raw tail probabilities of the observed mean and cross-row SD; the (1 + count) / (n + 1) convention, the two-sided doubling capped at 1 and the mean-only dispersion rule are asserted by the test from the published rule, not by PyMC or ArviZ. The posterior replicate law is the check defined in the repository (coefficients from the posterior, replicate variance SSR(beta) / chi2 with n + p degrees of freedom), built in PyMC as extra variables; PyMC's standard posterior predictive is recorded as context. The residual-shape and serial axes are not covered. No calibration.",
+  "data": {
+    "t": [
+      -9.5,
+      -8.5,
+      -7.5,
+      -6.5,
+      -5.5,
+      -4.5,
+      -3.5,
+      -2.5,
+      -1.5,
+      -0.5,
+      0.5,
+      1.5,
+      2.5,
+      3.5,
+      4.5,
+      5.5,
+      6.5,
+      7.5,
+      8.5,
+      9.5
+    ],
+    "y": [
+      2.0,
+      4.0,
+      3.0,
+      5.0,
+      4.0,
+      6.0,
+      5.0,
+      7.0,
+      6.0,
+      8.0,
+      7.0,
+      9.0,
+      8.0,
+      10.0,
+      9.0,
+      11.0,
+      10.0,
+      12.0,
+      11.0,
+      13.0
+    ],
+    "n_sims": 200,
+    "sigmas": 6.0,
+    "observed_mean": 7.5,
+    "observed_sd": 3.120391338480345
+  },
+  "prior_check": {
+    "model": "beta ~ N((4, 0), diag(1e-4, 1e-4)); replicate = X beta, no observation noise (residual prior has no finite mean)",
+    "pymc": {
+      "draws": 200000,
+      "seed": 20240611,
+      "function": "pymc.sample_prior_predictive (Deterministic fitted mean) + arviz.summary/mcse/plot_bpv",
+      "replicate_mean": {
+        "mean": 3.999982170375062,
+        "sd": 0.010003965375545657,
+        "kurtosis": 2.9903362922335956,
+        "mean_mcse": 2.243242895945018e-05,
+        "ess_bulk": 198906.7887630814
+      },
+      "replicate_dispersion": {
+        "mean": 0.04722977184619257,
+        "sd": 0.03571221142668959,
+        "kurtosis": 3.852994941675529,
+        "mean_mcse": 7.975342204725582e-05,
+        "ess_bulk": 200360.781572197
+      },
+      "bpv_labels": {
+        "location": "bpv=1.00",
+        "dispersion": "bpv=1.00"
+      },
+      "tail_probabilities": {
+        "loc_lo": 1.0,
+        "loc_up": 0.0,
+        "dis_lo": 1.0,
+        "dis_up": 0.0
+      },
+      "tail_probability_se": {
+        "loc_lo": 0.0,
+        "loc_up": 0.0,
+        "dis_lo": 0.0,
+        "dis_up": 0.0
+      }
+    },
+    "scipy_closed_form": {
+      "replicate_mean": {
+        "family": "normal",
+        "mean": 4.0,
+        "sd": 0.01,
+        "kurtosis": 3.0
+      },
+      "replicate_dispersion": {
+        "family": "half_normal",
+        "scale": 0.05916079783099616,
+        "mean": 0.047203487194131484,
+        "sd": 0.03566273680907658
+      },
+      "tail_probabilities": {
+        "location_lower": 1.0,
+        "location_upper": 0.0,
+        "dispersion_lower": 1.0,
+        "dispersion_upper": 0.0
+      }
+    },
+    "cross_check": {
+      "replicate_mean_mean": {
+        "pymc": 3.999982170375062,
+        "scipy": 4.0,
+        "monte_carlo_se": 2.243242895945018e-05,
+        "difference_in_se": -0.7948147287136198
+      },
+      "replicate_mean_sd": {
+        "pymc": 0.010003965375545657,
+        "scipy": 0.01,
+        "monte_carlo_se": 1.5822700671229955e-05,
+        "difference_in_se": 0.25061306714011805
+      },
+      "replicate_dispersion_mean": {
+        "pymc": 0.04722977184619257,
+        "scipy": 0.047203487194131484,
+        "monte_carlo_se": 7.975342204725582e-05,
+        "difference_in_se": 0.329573971703845
+      },
+      "replicate_dispersion_sd": {
+        "pymc": 0.03571221142668959,
+        "scipy": 0.03566273680907658,
+        "monte_carlo_se": 6.737998200835012e-05,
+        "difference_in_se": 0.7342628498606442
+      },
+      "location_lower_tail": {
+        "pymc": 1.0,
+        "scipy": 1.0
+      },
+      "location_upper_tail": {
+        "pymc": 0.0,
+        "scipy": 0.0
+      },
+      "dispersion_lower_tail": {
+        "pymc": 1.0,
+        "scipy": 1.0
+      },
+      "dispersion_upper_tail": {
+        "pymc": 0.0,
+        "scipy": 0.0
+      }
+    },
+    "predictive_mean": {
+      "expected": 3.999982170375062,
+      "monte_carlo_se": 0.000707387175580376,
+      "tolerance": 0.004244323053482256
+    },
+    "predictive_sd": {
+      "expected": 0.010003965375545657,
+      "monte_carlo_se": 0.0005002405315127183,
+      "tolerance": 0.0030014431890763096
+    },
+    "predictive_dispersion_mean": {
+      "expected": 0.04722977184619257,
+      "monte_carlo_se": 0.0025264937825474933,
+      "tolerance": 0.01515896269528496
+    },
+    "location_tails": {
+      "lower": {
+        "probability": 1.0,
+        "expected_reported": 1.0,
+        "monte_carlo_se": 0.0,
+        "tolerance": 1e-12
+      },
+      "upper": {
+        "probability": 0.0,
+        "expected_reported": 0.004975124378109453,
+        "monte_carlo_se": 0.0,
+        "tolerance": 1e-12
+      }
+    },
+    "dispersion_tails": {
+      "lower": {
+        "probability": 1.0,
+        "expected_reported": 1.0,
+        "monte_carlo_se": 0.0,
+        "tolerance": 1e-12
+      },
+      "upper": {
+        "probability": 0.0,
+        "expected_reported": 0.004975124378109453,
+        "monte_carlo_se": 0.0,
+        "tolerance": 1e-12
+      }
+    },
+    "p_value": {
+      "expected": 0.009950248756218905
+    },
+    "mean_only_dispersion_rule": {
+      "upper_tail_reported": 1.0,
+      "dispersion_p_value": 1.0
+    }
+  },
+  "posterior_check": {
+    "model": "beta | sigma2 ~ N(0, sigma2 10^2 I), sigma2 ~ InvGamma(.001, .001); replicate = X beta + sigma_rep eps, sigma_rep^2 = SSR(beta) / chi2_{n+p}",
+    "pymc": {
+      "draws": 200000,
+      "chains": 4,
+      "seed": 20240611,
+      "sampler": "pymc.sample (NUTS, target_accept 0.9, 2000 tuning draws) + pymc.sample_posterior_predictive",
+      "divergences": 0,
+      "r_hat_max": 1.0000255182636475,
+      "ess_bulk_min": 130716.18038191147,
+      "library_replicate": {
+        "replicate_mean": {
+          "mean": 7.496674555272586,
+          "sd": 0.25301029267126485,
+          "kurtosis": 3.417213741420331,
+          "mean_mcse": 0.0005845140579901348,
+          "ess_bulk": 188400.02331010633
+        },
+        "replicate_dispersion": {
+          "mean": 3.1217587389658417,
+          "sd": 0.25426660532685863,
+          "kurtosis": 3.402523935927691,
+          "mean_mcse": 0.0005959249566630301,
+          "ess_bulk": 182995.5387231717
+        },
+        "bpv_labels": {
+          "location": "bpv=0.51",
+          "dispersion": "bpv=0.51"
+        },
+        "tail_probabilities": {
+          "mean_le": 0.506195,
+          "mean_ge": 0.493805,
+          "sd_le": 0.50627,
+          "sd_ge": 0.49373
+        },
+        "tail_probability_se": {
+          "mean_le": 0.0011214497857686084,
+          "mean_ge": 0.0011214497857686078,
+          "sd_le": 0.0011278300428701298,
+          "sd_ge": 0.0011278300428701283
+        }
+      },
+      "standard_replicate": {
+        "note": "pymc.sample_posterior_predictive of y ~ N(X beta, sigma2): the textbook posterior predictive, recorded as context",
+        "replicate_mean": {
+          "mean": 7.496336319777984,
+          "sd": 0.2552066903595951,
+          "kurtosis": 3.360107492715633,
+          "mean_mcse": 0.0005880761507064152,
+          "ess_bulk": 189629.64821448002
+        },
+        "replicate_dispersion": {
+          "mean": 3.1256991946471335,
+          "sd": 0.25794937263320483,
+          "kurtosis": 3.389066231080431,
+          "mean_mcse": 0.0006043899051531959,
+          "ess_bulk": 183883.19218110054
+        },
+        "tail_probabilities": {
+          "mean_le": 0.506455,
+          "mean_ge": 0.493545,
+          "sd_le": 0.501215,
+          "sd_ge": 0.498785
+        }
+      }
+    },
+    "scipy_closed_form": {
+      "posterior": {
+        "mean": [
+          7.496251874062968,
+          0.5112705072104179
+        ],
+        "unit_covariance": [
+          [
+            0.04997501249375312,
+            0.0
+          ],
+          [
+            0.0,
+            0.0015037367859129938
+          ]
+        ],
+        "shape": 10.001,
+        "rate": 5.866123219506359,
+        "coefficient_covariance": [
+          [
+            0.032569667946308806,
+            0.0
+          ],
+          [
+            0.0,
+            0.0009800139179946758
+          ]
+        ],
+        "sigma2_mean": 0.6517190556056394
+      },
+      "expected_ssr_over_beta": 12.468797156495917,
+      "expected_sigma2_rep": 0.6234398578247959,
+      "replicate_mean_expected": 7.496251874062968,
+      "replicate_mean_variance": 0.0637416608375486
+    },
+    "cross_check": {
+      "beta_intercept_mean": {
+        "pymc": 7.496585484275024,
+        "scipy": 7.496251874062968,
+        "monte_carlo_se": 0.0004253236319066016,
+        "difference_in_se": 0.7843679189911915
+      },
+      "beta_slope_mean": {
+        "pymc": 0.5112718373722076,
+        "scipy": 0.5112705072104179,
+        "monte_carlo_se": 7.639963521923889e-05,
+        "difference_in_se": 0.017410577758614557
+      },
+      "sigma2_mean": {
+        "pymc": 0.6512435297556202,
+        "scipy": 0.6517190556056394,
+        "monte_carlo_se": 0.0006748431096207748,
+        "difference_in_se": -0.7046465218951677
+      },
+      "library_replicate_mean_mean": {
+        "pymc": 7.496674555272586,
+        "scipy": 7.496251874062968,
+        "monte_carlo_se": 0.0005845140579901348,
+        "difference_in_se": 0.7231326669393875
+      },
+      "library_replicate_mean_variance": {
+        "pymc": 0.06401420819759909,
+        "scipy": 0.0637416608375486,
+        "monte_carlo_se": 0.00022929438993929855,
+        "difference_in_se": 1.1886350997189215
+      }
+    },
+    "predictive_mean": {
+      "expected": 7.496674555272586,
+      "monte_carlo_se": 0.017852403316857456,
+      "tolerance": 0.10711441990114473
+    },
+    "predictive_sd": {
+      "expected": 0.25301029267126485,
+      "monte_carlo_se": 0.01394245278186719,
+      "tolerance": 0.08365471669120314
+    },
+    "predictive_dispersion_mean": {
+      "expected": 3.1217587389658417,
+      "monte_carlo_se": 0.017989237323360774,
+      "tolerance": 0.10793542394016464
+    },
+    "location_tails": {
+      "lower": {
+        "probability": 0.506195,
+        "expected_reported": 0.5086517412935323,
+        "monte_carlo_se": 0.03519443578447269,
+        "tolerance": 0.21116661470683615
+      },
+      "upper": {
+        "probability": 0.493805,
+        "expected_reported": 0.4963233830845771,
+        "monte_carlo_se": 0.03519443578447269,
+        "tolerance": 0.21116661470683615
+      }
+    },
+    "dispersion_tails": {
+      "lower": {
+        "probability": 0.50627,
+        "expected_reported": 0.508726368159204,
+        "monte_carlo_se": 0.03519457189327388,
+        "tolerance": 0.21116743135964328
+      },
+      "upper": {
+        "probability": 0.49373,
+        "expected_reported": 0.49624875621890546,
+        "monte_carlo_se": 0.03519457189327387,
+        "tolerance": 0.21116743135964322
+      }
+    },
+    "p_value": {
+      "expected": 0.9926467661691541,
+      "tolerance": 0.4223332294136723
+    },
+    "dispersion_p_value": {
+      "expected": 0.9924975124378109,
+      "tolerance": 0.42233486271928655
+    }
+  },
+  "generation": {
+    "script": "assurance/verification/conformance/bayesian/predictive_checks/reference.py",
+    "baseline_pins": [
+      "assurance/verification/baselines/pymc.toml",
+      "assurance/verification/baselines/arviz.toml",
+      "assurance/verification/baselines/scipy.toml"
+    ],
+    "env": "uv run --frozen --script assurance/verification/conformance/bayesian/predictive_checks/reference.py --check --self-test"
+  },
+  "reference": {
+    "project": "pymc",
+    "available": true,
+    "version": "5.28.5",
+    "versions": {
+      "pymc": "5.28.5",
+      "arviz": "0.20.0",
+      "scipy": "1.14.1",
+      "numpy": "2.1.3",
+      "pytensor": "2.38.3",
+      "matplotlib": "3.9.4",
+      "python": "3.12.13"
+    },
+    "command": "uv run --frozen --script assurance/verification/conformance/bayesian/predictive_checks/reference.py --check --self-test",
+    "generator_retained": true,
+    "note": "PyMC prior and posterior predictive sampling summarised by ArviZ on the declared data and stated replicate laws, cross-checked against SciPy closed forms; no Antecedent code is imported or run.",
+    "outputs": {
+      "prior_pymc": {
+        "draws": 200000,
+        "seed": 20240611,
+        "function": "pymc.sample_prior_predictive (Deterministic fitted mean) + arviz.summary/mcse/plot_bpv",
+        "replicate_mean": {
+          "mean": 3.999982170375062,
+          "sd": 0.010003965375545657,
+          "kurtosis": 2.9903362922335956,
+          "mean_mcse": 2.243242895945018e-05,
+          "ess_bulk": 198906.7887630814
+        },
+        "replicate_dispersion": {
+          "mean": 0.04722977184619257,
+          "sd": 0.03571221142668959,
+          "kurtosis": 3.852994941675529,
+          "mean_mcse": 7.975342204725582e-05,
+          "ess_bulk": 200360.781572197
+        },
+        "bpv_labels": {
+          "location": "bpv=1.00",
+          "dispersion": "bpv=1.00"
+        },
+        "tail_probabilities": {
+          "loc_lo": 1.0,
+          "loc_up": 0.0,
+          "dis_lo": 1.0,
+          "dis_up": 0.0
+        },
+        "tail_probability_se": {
+          "loc_lo": 0.0,
+          "loc_up": 0.0,
+          "dis_lo": 0.0,
+          "dis_up": 0.0
+        }
+      },
+      "prior_scipy": {
+        "replicate_mean": {
+          "family": "normal",
+          "mean": 4.0,
+          "sd": 0.01,
+          "kurtosis": 3.0
+        },
+        "replicate_dispersion": {
+          "family": "half_normal",
+          "scale": 0.05916079783099616,
+          "mean": 0.047203487194131484,
+          "sd": 0.03566273680907658
+        },
+        "tail_probabilities": {
+          "location_lower": 1.0,
+          "location_upper": 0.0,
+          "dispersion_lower": 1.0,
+          "dispersion_upper": 0.0
+        }
+      },
+      "posterior_pymc": {
+        "draws": 200000,
+        "chains": 4,
+        "seed": 20240611,
+        "sampler": "pymc.sample (NUTS, target_accept 0.9, 2000 tuning draws) + pymc.sample_posterior_predictive",
+        "divergences": 0,
+        "r_hat_max": 1.0000255182636475,
+        "ess_bulk_min": 130716.18038191147,
+        "library_replicate": {
+          "replicate_mean": {
+            "mean": 7.496674555272586,
+            "sd": 0.25301029267126485,
+            "kurtosis": 3.417213741420331,
+            "mean_mcse": 0.0005845140579901348,
+            "ess_bulk": 188400.02331010633
+          },
+          "replicate_dispersion": {
+            "mean": 3.1217587389658417,
+            "sd": 0.25426660532685863,
+            "kurtosis": 3.402523935927691,
+            "mean_mcse": 0.0005959249566630301,
+            "ess_bulk": 182995.5387231717
+          },
+          "bpv_labels": {
+            "location": "bpv=0.51",
+            "dispersion": "bpv=0.51"
+          },
+          "tail_probabilities": {
+            "mean_le": 0.506195,
+            "mean_ge": 0.493805,
+            "sd_le": 0.50627,
+            "sd_ge": 0.49373
+          },
+          "tail_probability_se": {
+            "mean_le": 0.0011214497857686084,
+            "mean_ge": 0.0011214497857686078,
+            "sd_le": 0.0011278300428701298,
+            "sd_ge": 0.0011278300428701283
+          }
+        },
+        "standard_replicate": {
+          "note": "pymc.sample_posterior_predictive of y ~ N(X beta, sigma2): the textbook posterior predictive, recorded as context",
+          "replicate_mean": {
+            "mean": 7.496336319777984,
+            "sd": 0.2552066903595951,
+            "kurtosis": 3.360107492715633,
+            "mean_mcse": 0.0005880761507064152,
+            "ess_bulk": 189629.64821448002
+          },
+          "replicate_dispersion": {
+            "mean": 3.1256991946471335,
+            "sd": 0.25794937263320483,
+            "kurtosis": 3.389066231080431,
+            "mean_mcse": 0.0006043899051531959,
+            "ess_bulk": 183883.19218110054
+          },
+          "tail_probabilities": {
+            "mean_le": 0.506455,
+            "mean_ge": 0.493545,
+            "sd_le": 0.501215,
+            "sd_ge": 0.498785
+          }
+        }
+      },
+      "posterior_scipy": {
+        "posterior": {
+          "mean": [
+            7.496251874062968,
+            0.5112705072104179
+          ],
+          "unit_covariance": [
+            [
+              0.04997501249375312,
+              0.0
+            ],
+            [
+              0.0,
+              0.0015037367859129938
+            ]
+          ],
+          "shape": 10.001,
+          "rate": 5.866123219506359,
+          "coefficient_covariance": [
+            [
+              0.032569667946308806,
+              0.0
+            ],
+            [
+              0.0,
+              0.0009800139179946758
+            ]
+          ],
+          "sigma2_mean": 0.6517190556056394
+        },
+        "expected_ssr_over_beta": 12.468797156495917,
+        "expected_sigma2_rep": 0.6234398578247959,
+        "replicate_mean_expected": 7.496251874062968,
+        "replicate_mean_variance": 0.0637416608375486
+      }
+    },
+    "generator": "assurance/verification/conformance/bayesian/predictive_checks/reference.py",
+    "environment_lock": "assurance/verification/conformance/bayesian/predictive_checks/reference.py.lock"
+  },
+  "oracle": {
+    "kind": "external_package",
+    "project": "PyMC",
+    "version": "5.28.5",
+    "method": "pymc.sample_prior_predictive (deterministic fitted-mean replicate) and pymc.sample plus pymc.sample_posterior_predictive (NUTS posterior, replicate variance SSR(beta) / chi2_{n+p}) with 200,000 replicates each; arviz.summary, arviz.mcse and the arviz.plot_bpv t-statistic Bayesian p-value for the replicate-law summaries and raw tail probabilities; scipy.stats closed-form laws as the cross-check",
+    "generator": "assurance/verification/conformance/bayesian/predictive_checks/reference.py",
+    "generator_retained": true,
+    "environment_lock": "assurance/verification/conformance/bayesian/predictive_checks/reference.py.lock",
+    "command": "uv run --frozen --script assurance/verification/conformance/bayesian/predictive_checks/reference.py --check --self-test",
+    "asserted_outputs": [
+      "data.observed_mean and data.observed_sd",
+      "prior and posterior predictive_mean, predictive_sd, predictive_dispersion_mean with tolerances",
+      "prior and posterior location_tails and dispersion_tails expected_reported with tolerances (finite-sample convention applied to the PyMC raw tail probability)",
+      "prior and posterior p_value and dispersion_p_value (two-sided rule applied to those tails)"
+    ],
+    "context_only_outputs": [
+      "data.t",
+      "data.y",
+      "prior_check.pymc",
+      "prior_check.scipy_closed_form",
+      "prior_check.cross_check",
+      "posterior_check.pymc",
+      "posterior_check.scipy_closed_form",
+      "posterior_check.cross_check",
+      "reference.outputs"
+    ],
+    "executing_assertion": "crates/antecedent/tests/predictive_check_verification.rs"
+  }
+}

@@ -42,14 +42,14 @@ record_sha256 = "3c03f7de4126423f36861a117bf2b19e442be99281c8b6ee4d5f5ef2be30661
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-estimate/src/temporal_mediation.rs"
-items = ["fn coefficient_covariance", "fn coefficient_variance", "fn column", "fn default", "fn estimate", "fn estimate_from_fit", "fn estimate_with_adjustment", "fn estimate_with_extras", "fn fit_design", "fn iid_se", "fn mediation_design", "fn new", "fn ols_fit_with_residuals", "fn ols_mechanism", "fn ols_two_col", "fn outcome_fit", "fn prepare_design_with_gaps", "fn reduced_fit", "fn treatment_lag", "fn validate", "fn with_allow_gaps", "fn with_allow_iid_sobel_se", "struct ContrastFit", "struct MediationDesign", "struct TemporalMediationEstimate", "struct TemporalMediationEstimator", "type OlsColumns", "type OlsFit"]
-sha256 = "8ac2b5be2d3155b91e63455c2ac54e9f7423e47de344918e96dd3207e69d9507"
+items = ["fn coefficient_covariance", "fn coefficient_variance", "fn column", "fn default", "fn estimate", "fn estimate_from_fit", "fn estimate_kernel", "fn estimate_with_adjustment", "fn estimate_with_adjustment_kernel", "fn estimate_with_extras", "fn estimate_with_extras_kernel", "fn fit_design", "fn iid_se", "fn mediation_design", "fn new", "fn ols_fit_with_residuals", "fn ols_mechanism", "fn ols_two_col", "fn outcome_fit", "fn prepare_design_with_gaps", "fn reduced_fit", "fn treatment_lag", "fn validate", "fn with_allow_gaps", "fn with_allow_iid_sobel_se", "struct ContrastFit", "struct MediationDesign", "struct TemporalMediationEstimate", "struct TemporalMediationEstimator", "type OlsColumns", "type OlsFit"]
+sha256 = "44774f35edbad3e379fdaa38db7b652340ec9dcd7da1a83d628d6db55a85a9e6"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent-estimate/tests/temporal_mediation_reference.rs"
 items = ["fn a_declared_target_population_is_refused_and_extra_horizons_read_the_first", "fn close", "fn floats", "fn mediation_effects_and_standard_errors_match_the_exact_reference"]
-sha256 = "bd15578f3cf89e9d5be73210471a4a24f8c755634725b43fcd58c8288b4c96b4"
+sha256 = "70e984e702647e6b1c0f8560ccb80a9f3626667af32c1d33dce17a02d1b9c088"
 
 [[method_review.artifacts]]
 role = "reference"
