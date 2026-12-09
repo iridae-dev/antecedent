@@ -1,9 +1,8 @@
 //! End-to-end subject-owned sequential randomized regime value.
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "integration test asserts exact deterministic estimates and builds fixtures from small nonnegative counts"
+    reason = "integration test builds fixtures from small nonnegative counts"
 )]
 
 use antecedent::Study;
@@ -14,6 +13,16 @@ use std::sync::Arc;
 
 #[path = "common/retained_graphless.rs"]
 mod retained_graphless;
+
+/// The bits of an optional interval, so equality is bit equality.
+fn interval_bits(interval: Option<[f64; 2]>) -> Option<[u64; 2]> {
+    interval.map(|bounds| bounds.map(f64::to_bits))
+}
+
+/// The bits of an optional value, so equality is bit equality.
+fn value_bits(value: Option<f64>) -> Option<u64> {
+    value.map(f64::to_bits)
+}
 
 fn query() -> LongitudinalRegimeQuery {
     LongitudinalRegimeQuery {
@@ -199,8 +208,8 @@ fn four_period_sequential_dr_interval_matches_the_forward_score_and_replays() {
         .unwrap();
     let consumed = antecedent_io::replay_analysis_result(&sourced).unwrap();
     assert_eq!(
-        consumed.body.longitudinal_regime.as_ref().unwrap().value_interval_95,
-        Some(interval)
+        interval_bits(consumed.body.longitudinal_regime.as_ref().unwrap().value_interval_95),
+        interval_bits(Some(interval))
     );
     assert!(
         !consumed.acceptance.unresolved.iter().any(|reason| {
@@ -222,12 +231,21 @@ fn four_period_sequential_dr_interval_matches_the_forward_score_and_replays() {
     let bundle_replay =
         consume(&bundle_bytes, &bundle_identity, &SuppliedSources::default()).unwrap();
     assert!(bundle_replay.all_verified());
-    assert_eq!(bundle_replay.value("regime", "regime_value"), Some(fit.value));
-    assert_eq!(bundle_replay.value("regime", "lower_95"), Some(interval[0]));
+    assert_eq!(
+        value_bits(bundle_replay.value("regime", "regime_value")),
+        value_bits(Some(fit.value))
+    );
+    assert_eq!(
+        value_bits(bundle_replay.value("regime", "lower_95")),
+        value_bits(Some(interval[0]))
+    );
     let mut compact_bundle = BundleBuilder::new();
     assert!(compact_bundle.add_detected_artifact(Some("regime"), &bytes).is_err());
     let (_, header, mut body) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
-    assert_eq!(body.longitudinal_regime.as_ref().unwrap().value_interval_95, Some(interval));
+    assert_eq!(
+        interval_bits(body.longitudinal_regime.as_ref().unwrap().value_interval_95),
+        interval_bits(Some(interval))
+    );
     body.longitudinal_regime.as_mut().unwrap().value_interval_95 = Some([0.0, 0.0]);
     assert!(
         antecedent_io::encode_analysis_result_artifact(
@@ -280,8 +298,14 @@ fn four_period_sequential_dr_interval_matches_the_forward_score_and_replays() {
     );
     let mut prepared = prepared;
     let placeholder_fit = rebind_estimate(&mut prepared, placeholder_table, &ctx).unwrap();
-    assert_eq!(placeholder_fit.longitudinal_regime().unwrap().value, fit.value);
-    assert_eq!(placeholder_fit.longitudinal_regime().unwrap().value_interval_95, Some(interval));
+    antecedent_test_support::assert_bits_eq(
+        placeholder_fit.longitudinal_regime().unwrap().value,
+        fit.value,
+    );
+    assert_eq!(
+        interval_bits(placeholder_fit.longitudinal_regime().unwrap().value_interval_95),
+        interval_bits(Some(interval))
+    );
 
     let revised: Vec<_> = outcomes.iter().map(|y| y + 1.0).collect();
     let data_revised = TabularData::from_f64_columns([("outcome", revised.as_slice())]).unwrap();
@@ -298,8 +322,8 @@ fn four_period_sequential_dr_interval_matches_the_forward_score_and_replays() {
         consume(&revised_bundle_bytes, &revised_identity, &SuppliedSources::default()).unwrap();
     assert!(replay.all_verified());
     assert_eq!(
-        replay.value("regime", "regime_value"),
-        Some(revised_fit.longitudinal_regime().unwrap().value)
+        value_bits(replay.value("regime", "regime_value")),
+        value_bits(Some(revised_fit.longitudinal_regime().unwrap().value))
     );
 
     // A different supplied Q law still publishes at adequate support, but does not
@@ -412,10 +436,10 @@ fn fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstrap
         for eval_fold in if external { 1..2 } else { 0..2 } {
             let training = &groups[1 - eval_fold];
             for &i in &groups[eval_fold] {
-                let matching = training
-                    .iter()
-                    .copied()
-                    .filter(|&j| original_index[j] % 4 == 3 && baseline[j] == baseline[i]);
+                let matching = training.iter().copied().filter(|&j| {
+                    original_index[j] % 4 == 3
+                        && antecedent_test_support::bits_eq(baseline[j], baseline[i])
+                });
                 let (sum, count) =
                     matching.fold((0.0, 0), |(sum, count), j| (sum + outcomes[j], count + 1));
                 assert!(count > 0);
@@ -490,13 +514,16 @@ fn fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstrap
             .unwrap();
         let consumed = antecedent_io::replay_analysis_result(&sourced).unwrap();
         assert!(consumed.acceptance.accepts_as_claim(), "{:?}", consumed.acceptance.unresolved);
-        assert_eq!(consumed.body.longitudinal_regime.unwrap().value_interval_95, Some(interval));
+        assert_eq!(
+            interval_bits(consumed.body.longitudinal_regime.unwrap().value_interval_95),
+            interval_bits(Some(interval))
+        );
         let mut builder = BundleBuilder::new();
         builder.add_detected_artifact(Some("fit"), &sourced).unwrap();
         let bundle = builder.build().unwrap();
         let bytes = export_bundle(&bundle, "fitted-q-bundle").unwrap();
         let replayed = consume(&bytes, bundle.identity(), &SuppliedSources::default()).unwrap();
-        assert_eq!(replayed.value("fit", "upper_95"), Some(interval[1]));
+        assert_eq!(value_bits(replayed.value("fit", "upper_95")), value_bits(Some(interval[1])));
     }
 
     q.calibration_design = None;

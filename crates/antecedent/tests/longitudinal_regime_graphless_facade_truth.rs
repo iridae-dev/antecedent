@@ -6,11 +6,10 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    reason = "integration test builds fixtures from small nonnegative counts and compares closed forms"
+    reason = "integration test builds fixtures from small nonnegative counts"
 )]
 
 use antecedent::prelude::ExecutionContext;
@@ -132,7 +131,7 @@ fn orthogonal_two_period_ols(y: &[f64], t1: &[f64], t2: &[f64]) -> ([f64; 3], [f
         let (sum, count) = y
             .iter()
             .zip(t)
-            .filter(|(_, v)| (**v == 1.0) == on)
+            .filter(|(_, v)| antecedent_test_support::bits_eq(**v, 1.0) == on)
             .fold((0.0, 0.0), |(s, c), (value, _)| (s + value, c + 1.0));
         sum / count
     };

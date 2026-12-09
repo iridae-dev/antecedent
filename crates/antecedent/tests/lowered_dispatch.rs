@@ -214,17 +214,17 @@ fn dispatch_refuses_a_plan_without_a_lowered_program() {
     let plan = study.compile_logical().unwrap().compile_physical(&ctx).unwrap();
     assert!(plan.lowered().is_none(), "the logical plan alone lowers no program");
     let refusal = study.execute(&plan, &ctx).unwrap_err();
-    assert!(refusal.to_string().contains("route_not_lowered"), "{refusal}");
+    assert_eq!(refusal.reason_code(), Some("route_not_lowered"), "{refusal}");
     let compiled = study.compile(&ctx).unwrap();
     let lowered = compiled.lowered().expect("compile attaches a lowered program");
     let result = study.execute(&compiled, &ctx).unwrap();
     assert_eq!(result.lowered_program_identity(), Some(lowered.identity()));
 }
 
-/// The refusal text of a result that must be an error.
-fn refusal_text<T, E: std::fmt::Display>(result: Result<T, E>) -> String {
+/// The registered reason code of a result that must be a refusal.
+fn refusal_code<T>(result: Result<T, antecedent::CausalError>) -> Option<String> {
     match result {
-        Err(error) => error.to_string(),
+        Err(error) => error.reason_code().map(str::to_owned),
         Ok(_) => panic!("the call must be refused"),
     }
 }
@@ -236,13 +236,13 @@ fn lowered_dispatch_refuses_public_builder_reentry() {
     let plan = study.compile(&ctx).unwrap();
     let inside = ctx.enter_lowered_dispatch(plan.lowered().unwrap().identity());
     let compiled = study.compile(&inside).unwrap_err();
-    assert!(compiled.to_string().contains("public_builder_reentry"), "{compiled}");
-    for (what, text) in [
-        ("prepare", refusal_text(study.prepare(&inside))),
-        ("a one-shot run", refusal_text(study.run(&inside))),
-        ("another study's run", refusal_text(graph_posterior_study().run(&inside))),
+    assert_eq!(compiled.reason_code(), Some("public_builder_reentry"), "{compiled}");
+    for (what, code) in [
+        ("prepare", refusal_code(study.prepare(&inside))),
+        ("a one-shot run", refusal_code(study.run(&inside))),
+        ("another study's run", refusal_code(graph_posterior_study().run(&inside))),
     ] {
-        assert!(text.contains("reason=public_builder_reentry"), "{what} inside a dispatch: {text}");
+        assert_eq!(code.as_deref(), Some("public_builder_reentry"), "{what} inside a dispatch");
     }
 }
 
@@ -299,10 +299,10 @@ fn a_compiled_single_graph_plan_executes_its_retained_identification() {
         let (other_ctx, other_sink) = recording_ctx(13);
         let foreign = static_effect_study().compile(&other_ctx).unwrap();
         let fresh = study.execute(&foreign, &other_ctx);
-        let text = refusal_text(fresh);
-        assert!(
-            text.contains("reason=route_not_lowered: the plan was lowered for StaticAteDag but"),
-            "{family}: a foreign plan's lowered cell does not match: {text}"
+        assert_eq!(
+            refusal_code(fresh).as_deref(),
+            Some("route_not_lowered"),
+            "{family}: a foreign plan's lowered cell does not match"
         );
         assert_eq!(identify_computations(&other_sink), 1, "{family}: only the foreign compile");
     }
@@ -354,13 +354,12 @@ fn a_plan_compiled_for_another_study_of_the_same_cell_is_refused() {
     );
     assert_ne!(own_plan.lowered_program_identity(), other_plan.lowered_program_identity());
     let identified = identify_computations(&sink);
-    let text = refusal_text(own.execute(&other_plan, &ctx));
-    assert!(
-        text.contains("reason=route_not_lowered: the plan was compiled for a different study"),
-        "{text}"
+    assert_eq!(
+        refusal_code(own.execute(&other_plan, &ctx)).as_deref(),
+        Some("route_not_lowered"),
+        "a plan compiled for a different study"
     );
-    let text = refusal_text(other.execute(&own_plan, &ctx));
-    assert!(text.contains("route_not_lowered"), "{text}");
+    assert_eq!(refusal_code(other.execute(&own_plan, &ctx)).as_deref(), Some("route_not_lowered"));
     assert_eq!(identify_computations(&sink), identified, "the refusal precedes any execution");
     // Each study still executes its own plan and stamps its own program.
     let result = own.execute(&own_plan, &ctx).unwrap();
@@ -391,21 +390,19 @@ fn a_validated_run_honours_the_supplied_plan_or_refuses_it() {
     let study = validated_structural_study(100);
     // An unlowered plan is refused before the refit path prepares its own.
     let logical = study.compile_logical().unwrap().compile_physical(&ctx).unwrap();
-    let text = refusal_text(study.execute(&logical, &ctx));
-    assert!(text.contains("route_not_lowered"), "{text}");
+    assert_eq!(refusal_code(study.execute(&logical, &ctx)).as_deref(), Some("route_not_lowered"));
     // So is the plan of a different study of the same cell, and of another cell.
     let other = validated_structural_study(50).compile(&ctx).unwrap();
-    let text = refusal_text(study.execute(&other, &ctx));
-    assert!(
-        text.contains("route_not_lowered: the plan was compiled for a different study"),
-        "{text}"
+    assert_eq!(
+        refusal_code(study.execute(&other, &ctx)).as_deref(),
+        Some("route_not_lowered"),
+        "a plan compiled for a different study"
     );
     let foreign = static_effect_study().compile(&ctx).unwrap();
-    let text = refusal_text(study.execute(&foreign, &ctx));
-    assert!(text.contains("route_not_lowered"), "{text}");
+    assert_eq!(refusal_code(study.execute(&foreign, &ctx)).as_deref(), Some("route_not_lowered"));
     // Its own plan is accepted: whatever the validated refit reports, it is not a plan refusal.
     let own = study.compile(&ctx).unwrap();
     if let Err(error) = study.execute(&own, &ctx) {
-        assert!(!error.to_string().contains("route_not_lowered"), "{error}");
+        assert_ne!(error.reason_code(), Some("route_not_lowered"), "{error}");
     }
 }

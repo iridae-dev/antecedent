@@ -2,10 +2,9 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "integration test asserts exact deterministic estimates and builds fixtures from small nonnegative counts"
+    reason = "integration test builds fixtures from small nonnegative counts"
 )]
 
 use antecedent::prelude::ExecutionContext;
@@ -16,6 +15,11 @@ use std::sync::Arc;
 
 #[path = "common/retained_graphless.rs"]
 mod retained_graphless;
+
+/// The bits of an optional interval, so equality is bit equality.
+fn interval_bits(interval: Option<[f64; 2]>) -> Option<[u64; 2]> {
+    interval.map(|bounds| bounds.map(f64::to_bits))
+}
 
 fn query() -> LongitudinalRegimeQuery {
     LongitudinalRegimeQuery {
@@ -67,7 +71,7 @@ fn orthogonal_two_period_ols(y: &[f64], t1: &[f64], t2: &[f64]) -> ([f64; 3], [f
         let (sum, count) = y
             .iter()
             .zip(t)
-            .filter(|(_, v)| (**v == 1.0) == on)
+            .filter(|(_, v)| antecedent_test_support::bits_eq(**v, 1.0) == on)
             .fold((0.0, 0.0), |(s, c), (value, _)| (s + value, c + 1.0));
         sum / count
     };
@@ -223,7 +227,10 @@ fn retained_additive_msm_intervals_include_intercept_and_period_effects() {
     let bytes =
         prepared.encode_contracted_result(&result, "longitudinal-msm-interval", &ctx).unwrap();
     let (_, header, mut body) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
-    assert_eq!(body.longitudinal_regime.as_ref().unwrap().value_interval_95, Some(intercept));
+    assert_eq!(
+        interval_bits(body.longitudinal_regime.as_ref().unwrap().value_interval_95),
+        interval_bits(Some(intercept))
+    );
     body.longitudinal_regime.as_mut().unwrap().period_intervals_95[0] = [0.0, 0.0];
     assert!(
         antecedent_io::encode_analysis_result_artifact(&body, header.variable_names, "forged-msm")
@@ -241,13 +248,13 @@ fn known_truth_value_is_retained_and_point_only_artifact_round_trips() {
         .unwrap();
     let ctx = ExecutionContext::for_tests(97);
     let direct = study.run(&ctx).unwrap();
-    assert_eq!(direct.longitudinal_regime().unwrap().value, 4.0);
+    antecedent_test_support::assert_bits_eq(direct.longitudinal_regime().unwrap().value, 4.0);
     let mut prepared = study.prepare(&ctx).unwrap();
     let first = prepared.estimate(&data, &ctx).unwrap();
     let regime = first.longitudinal_regime().unwrap();
-    assert_eq!(regime.value, 4.0);
-    assert_eq!(regime.effective_sample_size, 1.0);
-    assert_eq!(regime.matched_observed_fraction, 0.25);
+    antecedent_test_support::assert_bits_eq(regime.value, 4.0);
+    antecedent_test_support::assert_bits_eq(regime.effective_sample_size, 1.0);
+    antecedent_test_support::assert_bits_eq(regime.matched_observed_fraction, 0.25);
     assert_eq!(&*regime.uncertainty, "point_only_no_interval");
     assert!(matches!(first.estimate(), PrimaryEstimate::NotAnEffect));
     assert!(first.identification.required_assumptions.entries.iter().any(|record| {
@@ -256,7 +263,7 @@ fn known_truth_value_is_retained_and_point_only_artifact_round_trips() {
     }));
     let bytes = prepared.encode_contracted_result(&first, "longitudinal-regime", &ctx).unwrap();
     let (_, header, body) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
-    assert_eq!(body.longitudinal_regime.as_ref().unwrap().value, 4.0);
+    antecedent_test_support::assert_bits_eq(body.longitudinal_regime.as_ref().unwrap().value, 4.0);
     assert_eq!(body.estimate, None);
     assert_eq!(body.standard_error, None);
     assert_eq!(body.interval_lower, None);
@@ -321,7 +328,10 @@ fn retained_subject_ipw_interval_round_trips_with_dynamic_rule_identity() {
     assert_eq!(regime.uncertainty.as_ref(), "pointwise_subject_score_95");
     let bytes = prepared.encode_contracted_result(&result, "regime-ipw-interval", &ctx).unwrap();
     let (_, header, mut body) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
-    assert_eq!(body.longitudinal_regime.as_ref().unwrap().value_interval_95, Some(interval));
+    assert_eq!(
+        interval_bits(body.longitudinal_regime.as_ref().unwrap().value_interval_95),
+        interval_bits(Some(interval))
+    );
     body.longitudinal_regime.as_mut().unwrap().value_interval_95 = Some([4.0, 4.0]);
     assert!(
         antecedent_io::encode_analysis_result_artifact(
@@ -349,7 +359,7 @@ fn materialized_dynamic_rule_identity_survives_native_query_and_result_artifacts
     let prepared = study.prepare(&ctx).unwrap();
     let result = prepared.estimate(&data, &ctx).unwrap();
     let fit = result.longitudinal_regime().unwrap();
-    assert_eq!(fit.value, 4.0);
+    antecedent_test_support::assert_bits_eq(fit.value, 4.0);
     assert_eq!(fit.rule_id.as_deref(), Some("adaptive-threshold"));
     assert_eq!(&*fit.uncertainty, "point_only_no_interval");
     let bytes = prepared.encode_contracted_result(&result, "dynamic-regime", &ctx).unwrap();
@@ -408,9 +418,9 @@ fn known_truth_g_formula_is_retained_and_artifact_identifies_method() {
     let prepared = study.prepare(&ctx).unwrap();
     let result = prepared.estimate(&data, &ctx).unwrap();
     let value = result.longitudinal_regime().unwrap();
-    assert_eq!(value.value, 3.5);
+    antecedent_test_support::assert_bits_eq(value.value, 3.5);
     assert_eq!(&*value.method, "g_formula");
-    assert_eq!(value.effective_sample_size, 4.0);
+    antecedent_test_support::assert_bits_eq(value.effective_sample_size, 4.0);
     assert_eq!(&*value.uncertainty, "point_only_no_interval");
     assert!(result.identification.required_assumptions.entries.iter().any(|record| {
         matches!(&record.assumption, antecedent_core::Assumption::Custom { id, .. }
@@ -468,7 +478,7 @@ fn fixed_known_q_g_formula_interval_round_trips_and_refuses_forged_provenance() 
         .unwrap();
     let result = prepared.estimate(&data, &ctx).unwrap();
     let value = result.longitudinal_regime().unwrap();
-    assert_eq!(value.value, 3.0);
+    antecedent_test_support::assert_bits_eq(value.value, 3.0);
     let interval = value.value_interval_95.unwrap();
     // Each subject's plug-in score is 3 + 0.5 x with x = -1 or +1 in equal halves: sample
     // standard deviation 0.5 * sqrt(400 / 399), so the mean has standard error that over 20.
@@ -479,7 +489,10 @@ fn fixed_known_q_g_formula_interval_round_trips_and_refuses_forged_provenance() 
     assert_eq!(value.uncertainty.as_ref(), "pointwise_subject_score_conditional_fixed_known_q_95");
     let encoded = prepared.encode_contracted_result(&result, "fixed-known-q", &ctx).unwrap();
     let (_, header, body) = antecedent_io::decode_analysis_result_artifact(&encoded).unwrap();
-    assert_eq!(body.longitudinal_regime.as_ref().unwrap().value_interval_95, Some(interval));
+    assert_eq!(
+        interval_bits(body.longitudinal_regime.as_ref().unwrap().value_interval_95),
+        interval_bits(Some(interval))
+    );
     assert!(matches!(&body.query, antecedent_io::CausalQueryWire::LongitudinalRegime(query)
         if query.known_fixed_outcome_predictions));
     let mut forged = body;
@@ -529,7 +542,7 @@ fn sequential_dr_known_truth_dropout_and_artifact_round_trip() {
     let value = result.longitudinal_regime().unwrap();
     assert_eq!(&*value.method, "sequential_dr");
     assert!((value.value - 46.5 / 4.0).abs() < 1e-12);
-    assert_eq!(value.maximum_weight, 6.25);
+    antecedent_test_support::assert_bits_eq(value.maximum_weight, 6.25);
     assert_eq!(&*value.uncertainty, "point_only_no_interval");
     assert_eq!(value.value_interval_95, None);
     assert_eq!(
@@ -876,7 +889,10 @@ fn three_period_sequential_dr_interval_round_trips_and_refuses_uncalibrated_hori
     }));
     let bytes = prepared.encode_contracted_result(&result, "three-period-dr", &ctx).unwrap();
     let (_, header, mut body) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
-    assert_eq!(body.longitudinal_regime.as_ref().unwrap().value_interval_95, fit.value_interval_95);
+    assert_eq!(
+        interval_bits(body.longitudinal_regime.as_ref().unwrap().value_interval_95),
+        interval_bits(fit.value_interval_95)
+    );
     body.longitudinal_regime.as_mut().unwrap().value_interval_95 = Some([0.0, 0.0]);
     assert!(
         antecedent_io::encode_analysis_result_artifact(

@@ -1,9 +1,8 @@
 //! Retained fuzzy RD and regression-kink route evidence.
 #![allow(
-    clippy::float_cmp,
     clippy::collapsible_else_if,
     clippy::if_not_else,
-    reason = "integration test asserts exact deterministic estimates; fixture branching mirrors the design layout"
+    reason = "fixture branching mirrors the design layout"
 )]
 
 use antecedent::prelude::ExecutionContext;
@@ -97,13 +96,24 @@ fn retained_fuzzy_rd_recovers_truth_and_round_trips_calibrated_interval() {
         query.kink,
     )
     .unwrap();
-    assert_eq!(fit.standard_error, direct.standard_error);
-    assert_eq!(fit.reduced_form_standard_error, direct.reduced_form_standard_error);
-    assert_eq!(fit.first_stage_standard_error, direct.first_stage_standard_error);
-    assert_eq!((fit.cutoff, fit.bandwidth, fit.kink), (query.cutoff, query.bandwidth, query.kink));
+    antecedent_test_support::assert_bits_eq(fit.standard_error, direct.standard_error);
+    antecedent_test_support::assert_bits_eq(
+        fit.reduced_form_standard_error,
+        direct.reduced_form_standard_error,
+    );
+    antecedent_test_support::assert_bits_eq(
+        fit.first_stage_standard_error,
+        direct.first_stage_standard_error,
+    );
+    antecedent_test_support::assert_bits_eq(fit.cutoff, query.cutoff);
+    antecedent_test_support::assert_bits_eq(fit.bandwidth, query.bandwidth);
+    assert_eq!(fit.kink, query.kink);
     assert_eq!(fit.uncertainty.as_ref(), "rbc_hc0_delta_normal_fixed_bandwidth");
     assert_eq!(result.interval().as_ref().unwrap().method, IntervalMethod::AnalyticSe);
-    assert_eq!(result.estimate().as_effect().unwrap().se_analytic(), fit.standard_error);
+    antecedent_test_support::assert_bits_eq(
+        result.estimate().as_effect().unwrap().se_analytic(),
+        fit.standard_error,
+    );
     assert!(
         result.identification.required_assumptions.entries.iter().any(|record| format!(
             "{:?}",
@@ -113,12 +123,15 @@ fn retained_fuzzy_rd_recovers_truth_and_round_trips_calibrated_interval() {
     );
     let bytes = prepared.encode_contracted_result(&result, "fuzzy-rd", &ctx).unwrap();
     let (_, header, body) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
-    assert_eq!(body.local_polynomial_ratio.as_ref().unwrap().effect, fit.effect);
-    assert_eq!(
-        body.local_polynomial_ratio.as_ref().unwrap().first_stage_standard_error,
-        direct.first_stage_standard_error
+    antecedent_test_support::assert_bits_eq(
+        body.local_polynomial_ratio.as_ref().unwrap().effect,
+        fit.effect,
     );
-    assert_eq!(body.standard_error, Some(fit.standard_error));
+    antecedent_test_support::assert_bits_eq(
+        body.local_polynomial_ratio.as_ref().unwrap().first_stage_standard_error,
+        direct.first_stage_standard_error,
+    );
+    assert_eq!(body.standard_error.map(f64::to_bits), Some(fit.standard_error.to_bits()));
     assert!(body.local_polynomial_ratio.as_ref().unwrap().ci_lower.unwrap() < fit.effect);
     assert!(body.local_polynomial_ratio.as_ref().unwrap().ci_upper.unwrap() > fit.effect);
     assert_eq!(
@@ -127,35 +140,32 @@ fn retained_fuzzy_rd_recovers_truth_and_round_trips_calibrated_interval() {
     );
     let mut fabricated = body.clone();
     fabricated.local_polynomial_ratio.as_mut().unwrap().ci_lower = Some(2.0);
-    let refused = (antecedent_io::encode_analysis_result_artifact(
+    let refused = antecedent_io::encode_analysis_result_artifact(
         &fabricated,
         header.variable_names.clone(),
         "fabricated",
     )
-    .unwrap_err())
-    .to_string();
-    assert!(refused.contains("invalid local ratio support or fabricated interval"), "{refused}");
+    .unwrap_err();
+    assert!(matches!(refused, antecedent_io::IoError::Convert(_)), "{refused}");
     let mut mismatched = body.clone();
     mismatched.local_polynomial_ratio.as_mut().unwrap().bandwidth = 0.5;
-    let refused = (antecedent_io::encode_analysis_result_artifact(
+    let refused = antecedent_io::encode_analysis_result_artifact(
         &mismatched,
         header.variable_names.clone(),
         "mismatched",
     )
-    .unwrap_err())
-    .to_string();
-    assert!(refused.contains("invalid local ratio support or fabricated interval"), "{refused}");
+    .unwrap_err();
+    assert!(matches!(refused, antecedent_io::IoError::Convert(_)), "{refused}");
     let mut forged_support = body.clone();
     forged_support.local_polynomial_ratio.as_mut().unwrap().graphless_support_status =
         Some("not_supported".into());
-    let refused = (antecedent_io::encode_analysis_result_artifact(
+    let refused = antecedent_io::encode_analysis_result_artifact(
         &forged_support,
         header.variable_names,
         "forged-support",
     )
-    .unwrap_err())
-    .to_string();
-    assert!(refused.contains("invalid local ratio support or fabricated interval"), "{refused}");
+    .unwrap_err();
+    assert!(matches!(refused, antecedent_io::IoError::Convert(_)), "{refused}");
 }
 
 #[test]
@@ -178,30 +188,28 @@ fn retained_regression_kink_recovers_truth_and_round_trips_calibrated_interval()
     let bytes = prepared.encode_contracted_result(&result, "regression-kink", &ctx).unwrap();
     let (_, header, body) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
     let wire = body.local_polynomial_ratio.as_ref().unwrap();
-    assert_eq!(wire.effect, fit.effect);
+    antecedent_test_support::assert_bits_eq(wire.effect, fit.effect);
     assert!(wire.ci_lower.unwrap() < fit.effect && wire.ci_upper.unwrap() > fit.effect);
     assert_eq!(wire.graphless_support_status.as_deref(), Some("supported"));
     let mut forged_support = body.clone();
     forged_support.local_polynomial_ratio.as_mut().unwrap().graphless_support_status =
         Some("supported_but_wrong".into());
-    let refused = (antecedent_io::encode_analysis_result_artifact(
+    let refused = antecedent_io::encode_analysis_result_artifact(
         &forged_support,
         header.variable_names.clone(),
         "forged-kink-support",
     )
-    .unwrap_err())
-    .to_string();
-    assert!(refused.contains("invalid local ratio support or fabricated interval"), "{refused}");
+    .unwrap_err();
+    assert!(matches!(refused, antecedent_io::IoError::Convert(_)), "{refused}");
     let mut fabricated = body.clone();
     fabricated.local_polynomial_ratio.as_mut().unwrap().ci_upper = Some(fit.effect + 50.0);
-    let refused = (antecedent_io::encode_analysis_result_artifact(
+    let refused = antecedent_io::encode_analysis_result_artifact(
         &fabricated,
         header.variable_names,
         "fabricated-kink",
     )
-    .unwrap_err())
-    .to_string();
-    assert!(refused.contains("invalid local ratio support or fabricated interval"), "{refused}");
+    .unwrap_err();
+    assert!(matches!(refused, antecedent_io::IoError::Convert(_)), "{refused}");
     let (mut data, query) = fixture(false);
     let y = match data.column(VariableId::from_raw(2)).unwrap() {
         antecedent_data::ColumnView::Float64(column) => column.values.clone(),
@@ -218,7 +226,6 @@ fn retained_regression_kink_recovers_truth_and_round_trips_calibrated_interval()
         ("y", y.as_slice()),
     ])
     .unwrap();
-    let refused =
-        Study::tabular(data).query(query).build().unwrap().run(&ctx).unwrap_err().to_string();
-    assert!(refused.contains("local treatment discontinuity is too small"), "{refused}");
+    let refused = Study::tabular(data).query(query).build().unwrap().run(&ctx).unwrap_err();
+    assert!(matches!(refused, antecedent::CausalError::Compile { .. }), "{refused}");
 }
