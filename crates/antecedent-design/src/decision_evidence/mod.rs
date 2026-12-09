@@ -75,7 +75,12 @@ pub(crate) const Z95: f64 = 1.959_963_984_540_054;
 /// covariance is supported; equal to the estimator's own threshold.
 pub const MIN_UNITS_PER_ARM_FOR_INTERVAL: usize = 30;
 
-/// The most unknown dimensions one evaluation enumerates (`2^n` vertices).
+/// Former fixed ceiling on the unknown dimensions one evaluation enumerates.
+#[deprecated(
+    since = "3.1.0",
+    note = "the vertex set is governed by the execution context's work limit and memory limit; \
+            removed in 4.0"
+)]
 pub const MAX_UNKNOWN_DIMENSIONS: usize = 12;
 
 /// Statement carried by every answer that has both a sampling and an assumption part.
@@ -155,8 +160,12 @@ pub enum EvidenceRefusal {
         /// Why not.
         reason: String,
     },
-    /// More unknown dimensions than one evaluation enumerates.
-    #[error("{0} unknown dimensions exceed the limit of {MAX_UNKNOWN_DIMENSIONS}")]
+    /// More unknown dimensions than one evaluation can enumerate: its `2^n` vertices exceed the
+    /// work or memory the execution context authorizes, or the vertex mask width.
+    #[error(
+        "{0} unknown dimensions need more vertices than the execution context's work or memory \
+         limit admits"
+    )]
     TooManyUnknowns(usize),
     /// The frame does not name exactly two actions.
     #[error("a decision frame compares exactly two actions")]
@@ -262,7 +271,8 @@ impl EvidenceRefusal {
                 "use a strategy listed as admissible by compile_joint_experiment"
             }
             Self::TooManyUnknowns(_) => {
-                "reduce the number of assumed components or tie them across arms"
+                "reduce the number of assumed components, tie them across arms, or raise the \
+                 execution context's work limit"
             }
             Self::FrameShape => "name exactly two actions",
         }

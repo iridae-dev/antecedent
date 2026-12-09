@@ -157,6 +157,20 @@ impl PlanningPlan {
         let request = self.program.request();
         let mut result = plan_analytic(request).map_err(|error| refusal(&error))?;
         if let Some(spec) = request.simulation {
+            let work = u128::from(spec.replicates) * u128::from(result.units.max(1));
+            if work > u128::from(scoped.fit_work_limit()) {
+                return Err(CausalError::Resource {
+                    message: format!(
+                        "the planning simulation of {} replicates over {} units needs about \
+                         {work} logical operations, above the execution context's work limit \
+                         of {}; next attempt: lower the replicates or the planned size, or \
+                         raise the fit work limit",
+                        spec.replicates,
+                        result.units,
+                        scoped.fit_work_limit()
+                    ),
+                });
+            }
             let workers = u64::from(scoped.parallelism.max_threads.get());
             let quote = SimulationQuote::quote(
                 u64::from(spec.replicates),

@@ -57,6 +57,59 @@ pub enum DesignError {
     Cancelled,
 }
 
+/// Refuse a design workload whose logical operation count exceeds the work ceiling the
+/// execution context (or, outside a workflow, the finite default) authorizes.
+///
+/// # Errors
+///
+/// [`DesignError::Resource`] when `work` exceeds `limit`.
+pub(crate) fn charge_work(work: u128, limit: u64, what: &str) -> Result<(), DesignError> {
+    if work > u128::from(limit) {
+        return Err(DesignError::Resource(format!(
+            "{what} needs about {work} logical operations, above the execution context's work \
+             limit of {limit}"
+        )));
+    }
+    Ok(())
+}
+
+/// Refuse a design allocation of `bytes` that exceeds the execution context's memory limit.
+///
+/// # Errors
+///
+/// [`DesignError::Resource`] when `bytes` exceeds the configured memory limit.
+pub(crate) fn admit_bytes(
+    bytes: u128,
+    memory_limit: Option<u64>,
+    what: &str,
+) -> Result<(), DesignError> {
+    if let Some(limit) = memory_limit
+        && bytes > u128::from(limit)
+    {
+        return Err(DesignError::Resource(format!(
+            "{what} needs about {bytes} bytes, above the execution context's memory limit of \
+             {limit}"
+        )));
+    }
+    Ok(())
+}
+
+/// Charge `work` operations and `bytes` of storage against the active workflow, or against the
+/// finite default work limit when the call carries no workflow context. For validation paths
+/// that run before an execution context is in hand.
+///
+/// # Errors
+///
+/// [`DesignError::Resource`] when `work` exceeds the active composition work limit or the
+/// active workflow cannot admit `bytes`.
+pub(crate) fn admit_ambient(work: u128, bytes: u64, what: &str) -> Result<(), DesignError> {
+    charge_work(work, antecedent_core::numerical_admission::composition_work_limit(), what)?;
+    if let Some(Err(error)) = antecedent_core::numerical_admission::acquire(bytes) {
+        return Err(DesignError::Resource(format!("{what} cannot be admitted: {error}")));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 #[allow(
     clippy::items_after_test_module,

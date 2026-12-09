@@ -21,7 +21,12 @@ use super::{
 
 const REQUEST_TAG: &str = "antecedent.planning.request";
 
-/// Most Monte Carlo replicates one simulation runs.
+/// Former fixed ceiling on the Monte Carlo replicates one simulation runs.
+#[deprecated(
+    since = "3.1.0",
+    note = "the simulation size is governed by the execution context's fit work limit and \
+            admission pool; removed in 4.0"
+)]
 pub const MAX_SIMULATION_REPLICATES: u32 = 1_000_000;
 
 /// Which tails of the test statistic reject.
@@ -1153,14 +1158,13 @@ impl PlanningRequest {
             _ => {}
         }
         if let Some(spec) = self.simulation
-            && (spec.replicates == 0 || spec.replicates > MAX_SIMULATION_REPLICATES)
+            && spec.replicates == 0
         {
+            // The upper size is governed at execution by the context's fit work limit and
+            // admission pool, not by a fixed ceiling here.
             return Err(PlanningRefusal::invalid(
                 antecedent_core::reason_details::planning::SIMULATION,
-                format!(
-                    "simulation replicates must lie in [1, {MAX_SIMULATION_REPLICATES}] (got {})",
-                    spec.replicates
-                ),
+                "simulation replicates must be at least 1",
             ));
         }
         Ok(())

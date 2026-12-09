@@ -36,7 +36,12 @@ use crate::sensitivity_decision::{
     ScenarioCoverage, SensitivityDecisionResult, SensitivityOutcome,
 };
 
-/// Most prior draws a declaration may expand to.
+/// Former fixed ceiling on the prior draws a declaration may expand to.
+#[deprecated(
+    since = "3.1.0",
+    note = "the prior size is governed by the execution context's work and memory limits; \
+            removed in 4.0"
+)]
 pub const MAX_PRIOR_DRAWS: u64 = 65_536;
 
 /// A utility defined only on the grid coordinates it was evaluated at.
@@ -200,7 +205,7 @@ impl ConfounderValueFrame {
     /// `confounder_value.range_surface` for a surface with an assumption range;
     /// `confounder_value.unevaluated_point` when a grid point carries no utility;
     /// `confounder_value.invalid_prior` for a prior whose draw counts do not match
-    /// the grid, give no mass, or exceed [`MAX_PRIOR_DRAWS`].
+    /// the grid, give no mass, or exceed the work or memory the active workflow admits.
     pub fn from_sensitivity(
         result: &SensitivityDecisionResult,
         prior: ConfounderPriorDeclaration,
@@ -263,11 +268,13 @@ impl ConfounderValueFrame {
                 "declare one draw count per evaluated grid coordinate",
             ));
         }
-        if total == 0 || total > MAX_PRIOR_DRAWS {
-            return Err(ConfounderValueError::prior(format!(
-                "a prior needs between 1 and {MAX_PRIOR_DRAWS} draws; {total} declared"
-            )));
+        if total == 0 {
+            return Err(ConfounderValueError::prior("a prior needs at least one draw"));
         }
+        // The expansion holds one `f64` per draw and each action's utility is read per draw.
+        let work = u128::from(total) * (utilities.len().max(1) as u128);
+        crate::error::admit_ambient(work, total.saturating_mul(8), "the prior expansion")
+            .map_err(|e| ConfounderValueError::prior(e.to_string()))?;
         if prior.declared_by.trim().is_empty() || prior.basis.trim().is_empty() {
             return Err(ConfounderValueError::prior(
                 "a prior names who declared it and what it rests on",
@@ -406,6 +413,20 @@ mod tests {
         assert!(a.source_digests().contains(&"sens-artifact".to_owned()));
         assert!(a.source_digests().contains(&a.prior.identity()));
         assert_eq!(b.prior_draws(), vec![0.0, 0.5, 0.5, 1.0]);
+    }
+
+    #[test]
+    fn the_prior_size_is_governed_by_the_context_work_limit() {
+        // Above the former fixed ceiling, within the default work limit.
+        let large = prior(vec![100_000, 0, 0]);
+        ConfounderValueFrame::from_sensitivity(&switching(), large.clone())
+            .expect("a large prior is admitted at the default limit");
+        let small = antecedent_core::ExecutionContext::for_tests(1).with_composition_work_limit(10);
+        let refused = antecedent_core::numerical_admission::with_context(&small, || {
+            ConfounderValueFrame::from_sensitivity(&switching(), large)
+        })
+        .expect_err("refused under a small work limit");
+        assert!(refused.to_string().contains("work limit"), "{refused}");
     }
 
     #[test]

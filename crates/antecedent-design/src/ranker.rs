@@ -43,10 +43,6 @@ use crate::result::{ConstraintViolation, RankedCandidate, ScoreEvaluation, Score
 /// Stream index of a ranking's shared CRN draws within [`StreamDomain::Design`].
 const RANK_STREAM: u64 = 0xD351_0611;
 
-/// Largest `batch_size * max_batches` a ranking will schedule. A larger product
-/// refuses instead of allocating an unbounded draw store.
-const MAX_RANK_DRAWS: u64 = 1_000_000;
-
 /// Hard resource limits applied before scoring (violations are recorded, not silent).
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct DesignConstraints {
@@ -83,19 +79,36 @@ impl DesignRankConfig {
     ///
     /// # Errors
     ///
-    /// [`DesignError::Config`] for zero batches or zero batch size, or a schedule whose draws
-    /// exceed the ranker's bound.
+    /// [`DesignError::Config`] for zero batches or zero batch size.
+    /// [`DesignError::Resource`] for a schedule whose draws exceed the work limit of the active
+    /// workflow (the finite default outside one).
     pub fn validate(&self) -> Result<(), DesignError> {
         if self.max_batches == 0 || self.batch_size == 0 {
             return Err(DesignError::Config("max_batches and batch_size must be > 0".into()));
         }
         let draws = u64::from(self.max_batches) * u64::from(self.batch_size);
-        if draws > MAX_RANK_DRAWS {
-            return Err(DesignError::Config(format!(
-                "batch_size * max_batches = {draws} exceeds {MAX_RANK_DRAWS}"
-            )));
-        }
-        Ok(())
+        crate::error::charge_work(
+            u128::from(draws),
+            antecedent_core::numerical_admission::composition_work_limit(),
+            "the batch schedule (batch_size * max_batches)",
+        )
+    }
+
+    /// Charge the schedule against the context: one scored draw per active candidate, and
+    /// the per-candidate draw store the schedule can grow to.
+    fn admit_schedule(&self, active: usize, ctx: &ExecutionContext) -> Result<(), DesignError> {
+        let draws = u128::from(self.max_batches) * u128::from(self.batch_size);
+        let cells = draws.saturating_mul(active.max(1) as u128);
+        crate::error::charge_work(
+            cells,
+            ctx.composition_work_limit(),
+            "the ranking schedule (draws times active candidates)",
+        )?;
+        crate::error::admit_bytes(
+            cells.saturating_mul(8),
+            ctx.memory_limit_bytes(),
+            "the ranking draw store",
+        )
     }
 
     /// Batch counts at which the stopping rule is evaluated: every batch from
@@ -401,6 +414,7 @@ impl DesignRanker {
         O: Clone + Sync,
     {
         let (active, decision, all_exact) = (scoring.active, scoring.decision, scoring.all_exact);
+        self.config.admit_schedule(active.len(), ctx)?;
         // Per-candidate draw lists grow only under the Monte Carlo budget below.
         let mut draws: Vec<Vec<f64>> = vec![Vec::new(); active.len()];
         let mut n_samples: u64 = 0;
@@ -1193,6 +1207,22 @@ mod tests {
         assert_eq!(ranking.ranked[0].candidate.tag(), 20);
         assert!(ranking.ranked[0].score > ranking.ranked[1].score);
         assert!(ranking.ranked[1].score.abs() < 1e-12);
+    }
+
+    #[test]
+    fn the_draw_schedule_is_governed_by_the_context_work_limit() {
+        let config =
+            DesignRankConfig { max_batches: 4_000_000, batch_size: 4, ..Default::default() };
+        // Above the former fixed ceiling, within the default work limit.
+        config.validate().expect("a large schedule is admitted at the default limit");
+        let small = ExecutionContext::for_tests(7).with_composition_work_limit(100);
+        let error = config.admit_schedule(2, &small).expect_err("refused under a small limit");
+        assert!(matches!(error, DesignError::Resource(_)), "{error}");
+        let tight = ExecutionContext::for_tests(7).with_memory_limit(Some(64));
+        let error = DesignRankConfig::default()
+            .admit_schedule(2, &tight)
+            .expect_err("refused under a small memory limit");
+        assert!(matches!(error, DesignError::Resource(_)), "{error}");
     }
 
     /// A no-op (zero additional samples) and a measurement of one variable.

@@ -45,11 +45,12 @@ mod result;
 use antecedent_core::NextAttempt;
 
 pub use analytic::{allocate, plan_analytic, try_allocate};
+#[allow(deprecated, reason = "the retired constant stays public until 4.0")]
+pub use request::MAX_SIMULATION_REPLICATES;
 pub use request::{
-    ArmComparison, FactorialContrast, FamilyPower, InterferenceExposure, MAX_SIMULATION_REPLICATES,
-    Multiplicity, NormalPrior, OutcomeModel, PlannedDesign, PlanningAssumptions, PlanningCriterion,
-    PlanningGoal, PlanningRefusal, PlanningRequest, SimulationSpec, StratumSpec, SuccessCriterion,
-    TestSidedness,
+    ArmComparison, FactorialContrast, FamilyPower, InterferenceExposure, Multiplicity, NormalPrior,
+    OutcomeModel, PlannedDesign, PlanningAssumptions, PlanningCriterion, PlanningGoal,
+    PlanningRefusal, PlanningRequest, SimulationSpec, StratumSpec, SuccessCriterion, TestSidedness,
 };
 pub use result::{
     AnalyticCharacteristics, FamilyCharacteristics, FamilySimulation, PlanningResult,
