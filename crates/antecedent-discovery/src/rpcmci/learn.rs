@@ -166,6 +166,10 @@ impl Rpcmci {
     }
 
     #[doc(hidden)]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one regime-learning pass: screen, fit, and assemble the regime result"
+    )]
     pub fn learn_kernel(
         &self,
         data: &TimeSeriesData,

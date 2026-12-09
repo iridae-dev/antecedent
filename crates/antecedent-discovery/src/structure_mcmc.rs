@@ -171,10 +171,10 @@ impl StructureMcmc {
         variables: &[VariableId],
         prior: &GraphPrior,
         score_family: GraphScoreFamily,
-        _workspace: &mut DiscoveryWorkspace,
+        workspace: &mut DiscoveryWorkspace,
         ctx: &ExecutionContext,
     ) -> Result<GraphPosterior, DiscoveryError> {
-        self.run_kernel(data, variables, prior, score_family, _workspace, ctx)
+        self.run_kernel(data, variables, prior, score_family, workspace, ctx)
     }
 
     #[doc(hidden)]

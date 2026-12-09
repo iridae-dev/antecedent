@@ -454,7 +454,7 @@ pub(crate) fn infer_unit(
     order.word(labels.len() as u64);
     while let Some((cells, x)) = queue.pop_first() {
         poll(ctx)?;
-        admit_table(ctx, u64::try_from(cells).unwrap_or(u64::MAX), "elimination_table")?;
+        admit_table(ctx, cells, "elimination_table")?;
         match labels[x] {
             Label::Exogenous(k) => order.word(0).word(k as u64),
             Label::World { world, variable } => {

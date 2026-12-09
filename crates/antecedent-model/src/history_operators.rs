@@ -2799,9 +2799,12 @@ mod execution_tests {
     #[test]
     fn rollout_work_cap_refuses_one_past_and_admits_the_bound() {
         const MAX_ROLLOUT_WORK: u64 = 2_000_000_000;
-        assert!(
-            MAX_ROLLOUT_WORK <= antecedent_core::ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT
-        );
+        const {
+            assert!(
+                MAX_ROLLOUT_WORK
+                    <= antecedent_core::ExecutionContext::DEFAULT_COMPOSITION_WORK_LIMIT
+            );
+        }
         assert_eq!(admit_rollout_work(MAX_ROLLOUT_WORK, MAX_ROLLOUT_WORK), Ok(()));
         assert_eq!(
             admit_rollout_work(MAX_ROLLOUT_WORK + 1, MAX_ROLLOUT_WORK),

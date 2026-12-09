@@ -159,6 +159,10 @@ impl TemporalExecutor {
     }
 
     #[doc(hidden)]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one staged execution whose checks, retention and outcome assembly share the same run state"
+    )]
     pub fn execute_kernel(
         &mut self,
         spec: &TemporalCounterfactualSpec,

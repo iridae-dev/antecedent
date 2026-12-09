@@ -104,13 +104,17 @@ impl DirectLingam {
         &self,
         data: &TabularData,
         variables: &[VariableId],
-        _workspace: &mut DiscoveryWorkspace,
+        workspace: &mut DiscoveryWorkspace,
         ctx: &ExecutionContext,
     ) -> Result<StaticDagDiscoveryResult, DiscoveryError> {
-        self.run_kernel(data, variables, _workspace, ctx)
+        self.run_kernel(data, variables, workspace, ctx)
     }
 
     #[doc(hidden)]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one algorithm pipeline over shared mutable graph state; the phases are marked in place"
+    )]
     pub fn run_kernel(
         &self,
         data: &TabularData,

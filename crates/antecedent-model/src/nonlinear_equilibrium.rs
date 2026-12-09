@@ -54,7 +54,7 @@ pub fn admit_dense_order_within(
     match memory_limit {
         Some(limit) if bytes > u128::from(limit) => {
             // The largest order whose matrix fits: floor(sqrt(limit / 8)).
-            let fits = (((limit / 8) as f64).sqrt()) as u64;
+            let fits = (limit / 8).isqrt();
             Err(SolverBudgetCode::ModelOrder.refusal(n as u64, fits))
         }
         None if bytes > u128::from(u64::MAX) => {

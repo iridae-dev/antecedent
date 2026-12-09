@@ -720,6 +720,11 @@ impl FiniteScmExecutor {
     }
 
     #[doc(hidden)]
+    #[allow(
+        clippy::too_many_lines,
+        clippy::float_cmp,
+        reason = "one sequential pipeline of five named stages; equal outcome values merge exactly"
+    )]
     pub fn execute_kernel(
         &mut self,
         request: &FiniteExecutionRequest,

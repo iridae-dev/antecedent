@@ -97,7 +97,7 @@ struct Meter<'a> {
     budget: SearchBudget<'a>,
     admitted_bytes: u64,
     leased_bytes: u64,
-    _leases: Vec<antecedent_core::execution::AdmissionLease>,
+    held_leases: Vec<antecedent_core::execution::AdmissionLease>,
 }
 
 impl<'a> Meter<'a> {
@@ -110,7 +110,7 @@ impl<'a> Meter<'a> {
         // The memory cap is the context's hard limit; the live bytes grow from the base state.
         let budget = SearchBudget::with_memory(limits, u64::MAX, ctx)
             .map_err(|receipt| Self::error(&receipt, admitted_bytes))?;
-        Ok(Self { budget, admitted_bytes, leased_bytes: admitted_bytes, _leases: Vec::new() })
+        Ok(Self { budget, admitted_bytes, leased_bytes: admitted_bytes, held_leases: Vec::new() })
     }
 
     fn error(receipt: &SearchReceipt, bytes: u64) -> PagIdError {
@@ -141,7 +141,7 @@ impl<'a> Meter<'a> {
         if self.admitted_bytes > self.leased_bytes {
             let lease =
                 self.budget.lease_storage(LEASE_CHUNK_BYTES).map_err(|stop| self.stopped(stop))?;
-            self._leases.push(lease);
+            self.held_leases.push(lease);
             self.leased_bytes = self.leased_bytes.saturating_add(LEASE_CHUNK_BYTES);
         }
         self.budget.charge(0, self.admitted_bytes).map_err(|stop| self.stopped(stop))

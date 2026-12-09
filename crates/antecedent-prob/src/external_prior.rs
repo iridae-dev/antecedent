@@ -429,10 +429,6 @@ pub fn compose_external_priors(
 /// # Errors
 ///
 /// Length mismatch, invalid weights, missing Gaussians, or dimension mismatch.
-#[allow(
-    clippy::too_many_lines,
-    reason = "power and mixture composition share the validated prior set and weights"
-)]
 #[deprecated(
     since = "3.1.0",
     note = "use the compiled PowerPriorLinearSelection route, which runs this kernel function with the same inputs"
@@ -447,6 +443,10 @@ pub fn compose_external_priors_with_alphas(
 }
 
 #[doc(hidden)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "power and mixture composition share the validated prior set and weights"
+)]
 pub fn compose_external_priors_with_alphas_kernel(
     sources: &[ExternalPriorSource],
     alphas_requested: &[f64],

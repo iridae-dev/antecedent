@@ -153,6 +153,10 @@ impl JpcmciPlus {
     }
 
     #[doc(hidden)]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one algorithm pipeline over shared mutable graph state; the phases are marked in place"
+    )]
     pub fn run_kernel(
         &self,
         data: &MultiEnvironmentData,

@@ -314,6 +314,11 @@ impl CiScreenedPosterior {
     }
 
     #[doc(hidden)]
+    #[allow(
+        clippy::too_many_arguments,
+        clippy::too_many_lines,
+        reason = "one screened question, stated field by field, screened and solved in one pass"
+    )]
     pub fn screen_then_exact_marginals_kernel(
         &self,
         data: &TabularData,
