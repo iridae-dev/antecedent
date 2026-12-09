@@ -445,13 +445,11 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::GraphImputationEffectDecision
         | ProgramCell::CategoricalPosteriorCandidate
         | ProgramCell::PriorSignalAdaptation
-        | ProgramCell::DesignRanking
         | ProgramCell::NestedMarkovPosterior
         | ProgramCell::LearnedJointTransport
         | ProgramCell::JointBayesianTransport
         | ProgramCell::ChoiceResultInterval
         | ProgramCell::CountFittedInterval
-        | ProgramCell::JointLawMixture
         | ProgramCell::AdaptiveBayesianMartingaleGap
         | ProgramCell::EvidenceLedgerHierarchicalBorrowing
         | ProgramCell::PooledImputationPosterior
@@ -467,7 +465,6 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::FlagshipUtilityUpdate
         | ProgramCell::FlagshipPriorUpdate
         | ProgramCell::FlagshipPeriodUpdate
-        | ProgramCell::AlignedDrawMoments
         | ProgramCell::PosteriorIntervalAlignedDraws
         | ProgramCell::PosteriorIntervalMeaning
         | ProgramCell::ChoicePooledPosterior
@@ -517,10 +514,16 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::AdaptiveChoiceArrival
         | ProgramCell::AlignedArrivalPosterior
         | ProgramCell::AlignedPosteriorDecisions
-        | ProgramCell::DesignExternalPosteriorRows => Reading::Posterior,
+        | ProgramCell::DesignExternalPosteriorRows
+        | ProgramCell::GraphImputationMarTransportDecision
+        | ProgramCell::MeasuredExposureImputation
+        | ProgramCell::PowerPriorBetaSelection
+        | ProgramCell::PowerPriorGammaSelection
+        | ProgramCell::PowerPriorLinearSelection
+        | ProgramCell::TrialIpwTransportDecision
+        | ProgramCell::FiniteActionDecision => Reading::Posterior,
         ProgramCell::BridgeTransportDecision
         | ProgramCell::AssessedBridgeTransportDecision
-        | ProgramCell::AssessedBridgeRobustDecision
         | ProgramCell::TrialIpwPredictiveDecision
         | ProgramCell::JointTransportPredictiveDecision
         | ProgramCell::JointTransportPredictiveNodeDecisionBundleRecomputation
@@ -533,9 +536,14 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::PredictiveProperScores
         | ProgramCell::PredictiveCalibrationDiagnostics
         | ProgramCell::PredictiveDistributionDrift
-        | ProgramCell::MechanismRevisionStackedComposition => Reading::Predictive,
+        | ProgramCell::MechanismRevisionStackedComposition
+        | ProgramCell::CyclicActionWorldDecision
+        | ProgramCell::CyclicTargetFeedbackDecision
+        | ProgramCell::DecisionFunctionalValue
+        | ProgramCell::ObservationalScenarioInverse
+        | ProgramCell::SupportedInputDecision
+        | ProgramCell::TransportedSourceDecision => Reading::Predictive,
         ProgramCell::PatientSurrogateIdentification
-        | ProgramCell::LongitudinalJointSensitivity
         | ProgramCell::SensitivityDecision
         | ProgramCell::MatchedDesignSensitivity
         | ProgramCell::SuppliedEstimateEValue
@@ -564,11 +572,14 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::RetainedMediationComponentEValueRange
         | ProgramCell::DecisionReliabilitySelectionAwareEvaluation
         | ProgramCell::ChainRobustDecision
-        | ProgramCell::MissingOutcomeDepartureSensitivity => Reading::Envelope,
+        | ProgramCell::MissingOutcomeDepartureSensitivity
+        | ProgramCell::AssessedBridgeRobustDecision
+        | ProgramCell::IdentifiedSetBridge
+        | ProgramCell::IdentifiedSetDecision
+        | ProgramCell::SuppliedClaimDecision
+        | ProgramCell::PreferenceCompatibleSet => Reading::Envelope,
         ProgramCell::DeclaredObservation
-        | ProgramCell::SampledTemporalPathTransport
         | ProgramCell::FittedModelSimulation
-        | ProgramCell::SampledCounterfactualTransport
         | ProgramCell::MarkedEventProcess
         | ProgramCell::DecisionReliabilityAssessment
         | ProgramCell::DecisionReliabilityDerivation
@@ -581,7 +592,10 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::ExposureMisclassificationDraws
         | ProgramCell::SoftExposureDraws
         | ProgramCell::DetectionDependentPrevalenceDraws
-        | ProgramCell::RepeatCodedExposureDraws => Reading::MonteCarlo,
+        | ProgramCell::RepeatCodedExposureDraws
+        | ProgramCell::AdaptivePolicySearch
+        | ProgramCell::DecisionDrawsRanking
+        | ProgramCell::DesignRanking => Reading::MonteCarlo,
         ProgramCell::ContinuousChainTransport
         | ProgramCell::SamplingAssumptionUnion
         | ProgramCell::IidSamplingAssumptionUnion
@@ -640,27 +654,38 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::EvidenceLedgerPooledInterval
         | ProgramCell::EventCountInterval
         | ProgramCell::PredictiveScoreInterval
-        | ProgramCell::PredictiveScoreDifferences => Reading::Sampling,
+        | ProgramCell::PredictiveScoreDifferences
+        | ProgramCell::BridgeTransportPremiseAssessment
+        | ProgramCell::DetectionDependentPrevalenceCorrection
+        | ProgramCell::ExposureMisclassificationCorrection
+        | ProgramCell::SoftExposureCorrection
+        | ProgramCell::RepeatCodingsLatentClass
+        | ProgramCell::MeasuredExposurePooling
+        | ProgramCell::IntegratedScheduleDecision
+        | ProgramCell::LongitudinalJointSensitivity
+        | ProgramCell::SampleSplitEffect
+        | ProgramCell::SampleSplitParentSetEffect
+        | ProgramCell::SampledCounterfactualTransport
+        | ProgramCell::SampledTemporalPathTransport
+        | ProgramCell::SharedScenarioCovariance
+        | ProgramCell::ZTransportEstimate
+        | ProgramCell::TypedMechanismFit
+        | ProgramCell::TypedMechanismRefit
+        | ProgramCell::TypedTransportUncertainty => Reading::Sampling,
         ProgramCell::ObservationalPolicy
         | ProgramCell::ObservationEvidenceRequirement
         | ProgramCell::JointMeasuredObservation
         | ProgramCell::DependentMeasuredObservation
-        | ProgramCell::CyclicActionWorldDecision
-        | ProgramCell::CyclicTargetFeedbackDecision
-        | ProgramCell::BridgeTransportPremiseAssessment
-        | ProgramCell::TrialIpwTransportDecision
         | ProgramCell::TemporalPathTransport
         | ProgramCell::SequentialPolicyReliability
         | ProgramCell::BundleRecomputation
         | ProgramCell::BridgeIntervalThreshold
         | ProgramCell::JointOutcomeBridge
-        | ProgramCell::IdentifiedSetBridge
         | ProgramCell::BridgeBundleRecomputation
         | ProgramCell::TrialIpwNodeBundleRecomputation
         | ProgramCell::GraphImputationTransportNodeBundleRecomputation
         | ProgramCell::JointTransportEffectNodeBundleRecomputation
         | ProgramCell::SequentialPolicyReliabilityNodeBundleRecomputation
-        | ProgramCell::IntegratedScheduleDecision
         | ProgramCell::CohortDecisionBundleRecomputation
         | ProgramCell::CounterfactualTransportDecisionBundleRecomputation
         | ProgramCell::LedgerPooledDecisionBundleRecomputation
@@ -669,7 +694,6 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::GraphImputationTransportDecision
         | ProgramCell::GraphImputationConfoundedTransportDecision
         | ProgramCell::GraphImputationKernelTransportDecision
-        | ProgramCell::GraphImputationMarTransportDecision
         | ProgramCell::MnarFixedShift
         | ProgramCell::LatentSoftIntervention
         | ProgramCell::EventProcess
@@ -685,16 +709,9 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::TransportedPathSpecific
         | ProgramCell::FittedModelAttribution
         | ProgramCell::LocalCyclicCallback
-        | ProgramCell::SuppliedClaimDecision
-        | ProgramCell::IdentifiedSetDecision
         | ProgramCell::ContractLawDecision
-        | ProgramCell::DecisionFunctionalValue
-        | ProgramCell::SupportedInputDecision
         | ProgramCell::InverseQueryDecision
-        | ProgramCell::DecisionDrawsRanking
         | ProgramCell::EvidenceObligations
-        | ProgramCell::FiniteActionDecision
-        | ProgramCell::AdaptivePolicySearch
         | ProgramCell::IdentificationRepair
         | ProgramCell::StudyAdditionPlanning
         | ProgramCell::ZTransportEvidencePlanning
@@ -711,21 +728,8 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::DescriptiveComparison
         | ProgramCell::MatchedCaseControl
         | ProgramCell::TemporalLinearPrediction
-        | ProgramCell::SampleSplitEffect
-        | ProgramCell::SampleSplitParentSetEffect
-        | ProgramCell::SharedScenarioCovariance
         | ProgramCell::ExternalFeedbackEquilibrium
         | ProgramCell::ChainObservationRecovery
-        | ProgramCell::ExposureMisclassificationCorrection
-        | ProgramCell::SoftExposureCorrection
-        | ProgramCell::DetectionDependentPrevalenceCorrection
-        | ProgramCell::RepeatCodingsLatentClass
-        | ProgramCell::MeasuredExposureImputation
-        | ProgramCell::MeasuredExposurePooling
-        | ProgramCell::PowerPriorBetaSelection
-        | ProgramCell::PowerPriorGammaSelection
-        | ProgramCell::PowerPriorLinearSelection
-        | ProgramCell::ZTransportEstimate
         | ProgramCell::ExternalPriorComposition
         | ProgramCell::ExternalPriorTransport
         | ProgramCell::TransportResponseGrid
@@ -745,7 +749,6 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::TradeoffCertifiedLawDecision
         | ProgramCell::TradeoffStructuralDecision
         | ProgramCell::TradeoffCertifiedStructuralDecision
-        | ProgramCell::PreferenceCompatibleSet
         | ProgramCell::PreferenceAttachedDecision
         | ProgramCell::CertifiedPreferenceAttachedDecision
         | ProgramCell::ContractAttachedDecision
@@ -765,18 +768,13 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::SurrogateBridge
         | ProgramCell::NativeCohortFit
         | ProgramCell::CompactModelRefit
-        | ProgramCell::TransportedSourceDecision
         | ProgramCell::ComposedSourceInverse
         | ProgramCell::CohortSourceInverse
         | ProgramCell::TransportedSourceInverse
         | ProgramCell::FiniteActionInverse
-        | ProgramCell::ObservationalScenarioInverse
         | ProgramCell::CrossWorldEdgeContrast
         | ProgramCell::CounterfactualIdEvaluation
-        | ProgramCell::TypedMechanismFit
-        | ProgramCell::TypedMechanismRefit
         | ProgramCell::TypedMechanismTransport
-        | ProgramCell::TypedTransportUncertainty
         | ProgramCell::JointLawTransported
         | ProgramCell::JointLawLinearMoments
         | ProgramCell::JointLawAlignedFunctional
@@ -950,7 +948,9 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::MechanismPartialPooling
         | ProgramCell::MechanismJointPartialPooling
         | ProgramCell::MechanismRevisionDiscoveryProposals
-        | ProgramCell::MechanismRevisionInterventionalStacking => Reading::Exact,
+        | ProgramCell::MechanismRevisionInterventionalStacking
+        | ProgramCell::JointLawMixture
+        | ProgramCell::AlignedDrawMoments => Reading::Exact,
     }
 }
 
@@ -1145,9 +1145,9 @@ mod family_dispatch_tests {
             (ProgramCell::ScientificBridgeInterval, Reading::Sampling),
             (ProgramCell::JointLawComposedInterval, Reading::Sampling),
             (ProgramCell::JointLawComposedIntervalCheck, Reading::Sampling),
-            (ProgramCell::JointLawMixture, Reading::Posterior),
+            (ProgramCell::JointLawMixture, Reading::Exact),
             (ProgramCell::JointLawDependenceEnvelope, Reading::Envelope),
-            (ProgramCell::AlignedDrawMoments, Reading::Posterior),
+            (ProgramCell::AlignedDrawMoments, Reading::Exact),
             (ProgramCell::EvidenceLedgerRandomEffects, Reading::Sampling),
             (ProgramCell::EvidenceLedgerPooledInterval, Reading::Sampling),
             (ProgramCell::DecisionMarginIntervalCandidates, Reading::Sampling),
