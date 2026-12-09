@@ -45,7 +45,7 @@ use antecedent::analysis::typed_transported_mechanism::{
     CompiledTypedMechanismTransport, FittedMechanism, MeanSpec, MechanismSpec, ParameterDependence,
     ResponseFamily, TypedTransportRequest, TypedTransportedComposition,
     compile_typed_mechanism_transport, fit_typed_mechanism, refit_typed_mechanism_in_target,
-    transport_typed_mechanisms,
+    transport_typed_mechanisms, verify_typed_transport,
 };
 use antecedent::estimate::external_learner::{
     DesignView, FittedPredictor, LearnError, LearnerCapabilities, LearnerFactory,
@@ -1506,6 +1506,9 @@ fn typed_mechanisms(r: &mut Reader) {
     let Ok(composition) = transport_typed_mechanisms(&request, &ctx) else {
         return;
     };
+    let identity = composition.identity_hex();
+    let _ = verify_typed_transport(&request, &identity, &ctx);
+    let _ = verify_typed_transport(&request, &format!("{identity}{}", r.byte()), &ctx);
     let contrast = MeanContrast {
         outcome: "x".into(),
         arms: vec![ContrastArm { weight: 1.0, interventions: vec![] }],

@@ -6606,3 +6606,126 @@ id = "surface.scoped_search_fixed_order_preserving"
 kind = "preserving"
 runner = "facade"
 test = "the_order_of_fixed_statements_does_not_change_the_scoped_search"
+
+[[cases]]
+id = "surface.declared_categorical_treatment_refuses_levels_that_do_not_cover_the_rows"
+kind = "invalid"
+runner = "rust"
+test = "categorical_treatment_refuses_levels_that_do_not_cover_the_rows"
+
+[[cases]]
+id = "surface.declared_vector_treatment_refuses_a_single_treatment"
+kind = "invalid"
+runner = "rust"
+test = "vector_treatment_refuses_a_single_treatment"
+
+[[cases]]
+id = "surface.declared_effect_constancy_refuses_fewer_than_two_partitions"
+kind = "invalid"
+runner = "rust"
+test = "effect_constancy_refuses_fewer_than_two_partitions"
+
+[[cases]]
+id = "surface.declared_latent_class_refuses_columns_of_different_lengths"
+kind = "invalid"
+runner = "rust"
+test = "latent_class_refuses_columns_of_different_lengths"
+
+[[cases]]
+id = "surface.declared_nonlinear_mediation_refuses_an_undeclared_cross_world_independence"
+kind = "invalid"
+runner = "rust"
+test = "nonlinear_mediation_refuses_an_undeclared_cross_world_independence"
+
+[[cases]]
+id = "surface.declared_cohort_transport_refuses_bytes_that_are_not_an_analysis_result"
+kind = "invalid"
+runner = "rust"
+test = "cohort_transport_refuses_bytes_that_are_not_an_analysis_result"
+
+[[cases]]
+id = "surface.declared_mechanism_selection_refuses_a_constraint_on_an_unknown_variable"
+kind = "invalid"
+runner = "rust"
+test = "mechanism_selection_refuses_a_constraint_on_an_unknown_variable"
+
+[[cases]]
+id = "surface.declared_count_posterior_kernels_refuse_invalid_counts_and_update_conjugately"
+kind = "invalid"
+runner = "rust"
+test = "count_posterior_kernels_refuse_invalid_counts_and_update_conjugately"
+
+[[cases]]
+id = "surface.declared_prior_resolution_refuses_a_non_positive_variance_multiplier"
+kind = "invalid"
+runner = "rust"
+test = "prior_resolution_refuses_a_non_positive_variance_multiplier"
+
+[[cases]]
+id = "surface.declared_linear_power_prior_selection_refuses_a_design_of_the_wrong_size"
+kind = "invalid"
+runner = "rust"
+test = "linear_power_prior_selection_refuses_a_design_of_the_wrong_size"
+
+[[cases]]
+id = "surface.declared_staleness_refuses_a_policy_with_a_level_outside_the_unit_interval"
+kind = "invalid"
+runner = "rust"
+test = "staleness_refuses_a_policy_with_a_level_outside_the_unit_interval"
+
+[[cases]]
+id = "surface.declared_temporal_initial_state_refuses_premises_without_a_state_variable"
+kind = "invalid"
+runner = "rust"
+test = "temporal_initial_state_refuses_premises_without_a_state_variable"
+
+[[cases]]
+id = "surface.declared_typed_transport_verification_refuses_a_stale_identity"
+kind = "invalid"
+runner = "rust"
+test = "typed_transport_verification_refuses_a_stale_identity"
+
+[[cases]]
+id = "surface.declared_external_prior_composition_refuses_invalid_discounts_and_counts"
+kind = "invalid"
+runner = "rust"
+test = "external_prior_composition_refuses_invalid_discounts_and_counts"
+
+[[cases]]
+id = "surface.declared_scoped_static_search_refuses_a_context_of_another_seed"
+kind = "invalid"
+runner = "rust"
+test = "scoped_static_search_refuses_a_context_of_another_seed"
+
+[[cases]]
+id = "surface.declared_sequential_policy_evaluation_refuses_an_initial_law_that_does_not_sum_to_one"
+kind = "invalid"
+runner = "rust"
+test = "sequential_policy_evaluation_refuses_an_initial_law_that_does_not_sum_to_one"
+
+[[cases]]
+id = "surface.declared_tradeoff_structural_decision_refuses_a_contract_without_actions"
+kind = "invalid"
+runner = "rust"
+test = "tradeoff_structural_decision_refuses_a_contract_without_actions"
+
+[[mutations]]
+id = "surface_prior_variance_multiplier_unchecked"
+file = "crates/antecedent/src/inference.rs"
+old = 'if !(multiplier.is_finite() && multiplier > 0.0) {'
+new = 'if false && !(multiplier.is_finite() && multiplier > 0.0) {'
+caught_by = ["surface.declared_prior_resolution_refuses_a_non_positive_variance_multiplier"]
+
+[[mutations]]
+id = "surface_staleness_policy_alpha_unchecked"
+file = "crates/antecedent-validate/src/staleness/policy.rs"
+old = '(unit_open(self.alpha), "alpha must lie in (0, 1)"),'
+new = '(true, "alpha must lie in (0, 1)"),'
+caught_by = ["surface.declared_staleness_refuses_a_policy_with_a_level_outside_the_unit_interval"]
+
+[[mutations]]
+id = "surface_count_posterior_successes_exceed_trials_accepted"
+file = "crates/antecedent-prob/src/conjugate_counts.rs"
+old = 'if successes > trials {'
+new = 'if false && successes > trials {'
+caught_by = ["surface.declared_count_posterior_kernels_refuse_invalid_counts_and_update_conjugately"]
