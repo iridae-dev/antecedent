@@ -326,7 +326,7 @@ fn assert_refused_by_identification(
     let error = study.run(&ExecutionContext::for_tests(seed)).unwrap_err();
     assert!(
         matches!(&error, antecedent::CausalError::NotIdentified { .. })
-            && error.to_string().contains("reason=effect_not_identified"),
+            && error.reason_code() == Some("effect_not_identified"),
         "{label}: the refusal must come from identification, got: {error}"
     );
 }

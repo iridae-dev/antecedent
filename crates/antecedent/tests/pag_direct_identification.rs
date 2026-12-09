@@ -1,6 +1,5 @@
 //! Published IDP and CIDP graphs and independent finite-law references.
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "finite-law references compare exact dyadic values and floor exact nonnegative cell counts"
@@ -325,8 +324,8 @@ fn observationally_equal_two_vertex_models_have_different_do_laws() {
     assert_eq!(left, right);
     assert!((left.iter().sum::<f64>() - 1.0).abs() < 1e-12);
     let effect = |world| (0..2).map(|x| reversing_binary_world(x, 1, Some(1), world)).sum::<f64>();
-    assert_eq!(effect(true), 0.9);
-    assert_eq!(effect(false), 0.5);
+    assert_eq!(effect(true).to_bits(), 0.9_f64.to_bits());
+    assert_eq!(effect(false).to_bits(), 0.5_f64.to_bits());
 
     // These DAGs share a complete two-node skeleton and have no unshielded collider,
     // so their invariant PAG has circles at both endpoints.

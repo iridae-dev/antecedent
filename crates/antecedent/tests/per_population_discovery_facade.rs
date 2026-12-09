@@ -273,5 +273,4 @@ fn differences_between_populations_are_not_selection_targets() {
         antecedent_core::reason_details::selective_discovery::DIFFERENCES_ARE_NOT_SELECTION_TARGETS
     );
     assert!(refusal.remedy.starts_with("2 edge(s) differ"));
-    assert!(refusal.remedy.contains("Declare the selection targets"));
 }

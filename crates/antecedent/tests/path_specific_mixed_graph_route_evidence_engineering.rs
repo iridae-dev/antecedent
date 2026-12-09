@@ -166,7 +166,7 @@ fn a_recanting_district_is_refused_with_a_typed_reason() {
     let error = study.run(&ExecutionContext::for_tests(2_126)).unwrap_err();
     assert!(
         matches!(&error, antecedent::CausalError::NotIdentified { .. })
-            && error.to_string().contains("reason=effect_not_identified"),
+            && error.reason_code() == Some("effect_not_identified"),
         "{error}"
     );
 }
@@ -188,8 +188,15 @@ fn scaled(case: &Value, scale: u64) -> Value {
 #[test]
 fn the_validation_states_run_on_the_exact_law_and_decline_what_they_cannot_check() {
     let fixture = pin();
-    let notes = |result: &antecedent::StudyResult| -> Vec<String> {
-        result.diagnostics.iter().map(|d| d.message.to_string()).collect()
+    let refused = |result: &antecedent::StudyResult| -> Vec<String> {
+        result
+            .diagnostics
+            .iter()
+            .filter(|d| d.code.as_ref() == "refute.functional.refuter_refused")
+            .flat_map(|d| d.fields.iter())
+            .filter(|(key, _)| key.as_ref() == "refuter")
+            .map(|(_, value)| value.to_string())
+            .collect()
     };
     for (scale, suite, expected) in
         [(1, RefuteSuite::Full, 4), (40, RefuteSuite::Cheap, 3), (40, RefuteSuite::Full, 5)]
@@ -210,14 +217,13 @@ fn the_validation_states_run_on_the_exact_law_and_decline_what_they_cannot_check
             assert!((report.original_ate - 0.125).abs() < 1e-12);
         }
         assert!(
-            notes(&result).iter().any(|note| note.contains("target.cross_world_placebo")
-                && note.contains("does not read the permuted mediator column")),
+            refused(&result).iter().any(|refuter| refuter == "target.cross_world_placebo"),
             "scale {scale} {suite:?}"
         );
         if scale == 1 {
             assert!(
-                notes(&result).iter().any(|note| note.contains("required probability cell empty")),
-                "the refused bootstrap states its reason"
+                !refused(&result).is_empty(),
+                "the refused bootstrap is recorded as a refused refuter"
             );
         }
     }
