@@ -1,7 +1,6 @@
 //! Engineering tests of the surface `checked_claim_synthesis.rs` covers. `checked_claim_synthesis.rs` keeps the
 //! registered verification assertions and measurement tests of that surface.
 //!
-#![allow(clippy::float_cmp, reason = "fixture values and categorical codes are compared exactly")]
 
 use antecedent::analysis::PreparedStudy;
 use antecedent::analysis::checked_claim_composition::{
@@ -74,7 +73,11 @@ fn combined(
     let TargetForm::Contrast(a) = first.form() else { panic!("first ATE") };
     let TargetForm::Contrast(b) = second.form() else { panic!("second ATE") };
     let world = |c: &InterventionContrast, coefficient: f64| {
-        let term = c.terms().into_iter().find(|t| t.coefficient == coefficient).unwrap();
+        let term = c
+            .terms()
+            .into_iter()
+            .find(|t| antecedent_test_support::bits_eq(t.coefficient, coefficient))
+            .unwrap();
         c.worlds().get(term.world).unwrap().clone()
     };
     let raw = [

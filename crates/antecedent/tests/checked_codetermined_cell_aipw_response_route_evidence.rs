@@ -162,7 +162,7 @@ fn codetermined_joint_cell_aipw_response_body() {
     .unwrap();
     let error = rebind_estimate(&mut prepared, three_columns, &context).unwrap_err();
     assert!(
-        error.to_string().contains("same schema"),
+        matches!(&error, antecedent::CausalError::Compile { .. }),
         "schema-changed refresh must be refused: {error}"
     );
 

@@ -2,10 +2,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(clippy::too_many_lines, reason = "one loop covers every supported coordinate")]
-#![allow(
-    clippy::float_cmp,
-    reason = "the analytic standard error is pinned bitwise against the retained uncertainty"
-)]
 
 use std::sync::Arc;
 
@@ -193,8 +189,8 @@ fn all_frequentist_static_dag_derivative_coordinates_are_sealed_and_dependency_r
                 ) => {
                     assert!(standard_error.is_finite() && *standard_error >= 0.0, "{case}");
                     assert_eq!(
-                        result.estimate().as_effect().unwrap().se_analytic(),
-                        *standard_error,
+                        result.estimate().as_effect().unwrap().se_analytic().to_bits(),
+                        standard_error.to_bits(),
                         "{case}"
                     );
                     // The elasticity and outcome-scale semi-elasticity now publish

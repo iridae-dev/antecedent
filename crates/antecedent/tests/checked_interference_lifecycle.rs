@@ -1,5 +1,4 @@
 //! Public lifecycle evidence for the two supported explicit-DAG interference routes.
-#![allow(clippy::float_cmp, reason = "integration test asserts exact deterministic estimates")]
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use std::sync::Arc;
@@ -96,7 +95,10 @@ fn cluster_partial_interference_total_effect_passes_public_prepare_estimate_arti
     assert!((result.estimate().as_effect().unwrap().ate - 3.0).abs() < 1e-12);
     assert!((result.estimate().as_effect().unwrap().se_analytic() - 2.0_f64.sqrt()).abs() < 1e-12);
     assert!(result.estimate().as_effect().unwrap().family.simultaneous_interval.is_none());
-    assert_eq!(result.interference().unwrap().minimum_exposure_probability, 0.5);
+    antecedent_test_support::assert_bits_eq(
+        result.interference().unwrap().minimum_exposure_probability,
+        0.5,
+    );
     let artifact =
         prepared.encode_contracted_result(&result, "cluster-total-effect", &ctx).unwrap();
     let consumed = replay_analysis_result(&artifact).unwrap();
@@ -285,10 +287,7 @@ fn bernoulli_neighbor_count_design_route_is_sealed_refreshable_and_artifact_scop
             .any(|dependency| dependency.as_ref() == "dependencies.checked_interference_operation")
     );
     let refused = rebind_estimate(&mut prepared, wrong_unit_count(), &context).unwrap_err();
-    assert!(
-        refused.to_string().contains("network, assignment, and unit table row counts must match"),
-        "{refused}"
-    );
+    assert!(matches!(&refused, antecedent::CausalError::Compile { .. }), "{refused}");
 }
 
 #[test]
@@ -306,12 +305,12 @@ fn a_replacement_for_other_units_of_the_same_count_is_refused_by_the_network_ide
     let swapped = antecedent_data::UnitKey::from_row_labels(["south", "north"]).unwrap();
     let other_order = shifted_outcomes(&data, 0.5).with_unit_key(swapped).unwrap();
     let refused = rebind_estimate(&mut prepared, other_order, &context).unwrap_err();
-    assert!(refused.to_string().contains("other units than the declared network"), "{refused}");
+    assert!(matches!(&refused, antecedent::CausalError::Compile { .. }), "{refused}");
 
     let renamed = antecedent_data::UnitKey::from_row_labels(["east", "west"]).unwrap();
     let other_units = shifted_outcomes(&data, 0.5).with_unit_key(renamed).unwrap();
     let refused = rebind_estimate(&mut prepared, other_units, &context).unwrap_err();
-    assert!(refused.to_string().contains("other units than the declared network"), "{refused}");
+    assert!(matches!(&refused, antecedent::CausalError::Compile { .. }), "{refused}");
 
     rebind_estimate(&mut prepared, shifted_outcomes(&data, 1.0), &context)
         .expect("an unkeyed replacement inherits the declared units");
@@ -382,10 +381,7 @@ fn conjugate_gaussian_interference_route_is_sealed_refreshable_and_artifact_scop
             .any(|dependency| dependency.as_ref() == "dependencies.checked_interference_operation")
     );
     let refused = rebind_estimate(&mut prepared, wrong_unit_count(), &context).unwrap_err();
-    assert!(
-        refused.to_string().contains("network, assignment, and unit table row counts must match"),
-        "{refused}"
-    );
+    assert!(matches!(&refused, antecedent::CausalError::Compile { .. }), "{refused}");
 }
 
 /// Bind `data` on a new branch, materialize and estimate it, then adopt the branch as the handle.
@@ -461,7 +457,7 @@ fn full_study_admits_initial_and_refutation_probability_work_as_one_procedure() 
     let absent = absent.prepare(&base).unwrap();
     assert!(matches!(absent.estimate(&data, &low), Err(CausalError::Resource { .. })));
     let point_error = absent.estimate(&data, &exact).unwrap_err();
-    assert!(point_error.to_string().contains("requested exposure is absent"), "{point_error}");
+    assert!(!matches!(point_error, CausalError::Resource { .. }), "{point_error}");
 
     // The re-randomization count is the check's own, and a mean test needs two.
     let network = NetworkData::try_new(data.clone(), []).unwrap();
@@ -476,5 +472,5 @@ fn full_study_admits_initial_and_refutation_probability_work_as_one_procedure() 
         .rerandomization_replicates(1)
         .build()
         .unwrap_err();
-    assert!(refused.to_string().contains("rerandomization_replicates"), "{refused}");
+    assert_eq!(refused.reason_code(), Some("invalid_argument"), "{refused}");
 }

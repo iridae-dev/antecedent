@@ -2,11 +2,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 use std::sync::Arc;
 
 use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, PreparedStudy, RefuteSuite, Study};
@@ -55,9 +50,9 @@ fn stratified_contrast_from_table(pin: &serde_json::Value) -> f64 {
         cells
             .iter()
             .filter(|c| {
-                c["z"].as_f64().unwrap() == z
-                    && c["t"].as_f64().unwrap() == t
-                    && y.is_none_or(|y| c["y"].as_f64().unwrap() == y)
+                c["z"].as_f64().unwrap().to_bits() == z.to_bits()
+                    && c["t"].as_f64().unwrap().to_bits() == t.to_bits()
+                    && y.is_none_or(|y| c["y"].as_f64().unwrap().to_bits() == y.to_bits())
             })
             .map(|c| c["count"].as_f64().unwrap())
             .sum()
@@ -259,7 +254,8 @@ fn class_aware_conditional_pins_z_conditional_effect() {
                 .identify_pag_envelope(pag, &query.inner)
                 .unwrap();
             assert_eq!(
-                env.identified_weight.0, 0.0,
+                env.identified_weight.0.to_bits(),
+                0.0_f64.to_bits(),
                 "conditioning cannot rescue MAG non-amenability"
             );
             continue;

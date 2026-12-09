@@ -3,11 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 use antecedent::{RefuteSuite, Study};
 use antecedent_core::{AverageEffectQuery, ConditionalEffectQuery, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
@@ -114,7 +109,10 @@ fn checked_pag_conditional_certificate_retains_completion_masses() {
         assert_eq!(format!("{:?}", envelope.identified_weight), "ProbabilityMass(3.0)");
         assert_eq!(format!("{:?}", envelope.unidentified_weight), "ProbabilityMass(0.0)");
         assert_eq!(envelope.cases.len(), expected.cases.len());
-        assert_eq!(envelope.identified_weight, expected.identified_weight);
-        assert_eq!(envelope.unidentified_weight, expected.unidentified_weight);
+        assert_eq!(envelope.identified_weight.0.to_bits(), expected.identified_weight.0.to_bits());
+        assert_eq!(
+            envelope.unidentified_weight.0.to_bits(),
+            expected.unidentified_weight.0.to_bits()
+        );
     }
 }

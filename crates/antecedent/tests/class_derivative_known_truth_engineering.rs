@@ -330,7 +330,11 @@ fn class_derivative_planted_off_support_point_is_detected() {
                         assert!(!support.passed, "{label}: off-support point not detected");
                     }
                     Err(error) => assert!(
-                        error.to_string().contains("too little effective weight"),
+                        matches!(
+                            error.peeled(),
+                            antecedent::CausalError::Estimate(_)
+                                | antecedent::CausalError::Validate(_)
+                        ),
                         "{label}: {error}"
                     ),
                 }

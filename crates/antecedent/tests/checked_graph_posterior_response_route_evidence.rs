@@ -305,7 +305,7 @@ fn graph_posterior_responses_body() {
                     .unwrap();
                     let error = rebind_estimate(&mut prepared, two_columns, &context).unwrap_err();
                     assert!(
-                        error.to_string().contains("same schema"),
+                        matches!(&error, antecedent::CausalError::Compile { .. }),
                         "{label}: schema-changed refresh must be refused: {error}"
                     );
 

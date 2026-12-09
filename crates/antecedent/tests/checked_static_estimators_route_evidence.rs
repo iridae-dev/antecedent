@@ -1,8 +1,6 @@
 //! Checked GLM and sharp-RD high-level lifecycles against analytic truth.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "plan pins compare exact literal constants")]
-
 use antecedent::analysis::RetainedOperation;
 use antecedent::{AcceptedGraph, EstimatorId, IdentifierId, RefuteSuite, Study};
 use antecedent_core::{
@@ -68,8 +66,8 @@ fn checked_glm_accepted_and_explicit_retain_design_and_dependency_refusal() {
                 else {
                     panic!("retained checked GLM plan")
                 };
-                assert_eq!(plan.active, 1.0);
-                assert_eq!(plan.control, 0.0);
+                assert_eq!(plan.active.to_bits(), 1.0_f64.to_bits());
+                assert_eq!(plan.control.to_bits(), 0.0_f64.to_bits());
                 assert_eq!(plan.adjustment_set.as_ref(), &[VariableId::from_raw(2)]);
                 assert_eq!(plan.target_population, population);
                 let result = prepared.estimate(&data, &ctx).unwrap();
@@ -132,8 +130,8 @@ fn checked_rd_accepted_and_explicit_retain_cutoff_and_dependency_refusal() {
             let RetainedOperation::CheckedRd(plan) = prepared.retained_operation() else {
                 panic!("retained checked RD plan")
             };
-            assert_eq!(plan.lowering().bandwidth, 0.8);
-            assert_eq!(plan.lowering().cutoff, 0.0);
+            assert_eq!(plan.lowering().bandwidth.to_bits(), 0.8_f64.to_bits());
+            assert_eq!(plan.lowering().cutoff.to_bits(), 0.0_f64.to_bits());
             let result = prepared.estimate(&data, &ctx).unwrap();
             assert!((result.effect() - 2.0).abs() < 1e-8, "effect={}", result.effect());
             if suite != RefuteSuite::None {
