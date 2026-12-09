@@ -63,7 +63,7 @@ class BayesianRequest:
     outcome: str
     utility: Utility
     model: Literal["gaussian", "quadratic_basis"] = "gaussian"
-    inference: Bayesian = field(default_factory=lambda: Bayesian(backend="conjugate", n_draws=256))
+    inference: Bayesian = field(default_factory=lambda: Bayesian(backend="conjugate"))
     summary: PosteriorSummary = field(default_factory=PosteriorSummary)
 
 
