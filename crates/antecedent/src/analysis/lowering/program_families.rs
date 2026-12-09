@@ -1100,6 +1100,10 @@ macro_rules! program_families {
             MechanismRevisionDiscoveryProposals => Structural;
             /// Stacking of alternative compositions on validation rows observed under declared interventions, scored by the density of each row's non-intervened variables under its intervention.
             MechanismRevisionInterventionalStacking => Structural;
+            /// The prior predictive check of a Bayesian g-computation: replicated outcomes drawn from the prior in force against the observed outcome.
+            PriorPredictiveCheck => DesignBased;
+            /// The posterior predictive check of a Bayesian g-computation: replicated outcomes drawn at the posterior against the observed outcome.
+            PosteriorPredictiveCheck => DesignBased;
         }
     };
 }

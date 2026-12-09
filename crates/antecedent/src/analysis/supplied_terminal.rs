@@ -574,6 +574,8 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::DecisionReliabilityDerivation
         | ProgramCell::TypedTransportContrast
         | ProgramCell::AdaptiveWeightingSimulation
+        | ProgramCell::PriorPredictiveCheck
+        | ProgramCell::PosteriorPredictiveCheck
         | ProgramCell::AdaptiveParticipantProcedure
         | ProgramCell::ContinuousSimex
         | ProgramCell::ExposureMisclassificationDraws
