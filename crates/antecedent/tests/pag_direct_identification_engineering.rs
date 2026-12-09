@@ -329,10 +329,8 @@ fn portable_intake_honors_cancellation_and_memory_before_symbolic_search() {
         plan.execute_retaining_stop(&tight),
         Err(PagReplayError::Identification(PagIdError::Admission(_)))
     ));
-    assert!(matches!(
-        replay(&tight),
-        Err(PagReplayError::Identification(PagIdError::Admission(_)))
-    ));
+    // The memory limit bounds the retained artifact itself, so the reader refuses it first.
+    assert!(matches!(replay(&tight), Err(PagReplayError::Io(_))));
 
     let cancelled = ExecutionContext::for_tests(8);
     cancelled.cancellation.cancel();

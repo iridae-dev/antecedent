@@ -918,7 +918,7 @@ fn redraw_refuses_mismatched_retained_data_and_bad_counts() {
         draw(RetainedMechanism::Gaussian(good.clone()), 1, RedrawPrior::default())
             .unwrap_err()
             .to_string(),
-        "invalid declaration: the draw count must lie between the supported minimum and maximum"
+        "invalid declaration: the draw count must be at least the supported minimum"
     );
     let bad_prior = RedrawPrior { variance_scale: 0.0, ..RedrawPrior::default() };
     assert_eq!(

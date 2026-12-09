@@ -145,7 +145,6 @@ fn learned_rpcmci_checks_cells_and_artifact_bytes_before_resource_admission() {
         LearnedRpcmciRequest, RpcmciReplayError, consume_learned_rpcmci,
     };
     use antecedent_core::execution::AdmissionPool;
-    use antecedent_io::IoError;
 
     let limited = ctx().with_admission(AdmissionPool::fixed(1, 1024));
     let mut request = LearnedRpcmciRequest {
@@ -191,6 +190,6 @@ fn learned_rpcmci_checks_cells_and_artifact_bytes_before_resource_admission() {
     ));
     assert!(matches!(
         consume_learned_rpcmci(&bytes, "retained", &limited),
-        Err(RpcmciReplayError::Io(IoError::TooLarge))
+        Err(RpcmciReplayError::Resource(_))
     ));
 }

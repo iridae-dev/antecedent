@@ -23,7 +23,7 @@ use antecedent_contract::{
     MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
 };
 use antecedent_core::ExecutionContext;
-use antecedent_io::calibration::{CalibrationBasisWire, calibration_slot, rederive_calibration};
+use antecedent_io::calibration::{CalibrationBasisWire, historical_slot_matches};
 use antecedent_io::contract_section::{CalibrationSlotWire, CalibrationStatus};
 use antecedent_model::compose::{Domain, TabularRow};
 use common::measurement::uniform;
@@ -31,12 +31,9 @@ use common::measurement::uniform;
 /// The slot is the route's basis read against the records, and nothing more.
 fn assert_route_slot(slot: &CalibrationSlotWire, basis: &CalibrationBasisWire) {
     assert_eq!(slot.basis.as_ref(), Some(basis), "the slot carries the route's basis");
-    let recomputed = calibration_slot(basis);
-    assert_eq!(slot.status, recomputed.status);
-    assert_eq!(slot.record_id, recomputed.record_id);
-    let consumed = rederive_calibration(slot);
-    assert_eq!(consumed.status, slot.status);
-    assert_eq!(consumed.record_id, slot.record_id);
+    // The consumer reads the slot against the records its publication unit owns; a slot
+    // outside every owned record is the basis read with none.
+    assert!(historical_slot_matches(slot), "the slot is the basis read against the records");
     if slot.status == CalibrationStatus::Calibrated {
         assert!(slot.record_id.is_some(), "a calibrated slot names its record");
     } else {

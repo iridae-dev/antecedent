@@ -1260,7 +1260,9 @@ mod tests {
         let chain: Vec<(u32, u32)> = (0..11).map(|i| (i, i + 1)).collect();
         let ctx = ExecutionContext::for_tests(1);
         let huge = config(1_000_000_000);
-        let error = falsify_graph(&graph(12, &chain), &data, &huge, &ctx).unwrap_err();
+        // The relabelling work is charged to the fit work limit, so a small limit refuses it.
+        let limited = ctx.with_fit_work_limit(1 << 20);
+        let error = falsify_graph(&graph(12, &chain), &data, &huge, &limited).unwrap_err();
         let ModelError::Unsupported { message } = error else { panic!("{error:?}") };
         assert!(
             message.contains(antecedent_core::reason_details::graph_falsification::WORK_LIMIT),

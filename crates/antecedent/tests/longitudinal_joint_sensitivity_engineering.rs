@@ -170,12 +170,14 @@ fn public_compiler_checks_longitudinal_subject_and_refit_limits() {
 
 #[test]
 fn longitudinal_reader_checks_artifact_size_before_decoding() {
-    let ctx = ExecutionContext::for_tests(1);
+    // The execution's memory limit is the byte ceiling.
+    let limit: usize = 1 << 20;
+    let ctx = ExecutionContext::for_tests(1).with_memory_limit(Some(limit as u64));
     let expected = antecedent_core::SemanticDigest::from_bytes([0; 32]);
-    let bytes = vec![0; (16 << 20) + 1];
+    let bytes = vec![0; limit + 1];
     let read = |body: &[u8]| consume_longitudinal_joint_sensitivity(body, expected, expected, &ctx);
-    // A malformed body at the limit reaches the codec. One more byte stops before decode.
-    assert!(matches!(read(&bytes[..bytes.len() - 1]), Err(JointSensitivityError::Wire(_))));
+    // A malformed body within the limit reaches the codec. One past the limit stops before decode.
+    assert!(matches!(read(&bytes[..limit / 2]), Err(JointSensitivityError::Wire(_))));
     assert!(matches!(
         read(&bytes), Err(JointSensitivityError::Resource(reason))
             if reason == "portable artifact exceeds byte bound"

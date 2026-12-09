@@ -324,7 +324,7 @@ pub fn consume_joint_response(
     // admission of the decoded quote below bound the read.
     let ceiling = antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx);
     if bytes.len() > ceiling {
-        return Err(invalid("input exceeds byte ceiling"));
+        return Err(JointResponseArtifactError::Resource("input exceeds byte ceiling".into()));
     }
     // Read only the bounded manifest before admission. A compressed input can be much
     // smaller than its declared logical payload; input length cannot quote decompression.
@@ -333,7 +333,9 @@ pub fn consume_joint_response(
         total.checked_add(section.uncompressed_size).ok_or_else(|| invalid("decode quote overflow"))
     })?;
     if logical > ceiling as u64 {
-        return Err(invalid("decoded payload exceeds byte ceiling"));
+        return Err(JointResponseArtifactError::Resource(
+            "decoded payload exceeds byte ceiling".into(),
+        ));
     }
     let quote = logical
         .checked_mul(8)

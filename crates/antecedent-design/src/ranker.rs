@@ -2632,16 +2632,16 @@ mod tests {
     }
 
     #[test]
-    fn rank_schedule_refuses_an_unbounded_draw_product() {
-        let err = DesignRanker::new()
-            .with_config(DesignRankConfig {
-                min_batches: 1,
-                max_batches: 100_000,
-                batch_size: 100,
-                rank_uncertainty_threshold: 0.05,
-            })
-            .validate_config()
-            .expect_err("cap");
-        assert!(matches!(err, DesignError::Config(_)), "{err:?}");
+    fn rank_schedule_refuses_a_draw_product_beyond_the_execution_limit() {
+        let config = DesignRankConfig {
+            min_batches: 1,
+            max_batches: 100_000,
+            batch_size: 100,
+            rank_uncertainty_threshold: 0.05,
+        };
+        // 10_000_000 draws against a work limit one draw short of the schedule.
+        let limited = ExecutionContext::for_tests(1).with_composition_work_limit(9_999_999);
+        let err = config.admit_schedule(1, &limited).expect_err("over the work limit");
+        assert!(matches!(err, DesignError::Resource(_)), "{err:?}");
     }
 }

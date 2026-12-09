@@ -5687,9 +5687,8 @@ fn producer_and_consumer_agree_on_the_calibration_slot() {
     for (label, bytes) in cases {
         let consumed = replay_analysis_result(&bytes).unwrap();
         let claim = consumed.contract.as_ref().unwrap().claim.as_ref().unwrap();
-        assert_eq!(
-            antecedent_io::calibration::rederive_calibration(&claim.calibration),
-            claim.calibration,
+        assert!(
+            antecedent_io::calibration::historical_slot_matches(&claim.calibration),
             "{label}: the consumer re-derives a different slot"
         );
         if label == "tabular" {

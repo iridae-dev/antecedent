@@ -315,7 +315,7 @@ mod tests {
             }))
         ));
         assert!(matches!(
-            TemporalIndexer::new(1, i32::MAX as u32, 1),
+            TemporalIndexer::new(2, i32::MAX as u32, 1),
             Err(antecedent_core::TemporalIndexError::DenseSpaceOverflow)
         ));
     }

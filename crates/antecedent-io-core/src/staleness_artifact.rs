@@ -772,8 +772,12 @@ mod tests {
             + "adjustment".len()
             + 64;
         let exact = u64::try_from(payload + 64).unwrap();
-        let pool = AdmissionPool::fixed(1, exact);
+        // The pool's capacity is the memory limit, which also bounds the encoded input, so the
+        // pool holds the input's own bytes as ballast and `exact` remains for decoded storage.
+        let input = u64::try_from(encoded.len()).unwrap();
+        let pool = AdmissionPool::fixed(1, exact + input);
         let ctx = ExecutionContext::for_tests(17).with_admission(pool.clone());
+        let _input = ctx.acquire_admission(0, input).unwrap();
         let owner = Arc::new(StalenessBaselineWire::consume_admitted(&encoded, &ctx).unwrap());
         assert_eq!(owner.wire(), &wire);
         assert_eq!(owner.wire().columns.capacity(), 1);
@@ -787,8 +791,9 @@ mod tests {
         drop(shared);
         assert_eq!(pool.available().bytes(), exact);
 
-        let small = AdmissionPool::fixed(1, exact - 1);
+        let small = AdmissionPool::fixed(1, exact - 1 + input);
         let ctx = ExecutionContext::for_tests(17).with_admission(small.clone());
+        let _input = ctx.acquire_admission(0, input).unwrap();
         assert!(matches!(
             StalenessBaselineWire::consume_admitted(&encoded, &ctx),
             Err(IoError::StreamBudgetRefused { .. })
@@ -808,13 +813,14 @@ mod tests {
         // {"columns": [<u64::MAX elements>]} with no element payload. A generic
         // Vec size hint must never become an allocation before schema validation.
         encoded.extend_from_slice(b"\xa1\x67columns\x9b\xff\xff\xff\xff\xff\xff\xff\xff");
-        let pool = AdmissionPool::fixed(1, 0);
+        let capacity = u64::try_from(encoded.len()).unwrap();
+        let pool = AdmissionPool::fixed(1, capacity);
         let ctx = ExecutionContext::for_tests(17).with_admission(pool.clone());
         assert!(matches!(
             StalenessBaselineWire::consume_admitted(&encoded, &ctx),
             Err(IoError::Convert(_))
         ));
-        assert_eq!(pool.available().bytes(), 0);
+        assert_eq!(pool.available().bytes(), capacity);
 
         let bytes = minimal().sealed().unwrap().export().unwrap();
         for checks in [0, 8, 64] {

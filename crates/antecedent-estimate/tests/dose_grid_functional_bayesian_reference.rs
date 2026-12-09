@@ -299,7 +299,7 @@ fn declarations_are_used_or_refused_never_ignored() {
     );
     refusal(
         estimate_dose_grid_posterior(&DoseGridPosteriorRequest { draws: 10, ..case.request() }),
-        "posterior draws must be between 200 and 100000",
+        "posterior draws must be at least 200",
     );
     let bad = [3.0, -2.0, 1.0];
     refusal(

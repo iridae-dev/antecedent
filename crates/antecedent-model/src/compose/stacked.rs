@@ -1637,9 +1637,9 @@ impl StackedFinite {
 #[cfg(test)]
 mod tests {
     use super::super::descriptor::{
-        ComposedModelSpec, Domain, MechanismContext, MechanismDescriptor, MechanismOrigin,
-        MechanismProvenance, MechanismUncertainty, ParameterTerm, ParentBinding,
-        PosteriorDependence, TabularRow, UncertaintyMeaning,
+        ComposedModelSpec, ContextCoordinate, Domain, InvarianceDeclaration, MechanismContext,
+        MechanismDescriptor, MechanismOrigin, MechanismProvenance, MechanismUncertainty,
+        ParameterTerm, ParentBinding, PosteriorDependence, TabularRow, UncertaintyMeaning,
     };
     use super::super::gaussian::ContrastArm;
     use super::*;
@@ -1829,6 +1829,21 @@ mod tests {
         for (population, regime) in [("other", "observational"), ("pop", "do(X)")] {
             let mut spec = spec_of(vec![lg("X", 1.0, 1.0, &[], None)]);
             spec.target = MechanismContext { population: population.into(), regime: regime.into() };
+            // The mechanism is declared invariant across the differing coordinates, so the
+            // composition admits it and the stack alone refuses the mismatched target.
+            let declare = |coordinate, source: &str, target: &str| InvarianceDeclaration {
+                variable: "X".into(),
+                coordinate,
+                source: source.into(),
+                target: target.into(),
+                assumption_id: "test-invariance".into(),
+            };
+            if population != "pop" {
+                spec.invariances.push(declare(ContextCoordinate::Population, "pop", population));
+            }
+            if regime != "observational" {
+                spec.invariances.push(declare(ContextCoordinate::Regime, "observational", regime));
+            }
             let other = ComposedLinearGaussian::compile(&spec).unwrap();
             let mixed =
                 vec![Candidate::new("a", x_model(0.0, 1.0, None)), Candidate::new("b", other)];

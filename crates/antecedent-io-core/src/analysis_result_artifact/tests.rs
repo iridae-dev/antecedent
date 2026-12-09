@@ -1053,7 +1053,7 @@ mod source_witness_cases {
             SourceWitnessError::TooLarge
         );
         assert_eq!(
-            one_column(limits.max_rows + 1).to_storage(&names(1), &limits).unwrap_err(),
+            one_column(limits.max_bytes / 8 + 1).to_storage(&names(1), &limits).unwrap_err(),
             SourceWitnessError::TooLarge
         );
         let small_bytes =

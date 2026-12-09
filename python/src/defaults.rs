@@ -120,8 +120,11 @@ mod tests {
                     }
                 }
                 // LiNGAM (`prune_threshold`) and NOTEARS (`l1`) screen with a sparse first stage
-                // and take the screened cap; every other search takes the engine default.
-                let screened = attribute.contains("prune_threshold=") || attribute.contains("l1=");
+                // and take the screened cap; every other search takes the engine default,
+                // including an entry that selects its search by `base` (default `pc`).
+                let screened = (attribute.contains("prune_threshold=")
+                    || attribute.contains("l1="))
+                    && !attribute.contains("base=");
                 let cap = if screened {
                     super::SCREENED_MAX_COND_SIZE.to_string()
                 } else {

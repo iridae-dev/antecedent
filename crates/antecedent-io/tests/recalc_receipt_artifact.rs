@@ -501,7 +501,7 @@ fn artifact_is_bounded_and_versioned() {
         Err(RecalcReceiptArtifactError::Decode(_))
     ));
     assert!(matches!(
-        RecalcReceiptArtifact::from_bytes(&vec![0_u8; 300 * 1024], None),
+        RecalcReceiptArtifact::from_bytes_within(&vec![0_u8; 300 * 1024], None, 256 * 1024),
         Err(RecalcReceiptArtifactError::LimitsExceeded(_))
     ));
 

@@ -248,16 +248,16 @@ fn refused(error: &IoError) -> (&'static str, String) {
 /// original source (checked), of the sealed envelope (export) and of the envelope on intake
 /// (consume). The oracle is that integer comparison: length `n` under `max_bytes = n` succeeds
 /// and under `max_bytes = n - 1` refuses with `sensitivity_source.limits_exceeded`. Tolerance
-/// is zero; no floating point is involved. The default bound is the 16 MiB public constant.
+/// is zero; no floating point is involved. The default bound is the ambient memory-limit ceiling.
 #[test]
 fn source_backed_sensitivity_byte_bound_refuses_one_past_and_admits_the_bound() {
-    use antecedent::analysis::sensitivity_source::{
-        MAX_BYTES, SourceBackedSensitivity, SourceLimits,
-    };
+    use antecedent::analysis::sensitivity_source::{SourceBackedSensitivity, SourceLimits};
     use antecedent_contract::{QuantityRole, ScientificQuantity};
     use antecedent_io::sensitivity_artifact::{ActionUtility, SensitivityArtifact, UtilityTerm};
-    assert_eq!(MAX_BYTES, 16 * 1024 * 1024);
-    assert_eq!(SourceLimits::default().max_bytes, MAX_BYTES);
+    assert_eq!(
+        SourceLimits::default().max_bytes,
+        antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient()
+    );
     let original = artifact();
     let prepared = prepare(&builder());
     let context = ExecutionContext::for_tests(91);

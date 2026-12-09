@@ -1331,10 +1331,20 @@ mod tests {
         // A real fit above the exact-search ceiling records the approximation on its slot and
         // states it on the assignment.
         let (_, forced) = MechanismRegistry::with_bayesian_families()
-            .assign_and_fit(
+            .assign_and_fit_with(
                 &compiled,
                 &data,
-                SelectionPolicy::RequireFamily(MechanismFamily::GaussianProcess),
+                SelectionPolicy::BestScore,
+                &SelectionOptions {
+                    constraints: vec![(
+                        VariableId::from_raw(1),
+                        NodeFamilyConstraint {
+                            required: Some(MechanismFamily::GaussianProcess),
+                            ..NodeFamilyConstraint::default()
+                        },
+                    )],
+                    ..SelectionOptions::default()
+                },
             )
             .unwrap();
         let gp = forced.iter().find(|a| a.node == DenseNodeId::from_raw(1)).unwrap();

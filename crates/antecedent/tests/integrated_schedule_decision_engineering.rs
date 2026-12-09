@@ -77,7 +77,7 @@ fn insufficient_scope_and_budget_are_refused() {
     let limited = ExecutionContext::for_tests(3).with_admission(AdmissionPool::fixed(1, 1));
     assert!(matches!(
         compile_schedule_decision_bundle(source.clone(), target, declaration.clone(), &limited),
-        Err(ScheduleBundleError::Resource(_))
+        Err(ScheduleBundleError::Procedure(ScheduleDecisionError::ResourceLimit))
     ));
     assert!(matches!(
         compile_schedule_decision_bundle(

@@ -217,7 +217,7 @@ fn invalid_models_and_thin_windows_refuse_with_their_reason() {
 
     let mut few = model(400);
     few.draws = 10;
-    assert!(refused(few).1.contains("between 200 and 100000"));
+    assert!(refused(few).1.contains("at least 200"));
 
     let mut flat = model(400);
     flat.coefficient_scale = 0.0;

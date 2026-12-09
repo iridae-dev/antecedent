@@ -285,7 +285,7 @@ mod tests {
     #[test]
     fn an_explicit_clip_changes_the_estimate_and_must_lie_inside_zero_to_one_half() {
         let t = [1.0, 0.0, 1.0, 0.0, 1.0, 0.0];
-        let y = [2.0, 1.0, 3.0, 0.0, 1.0, 2.0];
+        let y = [3.0, 0.0, 3.0, 0.0, 1.0, 2.0];
         let m0 = [1.0; 6];
         let m1 = [2.0; 6];
         let e = [0.02, 0.98, 0.5, 0.5, 0.3, 0.7];

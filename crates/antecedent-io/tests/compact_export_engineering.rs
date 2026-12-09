@@ -487,8 +487,9 @@ fn compact_oversized_claim_refused_before_decode() {
         &payload,
         CompressPolicy::Never,
     );
-    // The artifact claims a 64 MiB payload while shipping a few hundred bytes.
-    descriptor.uncompressed_size = 64 * 1024 * 1024;
+    // The artifact claims a payload one byte past the read ceiling while shipping a few hundred
+    // bytes.
+    descriptor.uncompressed_size = limits().max_bytes as u64 + 1;
     manifest.sections = vec![descriptor];
     let manifest_bytes = to_cbor(&manifest).unwrap();
     let mut raw = Vec::new();

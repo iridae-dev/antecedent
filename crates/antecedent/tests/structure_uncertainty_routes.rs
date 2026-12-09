@@ -641,8 +641,8 @@ fn a_pag_sampler_is_a_compiled_bayesian_route_beyond_four_variables() {
         assert_eq!(pag.atom_kind(), GraphPosteriorAtomKind::Pag);
         let mass: f64 = pag.weights().iter().sum();
         assert!((mass - 1.0).abs() < 1e-9);
-        // The sampler is bounded by a work budget, not by a variable count below 32: a
-        // schedule whose work exceeds the budget is refused.
+        // The sampler is bounded by the context's fit work limit, not by a variable count
+        // below 32: a schedule whose work exceeds the limit is refused.
         let wide = TabularData::from_f64_columns(
             ["a", "b", "c", "d", "e", "f", "g", "h", "i"]
                 .map(|name| (name, a_column(n)))
@@ -657,9 +657,11 @@ fn a_pag_sampler_is_a_compiled_bayesian_route_beyond_four_variables() {
                 (0..9).map(v).collect::<Vec<_>>(),
             )
             .build()
-            .and_then(|study| CompiledExecution::run(&study, &ctx()).map(|_| ()));
+            .and_then(|study| {
+                CompiledExecution::run(&study, &ctx().with_fit_work_limit(1 << 36)).map(|_| ())
+            });
         let error = refused.unwrap_err();
-        assert!(error.to_string().contains("over its budget of 68719476736"), "{error}");
+        assert!(error.to_string().contains("context work limit of 68719476736"), "{error}");
     });
 }
 

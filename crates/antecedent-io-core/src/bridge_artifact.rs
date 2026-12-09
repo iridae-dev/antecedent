@@ -1397,11 +1397,22 @@ impl ScientificBridgeDrawsArtifact {
             identity: String::new(),
         };
         meta.identity = compute_identity(&meta)?;
+        // The table is admitted at its own decoded size: a compressed container is smaller than
+        // the sections it declares.
+        let resident = crate::ArtifactReader::open_seek(std::io::Cursor::new(&source_bytes[..]))
+            .map_err(encode)?
+            .manifest()
+            .sections
+            .iter()
+            .fold(source_bytes.len(), |total, section| {
+                let size = usize::try_from(section.uncompressed_size).unwrap_or(usize::MAX);
+                total.saturating_add(size)
+            });
         let artifact = check_draws(
             &meta,
             &source_bytes,
             None,
-            &DistributionIntakeLimits::for_writing(source_bytes.len()),
+            &DistributionIntakeLimits::for_writing(resident),
         )?;
         Ok((artifact, meta, source_bytes))
     }
