@@ -11,6 +11,11 @@ thresholds are dyadic so the inputs are exactly the f64 values the product recei
 with P(y | theta, n) the Binomial(n, theta) mass function and E over the (weighted) draws.
 The constraint of every case is "theta <= cutoff_a" evaluated draw by draw.
 
+A stacked belief is a finite mixture of structures: structure k carries stacking weight w_k and m
+draws of the state, each draw with mass w_k / m (structure-major), so the same formulas hold with
+those row masses.  The "weighted" and "stacked" sections hold unconstrained problems with
+unequal dyadic masses summing to one, exactly as the artifact route receives them.
+
 Repository-authored (MIT OR Apache-2.0); standard library only.
 """
 import json
@@ -102,6 +107,67 @@ def gaussian_cases(rng):
     return out
 
 
+def dyadic_masses(rng, count, exponent=4):
+    """`count` positive dyadic masses k_i / 2^exponent summing to exactly one."""
+    total = 2 ** exponent
+    cuts = sorted(rng.sample(range(1, total), count - 1))
+    parts = [b - a for a, b in zip([0] + cuts, cuts + [total])]
+    return [F(k, total) for k in parts]
+
+
+def weighted_cases(rng):
+    """Unequal-mass finite priors through the artifact route, with a utility offset and ties."""
+    out = []
+    idx = 0
+    while len(out) < 12:
+        idx += 1
+        K = rng.randint(2, 6)
+        A = rng.randint(2, 4)
+        thetas = [F(rng.randint(0, 16), 16) for _ in range(K)]
+        masses = dyadic_masses(rng, K)
+        offset = rng.choice([0, 1000, 10 ** 6])
+        intercepts = [F(rng.randint(-8, 8), 4) + offset for _ in range(A)]
+        slopes = [F(rng.randint(-12, 12), 4) for _ in range(A)]
+        if idx % 4 == 0:
+            intercepts[1], slopes[1] = intercepts[0], slopes[0]
+        ns = [1, 2, 5, 12, 60]
+        expect = analyse(thetas, masses, intercepts, slopes, None, F(1), ns)
+        if not expect["evsi"]["60"] > 1e-6:
+            continue  # information that never changes the decision has no value to compare
+        out.append(dict(thetas=[float(t) for t in thetas], masses=[float(m) for m in masses],
+                        intercepts=[float(x) for x in intercepts], slopes=[float(x) for x in slopes],
+                        ns=ns, expect=expect))
+    return out
+
+
+def stacked_cases(rng):
+    """Structure-major draws under stacking weights w_k: row mass w_k / m."""
+    out = []
+    idx = 0
+    while len(out) < 12:
+        idx += 1
+        K = rng.randint(2, 4)
+        m = rng.choice([1, 2, 4])
+        A = rng.randint(2, 4)
+        weights = dyadic_masses(rng, K)
+        states = [F(rng.randint(0, 16), 16) for _ in range(K * m)]
+        row_masses = [weights[k] / m for k in range(K) for _ in range(m)]
+        offset = rng.choice([0, 1000, 10 ** 6])
+        intercepts = [F(rng.randint(-8, 8), 4) + offset for _ in range(A)]
+        slopes = [F(rng.randint(-12, 12), 4) for _ in range(A)]
+        if idx % 4 == 0:
+            intercepts[1], slopes[1] = intercepts[0], slopes[0]
+        ns = [1, 2, 5, 12, 60]
+        expect = analyse(states, row_masses, intercepts, slopes, None, F(1), ns)
+        if not expect["evsi"]["60"] > 1e-6:
+            continue
+        out.append(dict(labels=[f"structure_{k}" for k in range(K)], weights=[float(w) for w in weights],
+                        draws_per_structure=m, states=[float(t) for t in states],
+                        intercepts=[float(x) for x in intercepts], slopes=[float(x) for x in slopes],
+                        ns=ns, expect=expect))
+    return out
+
+
 def main():
     rng = random.Random(7)
     cases = []
@@ -126,7 +192,10 @@ def main():
                           intercepts=[float(x) for x in intercepts], slopes=[float(x) for x in slopes],
                           cutoffs=None if cutoffs is None else [float(c) for c in cutoffs],
                           threshold=float(threshold), ns=ns, expect=out))
-    print(json.dumps({"discrete": cases, "gaussian": gaussian_cases(rng)}, separators=(",", ":")))
+    extra = random.Random(11)
+    print(json.dumps({"discrete": cases, "gaussian": gaussian_cases(rng),
+                      "weighted": weighted_cases(extra), "stacked": stacked_cases(extra)},
+                     separators=(",", ":")))
 
 
 main()
