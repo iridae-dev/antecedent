@@ -27,9 +27,7 @@
 
 use antecedent_contract::RequestedReading;
 use antecedent_core::ExecutionContext;
-use antecedent_counterfactual::selective::finite_scm::{
-    MAX_JOINT_STATES, MAX_UNITS, MAX_VARIABLES,
-};
+use antecedent_counterfactual::selective::finite_scm::MAX_JOINT_STATES;
 use antecedent_counterfactual::selective::{
     CrossWorldExecutionError, ExogenousInference, ExogenousVariable, FactualUnit,
     FiniteExecutionRequest, FiniteExecutionResult, FiniteQuantity, FiniteScm, FiniteScmExecutor,
@@ -479,16 +477,10 @@ pub fn request_wire(request: &FiniteExecutionRequest) -> CrossWorldRequestWire {
 /// Rebuild a request from its wire form, refusing unknown names.
 ///
 /// # Errors
-/// An unknown coupling, inference or reading name, a malformed quantity or a bound.
+/// An unknown coupling, inference or reading name or a malformed quantity.
 pub fn request_of(
     wire: &CrossWorldRequestWire,
 ) -> Result<FiniteExecutionRequest, CrossWorldExecutionArtifactError> {
-    if wire.units.len() > MAX_UNITS {
-        return Err(CrossWorldExecutionArtifactError::LimitsExceeded("units"));
-    }
-    if wire.scm.variables.len() > MAX_VARIABLES || wire.scm.exogenous.len() > MAX_VARIABLES {
-        return Err(CrossWorldExecutionArtifactError::LimitsExceeded("variables"));
-    }
     let reading = RequestedReading::from_name(&wire.reading)
         .ok_or(CrossWorldExecutionArtifactError::UnsupportedSemantics("reading"))?;
     Ok(FiniteExecutionRequest {

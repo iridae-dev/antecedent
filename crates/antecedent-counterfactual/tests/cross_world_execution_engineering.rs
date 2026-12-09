@@ -588,6 +588,24 @@ fn unsupported_requests_are_scientific_refusals_that_do_no_work() {
 }
 
 #[test]
+fn enumeration_work_is_charged_to_the_context_work_limit() {
+    let req = request(
+        response_types([0.2, 0.5, 0.1, 0.2]),
+        vec![unit("u", &[])],
+        vec![do_x("x0", 0)],
+        FiniteQuantity::Probability(atom(0, 1, 0)),
+    );
+    let mut exec = FiniteScmExecutor::new();
+    let starved = ctx().with_composition_work_limit(0);
+    assert_eq!(
+        refusal_of(exec.execute(&req, &starved)).1,
+        antecedent_core::reason_details::cross_world_execution::BOUNDS_EXCEEDED
+    );
+    assert_eq!(exec.counters().abductions, 0);
+    exec.execute(&req, &ctx()).unwrap();
+}
+
+#[test]
 fn a_cancelled_execution_leaves_the_retained_state_unchanged() {
     let req = request(
         response_types([0.2, 0.5, 0.1, 0.2]),

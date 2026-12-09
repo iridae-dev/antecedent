@@ -31,9 +31,8 @@ use antecedent_core::{CanonicalWriter, ExecutionContext};
 
 use super::factorized::{EliminationWork, infer_unit};
 use super::finite_scm::{
-    CompensatedSum, CompiledScm, FactualUnit, FiniteQuantity, FiniteScm, FiniteWorld,
-    MAX_ABDUCTION_WORK, MAX_EVALUATION_WORK, Posterior, WorldPlan, abduct_unit, evaluate_worlds,
-    validate_units, validate_worlds,
+    CompensatedSum, CompiledScm, FactualUnit, FiniteQuantity, FiniteScm, FiniteWorld, Posterior,
+    WorldPlan, abduct_unit, evaluate_worlds, validate_units, validate_worlds,
 };
 use super::matrix::{
     CapabilityStatus, ConditioningKind, CouplingKind, EvidenceKind, HistoryKind, InterventionKind,
@@ -511,9 +510,11 @@ fn check_enumeration_work(
     compiled: &CompiledScm<'_>,
     units: usize,
     request: &FiniteExecutionRequest,
+    ctx: &ExecutionContext,
 ) -> Result<(), CrossWorldExecutionError> {
+    let work_limit = usize::try_from(ctx.composition_work_limit()).unwrap_or(usize::MAX);
     if method == ExogenousMethod::JointEnumeration {
-        if units.saturating_mul(compiled.joint_states) > MAX_ABDUCTION_WORK {
+        if units.saturating_mul(compiled.joint_states) > work_limit {
             return Err(invalid(
                 antecedent_core::reason_details::cross_world_execution::BOUNDS_EXCEEDED,
                 "abduction_work",
@@ -523,7 +524,7 @@ fn check_enumeration_work(
             .joint_states
             .saturating_mul(request.scm.variables.len())
             .saturating_mul(request.worlds.len())
-            > MAX_EVALUATION_WORK
+            > work_limit
         {
             return Err(invalid(
                 antecedent_core::reason_details::cross_world_execution::BOUNDS_EXCEEDED,
@@ -722,7 +723,7 @@ impl FiniteScmExecutor {
         } else {
             ExogenousMethod::VariableElimination
         };
-        check_enumeration_work(method, &compiled, units.len(), request)?;
+        check_enumeration_work(method, &compiled, units.len(), request, ctx)?;
         let involved = request.quantity.involved_worlds(&request.worlds);
         let conditioning = if units.iter().all(|u| u.observed.is_empty()) {
             ConditioningKind::NoEvidence

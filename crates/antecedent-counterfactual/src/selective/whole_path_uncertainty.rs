@@ -64,8 +64,8 @@ use antecedent_core::{CanonicalWriter, ExecutionContext};
 
 use super::finite_executor::{ExogenousInference, FiniteExecutionRequest, FiniteExecutionResult};
 use super::finite_scm::{
-    CompensatedSum, CompiledScm, FactualUnit, MAX_ABDUCTION_WORK, MAX_EVALUATION_WORK, WorldPlan,
-    abduct_unit, evaluate_worlds, validate_units, validate_worlds,
+    CompensatedSum, CompiledScm, FactualUnit, WorldPlan, abduct_unit, evaluate_worlds,
+    validate_units, validate_worlds,
 };
 use super::refusal::{CrossWorldExecutionError, from_external, invalid, poll, refuse};
 use super::stages::WorkCounters;
@@ -439,7 +439,8 @@ pub fn derive_whole_path_uncertainty(
     let units = validate_units(&request.scm, &request.units)?;
     validate_worlds(&request.scm, &request.worlds)?;
     request.quantity.validate(&request.scm, request.worlds.len())?;
-    if units.len().saturating_mul(compiled.joint_states) > MAX_ABDUCTION_WORK {
+    let work_limit = usize::try_from(ctx.composition_work_limit()).unwrap_or(usize::MAX);
+    if units.len().saturating_mul(compiled.joint_states) > work_limit {
         return Err(invalid(
             antecedent_core::reason_details::cross_world_uncertainty::BOUNDS_EXCEEDED,
             "abduction_work",
@@ -449,7 +450,7 @@ pub fn derive_whole_path_uncertainty(
         .joint_states
         .saturating_mul(request.scm.variables.len())
         .saturating_mul(request.worlds.len())
-        > MAX_EVALUATION_WORK
+        > work_limit
     {
         return Err(invalid(
             antecedent_core::reason_details::cross_world_uncertainty::BOUNDS_EXCEEDED,

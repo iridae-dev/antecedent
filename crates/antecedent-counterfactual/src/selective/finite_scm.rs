@@ -37,28 +37,57 @@ use antecedent_core::{CanonicalWriter, ExecutionContext};
 
 use super::refusal::{CrossWorldExecutionError, invalid, poll, refuse};
 
-/// Most endogenous variables: a declaration sanity bound, since the cost of a request is
-/// bounded by [`MAX_JOINT_STATES`], [`MAX_ABDUCTION_WORK`] and [`MAX_TABLE_ENTRIES`], not by
-/// the variable count.
+/// Former fixed ceiling on endogenous variables. No longer enforced: a request is charged
+/// to the execution context's work and memory limits.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the execution context's limits govern; removed in 4.0"
+)]
 pub const MAX_VARIABLES: usize = 4096;
-/// Most levels of a variable: the range of the `u8` level code.
+/// Most levels of a variable: the range of the `u8` level code (a representation bound).
 pub const MAX_LEVELS: usize = 256;
-/// Most states of one exogenous term: its own joint space must fit [`MAX_JOINT_STATES`].
+/// Former fixed ceiling on the states of one exogenous term. No longer enforced.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the execution context's limits govern; removed in 4.0"
+)]
 pub const MAX_EXOGENOUS_STATES: usize = MAX_JOINT_STATES;
-/// Most joint exogenous states enumerated per unit. A declaration with more joint states is
-/// executed by exact variable elimination instead ([`super::factorized`]).
+/// Joint exogenous states up to which a unit is enumerated. This is a method-selection
+/// threshold, not a size limit: a declaration with more joint states is executed by exact
+/// variable elimination instead ([`super::factorized`]), which computes the same quantity.
 pub const MAX_JOINT_STATES: usize = 1 << 16;
-/// Most `units x joint states` of abduction work per request.
+/// Former fixed ceiling on `units x joint states` of abduction work. No longer enforced: the
+/// work is charged against the execution context's composition work limit.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the execution context's composition work limit governs; removed in 4.0"
+)]
 pub const MAX_ABDUCTION_WORK: usize = 4_000_000;
-/// Most units per request: every unit enumerates at least one joint state, so the abduction
-/// work budget is the binding bound.
+/// Former fixed ceiling on units per request. No longer enforced: the abduction work bounds it.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the execution context's composition work limit governs; removed in 4.0"
+)]
 pub const MAX_UNITS: usize = MAX_ABDUCTION_WORK;
-/// Most worlds per request: a sanity bound; world evaluation cost is bounded jointly by
-/// [`MAX_EVALUATION_WORK`].
+/// Former fixed ceiling on worlds per request. No longer enforced: the evaluation work bounds it.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the execution context's composition work limit governs; removed in 4.0"
+)]
 pub const MAX_WORLDS: usize = 256;
-/// Most `joint states x variables x worlds` of world-evaluation work per unit.
+/// Former fixed ceiling on `joint states x variables x worlds` of evaluation work. No longer
+/// enforced: charged against the execution context's composition work limit.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the execution context's composition work limit governs; removed in 4.0"
+)]
 pub const MAX_EVALUATION_WORK: usize = 1 << 28;
-/// Most entries of one mechanism table (`exogenous states x parent configurations`).
+/// Former fixed ceiling on the entries of one mechanism table. No longer enforced: the
+/// declared table is already held by the caller.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced; the declared table is caller-held; removed in 4.0"
+)]
 pub const MAX_TABLE_ENTRIES: usize = 1 << 24;
 
 /// Neumaier-compensated accumulator for the masses and values summed over joint exogenous
@@ -283,9 +312,6 @@ impl FiniteScm {
     /// `invalid_argument` for a malformed declaration or a declaration bound.
     pub fn compile_layout(&self) -> Result<CompiledScm<'_>, CrossWorldExecutionError> {
         let n = self.variables.len();
-        if n > MAX_VARIABLES || self.exogenous.len() > MAX_VARIABLES {
-            return Err(bounds("variables"));
-        }
         if n == 0 || self.exogenous.is_empty() {
             return Err(invalid(
                 antecedent_core::reason_details::cross_world_execution::INVALID_SCM,
@@ -304,7 +330,6 @@ impl FiniteScm {
         for exo in &self.exogenous {
             let sum: f64 = exo.pmf.iter().sum();
             let ok = !exo.pmf.is_empty()
-                && exo.pmf.len() <= MAX_EXOGENOUS_STATES
                 && exo.pmf.iter().all(|p| p.is_finite() && *p >= 0.0)
                 && (sum - 1.0).abs() <= PMF_TOLERANCE;
             if !ok {
@@ -335,7 +360,7 @@ impl FiniteScm {
                 .parents
                 .iter()
                 .try_fold(1usize, |acc, p| acc.checked_mul(self.variables[*p].levels))
-                .filter(|cfg| cfg.checked_mul(size).is_some_and(|t| t <= MAX_TABLE_ENTRIES))
+                .filter(|cfg| cfg.checked_mul(size).is_some())
                 .ok_or_else(|| bounds("mechanism_table"))?;
             let table_ok = var.table.len() == size * cfg
                 && var.table.iter().all(|l| usize::from(*l) < var.levels);
@@ -419,13 +444,13 @@ impl CompiledScm<'_> {
 /// Validate the units and return them sorted by id with sorted evidence.
 ///
 /// # Errors
-/// An empty set, too many units, a duplicate or blank id, or evidence on an
+/// An empty set, a duplicate or blank id, or evidence on an
 /// unknown variable or level or repeated variable.
 pub fn validate_units(
     scm: &FiniteScm,
     units: &[FactualUnit],
 ) -> Result<Vec<FactualUnit>, CrossWorldExecutionError> {
-    if units.is_empty() || units.len() > MAX_UNITS {
+    if units.is_empty() {
         return Err(bounds("units"));
     }
     let mut sorted: Vec<FactualUnit> = units.to_vec();
@@ -452,14 +477,14 @@ pub fn validate_units(
 /// Validate the worlds against the model.
 ///
 /// # Errors
-/// No world, too many, a blank or repeated name, an intervention or route on an
+/// No world, a blank or repeated name, an intervention or route on an
 /// unknown variable or level, a route that is not a parent edge, a route into
 /// an intervened variable, a repeated parent-child route, or a route to a nonexistent or the same world.
 pub fn validate_worlds(
     scm: &FiniteScm,
     worlds: &[FiniteWorld],
 ) -> Result<(), CrossWorldExecutionError> {
-    if worlds.is_empty() || worlds.len() > MAX_WORLDS {
+    if worlds.is_empty() {
         return Err(bounds("worlds"));
     }
     unique_nonempty(worlds.iter().map(|w| w.name.as_str()), "world_names")?;
