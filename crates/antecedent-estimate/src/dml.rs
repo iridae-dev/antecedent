@@ -1651,7 +1651,7 @@ mod tests {
         let held = problem.learner_cache.hold_all();
         let retained = problem.learner_cache.len();
         assert!(retained >= 2, "the changed-input bundles above are retained");
-        problem.learner_cache.set_limits(retained, crate::crossfit_cache::MAX_RETAINED_BYTES);
+        problem.learner_cache.set_limits(retained, crate::crossfit_cache::DEFAULT_RETAINED_BYTES);
         let mut uncached = problem.clone();
         uncached.fold_seed = 999;
         for _ in 0..2 {

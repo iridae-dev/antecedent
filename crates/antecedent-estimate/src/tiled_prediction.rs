@@ -21,9 +21,15 @@ use thiserror::Error;
 /// Largest draw count whose integer value is exact as `f64` (`2^53`).
 const EXACT_DRAW_COUNT: u64 = 1 << 53;
 
-/// Largest working set, in bytes, a covariance tile may allocate: the draw-by-component
-/// scratch plus the component-by-component matrix.
-const MAX_COVARIANCE_BYTES: u64 = 1 << 30;
+/// Working set, in bytes, a covariance tile may allocate (the draw-by-component scratch plus the
+/// component-by-component matrix) when the active execution context sets no memory limit. A
+/// context memory limit replaces it.
+const DEFAULT_COVARIANCE_BYTES: u64 = 1 << 30;
+
+/// Covariance working-set ceiling: the active context's memory limit, else the default.
+fn covariance_byte_limit() -> u64 {
+    antecedent_core::numerical_admission::memory_limit_bytes().unwrap_or(DEFAULT_COVARIANCE_BYTES)
+}
 
 /// Axis of a row × draw × grid × outcome evaluation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
@@ -1078,8 +1084,9 @@ fn stream_covariance(
     let scratch_cells = product(&[draws, component_n])?;
     let matrix_cells = product(&[component_n, component_n])?;
     let bytes = product(&[checked_add(scratch_cells, matrix_cells)?, 8])?;
-    if bytes > MAX_COVARIANCE_BYTES {
-        return Err(TileError::CovarianceBudget { bytes, limit: MAX_COVARIANCE_BYTES });
+    let limit = covariance_byte_limit();
+    if bytes > limit {
+        return Err(TileError::CovarianceBudget { bytes, limit });
     }
     let mut scratch = vec![0.0; as_usize(scratch_cells)?];
     let mut matrix = vec![0.0; as_usize(matrix_cells)?];
@@ -1969,7 +1976,7 @@ mod tests {
         let error = stream_tile(&request, |_| emitted += 1).unwrap_err();
         assert_eq!(emitted, 0);
         assert!(
-            matches!(error, TileError::CovarianceBudget { limit, .. } if limit == MAX_COVARIANCE_BYTES)
+            matches!(error, TileError::CovarianceBudget { limit, .. } if limit == DEFAULT_COVARIANCE_BYTES)
         );
     }
 

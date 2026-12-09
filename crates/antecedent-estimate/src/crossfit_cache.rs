@@ -52,9 +52,10 @@ use antecedent_core::identity::ReusableProduct;
 use crate::error::EstimationError;
 use crate::nuisance_cache::{NuisanceCacheKey, NuisanceKeyBuilder, TargetDependency};
 
-/// Most bytes one cache retains across its keys and fitted values (256 MiB). Beyond it, idle
-/// entries are evicted and, failing that, a fit runs unshared.
-pub(crate) const MAX_RETAINED_BYTES: u64 = 1 << 28;
+/// Most bytes one cache retains across its keys and fitted values (256 MiB) when no execution
+/// context supplies a memory limit; a cache charged to a context uses that context's memory
+/// limit instead. Beyond it, idle entries are evicted and, failing that, a fit runs unshared.
+pub(crate) const DEFAULT_RETAINED_BYTES: u64 = 1 << 28;
 
 /// Most entries one shared cache keeps. Lookup is hashed, but eviction scans the entries, so
 /// small fits cannot grow that scan without bound under the byte budget alone.
@@ -158,7 +159,7 @@ impl std::panic::RefUnwindSafe for NuisanceStore {}
 
 impl Default for NuisanceStore {
     fn default() -> Self {
-        Self::bounded(None, MAX_LOCAL_ENTRIES, MAX_RETAINED_BYTES)
+        Self::bounded(None, MAX_LOCAL_ENTRIES, DEFAULT_RETAINED_BYTES)
     }
 }
 
@@ -441,7 +442,7 @@ pub struct CrossfitNuisanceCache {
 
 impl Default for CrossfitNuisanceCache {
     fn default() -> Self {
-        Self::build(None, MAX_ENTRIES, MAX_RETAINED_BYTES)
+        Self::build(None, MAX_ENTRIES, DEFAULT_RETAINED_BYTES)
     }
 }
 
@@ -514,7 +515,8 @@ impl CrossfitNuisanceCache {
     /// is idle the fit runs unshared and [`CrossfitCacheStats::refused_retentions`] counts it.
     #[must_use]
     pub fn charged_to(ctx: &ExecutionContext) -> Arc<Self> {
-        Arc::new(Self::build(Some(ctx.clone()), MAX_ENTRIES, MAX_RETAINED_BYTES))
+        let retained = ctx.memory_limit_bytes().unwrap_or(DEFAULT_RETAINED_BYTES);
+        Arc::new(Self::build(Some(ctx.clone()), MAX_ENTRIES, retained))
     }
 
     /// [`Self::charged_to`] with explicit local bounds, for a caller that wants a tighter cap
@@ -962,13 +964,13 @@ mod tests {
 
     #[test]
     fn local_bounds_cap_entries_without_a_pool() {
-        let cache = CrossfitNuisanceCache::bounded(None, 2, MAX_RETAINED_BYTES);
+        let cache = CrossfitNuisanceCache::bounded(None, 2, DEFAULT_RETAINED_BYTES);
         fetch(&cache, 1.0);
         fetch(&cache, 2.0);
         fetch(&cache, 3.0);
         assert_eq!(cache.retained_entries(), 2);
         assert_eq!(cache.stats().evictions, 1);
-        let none = CrossfitNuisanceCache::bounded(None, 0, MAX_RETAINED_BYTES);
+        let none = CrossfitNuisanceCache::bounded(None, 0, DEFAULT_RETAINED_BYTES);
         assert_eq!(fetch(&none, 1.0), (10, false));
         assert_eq!(fetch(&none, 1.0), (10, false));
         assert_eq!(none.stats().refused_retentions, 2);
