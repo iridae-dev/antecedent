@@ -240,11 +240,10 @@ struct Tally {
     exposed_cases: usize,
 }
 
-#[allow(clippy::float_cmp, reason = "exact 0/1 coding is the contract; anything else is refused")]
 fn binary(value: f64) -> Option<bool> {
     if value == 0.0 {
         Some(false)
-    } else if value == 1.0 {
+    } else if value.to_bits() == 1.0_f64.to_bits() {
         Some(true)
     } else {
         None

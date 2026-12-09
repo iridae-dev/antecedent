@@ -67,10 +67,6 @@ impl MassBounds {
     }
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "the selected maximum is an exact input; only exact x/x equality supports the outward-bound shortcut"
-)]
 fn normalized(weights: &[f64]) -> Result<Vec<MassBounds>, EquilibriumError> {
     if weights.is_empty() || weights.iter().any(|v| !v.is_finite() || *v < 0.0) {
         return Err(invalid("finite nonnegative declared weights required"));
@@ -82,7 +78,7 @@ fn normalized(weights: &[f64]) -> Result<Vec<MassBounds>, EquilibriumError> {
     let scaled: Vec<_> = weights
         .iter()
         .map(|&x| {
-            if x == 0.0 || x == maximum {
+            if x == 0.0 || x.to_bits() == maximum.to_bits() {
                 MassBounds::point(x / maximum)
             } else {
                 MassBounds { lower: down(x / maximum), upper: up(x / maximum) }

@@ -600,10 +600,6 @@ struct PreparedLevels {
 }
 
 impl PreparedLevels {
-    #[allow(
-        clippy::float_cmp,
-        reason = "declared treatment levels are exact category labels, not computed values"
-    )]
     fn new(
         data: &TabularData,
         estimand: &IdentifiedEstimand,
@@ -614,7 +610,7 @@ impl PreparedLevels {
         sorted.sort_by(f64::total_cmp);
         if levels.len() < 2
             || levels.iter().any(|l| !l.is_finite())
-            || sorted.windows(2).any(|pair| pair[0] == pair[1])
+            || sorted.windows(2).any(|pair| crate::prepare::same_level(pair[0], pair[1]))
         {
             return Err(refuse(
                 antecedent_core::reason_code!("invalid_argument"),
@@ -644,7 +640,7 @@ impl PreparedLevels {
         let mut undeclared = 0u64;
         let mut first_undeclared = None;
         for &value in t.iter() {
-            if let Some(index) = levels.iter().position(|&l| l == value) {
+            if let Some(index) = levels.iter().position(|&l| crate::prepare::same_level(l, value)) {
                 category.push(u32::try_from(index).unwrap_or(u32::MAX));
                 rows_by_level[index] += 1;
             } else {
@@ -703,12 +699,8 @@ impl PreparedLevels {
     }
 
     /// Index in the declared level set of a contrast level.
-    #[allow(
-        clippy::float_cmp,
-        reason = "declared treatment levels are exact category labels, not computed values"
-    )]
     fn index_of(&self, level: f64) -> Result<usize, EstimationError> {
-        self.levels.iter().position(|&l| l == level).ok_or_else(|| {
+        self.levels.iter().position(|&l| crate::prepare::same_level(l, level)).ok_or_else(|| {
             refuse(
                 antecedent_core::reason_code!("invalid_argument"),
                 antecedent_core::reason_details::treatment_levels::CONTRAST_LEVEL_NOT_DECLARED,

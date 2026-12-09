@@ -974,10 +974,6 @@ mod tests {
     ];
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn interaction_is_shared_exactly_and_order_sensitivity_is_separate() {
         let hybrids = std::array::from_fn(|mask| {
             2.0 * (mask & 1) as f64
@@ -992,7 +988,7 @@ mod tests {
         assert_eq!(result.order_range[0], [2.0, 10.0]);
         assert_eq!(result.by_order.len(), 24);
         for order in result.by_order {
-            assert_eq!(order.iter().sum::<f64>(), result.total);
+            assert_eq!(order.iter().sum::<f64>().to_bits(), result.total.to_bits());
         }
     }
 
@@ -1311,10 +1307,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn weighted_finite_law_preserves_importance_weights_and_joint_variance() {
         let table = |exposure: f64, mechanism: f64| {
             std::array::from_fn(|mask| {

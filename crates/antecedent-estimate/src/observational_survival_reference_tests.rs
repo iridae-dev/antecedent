@@ -30,13 +30,13 @@ fn cases(text: &str) -> Vec<Value> {
 
 #[allow(
     clippy::cast_possible_truncation,
-    clippy::float_cmp,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
+    reason = "the fixed reference fixture preserves its values and bounded setup"
 )]
 fn plan_folds(case: &Value) -> Vec<u32> {
     let treatment = floats(&case["treatment"]);
     let active = case["active"].as_f64().unwrap();
-    let arm: Vec<u32> = treatment.iter().map(|&t| u32::from(t == active)).collect();
+    let arm: Vec<u32> =
+        treatment.iter().map(|&t| u32::from(t.to_bits() == active.to_bits())).collect();
     let units: Vec<antecedent_data::GlobalId> =
         (0..arm.len() as u64).map(antecedent_data::GlobalId::new).collect();
     let ctx = ExecutionContext::for_tests(SEED);
@@ -53,7 +53,7 @@ fn plan_folds(case: &Value) -> Vec<u32> {
 
 #[allow(
     clippy::cast_possible_truncation,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
+    reason = "the fixed reference fixture preserves its values and bounded setup"
 )]
 fn run(case: &Value) -> ObservationalSurvivalEstimate {
     let censoring = match case["censoring"].as_str().unwrap() {
@@ -90,7 +90,7 @@ fn close(got: f64, want: f64, rel: f64, what: &str) {
 #[test]
 #[allow(
     clippy::cast_possible_truncation,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
+    reason = "the fixed reference fixture preserves its values and bounded setup"
 )]
 fn arm_summaries_contrasts_and_scores_match_the_recorded_fold_reference() {
     for case in cases(include_str!("../tests/oracle_data/observational_survival_reference.json")) {

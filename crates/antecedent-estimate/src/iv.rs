@@ -33,11 +33,7 @@
 
 #![cfg_attr(
     test,
-    allow(
-        clippy::cast_possible_truncation,
-        clippy::float_cmp,
-        reason = "test fixtures compare exact constants and index with small literals"
-    )
+    allow(clippy::cast_possible_truncation, reason = "test fixtures index with small literals")
 )]
 
 use std::sync::Arc;
@@ -155,10 +151,6 @@ pub struct CheckedIvPreparation {
 
 impl CheckedIvPreparation {
     /// Rebind the physical IV design to compatible data while retaining the checked operation.
-    #[allow(
-        clippy::float_cmp,
-        reason = "IV arm and binary-instrument values are exact category labels; approximate equality changes their semantics"
-    )]
     pub fn rebind(&self, data: &TabularData) -> Result<Self, EstimationError> {
         let schema = ProgramSchema::new(
             data.schema()
@@ -184,14 +176,14 @@ impl CheckedIvPreparation {
             || self.lowering.outcome != self.query.outcome
             || self.lowering.instruments != self.target.instruments
             || self.lowering.adjustment != self.target.adjustment_set
-            || self.lowering.active != active
-            || self.lowering.control != control
-            || self.lowering.instrument_active != 1.0
+            || self.lowering.active.to_bits() != active.to_bits()
+            || self.lowering.control.to_bits() != control.to_bits()
+            || self.lowering.instrument_active.to_bits() != 1.0_f64.to_bits()
             || self.lowering.instrument_control != 0.0
             || self.problem.method.as_ref() != "iv"
             || self.problem.instruments != self.target.instruments
             || self.problem.adjustment_set != self.target.adjustment_set
-            || self.problem.treatment_delta != active - control
+            || self.problem.treatment_delta.to_bits() != (active - control).to_bits()
         {
             return Err(EstimationError::data_msg(
                 "checked IV target, query, lowering, or semantic schema changed",
@@ -251,8 +243,7 @@ impl CheckedIvPreparation {
 
 #[allow(
     clippy::too_many_lines,
-    clippy::float_cmp,
-    reason = "the sealed IV operation validates the selected claim, typed children, binary instrument design, and retained procedure together; arm and instrument values are exact category labels"
+    reason = "the sealed IV operation validates the selected claim, typed children, binary instrument design, and retained procedure together"
 )]
 fn prepare_iv_checked(
     data: &TabularData,
@@ -285,11 +276,7 @@ fn prepare_iv_checked(
     }
     let active = intervention_f64(&query.active)?;
     let control = intervention_f64(&query.control)?;
-    #[allow(
-        clippy::float_cmp,
-        reason = "distinct treatment arm labels are a semantic requirement, not a numerical tolerance check"
-    )]
-    if active == control {
+    if active.partial_cmp(&control) == Some(std::cmp::Ordering::Equal) {
         return Err(EstimationError::unsupported(
             "active and control treatment levels must differ",
         ));
@@ -522,10 +509,6 @@ fn prepare_iv_problem(
 /// The first contrasted level that a discrete treatment never takes (at most the discrete-level
 /// cap of distinct values, all integer-coded); `None` for a continuous dose or when both levels
 /// occur.
-#[allow(
-    clippy::float_cmp,
-    reason = "declared treatment levels are exact category labels, not computed values"
-)]
 fn unobserved_discrete_level(values: &[f64], active: f64, control: f64) -> Option<f64> {
     let mut distinct: Vec<f64> = Vec::new();
     for &value in values {
@@ -539,7 +522,9 @@ fn unobserved_discrete_level(values: &[f64], active: f64, control: f64) -> Optio
     if distinct.iter().any(|value| value.fract() != 0.0) {
         return None;
     }
-    [control, active].into_iter().find(|level| !distinct.iter().any(|seen| seen == level))
+    [control, active].into_iter().find(|level| {
+        !distinct.iter().any(|seen| seen.partial_cmp(level) == Some(std::cmp::Ordering::Equal))
+    })
 }
 
 /// The unique contents of a freshly built shared design slice.
@@ -710,10 +695,6 @@ impl WaldIv {
     ///
     /// A degenerate (zero) first stage, or the two-stage fit's own failures when the design
     /// has several or non-binary instruments or covariates.
-    #[allow(
-        clippy::float_cmp,
-        reason = "a binary instrument is coded exactly 0.0 or 1.0, so exact comparison is the intended test"
-    )]
     #[deprecated(
         since = "3.1.0",
         note = "use the compiled StaticAteDag route, which runs this kernel function with the same inputs"
@@ -1160,8 +1141,7 @@ impl TwoStageLeastSquares {
 #[cfg(test)]
 #[allow(
     clippy::many_single_char_names,
-    clippy::float_cmp,
-    reason = "this unit-test module compares floats that are copied, clamped or hand-set without rounding, so exact equality is intended"
+    reason = "this unit-test module uses short mathematical variable names"
 )]
 mod tests {
     use antecedent_core::StreamDomain;
@@ -1233,7 +1213,7 @@ mod tests {
         assert_eq!(attempt.report.physical(PhysicalEvent::CopiedBytes), Some((3 * n * 8) as u64));
         let z = data.float64_masked(VariableId::from_raw(2), &vec![true; n]).expect("z");
         assert_eq!(&problem.instruments_matrix[n..2 * n], z.as_slice());
-        assert!(problem.instruments_matrix[..n].iter().all(|v| *v == 1.0));
+        assert!(problem.instruments_matrix[..n].iter().all(|v| v.to_bits() == 1.0_f64.to_bits()));
     }
 
     /// `Z ∈ {0,1} → T → Y` with `U` confounding `T-Y`. True structural effect = 2.0.
@@ -1409,7 +1389,7 @@ mod tests {
         crate::prepare::assert_records_preparation(&effect, 2000);
         let diag = effect.diagnostics.first_stage.as_ref().unwrap();
         let (lo, hi, level) = diag.anderson_rubin.expect("homoskedastic AR set");
-        assert_eq!(level, 0.95);
+        assert_eq!(level.to_bits(), 0.95_f64.to_bits());
         assert!(lo <= 2.0 && 2.0 <= hi, "AR [{lo}, {hi}]");
     }
 
@@ -1428,7 +1408,7 @@ mod tests {
             checked.lowering.treatment_program.mapping().source,
             checked.lowering.treatment_program.mapping().executable
         );
-        assert_eq!(checked.lowering.instrument_active, 1.0);
+        assert_eq!(checked.lowering.instrument_active.to_bits(), 1.0_f64.to_bits());
         assert_eq!(checked.lowering.instrument_control, 0.0);
         assert!(checked.factor_requirements.iter().all(|factor| {
             factor.domain == antecedent_expr::DomainRef::Observational
@@ -1531,7 +1511,7 @@ mod tests {
         assert!(!strong_effect.uncertainty.analytic.se.is_finite());
         match &weak_diag.anderson_rubin {
             Some((lo, hi, level)) => {
-                assert_eq!(*level, 0.95);
+                assert_eq!(level.to_bits(), 0.95_f64.to_bits());
                 // Finite AR sets under weak IV may miss on a single draw; unbounded
                 // sets must contain the truth on the infinite side.
                 if !lo.is_finite() || !hi.is_finite() {
@@ -1608,7 +1588,7 @@ mod tests {
         assert!(!strong_effect.uncertainty.analytic.se.is_finite());
         match &weak_diag.anderson_rubin {
             Some((lo, hi, level)) => {
-                assert_eq!(*level, 0.95);
+                assert_eq!(level.to_bits(), 0.95_f64.to_bits());
                 if !lo.is_finite() || !hi.is_finite() {
                     let covers = (!lo.is_finite() || 2.0 >= *lo) && (!hi.is_finite() || 2.0 <= *hi);
                     assert!(covers, "unbounded AR [{lo}, {hi}] must contain 2");
@@ -1749,7 +1729,7 @@ mod tests {
             let accepts_truth = ar_true.is_finite() && ar_true <= crit;
             let covers = match diag.anderson_rubin {
                 Some((lo, hi, level)) => {
-                    assert_eq!(level, 0.95);
+                    assert_eq!(level.to_bits(), 0.95_f64.to_bits());
                     let left_ok = !lo.is_finite() || 2.0 >= lo;
                     let right_ok = !hi.is_finite() || 2.0 <= hi;
                     left_ok && right_ok

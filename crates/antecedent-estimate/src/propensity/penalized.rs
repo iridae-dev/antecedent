@@ -728,10 +728,6 @@ fn weighted_logloss(y: &[f64], probability: &[f64], weights: &[f64]) -> f64 {
 }
 
 /// Design columns (`>= 1`) a fitted lasso kept: the nonzero non-intercept coefficients.
-#[allow(
-    clippy::float_cmp,
-    reason = "a lasso coefficient is exactly zero when the soft threshold clamped it"
-)]
 fn selected_columns(model: &dyn FittedPredictor) -> Result<Vec<usize>, EstimationError> {
     match model.portable().map_err(learn_err)?.model {
         PredictionMap::Linear { coefficients, .. } => Ok(coefficients
@@ -882,10 +878,6 @@ pub(crate) fn fit_penalized_fold(
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::float_cmp,
-    reason = "canonical grids and bit patterns are compared exactly on purpose"
-)]
 mod tests {
     use std::collections::hash_map::DefaultHasher;
 

@@ -150,15 +150,11 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn factorial_interaction_and_geo_population_use_actual_joint_cells() {
         let (d, units) = factorial_fixture();
         let fit = randomized_joint_means(&d, &units).unwrap();
         assert_eq!(fit.means, [2.0, 5.0, 7.0, 14.0]);
-        assert_eq!(fit.contrast(&[1.0, -1.0, -1.0, 1.0]).unwrap().0, 4.0);
+        assert!((fit.contrast(&[1.0, -1.0, -1.0, 1.0]).unwrap().0 - 4.0).abs() < 1e-12);
     }
 
     #[test]
@@ -203,12 +199,10 @@ pub fn randomized_joint_posterior(
 ) -> Result<super::JointDesignPosterior, String> {
     let _design_check = randomized_joint_means(design, units)?;
     let k = design.worlds.len();
-    #[allow(
-        clippy::float_cmp,
-        reason = "this common-arm-mean likelihood requires exactly equal declared population weights; unequal weights require another response model"
-    )]
-    let unequal_weight =
-        |u: &JointRandomizedUnit| u.population_weight != units[0].population_weight;
+    let unequal_weight = |u: &JointRandomizedUnit| {
+        u.population_weight.partial_cmp(&units[0].population_weight)
+            != Some(std::cmp::Ordering::Equal)
+    };
     if prior.mean.len() != k
         || prior.variance.len() != k
         || prior.outcome_variance.len() != units.len()

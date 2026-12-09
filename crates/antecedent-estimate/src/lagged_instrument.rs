@@ -413,10 +413,6 @@ fn quantile(sorted: &[f64], p: f64) -> f64 {
 }
 
 #[cfg(test)]
-#[allow(
-    clippy::float_cmp,
-    reason = "fixtures compare exact Wald constants, an infinite first-stage F, and a copied fit"
-)]
 mod tests {
     use super::*;
 
@@ -753,8 +749,8 @@ mod tests {
         );
         assert!((tight.mean - wald.effect).abs() > 1.0);
         assert!((tight.mean - diffuse.mean).abs() > 1.0);
-        assert_eq!(tight.first_stage_slope, wald.first_stage_slope);
-        assert_eq!(tight.prior_sd, 0.05);
-        assert_eq!(diffuse.prior_sd, 100.0);
+        assert_eq!(tight.first_stage_slope.to_bits(), wald.first_stage_slope.to_bits());
+        assert_eq!(tight.prior_sd.to_bits(), 0.05_f64.to_bits());
+        assert_eq!(diffuse.prior_sd.to_bits(), 100.0_f64.to_bits());
     }
 }

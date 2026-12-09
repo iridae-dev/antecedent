@@ -110,10 +110,6 @@ pub struct JointExperimentalLaw {
 /// # Errors
 /// Invalid source, unsupported assignment or exposure, numerical failure or cancellation.
 #[allow(
-    clippy::float_cmp,
-    reason = "exact equality preserves discrete support or boundary semantics"
-)]
-#[allow(
     clippy::too_many_lines,
     reason = "the bounded estimation procedure keeps its related calculations together"
 )]
@@ -176,7 +172,6 @@ pub fn joint_experiment(
     Ok(law)
 }
 
-#[allow(clippy::float_cmp, reason = "exact equality preserves discrete assignment semantics")]
 fn matched_pair_law(
     recipe: &JointExperimentalRecipe,
     outcome_refs: &[&[f64]],
@@ -199,7 +194,7 @@ fn matched_pair_law(
         || cluster_sizes.len() != n
         || cluster_sizes.contains(&0)
         || treatment_probabilities.len() != n
-        || treatment_probabilities.iter().any(|p| *p != 0.5)
+        || treatment_probabilities.iter().any(|p| p.to_bits() != 0.5_f64.to_bits())
         || cluster_ids.iter().any(|v| v.trim().is_empty())
         || cluster_ids.iter().collect::<BTreeSet<_>>().len() != n
         || matching_variables.is_empty()
@@ -230,7 +225,6 @@ fn matched_pair_law(
     })
 }
 
-#[allow(clippy::float_cmp, reason = "exact equality preserves discrete assignment semantics")]
 fn switchback_law(
     recipe: &JointExperimentalRecipe,
     ctx: &antecedent_core::ExecutionContext,

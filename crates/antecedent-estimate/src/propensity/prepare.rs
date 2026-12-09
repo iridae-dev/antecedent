@@ -521,15 +521,11 @@ pub(crate) fn prepare_propensity_problem_with_levels(
     for slot in row_mask.iter_mut().filter(|slot| **slot) {
         *slot = decisions.next().unwrap_or(false);
     }
-    #[allow(
-        clippy::float_cmp,
-        reason = "declared treatment levels are exact category labels, not computed values"
-    )]
     let t: Vec<f64> = t_source
         .iter()
         .zip(&at_declared_level)
         .filter(|&(_, &kept)| kept)
-        .map(|(&ti, _)| if ti == active { 1.0 } else { 0.0 })
+        .map(|(&ti, _)| if crate::prepare::same_level(ti, active) { 1.0 } else { 0.0 })
         .collect();
     let selected = crate::prepare::SelectedRows::from_mask(&row_mask);
     let y = selected.gather(data, outcome)?;
@@ -833,22 +829,18 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the test asserts that the clamp returns its input bit-for-bit and that the logistic saturates to exactly 1.0 in f64"
-    )]
     fn logit_from_the_linear_predictor_stays_finite_where_the_score_rounds_to_one() {
         // At η = 40 the fitted probability is exactly 1.0 in f64, so ln(e/(1−e)) is +∞.
         let e = 1.0 / (1.0 + (-40.0_f64).exp());
-        assert_eq!(e, 1.0);
+        assert_eq!(e.to_bits(), 1.0_f64.to_bits());
         assert!(((e / (1.0 - e)).ln()).is_infinite());
-        assert_eq!(clamp_linear_predictor(40.0, None), 40.0);
-        assert_eq!(clamp_linear_predictor(-40.0, None), -40.0);
+        assert_eq!(clamp_linear_predictor(40.0, None).to_bits(), 40.0_f64.to_bits());
+        assert_eq!(clamp_linear_predictor(-40.0, None).to_bits(), (-40.0_f64).to_bits());
         // Under a clip the predictor is clamped to logit(1 − clip), the logit of the clipped score.
         let bound = (0.99_f64 / 0.01).ln();
         assert!((clamp_linear_predictor(40.0, Some(0.01)) - bound).abs() < 1e-12);
         assert!((clamp_linear_predictor(-40.0, Some(0.01)) + bound).abs() < 1e-12);
-        assert_eq!(clamp_linear_predictor(0.3, Some(0.01)), 0.3);
+        assert_eq!(clamp_linear_predictor(0.3, Some(0.01)).to_bits(), 0.3_f64.to_bits());
     }
 
     /// Exact 0, 1 or non-finite scores are refused, never floored; the refusal is a

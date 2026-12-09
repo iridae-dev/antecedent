@@ -207,10 +207,6 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn gformula_retains_treatment_affected_history() {
         let (episodes, design) = gformula_fixture();
         let fit = longitudinal_joint_means(
@@ -220,7 +216,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(fit.means, vec![1.0, 5.0, 4.0, 9.0]);
-        assert_eq!(fit.contrast(&[1.0, -1.0, -1.0, 1.0]).unwrap().0, 1.0);
+        assert!((fit.contrast(&[1.0, -1.0, -1.0, 1.0]).unwrap().0 - 1.0).abs() < 1e-12);
     }
 
     #[test]
@@ -309,15 +305,15 @@ impl PosteriorMechanism<'_> {
             let mean = if let Some(value) = self.outcomes.get(&key) {
                 *value
             } else {
-                #[allow(
-                    clippy::float_cmp,
-                    reason = "finite outcome values identify exact declared categories when counting the Dirichlet cells"
-                )]
                 let counts = self
                     .prior
                     .outcome_values
                     .iter()
-                    .map(|y| cell.iter().filter(|e| e.outcome == *y).count())
+                    .map(|y| {
+                        cell.iter()
+                            .filter(|e| e.outcome.partial_cmp(y) == Some(std::cmp::Ordering::Equal))
+                            .count()
+                    })
                     .collect::<Vec<_>>();
                 let p = dirichlet_probabilities(&counts, self.prior.concentration, self.rng)?;
                 let value =
@@ -441,10 +437,6 @@ pub fn longitudinal_joint_posterior(
 mod posterior_tests {
     use super::*;
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
     fn finite_history_likelihood_posterior_matches_beta_expectations() {
         let design = LongitudinalJointDesign {
             worlds: vec![("base".into(), vec![0]), ("joint".into(), vec![1])],
@@ -482,8 +474,10 @@ mod posterior_tests {
         )
         .unwrap();
         for j in 0..2 {
-            let ones = episodes.iter().filter(|e| e.assignments[0] == j && e.outcome == 1.0).count()
-                as f64;
+            let ones = episodes
+                .iter()
+                .filter(|e| e.assignments[0] == j && e.outcome.to_bits() == 1.0_f64.to_bits())
+                .count() as f64;
             let a = ones + 1.0;
             let b = 21.0 - ones;
             let mean = a / (a + b);

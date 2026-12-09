@@ -118,15 +118,13 @@ const LISTED_LEVELS: usize = 16;
 /// Level comparison is exact, as in the classification itself. A column with more than
 /// [`LISTED_LEVELS`] distinct values (a continuous treatment) lists the smallest ones and
 /// says the list is incomplete.
-#[allow(
-    clippy::float_cmp,
-    reason = "treatment levels are exact category labels, not computed values"
-)]
 pub(crate) fn describe_observed_levels(treatment: &[f64]) -> String {
     let mut seen: Vec<(f64, u64)> = Vec::new();
     let mut more = false;
     for &value in treatment {
-        if let Some(entry) = seen.iter_mut().find(|(level, _)| *level == value) {
+        if let Some(entry) =
+            seen.iter_mut().find(|(level, _)| crate::prepare::same_level(*level, value))
+        {
             entry.1 += 1;
         } else if seen.len() < LISTED_LEVELS {
             seen.push((value, 1));
@@ -151,10 +149,6 @@ pub(crate) fn describe_observed_levels(treatment: &[f64]) -> String {
 /// `treatment_level_undeclared` (detail `treatment_levels.undeclared_level`) when rows at
 /// other levels exist and the policy is [`OtherLevels::Refuse`]. A declared level with no rows
 /// is left to the estimators' own arm-population refusals.
-#[allow(
-    clippy::float_cmp,
-    reason = "declared treatment levels are exact category labels, not computed values"
-)]
 pub(crate) fn classify_treatment_levels(
     treatment: &[f64],
     active: f64,
@@ -168,10 +162,10 @@ pub(crate) fn classify_treatment_levels(
     let keep: Vec<bool> = treatment
         .iter()
         .map(|&t| {
-            if t == active {
+            if crate::prepare::same_level(t, active) {
                 rows_at_active += 1;
                 true
-            } else if t == control {
+            } else if crate::prepare::same_level(t, control) {
                 rows_at_control += 1;
                 true
             } else {
