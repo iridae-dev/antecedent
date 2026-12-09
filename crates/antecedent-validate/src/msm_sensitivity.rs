@@ -76,16 +76,40 @@ use antecedent_core::reason_code;
 
 use crate::joint_mechanism_sensitivity::{TippingBracket, TippingStatus};
 
-/// Sanity bound on strata; the working limit is [`MSM_MAX_LAW_CELLS`].
+/// Retired strata cap, no longer read: prepared strata are admitted against the execution's
+/// memory limit.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: strata are bounded by the execution's memory limit; removed in 4.0"
+)]
 pub const MSM_MAX_STRATA: usize = 1 << 20;
-/// Sanity bound on atoms of one outcome law; the working limit is [`MSM_MAX_LAW_CELLS`].
+/// Retired per-law atom cap, no longer read: atoms are admitted against the execution's memory
+/// limit.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: atoms are bounded by the execution's memory limit; removed in 4.0"
+)]
 pub const MSM_MAX_OUTCOME_ATOMS: usize = 4096;
-/// Most outcome-law atoms (treated and control, summed over strata) held at once: the memory
-/// budget.
+/// Retired law-cell cap, no longer read: atoms are admitted against the execution's memory
+/// limit.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: atoms are bounded by the execution's memory limit; removed in 4.0"
+)]
 pub const MSM_MAX_LAW_CELLS: usize = 1 << 24;
-/// Sanity bound on grid points; the working limit is [`MSM_MAX_WORK`].
+/// Retired grid-point cap, no longer read: the grid is bounded by the execution's work and
+/// memory limits.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: the grid is bounded by the execution's budgets; removed in 4.0"
+)]
 pub const MSM_MAX_GRID_POINTS: usize = 8192;
-/// Most `grid points x law cells` evaluations of one analysis: the compute budget.
+/// Retired work cap, no longer read: `grid points x law cells` is charged against the
+/// execution's fit work limit.
+#[deprecated(
+    since = "3.1.0",
+    note = "no longer enforced: work is bounded by the execution's fit work limit; removed in 4.0"
+)]
 pub const MSM_MAX_WORK: u64 = 1 << 32;
 /// Largest admitted `Lambda`. Every `Lambda >= 1` is valid; the bound only keeps
 /// `Lambda - 1/Lambda` and `1/(Lambda + 1)` well inside `f64` range.
@@ -344,12 +368,38 @@ fn invalid_law(message: &str) -> MsmSensitivityError {
     )
 }
 
+fn bounds_exceeded(message: impl Into<String>) -> MsmSensitivityError {
+    refuse(
+        reason_code!("route_not_supported"),
+        antecedent_core::reason_details::msm_sensitivity::BOUNDS_EXCEEDED,
+        message,
+    )
+}
+
+/// Admit `bytes` against the active workflow's memory pool; outside a workflow nothing is
+/// charged. The lease is held for as long as the caller keeps it.
+fn admit_bytes(
+    bytes: Option<u64>,
+    what: &str,
+) -> Result<Option<antecedent_core::execution::AdmissionLease>, MsmSensitivityError> {
+    let Some(bytes) = bytes else {
+        return Err(bounds_exceeded(format!("{what} overflow the addressable size")));
+    };
+    match antecedent_core::numerical_admission::acquire(bytes) {
+        None => Ok(None),
+        Some(Ok(lease)) => Ok(Some(lease)),
+        Some(Err(_)) => Err(bounds_exceeded(format!(
+            "{what} need {bytes} bytes, more than the execution's memory limit admits"
+        ))),
+    }
+}
+
 fn prepare_arm(law: &MsmOutcomeLaw, hidden: f64) -> Result<Arm, MsmSensitivityError> {
     let n = law.values.len();
-    if n == 0 || n > MSM_MAX_OUTCOME_ATOMS || law.probabilities.len() != n {
-        return Err(invalid_law(&format!(
-            "an outcome law needs 1 to {MSM_MAX_OUTCOME_ATOMS} values with one probability each"
-        )));
+    if n == 0 || law.probabilities.len() != n {
+        return Err(invalid_law(
+            "an outcome law needs at least one value with one probability each",
+        ));
     }
     if law.values.iter().any(|v| !v.is_finite())
         || law.probabilities.iter().any(|p| !p.is_finite() || *p < 0.0)
@@ -360,33 +410,37 @@ fn prepare_arm(law: &MsmOutcomeLaw, hidden: f64) -> Result<Arm, MsmSensitivityEr
     if (total - 1.0).abs() > MSM_UNIT_MASS_TOLERANCE {
         return Err(invalid_law(&format!("outcome probabilities sum to {total}, not 1")));
     }
-    let mut atoms: Vec<(f64, f64)> =
-        law.values.iter().copied().zip(law.probabilities.iter().copied()).collect();
+    let mut atoms: Vec<(f64, f64)> = Vec::new();
+    atoms
+        .try_reserve_exact(n)
+        .map_err(|_| bounds_exceeded("the outcome law atoms do not fit in memory"))?;
+    atoms.extend(law.values.iter().copied().zip(law.probabilities.iter().copied()));
     atoms.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mean = atoms.iter().map(|(y, q)| y * q).sum::<f64>();
     Ok(Arm { atoms, mean, hidden })
 }
 
-fn prepare(strata: &[MsmStratum]) -> Result<Vec<Prepared>, MsmSensitivityError> {
-    if strata.is_empty() || strata.len() > MSM_MAX_STRATA {
-        return Err(refuse(
-            reason_code!("route_not_supported"),
-            antecedent_core::reason_details::msm_sensitivity::BOUNDS_EXCEEDED,
-            format!("{} strata declared; 1 to {MSM_MAX_STRATA} are admitted", strata.len()),
-        ));
+type Admitted = (Vec<Prepared>, Option<antecedent_core::execution::AdmissionLease>);
+
+fn prepare(strata: &[MsmStratum]) -> Result<Admitted, MsmSensitivityError> {
+    if strata.is_empty() {
+        return Err(bounds_exceeded("no strata declared; at least one is needed"));
     }
     let cells = strata.iter().try_fold(0usize, |acc, s| {
         acc.checked_add(s.treated.values.len())?.checked_add(s.control.values.len())
     });
-    if cells.is_none_or(|c| c > MSM_MAX_LAW_CELLS) {
-        return Err(refuse(
-            reason_code!("route_not_supported"),
-            antecedent_core::reason_details::msm_sensitivity::BOUNDS_EXCEEDED,
-            format!("the outcome laws hold more than {MSM_MAX_LAW_CELLS} atoms in total"),
-        ));
-    }
+    let bytes = cells
+        .and_then(|c| c.checked_mul(size_of::<(f64, f64)>()))
+        .and_then(|b| {
+            strata.len().checked_mul(size_of::<Prepared>()).and_then(|p| b.checked_add(p))
+        })
+        .and_then(|b| u64::try_from(b).ok());
+    let lease = admit_bytes(bytes, "the prepared strata and outcome-law atoms")?;
     let mut total = 0.0;
-    let mut prepared = Vec::with_capacity(strata.len());
+    let mut prepared = Vec::new();
+    prepared
+        .try_reserve_exact(strata.len())
+        .map_err(|_| bounds_exceeded("the prepared strata do not fit in memory"))?;
     for stratum in strata {
         let e = stratum.propensity;
         if !e.is_finite() || e <= 0.0 || e >= 1.0 {
@@ -417,7 +471,7 @@ fn prepare(strata: &[MsmStratum]) -> Result<Vec<Prepared>, MsmSensitivityError> 
             format!("stratum masses sum to {total}, not 1"),
         ));
     }
-    Ok(prepared)
+    Ok((prepared, lease))
 }
 
 /// Sum of `y q` over the first `tau` probability mass of `atoms` (one atom split).
@@ -493,12 +547,12 @@ fn validate_spec(spec: &MsmSensitivitySpec) -> Result<(), MsmSensitivityError> {
             "lambda_max must exceed 1 so the grid spans an assumption range",
         ));
     }
-    if !(2..=MSM_MAX_GRID_POINTS).contains(&spec.grid_points) {
-        return Err(refuse(
-            reason_code!("route_not_supported"),
-            antecedent_core::reason_details::msm_sensitivity::BOUNDS_EXCEEDED,
-            format!("{} grid points; 2 to {MSM_MAX_GRID_POINTS} are admitted", spec.grid_points),
-        ));
+    // A grid needs its two endpoints; the upper end is bounded by the work and memory budgets.
+    if spec.grid_points < 2 {
+        return Err(bounds_exceeded(format!(
+            "{} grid points; at least 2 are needed",
+            spec.grid_points
+        )));
     }
     if spec.decision_threshold.is_some_and(|t| !t.is_finite()) {
         return Err(refuse(
@@ -531,20 +585,22 @@ pub fn msm_ate_bounds_at(
     lambda: f64,
 ) -> Result<MsmPoint, MsmSensitivityError> {
     check_lambda(lambda)?;
-    let prepared = prepare(strata)?;
+    let (prepared, _lease) = prepare(strata)?;
     let (lower, upper) = ate_bounds(&prepared, lambda);
     Ok(MsmPoint { lambda, lower, upper })
 }
 
-fn grid_of(spec: &MsmSensitivitySpec) -> Vec<f64> {
+fn grid_of(spec: &MsmSensitivitySpec) -> Result<Vec<f64>, MsmSensitivityError> {
     let last = spec.grid_points - 1;
-    (0..spec.grid_points)
-        .map(|j| match j {
-            0 => 1.0,
-            _ if j == last => spec.lambda_max,
-            _ => 1.0 + (spec.lambda_max - 1.0) * j as f64 / last as f64,
-        })
-        .collect()
+    let mut grid = Vec::new();
+    grid.try_reserve_exact(spec.grid_points)
+        .map_err(|_| bounds_exceeded("the lambda grid does not fit in memory"))?;
+    grid.extend((0..spec.grid_points).map(|j| match j {
+        0 => 1.0,
+        _ if j == last => spec.lambda_max,
+        _ => 1.0 + (spec.lambda_max - 1.0) * j as f64 / last as f64,
+    }));
+    Ok(grid)
 }
 
 fn tipping_of(
@@ -614,24 +670,30 @@ pub fn msm_ate_sensitivity(
     spec: &MsmSensitivitySpec,
 ) -> Result<MsmSensitivityResult, MsmSensitivityError> {
     validate_spec(spec)?;
-    let prepared = prepare(strata)?;
+    let (prepared, _prepared_lease) = prepare(strata)?;
     let cells: u64 =
         prepared.iter().map(|p| (p.treated.atoms.len() + p.control.atoms.len()) as u64).sum();
-    if cells.saturating_mul(spec.grid_points as u64) > MSM_MAX_WORK {
-        return Err(refuse(
-            reason_code!("route_not_supported"),
-            antecedent_core::reason_details::msm_sensitivity::BOUNDS_EXCEEDED,
-            format!("{} grid points over {cells} atoms exceeds the work budget", spec.grid_points),
-        ));
+    let limit = antecedent_core::numerical_admission::fit_work_limit();
+    if cells.saturating_mul(spec.grid_points as u64) > limit {
+        return Err(bounds_exceeded(format!(
+            "{} grid points over {cells} atoms exceeds the work budget of {limit}",
+            spec.grid_points
+        )));
     }
+    let grid_bytes = spec
+        .grid_points
+        .checked_mul(size_of::<f64>() + size_of::<MsmPoint>())
+        .and_then(|b| u64::try_from(b).ok());
+    let _grid_lease = admit_bytes(grid_bytes, "the lambda grid")?;
     let (identified, _) = ate_bounds(&prepared, 1.0);
-    let grid = grid_of(spec)
-        .into_iter()
-        .map(|lambda| {
-            let (lower, upper) = ate_bounds(&prepared, lambda);
-            MsmPoint { lambda, lower, upper }
-        })
-        .collect();
+    let lambdas = grid_of(spec)?;
+    let mut grid = Vec::new();
+    grid.try_reserve_exact(lambdas.len())
+        .map_err(|_| bounds_exceeded("the lambda grid does not fit in memory"))?;
+    grid.extend(lambdas.into_iter().map(|lambda| {
+        let (lower, upper) = ate_bounds(&prepared, lambda);
+        MsmPoint { lambda, lower, upper }
+    }));
     let tipping =
         spec.decision_threshold.map(|threshold| tipping_of(&prepared, identified, threshold, spec));
     Ok(MsmSensitivityResult {
