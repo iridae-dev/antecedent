@@ -1,9 +1,7 @@
 //! Tests for the Gaussian fit.
-#![allow(unused_imports)]
 
 use super::*;
 use crate::faer_backend::FaerBackend;
-use antecedent_kernels::norm_cdf;
 
 #[test]
 fn gaussian_recovers_linear_slope() {

@@ -1,12 +1,9 @@
 //! Tests for the symbolic CMI test.
-#![allow(unused_imports)]
 
 use super::*;
 use crate::ci::types::{
     CiBatchRequest, CiQuery, CiWorkspace, ConfidenceMethod, SignificanceMethod,
 };
-use crate::test_util::centered_uniform as lcg_noise;
-use antecedent_core::derive_stream;
 
 /// Non-integer symbols are labels: shifting every symbol by 0.3 (and conditioning on a
 /// fractional Z) yields the same statistic and permutation p-value as the integer coding.

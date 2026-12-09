@@ -1,12 +1,10 @@
 //! Tests for the permutation-null behaviour shared by the nonparametric tests.
-#![allow(unused_imports)]
 
 use super::*;
 use crate::ci::types::{
     CiBatchRequest, CiQuery, CiWorkspace, ConfidenceMethod, SignificanceMethod,
 };
 use crate::test_util::centered_uniform as lcg_noise;
-use antecedent_core::derive_stream;
 
 /// A test that cannot honour `block_size` must refuse it rather than discard it — but these
 /// three draw that line in different places, and this pins all three.
