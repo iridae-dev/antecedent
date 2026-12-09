@@ -1163,8 +1163,7 @@ impl CausalError {
     pub fn reason_code(&self) -> Option<&str> {
         let message = match self.peeled() {
             Self::NotIdentified { .. } => return Some("effect_not_identified"),
-            Self::Compile { message } => message.as_str(),
-            Self::Resource { message } => message.as_str(),
+            Self::Compile { message } | Self::Resource { message } => message.as_str(),
             // A switchback with one period for every sequence never switches back.
             Self::Rejected(failure)
                 if matches!(
@@ -1220,9 +1219,10 @@ impl CausalError {
             Self::Estimate(error) | Self::Validate(ValidationError::Estimation(error)) => {
                 return error.coded_refusal().and_then(|(_, message)| message.detail());
             }
-            Self::Compile { message } | Self::Resource { message } => message.as_str(),
             // A retention or refresh refusal leads its text with the registered detail id.
-            Self::State(StateError::InvalidEvent(message)) => message.as_str(),
+            Self::Compile { message }
+            | Self::Resource { message }
+            | Self::State(StateError::InvalidEvent(message)) => message.as_str(),
             Self::Rejected(failure) => failure.message(),
             Self::Support { message, .. } => {
                 return crate::support::recipe_detail_of_text(message)

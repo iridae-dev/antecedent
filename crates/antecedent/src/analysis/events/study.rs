@@ -938,8 +938,12 @@ mod tests {
     fn finite_same_stream_observation_changes_choice() {
         let scores = [vec![10.0, 0.0], vec![0.0, 18.0]];
         let (value, base, actions) = super::preposterior(&scores, [0.75, 0.25], 2).unwrap();
-        assert_eq!((value, base, actions), (4.5, 0, [Some(0), Some(1)]));
+        assert_eq!(value.to_bits(), 4.5_f64.to_bits());
+        assert_eq!((base, actions), (0, [Some(0), Some(1)]));
         let constant = [vec![10.0, 0.0], vec![15.0, 8.0]];
-        assert_eq!(super::preposterior(&constant, [0.75, 0.25], 2).unwrap().0, 0.0);
+        assert_eq!(
+            super::preposterior(&constant, [0.75, 0.25], 2).unwrap().0.abs().to_bits(),
+            0.0_f64.to_bits()
+        );
     }
 }

@@ -476,7 +476,7 @@ fn runtime_callback_plans_expose_declaration_scope_and_never_reuse_proofs() {
         let mut right = [0.0];
         first.call(&[], &mut left).unwrap();
         second.call(&[], &mut right).unwrap();
-        assert_ne!(left, right);
+        assert_ne!(left.map(f64::to_bits), right.map(f64::to_bits));
         let query = |callback: Arc<dyn BatchCallback>| {
             CausalQuery::Simulate(SimulateQuery::new(SimulationTarget::PolicyValue {
                 interventions: Arc::from([Intervention::assign(

@@ -297,6 +297,21 @@ impl CachedDbnPosteriorIdentification {
     }
 }
 
+/// Refuse a DBN posterior that carries no per-atom lag masks or no maximum lag.
+fn require_lag_structure(posterior: &GraphPosterior) -> Result<(), CausalError> {
+    posterior.lag_masks().ok_or_else(|| {
+        crate::compile_reason!(
+            "invalid_argument",
+            "{}: DBN posterior missing per-atom lag masks",
+            antecedent_core::reason_details::dbn_posterior::LAG_MASKS_MISSING
+        )
+    })?;
+    posterior
+        .max_lag()
+        .ok_or_else(|| CausalError::Compile { message: "DBN posterior missing max_lag".into() })?;
+    Ok(())
+}
+
 /// Identify every atom in a DBN posterior and retain its original mass.
 ///
 /// The temporal indexer is part of the cached identification product: rebuilding
@@ -310,16 +325,7 @@ pub(crate) fn build_dbn_posterior_identification_cache(
 ) -> Result<CachedDbnPosteriorIdentification, CausalError> {
     use crate::strategy_table::select_estimand;
 
-    let _lag_masks = posterior.lag_masks().ok_or_else(|| {
-        crate::compile_reason!(
-            "invalid_argument",
-            "{}: DBN posterior missing per-atom lag masks",
-            antecedent_core::reason_details::dbn_posterior::LAG_MASKS_MISSING
-        )
-    })?;
-    let _max_lag = posterior
-        .max_lag()
-        .ok_or_else(|| CausalError::Compile { message: "DBN posterior missing max_lag".into() })?;
+    require_lag_structure(posterior)?;
     crate::analysis::execute::report_identify_compute(ctx);
     let mapped = map_posterior_graphs(posterior, ctx, |i, inner| {
         // Each atom is a separate identification: it draws on its own allowance, not on one pool
@@ -623,16 +629,7 @@ fn build_dbn_mediation_cache_with_identifier_within(
         &MediationQuery,
     ) -> Result<CachedTemporalIdentification, CausalError>,
 ) -> Result<CachedDbnPosteriorIdentification, CausalError> {
-    let _lag_masks = posterior.lag_masks().ok_or_else(|| {
-        crate::compile_reason!(
-            "invalid_argument",
-            "{}: DBN posterior missing per-atom lag masks",
-            antecedent_core::reason_details::dbn_posterior::LAG_MASKS_MISSING
-        )
-    })?;
-    let _max_lag = posterior
-        .max_lag()
-        .ok_or_else(|| CausalError::Compile { message: "DBN posterior missing max_lag".into() })?;
+    require_lag_structure(posterior)?;
     crate::analysis::execute::report_identify_compute(ctx);
     let mut weights = Vec::with_capacity(posterior.n_graphs());
     let mut flags = Vec::with_capacity(posterior.n_graphs());

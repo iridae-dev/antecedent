@@ -658,28 +658,35 @@ fn graph_posterior_frequentist_diagnostics(
         )),
     );
     if let Some(between) = mix.between_variance {
-        diagnostics.push(
-            Diagnostic::new(
-                "estimate.graph_posterior.weighted_target_mixture",
-                DiagnosticKind::Scientific,
-                DiagnosticSeverity::Info,
-                format!(
-                    "effect on the declared target population, estimated in every identified \
-                 structure and mixed by posterior weight over the answered mass; the standard \
-                 error is sqrt((sum w se)^2 + between-structure variance) with between-structure \
-                 variance {between}; {} atom(s) with no directed path from the treatment to the \
-                 outcome contribute exactly zero; unanswered_mass={} (identified atoms whose \
-                 estimation refused for the target, reported and not redistributed)",
-                    mix.no_path_count, mix.refused_mass
-                ),
-            )
-            .with_fields([
-                ("unanswered_mass", mix.refused_mass.to_string()),
-                ("no_path_atoms", mix.no_path_count.to_string()),
-            ]),
-        );
+        diagnostics.push(weighted_target_mixture_diagnostic(mix, between));
     }
     diagnostics
+}
+
+/// The weighted-target mixture note of a Frequentist graph-posterior mixture whose
+/// between-structure variance is `between`.
+fn weighted_target_mixture_diagnostic(
+    mix: &GraphPosteriorFrequentistMix,
+    between: f64,
+) -> Diagnostic {
+    Diagnostic::new(
+        "estimate.graph_posterior.weighted_target_mixture",
+        DiagnosticKind::Scientific,
+        DiagnosticSeverity::Info,
+        format!(
+            "effect on the declared target population, estimated in every identified \
+             structure and mixed by posterior weight over the answered mass; the standard \
+             error is sqrt((sum w se)^2 + between-structure variance) with between-structure \
+             variance {between}; {} atom(s) with no directed path from the treatment to the \
+             outcome contribute exactly zero; unanswered_mass={} (identified atoms whose \
+             estimation refused for the target, reported and not redistributed)",
+            mix.no_path_count, mix.refused_mass
+        ),
+    )
+    .with_fields([
+        ("unanswered_mass", mix.refused_mass.to_string()),
+        ("no_path_atoms", mix.no_path_count.to_string()),
+    ])
 }
 
 /// Replace the effect column of `posterior` by a point mass at zero and re-summarize it.

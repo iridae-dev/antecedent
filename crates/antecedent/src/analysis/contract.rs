@@ -1392,7 +1392,7 @@ mod tests {
             case(IdentificationStatus::NotIdentified, 0.5, false),
         ]);
         let slot = slot_from_envelope(envelope.status, &envelope, "completion_enumeration", false);
-        assert_eq!(slot.incomplete_search_mass, 0.0);
+        assert_eq!(slot.incomplete_search_mass.abs().to_bits(), 0.0_f64.to_bits());
         assert!((slot.unidentified_mass - 0.5).abs() < 1e-12);
         assert!(slot.full_mass_scope);
         assert!(!slot.search_capped);
@@ -1424,7 +1424,7 @@ mod tests {
     fn nothing_examined_is_not_proof_of_non_identification() {
         let envelope: IdentificationEnvelope<u32> = IdentificationEnvelope::from_cases(Vec::new());
         let slot = slot_from_envelope(envelope.status, &envelope, "completion_enumeration", true);
-        assert_eq!(slot.unidentified_mass, 0.0);
+        assert_eq!(slot.unidentified_mass.abs().to_bits(), 0.0_f64.to_bits());
         assert_eq!(slot.incomplete_search_mass.to_bits(), 1.0_f64.to_bits());
         assert!(!slot.full_mass_scope);
         assert!(slot.search_capped);

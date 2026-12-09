@@ -2456,7 +2456,7 @@ mod paired_world_tests {
         assert_eq!(result.producer.receipt, replay.producer.receipt);
         assert_eq!(result.producer.worlds, replay.producer.worlds);
         assert_eq!(result.decision.decision, replay.decision.decision);
-        assert!(result.producer.worlds.iter().any(|pair| pair[0] != pair[1]));
+        assert!(result.producer.worlds.iter().any(|pair| pair[0].to_bits() != pair[1].to_bits()));
         // Known truth: the outcome plants 0.5 on a treatment balanced against the covariate and
         // the deterministic residual, so every admitted graph's paired contrast centres on 0.5
         // (residual standard deviation about 0.14 over 74 observed rows: standard error ~0.03).

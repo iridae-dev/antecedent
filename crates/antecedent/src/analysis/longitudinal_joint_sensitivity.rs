@@ -169,14 +169,19 @@ impl LongitudinalSensitivitySpec {
             ));
         }
         let measured_design = self.coverage_design.is_some();
+        let equal = |a: f64, b: f64| a.partial_cmp(&b) == Some(std::cmp::Ordering::Equal);
+        let limits_match =
+            self.assignment_limits.iter().all(|row| equal(row[0], 0.0) && equal(row[1], 0.055));
         if measured_design
             && (self.unit != "proportion"
                 || self.level.to_bits() != 0.95_f64.to_bits()
                 || self.replicates != 199
-                || self.assignment_limits != [[0.0, 0.055], [0.0, 0.055]]
-                || self.mnar_limits != [0.0, 0.10]
-                || self.outcome_support != Some([0.0, 1.0])
-                || self.decision_threshold != Some(0.075))
+                || !limits_match
+                || !(equal(self.mnar_limits[0], 0.0) && equal(self.mnar_limits[1], 0.10))
+                || !self
+                    .outcome_support
+                    .is_some_and(|range| equal(range[0], 0.0) && equal(range[1], 1.0))
+                || !self.decision_threshold.is_some_and(|threshold| equal(threshold, 0.075)))
         {
             return Err(JointSensitivityError::Invalid(
                 "the declared coverage design fixes the outcome unit and support, departure box, decision threshold, and 199 refits at nominal 0.95",

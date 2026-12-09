@@ -400,6 +400,6 @@ fn ranking_scores_are_the_conjugate_normal_evsi() {
         let s = (TAU2 * TAU2 * n / (n * TAU2 + SIGMA2)).sqrt();
         assert!((ranked.score - closed_form_two_action(s)).abs() < 1e-14);
         assert_eq!(ranked.evaluation, ScoreEvaluation::Exact);
-        assert_eq!(ranked.monte_carlo.stderr, 0.0);
+        assert_eq!(ranked.monte_carlo.stderr.abs().to_bits(), 0.0_f64.to_bits());
     }
 }

@@ -165,7 +165,7 @@ fn weights_and_a_zero_weight_row_follow_the_oracle() {
         ..query()
     };
     let result = evaluate_observational_scenarios(&uncovered, &law(&build)).unwrap();
-    assert_eq!(result.covered_event_mass, 0.0);
+    assert_eq!(result.covered_event_mass.abs().to_bits(), 0.0_f64.to_bits());
     assert!((result.uncovered_event_mass - 0.75).abs() < 1e-12);
 }
 
@@ -197,17 +197,17 @@ fn scenario_values_match_the_hand_enumeration() {
     assert_eq!((x1.scenario_draws, x1.joint_draws), (4, 3));
     let none = &result.scenarios[1];
     assert!((none.mass - 0.25).abs() < 1e-12);
-    assert_eq!(none.joint_mass, 0.0);
-    assert_eq!(none.event_given_scenario, Some(0.0));
-    assert_eq!(none.scenario_given_event, 0.0);
-    assert_eq!(none.lift, Some(0.0));
+    assert_eq!(none.joint_mass.abs().to_bits(), 0.0_f64.to_bits());
+    assert_eq!(none.event_given_scenario.map(|v| v.abs().to_bits()), Some(0.0_f64.to_bits()));
+    assert_eq!(none.scenario_given_event.abs().to_bits(), 0.0_f64.to_bits());
+    assert_eq!(none.lift.map(|v| v.abs().to_bits()), Some(0.0_f64.to_bits()));
     let z0 = &result.scenarios[2];
     assert!((z0.mass - 0.5).abs() < 1e-12);
     assert!((z0.joint_mass - 0.375).abs() < 1e-12);
     // Rows 2, 5, 6 and 8 are in the event; rows 2, 5, 6 are in a declared scenario and row 8
     // is in `x_is_1`, so the scenarios cover the whole event.
     assert!((result.covered_event_mass - 0.5).abs() < 1e-12);
-    assert_eq!(result.uncovered_event_mass, 0.0);
+    assert_eq!(result.uncovered_event_mass.abs().to_bits(), 0.0_f64.to_bits());
     // An association, not an action: nothing is ranked and nothing is an effect.
     assert!(!result.ranks_actions);
     assert!(!result.is_intervention_effect);

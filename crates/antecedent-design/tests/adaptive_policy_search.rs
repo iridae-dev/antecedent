@@ -491,7 +491,7 @@ fn the_in_test_closed_forms_match_the_conformance_document() {
     let get = |a: &str, b: &str| doc[a][b].as_f64().unwrap();
     let treatment = 10.0 * treatment_step_value(1.0, 0.5);
     assert!((treatment - get("treatment", "adaptive_value")).abs() < 1e-5, "A&S cdf error bound");
-    assert_eq!(get("treatment", "best_fixed_schedule_value"), 0.0);
+    assert_eq!(get("treatment", "best_fixed_schedule_value").abs().to_bits(), 0.0_f64.to_bits());
     let p = lq_p(0.9, 1.0, 0.5);
     assert!((p - get("lq", "P")).abs() < 1e-12);
     assert!((-(p * 4.0 + 12.0 * p) - get("lq", "closed_loop_value")).abs() < 1e-9);

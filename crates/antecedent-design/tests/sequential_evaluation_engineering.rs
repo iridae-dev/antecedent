@@ -1648,7 +1648,7 @@ fn deep_single_branch_horizon_uses_bounded_native_stack() {
     assert_eq!(evaluation.nodes_visited, 1_025);
     assert_eq!(evaluation.histories.len(), 1_025);
     assert_eq!(evaluation.decisions.len(), 1_024);
-    assert_eq!(evaluation.accounting_residual, 0.0);
+    assert_eq!(evaluation.accounting_residual.abs().to_bits(), 0.0_f64.to_bits());
     for (time, receipt) in evaluation.histories.iter().enumerate() {
         assert_eq!(receipt.time, time);
         assert_eq!(receipt.continuation_value.to_bits(), ((1_026 - time) as f64).to_bits());

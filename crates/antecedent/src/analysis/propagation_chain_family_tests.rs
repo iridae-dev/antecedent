@@ -101,8 +101,8 @@ fn shared_rows_in_the_ledger_become_the_correlation_the_pool_and_utility_see() {
     let family = table(&fixture);
     // 100 shared rows of 200 each: correlation 0.5, covariance 0.5 * 0.25.
     assert!((family.covariance[1] - 0.125).abs() < 1e-15);
-    assert_eq!(family.covariance[2], 0.0);
-    assert_eq!(family.covariance[5], 0.0);
+    assert_eq!(family.covariance[2].abs().to_bits(), 0.0_f64.to_bits());
+    assert_eq!(family.covariance[5].abs().to_bits(), 0.0_f64.to_bits());
     let chain =
         PropagationChain::seal(family.draft(ChainReading::Spread, "net", stages(true)), &ctx())
             .expect("a dependent pool of the shared evidence seals");

@@ -55,7 +55,7 @@ pub(crate) fn retention_detail(mode: RetentionMode) -> &'static str {
     match mode {
         RetentionMode::SummaryOnly => detail::SUMMARY_ONLY,
         RetentionMode::DiskBacked => detail::DISK_BACKED,
-        _ => detail::NOT_ON_DISK,
+        RetentionMode::FullReusable => detail::NOT_ON_DISK,
     }
 }
 

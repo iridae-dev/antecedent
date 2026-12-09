@@ -1188,10 +1188,10 @@ fn compiled_posterior_affine_bridge_takes_the_joint_weighted_quantiles() {
         value
     };
     let paired = interval(&[&[0., 0., 0.], &[1., 1., 2.], &[2., 0., -1.], &[3., 0., 3.]]);
-    assert_eq!(paired.endpoints, [0., 4.]);
+    assert_eq!(paired.endpoints.map(f64::to_bits), [0., 4.].map(f64::to_bits));
     assert_eq!(paired.attained_mass.to_bits(), 0.75_f64.to_bits());
     let recoupled = interval(&[&[0., 0., 0.], &[1., 1., 3.], &[2., 0., -1.], &[3., 0., 2.]]);
-    assert_eq!(recoupled.endpoints, [0., 5.]);
+    assert_eq!(recoupled.endpoints.map(f64::to_bits), [0., 5.].map(f64::to_bits));
     assert_ne!(recoupled.identity, paired.identity);
 }
 

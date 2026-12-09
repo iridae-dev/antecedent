@@ -193,10 +193,11 @@ impl JointPanelError {
     #[must_use]
     pub fn detail(&self) -> Option<&str> {
         match self {
-            Self::Compile(message) | Self::Unsupported(message) => leading_detail(message),
-            Self::Engine(engine::PanelError::Invalid(message)) => leading_detail(message),
+            Self::Compile(message)
+            | Self::Unsupported(message)
+            | Self::Engine(engine::PanelError::Invalid(message)) => leading_detail(message),
             Self::Compiler(error) => error.detail(),
-            _ => None,
+            Self::Engine(_) => None,
         }
     }
 }

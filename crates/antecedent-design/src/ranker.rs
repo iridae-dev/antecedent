@@ -2518,7 +2518,7 @@ mod tests {
         assert_eq!(ranking.ranked[0].evaluation, ScoreEvaluation::Exact);
         assert_eq!(ranking.budget.samples, 1);
         assert_eq!(ranking.ranked[0].score.to_bits(), expected.to_bits());
-        assert_eq!(ranking.ranked[0].monte_carlo.stderr, 0.0);
+        assert_eq!(ranking.ranked[0].monte_carlo.stderr.abs().to_bits(), 0.0_f64.to_bits());
     }
 
     /// Two distinguish-model candidates must see the same log-likelihood draw on

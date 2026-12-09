@@ -1172,7 +1172,7 @@ mod question_tests {
             ask(reading.clone(), 0.4, None, "direct_offspring", "do_one_release", &reverse)
                 .unwrap();
         assert!((accepted.bridged_direct - 2.0 * reading.conditional_direct).abs() < 1e-12);
-        assert_eq!(accepted.structure.envelope, [0.0, 0.0]);
+        assert_eq!(accepted.structure.envelope.map(|v| v.abs().to_bits()), [0.0_f64.to_bits(); 2]);
         assert_eq!(accepted.structure.members.len(), 1);
         assert!(accepted.structure.members[0].relation.reverse());
         assert_eq!(accepted.structure.members[0].bridged, Some(0.0));
