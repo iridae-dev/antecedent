@@ -18,6 +18,9 @@ from pathlib import Path
 POLICY = "nix-darwin-private-tmp-audit-v1"
 REGISTRY = "assurance/nix/compile-time-reviewed.json"
 SYSTEM_CONFIG = Path("/etc/nix/nix.conf")
+# The paths a reviewed Darwin build may read from outside the Nix store. This is a security
+# allowlist: it is written out so that every path the sandbox admits was reviewed by name, and
+# nothing is derived from the system configuration it is checked against.
 ALLOWED_SANDBOX_PATHS = frozenset({
     "/System/Library/Frameworks", "/System/Library/PrivateFrameworks",
     "/bin/bash", "/bin/sh", "/private/tmp", "/private/var/tmp", "/usr/lib",

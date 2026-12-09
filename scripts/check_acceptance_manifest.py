@@ -20,18 +20,6 @@ gate script (`scripts/gate_*.sh`).
 
 from __future__ import annotations
 
-import sys as _assurance_sys
-from pathlib import Path as _assurance_path
-
-_assurance_sys.path.extend(
-    str(root / directory)
-    for here in (_assurance_path(__file__).resolve(),)
-    for root in (here.parents[2 if here.parent.name in {"measurement", "verification", "identity"} else 1],)
-    for directory in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity")
-    if str(root / directory) not in _assurance_sys.path
-)
-
-
 import ast
 import io
 import json
@@ -43,6 +31,7 @@ import tokenize
 from pathlib import Path
 from typing import Any
 
+import _paths  # noqa: F401
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml, test_target
 
@@ -182,15 +171,17 @@ def assertion_code(text: str, suffix: str) -> str:
 RUST_TEST_ATTRIBUTE = re.compile(r"#\[(?:tokio::)?test\b|#\[rstest|#\[test_case")
 
 
-PLANNING_TOKEN = re.compile(r"item|v\d+|[a-z]\d+")
-ALLOWED_TOKENS = frozenset({"hc0", "hc1", "hc2", "hc3"})
+# One letter and digits is a planning label ("a1", "x02") or a version ("v3"); the word "item" is
+# the other. A longer science token that ends in a digit (the "hc0" to "hc3" heteroskedasticity
+# estimators) is not matched, so it needs no exception.
+PLANNING_TOKEN = re.compile(r"item|[a-z]\d+")
 
 
 def _label_problem(case_id: str) -> str | None:
     """Ids name the science; planning labels and version numbers are not allowed."""
     tokens = case_id.split("_")
     for token, following in zip(tokens, tokens[1:] + [""], strict=True):
-        if token not in ALLOWED_TOKENS and PLANNING_TOKEN.fullmatch(token):
+        if PLANNING_TOKEN.fullmatch(token):
             return "id contains a planning label"
         if re.fullmatch(r"\d{1,2}", token) and re.fullmatch(r"\d{1,2}", following):
             return "id looks like a version number"

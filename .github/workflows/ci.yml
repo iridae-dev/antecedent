@@ -1038,7 +1038,7 @@ jobs:
           python -c "import antecedent; print(antecedent.__version__)"
           # Run the WHOLE suite against the installed wheel. Do not reintroduce a
           # hand-maintained file allowlist here: the previous 11-of-56 list silently
-          # excluded every test added by the 0.4.0 refactor.
+          # excluded every test added after it was written.
           ROOT="${{ github.workspace }}"
           python -m pytest -q -m 'not verification and not requires_measurement and not measurement_simulation' -n auto --maxprocesses=4 --dist worksteal --durations=30 "$ROOT/python/tests"
 

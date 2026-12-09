@@ -28,6 +28,10 @@ REGISTRY = Path("benches/baselines/baselines.toml")
 BASELINE_DIR = Path("benches/baselines")
 
 UNIT_NS = {"µs": 1e3, "us": 1e3, "ms": 1e6, "s": 1e9}
+# A numeric gate fails when the Criterion mean exceeds its limit by more than this fraction.
+# Limits are written in the registry to the precision of a rounded timing; the slack of one
+# part in a thousand keeps that rounding, not a regression, from failing the gate.
+LIMIT_SLACK = 0.001
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 SHA = re.compile(r"[0-9a-f]{7,}")
 ESTABLISHED_LINE = re.compile(r"(?i)^established:\s*\d{4}-\d{2}-\d{2}\b")
@@ -250,6 +254,11 @@ def mean_ns(estimates: Path) -> float | None:
     return number if math.isfinite(number) and number >= 0.0 else None
 
 
+def _names(narrative: str, benchmark: str) -> bool:
+    """Whether the narrative names `benchmark` as a whole identifier, not as part of a longer one."""
+    return re.search(rf"(?<![\w/]){re.escape(benchmark)}(?![\w/])", narrative) is not None
+
+
 def criterion_problems(gates: list[tuple[str, str, float, str, str]]) -> list[str]:
     if os.environ.get("GATE_CRITERION_MEANS") != "1":
         return []
@@ -280,11 +289,11 @@ def criterion_problems(gates: list[tuple[str, str, float, str, str]]) -> list[st
         for index, (bid, workload, limit, unit, narrative) in enumerate(gates):
             if workload != "*" and workload not in full_id:
                 continue
-            if workload == "*" and not any(name in narrative for name in names):
+            if workload == "*" and not any(_names(narrative, name) for name in names):
                 continue
             matched.add(index)
             ns_limit = limit * UNIT_NS[unit]
-            if measured > ns_limit * 1.001:
+            if measured > ns_limit * (1 + LIMIT_SLACK):
                 fail.append(f"{full_id}: Criterion mean {measured / 1e3:.2f} µs exceeds gate {limit} {unit} ({bid})")
     for index, (bid, workload, _, _, _) in enumerate(gates):
         if index not in matched:
