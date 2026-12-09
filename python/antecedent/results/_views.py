@@ -319,6 +319,9 @@ class EstimateView(ResultModel):
     se_bootstrap: float | None
     estimator_id: str
     method: str
+    #: Why the published scalar standard error is withheld, when the estimator recorded a reason
+    #: and no Anderson-Rubin set stands in for it; ``None`` otherwise.
+    uncertainty_withheld_reason: str | None = None
     overlap_ess: float | None = None
     overlap_propensity_min: float | None = None
     overlap_excluded_fraction: float | None = None
@@ -1101,6 +1104,10 @@ class AnalysisResult(ResultModel, ResultAPI):
     #: What a development build ran although a release build would have refused it: one
     #: ``{"code", "detail", "missing"}`` mapping per entry. Always empty in a release build.
     would_refuse: tuple[Mapping[str, Any], ...] = ()
+    #: The supported evidence units (``"<kind>:<record id>"``) of the statements published beside
+    #: the intervals the result's own unit decides, such as a simultaneous band or Holm-adjusted
+    #: p-values; empty when the result publishes none.
+    statement_units: tuple[str, ...] = ()
     structural_weight_basis: str | None = None
     structural_identified_mass: float | None = None
     structural_unidentified_mass: float | None = None

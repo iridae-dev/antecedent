@@ -425,6 +425,11 @@ pub(crate) fn ate_result_from_analysis(
         performance_evidence,
         performance_assays,
         measurement_json: crate::measurement_api::measurement_json(&result.measurement()),
+        statement_units: result
+            .statement_units()
+            .iter()
+            .map(|unit| unit.unit().to_owned())
+            .collect(),
         structural_weight_basis,
         structural_identified_mass,
         structural_unidentified_mass,

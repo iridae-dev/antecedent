@@ -485,6 +485,7 @@ class AteAnalysisResult:
     performance_evidence: str
     performance_assays: dict[str, str]
     measurement_json: str
+    statement_units: list[str]
     would_refuse: list[tuple[str, str, list[str]]]
     def multi_arm_means_json(
         self, population: str, units_json: str, regimes_json: str
@@ -1143,6 +1144,7 @@ class EstimateSection:
     ate: float | None
     se_analytic: float
     se_bootstrap: float | None
+    uncertainty_withheld_reason: str | None
     estimator_id: str
     method: str
     overlap_ess: float | None

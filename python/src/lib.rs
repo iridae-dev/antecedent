@@ -848,6 +848,11 @@ pub(crate) struct AteAnalysisResult {
     /// as the JSON `antecedent.Measurement` reads.
     #[pyo3(get)]
     measurement_json: String,
+    /// The supported evidence units of the statements published beside the intervals the
+    /// result's own unit decides (the simultaneous band, the Holm-adjusted p-values), each
+    /// as `"<kind>:<record id>"`; empty when it publishes none.
+    #[pyo3(get)]
+    statement_units: Vec<String>,
     /// What a development build ran although a release build would have refused it, as
     /// `(code, detail, missing)`; always empty in a release build.
     #[pyo3(get)]
@@ -1019,6 +1024,10 @@ pub(crate) struct EstimateSection {
     pub(crate) se_analytic: f64,
     #[pyo3(get)]
     pub(crate) se_bootstrap: Option<f64>,
+    /// Why the published scalar standard error is withheld, when the estimator recorded a reason
+    /// and no Anderson-Rubin set stands in for it.
+    #[pyo3(get)]
+    pub(crate) uncertainty_withheld_reason: Option<&'static str>,
     #[pyo3(get)]
     pub(crate) estimator_id: String,
     #[pyo3(get)]
@@ -1411,10 +1420,13 @@ pub(crate) fn shared_study_sections(
         estimate.diagnostics.overlap_report.as_ref().map(|r| r.propensity_min);
     let overlap_excluded_fraction =
         estimate.diagnostics.overlap_report.as_ref().map(|r| r.excluded_fraction);
+    let uncertainty_withheld_reason =
+        antecedent::PublishedScalarUncertainty::select(estimate).withheld_reason;
     let estimate = EstimateSection {
         ate: estimate.ate.is_finite().then_some(estimate.ate),
         se_analytic: estimate.se_analytic(),
         se_bootstrap: estimate.se_bootstrap(),
+        uncertainty_withheld_reason,
         estimator_id: estimator_id.clone(),
         method: method.clone(),
         overlap_ess,
