@@ -167,7 +167,16 @@ fn observation_adjusted_outcome(
             censoring_survival_floor,
             crossfit_folds,
         });
-        let adjusted = estimator.adjusted_outcome(&data, &query, delayed_entry).map_err(py_err)?;
+        let ctx = antecedent::prelude::ExecutionContext::production_default(0);
+        let adjusted = antecedent::Study::compile_observation_adjusted_outcome(
+            &data,
+            &query,
+            delayed_entry,
+            estimator.options,
+            &ctx,
+        )
+        .and_then(|compiled| compiled.adjust(&ctx))
+        .map_err(py_err)?;
         Ok(ObservationAdjustedOutcomeResult {
             values: adjusted.values,
             weights: adjusted.weights,

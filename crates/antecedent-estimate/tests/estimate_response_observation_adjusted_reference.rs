@@ -90,7 +90,7 @@ fn adjusted_outcomes_and_the_composed_curve_match_the_exact_reference() {
             ..ObservationEstimatorOptions::default()
         });
         // The pseudo-values themselves, row by row.
-        let adjusted = observation.adjusted_outcome(&data, &q, None).unwrap();
+        let adjusted = observation.adjusted_outcome_kernel(&data, &q, None).unwrap();
         let spread = y.iter().filter(|v| v.is_finite()).fold(0.0_f64, |m, v| m.max(v.abs()));
         for (i, (got, want)) in adjusted.values.iter().zip(floats(&case["adjusted"])).enumerate() {
             // The logistic fit stops at a score norm near 1e-8 (see the Gaussian review).
