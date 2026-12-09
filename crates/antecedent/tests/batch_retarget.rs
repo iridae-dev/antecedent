@@ -8,11 +8,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "configured parity and order invariance are bit-for-bit statements"
-)]
-
 use antecedent::{
     BatchRetargetError, BatchRetargetReport, BatchRetargetRequest, BatchScores, BatchStudy,
     EstimatorId, PreparedBatch, RefuteSuite, RetargetClaim, RetargetContrast, ScoreSource,

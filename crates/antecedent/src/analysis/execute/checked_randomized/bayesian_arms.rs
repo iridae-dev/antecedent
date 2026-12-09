@@ -18,7 +18,7 @@
 
 use super::super::bayesian_quasi_common::{
     DesignFinish, DesignPosterior, effect_quantity, finish_design_posterior_as,
-    require_built_in_model, scalar_quantity, unread_option,
+    require_built_in_model, scalar_quantity, unread_option, unread_option_detail,
 };
 use super::{
     CausalError, Diagnostic, DiagnosticKind, DiagnosticSeverity, EstimatorId, ExecutionContext,
@@ -133,7 +133,8 @@ pub(super) fn admit(
         || query.estimand != antecedent_core::RandomizedEstimand::IntentionToTreat
         || query.exact_randomization_test
     {
-        return Err(unread_option(
+        return Err(unread_option_detail(
+            antecedent_core::reason_details::bayesian_randomized_arms::RECEIPT_ADJUSTMENT_NOT_READ,
             ROUTE,
             "receipt adjustment, CUPED, ANCOVA or the exact randomization test",
             "the design-based randomized estimators, which read them, under Frequentist inference",
@@ -146,7 +147,8 @@ pub(super) fn admit(
             | RandomizationDesign::Factorial2x2 { .. }
             | RandomizationDesign::MultiArm { .. }
     ) {
-        return Err(unread_option(
+        return Err(unread_option_detail(
+            antecedent_core::reason_details::bayesian_randomized_arms::DESIGN_NOT_READ,
             ROUTE,
             "a cluster, stratified or switchback assignment design",
             "a Bernoulli, complete, multi-arm or 2x2 factorial design, or the design-based \
@@ -157,10 +159,11 @@ pub(super) fn admit(
         Some(DesignPosteriorModel::ArmOutcome { model }) => Ok(*model),
         _ => Err(crate::compile_reason!(
             "required_option_missing",
-            "{ROUTE} needs a declared arm outcome model and prior: a prior alone does not \
+            "{}: {ROUTE} needs a declared arm outcome model and prior: a prior alone does not \
              identify a contrast and none is defaulted. Next attempt: \
              BayesianConfig::design_model(DesignPosteriorModel::ArmOutcome {{ model }}) with a \
-             Beta prior for 0/1 outcomes or a Normal-Inverse-Gamma prior for real outcomes"
+             Beta prior for 0/1 outcomes or a Normal-Inverse-Gamma prior for real outcomes",
+            antecedent_core::reason_details::bayesian_randomized_arms::DESIGN_MODEL_MISSING
         )),
     }
 }
@@ -331,16 +334,19 @@ fn arm_design_posterior(
                     .to_owned(),
             ),
         ],
-        diagnostics: vec![Diagnostic::new(
-            "estimate.randomized.bayesian_arm_contrast.estimand",
-            DiagnosticKind::Scientific,
-            DiagnosticSeverity::Info,
-            format!(
-                "estimand={estimand_name}: {statement}; arms {:?}; the credible interval is a \
+        diagnostics: vec![
+            Diagnostic::new(
+                "estimate.randomized.bayesian_arm_contrast.estimand",
+                DiagnosticKind::Scientific,
+                DiagnosticSeverity::Info,
+                format!(
+                    "estimand={estimand_name}: {statement}; arms {:?}; the credible interval is a \
                  posterior statement, not the design-based randomization interval",
-                rows.labels
-            ),
-        )],
+                    rows.labels
+                ),
+            )
+            .with_fields([("estimand", estimand_name)]),
+        ],
         notes: vec![
             format!("estimand={estimand_name}"),
             format!("prior {}", prior_text(model)),
@@ -637,7 +643,8 @@ impl super::CheckedRandomizedOperation {
             ));
         }
         if estimand != RandomizedEstimand::Superpopulation {
-            return Err(unread_option(
+            return Err(unread_option_detail(
+                antecedent_core::reason_details::bayesian_randomized_arms::WEIGHTED_FINITE_POPULATION,
                 ROUTE,
                 "weighted outcomes under the finite-population estimand, which is stated for \
                  the observed outcomes of the trial's own units",
@@ -645,7 +652,8 @@ impl super::CheckedRandomizedOperation {
             ));
         }
         if !matches!(model, ArmOutcomeModel::Gaussian(_)) {
-            return Err(unread_option(
+            return Err(unread_option_detail(
+                antecedent_core::reason_details::bayesian_randomized_arms::WEIGHTED_BETA_ARMS,
                 ROUTE,
                 "weighted outcomes under Beta-Bernoulli arms, which need counts of 0/1 outcomes",
                 "a Normal-Inverse-Gamma arm model with the inverse_probability policy",

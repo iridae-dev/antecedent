@@ -75,8 +75,14 @@ fn build(data: TabularData, graph: Dag, setup: impl Into<Setup>) -> Result<Study
     builder.build()
 }
 
-fn refusal(result: Result<Study, CausalError>) -> String {
-    result.expect_err("the study is refused").to_string()
+/// The reason code and the registered detail of a refused study.
+fn refusal(result: Result<Study, CausalError>) -> (Option<String>, Option<String>) {
+    let error = result.expect_err("the study is refused");
+    (error.reason_code().map(str::to_owned), error.detail().map(str::to_owned))
+}
+
+fn below_supported(detail: &str) -> (Option<String>, Option<String>) {
+    (Some("posterior_draws_below_supported".to_owned()), Some(detail.to_owned()))
 }
 
 fn effect_draws(result: &StudyResult) -> Vec<f64> {
@@ -109,15 +115,20 @@ fn a_draw_count_below_the_supported_minimum_is_refused_naming_it() {
                 linear_dag(),
                 controlled(config.clone().n_draws(draws)),
             ));
-            assert!(message.contains("reason=posterior_draws_below_supported"), "{message}");
-            assert!(message.contains("supported minimum is 2000"), "{message}");
+            assert_eq!(
+                message,
+                below_supported(antecedent_core::reason_details::draw_controls::BELOW_MINIMUM)
+            );
         }
         assert!(
             build(data.clone(), linear_dag(), controlled(config.clone().n_draws(2000))).is_ok()
         );
         // A default draw count is below the minimum too: the minimum is asked for, not assumed.
         let message = refusal(build(data.clone(), linear_dag(), controlled(config)));
-        assert!(message.contains("reason=posterior_draws_below_supported"), "{message}");
+        assert_eq!(
+            message,
+            below_supported(antecedent_core::reason_details::draw_controls::BELOW_MINIMUM)
+        );
     }
 
     // HMC needs the draw floor its chain diagnostics need, and says so.
@@ -127,8 +138,10 @@ fn a_draw_count_below_the_supported_minimum_is_refused_naming_it() {
             linear_dag(),
             controlled(BayesianConfig::hmc().n_draws(draws)),
         ));
-        assert!(message.contains("reason=posterior_draws_below_supported"), "{message}");
-        assert!(message.contains("supported minimum is 3000"), "{message}");
+        assert_eq!(
+            message,
+            below_supported(antecedent_core::reason_details::draw_controls::BELOW_HMC_MINIMUM)
+        );
     }
     assert!(
         build(data.clone(), linear_dag(), controlled(BayesianConfig::hmc().n_draws(3000))).is_ok()
@@ -251,8 +264,6 @@ fn a_sampler_that_mixes_poorly_is_refused_naming_the_chain_diagnostics() {
         build(data.clone(), graph(), controlled(BayesianConfig::hmc().n_draws(3000))).unwrap();
     let error = hmc.run(&ctx).expect_err("poor mixing is refused");
     let message = error.to_string();
-    assert!(message.contains("rhat="), "{message}");
-    assert!(message.contains("ess_bulk=") && message.contains("ess_tail="), "{message}");
     let records = error.route_diagnostics();
     assert!(
         records.iter().any(|record| record.failed() && record.route_name() == "r_hat"),

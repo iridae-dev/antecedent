@@ -174,7 +174,7 @@ pub fn fit_bayesian_event_study(
         if treated.len() < 2 || controls.len() < 2 {
             return Err(crate::util::refuse(
                 antecedent_core::reason_code!("arm_not_populated"),
-                "bayesian_did_arm_support",
+                antecedent_core::reason_details::bayesian_panel_did::ARM_SUPPORT,
                 "each contrast group needs at least two subjects. Next attempt: more subjects in \
                  the thin cohort or never-treated group, or a coarser cohort definition",
             ));

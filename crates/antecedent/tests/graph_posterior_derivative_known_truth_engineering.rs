@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use antecedent::support::CellStatus;
-use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult};
+use antecedent::{BayesianConfig, CausalError, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext, IdentificationStatus,
     ResponseFunctional as F, ResponseIdentification, ResponseQuery, ResponseValue, VariableId,
@@ -277,10 +277,7 @@ fn graph_posterior_derivative_planted_off_support_point_is_detected() {
                     let support = report(&result, "derivative.support").expect("support report");
                     assert!(!support.passed, "{label}: off-support point not detected");
                 }
-                Err(error) => assert!(
-                    error.to_string().contains("too little effective weight"),
-                    "{label}: {error}"
-                ),
+                Err(error) => assert!(thin_local_window(&error), "{label}: {error}"),
             }
         }
     }
@@ -337,4 +334,24 @@ fn a_posterior_atom_without_a_directed_path_contributes_the_structural_zero() {
     .unwrap();
     let got = published(&mixed, "mixed")[0];
     assert!((got - 0.6 * carried).abs() < 1e-9, "{got} vs {}", 0.6 * carried);
+}
+
+/// The refusal of a local fit whose window around an off-support point holds too little weight.
+fn thin_local_window(error: &CausalError) -> bool {
+    use antecedent_estimate::EstimationError;
+    use antecedent_stats::StatsError;
+    use antecedent_validate::ValidationError;
+    matches!(
+        error.peeled(),
+        CausalError::Stats(StatsError::InsufficientLocalWeight { .. })
+            | CausalError::Estimate(EstimationError::Stats(
+                StatsError::InsufficientLocalWeight { .. }
+            ))
+            | CausalError::Validate(
+                ValidationError::Stats(StatsError::InsufficientLocalWeight { .. })
+                    | ValidationError::Estimation(EstimationError::Stats(
+                        StatsError::InsufficientLocalWeight { .. }
+                    ))
+            )
+    )
 }

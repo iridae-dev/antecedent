@@ -64,7 +64,9 @@ impl ScoreDependence {
                 let mut kept = Vec::with_capacity(rows.len());
                 for &row in rows {
                     kept.push(*labels.get(row).ok_or_else(|| {
-                        EstimationError::data_msg(
+                        EstimationError::refused_detail(
+                            "invalid_argument",
+                            antecedent_core::reason_details::score_dependence::LABELS_SHORT,
                             "a cluster label was declared for fewer rows than the table has",
                         )
                     })?);

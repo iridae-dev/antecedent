@@ -52,7 +52,7 @@ impl DidPrior {
         } else {
             Err(crate::util::refuse(
                 antecedent_core::reason_code!("invalid_argument"),
-                "bayesian_did_prior",
+                antecedent_core::reason_details::bayesian_panel_did::PRIOR,
                 "bayesian DiD prior needs finite positive coefficient scale and variance shape and scale. Next attempt: declare a finite positive coefficient scale, variance shape and variance scale",
             ))
         }
@@ -130,7 +130,7 @@ pub(crate) fn require_one_unit_per_cluster(
         if !seen.insert(cluster.as_ref()) {
             return Err(crate::util::refuse(
                 antecedent_core::reason_code!("sampling_dependence_unknown"),
-                "bayesian_did_dependent_units",
+                antecedent_core::reason_details::bayesian_panel_did::DEPENDENT_UNITS,
                 &format!(
                     "unit {i} shares cluster `{}` with an earlier unit. This posterior models \
                      units as independent. Next attempt: a hierarchical cluster random-effect \
@@ -158,7 +158,7 @@ pub(crate) fn fit_nig(
     if p == 0 || n <= p + 1 || sampling.draws < 2 {
         return Err(crate::util::refuse(
             antecedent_core::reason_code!("invalid_argument"),
-            "bayesian_did_sample_size",
+            antecedent_core::reason_details::bayesian_panel_did::SAMPLE_SIZE,
             "bayesian DiD needs more rows than coefficients plus one, and draws >= 2. Next attempt: supply more rows than coefficients plus one and at least two draws",
         ));
     }
@@ -167,7 +167,7 @@ pub(crate) fn fit_nig(
     {
         return Err(crate::util::refuse(
             antecedent_core::reason_code!("invalid_argument"),
-            "bayesian_did_columns",
+            antecedent_core::reason_details::bayesian_panel_did::COLUMNS,
             "bayesian DiD needs equal-length finite columns. Next attempt: supply equal-length finite columns",
         ));
     }
@@ -219,7 +219,7 @@ pub fn fit_bayesian_cross_section_did(
     if n == 0 || treated_group.len() != n || post_period.len() != n || clusters.len() != n {
         return Err(crate::util::refuse(
             antecedent_core::reason_code!("invalid_argument"),
-            "bayesian_did_shape",
+            antecedent_core::reason_details::bayesian_panel_did::SHAPE,
             "bayesian DiD needs equal non-empty outcome, group, period and cluster vectors. Next attempt: supply equal-length non-empty outcome, group, period and cluster columns",
         ));
     }
@@ -231,7 +231,7 @@ pub fn fit_bayesian_cross_section_did(
     if cells.iter().flatten().any(|&count| count < 2) {
         return Err(crate::util::refuse(
             antecedent_core::reason_code!("arm_not_populated"),
-            "bayesian_did_cell_support",
+            antecedent_core::reason_details::bayesian_panel_did::CELL_SUPPORT,
             &format!(
                 "each group-by-period cell needs at least two rows, found {cells:?}. Next \
                  attempt: collect more rows in the thin cell, or the frequentist four-cell \
@@ -278,7 +278,7 @@ pub fn fit_bayesian_panel_did(
     if n_treated < 2 || n - n_treated < 2 {
         return Err(crate::util::refuse(
             antecedent_core::reason_code!("arm_not_populated"),
-            "bayesian_did_arm_support",
+            antecedent_core::reason_details::bayesian_panel_did::ARM_SUPPORT,
             "each arm needs at least two subjects. Next attempt: more subjects in the thin arm, \
              or the frequentist change-score contrast, which reports a point estimate without an \
              interval",
@@ -335,7 +335,7 @@ pub fn fit_bayesian_augmented_panel_did(
         if rows.len() < p + 2 {
             return Err(crate::util::refuse(
                 antecedent_core::reason_code!("arm_not_populated"),
-                "bayesian_did_arm_support",
+                antecedent_core::reason_details::bayesian_panel_did::ARM_SUPPORT,
                 &format!(
                     "the {} arm has {} subjects but needs at least {} for {} coefficients. Next \
                      attempt: fewer covariates, or more subjects in the thin arm",

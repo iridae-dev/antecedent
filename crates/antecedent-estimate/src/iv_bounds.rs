@@ -480,7 +480,9 @@ fn bounds_of(law: BinaryIvLaw) -> Result<(f64, f64), EstimationError> {
         antecedent_identify::IdentificationError::UnsupportedQuery { message }
             if message.contains("instrumental inequality") =>
         {
-            EstimationError::unsupported(
+            EstimationError::refused_detail(
+                antecedent_core::reason_code!("route_not_supported"),
+                antecedent_core::reason_details::iv_bounds::INSTRUMENTAL_INEQUALITY_VIOLATED,
                 "the observed law violates the Balke-Pearl instrumental inequality: no \
                  distribution over the response types reproduces both instrument arms, so the \
                  instrument cannot be both independent of the potential outcomes and excluded \

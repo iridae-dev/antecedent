@@ -630,6 +630,15 @@ fn refute_class_graph_posterior(
                     )
                 },
             )
+            .with_fields([
+                ("outer_mix", (if mix_scalar { "mixed" } else { "skipped" }).to_string()),
+                ("inner_weight_basis", "completion_enumeration".to_string()),
+                (
+                    "outer_weight_basis",
+                    (if mix_scalar { "posterior_probability" } else { "none" }).to_string(),
+                ),
+                ("inner_atoms", inner_keys.to_string()),
+            ])
         },
     )
 }

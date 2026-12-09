@@ -465,7 +465,13 @@ fn bayesian_static_mediation_prior_cannot_alias_mechanisms_with_equal_design_wid
         .build()
         .unwrap();
     let error = builder.prepare(&context).unwrap_err();
-    assert!(error.to_string().contains("identical coefficient-subspace mapping"), "{error}");
+    assert!(matches!(error.peeled(), antecedent::CausalError::Unsupported { .. }), "{error}");
+    assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::static_mediation_prior::IDENTICAL_SUBSPACE),
+        "{error}"
+    );
 
     let named = BayesianConfig::conjugate().n_draws(64).prior_from_artifact(
         bytes.clone(),

@@ -216,9 +216,11 @@ fn fit_sustained(
     }
     let bayes = if let InferenceMode::Bayesian(cfg) = inputs.inference {
         if has_mapped_prior(cfg) {
-            return Err(CausalError::Unsupported {
-                message: "multi-step sustained inference requires isotropic per-mechanism priors",
-            });
+            return Err(crate::unsupported_reason!(
+"prior_transfer_not_hydrated",
+detail = antecedent_core::reason_details::bayesian_prior_transfer::MULTI_STEP_REQUIRES_ISOTROPIC,
+"multi-step sustained inference requires isotropic per-mechanism priors"
+));
         }
         Some(bayesian_gcomp(cfg, ctx))
     } else {

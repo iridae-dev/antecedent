@@ -30,11 +30,7 @@
     deprecated,
     reason = "these tests call the direct operations the compiled routes are compared with"
 )]
-#![allow(
-    clippy::float_cmp,
-    clippy::cast_precision_loss,
-    reason = "bit-identical equality is the property under test; columns come from small indices"
-)]
+#![allow(clippy::cast_precision_loss, reason = "columns come from small indices")]
 use std::sync::Arc;
 
 use antecedent::analysis::model_operation::ModelOperationAnswer;

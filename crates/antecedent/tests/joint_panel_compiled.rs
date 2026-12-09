@@ -16,7 +16,7 @@ use antecedent::analysis::joint_panel::selection::{
     PreparedRandomizedSelection, RandomizedCandidateGeneration, RandomizedSelectionPolicy,
 };
 use antecedent::analysis::joint_panel::{
-    JointPanelFunctional, JointPanelResponseFunctional, JointPanelScientificScope,
+    JointPanelError, JointPanelFunctional, JointPanelResponseFunctional, JointPanelScientificScope,
     JointPanelSearchRequest, JointPanelSearchUncertainty, JointPanelState, PanelExperimentEvidence,
     PanelExperimentMapping, PanelExperimentModularPolicy, PanelExperimentUpdate,
     joint_panel_target,
@@ -113,10 +113,11 @@ fn bits(rows: &[PanelResponse]) -> Vec<Vec<u64>> {
     rows.iter().map(|row| row.means.iter().map(|value| value.to_bits()).collect()).collect()
 }
 
-/// The refusal text of a call that must be refused.
-fn refusal<T, E: std::fmt::Display>(result: Result<T, E>) -> String {
+/// The registered reason code of a call that the compiler route must refuse.
+fn refusal<T>(result: Result<T, JointPanelError>) -> Option<String> {
     match result {
-        Err(error) => error.to_string(),
+        Err(JointPanelError::Compiler(error)) => error.reason_code().map(str::to_owned),
+        Err(other) => panic!("the call must be refused by the compiler route: {other}"),
         Ok(_) => panic!("the call must be refused"),
     }
 }
@@ -231,7 +232,7 @@ fn reentry_is_refused_inside_a_dispatch() {
 
     let data = fixture::source(false);
     let request = fixture::request(&data, false, PanelInference::Frequentist { draws: 8 });
-    for (what, text) in [
+    for (what, code) in [
         ("prepare", refusal(Study::prepare_joint_panel(data, request, &scoped))),
         ("estimate", refusal(prepared.estimate(&scoped))),
         (
@@ -251,7 +252,7 @@ fn reentry_is_refused_inside_a_dispatch() {
             )),
         ),
     ] {
-        assert!(text.contains("public_builder_reentry"), "{what} inside a dispatch: {text}");
+        assert_eq!(code.as_deref(), Some("public_builder_reentry"), "{what} inside a dispatch");
     }
     #[cfg(feature = "evidence-trace")]
     assert_eq!(route_publications("JointPanelResponse"), witnessed);
@@ -311,7 +312,7 @@ fn imputation_runs_its_children_inside_its_own_dispatch() {
     );
 
     let scoped = ctx.enter_lowered_dispatch(response.program_identity());
-    assert!(refusal(prepared.estimate(&scoped)).contains("public_builder_reentry"));
+    assert_eq!(refusal(prepared.estimate(&scoped)).as_deref(), Some("public_builder_reentry"));
     #[cfg(feature = "evidence-trace")]
     if let Some(published) = route_publications("JointPanelImputation") {
         assert_eq!(published, 2, "only the two completed parent calls publish");
@@ -605,5 +606,8 @@ fn native_design_names_its_route_and_matches_the_design_engine() {
     assert_eq!(format!("{:?}", result.law()), format!("{direct:?}"));
 
     let scoped = ctx.enter_lowered_dispatch(prepared.program_identity());
-    assert!(refusal(prepared.execute(inference, &scoped)).contains("public_builder_reentry"));
+    assert_eq!(
+        refusal(prepared.execute(inference, &scoped)).as_deref(),
+        Some("public_builder_reentry")
+    );
 }

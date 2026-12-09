@@ -2,11 +2,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 use std::sync::Arc;
 
 use antecedent::analysis::RetainedOperation;
@@ -105,17 +100,19 @@ fn cached_count(result: &antecedent::StudyResult) -> usize {
 
 fn assert_cpdag_envelope_diagnostic(result: &antecedent::StudyResult, pin: &serde_json::Value) {
     let identification = &pin["identification"];
-    let expected = format!(
-        "identified_mass={}, unidentified_mass={}, cases={}",
-        identification["identified_mass"].as_f64().unwrap(),
-        identification["unidentified_mass"].as_f64().unwrap(),
-        identification["completion_count"].as_u64().unwrap()
-    );
+    let expected = [
+        ("identified_mass", identification["identified_mass"].as_f64().unwrap().to_string()),
+        ("unidentified_mass", identification["unidentified_mass"].as_f64().unwrap().to_string()),
+        ("cases", identification["completion_count"].as_u64().unwrap().to_string()),
+    ];
     assert!(
         result.diagnostics.iter().any(|d| {
-            d.code.as_ref() == "identify.cpdag.envelope" && d.message.contains(&expected)
+            d.code.as_ref() == "identify.cpdag.envelope"
+                && expected.iter().all(|(key, value)| {
+                    d.fields.iter().any(|(k, v)| k.as_ref() == *key && v.as_ref() == value)
+                })
         }),
-        "CPDAG envelope diagnostic must report the pinned completion masses ({expected})"
+        "CPDAG envelope diagnostic must report the pinned completion masses ({expected:?})"
     );
 }
 

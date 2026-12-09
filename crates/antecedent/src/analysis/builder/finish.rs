@@ -214,6 +214,7 @@ fn refuse_conflicting_inputs(input: &FinishInput) -> Result<(), CausalError> {
     if input.settings.stability_replicates < 2 {
         return Err(crate::unsupported_reason!(
             "invalid_argument",
+            detail = antecedent_core::reason_details::study_settings::STABILITY_REPLICATES_TOO_FEW,
             "the stability check reads a 95% range of its replicates, which needs at least 2; \
              request stability_replicates of 2 or more"
         ));
@@ -221,6 +222,7 @@ fn refuse_conflicting_inputs(input: &FinishInput) -> Result<(), CausalError> {
     if input.settings.rerandomization_replicates < 2 {
         return Err(crate::unsupported_reason!(
             "invalid_argument",
+            detail = antecedent_core::reason_details::rerandomization::REPLICATES_BELOW_TWO,
             "the re-randomization check tests the mean of its re-drawn contrasts, which needs at \
              least 2; request rerandomization_replicates of 2 or more"
         ));
@@ -640,6 +642,7 @@ fn refuse_structure_route_options(query: &CausalQuery, carry: &Carry) -> Result<
         } else {
             crate::unsupported_reason!(
                 "option_not_applicable",
+                detail = antecedent_core::reason_details::mechanism_change::TEST_HAS_NO_POSTERIOR,
                 "an Attribute mechanism-change detection is a two-sample test whose p-value is a \
                  tail probability of a null law of its statistic, not a smooth functional of the \
                  refitted mechanisms; under Bayesian inference it reads as the posterior \
@@ -728,9 +731,11 @@ fn apply_design_contract(
         association.validate()?;
     }
     if graph.class() != GraphClass::RandomizedTrial {
-        return Err(CausalError::Unsupported {
-            message: "design-based queries carry their own identification contract and must not be combined with graph= or discovery=",
-        });
+        return Err(crate::unsupported_reason!(
+            "option_not_applicable",
+            detail = antecedent_core::reason_details::design_based_query::GRAPH_DECLARED,
+            "design-based queries carry their own identification contract and must not be combined with graph= or discovery="
+        ));
     }
     if matches!(query, CausalQuery::HistoryMatch(_))
         && matches!(carry.settings.inference, InferenceMode::Bayesian(_))
@@ -1635,20 +1640,24 @@ fn settle_refute(mut chosen: ChosenEstimator) -> Result<SettledRefute, CausalErr
         if carry.declared.class_prior.is_some()
             && matches!(carry.settings.inference, InferenceMode::Frequentist)
         {
-            return Err(CausalError::Unsupported {
-                message: "class_prior is a structural probability over class members and \
-                      requires Bayesian inference; Frequentist incomplete-class Pulse \
-                      keeps enumeration-weighted ATE without treating those weights as \
-                      probabilities",
-            });
+            return Err(crate::unsupported_reason!(
+                "invalid_argument",
+                detail = antecedent_core::reason_details::class_prior::REQUIRES_BAYESIAN,
+                "class_prior is a structural probability over class members and \
+                 requires Bayesian inference; Frequentist incomplete-class Pulse \
+                 keeps enumeration-weighted ATE without treating those weights as \
+                 probabilities"
+            ));
         }
         if carry.declared.class_prior.is_some()
             && graph_posterior.is_none()
             && !graph.class().is_incomplete_temporal()
         {
-            return Err(CausalError::Unsupported {
-                message: "class_prior requires an incomplete temporal graph class",
-            });
+            return Err(crate::unsupported_reason!(
+                "invalid_argument",
+                detail = antecedent_core::reason_details::class_prior::REQUIRES_INCOMPLETE_CLASS,
+                "class_prior requires an incomplete temporal graph class"
+            ));
         }
     }
     Ok(SettledRefute(chosen))
@@ -2140,11 +2149,11 @@ fn bind_exposure(settled: ClassifiedSupport) -> Result<BoundExposure, CausalErro
             if spec.network.units().row_count() != units.row_count()
                 || spec.assignment.len() != units.row_count()
             {
-                return Err(CausalError::Compile {
-                    message: "interference network, assignment, and unit table row counts \
-                              must match"
-                        .into(),
-                });
+                return Err(crate::compile_reason!(
+                    "invalid_argument",
+                    "{}: interference network, assignment, and unit table row counts must match",
+                    antecedent_core::reason_details::interference_design::ROW_COUNTS_MISMATCH
+                ));
             }
             (None, None, Some(spec.bound_to(units)?))
         }

@@ -21,8 +21,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "exact values are compared exactly")]
-
 use std::sync::Arc;
 
 use antecedent::Study;
@@ -239,8 +237,8 @@ fn gaussian_power_composition_of_one_and_two_sources_equals_the_precision_weight
     close(two.effective_ess[1].unwrap(), 20.0, "effective ess b");
     close(two.composed_ess.unwrap(), 40.0, "composed ess");
     close(two.kish_ess.unwrap(), 9.0 / 5.0, "kish ess");
-    assert_eq!(&*two.alphas_requested, &[0.5, 0.25]);
-    assert_eq!(&*two.alphas_applied, &[0.5, 0.25]);
+    antecedent_test_support::assert_all_bits_eq(&two.alphas_requested, &[0.5, 0.25]);
+    antecedent_test_support::assert_all_bits_eq(&two.alphas_applied, &[0.5, 0.25]);
     assert_eq!(two.source_ids.iter().map(|id| &**id).collect::<Vec<&str>>(), ["a", "b"]);
 
     // A discount of zero drops the source: the composition is the baseline itself.
@@ -278,9 +276,15 @@ fn beta_and_gamma_count_power_priors_add_the_discounted_counts() {
     // A zero discount leaves the base; no source leaves the base.
     let base = BetaHyperparameters { alpha: 2.5, beta: 0.5 };
     let unchanged = compiled_beta(base, &[(7, 9, 0.0)]);
-    assert_eq!((unchanged.alpha, unchanged.beta), (2.5, 0.5));
+    assert_eq!(
+        (unchanged.alpha.to_bits(), unchanged.beta.to_bits()),
+        (2.5_f64.to_bits(), 0.5_f64.to_bits())
+    );
     let empty = compiled_gamma(GammaHyperparameters { shape: 3.0, rate: 2.0 }, &[]);
-    assert_eq!((empty.shape, empty.rate), (3.0, 2.0));
+    assert_eq!(
+        (empty.shape.to_bits(), empty.rate.to_bits()),
+        (3.0_f64.to_bits(), 2.0_f64.to_bits())
+    );
 }
 
 #[test]
@@ -351,9 +355,9 @@ fn tag_transport_reweights_the_coefficient_to_the_hand_weighted_mean_and_widens_
     let thin = TransportAdjustment::new(vec![1.0; 15], vec![1.0; 15]).unwrap();
     let thin_context = TransportContext { adjustment: Some(&thin), ..context.clone() };
     let (composed, outcomes) = compiled_tag_compose(&sources, &baseline, &thin_context);
-    assert_eq!(outcomes[0].alpha_override, Some(0.0));
-    assert_eq!(&*composed.alphas_requested, &[0.5]);
-    assert_eq!(&*composed.alphas_applied, &[0.0]);
+    assert_eq!(outcomes[0].alpha_override.map(f64::to_bits), Some(0.0_f64.to_bits()));
+    antecedent_test_support::assert_all_bits_eq(&composed.alphas_requested, &[0.5]);
+    antecedent_test_support::assert_all_bits_eq(&composed.alphas_applied, &[0.0]);
     let (mean, variance) = moments(&composed.prior);
     for i in 0..2 {
         close(mean[i], 0.0, "forced-zero mean");
@@ -423,7 +427,7 @@ fn kernel_bandwidth_sensitivity_rows_equal_hand_computed_kernel_weights() {
     let rows = compiled_bandwidth(KernelFamily::Gaussian, &bandwidths, &distances, &effects, floor);
     assert_eq!(rows.len(), 3);
     for (row, &h) in rows.iter().zip(&bandwidths) {
-        assert_eq!(row.bandwidth, h);
+        assert_eq!(row.bandwidth.to_bits(), h.to_bits());
         // The Gaussian kernel exp(-u^2 / 2), u = d / h, by hand.
         let w: Vec<f64> = distances
             .iter()

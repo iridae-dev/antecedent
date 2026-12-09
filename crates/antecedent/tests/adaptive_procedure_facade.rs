@@ -134,7 +134,6 @@ fn capacity_refusals_reach_the_facade_with_their_own_detail_code_and_remedy() {
         antecedent_core::reason_details::adaptive_inference::EXACT_LAW_STATES_EXCEEDED
     );
     assert_eq!(refused.code, "invalid_argument");
-    assert!(refused.message.contains("simulate"));
 
     // 2,400 units are declared and simulated under a work receipt and the memory budget of the
     // execution context.

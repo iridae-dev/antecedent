@@ -658,20 +658,26 @@ fn graph_posterior_frequentist_diagnostics(
         )),
     );
     if let Some(between) = mix.between_variance {
-        diagnostics.push(Diagnostic::new(
-            "estimate.graph_posterior.weighted_target_mixture",
-            DiagnosticKind::Scientific,
-            DiagnosticSeverity::Info,
-            format!(
-                "effect on the declared target population, estimated in every identified \
+        diagnostics.push(
+            Diagnostic::new(
+                "estimate.graph_posterior.weighted_target_mixture",
+                DiagnosticKind::Scientific,
+                DiagnosticSeverity::Info,
+                format!(
+                    "effect on the declared target population, estimated in every identified \
                  structure and mixed by posterior weight over the answered mass; the standard \
                  error is sqrt((sum w se)^2 + between-structure variance) with between-structure \
                  variance {between}; {} atom(s) with no directed path from the treatment to the \
                  outcome contribute exactly zero; unanswered_mass={} (identified atoms whose \
                  estimation refused for the target, reported and not redistributed)",
-                mix.no_path_count, mix.refused_mass
-            ),
-        ));
+                    mix.no_path_count, mix.refused_mass
+                ),
+            )
+            .with_fields([
+                ("unanswered_mass", mix.refused_mass.to_string()),
+                ("no_path_atoms", mix.no_path_count.to_string()),
+            ]),
+        );
     }
     diagnostics
 }
@@ -1551,14 +1557,21 @@ impl super::super::Study {
                 notes.append(&mut per_notes);
             }
             notes.retain(|d| d.code.as_ref() != "refute.envelope.effect_mixture");
-            notes.push(Diagnostic::new(
-                "refute.envelope.class_posterior",
-                DiagnosticKind::Scientific,
-                DiagnosticSeverity::Info,
-                "outer scalar mix skipped because StructuralAggregationPolicy is \
+            notes.push(
+                Diagnostic::new(
+                    "refute.envelope.class_posterior",
+                    DiagnosticKind::Scientific,
+                    DiagnosticSeverity::Info,
+                    "outer scalar mix skipped because StructuralAggregationPolicy is \
                  graph_dependent_atoms — per-atom reports are retained and are not compared \
                  against a pooled mixture ATE",
-            ));
+                )
+                .with_fields([
+                    ("outer_mix", "skipped"),
+                    ("inner_weight_basis", "completion_enumeration"),
+                    ("outer_weight_basis", "none"),
+                ]),
+            );
             (reports, notes)
         } else {
             EnvelopeRefutation {

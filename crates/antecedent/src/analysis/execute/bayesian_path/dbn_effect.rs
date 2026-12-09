@@ -843,9 +843,11 @@ impl super::super::Study {
             });
         }
         if cfg.has_transfer() {
-            return Err(CausalError::Unsupported {
-                message: "multi-step sustained inference requires isotropic per-mechanism priors",
-            });
+            return Err(crate::unsupported_reason!(
+"prior_transfer_not_hydrated",
+detail = antecedent_core::reason_details::bayesian_prior_transfer::MULTI_STEP_REQUIRES_ISOTROPIC,
+"multi-step sustained inference requires isotropic per-mechanism priors"
+));
         }
         Ok(())
     }

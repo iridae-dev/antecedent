@@ -134,11 +134,11 @@ impl CheckedAttributionOperation {
                         return Err(CausalError::Cancelled { stage: "temporal attribution" });
                     }
                     if row < history as usize {
-                        return Err(CausalError::Compile {
-                            message: format!(
-                                "requested original row {row} without complete observed history"
-                            ),
-                        });
+                        return Err(crate::compile_reason!(
+                            "invalid_argument",
+                            "{}: requested original row {row} without complete observed history",
+                            antecedent_core::reason_details::unit_change::ROW_WITHOUT_HISTORY
+                        ));
                     }
                 }
             }

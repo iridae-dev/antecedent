@@ -272,6 +272,24 @@ impl IoError {
             _ => None,
         }
     }
+
+    /// The registered detail id a coded refusal's message opens with, when it names one.
+    ///
+    /// A refusal converted from a typed domain error keeps its detail id as the first word of
+    /// its message; this reads that id back so a caller can match the refusal without
+    /// comparing prose. `None` for every other error and for a message that opens with
+    /// anything other than a registered detail.
+    // doc(hidden): assertion seam for tests; not part of the public refusal surface.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn reason_detail(&self) -> Option<&str> {
+        let (Self::Refused { message, .. } | Self::Convert(message)) = self else { return None };
+        let end = message
+            .find(|c: char| !(c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.'))
+            .unwrap_or(message.len());
+        let head = &message[..end];
+        antecedent_core::reason_details::codes_of(head).map(|_| head)
+    }
 }
 
 impl From<antecedent_identify::IdentificationError> for IoError {

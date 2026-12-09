@@ -2,14 +2,13 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "fixture values and categorical codes are compared exactly")]
-
 use antecedent::analysis::RetainedOperation;
 use antecedent::{AcceptedGraph, EstimatorId, RefuteSuite, StructureSource, Study};
 use antecedent_contract::SlotAvailability;
 use antecedent_core::ExecutionContext;
 use antecedent_data::TableView;
 use antecedent_io::replay_analysis_result;
+use antecedent_test_support::bits_eq;
 
 #[path = "fixtures_common/mod.rs"]
 mod common;
@@ -68,7 +67,7 @@ fn aipw_reference(data: &impl TableView, clip: f64) -> f64 {
     }
     let arm_fit = |arm: f64| {
         let (mut a, mut b) = (vec![vec![0.0; 2]; 2], vec![0.0; 2]);
-        for i in (0..n).filter(|&i| t[i] == arm) {
+        for i in (0..n).filter(|&i| bits_eq(t[i], arm)) {
             let x = [1.0, z[i]];
             for r in 0..2 {
                 b[r] += x[r] * y[i];

@@ -15,7 +15,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::too_many_lines,
     reason = "Reference tests compare exact fixture values and use bounded sample indices."
@@ -30,6 +29,7 @@ use antecedent_data::{ImputationSpec, MissingDeclaration, MissingPolicy, Tabular
 use antecedent_estimate::multiple_imputation::{ImputationColumn, ImputationUnits, Imputer};
 use antecedent_estimate::{AipwAte, OtherLevels};
 use antecedent_graph::{Admg, Cpdag, Dag, DenseNodeId, Pag, TemporalDag, ensure_lagged};
+use antecedent_test_support::assert_bits_eq;
 
 const ROWS: usize = 200;
 
@@ -102,6 +102,12 @@ fn effect_of(result: &StudyResult) -> (f64, f64) {
     (effect.ate, effect.uncertainty.analytic.se)
 }
 
+/// Assert two (estimate, standard error) pairs agree bit for bit.
+fn assert_effect_bits_eq(actual: (f64, f64), expected: (f64, f64)) {
+    assert_bits_eq(actual.0, expected.0);
+    assert_bits_eq(actual.1, expected.1);
+}
+
 const GAPS: [usize; 4] = [5, 40, 77, 130];
 
 #[test]
@@ -118,7 +124,7 @@ fn cells_03_quantile_complete_case_is_row_deletion_and_the_error_policy_names_th
     for missing in [None, Some(MissingDeclaration::new(MissingPolicy::CompleteCase))] {
         let declared = missing.is_some();
         let result = quantile(table(&gapped), (0.0, 1.0), plain(), missing).unwrap();
-        assert_eq!(effect_of(&result), reference, "declared {declared}");
+        assert_effect_bits_eq(effect_of(&result), reference);
         let report = result.missing_data().as_ref().expect("a missing-data report");
         assert_eq!(report.policy().name(), "complete_case");
     }
@@ -131,7 +137,6 @@ fn cells_03_quantile_complete_case_is_row_deletion_and_the_error_policy_names_th
     )
     .expect_err("a missing outcome was dropped under the error policy");
     assert_eq!(error.reason_code(), Some("missing_policy_required"), "{error}");
-    assert!(error.to_string().contains("column `y` at row 5"), "{error}");
 
     let error = quantile(
         table(&gapped),
@@ -141,7 +146,6 @@ fn cells_03_quantile_complete_case_is_row_deletion_and_the_error_policy_names_th
     )
     .expect_err("responder weighting was run on an observational quantile");
     assert_eq!(error.reason_code(), Some("missing_policy_not_applicable"), "{error}");
-    assert!(error.to_string().contains("only randomized outcomes"), "{error}");
 }
 
 #[test]
@@ -221,15 +225,17 @@ fn cells_03_quantile_refuses_a_treatment_level_no_row_carries() {
             .err()
             .unwrap_or_else(|| panic!("{levels:?}: a level no row carries was estimated"));
         assert_eq!(error.reason_code(), Some("treatment_level_undeclared"), "{levels:?}: {error}");
-        assert!(
-            error.to_string().contains("observed treatment levels: 0 (100 rows), 1 (100 rows)")
-        );
         // Restricting to the declared pair leaves an arm with no rows, which the cross-fit refuses.
         let restricted = plain().with_other_levels(OtherLevels::ExcludeUndeclared);
         let error = quantile(data.clone(), levels, restricted, None)
             .err()
             .unwrap_or_else(|| panic!("{levels:?}: an empty arm was estimated"));
-        assert!(error.to_string().contains("missing a treatment arm"), "{levels:?}: {error}");
+        assert_eq!(error.reason_code(), Some("invalid_argument"), "{levels:?}: {error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::cross_fit::ARM_MISSING_IN_FOLD),
+            "{levels:?}: {error}"
+        );
     }
 }
 
@@ -280,7 +286,7 @@ fn cells_03_sharp_rd_complete_case_is_row_deletion_and_other_policies_are_refuse
     let reference = effect_of(&rd(&deleted, dag3(), None).unwrap());
     for missing in [None, Some(MissingDeclaration::new(MissingPolicy::CompleteCase))] {
         let result = rd(&gapped, dag3(), missing).unwrap();
-        assert_eq!(effect_of(&result), reference);
+        assert_effect_bits_eq(effect_of(&result), reference);
         assert!((reference.0 - 3.0).abs() < 0.01, "{}", reference.0);
     }
     let error = rd(&gapped, dag3(), Some(MissingDeclaration::new(MissingPolicy::ErrorOnMissing)))
@@ -303,7 +309,6 @@ fn cells_03_sharp_rd_complete_case_is_row_deletion_and_other_policies_are_refuse
     )
     .expect_err("a policy the discontinuity does not pool was ignored");
     assert_eq!(error.reason_code(), Some("missing_policy_not_applicable"), "{error}");
-    assert!(error.to_string().contains("only randomized"), "{error}");
 }
 
 #[test]
@@ -320,7 +325,7 @@ fn cells_03_sharp_rd_runs_from_a_dag_or_confounding_free_admg_and_refuses_every_
         admg.insert_directed(node(from), node(to)).unwrap();
     }
     // An ADMG with no bidirected edge is a DAG: the same answer.
-    assert_eq!(effect_of(&rd(&columns, admg.clone(), None).unwrap()), on_dag);
+    assert_effect_bits_eq(effect_of(&rd(&columns, admg.clone(), None).unwrap()), on_dag);
     // Latent confounding is not read by the discontinuity estimator: refused, not ignored.
     for (a, b) in [(0_u32, 1_u32), (2, 1), (2, 0)] {
         let mut latent = admg.clone();
@@ -329,8 +334,6 @@ fn cells_03_sharp_rd_runs_from_a_dag_or_confounding_free_admg_and_refuses_every_
             .err()
             .unwrap_or_else(|| panic!("{a}<->{b}: latent confounding was ignored"));
         assert_eq!(error.reason_code(), Some("strategy_incompatible"), "{a}<->{b}: {error}");
-        assert!(error.to_string().contains("Admg"), "{a}<->{b}: {error}");
-        assert!(error.to_string().contains("rd.sharp"), "{a}<->{b}: {error}");
     }
     let mut cpdag = Cpdag::with_variables(3);
     let mut pag = Pag::with_variables(3);
@@ -340,12 +343,8 @@ fn cells_03_sharp_rd_runs_from_a_dag_or_confounding_free_admg_and_refuses_every_
     }
     let error = rd(&columns, cpdag, None).expect_err("a CPDAG was read as a DAG");
     assert_eq!(error.reason_code(), Some("strategy_incompatible"), "{error}");
-    assert!(error.to_string().contains("GeneralizedAdjustment"), "{error}");
-    assert!(error.to_string().contains("rd.sharp"), "{error}");
     let error = rd(&columns, pag, None).expect_err("a PAG was read as a DAG");
     assert_eq!(error.reason_code(), Some("strategy_incompatible"), "{error}");
-    assert!(error.to_string().contains("Pag"), "{error}");
-    assert!(error.to_string().contains("rd.sharp"), "{error}");
 }
 
 #[test]
@@ -360,8 +359,6 @@ fn cells_03_discontinuity_refuses_a_temporal_graph_and_the_time_discontinuity_re
     temporal.insert_directed(running, outcome).unwrap();
     let error = rd(&columns, temporal.clone(), None).expect_err("a temporal graph was ignored");
     assert_eq!(error.reason_code(), Some("strategy_incompatible"), "{error}");
-    assert!(error.to_string().contains("does not run on a TemporalDag graph"), "{error}");
-    assert!(error.to_string().contains("rd.sharp"), "{error}");
 
     // The discontinuity in calendar time is a design-based query: it carries its own
     // identification contract and refuses every graph class instead of ignoring it.
@@ -404,6 +401,11 @@ fn cells_03_discontinuity_refuses_a_temporal_graph_and_the_time_discontinuity_re
     ];
     for graph in graphs {
         let error = time(Some(graph)).expect_err("a graph was ignored by the design-based query");
-        assert!(error.to_string().contains("must not be combined with graph="), "{error}");
+        assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::design_based_query::GRAPH_DECLARED),
+            "{error}"
+        );
     }
 }

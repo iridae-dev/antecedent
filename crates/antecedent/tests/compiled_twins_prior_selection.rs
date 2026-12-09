@@ -13,8 +13,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits are compared exactly")]
-
 use std::sync::Arc;
 
 use antecedent::Study;

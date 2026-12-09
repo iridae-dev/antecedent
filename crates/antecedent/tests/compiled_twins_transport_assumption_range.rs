@@ -3,8 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits are compared exactly")]
-
 use antecedent::analysis::transport_assumption_program::compile_transport_assumption_range;
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::ExecutionContext;
@@ -65,9 +63,9 @@ fn compiled_transport_assumption_range_equals_the_kernel() {
     assert_eq!(compiled, direct);
     same(&compiled, &direct);
     // v = 3, additive bound 2, grid {0, 1, 2}: [3 - s, 3 + s].
-    assert_eq!(compiled.grid(), &[0.0, 1.0, 2.0]);
-    assert_eq!(compiled.lower(), &[3.0, 2.0, 1.0]);
-    assert_eq!(compiled.upper(), &[3.0, 4.0, 5.0]);
+    antecedent_test_support::assert_all_bits_eq(compiled.grid(), &[0.0, 1.0, 2.0]);
+    antecedent_test_support::assert_all_bits_eq(compiled.lower(), &[3.0, 2.0, 1.0]);
+    antecedent_test_support::assert_all_bits_eq(compiled.upper(), &[3.0, 4.0, 5.0]);
     assert_eq!(compiled.premise(), TransportPremise::SelectionDiagramInvariance);
 
     let proportional = spec(
@@ -80,7 +78,7 @@ fn compiled_transport_assumption_range_equals_the_kernel() {
         compile_transport_assumption_range(proportional, &ctx).unwrap().execute(&ctx).unwrap();
     assert_eq!(compiled, direct);
     same(&compiled, &direct);
-    assert_eq!(compiled.grid(), &[0.0, 0.25, 0.5]);
-    assert_eq!(compiled.lower(), &[-4.0, -5.0, -6.0]);
-    assert_eq!(compiled.upper(), &[-4.0, -3.0, -2.0]);
+    antecedent_test_support::assert_all_bits_eq(compiled.grid(), &[0.0, 0.25, 0.5]);
+    antecedent_test_support::assert_all_bits_eq(compiled.lower(), &[-4.0, -5.0, -6.0]);
+    antecedent_test_support::assert_all_bits_eq(compiled.upper(), &[-4.0, -3.0, -2.0]);
 }

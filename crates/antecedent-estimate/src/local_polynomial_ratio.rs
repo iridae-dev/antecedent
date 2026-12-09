@@ -447,14 +447,20 @@ fn summarize_local_ratio(
     n_right: usize,
 ) -> Result<LocalPolynomialRatioFit, String> {
     if !first_stage.is_finite() || first_stage == 0.0 {
-        return Err(String::from(
-            "local treatment discontinuity is too small to form a fuzzy design estimate",
+        return Err(format!(
+            "{}{}: {}: local treatment discontinuity is too small to form a fuzzy design estimate",
+            antecedent_core::reason_code::PREFIX,
+            antecedent_core::reason_code!("invalid_argument"),
+            antecedent_core::reason_details::local_polynomial_ratio::TREATMENT_DISCONTINUITY_TOO_SMALL,
         ));
     }
     let se_first = variance_t.max(0.0).sqrt();
     if first_stage.abs() <= antecedent_stats::NORMAL_Q975 * se_first {
-        return Err(String::from(
-            "weak first stage: local treatment change is not separated from zero by its HC0 95% interval",
+        return Err(format!(
+            "{}{}: {}: weak first stage: local treatment change is not separated from zero by its HC0 95% interval",
+            antecedent_core::reason_code::PREFIX,
+            antecedent_core::reason_code!("invalid_argument"),
+            antecedent_core::reason_details::local_polynomial_ratio::WEAK_FIRST_STAGE,
         ));
     }
     let estimate = reduced_form / first_stage;

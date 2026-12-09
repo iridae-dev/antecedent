@@ -2,11 +2,7 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "integration test with deterministic fixtures and bitwise comparisons"
-)]
+#![allow(clippy::too_many_lines, reason = "integration test with deterministic fixtures")]
 
 use antecedent::analysis::selective_discovery::{
     CiTestSpec, StaticAlgorithm, StaticDiscoveryContract, StaticSelectiveDiscovery,
@@ -152,7 +148,7 @@ fn a_selective_search_refuses_other_variables_and_only_a_selective_search_resume
         ];
         let study = Study::tabular(data).discovery(spec, reordered).build().unwrap();
         let error = CompiledExecution::run(&study, &ctx()).unwrap_err();
-        assert!(error.to_string().contains("invalid_argument"), "{error}");
+        assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
     });
 }
 
@@ -180,6 +176,6 @@ fn a_draw_limit_on_another_search_is_refused() {
             .with_observed_marginal_draws(256);
         let study = Study::tabular(data).discovery(spec, vars(3)).build().unwrap();
         let error = CompiledExecution::run(&study, &ctx()).unwrap_err();
-        assert!(error.to_string().contains("invalid_argument"), "{error}");
+        assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
     });
 }

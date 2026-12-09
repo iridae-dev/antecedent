@@ -15,7 +15,6 @@
     deprecated,
     reason = "the test calls the direct kernel the compiled program is compared with"
 )]
-#![allow(clippy::float_cmp, reason = "bit-identical equality is the property under test")]
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -186,7 +185,10 @@ fn evaluate_transported_path_specific_equals_the_compiled_program() {
     assert_eq!(result.unit_contrasts.len(), direct.unit_contrasts.len());
     for (route, kernel) in result.unit_contrasts.iter().zip(&direct.unit_contrasts) {
         let point: BTreeMap<String, f64> = route.point.iter().cloned().collect();
-        assert_eq!(point, kernel.point);
+        let point_bits = |point: &BTreeMap<String, f64>| {
+            point.iter().map(|(name, value)| (name.clone(), value.to_bits())).collect::<Vec<_>>()
+        };
+        assert_eq!(point_bits(&point), point_bits(&kernel.point));
         assert_eq!(route.target_weight.to_bits(), kernel.target_weight.to_bits());
         assert_eq!(route.contrast.to_bits(), kernel.contrast.to_bits());
     }

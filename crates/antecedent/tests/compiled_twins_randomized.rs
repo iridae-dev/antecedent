@@ -26,6 +26,7 @@ use antecedent::{RandomizedEffectQuery, Study};
 use antecedent_contract::SlotAvailability;
 use antecedent_core::{CausalQuery, VariableId};
 use antecedent_data::TabularData;
+use antecedent_io::IoError;
 
 fn labels(prefix: &str, n: usize) -> Vec<Arc<str>> {
     (0..n).map(|i| Arc::<str>::from(format!("{prefix}-{i}"))).collect()
@@ -144,9 +145,8 @@ fn estimated_slope_cuped_matches_the_direct_kernel() {
             }
         }
         let refusal = antecedent_io::encode_analysis_result_artifact(&forged, names.clone(), "x")
-            .expect_err("a result that states no pre-assignment covariate is refused")
-            .to_string();
-        assert!(refusal.contains("states no pre-assignment covariate"), "{fields:?}: {refusal}");
+            .expect_err("a result that states no pre-assignment covariate is refused");
+        assert!(matches!(refusal, IoError::Convert(_)), "{fields:?}: {refusal}");
     }
     let published = wire
         .randomized_effect

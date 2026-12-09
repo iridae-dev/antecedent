@@ -2313,8 +2313,11 @@ fn select_estimand_index(
             // matched.
             EstimandSelectionError::Ambiguous { methods, matched } => CausalError::Compile {
                 message: format!(
-                    "identifier returned {} estimands ({}); select an explicit identifier or an \
+                    "{}{}: {}: identifier returned {} estimands ({}); select an explicit identifier or an \
                      estimator that uniquely matches one method (got estimator {:?}, matching {})",
+                    crate::error::REASON_PREFIX,
+                    antecedent_core::reason_code!("invalid_argument"),
+                    antecedent_core::reason_details::estimand_selection::AMBIGUOUS,
                     methods.len(),
                     methods.iter().map(|method| &**method).collect::<Vec<&str>>().join(", "),
                     estimator.as_str(),

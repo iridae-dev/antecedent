@@ -17,7 +17,7 @@ fn columns(bad: f64) -> Vec<(&'static str, Vec<f64>)> {
     vec![("a", a), ("y", y), ("z", z)]
 }
 
-fn run(class: &str, bad: f64) -> Result<f64, String> {
+fn run(class: &str, bad: f64) -> Result<f64, antecedent::CausalError> {
     let data =
         TabularData::from_f64_columns(columns(bad).iter().map(|(name, c)| (*name, c.as_slice())))
             .unwrap();
@@ -52,8 +52,7 @@ fn run(class: &str, bad: f64) -> Result<f64, String> {
         .refute(RefuteSuite::None)
         .bootstrap_replicates(0)
         .build()
-        .map_err(|e| e.to_string())
-        .and_then(|s| s.run(&ExecutionContext::for_tests(5)).map_err(|e| e.to_string()))
+        .and_then(|s| s.run(&ExecutionContext::for_tests(5)))
         .map(|r| r.estimate().as_effect().unwrap().ate)
 }
 
@@ -63,8 +62,7 @@ fn build_small_gaps_an_infinite_treatment_value_on_a_class_route_is_a_non_finite
         assert!((run(class, 0.3).unwrap() - 3.0).abs() < 0.02, "{class}");
         for bad in [f64::INFINITY, f64::NEG_INFINITY] {
             let error = run(class, bad).expect_err("an infinite treatment value must refuse");
-            assert!(!error.contains("rank deficient"), "{class}: {error}");
-            assert!(error.contains("non-finite"), "{class}: {error}");
+            assert_ne!(error.reason_code(), Some("design_rank_deficient"), "{class}: {error}");
         }
     }
 }

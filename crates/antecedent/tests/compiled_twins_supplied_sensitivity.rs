@@ -21,13 +21,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::too_many_lines,
     clippy::cast_possible_wrap,
     clippy::manual_midpoint,
-    reason = "bits are compared exactly; the fixtures are small; the oracle enumerates at most a few dozen pairs and writes the mid-rank as the textbook does"
+    reason = "the fixtures are small; the oracle enumerates at most a few dozen pairs and writes the mid-rank as the textbook does"
 )]
 
 use antecedent::analysis::supplied_sensitivity_programs::{
@@ -68,7 +67,10 @@ fn enumerated_bound(differences: &[f64], gamma: f64) -> f64 {
         .iter()
         .map(|d| {
             let below = nonzero.iter().filter(|e| e.abs() < d.abs()).count() as f64;
-            let tied = nonzero.iter().filter(|e| e.abs() == d.abs()).count() as f64;
+            let tied = nonzero
+                .iter()
+                .filter(|e| antecedent_test_support::bits_eq(e.abs(), d.abs()))
+                .count() as f64;
             below + (tied + 1.0) / 2.0
         })
         .collect();
@@ -162,7 +164,7 @@ fn matched_sets_follow_the_randomization_moments_and_the_worst_hidden_covariate(
         panic!("a matched-set outcome");
     };
     // The statistic is the treated units' outcomes: 5 + 4 + 2.5 + 6.
-    assert_eq!(grid[0].statistic, 17.5);
+    antecedent_test_support::assert_bits_eq(grid[0].statistic, 17.5);
     // Gamma = 1: each set's treated unit is uniform, so the moments are the set means and the
     // population variances.
     let mut mean = 0.0;
@@ -240,7 +242,7 @@ fn ratio_evalues_are_the_closed_form_of_vanderweele_and_ding() {
     assert!(close(bounds.limit.unwrap(), evalue_of(1.0 / 0.8), 1e-12));
     // An interval containing the null has limit E-value 1.
     let (bounds, _) = run(ratio(1.6, 0.9, 2.8), EffectScale::RiskRatio);
-    assert_eq!(bounds.limit, Some(1.0));
+    assert_eq!(bounds.limit.map(f64::to_bits), Some(1.0_f64.to_bits()));
     // A common-outcome odds ratio converts by its square root.
     let (bounds, _) = run(ratio(4.0, 2.25, 9.0), EffectScale::OddsRatio { common_outcome: true });
     assert!(close(bounds.point, evalue_of(2.0), 1e-12));

@@ -2,8 +2,6 @@
 //! temporal graph-posterior mediation.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "fixture values and categorical codes are compared exactly")]
-
 use std::sync::Arc;
 
 use antecedent::analysis::RetainedOperation;
@@ -224,8 +222,14 @@ fn checked_temporal_class_mediation_lifecycle_covers_all_class_envelope_coordina
                 assert_eq!(plan.proof_masses.len(), 1);
                 assert_eq!(plan.proof_masses[0].horizon, 1);
                 assert_eq!(plan.proof_masses[0].atom_count, plan.atom_count.unwrap());
-                assert_eq!(plan.proof_masses[0].identified_mass, plan.identified_mass.unwrap());
-                assert_eq!(plan.proof_masses[0].unidentified_mass, plan.unidentified_mass.unwrap());
+                assert_eq!(
+                    plan.proof_masses[0].identified_mass.to_bits(),
+                    plan.identified_mass.unwrap().to_bits()
+                );
+                assert_eq!(
+                    plan.proof_masses[0].unidentified_mass.to_bits(),
+                    plan.unidentified_mass.unwrap().to_bits()
+                );
                 assert_eq!(plan.atom_count, Some(1), "{case}: one oriented completion");
                 assert!((plan.identified_mass.unwrap() - 1.0).abs() < 1e-12, "{case}");
                 assert!(plan.unidentified_mass.unwrap().abs() < 1e-12, "{case}");

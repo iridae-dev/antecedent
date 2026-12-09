@@ -1,8 +1,6 @@
 //! Builder independent execution evidence for the certified trial-to-target transport routes.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "fixture values and categorical codes are compared exactly")]
-
 use std::sync::Arc;
 
 use antecedent::analysis::RetainedOperation;
@@ -178,7 +176,12 @@ fn transport_trial_executes_from_retained_sid_proof_after_builder_drop_body() {
         }
         assert!(matches!(prepared.retained_operation(), RetainedOperation::TransportTrial(..)));
         let refused = rebind_estimate(&mut prepared, widened(), &ctx).expect_err("widened");
-        assert!(refused.to_string().contains("requires the same schema"), "{refused}");
+        assert_eq!(refused.reason_code(), Some("schema_mismatch"), "{refused}");
+        assert_eq!(
+            refused.detail(),
+            Some(antecedent_core::reason_details::prepared_refresh::SCHEMA_CHANGED),
+            "{refused}"
+        );
         // The refused refresh leaves the handle on its last good branch.
         assert!(rebind_estimate(&mut prepared, shifted.clone(), &ctx).is_ok());
     }
@@ -329,12 +332,16 @@ fn coin_trial(rows: usize, selection: f64, propensity: f64) -> (TabularData, Vec
 /// `+-(1 - s) / (s * arm) * y`, and the sum is divided by the number of target rows.
 fn counted_ipw(columns: &[f64], rows: usize, selection: f64, propensity: f64) -> f64 {
     let (a, y, trial) = (&columns[..rows], &columns[rows..2 * rows], &columns[2 * rows..]);
-    let targets = trial.iter().filter(|&&member| member == 0.0).count() as f64;
+    let targets =
+        trial.iter().filter(|&&member| member.to_bits() == 0.0_f64.to_bits()).count() as f64;
     let total: f64 = (0..rows)
-        .filter(|&row| trial[row] == 1.0)
+        .filter(|&row| trial[row].to_bits() == 1.0_f64.to_bits())
         .map(|row| {
-            let (sign, arm) =
-                if a[row] == 1.0 { (1.0, propensity) } else { (-1.0, 1.0 - propensity) };
+            let (sign, arm) = if a[row].to_bits() == 1.0_f64.to_bits() {
+                (1.0, propensity)
+            } else {
+                (-1.0, 1.0 - propensity)
+            };
             sign * (1.0 - selection) / (selection * arm) * y[row]
         })
         .sum();
@@ -348,7 +355,10 @@ fn cheap_and_full_validation_test_the_supplied_probabilities_against_the_rows() 
         let (data, columns) = coin_trial(rows, 0.5, 0.5);
         let counted = counted_ipw(&columns, rows, 0.5, 0.5);
         assert!((counted - 2.0).abs() < 0.5, "{counted}");
-        let trial_rows = columns[2 * rows..].iter().filter(|&&member| member == 1.0).count();
+        let trial_rows = columns[2 * rows..]
+            .iter()
+            .filter(|&&member| member.to_bits() == 1.0_f64.to_bits())
+            .count();
         let ctx = ExecutionContext::for_tests(47);
         for (graph_is_dag, bayesian) in [(true, false), (true, true), (false, false), (false, true)]
         {
@@ -414,7 +424,9 @@ fn cheap_and_full_validation_test_the_supplied_probabilities_against_the_rows() 
                 let treated = columns[..rows]
                     .iter()
                     .zip(&columns[2 * rows..])
-                    .filter(|(arm, member)| **arm == 1.0 && **member == 1.0)
+                    .filter(|(arm, member)| {
+                        arm.to_bits() == 1.0_f64.to_bits() && member.to_bits() == 1.0_f64.to_bits()
+                    })
                     .count();
                 let arm = &result.refutations[1];
                 assert!((arm.original_ate - treated as f64).abs() < 1e-12);
@@ -698,7 +710,7 @@ mod declared_design {
                 let error =
                     run(builder(table(&weighted["rows"])).refute(suite)).expect_err("refused");
                 assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
-                assert!(error.to_string().contains("observation weights"), "{error}");
+                assert_eq!(error.detail(), Some(antecedent_core::reason_details::transport_trial_declaration::WEIGHTS_WITH_VALIDATION_SUITE), "{error}");
             }
         });
     }
@@ -709,26 +721,24 @@ mod declared_design {
             let all = reference();
             let base = &all["estimate"].as_array().unwrap()[0];
             let plain = run(builder(table(&base["rows"]))).unwrap();
-            let refused = |result: Result<StudyResult, CausalError>, needle: &str| {
+            let refused = |result: Result<StudyResult, CausalError>, detail: &str| {
                 let error = result.expect_err("a declaration was ignored");
                 assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
-                assert!(error.to_string().contains(needle), "{error}");
-                assert!(error.to_string().contains("Next attempt"), "{error}");
+                assert_eq!(error.detail(), Some(detail), "{error}");
             };
             // An estimator the route does not run is refused for the quantity: it does not estimate
             // a transport query.
             let error = run(builder(table(&base["rows"])).estimator(antecedent::EstimatorId::Aipw))
                 .expect_err("an estimator the route does not run");
             assert_eq!(error.reason_code(), Some("strategy_incompatible"), "{error}");
-            assert!(error.to_string().contains("aipw does not estimate this query"), "{error}");
             // The route's own estimator, named, is the plain run.
             let named =
                 run(builder(table(&base["rows"]))
                     .estimator(antecedent::EstimatorId::TransportTrialIpw))
                 .unwrap();
             assert_eq!(
-                named.estimate().as_effect().unwrap().ate,
-                plain.estimate().as_effect().unwrap().ate
+                named.estimate().as_effect().unwrap().ate.to_bits(),
+                plain.estimate().as_effect().unwrap().ate.to_bits()
             );
             // Clip or trim of probabilities that are the design, and a population registry the
             // target rows never consult.
@@ -739,12 +749,12 @@ mod declared_design {
                         trim: Some(0.2),
                     },
                 )),
-                "overlap policy",
+                antecedent_core::reason_details::transport_trial_declaration::OVERLAP_POLICY_IGNORED,
             );
             refused(
                 run(builder(table(&base["rows"]))
                     .population_registry(antecedent_core::PopulationRegistry::default())),
-                "population registry",
+                antecedent_core::reason_details::transport_trial_declaration::POPULATION_REGISTRY_IGNORED,
             );
             // The replicate count has a default, so it cannot be told from a declaration; the
             // full suite is the one that reads it, in its bootstrap range.
@@ -767,30 +777,29 @@ mod declared_design {
             let estimate = reference()["estimate"].as_array().unwrap().clone();
             let base = &estimate[0];
             let n = base["rows"]["outcome"].as_array().unwrap().len();
-            let refused = |result: Result<StudyResult, CausalError>, needle: &str| {
+            let refused = |result: Result<StudyResult, CausalError>, detail: &str| {
                 let error = result.expect_err("an estimate was published");
                 assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
-                assert!(error.to_string().contains(needle), "{error}");
-                assert!(error.to_string().contains("Next attempt"), "{error}");
+                assert_eq!(error.detail(), Some(detail), "{error}");
             };
             // A clustered panel without labels: no whole cluster can be formed.
             refused(
                 run(builder(table(&base["rows"]))
                     .sampling_design(DeclaredSamplingDesign::ClusteredPanel)),
-                "no cluster labels",
+                antecedent_core::reason_details::transport_trial_declaration::CLUSTERED_PANEL_WITHOUT_LABELS,
             );
             // Labels for fewer rows than the table has.
             refused(
                 run(builder(table(&base["rows"]))
                     .sampling_design(DeclaredSamplingDesign::ClusteredPanel)
                     .score_dependence(ScoreDependence::clusters(vec![1_u32; n - 1]))),
-                "label is needed for every row",
+                antecedent_core::reason_details::transport_trial_declaration::CLUSTER_LABELS_LENGTH,
             );
             // Labels beside a design that does not read them, and a lag beside a clustered panel.
             refused(
                 run(builder(table(&base["rows"]))
                     .score_dependence(ScoreDependence::clusters(vec![1_u32; n]))),
-                "disagree",
+                antecedent_core::reason_details::transport_trial_declaration::DEPENDENCE_DESIGN_MISMATCH,
             );
             refused(
                 run(builder(table(&base["rows"]))
@@ -798,7 +807,7 @@ mod declared_design {
                     .score_dependence(ScoreDependence::clusters(
                         (0..u32::try_from(n).unwrap()).collect::<Vec<_>>(),
                     ))),
-                "disagree",
+                antecedent_core::reason_details::transport_trial_declaration::DEPENDENCE_DESIGN_MISMATCH,
             );
             // Sampling weights declared on an estimator the route does not run.
             let declared = antecedent_estimate::SamplingWeights::new(vec![1.0; n]).unwrap();
@@ -807,16 +816,18 @@ mod declared_design {
             ))
             .expect_err("an estimator the route does not run");
             assert_eq!(error.reason_code(), Some("strategy_incompatible"), "{error}");
-            assert!(
-                error.to_string().contains("linear.adjustment.ate does not estimate this query"),
-                "{error}"
-            );
             // One cluster carries no between-cluster variation: a typed estimation refusal.
             let error = run(builder(table(&base["rows"]))
                 .sampling_design(DeclaredSamplingDesign::ClusteredPanel)
                 .score_dependence(ScoreDependence::clusters(vec![3_u32; n])))
             .expect_err("one cluster");
-            assert!(error.to_string().contains("at least two clusters"), "{error}");
+            assert!(matches!(error.peeled(), CausalError::Estimate(_)), "{error}");
+            assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
+            assert_eq!(
+                error.detail(),
+                Some(antecedent_core::reason_details::transport_design::TOO_FEW_CLUSTERS),
+                "{error}"
+            );
         });
     }
 }

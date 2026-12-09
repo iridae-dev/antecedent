@@ -39,10 +39,9 @@
     reason = "these tests call the direct attribution functions the compiled route is compared with"
 )]
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::too_many_lines,
-    reason = "bit-identical equality is the property under test; columns come from small indices"
+    reason = "columns come from small indices"
 )]
 use std::sync::Arc;
 

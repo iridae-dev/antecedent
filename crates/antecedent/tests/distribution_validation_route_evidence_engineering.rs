@@ -57,11 +57,8 @@ fn leverage_table() -> TabularData {
 }
 
 /// `P(Y=1 | do(T=1))` by the front-door formula, computed by hand from the twelve rows.
-#[allow(
-    clippy::float_cmp,
-    reason = "the test keeps its existing bounded fixture and exact scientific assertions together"
-)]
 fn leverage_truth() -> f64 {
+    use antecedent_test_support::bits_eq;
     let rows: Vec<(f64, f64, f64)> = vec![
         (0.0, 0.0, 0.0),
         (0.0, 0.0, 0.0),
@@ -81,13 +78,13 @@ fn leverage_truth() -> f64 {
         |keep: &dyn Fn(&(f64, f64, f64)) -> bool| rows.iter().filter(|r| keep(r)).count() as f64;
     let mut total = 0.0;
     for m in [0.0, 1.0] {
-        let p_m = share(&|r| r.0 == 1.0 && r.1 == m) / share(&|r| r.0 == 1.0);
+        let p_m = share(&|r| bits_eq(r.0, 1.0) && bits_eq(r.1, m)) / share(&|r| bits_eq(r.0, 1.0));
         let mut inner = 0.0;
         for t in [0.0, 1.0] {
-            let p_t = share(&|r| r.0 == t) / n;
-            let cell = share(&|r| r.0 == t && r.1 == m);
+            let p_t = share(&|r| bits_eq(r.0, t)) / n;
+            let cell = share(&|r| bits_eq(r.0, t) && bits_eq(r.1, m));
             let p_y = if cell > 0.0 {
-                share(&|r| r.0 == t && r.1 == m && r.2 == 1.0) / cell
+                share(&|r| bits_eq(r.0, t) && bits_eq(r.1, m) && bits_eq(r.2, 1.0)) / cell
             } else {
                 0.0
             };
@@ -143,12 +140,15 @@ fn a_high_leverage_table_is_flagged_or_the_refuter_says_it_did_not_run() {
             // Every refuter of the suite refits on resamples that empty a cell the functional
             // reads: the run says so in a typed refusal naming the refuter, never a verdict.
             Err(error) => {
-                let text = error.to_string();
-                assert!(
-                    text.contains("target.subset_stability")
-                        && text
-                            .contains("a perturbed table leaves a required probability cell empty"),
-                    "bayesian={bayesian}: {text}"
+                assert_eq!(
+                    error.reason_code(),
+                    Some("refutation_not_applicable"),
+                    "bayesian={bayesian}: {error}"
+                );
+                assert_eq!(
+                    error.detail(),
+                    Some(antecedent_core::reason_details::refutation::NO_REFUTER_RAN),
+                    "bayesian={bayesian}: {error}"
                 );
             }
             Ok(result) => {

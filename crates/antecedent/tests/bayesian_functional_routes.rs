@@ -1,9 +1,5 @@
 //! Bayesian functional, mediation, counterfactual, derivative and CATE-mixture routes.
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
 
 use std::sync::Arc;
 

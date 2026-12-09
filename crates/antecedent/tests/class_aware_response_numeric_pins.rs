@@ -2,11 +2,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 use std::sync::Arc;
 
 use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, PreparedStudy, RefuteSuite, Study};
@@ -231,16 +226,20 @@ fn assert_envelope_diagnostic(
     class: &str,
 ) {
     let identification = &section["identification"];
-    let expected = format!(
-        "identified_mass={}, unidentified_mass={}, cases={}",
-        identification["identified_mass"].as_f64().unwrap(),
-        identification["unidentified_mass"].as_f64().unwrap(),
-        identification["completion_count"].as_u64().unwrap()
-    );
+    let identified = identification["identified_mass"].as_f64().unwrap().to_string();
+    let unidentified = identification["unidentified_mass"].as_f64().unwrap().to_string();
+    let cases = identification["completion_count"].as_u64().unwrap().to_string();
     let code = if class == "cpdag" { "identify.cpdag.envelope" } else { "identify.pag.envelope" };
+    let field = |d: &antecedent_core::Diagnostic, key: &str, value: &str| {
+        d.fields.iter().any(|(k, v)| k.as_ref() == key && v.as_ref() == value)
+    };
     assert!(
-        result.diagnostics.iter().any(|d| d.code.as_ref() == code && d.message.contains(&expected)),
-        "{class} envelope diagnostic must report {expected}; got {:?}",
+        result.diagnostics.iter().any(|d| d.code.as_ref() == code
+            && field(d, "identified_mass", &identified)
+            && field(d, "unidentified_mass", &unidentified)
+            && field(d, "cases", &cases)),
+        "{class} envelope diagnostic must report identified_mass={identified}, \
+         unidentified_mass={unidentified}, cases={cases}; got {:?}",
         result.diagnostics
     );
 }
@@ -289,15 +288,15 @@ fn count_derived_intervention_targets(pin: &serde_json::Value, level: f64) -> [f
     let mut adjusted = 0.0;
     let mut exposed_count = 0.0;
     let mut exposed_outcome_sum = 0.0;
-    for z in [0.0, 1.0] {
+    for z in [0.0_f64, 1.0] {
         let (mut z_count, mut selected_count, mut selected_outcome_sum) = (0.0, 0.0, 0.0);
         for cell in cells {
-            if cell["z"].as_f64().unwrap() != z {
+            if cell["z"].as_f64().unwrap().to_bits() != z.to_bits() {
                 continue;
             }
             let count = cell["count"].as_f64().unwrap();
             z_count += count;
-            if cell["t"].as_f64().unwrap() == level {
+            if cell["t"].as_f64().unwrap().to_bits() == level.to_bits() {
                 selected_count += count;
                 selected_outcome_sum += count * cell["y"].as_f64().unwrap();
             }
@@ -347,10 +346,11 @@ fn class_aware_intervention_pins_against_ate_envelope() {
                 .identify_pag_envelope(pag, &AverageEffectQuery::binary_ate(t, y))
                 .unwrap();
             assert_eq!(
-                env.identified_weight.0, 0.0,
+                env.identified_weight.0.abs().to_bits(),
+                0_u64,
                 "invisible causal edges cannot support response adjustment"
             );
-            assert_eq!(env.unidentified_weight.0, env.cases.len() as f64);
+            assert_eq!(env.unidentified_weight.0.to_bits(), (env.cases.len() as f64).to_bits());
             continue;
         }
         let section = &pin[class];
@@ -424,10 +424,11 @@ fn class_aware_curve_regression_pins_on_continuous_t() {
                 .identify_pag_envelope(pag, &AverageEffectQuery::binary_ate(t, y))
                 .unwrap();
             assert_eq!(
-                env.identified_weight.0, 0.0,
+                env.identified_weight.0.abs().to_bits(),
+                0_u64,
                 "invisible causal edges cannot support response adjustment"
             );
-            assert_eq!(env.unidentified_weight.0, env.cases.len() as f64);
+            assert_eq!(env.unidentified_weight.0.to_bits(), (env.cases.len() as f64).to_bits());
             continue;
         }
         let section = &pin[class];
@@ -529,7 +530,7 @@ fn class_aware_bayesian_intervention_pins_against_ate_envelope() {
             let env = antecedent_identify::GeneralizedAdjustmentIdentifier::new()
                 .identify_pag_envelope(pag, &AverageEffectQuery::binary_ate(t, y))
                 .unwrap();
-            assert_eq!(env.identified_weight.0, 0.0);
+            assert_eq!(env.identified_weight.0.abs().to_bits(), 0_u64);
             continue;
         }
         // `cpdag_ate_contrast` is the same fixture value pinned in
@@ -806,7 +807,8 @@ fn class_aware_ambiguous_curve_keeps_each_completions_answer() {
     let data = continuous_linear(&pin);
     let [t_col, y_col, z_col] = raw_columns(&data);
     // z is a deterministic function of t: z = 1 iff t >= 0.5.
-    let t_where = |level: f64| t_col.iter().zip(&z_col).filter(move |(_, z)| **z == level);
+    let t_where =
+        |level: f64| t_col.iter().zip(&z_col).filter(move |(_, z)| z.to_bits() == level.to_bits());
     let max_t_z0 = t_where(0.0).map(|(t, _)| *t).fold(f64::MIN, f64::max);
     let min_t_z1 = t_where(1.0).map(|(t, _)| *t).fold(f64::MAX, f64::min);
     assert!(max_t_z0 <= 0.5 + 1e-12 && min_t_z1 >= 0.5 - 1e-12);
@@ -843,8 +845,17 @@ fn class_aware_ambiguous_curve_keeps_each_completions_answer() {
         panic!("a disagreeing class publishes a partially identified envelope");
     };
     for index in 0..grid.len() {
-        assert_eq!(envelope.lower[index], unadjusted[index].min(adjusted[index]));
-        assert_eq!(envelope.upper[index], unadjusted[index].max(adjusted[index]));
+        // Equal as numbers: a bound of zero may carry either sign.
+        assert!(antecedent_test_support::within(
+            envelope.lower[index],
+            unadjusted[index].min(adjusted[index]),
+            0.0
+        ));
+        assert!(antecedent_test_support::within(
+            envelope.upper[index],
+            unadjusted[index].max(adjusted[index]),
+            0.0
+        ));
     }
 
     // AverageEffect completions: adjusted 0.4, unadjusted the OLS slope of y on t.

@@ -9,8 +9,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits are compared exactly")]
-
 use antecedent::analysis::decision_reliability_programs::{
     compile_decision_reliability_assessment, compile_decision_reliability_derivation,
     compile_producer_carrier_assessment, compile_producer_carrier_derivation,

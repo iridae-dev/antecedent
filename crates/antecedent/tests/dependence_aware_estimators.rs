@@ -80,12 +80,20 @@ fn build(
         .build()
 }
 
-/// The refusal is typed `option_not_applicable` and names a next attempt.
-fn assert_refused_with_next_attempt(error: &CausalError) {
+/// The refusal is typed `option_not_applicable` and names the dependence it could not read.
+fn assert_refused(error: &CausalError, detail: &str) {
     assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error:?}");
-    let message = error.to_string();
-    assert!(message.contains("this estimator reads no"), "{message}");
-    assert!(message.contains("Next attempt"), "{message}");
+    assert_eq!(error.detail(), Some(detail), "{error:?}");
+}
+
+/// The refusal of a cross-fitted estimator under `design`.
+fn assert_cross_fit_refused(error: &CausalError, design: DeclaredSamplingDesign) {
+    let detail = if design == SERIES {
+        antecedent_core::reason_details::dependence_design::SERIAL_CROSS_FIT
+    } else {
+        antecedent_core::reason_details::dependence_design::UNDECLARED_CROSS_FIT_UNITS
+    };
+    assert_refused(error, detail);
 }
 
 /// The estimator ran under its declared units: a cluster sandwich with a Student-t reference.
@@ -102,7 +110,7 @@ fn dml_by_id_refuses_a_declared_panel_and_series() {
     let fixture = clustered();
     for design in [PANEL, SERIES] {
         let error = build(&fixture, EstimatorId::Dml, design).expect_err("the id reads no units");
-        assert_refused_with_next_attempt(&error);
+        assert_cross_fit_refused(&error, design);
     }
 }
 
@@ -110,15 +118,14 @@ fn dml_by_id_refuses_a_declared_panel_and_series() {
 fn dml_without_units_refuses_and_with_units_reads_the_panel() {
     let fixture = clustered();
     let error = build(&fixture, DmlAte::new(), PANEL).expect_err("rows stand alone");
-    assert_refused_with_next_attempt(&error);
-    assert!(error.to_string().contains("with_cluster_dml"), "{error}");
+    assert_cross_fit_refused(&error, PANEL);
 
     let units = DmlAte::new()
         .with_cluster_dml(ClusterDml::new(20).unwrap())
         .with_cluster_ids(fixture.cluster.clone());
     // A series is never read by a cluster cross-fit, however the units are declared.
     let error = build(&fixture, units.clone(), SERIES).expect_err("no serial lag is read");
-    assert_refused_with_next_attempt(&error);
+    assert_cross_fit_refused(&error, SERIES);
     assert_read_the_panel(&build(&fixture, units, PANEL).unwrap());
 }
 
@@ -127,10 +134,10 @@ fn dr_learner_by_id_and_without_units_refuse_and_with_units_reads_the_panel() {
     let fixture = clustered();
     for design in [PANEL, SERIES] {
         let error = build(&fixture, EstimatorId::DrLearner, design).expect_err("id reads none");
-        assert_refused_with_next_attempt(&error);
+        assert_cross_fit_refused(&error, design);
     }
     let error = build(&fixture, DrLearner::new(), PANEL).expect_err("rows stand alone");
-    assert_refused_with_next_attempt(&error);
+    assert_cross_fit_refused(&error, PANEL);
 
     let units = DrLearner::new()
         .with_cluster_dml(ClusterDml::new(20).unwrap())
@@ -143,10 +150,10 @@ fn causal_forest_by_id_and_without_units_refuse_and_with_units_reads_the_panel()
     let fixture = clustered();
     for design in [PANEL, SERIES] {
         let error = build(&fixture, EstimatorId::CausalForest, design).expect_err("id reads none");
-        assert_refused_with_next_attempt(&error);
+        assert_cross_fit_refused(&error, design);
     }
     let error = build(&fixture, CausalForest::new(), PANEL).expect_err("rows stand alone");
-    assert_refused_with_next_attempt(&error);
+    assert_cross_fit_refused(&error, PANEL);
 
     let units = CausalForest::new()
         .with_n_trees(20)
@@ -216,8 +223,10 @@ fn is_design_refusal(error: &CausalError) -> bool {
 fn frontdoor_functional_refuses_a_declared_panel_and_series() {
     for design in [PANEL, SERIES] {
         let error = frontdoor_study(design, 0).expect_err("the functional carries no labels");
-        assert_refused_with_next_attempt(&error);
-        assert!(error.to_string().contains("front-door functional"), "{error}");
+        assert_refused(
+            &error,
+            antecedent_core::reason_details::dependence_design::FRONT_DOOR_FUNCTIONAL,
+        );
     }
 }
 

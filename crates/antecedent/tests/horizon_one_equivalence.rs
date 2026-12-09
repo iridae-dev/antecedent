@@ -24,7 +24,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(
-    clippy::float_cmp,
     clippy::too_many_lines,
     clippy::needless_range_loop,
     clippy::cast_precision_loss,
@@ -1233,7 +1232,7 @@ fn temporal_link_contrast_on_independent_subjects_reproduces_the_static_glm_rout
         &design(temporal_link::TrajectoryDependence::OneDependentSeries),
         temporal_link::TemporalOutcomeLink::BernoulliLogit,
     );
-    assert!(dependent.unwrap_err().to_string().contains("dependent series"));
+    assert_eq!(dependent.unwrap_err().reason_code(), Some("route_not_supported"));
 }
 
 /// outcome: equivalent to the stated ridge objective; no equivalent for one dependent series.
@@ -1287,7 +1286,7 @@ fn temporal_ridge_propensity_matches_the_penalized_mode_and_refuses_one_series()
     let dependent = temporal_penalized_score::FrequentistTemporalPropensity::new(penalty)
         .unwrap()
         .fit(&design(temporal_penalized_score::TrajectoryDependence::OneDependentSeries));
-    assert!(dependent.unwrap_err().to_string().contains("dependent series"));
+    assert_eq!(dependent.unwrap_err().reason_code(), Some("route_not_supported"));
 }
 
 // ---------------------------------------------------------------------------

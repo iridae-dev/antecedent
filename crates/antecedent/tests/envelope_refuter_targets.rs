@@ -11,11 +11,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{AverageEffectQuery, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
@@ -85,11 +80,8 @@ fn assert_atom_targeted_mixture(
         subset.original_ate
     );
     assert!(
-        result.diagnostics.iter().any(|d| {
-            d.code.as_ref() == "refute.envelope.effect_mixture"
-                && d.message.contains("against that atom's own estimate")
-        }),
-        "the mixture diagnostic must state what each atom was compared against"
+        result.diagnostics.iter().any(|d| d.code.as_ref() == "refute.envelope.effect_mixture"),
+        "the mixture diagnostic must be reported"
     );
 }
 

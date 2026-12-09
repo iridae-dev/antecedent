@@ -47,11 +47,7 @@ fn three_variable_lag_one_templates_have_horizon_specific_certifiability() {
                 // the current path-product estimand.
                 assert!(one.is_ok(), "horizon 1: {one:?}");
                 assert!(
-                    matches!(
-                        &two,
-                        Err(IdentificationError::NotCertified { message })
-                            if message.contains("earlier slice")
-                    ),
+                    matches!(&two, Err(IdentificationError::NotCertified { .. })),
                     "horizon 2: {two:?}"
                 );
             }

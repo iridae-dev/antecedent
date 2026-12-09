@@ -236,9 +236,13 @@ impl CausalPosterior {
 /// `n_draws < 2`.
 pub(crate) fn require_bayesian_n_draws(n_draws: usize) -> Result<usize, EstimationError> {
     if n_draws < 2 {
-        return Err(EstimationError::stats_msg(format!(
-            "Bayesian inference requires n_draws >= 2; got {n_draws} (refusing silent rewrite)"
-        )));
+        return Err(EstimationError::refused_detail(
+            antecedent_core::reason_code!("invalid_argument"),
+            antecedent_core::reason_details::bayesian_draws::BELOW_TWO,
+            format!(
+                "Bayesian inference requires n_draws >= 2; got {n_draws} (refusing silent rewrite)"
+            ),
+        ));
     }
     Ok(n_draws)
 }

@@ -139,17 +139,20 @@ fn bayesian() -> InferenceMode {
 
 /// `(identified, unidentified)` from the Frequentist envelope diagnostic.
 fn envelope_masses(result: &StudyResult) -> (f64, f64) {
-    let message = &result
+    let envelope = result
         .diagnostics
         .iter()
         .find(|d| d.code.as_ref() == "estimate.graph_posterior.envelope")
-        .expect("graph-posterior envelope diagnostic")
-        .message;
+        .expect("graph-posterior envelope diagnostic");
     let field = |name: &str| -> f64 {
-        let start = message.find(name).unwrap() + name.len();
-        message[start..].split([',', ' ', ';']).next().unwrap().parse().unwrap()
+        envelope
+            .fields
+            .iter()
+            .find(|(key, _)| key.as_ref() == name)
+            .map(|(_, value)| value.parse().unwrap())
+            .unwrap()
     };
-    (field("identified_mass="), field("unidentified_mass="))
+    (field("identified_mass"), field("unidentified_mass"))
 }
 
 #[test]

@@ -175,8 +175,9 @@ fn bayesian_static_dag_responses_body() {
             let treatment: Vec<f64> = (0..800).map(|i| f64::from(i) / 799.0).collect();
             let renamed = TabularData::from_f64_columns([("dose", treatment.as_slice())]).unwrap();
             let error = rebind_estimate(&mut prepared, renamed, &context).unwrap_err();
-            assert!(
-                error.to_string().contains("same schema"),
+            assert_eq!(
+                error.detail(),
+                Some(antecedent_core::reason_details::prepared_refresh::SCHEMA_CHANGED),
                 "{label}: schema-changed refresh must be refused: {error}"
             );
 

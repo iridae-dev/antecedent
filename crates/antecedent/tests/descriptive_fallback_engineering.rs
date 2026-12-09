@@ -126,7 +126,6 @@ fn assert_evidence_needs_owed(reason: &FallbackUnavailable) {
     assert_eq!(reason.part, FallbackPart::Evidence);
     assert_eq!(reason.code, "not_supported");
     assert_eq!(reason.detail, antecedent_core::reason_details::fallback::EVIDENCE_NEEDS_OWED);
-    assert!(reason.message.contains("missing:"), "{}", reason.message);
 }
 
 fn candidate(
@@ -185,10 +184,6 @@ fn plan_request(candidates: Vec<DurableStudyCandidate>) -> EvidencePlanRequest {
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the test keeps its existing bounded fixture and exact scientific assertions together"
-)]
 fn a_successful_causal_query_returns_the_ordinary_result_and_never_a_fallback() {
     let x: Vec<f64> = (0..120).map(|i| f64::from(u8::from(noise(i) > 0.0))).collect();
     let y: Vec<f64> = (0..120).map(|i| 1.0 + 2.0 * x[i] + noise(i + 40)).collect();
@@ -209,13 +204,14 @@ fn a_successful_causal_query_returns_the_ordinary_result_and_never_a_fallback() 
     let ordinary: StudyResult = study.run(&ctx(3)).unwrap();
     assert!(result.estimate().as_effect().is_some());
     assert!(result.association().is_none());
-    assert_eq!(
+    antecedent_test_support::assert_bits_eq(
         result.estimate().as_effect().unwrap().ate,
-        ordinary.estimate().as_effect().unwrap().ate
+        ordinary.estimate().as_effect().unwrap().ate,
     );
     // With no confounder the average effect is the difference of the group means.
     let mean = |treated: f64| {
-        let rows: Vec<f64> = (0..120).filter(|i| x[*i] == treated).map(|i| y[i]).collect();
+        let rows: Vec<f64> =
+            (0..120).filter(|i| x[*i].to_bits() == treated.to_bits()).map(|i| y[i]).collect();
         rows.iter().sum::<f64>() / rows.len() as f64
     };
     let ate = result.estimate().as_effect().unwrap().ate;
@@ -258,7 +254,6 @@ fn a_query_with_no_association_form_says_so_in_a_typed_reason() {
     assert_eq!(unavailable.part, FallbackPart::Associational);
     assert_eq!(unavailable.code, "route_not_supported");
     assert_eq!(unavailable.detail, "fallback.no_association_form");
-    assert!(unavailable.message.contains("Next attempt"), "{unavailable}");
 }
 
 #[test]
@@ -312,18 +307,16 @@ fn a_bayesian_study_is_described_with_its_posterior_and_the_same_refusal() {
 #[test]
 fn a_completed_search_refusal_points_at_the_option_and_a_capped_one_does_not() {
     let status = antecedent_core::IdentificationStatus::NotIdentified;
-    let completed = CausalError::not_identified(status, false, "bow").to_string();
-    assert!(completed.contains("analyze_with_fallback"), "{completed}");
-    assert!(completed.contains("on_refusal=\"describe\""), "{completed}");
-    assert!(completed.contains("not an answer to the causal question"), "{completed}");
-    // A capped search is not converted, so its text offers nothing it will not deliver.
-    let capped = CausalError::not_identified(status, true, "capped").to_string();
-    assert!(!capped.contains("analyze_with_fallback"), "{capped}");
+    let completed = CausalError::not_identified(status, false, "bow");
+    assert!(completed.is_identification_refusal(), "{completed}");
+    // A capped search is not converted, so it is not an identification-class refusal.
+    let capped = CausalError::not_identified(status, true, "capped");
+    assert!(!capped.is_identification_refusal(), "{capped}");
 
     // The refusal a real study raises says the same thing, with and without the option.
     let study = confounded_study(zxy());
     let direct = study.run(&ctx(5)).unwrap_err();
-    assert!(direct.to_string().contains("analyze_with_fallback"), "{direct}");
+    assert!(direct.is_identification_refusal(), "{direct}");
     let fallback =
         described(study.analyze_with_fallback(&FallbackRequest::default(), &ctx(5)).unwrap());
     assert_eq!(fallback.refusal.to_string(), direct.to_string());

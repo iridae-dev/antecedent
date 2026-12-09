@@ -75,7 +75,7 @@ impl DeferredStatisticalTransport {
         if declared_statistical_shape(&input, &self.functional, self.options)?
             != declared_statistical_shape(&self.input, &self.functional, self.options)?
         {
-            return Err(err("transport.reprepare_required"));
+            return Err(err(antecedent_core::reason_details::transport::REPREPARE_REQUIRED));
         }
         let functional = rebind_raw_snapshots(&self.functional, &input, self.limits, ctx)?;
         let mut frozen = ctx.clone();

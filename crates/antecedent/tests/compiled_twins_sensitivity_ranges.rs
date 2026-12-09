@@ -27,10 +27,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::many_single_char_names,
-    reason = "bits are compared exactly; the fixtures are small and use model notation"
+    reason = "the fixtures are small and use model notation"
 )]
 
 use std::sync::Arc;
@@ -341,16 +340,24 @@ impl Stratified {
             let probabilities = values
                 .iter()
                 .map(|&value| {
-                    rows.iter().filter(|&&r| self.y[r] == value).count() as f64 / rows.len() as f64
+                    rows.iter()
+                        .filter(|&&r| antecedent_test_support::bits_eq(self.y[r], value))
+                        .count() as f64
+                        / rows.len() as f64
                 })
                 .collect();
             MsmOutcomeLaw { values, probabilities }
         };
         keys.iter()
             .map(|&key| {
-                let rows: Vec<usize> = (0..self.z.len()).filter(|&r| self.z[r] == key).collect();
-                let treated: Vec<usize> =
-                    rows.iter().copied().filter(|&r| self.t[r] == 1.0).collect();
+                let rows: Vec<usize> = (0..self.z.len())
+                    .filter(|&r| antecedent_test_support::bits_eq(self.z[r], key))
+                    .collect();
+                let treated: Vec<usize> = rows
+                    .iter()
+                    .copied()
+                    .filter(|&r| antecedent_test_support::bits_eq(self.t[r], 1.0))
+                    .collect();
                 let control: Vec<usize> =
                     rows.iter().copied().filter(|&r| self.t[r] == 0.0).collect();
                 MsmStratum {
@@ -626,7 +633,8 @@ fn evalue_is_the_closed_form_of_the_standardized_effect() {
         let s = effect.se_bootstrap().unwrap_or(effect.se_analytic()) / sd;
         let (low, high) = ((0.91 * d - 1.78 * s).exp(), (0.91 * d + 1.78 * s).exp());
         let nearest = if d >= 0.0 { low.max(1.0) } else { high.min(1.0) };
-        let limit = if nearest == 1.0 { 1.0 } else { evalue(nearest) };
+        let limit =
+            if antecedent_test_support::bits_eq(nearest, 1.0) { 1.0 } else { evalue(nearest) };
         assert!(close(bounds.limit.unwrap(), limit, 1e-9));
     });
 }
@@ -677,12 +685,18 @@ fn marginal_sensitivity_at_lambda_one_is_the_stratified_contrast() {
         for stratum in [0.0, 1.0, 2.0] {
             let mean = |arm: f64| {
                 let values: Vec<f64> = (0..fixture.z.len())
-                    .filter(|&r| fixture.z[r] == stratum && fixture.t[r] == arm)
+                    .filter(|&r| {
+                        antecedent_test_support::bits_eq(fixture.z[r], stratum)
+                            && antecedent_test_support::bits_eq(fixture.t[r], arm)
+                    })
                     .map(|r| fixture.y[r])
                     .collect();
                 values.iter().sum::<f64>() / values.len() as f64
             };
-            let mass = fixture.z.iter().filter(|&&z| z == stratum).count() as f64 / n;
+            let mass =
+                fixture.z.iter().filter(|&&z| antecedent_test_support::bits_eq(z, stratum)).count()
+                    as f64
+                    / n;
             contrast += mass * (mean(1.0) - mean(0.0));
         }
         assert!(close(bounds.identified, contrast, 1e-12));

@@ -118,10 +118,12 @@ impl<'a> DbnPoint<'a> {
                     | antecedent_core::ResponseFunctional::AverageDerivative { .. }
             )
         {
-            return Err(CausalError::Unsupported {
-                message: "a Jacobian or directional derivative is the local slope at one horizon; \
-                          name one horizon, or a point or average derivative over several",
-            });
+            return Err(crate::unsupported_reason!(
+                "route_not_supported",
+                detail = antecedent_core::reason_details::graph_posterior_derivative::ONE_HORIZON_REQUIRED,
+                "a Jacobian or directional derivative is the local slope at one horizon; name one \
+                 horizon, or a point or average derivative over several"
+            ));
         }
         let (treatment, outcome) =
             super::response_path::response_primary_pair(&response.functional)?;

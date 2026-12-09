@@ -19,11 +19,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::cast_precision_loss,
-    clippy::float_cmp,
-    reason = "fixture indices convert exactly and exact bit patterns are compared"
-)]
+#![allow(clippy::cast_precision_loss, reason = "fixture indices convert exactly")]
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Display;
@@ -897,7 +893,7 @@ fn decision_findings(rep: &mut Rep) -> Vec<String> {
                             format!("{name}: refusal names an unregistered next attempt"),
                         );
                         found.check(
-                            error.to_string().contains("next attempt:"),
+                            !refusal.next_attempt.sentence().is_empty(),
                             format!("{name}: refusal does not print its next attempt"),
                         );
                         if carrier == CarrierDemand::ParameterPosterior {

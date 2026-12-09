@@ -8,8 +8,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "fixture values and categorical codes are compared exactly")]
-
 use std::sync::Arc;
 
 use antecedent::{
@@ -22,6 +20,7 @@ use antecedent_core::{
 use antecedent_data::{MissingDeclaration, MissingPolicy, TabularData};
 use antecedent_estimate::{LinearAdjustmentAte, SamplingWeights};
 use antecedent_graph::{Admg, Dag, DenseNodeId};
+use antecedent_test_support::within;
 
 fn run_on_large_stack(run: impl FnOnce() + Send + 'static) {
     antecedent::support::caller_thread()
@@ -79,10 +78,13 @@ fn table(columns: &[Vec<f64>; 5]) -> TabularData {
 fn counted(columns: &[Vec<f64>; 5]) -> f64 {
     let targets = columns[2].iter().filter(|&&member| member == 0.0).count() as f64;
     let total: f64 = (0..ROWS)
-        .filter(|&row| columns[2][row] == 1.0)
+        .filter(|&row| within(columns[2][row], 1.0, 0.0))
         .map(|row| {
-            let (sign, arm) =
-                if columns[0][row] == 1.0 { (1.0, PROPENSITY) } else { (-1.0, 1.0 - PROPENSITY) };
+            let (sign, arm) = if within(columns[0][row], 1.0, 0.0) {
+                (1.0, PROPENSITY)
+            } else {
+                (-1.0, 1.0 - PROPENSITY)
+            };
             sign * (1.0 - SELECTION) / (SELECTION * arm) * columns[1][row]
         })
         .sum();
@@ -121,6 +123,12 @@ fn refusal(result: Result<StudyResult, CausalError>, what: &str) -> CausalError 
     result.err().unwrap_or_else(|| panic!("{what}: an estimate was published"))
 }
 
+/// Assert the refusal is an invalid-argument refusal carrying the registered `detail`.
+fn assert_invalid_argument(error: &CausalError, detail: &str) {
+    assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
+    assert_eq!(error.detail(), Some(detail), "{error}");
+}
+
 fn weights() -> Vec<f64> {
     (0..ROWS).map(|i| 1.0 + (i % 3) as f64).collect()
 }
@@ -145,10 +153,13 @@ fn cells_05_transport_weights_are_read_and_the_probabilities_are_its_design_weig
         let w = weights();
         let targets: f64 = (0..ROWS).filter(|&row| base[2][row] == 0.0).map(|row| w[row]).sum();
         let by_hand: f64 = (0..ROWS)
-            .filter(|&row| base[2][row] == 1.0)
+            .filter(|&row| within(base[2][row], 1.0, 0.0))
             .map(|row| {
-                let (sign, arm) =
-                    if base[0][row] == 1.0 { (1.0, PROPENSITY) } else { (-1.0, 1.0 - PROPENSITY) };
+                let (sign, arm) = if within(base[0][row], 1.0, 0.0) {
+                    (1.0, PROPENSITY)
+                } else {
+                    (-1.0, 1.0 - PROPENSITY)
+                };
                 w[row] * sign * (1.0 - SELECTION) / (SELECTION * arm) * base[1][row]
             })
             .sum::<f64>()
@@ -175,7 +186,6 @@ fn cells_05_transport_weights_are_read_and_the_probabilities_are_its_design_weig
             "estimator weights",
         );
         assert_eq!(error.reason_code(), Some("strategy_incompatible"), "{error}");
-        assert!(error.to_string().contains("linear.adjustment.ate does not estimate"), "{error}");
         // The route's own weights are the supplied probabilities: halving the selection
         // probability moves the contrast to the hand count.
         let mut skewed = columns();
@@ -183,9 +193,9 @@ fn cells_05_transport_weights_are_read_and_the_probabilities_are_its_design_weig
         let (a, y, trial) = (&skewed[0], &skewed[1], &skewed[2]);
         let targets = trial.iter().filter(|&&member| member == 0.0).count() as f64;
         let by_hand: f64 = (0..ROWS)
-            .filter(|&row| trial[row] == 1.0)
+            .filter(|&row| within(trial[row], 1.0, 0.0))
             .map(|row| {
-                let sign = if a[row] == 1.0 { 1.0 } else { -1.0 };
+                let sign = if within(a[row], 1.0, 0.0) { 1.0 } else { -1.0 };
                 sign * (1.0 - 0.25) / (0.25 * 0.5) * y[row]
             })
             .sum::<f64>()
@@ -212,7 +222,10 @@ fn cells_05_transport_missing_values_are_refused_never_read_as_a_value() {
         let mut hole = columns();
         hole[1][5] = f64::NAN;
         let error = refusal(go(table(&hole), |b| b), "a missing trial outcome");
-        assert!(error.to_string().contains("trial outcomes must be finite"), "{error}");
+        assert_invalid_argument(
+            &error,
+            antecedent_core::reason_details::transport_design::OUTCOME_NOT_FINITE,
+        );
         // The outcome of a target row is never read.
         let mut target_outcome = columns();
         target_outcome[1][2] = f64::NAN;
@@ -240,7 +253,10 @@ fn cells_05_transport_missing_values_are_refused_never_read_as_a_value() {
             let mut data = columns();
             data[column][4] = f64::NAN;
             let error = refusal(go(table(&data), |b| b), "a missing probability");
-            assert!(error.to_string().contains("strictly inside (0,1)"), "{error}");
+            assert_invalid_argument(
+                &error,
+                antecedent_core::reason_details::transport_design::PROBABILITY_OUTSIDE_UNIT,
+            );
         }
     });
 }
@@ -296,8 +312,6 @@ fn cells_05_transport_declared_dependence_is_honoured_or_refused() {
             "clustered panel without labels",
         );
         assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
-        assert!(error.to_string().contains("clustered_panel"), "{error}");
-        assert!(error.to_string().contains("Next attempt"), "{error}");
     });
 }
 
@@ -313,16 +327,19 @@ fn cells_05_transport_degenerate_designs_are_refused_or_flagged() {
             let mut data = columns();
             data[column] = vec![value; ROWS];
             let error = refusal(go(table(&data), |b| b), "a degenerate probability");
-            assert!(error.to_string().contains("strictly inside (0,1)"), "{error}");
+            assert_invalid_argument(
+                &error,
+                antecedent_core::reason_details::transport_design::PROBABILITY_OUTSIDE_UNIT,
+            );
         }
         // No target rows, or no trial rows, leave nothing to transport from or to.
         for member in [0.0, 1.0] {
             let mut data = columns();
             data[2] = vec![member; ROWS];
             let error = refusal(go(table(&data), |b| b), "a one-sided trial indicator");
-            assert!(
-                error.to_string().contains("source-trial and target-population rows"),
-                "{error}"
+            assert_invalid_argument(
+                &error,
+                antecedent_core::reason_details::transport_design::NO_SOURCE_OR_TARGET_ROWS,
             );
         }
         // Every trial row on one arm contradicts the supplied arm probability: the contrast is
@@ -366,15 +383,22 @@ fn projection_table() -> (TabularData, f64) {
     // Back-door adjustment on `z`, from the counts: sum_z P(z) (E[y | t=1, z] - E[y | t=0, z]).
     let total: usize = cells.iter().map(|c| c.3).sum();
     let mean = |zz: f64, tt: f64| {
-        let rows: usize = cells.iter().filter(|c| c.0 == zz && c.1 == tt).map(|c| c.3).sum();
-        let ones: usize =
-            cells.iter().filter(|c| c.0 == zz && c.1 == tt && c.2 == 1.0).map(|c| c.3).sum();
+        let rows: usize = cells
+            .iter()
+            .filter(|c| within(c.0, zz, 0.0) && within(c.1, tt, 0.0))
+            .map(|c| c.3)
+            .sum();
+        let ones: usize = cells
+            .iter()
+            .filter(|c| within(c.0, zz, 0.0) && within(c.1, tt, 0.0) && within(c.2, 1.0, 0.0))
+            .map(|c| c.3)
+            .sum();
         ones as f64 / rows as f64
     };
     let truth: f64 = [0.0, 1.0]
         .iter()
         .map(|&zz| {
-            let weight: usize = cells.iter().filter(|c| c.0 == zz).map(|c| c.3).sum();
+            let weight: usize = cells.iter().filter(|c| within(c.0, zz, 0.0)).map(|c| c.3).sum();
             weight as f64 / total as f64 * (mean(zz, 1.0) - mean(zz, 0.0))
         })
         .sum();
@@ -470,8 +494,6 @@ fn cells_05_a_contrast_level_the_treatment_never_took_is_refused_on_every_graph_
                     .err()
                     .unwrap_or_else(|| panic!("{class} ({active}, {control}): extrapolated"));
                 assert_eq!(error.reason_code(), Some("arm_not_populated"), "{class}: {error}");
-                let text = error.to_string();
-                assert!(text.contains("the treatment takes the levels 0, 1"), "{text}");
             }
         }
     }

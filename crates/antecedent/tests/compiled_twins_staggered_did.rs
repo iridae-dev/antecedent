@@ -11,11 +11,10 @@
 //! event-study route, so its bounds are checked against the kernel interval function applied
 //! to the direct values.
 #![allow(
-    clippy::float_cmp,
     clippy::cast_lossless,
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
-    reason = "bit-identical equality is the property under test; fixtures convert small nonnegative integers"
+    reason = "fixtures convert small nonnegative integers"
 )]
 #![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 

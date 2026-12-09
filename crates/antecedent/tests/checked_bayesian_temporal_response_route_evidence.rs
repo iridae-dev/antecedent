@@ -156,10 +156,9 @@ fn bayesian_temporal_responses_are_sealed_refreshable_and_have_precise_artifact_
             )
             .unwrap();
             let refused = prepared.refresh_series(widened, &context).err();
-            assert!(
-                refused.as_ref().is_some_and(|error| error
-                    .to_string()
-                    .contains("prepared temporal analysis requires the same schema")),
+            assert_eq!(
+                refused.as_ref().and_then(antecedent::CausalError::detail),
+                Some(antecedent_core::reason_details::prepared_refresh::SCHEMA_CHANGED),
                 "schema-changing refresh must be refused for its schema: {refused:?}"
             );
             let artifact = prepared

@@ -501,7 +501,12 @@ fn validate(
             },
         );
         return Err(CausalError::Compile {
-            message: format!("no refuter of the requested suite could run: {first}"),
+            message: format!(
+                "{}{}: {}: no refuter of the requested suite could run: {first}",
+                crate::error::REASON_PREFIX,
+                antecedent_core::reason_code!("refutation_not_applicable"),
+                antecedent_core::reason_details::refutation::NO_REFUTER_RAN,
+            ),
         });
     }
     if outcome.run.reports.iter().any(|report| {

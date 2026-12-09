@@ -10,9 +10,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(deprecated, reason = "each test compares a deprecated direct path with its route")]
-#![allow(clippy::float_cmp, reason = "the bits are compared exactly")]
 
-use antecedent::Study;
+use antecedent::analysis::input_decision_programs::TerminalError;
 use antecedent::analysis::input_decision_programs::{
     compile_bound_transported_decision, compile_inverse_on_source, compile_transported_decision,
 };
@@ -22,11 +21,13 @@ use antecedent::analysis::inverse_query::{
 use antecedent::analysis::inverse_sources::{
     InverseDemand, TransportedInputPolicy, seal, seal_per_action, transported_source,
 };
+use antecedent::analysis::joint_law_propagation::JointLawPropagationRefusal;
 use antecedent::analysis::{
     AdmissibilityRules, AdmissibleDecisionContract, BoundDecisionContract, SupportPolicy,
     TransportDeclaration, TransportedDemand, TransportedResponse, TransportedRoute,
     evaluate_transported_decision,
 };
+use antecedent::{CausalError, Study};
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::{ExecutionContext, SupportStatus};
 use antecedent_design::composition_boundary::UnsupportedActionPolicy;
@@ -41,6 +42,28 @@ fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(7)
 }
 
+/// An error that is the release build's refusal of a route whose unit has no current
+/// verification pass, read from its typed form.
+trait UnitGateRefusal {
+    fn is_unit_gate_refusal(&self) -> bool;
+}
+
+impl<E> UnitGateRefusal for TerminalError<E> {
+    fn is_unit_gate_refusal(&self) -> bool {
+        matches!(
+            self,
+            TerminalError::Refused(CausalError::Support { id, .. }) if id.as_str() == "not_supported"
+        )
+    }
+}
+
+impl UnitGateRefusal for JointLawPropagationRefusal {
+    fn is_unit_gate_refusal(&self) -> bool {
+        self.details()
+            == [antecedent_core::reason_details::joint_law_propagation::PUBLICATION_NOT_SUPPORTED]
+    }
+}
+
 fn same<T: std::fmt::Debug>(compiled: &T, direct: &T) {
     assert_eq!(format!("{compiled:?}"), format!("{direct:?}"));
 }
@@ -48,11 +71,11 @@ fn same<T: std::fmt::Debug>(compiled: &T, direct: &T) {
 /// The compiled result, or `None` when a release build refuses the route because its unit has
 /// no current verification pass (a development build runs it and records what a release build
 /// would lack).
-fn owed<T, E: std::fmt::Debug>(compiled: Result<T, E>) -> Option<T> {
+fn owed<T, E: std::fmt::Debug + UnitGateRefusal>(compiled: Result<T, E>) -> Option<T> {
     match compiled {
         Ok(value) => Some(value),
         Err(error) if !cfg!(feature = "development") => {
-            assert!(format!("{error:?}").contains("not_supported"), "{error:?}");
+            assert!(error.is_unit_gate_refusal(), "{error:?}");
             None
         }
         Err(error) => panic!("the route refused in a development build: {error:?}"),
@@ -180,7 +203,7 @@ fn compiled_transported_decision_equals_the_direct_kernel_call() {
     let Some(compiled) = owed(program.execute(&ctx())) else { return };
     same(&compiled, &direct);
     // 4 x 2 - 1.5.
-    assert_eq!(compiled.decision.outcomes[0].expected_utility, 6.5);
+    antecedent_test_support::assert_bits_eq(compiled.decision.outcomes[0].expected_utility, 6.5);
 }
 
 #[test]
@@ -214,7 +237,10 @@ fn compiled_bound_transported_decision_equals_the_deprecated_method() {
     );
     let Some(compiled) = owed(program.execute(&ctx())) else { return };
     same(&compiled, &direct);
-    assert_eq!(compiled.decision().decision.outcomes[0].expected_utility, 6.5);
+    antecedent_test_support::assert_bits_eq(
+        compiled.decision().decision.outcomes[0].expected_utility,
+        6.5,
+    );
     // An interval is refused by the kernel, unchanged, through the route.
     let refused = compile_transported_decision(
         transported_contract(),

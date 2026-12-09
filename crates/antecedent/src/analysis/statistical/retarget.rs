@@ -40,7 +40,7 @@ impl PreparedStudy<StatisticalPreparedState> {
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
         if !self.preview_snapshot(&input)? {
-            return Err(err("transport.reprepare_required"));
+            return Err(err(antecedent_core::reason_details::transport::REPREPARE_REQUIRED));
         }
         let data = assemble_point_laws(
             &input,
@@ -159,7 +159,7 @@ impl PreparedStudy<StatisticalPreparedState> {
         ctx: &ExecutionContext,
     ) -> Result<DeferredStatisticalTransport, IoError> {
         if !self.preview_snapshot(&input)? {
-            return Err(err("transport.reprepare_required"));
+            return Err(err(antecedent_core::reason_details::transport::REPREPARE_REQUIRED));
         }
         let functional =
             rebind_raw_snapshots(&self.state.functional, &input, self.state.limits, ctx)?;

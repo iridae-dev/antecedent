@@ -339,14 +339,14 @@ fn require_pre_treatment_modifiers(
             || modifier == query.inner.outcome
             || graph.reaches(treatment, node)
         {
-            return Err(CausalError::Compile {
-                message:
-                    "an effect modifier of an ADMG conditional effect must be a pre-treatment \
-                          variable (not the treatment, the outcome, or a descendant of the \
-                          treatment). Condition on a post-treatment variable with an \
-                          InterventionalDistribution query that names the conditioning values"
-                        .into(),
-            });
+            return Err(crate::compile_reason!(
+                "invalid_argument",
+                "{}: an effect modifier of an ADMG conditional effect must be a pre-treatment \
+                 variable (not the treatment, the outcome, or a descendant of the treatment). \
+                 Condition on a post-treatment variable with an InterventionalDistribution query \
+                 that names the conditioning values",
+                antecedent_core::reason_details::admg_conditional::POST_TREATMENT_MODIFIER
+            ));
         }
     }
     Ok(())

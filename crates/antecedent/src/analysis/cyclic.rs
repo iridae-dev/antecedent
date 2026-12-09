@@ -747,12 +747,12 @@ impl Study {
             request,
             antecedent_io::cyclic_family_artifact::CyclicFamilyRequest::RecoveredLinear { .. }
         ) {
-            return Err(CyclicArtifactError::Invalid(
-                "prepare_recovered_linear accepts only a recovered linear family; next attempt: \
-                 prepare an experimental recovery with prepare_experimental_recovery, or any \
-                 other family with prepare_cyclic_family"
-                    .into(),
-            ));
+            return Err(CyclicArtifactError::Invalid(format!(
+                "{}: prepare_recovered_linear accepts only a recovered linear family; next \
+                 attempt: prepare an experimental recovery with prepare_experimental_recovery, \
+                 or any other family with prepare_cyclic_family",
+                antecedent_core::reason_details::cyclic_family::RECOVERED_LINEAR_ONLY
+            )));
         }
         Self::prepare_cyclic_family(request, ctx)
     }
@@ -776,11 +776,11 @@ impl Study {
             request,
             antecedent_io::cyclic_family_artifact::CyclicFamilyRequest::ExperimentalRecovery { .. }
         ) {
-            return Err(CyclicArtifactError::Invalid(
-                "prepare_experimental_recovery accepts only an experimental recovery family; \
-                 next attempt: prepare a supplied law with prepare_recovered_linear"
-                    .into(),
-            ));
+            return Err(CyclicArtifactError::Invalid(format!(
+                "{}: prepare_experimental_recovery accepts only an experimental recovery \
+                 family; next attempt: prepare a supplied law with prepare_recovered_linear",
+                antecedent_core::reason_details::cyclic_family::EXPERIMENTAL_RECOVERY_ONLY
+            )));
         }
         Self::prepare_cyclic_family(request, ctx)
     }
@@ -802,9 +802,10 @@ impl PreparedStudy<CyclicFamilyPreparedState> {
         let report = self.estimate(ctx)?;
         self.state.program.request().intervention_worlds(&report).ok_or_else(|| {
             CyclicArtifactError::Invalid(format!(
-                "family `{}` has no intervention worlds; next attempt: declare the worlds as \
-                 typed interventions with `linear_worlds`, `equilibrium_worlds`, `ode_worlds`, \
-                 `recovered_linear` or `experimental_recovery`",
+                "{}: family `{}` has no intervention worlds; next attempt: declare the worlds \
+                 as typed interventions with `linear_worlds`, `equilibrium_worlds`, \
+                 `ode_worlds`, `recovered_linear` or `experimental_recovery`",
+                antecedent_core::reason_details::cyclic_family::NO_INTERVENTION_WORLDS,
                 self.state.program.request().family_name()
             ))
         })

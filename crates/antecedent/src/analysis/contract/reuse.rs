@@ -166,8 +166,12 @@ impl PreparedStudy {
         depends_on: &[antecedent_core::VariableId],
     ) -> Result<TargetWeightsIdentityWire, CausalError> {
         let identities = self.contract()?.identities;
-        let score=self.retarget_reuse_digest(&identities)?.ok_or(CausalError::Unsupported {
-            message:"row-weight target requires a prepared score table (frozen scores) or a compatible retained adjusted fit",
+        let score = self.retarget_reuse_digest(&identities)?.ok_or_else(|| {
+            crate::unsupported_reason!(
+                "route_not_supported",
+                detail = antecedent_core::reason_details::prepared_score_retarget::SCORE_TABLE_REQUIRED,
+                "row-weight target requires a prepared score table (frozen scores) or a compatible retained adjusted fit"
+            )
         })?;
         Ok(TargetWeightsIdentityWire::new(weights, identities.data_snapshot, score, depends_on))
     }

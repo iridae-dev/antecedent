@@ -261,7 +261,9 @@ impl PassInputs<'_> {
         let t_train = gather(&problem.treatment, train);
         let (treated_rows, control_rows) = split_by_treatment(&t_train);
         if treated_rows.is_empty() || control_rows.is_empty() {
-            return Err(EstimationError::data_msg(
+            return Err(EstimationError::refused_detail(
+                "invalid_argument",
+                antecedent_core::reason_details::cross_fit::ARM_MISSING_IN_FOLD,
                 "AIPW cross-fit fold is missing a treatment arm",
             ));
         }

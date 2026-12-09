@@ -223,7 +223,6 @@ fn compiler_binds_joint_source_without_scalar_fit_and_replays_under_independent_
 #[test]
 fn replay_decision_expecting_binds_the_retained_result_bytes() {
     use antecedent_io::RetainedArtifactIdentity;
-    use antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL;
     let ctx = ExecutionContext::for_tests(41);
     let p = prepared(&ctx);
     let s = source(
@@ -254,7 +253,7 @@ fn replay_decision_expecting_binds_the_retained_result_bytes() {
         .source()
         .replay_decision_expecting(contract, compiled.program_identity(), &sealed, &ctx, &other)
         .unwrap_err();
-    assert!(refused.to_string().contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    assert_eq!(refused.reason_code(), Some("external_binding_mismatch"), "{refused}");
     let mut corrupt = sealed.clone();
     let last = corrupt.len() - 1;
     corrupt[last] ^= 1;
@@ -262,7 +261,7 @@ fn replay_decision_expecting_binds_the_retained_result_bytes() {
         .source()
         .replay_decision_expecting(contract, compiled.program_identity(), &corrupt, &ctx, &retained)
         .unwrap_err();
-    assert!(refused.to_string().contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    assert_eq!(refused.reason_code(), Some("external_binding_mismatch"), "{refused}");
 }
 #[test]
 fn incomplete_search_and_unidentified_mass_never_become_a_complete_choice() {

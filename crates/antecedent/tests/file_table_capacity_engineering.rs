@@ -6,8 +6,7 @@
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
-    clippy::float_cmp,
-    reason = "the streamed summary must equal the resident result bit for bit, so the comparison is exact"
+    reason = "the fixtures build small tables whose construction cannot fail"
 )]
 
 use std::path::PathBuf;
@@ -250,7 +249,7 @@ fn missing_values_are_refused_or_left_out_as_declared() {
         .unwrap()
         .into_resident()
         .unwrap();
-    assert_eq!(streamed.coefficients, reference.coefficients);
+    antecedent_test_support::assert_all_bits_eq(&streamed.coefficients, &reference.coefficients);
     // Left-out row 123 changes the independent weighted fit; the summary matches the one without it.
     let independent = weighted_ols_reference(Some(123));
     for (got, want) in streamed.coefficients.iter().zip(&independent) {
@@ -389,8 +388,8 @@ fn options_for(
 /// Everything a summary reports except the control that was asked for.
 fn assert_same_summary(left: &WeightedCapacityResult, right: &WeightedCapacityResult) {
     assert_eq!(left.retention, right.retention);
-    assert_eq!(left.coefficients, right.coefficients);
-    assert_eq!(left.robust_covariance, right.robust_covariance);
+    antecedent_test_support::assert_all_bits_eq(&left.coefficients, &right.coefficients);
+    antecedent_test_support::assert_all_bits_eq(&left.robust_covariance, &right.robust_covariance);
     assert_eq!(left.leverage, right.leverage);
     assert_eq!(left.residual, right.residual);
     assert_eq!(left.cross_products, right.cross_products);
@@ -460,7 +459,7 @@ fn both_controls_agree_through_the_file_route_in_both_retentions() {
         .unwrap()
         .into_resident()
         .unwrap();
-        assert_eq!(glm.coefficients, reference.coefficients);
+        antecedent_test_support::assert_all_bits_eq(&glm.coefficients, &reference.coefficients);
         for (got, want) in glm.coefficients.iter().zip(&weighted_ols_reference(None)) {
             assert!((got - want).abs() < 1e-8, "{:?}", glm.coefficients);
         }

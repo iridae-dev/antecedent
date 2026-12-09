@@ -139,11 +139,12 @@ fn refreshed_summary_reloads_and_withdrawal_drops_permission() {
             load_decision(&artifact.bytes, Some(&artifact.identity), workflow.authority(), &ctx)
                 .err()
                 .expect("a withdrawn cluster refuses to load the decision");
-        let withdrawn_load = withdrawn_load.to_string();
         assert!(
-            withdrawn_load.starts_with("evidence_ledger.result_not_valid: result ")
-                && withdrawn_load
-                    .ends_with(" is recompute: its evidence changed after it was registered"),
+            matches!(
+                &withdrawn_load,
+                antecedent::analysis::FlagshipError::Authority(error)
+                    if error.detail == antecedent_core::reason_details::evidence_ledger::RESULT_NOT_VALID
+            ),
             "{withdrawn_load}"
         );
         assert_eq!(

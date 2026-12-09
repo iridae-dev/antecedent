@@ -216,8 +216,16 @@ fn a_full_suite_over_dag_atoms_is_refused_with_its_reason() {
         if cfg!(feature = "development") {
             continue;
         }
-        let error = built.unwrap_err().to_string();
-        assert!(error.starts_with("not_supported:"), "{error}");
-        assert!(error.contains("Dag atoms"), "{error}");
+        let error = built.unwrap_err();
+        assert!(
+            matches!(
+                &error,
+                antecedent::CausalError::Support {
+                    id: antecedent::SupportRefusal::NotSupported,
+                    ..
+                }
+            ),
+            "{error}"
+        );
     }
 }

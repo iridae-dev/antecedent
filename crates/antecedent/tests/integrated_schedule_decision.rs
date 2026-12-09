@@ -6,10 +6,9 @@
     reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
 )]
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "the oracle compares exact dyadic values and floors exact nonnegative subject counts"
+    reason = "the oracle floors exact nonnegative subject counts"
 )]
 
 mod common;
@@ -84,7 +83,9 @@ fn true_utilities(structure: ScheduleStructure, costs: [f64; 4]) -> [f64; 4] {
 fn true_optima(structure: ScheduleStructure, costs: [f64; 4]) -> Vec<u8> {
     let utilities = true_utilities(structure, costs);
     let best = utilities.into_iter().fold(f64::NEG_INFINITY, f64::max);
-    (0_u8..4).filter(|&i| utilities[i as usize] == best).collect()
+    (0_u8..4)
+        .filter(|&i| antecedent_test_support::within(utilities[i as usize], best, 0.0))
+        .collect()
 }
 
 #[allow(
@@ -109,16 +110,24 @@ fn point_oracle_replays_and_changed_parent_invalidates_terminal() {
     let program_identity = *compiled.lowered().identity().as_bytes();
     let built = compiled.execute(&ctx).unwrap();
     assert_eq!(built.program_identity, program_identity);
-    assert_eq!(built.decision.first_assignment, EARLY);
-    assert_eq!(built.decision.second_assignment, LATE);
-    assert_eq!(built.decision.observation_survival, RETAIN);
-    assert_eq!(built.decision.target_prevalence, TARGET_PREVALENCE);
-    assert_eq!(built.decision.minimum_coverage, REPORTED_LEVEL);
+    antecedent_test_support::assert_all_bits_eq(&built.decision.first_assignment, &EARLY);
+    for (got, want) in built.decision.second_assignment.iter().zip(&LATE) {
+        antecedent_test_support::assert_all_bits_eq(got, want);
+    }
+    for (got, want) in built.decision.observation_survival.iter().zip(&RETAIN) {
+        antecedent_test_support::assert_all_bits_eq(got, want);
+    }
+    antecedent_test_support::assert_bits_eq(built.decision.target_prevalence, TARGET_PREVALENCE);
+    antecedent_test_support::assert_bits_eq(built.decision.minimum_coverage, REPORTED_LEVEL);
     assert_eq!(built.decision.optimum_set, [0, 2, 3]);
     for world in &built.decision.scenarios {
         let costs = problem.preference_costs[world.preference_state];
         let expected = true_utilities(world.structure, costs);
-        assert!(world.point_utilities.iter().all(|&(c, u)| u == expected[c as usize]));
+        assert!(world.point_utilities.iter().all(|&(c, u)| antecedent_test_support::within(
+            u,
+            expected[c as usize],
+            0.0
+        )));
         assert!(
             true_optima(world.structure, costs).iter().all(|c| world.compatible_optima.contains(c))
         );
@@ -207,7 +216,7 @@ fn point_oracle_replays_and_changed_parent_invalidates_terminal() {
         CompositionBundle::new(built.bundle.nodes().to_vec(), &removed, &limits).unwrap();
     let data = incomplete.to_bytes("missing-dependency", &limits).unwrap();
     let error = consume_schedule_decision_bundle(&data, incomplete.identity()).unwrap_err();
-    assert!(error.to_string().contains("target baseline sample"));
+    assert!(matches!(error, ScheduleBundleError::MissingParent), "{error}");
 
     let mut changed_preferences = problem;
     changed_preferences.preference_costs[1][0] = 0.25;
@@ -259,7 +268,7 @@ fn empirical_schedule_scope_requires_verified_binary_endpoints() {
     )
     .unwrap();
     assert!(nominal.decision.calibration_basis.is_none());
-    assert_eq!(nominal.decision.minimum_coverage, REPORTED_LEVEL);
+    antecedent_test_support::assert_bits_eq(nominal.decision.minimum_coverage, REPORTED_LEVEL);
 
     let bernoulli = compile_schedule_decision_bundle(binary_rows, target, problem, &ctx).unwrap();
     assert_eq!(
@@ -313,7 +322,7 @@ fn sampled_decision(
     };
     let unit = program.plan_view().unit_support().expect("the publishing unit");
     assert!(unit.supported(), "the compiled unit was admitted for measurement");
-    assert_eq!(decision.minimum_coverage, REPORTED_LEVEL);
+    antecedent_test_support::assert_bits_eq(decision.minimum_coverage, REPORTED_LEVEL);
     let every_world = decision.scenarios.iter().all(|row| {
         true_optima(row.structure, problem.preference_costs[row.preference_state])
             .iter()

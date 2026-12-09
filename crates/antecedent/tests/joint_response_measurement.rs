@@ -1973,9 +1973,14 @@ fn selected_value_readings_are_the_heldout_normal_interval() {
     assert_eq!(&*reading.basis.interval_method, "heldout_normal_approximation");
     assert_eq!(&*reading.basis.functional, "selected_program_value");
     assert_eq!(reading.basis.row_count, 240);
-    let refusal = result.selected_value_reading(1.5).unwrap_err().to_string();
+    let refusal = result.selected_value_reading(1.5).unwrap_err();
     assert!(
-        refusal.contains(antecedent_core::reason_details::joint_response::READING_LEVEL_INVALID),
+        matches!(refusal, antecedent::analysis::joint_panel::JointPanelError::Compile(_)),
+        "{refusal}"
+    );
+    assert_eq!(
+        refusal.detail(),
+        Some(antecedent_core::reason_details::joint_response::READING_LEVEL_INVALID),
         "{refusal}"
     );
     let bytes = result.export().unwrap();
@@ -2083,10 +2088,14 @@ fn updated_contrast_reading_is_the_weighted_equal_tailed_interval() {
     let refusal = chain
         .fit
         .updated_contrast_reading(&chain.updated, &chain.ledger, &chain.coefficients[..3], LEVEL)
-        .unwrap_err()
-        .to_string();
+        .unwrap_err();
     assert!(
-        refusal.contains(antecedent_core::reason_details::joint_response::READING_LEVEL_INVALID),
+        matches!(refusal, antecedent::analysis::joint_panel::JointPanelError::Compile(_)),
+        "{refusal}"
+    );
+    assert_eq!(
+        refusal.detail(),
+        Some(antecedent_core::reason_details::joint_response::READING_LEVEL_INVALID),
         "{refusal}"
     );
     // The updated law and its source design replay for a current consumer.

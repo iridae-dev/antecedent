@@ -514,7 +514,6 @@ fn gaussian_predictive_worlds_have_the_true_mean_and_the_declared_residual_sprea
 }
 
 #[test]
-#[allow(clippy::float_cmp, reason = "the predictive worlds are exactly zero or one")]
 fn bernoulli_predictive_worlds_have_the_true_success_probabilities() {
     antecedent::evidence_unit!(
         "capability",
@@ -531,7 +530,10 @@ fn bernoulli_predictive_worlds_have_the_true_success_probabilities() {
     let result = plan.execute(&ctx).unwrap();
     // The target mix is 80% x = 1: success under control is 0.2 * 0.2 + 0.8 * 0.4 = 0.36 and under
     // treatment 0.2 * 0.4 + 0.8 * 0.8 = 0.72.
-    assert!(result.producer.worlds.iter().flatten().all(|&value| value == 0.0 || value == 1.0));
+    assert!(result.producer.worlds.iter().flatten().all(|&value| {
+        antecedent_test_support::within(value, 0.0, 0.0)
+            || antecedent_test_support::within(value, 1.0, 0.0)
+    }));
     let draws = result.producer.probabilities.len() as f64;
     let control = result.producer.probabilities.iter().map(|pair| pair[0]).sum::<f64>() / draws;
     let active = result.producer.probabilities.iter().map(|pair| pair[1]).sum::<f64>() / draws;

@@ -13,11 +13,7 @@
     deprecated,
     reason = "the test calls the direct entry the compiled operation is compared with"
 )]
-#![allow(
-    clippy::float_cmp,
-    clippy::cast_precision_loss,
-    reason = "bit-identical equality is the property under test; columns come from small indices"
-)]
+#![allow(clippy::cast_precision_loss, reason = "columns come from small indices")]
 use std::sync::Arc;
 
 use antecedent::gcm::{GraphFalsificationConfig, GraphFalsificationReport, evaluate_graph};

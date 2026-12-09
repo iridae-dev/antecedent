@@ -13,6 +13,23 @@ use antecedent_core::{DerivativeScale, Diagnostic, DiagnosticKind, DiagnosticSev
 
 use crate::EstimationError;
 
+/// The structured stage and reason of a log-outcome scale refused where the fitted response is
+/// not positive, read with `refusal_fields` and never from the message.
+const NON_POSITIVE_RESPONSE_STAGE: &str = "derivative_scale";
+/// See [`NON_POSITIVE_RESPONSE_STAGE`].
+const NON_POSITIVE_RESPONSE_REASON: &str = "log_outcome_requires_positive_response";
+
+pub(super) fn non_positive_response(message: &'static str) -> EstimationError {
+    EstimationError::unsupported_with_fields(
+        message,
+        crate::RefusalFields {
+            stage: Some(NON_POSITIVE_RESPONSE_STAGE.to_owned()),
+            reason: Some(NON_POSITIVE_RESPONSE_REASON.to_owned()),
+            ..crate::RefusalFields::default()
+        },
+    )
+}
+
 pub(super) fn transform_derivative(
     derivative: f64,
     treatment: f64,
@@ -24,7 +41,7 @@ pub(super) fn transform_derivative(
         DerivativeScale::LogTreatment => treatment * derivative,
         DerivativeScale::LogOutcome => {
             if response <= 0.0 {
-                return Err(EstimationError::unsupported(
+                return Err(non_positive_response(
                     "log-outcome derivative scale requires a positive fitted response",
                 ));
             }
@@ -134,7 +151,7 @@ pub(super) fn transform_point_derivative(
         return transform_derivative(first, treatment, response, scale);
     }
     if matches!(scale, DerivativeScale::LogOutcome | DerivativeScale::LogLog) && response <= 0.0 {
-        return Err(EstimationError::unsupported(
+        return Err(non_positive_response(
             "log-outcome derivative scale requires a positive fitted response",
         ));
     }

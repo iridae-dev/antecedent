@@ -5,9 +5,8 @@
 
 #![allow(
     clippy::too_many_lines,
-    clippy::float_cmp,
     clippy::type_complexity,
-    reason = "mutation tables of boxed closures; bit-exact replay is the property under test"
+    reason = "mutation tables of boxed closures"
 )]
 #![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 

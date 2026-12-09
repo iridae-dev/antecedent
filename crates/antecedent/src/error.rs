@@ -944,10 +944,6 @@ pub(crate) const RANK_DESIGNS_REQUIRES_SUPPORT: &str =
     "design ranking requires a supported prepared contract";
 pub(crate) const RANK_DESIGNS_REQUIRES_PRODUCT: &str =
     "design ranking requires cached identification products";
-pub(crate) const RANK_DESIGNS_INCOMPARABLE_TARGETS: &str =
-    "width ranking refuses incomparable estimands; declare a common decision utility";
-pub(crate) const RANK_DESIGNS_RENORMALIZED_MASS: &str =
-    "design ranking must not renormalize unidentified mass onto favorable atoms";
 pub(crate) const RETARGET_REQUIRES_SUPPORT: &str =
     "retarget requires a supported prepared contract";
 pub(crate) const EXPORT_REQUIRES_SUPPORT: &str = "export requires a supported prepared contract";
@@ -1168,6 +1164,7 @@ impl CausalError {
         let message = match self.peeled() {
             Self::NotIdentified { .. } => return Some("effect_not_identified"),
             Self::Compile { message } => message.as_str(),
+            Self::Resource { message } => message.as_str(),
             // A switchback with one period for every sequence never switches back.
             Self::Rejected(failure)
                 if matches!(

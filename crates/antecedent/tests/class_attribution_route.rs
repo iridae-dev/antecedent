@@ -9,7 +9,7 @@ use antecedent::analysis::RetainedOperation;
 use antecedent::{
     BayesianConfig, CausalError, CellStatus, InferenceMode, IntoGraphInput, RefuteSuite, Study,
 };
-use antecedent_attribution::{AnomalyScores, HEDGE_WITNESS_ID};
+use antecedent_attribution::AnomalyScores;
 use antecedent_core::{
     AnomalyAttributionQuery, CausalQuery, ChangeAttributionQuery, ComponentId, ExecutionContext,
     Lag, PopulationSelector, VariableId,
@@ -159,7 +159,8 @@ fn cpdag_anomaly_body() {
     assert_eq!(backward.noise_components.len(), 1);
     assert_eq!(forward.noise_components.len(), 2);
     assert_eq!(merged.noise_components.len(), 2, "the union of the players of the members");
-    assert_eq!(merged.scores, forward.scores, "the factual scores do not depend on the graph");
+    // the factual scores do not depend on the graph
+    antecedent_test_support::assert_all_bits_eq(&merged.scores, &forward.scores);
     for row in 0..merged.rows.len() {
         for component in [0, 1] {
             let expected = 0.5
@@ -322,7 +323,10 @@ fn admg_anomaly_body() {
     let plain = tabular_study(&data, dag_of(3, &[(0, 2), (1, 2)]), &query, &frequentist())
         .run(&ctx)
         .unwrap();
-    assert_eq!(plain.anomaly().unwrap()[0].scores, scores.scores);
+    antecedent_test_support::assert_all_bits_eq(
+        &plain.anomaly().unwrap()[0].scores,
+        &scores.scores,
+    );
     assert_eq!(plain.anomaly().unwrap()[0].noise_components.len(), 3);
 
     // Bayesian: the posterior of the mean anomaly score is that of the DAG route.
@@ -401,9 +405,8 @@ fn admg_hedge_body() {
         let error =
             tabular_study(&data, graph.clone(), &query, &frequentist()).run(&ctx).unwrap_err();
         assert!(matches!(error, CausalError::NotIdentified { .. }), "{error}");
-        let text = error.to_string();
-        assert!(text.contains(HEDGE_WITNESS_ID), "{text}");
-        assert!(text.contains("latent_block_witness.rs"), "{text}");
+        assert!(error.is_identification_refusal(), "{error}");
+        assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
     }
 }
 
@@ -458,10 +461,13 @@ fn prepared_body() {
     let mut prepared = study.prepare(&ctx).unwrap();
     assert!(matches!(prepared.retained_operation(), RetainedOperation::ClassAttribution));
     let estimated = prepared.estimate(&data, &ctx).unwrap();
-    assert_eq!(estimated.anomaly().unwrap()[0].scores, run.anomaly().unwrap()[0].scores);
-    assert_eq!(
-        estimated.anomaly().unwrap()[0].noise_contributions,
-        run.anomaly().unwrap()[0].noise_contributions
+    antecedent_test_support::assert_all_bits_eq(
+        &estimated.anomaly().unwrap()[0].scores,
+        &run.anomaly().unwrap()[0].scores,
+    );
+    antecedent_test_support::assert_all_bits_eq(
+        &estimated.anomaly().unwrap()[0].noise_contributions,
+        &run.anomaly().unwrap()[0].noise_contributions,
     );
     let changed = chain_table(30.0);
     let expected = tabular_study(&changed, cpdag, &query, &frequentist()).run(&ctx).unwrap();
@@ -631,7 +637,8 @@ fn temporal_admg_hedge_body() {
     template.insert_bidirected(lagged_x, y).unwrap();
     let error = series_study(&data, template).run(&ctx).unwrap_err();
     assert!(matches!(error, CausalError::NotIdentified { .. }), "{error}");
-    assert!(error.to_string().contains(HEDGE_WITNESS_ID));
+    assert!(error.is_identification_refusal(), "{error}");
+    assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
 }
 
 /// Bind `data` on a new branch, materialize and estimate it, then adopt the branch as the handle.
@@ -648,10 +655,6 @@ fn rebind_estimate(
 }
 
 #[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the test keeps its existing bounded fixture and exact scientific assertions together"
-)]
 fn temporal_posterior_members_share_the_original_complete_ticks() {
     on_large_stack(|| {
         use antecedent_discovery::{GraphPosterior, GraphPosteriorAtomKind, SamplingSummary};
@@ -709,7 +712,7 @@ fn temporal_posterior_members_share_the_original_complete_ticks() {
         assert!(score.scores.iter().all(|value| value.is_finite()));
         let mixture = result.structural_response.as_ref().unwrap();
         assert_eq!(mixture.atoms.len(), 2);
-        assert_eq!(mixture.identified_mass, 1.0);
-        assert_eq!(mixture.unevaluable_mass, 0.0);
+        assert_eq!(mixture.identified_mass.to_bits(), 1.0_f64.to_bits());
+        assert_eq!(mixture.unevaluable_mass.abs().to_bits(), 0_u64);
     });
 }

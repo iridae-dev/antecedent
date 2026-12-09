@@ -164,10 +164,11 @@ pub(super) fn class_envelope_diagnostic<G>(
         let _ = write!(message, ", {key}={value}");
     }
     Diagnostic::new(code, DiagnosticKind::Scientific, DiagnosticSeverity::Info, message)
-        .with_fields(mass_fields(
-            Some(envelope.identified_weight.0),
-            envelope.unidentified_weight.0,
-        ))
+        .with_fields(
+            mass_fields(Some(envelope.identified_weight.0), envelope.unidentified_weight.0)
+                .into_iter()
+                .chain([(Arc::from("cases"), Arc::from(envelope.cases.len().to_string()))]),
+        )
 }
 
 /// Per-completion outcome of a graph-class (CPDAG/PAG, static or temporal)

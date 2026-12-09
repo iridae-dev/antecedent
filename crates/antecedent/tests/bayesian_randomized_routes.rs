@@ -52,10 +52,6 @@ mod dose_grid_route {
     //! artifact is the posterior-row artifact rather than an analysis-result body. The
     //! reference is the conjugate ridge posterior of the polynomial dose curve computed with
     //! numpy from the normal equations on the rescaled design, outside the library.
-    #![allow(
-        clippy::float_cmp,
-        reason = "bit-identical replay of the stored posterior is the property under test"
-    )]
 
     use antecedent::analysis::bayesian_posterior_row::{
         BayesianPosteriorRow, DOSE_GRID_POSTERIOR_ESTIMATOR, DoseGridPosteriorWire,
@@ -507,7 +503,9 @@ fn the_default_bayesian_route_is_the_finite_population_posterior_of_the_design_b
     assert!(lower <= mean && mean <= upper);
     assert!(result.diagnostics.iter().any(|d| {
         d.code.as_ref() == "estimate.randomized.bayesian_arm_contrast.estimand"
-            && d.message.contains("estimand=finite_population")
+            && d.fields
+                .iter()
+                .any(|(k, v)| k.as_ref() == "estimand" && v.as_ref() == "finite_population")
     }));
     assert!(
         result.diagnostics.iter().any(|d| d.code.as_ref() == "estimate.quasi.bayesian.unsupported")
@@ -534,7 +532,12 @@ fn the_superpopulation_estimator_answers_the_other_estimand() {
     close(sd, 0.240_390_720_313, 6e-3, "superpopulation sd");
     close(lower, -0.208_237_307_626, 1.5e-2, "2.5% quantile");
     close(upper, 0.719_027_029_937, 1.5e-2, "97.5% quantile");
-    assert!(result.diagnostics.iter().any(|d| d.message.contains("estimand=superpopulation")));
+    assert!(result.diagnostics.iter().any(|d| {
+        d.code.as_ref() == "estimate.randomized.bayesian_arm_contrast.estimand"
+            && d.fields
+                .iter()
+                .any(|(k, v)| k.as_ref() == "estimand" && v.as_ref() == "superpopulation")
+    }));
 }
 
 fn four_arm_data() -> (Vec<f64>, Vec<usize>) {
@@ -645,11 +648,16 @@ fn the_retained_artifact_carries_the_posterior_and_an_independent_loader_recompu
     // the wire layer, which does not know the inference mode; the contract section binds it.
     let mut corrupted = body;
     corrupted.posterior_artifact = Some(vec![1, 2, 3]);
-    assert_eq!(
+    let refused =
         antecedent_io::encode_analysis_result_artifact(&corrupted, header.variable_names, "c")
-            .unwrap_err()
-            .to_string(),
-        "io error: failed to fill whole buffer"
+            .unwrap_err();
+    assert!(
+        matches!(
+            &refused,
+            antecedent_io::IoError::Io(failure)
+                if failure.kind() == std::io::ErrorKind::UnexpectedEof
+        ),
+        "{refused:?}"
     );
 }
 
@@ -659,18 +667,32 @@ fn the_boundaries_are_refused_with_their_next_attempt() {
     let (data, query) = trial();
     let error = run(&data, query, bayes(None), None).expect_err("refused");
     assert_eq!(error.reason_code(), Some("required_option_missing"));
-    assert!(error.to_string().contains("design_model"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::bayesian_randomized_arms::DESIGN_MODEL_MISSING),
+        "{error}"
+    );
 
     // Unit-varying propensity.
     let (data, mut query) = trial();
     query.assignment_probabilities =
         (0..10).map(|i| if i == 3 { 0.3 } else { 0.4 }).collect::<Vec<_>>().into();
     let error = run(&data, query, bayes(Some(uniform_arms())), None).expect_err("refused");
-    let text = error.to_string();
     // The randomized-effect query itself refuses unit-varying assignment probabilities.
     assert!(
-        text.contains("complete assignment probabilities must equal treated_units / n"),
-        "{text}"
+        matches!(
+            error.peeled(),
+            antecedent::CausalError::Rejected(failure)
+                if matches!(
+                    failure.cause(),
+                    antecedent::CompileCause::Query(
+                        antecedent_core::QueryError::RandomizedEffectRefused(
+                            antecedent_core::RandomizedEffectFault::CompleteProbability
+                        )
+                    )
+                )
+        ),
+        "{error}"
     );
 
     // A cluster design has no arm-exchangeable likelihood here.
@@ -678,10 +700,9 @@ fn the_boundaries_are_refused_with_their_next_attempt() {
     query.design = RandomizationDesign::Cluster { treated_clusters: 4 };
     let error = run(&data, query, bayes(Some(uniform_arms())), None).expect_err("refused");
     assert_eq!(error.reason_code(), Some("route_not_supported"));
-    assert!(
-        error
-            .to_string()
-            .contains("does not read a cluster, stratified or switchback assignment design"),
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::bayesian_randomized_arms::DESIGN_NOT_READ),
         "{error}"
     );
 
@@ -689,7 +710,7 @@ fn the_boundaries_are_refused_with_their_next_attempt() {
     let (data, query) = trial();
     let error = run(&data, query, bayes(Some(uniform_arms())), Some(EstimatorId::RandomizedNeyman))
         .expect_err("refused");
-    assert!(error.to_string().contains("estimator_inference_mismatch"), "{error}");
+    assert_eq!(error.reason_code(), Some("estimator_inference_mismatch"), "{error}");
 }
 
 const ASSIGNMENT: [[bool; 4]; 4] = [
@@ -801,8 +822,11 @@ fn unrestricted_carryover_and_an_unspecified_dependence_are_typed_refusals() {
     )
     .expect_err("refused");
     assert_eq!(error.reason_code(), Some("not_supported"));
-    assert!(error.to_string().contains("switchback_posterior.carryover_unrestricted"));
-    assert!(error.to_string().contains("washout"));
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::switchback_posterior::CARRYOVER_UNRESTRICTED),
+        "{error}"
+    );
 
     let (data, query) = switchback();
     let error = run(
@@ -813,8 +837,11 @@ fn unrestricted_carryover_and_an_unspecified_dependence_are_typed_refusals() {
     )
     .expect_err("refused");
     assert_eq!(error.reason_code(), Some("not_supported"));
-    assert!(error.to_string().contains("switchback_posterior.dependence_undeclared"));
-    assert!(error.to_string().contains("sensitivity"));
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::switchback_posterior::DEPENDENCE_UNDECLARED),
+        "{error}"
+    );
 
     // No declaration at all.
     let (data, query) = switchback();
@@ -874,8 +901,13 @@ fn the_complier_posterior_recovers_the_known_effect_and_is_unsupported() {
 #[test]
 fn a_first_stage_that_reaches_zero_is_refused_not_published_as_a_ratio() {
     let (data, query) = encouragement(200, true);
-    let error = run(&data, query, bayes(None), None).unwrap_err().to_string();
-    assert!(error.contains("weak first stage") && error.contains("Next attempt"), "{error}");
+    let error = run(&data, query, bayes(None), None).unwrap_err();
+    assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::complier_posterior::WEAK_FIRST_STAGE),
+        "{error}"
+    );
 }
 
 #[test]
@@ -887,9 +919,15 @@ fn the_complier_posterior_refuses_an_arm_contrast_estimator() {
         bayes(Some(uniform_arms())),
         Some(EstimatorId::BayesianRandomizedSuperpopulation),
     )
-    .unwrap_err()
-    .to_string();
-    assert!(error.contains("Next attempt"), "{error}");
+    .unwrap_err();
+    assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(
+            antecedent_core::reason_details::bayesian_randomized_arms::RECEIPT_ADJUSTMENT_NOT_READ
+        ),
+        "{error}"
+    );
 }
 
 // ---------------------------------------------------------------- missing outcomes, weighted
@@ -1096,7 +1134,11 @@ fn weighted_bayesian_boundaries_are_typed_refusals() {
         run_weighted(&data, query, bayes(Some(gaussian_arms())), None, inverse_probability(&[]))
             .expect_err("refused");
     assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
-    assert!(error.to_string().contains("superpopulation"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::bayesian_randomized_arms::WEIGHTED_FINITE_POPULATION),
+        "{error}"
+    );
 
     // Beta-Bernoulli arms cannot take a weighted outcome.
     let (data, query) = ipw_trial(RandomizationDesign::Bernoulli);
@@ -1109,7 +1151,11 @@ fn weighted_bayesian_boundaries_are_typed_refusals() {
     )
     .expect_err("refused");
     assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
-    assert!(error.to_string().contains("Normal-Inverse-Gamma"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::bayesian_randomized_arms::WEIGHTED_BETA_ARMS),
+        "{error}"
+    );
 }
 
 #[test]

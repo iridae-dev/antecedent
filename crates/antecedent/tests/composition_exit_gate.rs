@@ -662,9 +662,11 @@ fn story_2_finite_scenario_set_retains_identified_unidentified_and_unevaluated_m
         );
         let direct = get("direct").distribution.as_ref().unwrap().mean(v(Y)).unwrap();
         assert!(close(direct, DIRECT));
-        assert_eq!(
-            get("standardize").detail.as_deref(),
-            Some("scenarios.unevaluated_budget: search.operations")
+        assert!(
+            get("standardize").detail.as_deref().is_some_and(|detail| detail
+                .starts_with(antecedent_core::reason_details::scenarios::UNEVALUATED_BUDGET)),
+            "{:?}",
+            get("standardize").detail
         );
         let receipt = report.receipt.as_ref().unwrap();
         assert_eq!(receipt.stop, SearchStop::Operations);
@@ -688,12 +690,9 @@ fn story_2_finite_scenario_set_retains_identified_unidentified_and_unevaluated_m
         assert_eq!(report.envelope.as_ref().unwrap().scenarios.len(), 1);
 
         // Inference across scenarios is refused, not aggregated.
-        assert!(
-            prepared
-                .aggregate_interval()
-                .unwrap_err()
-                .to_string()
-                .contains("scenario_aggregate_not_supported")
+        assert_eq!(
+            prepared.aggregate_interval().unwrap_err().reason_code(),
+            Some("scenario_aggregate_not_supported")
         );
 
         // Refresh moves points and keeps every decision.
@@ -949,13 +948,12 @@ fn story_3_learned_continuous_transport_estimate_with_overlap_refusal() {
         )
         .unwrap();
         match prepared.estimate(&ctx) {
-            Err(IoError::Refused { code, message }) => {
+            Err(error @ IoError::Refused { code, .. }) => {
                 assert_eq!(code, "transport_support_failure");
-                assert!(
-                    message.starts_with(
-                        antecedent_core::reason_details::learned_transport::MEMBERSHIP_OVERLAP
-                    ),
-                    "{message}"
+                assert_eq!(
+                    error.reason_detail(),
+                    Some(antecedent_core::reason_details::learned_transport::MEMBERSHIP_OVERLAP),
+                    "{error}"
                 );
             }
             other => panic!("expected an overlap refusal, got {:?}", other.map(|_| ())),
@@ -967,13 +965,12 @@ fn story_3_learned_continuous_transport_estimate_with_overlap_refusal() {
     input.randomization[0] = 0.01;
     match StudyBuilder::learned_continuous_transport(diagram, query, input, options(), names, &ctx)
     {
-        Err(IoError::Refused { code, message }) => {
+        Err(error @ IoError::Refused { code, .. }) => {
             assert_eq!(code, "transport_support_failure");
-            assert!(
-                message.starts_with(
-                    antecedent_core::reason_details::learned_transport::TREATMENT_OVERLAP
-                ),
-                "{message}"
+            assert_eq!(
+                error.reason_detail(),
+                Some(antecedent_core::reason_details::learned_transport::TREATMENT_OVERLAP),
+                "{error}"
             );
         }
         other => panic!("expected a treatment-overlap refusal, got {:?}", other.map(|_| ())),
@@ -1225,21 +1222,16 @@ fn story_4_two_step_temporal_transport_with_history_support_refusal() {
         let mut refusals = Vec::new();
         for skip in [(1u8, 0u8, 1u8), (0, 1, 0)] {
             match prepare(&sequence(1.0, 1.0), laws(&source, &target, &[skip]), &ctx) {
-                Err(IoError::Refused { code, message }) => {
+                Err(error @ IoError::Refused { code, .. }) => {
                     assert_eq!(code, "transport_support_failure");
-                    assert!(
-                        message.starts_with(
+                    assert_eq!(
+                        error.reason_detail(),
+                        Some(
                             antecedent_core::reason_details::temporal_transport::HISTORY_OUTSIDE_SUPPORT
                         ),
-                        "{message}"
+                        "{error}"
                     );
-                    assert!(
-                        message.contains(&format!("b={}", skip.0))
-                            && message.contains(&format!("l1={}", skip.1))
-                            && message.contains(&format!("l2={}", skip.2)),
-                        "the refusal is local to history {skip:?}: {message}"
-                    );
-                    refusals.push(message);
+                    refusals.push(error);
                 }
                 Ok(_) => panic!("history {skip:?} is reached by the target and has no source law"),
                 other => panic!("expected a typed refusal, got {:?}", other.map(|_| ())),
@@ -1249,13 +1241,12 @@ fn story_4_two_step_temporal_transport_with_history_support_refusal() {
         // An interval request is a typed refusal, not a silent point.
         let prepared = prepare(&sequence(1.0, 0.0), laws(&source, &target, &[]), &ctx).unwrap();
         match prepared.interval() {
-            Err(IoError::Refused { code, message }) => {
+            Err(error @ IoError::Refused { code, .. }) => {
                 assert_eq!(code, "estimator_inference_mismatch");
-                assert!(
-                    message.starts_with(
-                        antecedent_core::reason_details::temporal_transport::INTERVAL_REQUESTED
-                    ),
-                    "{message}"
+                assert_eq!(
+                    error.reason_detail(),
+                    Some(antecedent_core::reason_details::temporal_transport::INTERVAL_REQUESTED),
+                    "{error}"
                 );
             }
             other => panic!("expected a typed refusal, got {other:?}"),
@@ -1264,12 +1255,12 @@ fn story_4_two_step_temporal_transport_with_history_support_refusal() {
         let mut three = sequence(1.0, 0.0);
         three.push(Value::f64(1.0));
         match prepare(&three, laws(&source, &target, &[]), &ctx) {
-            Err(IoError::Refused { code, message }) => {
+            Err(error @ IoError::Refused { code, .. }) => {
                 assert_eq!(code, "route_not_supported");
-                assert!(
-                    message
-                        .starts_with(antecedent_core::reason_details::temporal_transport::HORIZON),
-                    "{message}"
+                assert_eq!(
+                    error.reason_detail(),
+                    Some(antecedent_core::reason_details::temporal_transport::HORIZON),
+                    "{error}"
                 );
             }
             other => panic!("expected a horizon refusal, got {:?}", other.map(|_| ())),
@@ -1448,39 +1439,40 @@ fn story_5_second_fixed_dag_cross_world_query_with_shared_abduction_and_typed_re
             &[(v(0), v(1)), (v(1), v(3))],
         )
         .unwrap();
-        let text = check(&graph, &recanting).unwrap_err().to_string();
-        assert!(text.contains("reason=cross_world_not_identified"), "{text}");
-        assert!(
-            text.contains(antecedent_core::reason_details::cross_world::RECANTING_WITNESS),
-            "{text}"
+        let error = check(&graph, &recanting).unwrap_err();
+        assert_eq!(error.reason_code(), Some("cross_world_not_identified"), "{error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::cross_world::RECANTING_WITNESS),
+            "{error}"
         );
-        let text = evaluate_cross_world_effect(
+        let error = evaluate_cross_world_effect(
             mediation(),
             &linear(60),
             &direct,
             CrossWorldOptions { interval_requested: true, ..CrossWorldOptions::default() },
             &ctx,
         )
-        .unwrap_err()
-        .to_string();
-        assert!(text.contains("reason=estimator_inference_mismatch"), "{text}");
-        assert!(
-            text.contains(antecedent_core::reason_details::cross_world::INTERVAL_REQUESTED),
-            "{text}"
+        .unwrap_err();
+        assert_eq!(error.reason_code(), Some("estimator_inference_mismatch"), "{error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::cross_world::INTERVAL_REQUESTED),
+            "{error}"
         );
-        let text = evaluate_cross_world_effect(
+        let error = evaluate_cross_world_effect(
             admg(3, &EDGES.map(|(a, b)| (a as usize, b as usize)), &[(1, 2)]),
             &linear(60),
             &direct,
             CrossWorldOptions::default(),
             &ctx,
         )
-        .unwrap_err()
-        .to_string();
-        assert!(text.contains("reason=route_not_supported"), "{text}");
-        assert!(
-            text.contains(antecedent_core::reason_details::cross_world::GRAPH_OUTSIDE_CONTRACT),
-            "{text}"
+        .unwrap_err();
+        assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::cross_world::GRAPH_OUTSIDE_CONTRACT),
+            "{error}"
         );
         // The witness the check returns is what the artifact carries.
         let witness = check(&mediation(), &indirect).unwrap();

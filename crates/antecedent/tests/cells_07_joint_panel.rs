@@ -17,7 +17,8 @@ use std::sync::Arc;
 
 use antecedent::Study;
 use antecedent::analysis::joint_panel::{
-    JointPanelColumns, JointPanelFunctional, JointPanelRequest, JointPanelWorld, joint_panel_target,
+    JointPanelColumns, JointPanelError, JointPanelFunctional, JointPanelRequest, JointPanelWorld,
+    joint_panel_target,
 };
 use antecedent_core::{
     CategoryDomainId, CausalSchemaBuilder, MeasurementSpec, SmallRoleSet, ValueType,
@@ -161,12 +162,12 @@ fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(7)
 }
 
-fn prepare_error(units: Vec<TimeSeriesData>) -> String {
+fn prepare_error(units: Vec<TimeSeriesData>) -> JointPanelError {
     let source = panel(units);
     let request = request(&source, 1.0);
     match Study::prepare_joint_panel(source, request, &ctx()) {
         Ok(_) => panic!("the panel was prepared although an input it cannot read was declared"),
-        Err(error) => error.to_string(),
+        Err(error) => error,
     }
 }
 
@@ -236,22 +237,31 @@ fn a_categorical_channel_is_refused_not_read_as_a_magnitude() {
     let request = request(&source, 1.0);
     let error = Study::prepare_joint_panel(source, request, &ctx())
         .expect_err("a dictionary-coded channel was read as a dose");
-    let text = error.to_string();
-    assert!(text.contains("joint panel compilation refused"), "{text}");
-    assert!(text.contains("variable V0 is not of type float64"), "{text}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::joint_panel::COLUMN_NOT_NUMERIC),
+        "{error}"
+    );
 }
 
 #[test]
 fn a_constant_or_collinear_channel_is_refused_and_a_constant_outcome_is_reproduced() {
     let mut constant = base();
     constant.b = vec![1.0; 8];
-    let text = prepare_error(four(&constant));
-    assert!(text.contains("channel 1 is constant across every group and period"), "{text}");
-    assert!(text.contains("not identified"), "{text}");
+    let error = prepare_error(four(&constant));
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::joint_panel::CHANNEL_CONSTANT),
+        "{error}"
+    );
     let mut collinear = base();
     collinear.b = collinear.a.clone();
-    let text = prepare_error(four(&collinear));
-    assert!(text.contains("channel 1 is exactly collinear with the earlier channels"), "{text}");
+    let error = prepare_error(four(&collinear));
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::joint_panel::CHANNEL_COLLINEAR),
+        "{error}"
+    );
     // A constant outcome has every world's mean equal to that constant, and the fitted
     // interaction contrast is zero.
     let mut flat = base();
@@ -314,7 +324,6 @@ fn a_world_no_group_received_is_withheld_from_the_identified_claim() {
         attempt.outcome,
         antecedent::analysis::joint_panel::JointPanelDesignOutcome::Rejected
     ));
-    assert!(attempt.detail.contains("did not receive its assigned complete program"));
     for world in &attempt.worlds {
         assert!(!world.identified, "{:?}", world.world);
         let held = world.world == ScientificWorldId::from_raw(1)

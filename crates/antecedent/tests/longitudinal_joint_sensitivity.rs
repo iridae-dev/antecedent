@@ -1,5 +1,4 @@
 //! Independent fully enumerated and repeated-data studies for the joint sensitivity box.
-#![allow(clippy::float_cmp, reason = "fixtures intentionally pin exact replay and declared values")]
 
 use antecedent::analysis::composition::{self, BundleBuilder, SuppliedSources};
 use antecedent::analysis::longitudinal_joint_sensitivity::{
@@ -93,10 +92,10 @@ fn two_complete_mechanisms_agree_observationally_and_exact_corners_change_the_de
                 let y1 = complete_world(row, 1, point);
                 assert!((0.0..=1.0).contains(&y0) && (0.0..=1.0).contains(&y1));
                 if row.treatment == [0, 0] && row.outcome.is_some() {
-                    assert_eq!(row.outcome, Some(y0));
+                    assert_eq!(row.outcome.map(f64::to_bits), Some(y0.to_bits()));
                 }
                 if row.treatment == [1, 1] && row.outcome.is_some() {
-                    assert_eq!(row.outcome, Some(y1));
+                    assert_eq!(row.outcome.map(f64::to_bits), Some(y1.to_bits()));
                 }
                 y1 - y0
             })
@@ -147,16 +146,22 @@ fn two_complete_mechanisms_agree_observationally_and_exact_corners_change_the_de
     let verified =
         composition::consume(&bytes, bundle.identity(), &SuppliedSources::default()).unwrap();
     verified.require_verified().unwrap();
-    assert_eq!(verified.value("sensitivity", "assumption_lower"), Some(report.assumption_range[0]));
     assert_eq!(
-        verified.value("sensitivity", "sampling_lower"),
-        Some(report.extrema_intervals[0][0])
+        verified.value("sensitivity", "assumption_lower").map(f64::to_bits),
+        Some(report.assumption_range[0].to_bits())
     );
     assert_eq!(
-        verified.value("sensitivity", "sampling_upper"),
-        Some(report.extrema_intervals[1][1])
+        verified.value("sensitivity", "sampling_lower").map(f64::to_bits),
+        Some(report.extrema_intervals[0][0].to_bits())
     );
-    assert_eq!(verified.value("sensitivity", "threshold"), Some(0.075));
+    assert_eq!(
+        verified.value("sensitivity", "sampling_upper").map(f64::to_bits),
+        Some(report.extrema_intervals[1][1].to_bits())
+    );
+    assert_eq!(
+        verified.value("sensitivity", "threshold").map(f64::to_bits),
+        Some(0.075_f64.to_bits())
+    );
     let incoherent = LongitudinalSensitivitySpec { mnar_limits: [0.0, 2.0], ..spec };
     assert!(matches!(
         compile_longitudinal_joint_sensitivity(incoherent, rows, &ctx).unwrap().execute(&ctx),

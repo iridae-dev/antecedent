@@ -139,7 +139,10 @@ fn dependent_units_and_thin_designs_are_refused_with_the_next_attempt() {
     )
     .unwrap_err()
     .to_string();
-    assert!(error.contains("bayesian_did_dependent_units"), "{error}");
+    assert!(
+        error.contains(antecedent_core::reason_details::bayesian_panel_did::DEPENDENT_UNITS),
+        "{error}"
+    );
     assert!(error.contains("hierarchical"), "{error}");
 
     let ids = unit_ids(y.len());
@@ -154,7 +157,10 @@ fn dependent_units_and_thin_designs_are_refused_with_the_next_attempt() {
     )
     .unwrap_err()
     .to_string();
-    assert!(error.contains("bayesian_did_cell_support"), "{error}");
+    assert!(
+        error.contains(antecedent_core::reason_details::bayesian_panel_did::CELL_SUPPORT),
+        "{error}"
+    );
 
     let (pre, change, _, x) = panel();
     let ids = unit_ids(24);
@@ -170,7 +176,10 @@ fn dependent_units_and_thin_designs_are_refused_with_the_next_attempt() {
     )
     .unwrap_err()
     .to_string();
-    assert!(error.contains("bayesian_did_arm_support"), "{error}");
+    assert!(
+        error.contains(antecedent_core::reason_details::bayesian_panel_did::ARM_SUPPORT),
+        "{error}"
+    );
 }
 
 #[test]
@@ -182,7 +191,10 @@ fn invalid_priors_and_non_finite_outcomes_are_refused() {
         let error = fit_bayesian_panel_did(&pre, &post, &treated, &ids, bad, DrawSpec::new(100, 1))
             .unwrap_err()
             .to_string();
-        assert!(error.contains("bayesian_did_prior"), "scale {scale}: {error}");
+        assert!(
+            error.contains(antecedent_core::reason_details::bayesian_panel_did::PRIOR),
+            "scale {scale}: {error}"
+        );
     }
     let mut broken = post.clone();
     broken[3] = f64::NAN;
@@ -196,5 +208,8 @@ fn invalid_priors_and_non_finite_outcomes_are_refused() {
     )
     .unwrap_err()
     .to_string();
-    assert!(error.contains("bayesian_did_columns"), "{error}");
+    assert!(
+        error.contains(antecedent_core::reason_details::bayesian_panel_did::COLUMNS),
+        "{error}"
+    );
 }

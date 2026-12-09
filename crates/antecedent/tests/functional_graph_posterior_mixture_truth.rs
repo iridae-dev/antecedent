@@ -15,7 +15,7 @@
     reason = "test fixtures: one coordinate walk per test"
 )]
 use antecedent::analysis::RetainedOperation;
-use antecedent::{BayesianConfig, CellStatus, InferenceMode, RefuteSuite, Study};
+use antecedent::{BayesianConfig, CausalError, CellStatus, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, ExecutionContext, IdentificationStatus, Intervention,
     InterventionalDistributionQuery, MediationContrast, MediationQuery, PathSpecificEffectQuery,
@@ -28,6 +28,7 @@ use antecedent_discovery::{
 };
 use antecedent_graph::{Admg, Cpdag, DenseNodeId};
 use antecedent_prob::InferenceDiagnostics;
+use antecedent_validate::ValidationError;
 use serde_json::Value as Json;
 
 fn pin() -> Json {
@@ -463,9 +464,11 @@ fn assert_mixed_verdicts(
         let run = match run {
             Ok(run) => run,
             Err(error) if atom["formula"] == "structural_zero" => {
-                let message = error.to_string();
                 assert!(
-                    message.contains("every coordinate") && message.contains("constant"),
+                    matches!(
+                        error.peeled(),
+                        CausalError::Validate(ValidationError::NotApplicable { .. })
+                    ),
                     "{label}: structural-zero atom should refuse an uninformative refuter: {error}"
                 );
                 continue;

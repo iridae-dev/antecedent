@@ -117,7 +117,7 @@ fn continuous_float_uses_residual_support_and_skips_riesz() {
     assert!(names.iter().all(|n| n != "overlap.assessment"), "{names:?}");
     assert!(
         result.diagnostics.iter().any(|d| d.code.as_ref() == "refute.validator.not_applicable"
-            && d.message.contains("RieszSensitivity")),
+            && d.fields.iter().any(|(k, v)| k.as_ref() == "validator" && v.as_ref() == "riesz")),
         "continuous treatment must skip Riesz, diagnostics={:?}",
         result.diagnostics.iter().map(|d| (&*d.code, &*d.message)).collect::<Vec<_>>()
     );
@@ -177,12 +177,11 @@ fn degenerate_one_level_treatment_does_not_take_continuous_overlap() {
     // unpopulated (extrapolation), and it is not routed through continuous overlap.
     let err = result.err().expect("a one-level treatment has no control arm");
     assert_eq!(err.reason_code(), Some("arm_not_populated"), "{err}");
-    let message = err.to_string();
-    assert!(
-        message.contains(antecedent_core::reason_details::treatment_levels::LEVEL_NOT_POPULATED),
-        "{message}"
+    assert_eq!(
+        err.detail(),
+        Some(antecedent_core::reason_details::treatment_levels::LEVEL_NOT_POPULATED),
+        "{err}"
     );
-    assert!(!message.contains("continuous_support"), "{message}");
 }
 
 #[test]
@@ -211,10 +210,10 @@ fn propensity_weighting_refuses_non_binary_treatment() {
         .unwrap()
         .run(&ExecutionContext::for_tests(9))
         .unwrap_err();
-    let message = err.to_string();
-    assert!(
-        message.contains("treatment_level_undeclared"),
-        "IPW must refuse continuous treatment rather than dichotomize, got {message}"
+    assert_eq!(
+        err.reason_code(),
+        Some("treatment_level_undeclared"),
+        "IPW must refuse continuous treatment rather than dichotomize, got {err}"
     );
 }
 

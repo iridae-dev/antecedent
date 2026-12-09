@@ -4,6 +4,8 @@
 
 use thiserror::Error;
 
+use crate::retention::RetentionRefusal;
+
 /// Errors from incremental causal state.
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
 #[non_exhaustive]
@@ -35,9 +37,35 @@ pub enum StateError {
     /// Invalid event / configuration.
     #[error("invalid state event: {0}")]
     InvalidEvent(String),
+    /// A publication named a state version other than the current one.
+    #[error("invalid state event: stale commit: expected version {expected} but state is {actual}")]
+    StaleCommit {
+        /// Version the publication was made against.
+        expected: u64,
+        /// Version the state holds.
+        actual: u64,
+    },
+    /// A publication republished the data snapshot recorded before the latest data event.
+    #[error(
+        "invalid state event: query {query} republishes the data snapshot recorded before the \
+         latest data event; recompute on the current data before publishing"
+    )]
+    RepublishedBeforeDataEvent {
+        /// Query whose result was republished.
+        query: u64,
+    },
     /// An incremental update broke a premise of the retained likelihood state.
     #[error("incremental update refused: {0}")]
     UpdateRefused(UpdateRefusal),
+    /// A reduced retention mode was asked for an operation it no longer serves; the refusal
+    /// names the mode and the operation.
+    #[error(
+        "invalid state event: {} cannot serve {}; reload the rows of this source and rebuild from \
+         them",
+        .0.mode(),
+        .0.operation()
+    )]
+    RetentionRefused(RetentionRefusal),
 }
 
 /// The premise of a retained likelihood state that an incremental update broke.

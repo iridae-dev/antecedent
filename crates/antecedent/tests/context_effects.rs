@@ -201,9 +201,13 @@ fn jpcmci_plus_space_dummy_mv_pin() {
     );
     if expected["require_multivariate_diagnostic"].as_bool() == Some(true) {
         assert!(
-            result.diagnostics.iter().any(|d| d.message.contains("multivariate(k=2)")),
-            "expected multivariate(k=2) diagnostic; got {:?}",
+            result.diagnostics.iter().any(|d| d.code.as_ref() == "jpcmci_plus.pooled_frame"),
+            "expected the pooled-frame diagnostic; got {:?}",
             result.diagnostics
+        );
+        assert!(
+            result.algorithm.config.as_ref().contains("space_dummy_ci=MultivariateBlock"),
+            "the multivariate block test is recorded in the algorithm configuration"
         );
     }
     let observed_pairs: std::collections::BTreeSet<(u32, u32, u32)> = result

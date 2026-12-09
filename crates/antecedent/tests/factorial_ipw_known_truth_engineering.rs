@@ -2,7 +2,6 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(clippy::float_cmp, reason = "dyadic fixtures are compared exactly")]
 
 use std::sync::Arc;
 
@@ -56,14 +55,14 @@ fn factorial_route_matches_the_hand_computed_cells_and_contrasts() {
     let means: Vec<f64> = fit.multi_arm_values.iter().map(|(_, mean, _, _)| *mean).collect();
     let variances: Vec<f64> =
         fit.multi_arm_values.iter().map(|(_, _, variance, _)| *variance).collect();
-    assert_eq!(means, [2.0, 2.0, 2.0, 6.0]);
-    assert_eq!(variances, [1.875, 1.5, 3.0, 13.875]);
-    assert_eq!(fit.effect, 2.0);
-    assert_eq!(fit.second_factor_effect, Some(2.0));
-    assert_eq!(fit.factorial_interaction, Some(4.0));
-    assert_eq!(fit.variance_upper_bound, 20.25);
-    assert_eq!(fit.second_factor_variance, Some(20.25));
-    assert_eq!(fit.factorial_interaction_variance, Some(81.0));
+    antecedent_test_support::assert_all_bits_eq(&means, &[2.0, 2.0, 2.0, 6.0]);
+    antecedent_test_support::assert_all_bits_eq(&variances, &[1.875, 1.5, 3.0, 13.875]);
+    antecedent_test_support::assert_bits_eq(fit.effect, 2.0);
+    assert_eq!(fit.second_factor_effect.map(f64::to_bits), Some(2.0_f64.to_bits()));
+    assert_eq!(fit.factorial_interaction.map(f64::to_bits), Some(4.0_f64.to_bits()));
+    antecedent_test_support::assert_bits_eq(fit.variance_upper_bound, 20.25);
+    assert_eq!(fit.second_factor_variance.map(f64::to_bits), Some(20.25_f64.to_bits()));
+    assert_eq!(fit.factorial_interaction_variance.map(f64::to_bits), Some(81.0_f64.to_bits()));
     assert_eq!((fit.control_units, fit.treatment_units), (4, 4));
     assert!(fit.interval_95.is_none(), "two rows per cell publish no interval");
 }

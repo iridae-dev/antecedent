@@ -135,11 +135,18 @@ fn two_outcomes_under_two_interventions_recover_the_known_effects() {
     // Support is read per outcome over both intervened variables.
     let support: Vec<_> = diagnostics(&result, "gcm.counterfactual.support").collect();
     assert_eq!(support.len(), 2);
-    assert!(support[0].message.contains("outcome=y1") && support[1].message.contains("outcome=y2"));
-    assert!(support[0].message.contains("x1=") && support[0].message.contains("x2="));
+    let outcome_field = |d: &antecedent_core::Diagnostic| {
+        d.fields.iter().find(|(k, _)| k.as_ref() == "outcome").map(|(_, v)| v.to_string())
+    };
+    assert_eq!(outcome_field(support[0]).as_deref(), Some("y1"));
+    assert_eq!(outcome_field(support[1]).as_deref(), Some("y2"));
     let engine = diagnostics(&result, "gcm.counterfactual").next().unwrap();
-    assert!(engine.message.contains("control=[x1=0,x2=0]"), "{}", engine.message);
-    assert!(engine.message.contains("active=[x1=1,x2=1]"), "{}", engine.message);
+    let engine_field = |key: &str| {
+        engine.fields.iter().find(|(k, _)| k.as_ref() == key).map(|(_, v)| v.to_string())
+    };
+    assert_eq!(engine_field("control").as_deref(), Some("x1=0,x2=0"));
+    assert_eq!(engine_field("active").as_deref(), Some("x1=1,x2=1"));
+    assert_eq!(engine_field("outcomes").as_deref(), Some("2"));
     // The same contrast set through the compiled contrast-set route: one abduction, both outcomes
     // read from the same two worlds, recovering the same known effects.
     let ctx = ExecutionContext::for_tests(31);
@@ -262,7 +269,7 @@ fn single_outcome_results_are_unchanged_and_agree_with_the_contrast_set_route() 
         // One support diagnostic and the established wording: the single route is untouched.
         let support: Vec<_> = diagnostics(&old, "gcm.counterfactual.support").collect();
         assert_eq!(support.len(), 1, "{label}");
-        assert!(support[0].message.starts_with("observed treatment range="), "{label}");
+        assert!(support[0].fields.iter().all(|(k, _)| k.as_ref() != "outcome"), "{label}");
 
         let via_set = estimate(&data, &graph, single.clone().with_nested(true), inference, 0);
         let set = via_set.counterfactual_contrasts().expect("nesting selects the contrast set");

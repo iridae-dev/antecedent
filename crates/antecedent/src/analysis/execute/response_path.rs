@@ -870,12 +870,14 @@ impl super::Study {
         let mut response_scores = None;
         let response = if let InferenceMode::Bayesian(cfg) = &self.settings.inference {
             if cfg.has_transferred_source() && cfg.prior_mapping.is_none() && cfg.prior.is_none() {
-                return Err(CausalError::Unsupported {
-                    message: "Bayesian response prior transfer requires a response-specific \
+                return Err(crate::unsupported_reason!(
+"prior_transfer_not_hydrated",
+detail = antecedent_core::reason_details::bayesian_prior_transfer::RESPONSE_MAPPING_REQUIRED,
+"Bayesian response prior transfer requires a response-specific \
                               mapping (dose/intervention coordinate to outcome-regression \
                               coefficients); incompatible catalogs must not fall back to \
-                              isotropic priors",
-                });
+                              isotropic priors"
+));
             }
             let mut bayes = bayesian_gcomp(cfg, ctx);
             if cfg.has_transferred_source() {
@@ -1027,12 +1029,15 @@ pub(super) fn resolved_bayesian_response_estimator(
     ctx: &ExecutionContext,
 ) -> Result<antecedent_estimate::BayesianGComputationAte, CausalError> {
     if config.has_transferred_source() && config.prior_mapping.is_none() && config.prior.is_none() {
-        return Err(CausalError::Unsupported {
-            message: "Bayesian response prior transfer requires a response-specific \
+        return Err(crate::unsupported_reason!(
+            "prior_transfer_not_hydrated",
+            detail =
+                antecedent_core::reason_details::bayesian_prior_transfer::RESPONSE_MAPPING_REQUIRED,
+            "Bayesian response prior transfer requires a response-specific \
                       mapping (dose/intervention coordinate to outcome-regression \
                       coefficients); incompatible catalogs must not fall back to \
-                      isotropic priors",
-        });
+                      isotropic priors"
+        ));
     }
     let mut bayes = bayesian_gcomp(config, ctx);
     if config.has_transferred_source() {

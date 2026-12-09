@@ -115,7 +115,7 @@ fn arm_beta(values: &[f64], arm: usize) -> [f64; 4] {
 
 fn assert_beta(values: &[f64], arm: usize, a: f64, b: f64) {
     let [alpha, beta, mean, variance] = arm_beta(values, arm);
-    assert_eq!((alpha, beta), (a, b), "arm {arm} shape");
+    assert_eq!((alpha.to_bits(), beta.to_bits()), (a.to_bits(), b.to_bits()), "arm {arm} shape");
     assert!((mean - a / (a + b)).abs() < 1e-15, "arm {arm} mean {mean}");
     assert!((variance - beta_variance(a, b)).abs() < 1e-15, "arm {arm} variance {variance}");
 }
@@ -209,7 +209,6 @@ fn cells_06_a_constant_outcome_has_its_closed_form_and_a_zero_variance_statistic
             refusal.detail,
             antecedent_core::reason_details::adaptive_inference::INPUT_INVALID
         );
-        assert!(refusal.message.contains("zero sample variance"), "{}", refusal.message);
     }
     // With variation the same route answers: control {0, 2, ...} and treatment {1, 3, ...} are
     // separated, so the statistic exists.
@@ -232,10 +231,9 @@ fn cells_06_a_declared_weight_has_no_field_and_the_wire_declaration_refuses_it()
     for field in ["weights", "sampling_weights", "unit_weights"] {
         let mut weighted = json.clone();
         weighted[field] = serde_json::json!([1.0, 2.0, 1.0, 2.0, 1.0, 2.0, 1.0, 2.0]);
-        assert!(
-            serde_json::from_value::<DeclarationWire>(weighted).is_err(),
-            "`{field}` must be refused by the declaration"
-        );
+        let refused = serde_json::from_value::<DeclarationWire>(weighted)
+            .expect_err("the declaration has no weights field");
+        assert!(refused.is_data(), "`{field}` must be refused by the declaration: {refused}");
     }
 }
 
@@ -251,12 +249,10 @@ fn cells_06_an_arm_or_look_the_design_never_exercised_is_refused_not_extrapolate
     let refusal = session.analyse(&unknown_arm, &ctx()).unwrap_err();
     assert_eq!(refusal.code, "invalid_argument");
     assert_eq!(refusal.detail, antecedent_core::reason_details::adaptive_inference::INPUT_INVALID);
-    assert!(refusal.message.contains("two declared arms"));
     // A look beyond the declared interim analyses.
     let late = AdaptiveRequest::GroupSequential { look: 7, control_arm: 0, treatment_arm: 1 };
     let refusal = session.analyse(&late, &ctx()).unwrap_err();
     assert_eq!(refusal.detail, antecedent_core::reason_details::adaptive_inference::INPUT_INVALID);
-    assert!(refusal.message.contains("not one of the contract's interim analyses"));
     // A contrast of an arm with itself.
     let same = AdaptiveRequest::GroupSequential { look: 1, control_arm: 1, treatment_arm: 1 };
     let refusal = session.analyse(&same, &ctx()).unwrap_err();

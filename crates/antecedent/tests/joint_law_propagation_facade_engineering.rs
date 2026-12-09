@@ -294,7 +294,7 @@ fn the_artifact_replays_in_a_fresh_consumer_and_every_mutation_is_refused() {
     let bytes = claim.export().expect("export");
     let consumed = consume_joint_law_propagation_artifact(&bytes, Some(claim.identity()), &ctx())
         .expect("replays");
-    assert_eq!(consumed.value("mean"), claim.value("mean"));
+    assert_eq!(consumed.value("mean").map(f64::to_bits), claim.value("mean").map(f64::to_bits));
     assert_eq!(consumed.identity, claim.identity());
     // A retained identity that differs is refused.
     let error =

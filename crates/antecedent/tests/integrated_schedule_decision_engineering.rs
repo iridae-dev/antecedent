@@ -2,10 +2,9 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "the oracle compares exact dyadic values and floors exact nonnegative subject counts"
+    reason = "the oracle floors exact nonnegative subject counts"
 )]
 
 mod common;

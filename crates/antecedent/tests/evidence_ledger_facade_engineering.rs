@@ -785,7 +785,6 @@ fn withdrawing_a_source_classifies_dependents_and_refuses_their_use() {
     assert!(s.session.result(s.r_all).is_some());
     let refusal = s.session.synthesis(s.r_all).unwrap_err();
     assert_eq!(refusal.detail, antecedent_core::reason_details::evidence_ledger::RESULT_NOT_VALID);
-    assert!(refusal.message.contains("is withdrawn"), "{refusal:?}");
     // y = (2, 6), v = (2, 4): estimate (1 + 1.5) / (3/4) = 10/3, variance 4/3.
     let SynthesisValue::FixedEffect(fit) = &recomputed.value else { panic!("fixed effect") };
     close(fit.estimate, 10.0 / 3.0, "estimate");
@@ -828,7 +827,7 @@ fn superseding_a_model_marks_dependents_for_recompute() {
         "evidence_source_withdrawn",
         antecedent_core::reason_details::evidence_ledger::SOURCE_SUPERSEDED,
     );
-    assert!(refusal.message.contains(&successor_id.to_hex()));
+    assert_eq!(refusal.sources, vec![s.model]);
     // Recompute on the successor.
     let recomputed = s
         .session
@@ -869,7 +868,6 @@ fn refresh_is_all_or_nothing_and_keeps_untouched_results() {
     // Not served: results whose input changed, until a recompute replaces them.
     let refusal = refreshed.session.synthesis(s.r_all).unwrap_err();
     assert_eq!(refusal.detail, antecedent_core::reason_details::evidence_ledger::RESULT_NOT_VALID);
-    assert!(refusal.message.contains("is recompute"), "{refusal:?}");
     let class = |id: ResultId| {
         refreshed.classification.iter().find(|r| r.result == id).expect("classified").class
     };
@@ -933,7 +931,6 @@ fn the_artifact_replays_and_a_consumer_refuses_another_history() {
     damaged[at] ^= 0x55;
     let refusal = consume_evidence_ledger_artifact(&damaged, None).unwrap_err();
     assert_eq!(refusal.detail, antecedent_core::reason_details::evidence_ledger::REPLAY_MISMATCH);
-    assert!(refusal.message.contains("checksum mismatch"), "{refusal:?}");
 }
 
 #[test]

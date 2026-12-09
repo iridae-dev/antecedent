@@ -80,7 +80,7 @@ fn estimated_and_fixed_cuped_are_distinct_declarations() {
         Study::tabular(data.clone()).query(query).randomized_adjustment(ESTIMATED_CUPED)
     };
     let refused = |builder: antecedent::StudyBuilder| {
-        builder.build().expect_err("the declaration is refused").to_string()
+        builder.build().expect_err("the declaration is refused")
     };
     // Fixed and estimated CUPED are two adjustments: the pair is refused, as is ANCOVA beside
     // the estimated slope, and a covariate that is the outcome.
@@ -88,31 +88,33 @@ fn estimated_and_fixed_cuped_are_distinct_declarations() {
         base.clone().with_fixed_cuped(VariableId::from_raw(1), 1.3),
         base.clone().with_ancova(vec![VariableId::from_raw(2)]),
     ] {
-        assert!(refused(adjusted(query)).contains("estimated-slope CUPED"));
+        assert_eq!(refused(adjusted(query)).reason_code(), Some("option_not_applicable"));
     }
     let outcome_covariate =
         RandomizedAdjustment::EstimatedCuped { covariate: VariableId::from_raw(0) };
-    assert!(
+    assert_eq!(
         refused(
             Study::tabular(data.clone())
                 .query(base.clone())
                 .randomized_adjustment(outcome_covariate)
         )
-        .contains("estimated-slope CUPED")
+        .reason_code(),
+        Some("option_not_applicable")
     );
     // The estimator needs the covariate the adjustment names, and the adjustment no other
     // estimator.
-    assert!(
+    assert_eq!(
         refused(
             Study::tabular(data.clone())
                 .query(base.clone())
                 .estimator(EstimatorId::RandomizedEstimatedCupedHt)
         )
-        .contains("required_option_missing")
+        .reason_code(),
+        Some("required_option_missing")
     );
-    assert!(
-        refused(adjusted(base.clone()).estimator(EstimatorId::RandomizedHt))
-            .contains("option_not_applicable")
+    assert_eq!(
+        refused(adjusted(base.clone()).estimator(EstimatorId::RandomizedHt)).reason_code(),
+        Some("option_not_applicable")
     );
     let ctx = ExecutionContext::for_tests(0x7717_0B);
     let program = |builder: antecedent::StudyBuilder| {

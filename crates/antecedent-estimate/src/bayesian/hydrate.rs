@@ -545,9 +545,11 @@ pub fn hydrate_prior(
                     for (src, tgt) in pairs {
                         let (m, s) = quantity_moments(quantities, mean, sd, src)?;
                         let Some(&idx) = name_index.get(tgt.as_str()) else {
-                            return Err(EstimationError::stats_msg(format!(
-                                "hydrate_prior: unknown target coefficient name `{tgt}`"
-                            )));
+                            return Err(crate::util::refuse(
+                                antecedent_core::reason_code!("quantity_semantics_mismatch"),
+                                antecedent_core::reason_details::mapped_posterior_transfer::COEFFICIENT_MAP,
+                                &format!("hydrate_prior: unknown target coefficient name `{tgt}`"),
+                            ));
                         };
                         means[idx] = m;
                         let abs_var = (s * s).max(HYDRATE_VAR_FLOOR * sigma2);

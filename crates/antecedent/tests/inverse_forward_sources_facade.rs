@@ -13,11 +13,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "closed-form oracles; one scenario per test"
-)]
+#![allow(clippy::too_many_lines, reason = "closed-form oracles; one scenario per test")]
 
 use std::sync::Arc;
 

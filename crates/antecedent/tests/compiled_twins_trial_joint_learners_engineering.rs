@@ -3,8 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits are compared exactly")]
-
 use std::sync::Arc;
 
 use antecedent::Study;
@@ -174,8 +172,9 @@ mod trial {
         )
         .unwrap_err();
         assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
-        assert!(
-            error.to_string().contains(antecedent_core::reason_details::trial_aipw_caller_learners::BOOTSTRAP_NOT_SUPPORTED),
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::trial_aipw_caller_learners::BOOTSTRAP_NOT_SUPPORTED),
             "{error}"
         );
         // The direct kernel refuses the same request under the same code.
@@ -408,7 +407,16 @@ mod joint_cells {
             &*propensity_factory,
         )
         .unwrap_err();
-        assert!(direct.to_string().contains("caller factories cannot be combined"), "{direct}");
+        assert_eq!(
+            direct.coded_refusal().map(|(code, message)| (code, message.detail())),
+            Some((
+                "option_not_applicable",
+                Some(
+                    antecedent_core::reason_details::joint_cells_caller_learners::BUILT_IN_LEARNER_DECLARED
+                )
+            )),
+            "{direct}"
+        );
         // The compiled route refuses it at compile, before anything is bound or fitted.
         let error = Study::compile_joint_cells_learners(JointCellsLearnersRequest::new(
             data,
@@ -421,8 +429,11 @@ mod joint_cells {
         ))
         .unwrap_err();
         assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
-        assert!(
-            error.to_string().contains(antecedent_core::reason_details::joint_cells_caller_learners::BUILT_IN_LEARNER_DECLARED),
+        assert_eq!(
+            error.detail(),
+            Some(
+                antecedent_core::reason_details::joint_cells_caller_learners::BUILT_IN_LEARNER_DECLARED
+            ),
             "{error}"
         );
     }

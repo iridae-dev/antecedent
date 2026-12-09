@@ -93,12 +93,22 @@ pub(crate) const PANEL_RESPONSE_CLASS_REFUSAL: &str = concat!(
 );
 
 /// Refusal for a panel class multi-step Sustained run under a discovery split.
-pub(crate) const PANEL_CLASS_SEQUENTIAL_SPLIT_REFUSAL: &str =
-    "class-aware multi-step sustained requires no discovery-estimation split";
+fn panel_class_sequential_split_refusal() -> CausalError {
+    crate::unsupported_reason!(
+        "route_not_supported",
+        detail = antecedent_core::reason_details::panel_route::CLASS_SEQUENTIAL_SPLIT,
+        "class-aware multi-step sustained requires no discovery-estimation split"
+    )
+}
 
 /// Refusal for a transferred or informative prior on panel class multi-step Sustained.
-pub(crate) const PANEL_CLASS_SEQUENTIAL_PRIOR_REFUSAL: &str =
-    "multi-step Sequence transfer stays refused on incomplete classes";
+fn panel_class_sequential_prior_refusal() -> CausalError {
+    crate::unsupported_reason!(
+        "route_not_supported",
+        detail = antecedent_core::reason_details::panel_route::CLASS_SEQUENTIAL_PRIOR,
+        "multi-step Sequence transfer stays refused on incomplete classes"
+    )
+}
 
 /// Single owner for panel data-route supports. Build, prepare, compile, and
 /// execute consult this; they do not restate the same refusals.
@@ -133,10 +143,14 @@ pub(crate) fn panel_shared_regularity(
     let first = &panel.unit(0).map_err(CausalError::rejected)?.series.time_index().regularity;
     if panel.units().iter().any(|unit| &unit.series.time_index().regularity != first) {
         return Err(CausalError::Compile {
-            message: "panel analysis requires every panel unit to share one time-index \
-                      regularity: a horizon step would otherwise mean a different duration in \
-                      different units; align the units first"
-                .into(),
+            message: format!(
+                "{}{}: {}: panel analysis requires every panel unit to share one time-index \
+                 regularity: a horizon step would otherwise mean a different duration in \
+                 different units; align the units first",
+                crate::error::REASON_PREFIX,
+                antecedent_core::reason_code!("invalid_argument"),
+                antecedent_core::reason_details::panel_route::REGULARITY_MIXED,
+            ),
         });
     }
     Ok(first.clone())
@@ -170,12 +184,12 @@ fn refuse_unsupported_panel_effect(
     // discovery rows would be reused for estimation, and the per-unit sequential
     // g-computation has no mapping for a transferred coefficient prior.
     if split.is_some() {
-        return Err(CausalError::Unsupported { message: PANEL_CLASS_SEQUENTIAL_SPLIT_REFUSAL });
+        return Err(panel_class_sequential_split_refusal());
     }
     if let InferenceMode::Bayesian(cfg) = inference
         && (cfg.prior.is_some() || cfg.prior_artifact.is_some() || cfg.external_compose.is_some())
     {
-        return Err(CausalError::Unsupported { message: PANEL_CLASS_SEQUENTIAL_PRIOR_REFUSAL });
+        return Err(panel_class_sequential_prior_refusal());
     }
     Ok(())
 }

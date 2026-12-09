@@ -18,7 +18,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits of both paths are compared exactly")]
 #![allow(
     deprecated,
     reason = "the twins call the direct facade entries the compiled routes replace"
@@ -156,7 +155,8 @@ mod dose_grid {
             .fit;
         let contrast = fit.row.contrast.as_ref().unwrap();
         assert!((contrast.estimate - 7.2).abs() < 1e-9, "{}", contrast.estimate);
-        assert_eq!(fit.smoothing_bias_bound, vec![0.0]);
+        assert_eq!(fit.smoothing_bias_bound.len(), 1);
+        assert!(antecedent_test_support::within(fit.smoothing_bias_bound[0], 0.0, 0.0));
         assert!(fit.band.is_none());
     }
 }

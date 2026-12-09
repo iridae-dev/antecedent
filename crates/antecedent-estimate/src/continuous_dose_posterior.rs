@@ -167,9 +167,13 @@ pub fn fixed_dose_policy_posterior(
         let mut functionals = Vec::new();
         for target in [policy[*group], reference[*group]] {
             if target - h < lo || target + h > hi {
-                return Err(EstimationError::data_msg(format!(
-                    "the window of group {group:?} at dose {target} leaves the declared support; boundary kernels are not supported"
-                )));
+                return Err(EstimationError::refused_detail(
+                    antecedent_core::reason_code!("transport_support_failure"),
+                    antecedent_core::reason_details::dose_response::GRID_OUTSIDE_DOSE_SUPPORT,
+                    format!(
+                        "the window of group {group:?} at dose {target} leaves the declared support; boundary kernels are not supported"
+                    ),
+                ));
             }
             let local = members.iter().filter(|i| (rows.dose[**i] - target).abs() < h).count();
             if local < window.min_local_support {

@@ -27,7 +27,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::too_many_lines,
@@ -336,7 +335,10 @@ fn the_chain_recovers_the_closed_form_population_effect_and_names_every_stage() 
         .unwrap();
         let draws = measured.draws();
         assert_eq!(draws.draw_count, DRAWS);
-        assert!(draws.draws.iter().all(|&value| value == 0.0 || value == 1.0));
+        assert!(draws.draws.iter().all(|&value| {
+            antecedent_test_support::within(value, 0.0, 0.0)
+                || antecedent_test_support::bits_eq(value, 1.0)
+        }));
         assert!(!draws.declaration_identity.is_empty() && !draws.data_identity.is_empty());
         assert_eq!(
             antecedent::data::TableView::row_count(&measured.completed_table(0).unwrap()),

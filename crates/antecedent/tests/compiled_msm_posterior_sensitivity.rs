@@ -13,13 +13,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::many_single_char_names,
     clippy::too_many_lines,
     clippy::needless_range_loop,
-    reason = "bits are compared exactly; the fixture is small and uses model notation"
+    reason = "the fixture is small and uses model notation"
 )]
 
 use std::sync::Arc;
@@ -114,10 +113,10 @@ impl Regime {
         for _ in 0..n {
             let first = s.normal();
             let p1 = if first > 0.0 { 0.7 } else { 0.3 };
-            let a1 = s.bernoulli(p1) == 1.0;
+            let a1 = s.bernoulli(p1).to_bits() == 1.0_f64.to_bits();
             let second = 0.5 * f64::from(a1) + s.normal();
             let p2 = if second > 0.0 { 0.65 } else { 0.35 };
-            let a2 = s.bernoulli(p2) == 1.0;
+            let a2 = s.bernoulli(p2).to_bits() == 1.0_f64.to_bits();
             y.push(1.0 + 2.0 * f64::from(a1) + 1.5 * f64::from(a2) + 0.8 * first + s.normal());
             l1.push(first);
             l2.push(second);

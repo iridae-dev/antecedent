@@ -9,7 +9,6 @@
     clippy::doc_markdown,
     reason = "The assurance runner parses the machine-readable assay identifiers verbatim."
 )]
-#![allow(clippy::float_cmp, reason = "the hand atoms and verdict flags are exact in binary")]
 
 mod common;
 
@@ -358,7 +357,13 @@ fn joint_outcome_bridge_maps_each_weighted_row() {
     let published_mean = image.distribution.mean(1).unwrap();
     let passed = got.len() == want.len()
         && got.iter().zip(&want).all(|(g, w)| (g - w).abs() < 1e-12)
-        && image.distribution.metadata().weights.as_deref() == Some(&weights[..])
+        && image.distribution.metadata().weights.as_deref().is_some_and(|published| {
+            published.len() == weights.len()
+                && published
+                    .iter()
+                    .zip(&weights)
+                    .all(|(a, b)| antecedent_test_support::bits_eq(*a, *b))
+        })
         && (published_mean - mean_difference).abs() < 1e-12
         && (mean_difference - 5.0 / 6.0).abs() < 1e-12;
     assert!(passed, "{got:?} against {want:?}, mean {published_mean}");
@@ -503,7 +508,11 @@ fn bridge_interval_threshold_reads_the_endpoints_strictly() {
         };
         assert!(
             agrees
-                && decision.endpoints == endpoints
+                && decision
+                    .endpoints
+                    .iter()
+                    .zip(&endpoints)
+                    .all(|(a, b)| antecedent_test_support::within(*a, *b, 0.0))
                 && (decision.attained_mass.unwrap() - mass).abs() < 1e-12,
             "cutoff {threshold}: {:?} on {:?}",
             decision.verdict,
@@ -512,7 +521,8 @@ fn bridge_interval_threshold_reads_the_endpoints_strictly() {
         let above_flag = f64::from(u8::from(matches!(decision.verdict, ThresholdVerdict::Above)));
         let below_flag = f64::from(u8::from(matches!(decision.verdict, ThresholdVerdict::Below)));
         assert!(
-            above_flag == want_above && below_flag == want_below,
+            antecedent_test_support::bits_eq(above_flag, want_above)
+                && antecedent_test_support::bits_eq(below_flag, want_below),
             "cutoff {threshold}: {:?}",
             decision.verdict
         );

@@ -135,10 +135,6 @@ fn unit_histories_do_not_supply_the_target_law(with_law: &ScientificTarget) {
             .contains(antecedent_core::reason_details::temporal_transport::TARGET_LAW_MISSING),
         "{from_histories}"
     );
-    assert!(
-        from_histories.contains("unit histories do not supply the target law"),
-        "{from_histories}"
-    );
 }
 
 #[test]
@@ -161,7 +157,6 @@ fn history_indexed_law_supports_the_two_step_horizon_and_reloads() {
         missing.contains(antecedent_core::reason_details::temporal_transport::TARGET_LAW_MISSING),
         "{missing}"
     );
-    assert!(missing.contains("unit histories do not supply the target law"), "{missing}");
 
     let source_laws = data
         .laws()
@@ -177,10 +172,6 @@ fn history_indexed_law_supports_the_two_step_horizon_and_reloads() {
     assert!(
         from_experiments
             .contains(antecedent_core::reason_details::temporal_transport::TARGET_LAW_MISSING),
-        "{from_experiments}"
-    );
-    assert!(
-        from_experiments.contains("unit histories do not supply the target law"),
         "{from_experiments}"
     );
 

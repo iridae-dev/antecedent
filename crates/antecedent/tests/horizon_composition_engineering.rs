@@ -129,7 +129,11 @@ fn coupled_horizons_compose_with_the_spread_of_the_realizations() {
 fn horizons_fit_one_by_one_are_refused_not_paired_by_index() {
     let refused = horizon_draws(&response(None), 0).expect_err("no joint realizations retained");
     refused.validate().expect("a well-formed refusal");
-    assert!(refused.detail.contains("horizon_draws_not_joint"));
+    assert!(
+        refused.detail.contains(
+            antecedent_core::reason_details::joint_law_propagation::HORIZON_DRAWS_NOT_JOINT
+        )
+    );
     assert!(refused.remedy.is_some());
     // A dose outside the grid and a wrong coefficient count are refused with their own detail.
     let rows = coupled_rows();

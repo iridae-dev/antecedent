@@ -25,11 +25,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "the weights are compared by their bits and the fixtures read small literals"
-)]
-
 use std::sync::Arc;
 
 use antecedent::identify::{GeneralizedAdjustmentIdentifier, IdentificationEnvelope};

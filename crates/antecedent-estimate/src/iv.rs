@@ -782,7 +782,9 @@ fn wald_ratio(
     let outcome = arm_moments(instrument_arms, y);
     let treatment = arm_moments(instrument_arms, t);
     if outcome.n[0] == 0 || outcome.n[1] == 0 {
-        return Err(EstimationError::data_msg(
+        return Err(EstimationError::refused_detail(
+            "invalid_argument",
+            antecedent_core::reason_details::iv_wald::INSTRUMENT_ARM_ABSENT,
             "Wald IV requires both instrument arms (Z=0 and Z=1) to be present",
         ));
     }

@@ -12,8 +12,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits are compared exactly")]
-
 use antecedent::analysis::claim_decision_programs::{
     ContractSource, IdentifiedAction, IdentifiedSetCarrier, SuppliedClaimSet,
     compile_contract_decision, compile_decision_functional, compile_identified_set_decision,
@@ -198,7 +196,8 @@ fn compiled_supplied_claims_equal_the_direct_adapters_and_evaluation() {
     // structural spread of A is kept as {5, 6}, never averaged.
     assert_eq!(compiled.decision.structural.verdict, StructuralVerdict::InvariantBest("A".into()));
     assert_eq!(compiled.decision.robust.verdict, RobustVerdict::StructurallyRobust("A".into()));
-    assert_eq!(compiled.decision.structural.actions[0].range, Some((5.0, 6.0)));
+    let range = compiled.decision.structural.actions[0].range.expect("a structural range");
+    assert_eq!((range.0.to_bits(), range.1.to_bits()), (5.0_f64.to_bits(), 6.0_f64.to_bits()));
 }
 
 #[test]
@@ -314,8 +313,8 @@ fn compiled_identified_sets_equal_evaluate_identified_sets() {
         result.verdict,
         IdentifiedVerdict::NoNecessarilyBest { possibly_optimal: vec!["A".into(), "B".into()] }
     );
-    assert_eq!(result.actions[0].max_regret, Some(4.0));
-    assert_eq!(result.actions[1].max_regret, Some(4.0));
+    assert_eq!(result.actions[0].max_regret.map(f64::to_bits), Some(4.0_f64.to_bits()));
+    assert_eq!(result.actions[1].max_regret.map(f64::to_bits), Some(4.0_f64.to_bits()));
     let maximin =
         ab_contract(DecisionCriterion::PosteriorExpectedUtility, StructuralPolicy::Maximin);
     let result = compile_identified_set_decision(
@@ -470,9 +469,9 @@ fn compiled_contract_on_a_law_equals_evaluate_contract() {
 
     // A pays x*y = 0 on both rows; B the constant 1; X pays x, 0 or 2, so 1 in expectation and
     // ties B. Only the joint rows give A's 0: independent marginals would give E[x]E[y] = 1.
-    assert_eq!(compiled.actions[0].expected_utility, 0.0);
-    assert_eq!(compiled.actions[1].expected_utility, 1.0);
-    assert_eq!(compiled.actions[2].expected_utility, 1.0);
+    assert_eq!(compiled.actions[0].expected_utility.abs().to_bits(), 0_u64);
+    assert_eq!(compiled.actions[1].expected_utility.to_bits(), 1.0_f64.to_bits());
+    assert_eq!(compiled.actions[2].expected_utility.to_bits(), 1.0_f64.to_bits());
 }
 
 #[test]
@@ -513,8 +512,8 @@ fn compiled_contract_on_means_equals_evaluate_contract_on_means() {
         "propagation_chain.contract_law_decision",
     );
     // 2 * 1 - 1 = 1 and 2 * 5 - 1 = 9.
-    assert_eq!(compiled.actions[0].expected_utility, 1.0);
-    assert_eq!(compiled.actions[1].expected_utility, 9.0);
+    assert_eq!(compiled.actions[0].expected_utility.to_bits(), 1.0_f64.to_bits());
+    assert_eq!(compiled.actions[1].expected_utility.to_bits(), 9.0_f64.to_bits());
     assert_eq!(compiled.verdict, Verdict::UniquelyOptimal("treat".into()));
 }
 
@@ -539,8 +538,8 @@ fn compiled_decision_functional_equals_evaluate_functional() {
             .unwrap()
             .value
     };
-    assert_eq!(value(DecisionFunctional::Expectation), 1.0);
-    assert_eq!(value(DecisionFunctional::Variance), 1.0);
+    assert_eq!(value(DecisionFunctional::Expectation).to_bits(), 1.0_f64.to_bits());
+    assert_eq!(value(DecisionFunctional::Variance).to_bits(), 1.0_f64.to_bits());
 }
 
 #[test]

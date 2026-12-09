@@ -386,7 +386,12 @@ pub fn exercise_frequentist_boundary(
         evidence: PanelExperimentEvidence { model, prior_origins: vec![], experiment, mapping },
     };
     let refused = prepared.with_experiment(update.clone(), &ledger).err().expect("refused");
-    assert!(format!("{refused:?}").contains("cannot become a Bayesian experimental prior"));
+    assert!(matches!(refused, JointPanelError::Unsupported(_)), "{refused:?}");
+    assert_eq!(
+        refused.detail(),
+        Some(antecedent_core::reason_details::joint_panel::EXPERIMENT_PRIOR_NOT_BAYESIAN),
+        "{refused:?}"
+    );
     assert!(original.condition_experiment(update, &ledger, ctx).is_err());
 }
 
@@ -732,10 +737,15 @@ fn verify_origin_refusals(
         ctx,
     )
     .unwrap();
-    assert!(
-        matches!(frequentist.with_experiment(update.clone(), ledger),
-        Err(JointPanelError::Unsupported(reason)) if reason.contains("cluster sampling draws")),
-        "a correctly declared frequentist procedure must refuse reinterpretation as an experimental posterior"
+    let refused = frequentist
+        .with_experiment(update.clone(), ledger)
+        .err()
+        .expect("a correctly declared frequentist procedure must refuse reinterpretation as an experimental posterior");
+    assert!(matches!(refused, JointPanelError::Unsupported(_)), "{refused:?}");
+    assert_eq!(
+        refused.detail(),
+        Some(antecedent_core::reason_details::joint_panel::EXPERIMENT_PRIOR_NOT_BAYESIAN),
+        "{refused:?}"
     );
     let mut wrong = update.clone();
     wrong.bridge.estimand_bridge = None;

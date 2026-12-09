@@ -15,10 +15,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::type_complexity,
     clippy::too_many_lines,
-    reason = "the bits are compared exactly; each case table spells its hyperparameters and sources inline"
+    reason = "each case table spells its hyperparameters and sources inline"
 )]
 
 use std::sync::Arc;
@@ -671,5 +670,5 @@ fn the_conflict_shrunk_composition_equals_the_direct_path_and_binds_its_policy_a
     #[allow(deprecated)]
     let direct_refusal =
         apply_conflict_and_compose_kernel(&sources, &baseline, &invalid, &[]).unwrap_err();
-    assert_eq!(refused.to_string(), direct_refusal.to_string());
+    assert_eq!(refused, direct_refusal);
 }

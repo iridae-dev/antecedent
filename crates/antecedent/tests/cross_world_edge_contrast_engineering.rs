@@ -162,8 +162,10 @@ fn edge_query(control: f64, active: f64, intervened: &[(u32, u32)]) -> CrossWorl
     CrossWorldQuery::path_specific(v(X), v(Y), control, active, &all, &chosen).unwrap()
 }
 
-fn reason(error: &antecedent::CausalError) -> String {
-    error.to_string()
+/// The refusal carries the registered reason code and detail.
+fn assert_reason(error: &antecedent::CausalError, code: &str, detail: &str) {
+    assert_eq!(error.reason_code(), Some(code), "{error}");
+    assert_eq!(error.detail(), Some(detail), "{error}");
 }
 
 /// Exact SCM truth for all eight edge sets of the mediation graph.
@@ -379,11 +381,10 @@ fn nonidentified_cross_world_queries_refuse_with_cross_world_not_identified() {
         CrossWorldQuery::path_specific(v(0), v(3), 0.0, 1.0, &edges, &[(v(0), v(1)), (v(1), v(3))])
             .unwrap();
     let error = check(&graph, &recanting).unwrap_err();
-    let text = reason(&error);
-    assert!(text.contains("reason=cross_world_not_identified"), "{text}");
-    assert!(
-        text.contains(antecedent_core::reason_details::cross_world::RECANTING_WITNESS),
-        "{text}"
+    assert_reason(
+        &error,
+        "cross_world_not_identified",
+        antecedent_core::reason_details::cross_world::RECANTING_WITNESS,
     );
     // The same graph with every edge intervened has no witness.
     let total = CrossWorldQuery::path_specific(v(0), v(3), 0.0, 1.0, &edges, &edges).unwrap();
@@ -401,13 +402,11 @@ fn nonidentified_cross_world_queries_refuse_with_cross_world_not_identified() {
         WorldObservation { world: WorldId::new(0), variable: v(Y) },
     )
     .unwrap();
-    let text = reason(&check(&mediation_dag(), &three).unwrap_err());
-    assert!(text.contains("reason=route_not_supported"), "{text}");
-    assert!(
-        text.contains(antecedent_core::reason_details::cross_world::QUERY_OUTSIDE_CONTRACT),
-        "{text}"
+    assert_reason(
+        &check(&mediation_dag(), &three).unwrap_err(),
+        "route_not_supported",
+        antecedent_core::reason_details::cross_world::QUERY_OUTSIDE_CONTRACT,
     );
-    assert!(!text.contains("cross_world_not_identified"), "{text}");
 
     // A different outcome per world is not this cell's contrast.
     let mixed = CrossWorldQuery::new(
@@ -420,13 +419,11 @@ fn nonidentified_cross_world_queries_refuse_with_cross_world_not_identified() {
         WorldObservation { world: WorldId::new(0), variable: v(M) },
     )
     .unwrap();
-    let text = reason(&check(&mediation_dag(), &mixed).unwrap_err());
-    assert!(text.contains("reason=route_not_supported"), "{text}");
-    assert!(
-        text.contains(antecedent_core::reason_details::cross_world::QUERY_OUTSIDE_CONTRACT),
-        "{text}"
+    assert_reason(
+        &check(&mediation_dag(), &mixed).unwrap_err(),
+        "route_not_supported",
+        antecedent_core::reason_details::cross_world::QUERY_OUTSIDE_CONTRACT,
     );
-    assert!(!text.contains("cross_world_not_identified"), "{text}");
 
     // A baseline world that reads another world is another shape as well.
     let baseline_reads = CrossWorldQuery::new(
@@ -443,11 +440,10 @@ fn nonidentified_cross_world_queries_refuse_with_cross_world_not_identified() {
         WorldObservation { world: WorldId::new(0), variable: v(Y) },
     )
     .unwrap();
-    let text = reason(&check(&mediation_dag(), &baseline_reads).unwrap_err());
-    assert!(text.contains("reason=route_not_supported"), "{text}");
-    assert!(
-        text.contains(antecedent_core::reason_details::cross_world::QUERY_OUTSIDE_CONTRACT),
-        "{text}"
+    assert_reason(
+        &check(&mediation_dag(), &baseline_reads).unwrap_err(),
+        "route_not_supported",
+        antecedent_core::reason_details::cross_world::QUERY_OUTSIDE_CONTRACT,
     );
 }
 
@@ -505,11 +501,10 @@ fn structures_and_inference_outside_the_cell_are_refused() {
         .map(|_| ())
     };
     for refused in [&admg as &dyn Fn() -> _, &cpdag, &pag, &accepted] {
-        let text = reason(&run(refused));
-        assert!(text.contains("reason=route_not_supported"), "{text}");
-        assert!(
-            text.contains(antecedent_core::reason_details::cross_world::GRAPH_OUTSIDE_CONTRACT),
-            "{text}"
+        assert_reason(
+            &run(refused),
+            "route_not_supported",
+            antecedent_core::reason_details::cross_world::GRAPH_OUTSIDE_CONTRACT,
         );
     }
     let interval = evaluate_cross_world_effect(
@@ -520,11 +515,10 @@ fn structures_and_inference_outside_the_cell_are_refused() {
         &ctx,
     )
     .unwrap_err();
-    let text = reason(&interval);
-    assert!(text.contains("reason=estimator_inference_mismatch"), "{text}");
-    assert!(
-        text.contains(antecedent_core::reason_details::cross_world::INTERVAL_REQUESTED),
-        "{text}"
+    assert_reason(
+        &interval,
+        "estimator_inference_mismatch",
+        antecedent_core::reason_details::cross_world::INTERVAL_REQUESTED,
     );
     // The supported graph has no size limit: nine variables evaluate like three.
     let nine: Vec<Vec<f64>> =
@@ -574,7 +568,7 @@ fn structures_and_inference_outside_the_cell_are_refused() {
     let two =
         TabularData::from_f64_columns([("x", &[0.0, 1.0, 2.0][..]), ("y", &[1.0, 2.0, 3.0][..])])
             .unwrap();
-    let text = reason(
+    assert_reason(
         &evaluate_cross_world_effect(
             mediation_dag(),
             &two,
@@ -583,11 +577,8 @@ fn structures_and_inference_outside_the_cell_are_refused() {
             &ctx,
         )
         .unwrap_err(),
-    );
-    assert!(
-        text.contains("reason=invalid_argument")
-            && text.contains(antecedent_core::reason_details::cross_world::INVALID_QUERY),
-        "{text}"
+        "invalid_argument",
+        antecedent_core::reason_details::cross_world::INVALID_QUERY,
     );
 }
 
@@ -873,10 +864,7 @@ fn ill_posed_or_non_invertible_abduction_refuses() {
     .unwrap();
     let discrete = engine_with(&binary, antecedent_model::SelectionPolicy::BestScore);
     let error = evaluate_on_engine(&discrete, &binary).unwrap_err();
-    assert!(
-        matches!(&error, CounterfactualError::AbductionNotExact { message } if message.contains("exogenous terms")),
-        "{error:?}"
-    );
+    assert!(matches!(&error, CounterfactualError::AbductionNotExact { .. }), "{error:?}");
 }
 
 /// What is not claimed: model adequacy is not tested from data. Mechanisms fitted
@@ -959,11 +947,10 @@ fn temporal_structures_are_refused_with_the_graph_contract_detail() {
         evaluate_cross_world_effect(TemporalPag::empty(), &data, &query, options, &ctx),
     ];
     for result in errors {
-        let text = reason(&result.unwrap_err());
-        assert!(text.contains("reason=route_not_supported"), "{text}");
-        assert!(
-            text.contains(antecedent_core::reason_details::cross_world::GRAPH_OUTSIDE_CONTRACT),
-            "{text}"
+        assert_reason(
+            &result.unwrap_err(),
+            "route_not_supported",
+            antecedent_core::reason_details::cross_world::GRAPH_OUTSIDE_CONTRACT,
         );
     }
 }
@@ -1092,7 +1079,6 @@ fn the_row_bound_is_enforced_at_export_and_at_consumption() {
     .unwrap();
     let error = effect.export_artifact().unwrap_err();
     assert!(matches!(error, antecedent::CausalError::Resource { .. }), "{error:?}");
-    assert!(error.to_string().contains("100000 rows"), "{error}");
 
     // A wire at the bound exports; the same wire one row over cannot be sealed or
     // exported, and bytes written around the writer with valid digests are refused

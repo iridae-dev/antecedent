@@ -211,7 +211,9 @@ fn multi_env_pulse_pools_every_environment() {
     assert!(
         forward.diagnostics.iter().any(|d| {
             d.code.as_ref() == "estimate.temporal_effect.panel.estimand"
-                && d.message.contains("environment")
+                && d.fields
+                    .iter()
+                    .any(|(k, v)| k.as_ref() == "cluster" && v.as_ref() == "environment")
         }),
         "the pooled multi-environment estimand must be named"
     );

@@ -14,11 +14,7 @@
 //! Seeds: the adapter refuses a context whose master seed is not the contract's, so the direct
 //! run and the study share one context; the marginals are seeded by that context's master seed.
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "integration test with deterministic fixtures and bitwise comparisons"
-)]
+#![allow(clippy::too_many_lines, reason = "integration test with deterministic fixtures")]
 
 use antecedent::analysis::selective_discovery::{
     CiTestSpec, StaticAlgorithm, StaticDiscoveryContract, StaticSelectiveDiscovery,

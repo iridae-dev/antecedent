@@ -625,9 +625,10 @@ impl PreparedStudy<JointPanelState> {
             ));
         }
         if !matches!(self.request().options.inference, engine::PanelInference::Bayesian { .. }) {
-            return Err(JointPanelError::Unsupported(
-                "cluster sampling draws cannot become a Bayesian experimental prior".into(),
-            ));
+            return Err(JointPanelError::Unsupported(format!(
+                "{}: cluster sampling draws cannot become a Bayesian experimental prior",
+                antecedent_core::reason_details::joint_panel::EXPERIMENT_PRIOR_NOT_BAYESIAN
+            )));
         }
         let lowered = experiment_program(
             ExperimentOperation::Condition,

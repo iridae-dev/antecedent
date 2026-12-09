@@ -8,8 +8,6 @@
 //! first prepared and fitted, so every refusal below is of a route that works.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(clippy::float_cmp, reason = "fixture values and categorical codes are compared exactly")]
-
 #[path = "../../../examples/rust/joint_panel_fixture.rs"]
 mod fixture;
 use antecedent::analysis::joint_panel::JointPanelFit;
@@ -30,7 +28,8 @@ use antecedent_data::{
     OwnedColumnarStorage, PanelData, PanelUnit, SamplingRegularity, TimeIndex, TimeSeriesData,
     UnknownCategoryPolicy, ValidityBitmap,
 };
-use antecedent_estimate::joint_panel::PanelInference;
+use antecedent_estimate::joint_panel::{PanelError, PanelInference};
+use antecedent_test_support::{assert_all_bits_eq, within};
 use std::sync::Arc;
 
 const INTERVAL_NS: u64 = 604_800_000_000_000;
@@ -407,13 +406,21 @@ fn cells_03_joint_panel_refuses_weights_it_has_no_likelihood_for() {
         .with_unit_series(0, data.units()[0].series.with_weights(varying.into()).unwrap())
         .unwrap();
     let error = refusal(Study::prepare_joint_panel(varying, request.clone(), &ctx()));
-    assert!(matches!(&error, JointPanelError::Compile(_)), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::joint_panel::WEIGHT_VARIES_IN_UNIT),
+        "{error}"
+    );
     // A unit with no weight among weighted units has no declared inclusion probability.
     let one = data
         .with_unit_series(0, data.units()[0].series.with_weights(vec![2.0; rows].into()).unwrap())
         .unwrap();
     let error = refusal(Study::prepare_joint_panel(one, request.clone(), &ctx()));
-    assert!(matches!(&error, JointPanelError::Compile(_)), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::joint_panel::WEIGHTS_PARTIAL),
+        "{error}"
+    );
     // The weighted objective is a pseudo-likelihood: only its weighted cluster sandwich is a
     // covariance. A parametric bootstrap or a posterior would misstate its precision.
     let unequal = weighted(&data, &[1.0, 2.0, 1.0, 3.0]);
@@ -426,7 +433,11 @@ fn cells_03_joint_panel_refuses_weights_it_has_no_likelihood_for() {
     ] {
         let request = fixture::request(&data, false, inference);
         let error = refusal(Study::prepare_joint_panel(unequal.clone(), request, &ctx()));
-        assert!(error.to_string().contains("weighted group-cluster sandwich"), "{error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::joint_panel::WEIGHTED_INFERENCE_UNSUPPORTED),
+            "{error}"
+        );
     }
     // A time-varying mechanism is selected on complete, equally weighted series.
     let mut temporal = plain_request(&data);
@@ -444,7 +455,11 @@ fn cells_03_joint_panel_refuses_weights_it_has_no_likelihood_for() {
         path_prior_sd: 1.0,
     });
     let error = refusal(Study::prepare_joint_panel(unequal, temporal, &ctx()));
-    assert!(error.to_string().contains("complete, equally weighted series"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::joint_panel::WEIGHTED_TEMPORAL_UNSUPPORTED),
+        "{error}"
+    );
 }
 
 #[test]
@@ -459,14 +474,20 @@ fn cells_03_joint_panel_refuses_a_missing_cell_in_every_role_without_a_declared_
             }
         });
         let error = refusal(Study::prepare_joint_panel(missing, request.clone(), &ctx()));
-        assert!(
-            matches!(&error, JointPanelError::Engine(_) | JointPanelError::Compile(_)),
-            "column {column}: {error}"
-        );
+        let detail = if column == 4 {
+            antecedent_core::reason_details::joint_panel::SEASON_LEVEL_INVALID
+        } else {
+            antecedent_core::reason_details::joint_panel::MISSING_CELL_WITHOUT_POLICY
+        };
+        assert_eq!(error.detail(), Some(detail), "column {column}: {error}");
     }
     let invalid = invalid_cell_panel(&data, 2, 10, 0.0);
     let error = refusal(Study::prepare_joint_panel(invalid, request.clone(), &ctx()));
-    assert!(matches!(&error, JointPanelError::Engine(_) | JointPanelError::Compile(_)), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::joint_panel::MISSING_CELL_WITHOUT_POLICY),
+        "{error}"
+    );
 }
 
 #[test]
@@ -736,12 +757,13 @@ fn cells_03_joint_panel_dummy_codes_a_categorical_channel_with_a_declared_level_
         for (row, ((value, low), high)) in
             original.iter().zip(low.iter()).zip(high.iter()).enumerate()
         {
-            assert_eq!(*low, f64::from(u8::from(level_of(*value, row) == 1)));
-            assert_eq!(*high, f64::from(u8::from(level_of(*value, row) == 2)));
+            // An indicator the coding built is zero or one; a zero may carry either sign.
+            assert!(within(*low, f64::from(u8::from(level_of(*value, row) == 1)), 0.0));
+            assert!(within(*high, f64::from(u8::from(level_of(*value, row) == 2)), 0.0));
         }
         // The continuous channel, outcome, confounder and season carry over unchanged.
         let b = source.series.float64_cow(VariableId::from_raw(1)).unwrap();
-        assert_eq!(unit.series.float64_cow(coded.columns.channels[2]).unwrap(), b);
+        assert_all_bits_eq(&unit.series.float64_cow(coded.columns.channels[2]).unwrap(), &b);
         let bits = |values: std::borrow::Cow<'_, [f64]>| -> Vec<u64> {
             values.iter().map(|value| value.to_bits()).collect()
         };
@@ -872,38 +894,64 @@ fn cells_03_joint_panel_dummy_codes_a_categorical_channel_with_a_declared_level_
     let by_hand = Study::prepare_joint_panel(hand, hand_request, &ctx()).unwrap();
     assert_eq!(by_levels.model_data(), by_hand.model_data());
     let (a, b) = (all_means(&by_levels), all_means(&by_hand));
-    assert_eq!(a, b);
+    assert_eq!(a.len(), b.len());
+    for (wa, wb) in a.iter().zip(&b) {
+        assert_all_bits_eq(wa, wb);
+    }
     assert!(a.iter().flatten().all(|mean| mean.is_finite()));
 
-    // Refusals: every one names its cause and none recodes anything silently.
-    let refuse = |panel: &PanelData, categorical: Vec<PanelCategoricalChannel>| {
-        dummy_code_panel(panel, &fixture::columns(), &categorical).expect_err("refused").to_string()
+    // Refusals: every one is a typed compile refusal and none recodes anything silently.
+    let refuse = |panel: &PanelData, categorical: Vec<PanelCategoricalChannel>, detail: &str| {
+        let error =
+            dummy_code_panel(panel, &fixture::columns(), &categorical).expect_err("refused");
+        assert!(matches!(&error, JointPanelError::Compile(_)), "{error}");
+        assert_eq!(error.detail(), Some(detail), "{error}");
     };
     let mut wrong_set = declared.clone();
     wrong_set.levels = vec!["none".into(), "low".into()];
-    assert!(refuse(&categorical, vec![wrong_set]).contains("differs from the domain"));
+    refuse(
+        &categorical,
+        vec![wrong_set],
+        antecedent_core::reason_details::categorical_panel::LEVEL_SET_DIFFERS,
+    );
     let mut outside = declared.clone();
     outside.reference = "mid".into();
-    assert!(refuse(&categorical, vec![outside]).contains("one of them the reference"));
-    assert!(
-        refuse(&data, vec![declared.clone()])
-            .contains("is declared categorical but its column is not")
+    refuse(
+        &categorical,
+        vec![outside],
+        antecedent_core::reason_details::categorical_panel::LEVELS_INVALID,
+    );
+    refuse(
+        &data,
+        vec![declared.clone()],
+        antecedent_core::reason_details::categorical_panel::COLUMN_NOT_CATEGORICAL,
     );
     let mut not_a_channel = declared.clone();
     not_a_channel.variable = VariableId::from_raw(2);
-    assert!(refuse(&categorical, vec![not_a_channel]).contains("not one of the declared channels"));
-    assert!(
-        refuse(&categorical, vec![declared.clone(), declared.clone()]).contains("declared twice")
+    refuse(
+        &categorical,
+        vec![not_a_channel],
+        antecedent_core::reason_details::categorical_panel::NOT_A_DECLARED_CHANNEL,
+    );
+    refuse(
+        &categorical,
+        vec![declared.clone(), declared.clone()],
+        antecedent_core::reason_details::categorical_panel::DECLARED_TWICE,
     );
     // A declared level no unit assigns has no identified effect; here `low` is never assigned.
     let two_levels = categorical_panel(&data);
-    assert!(
-        refuse(&two_levels, vec![declared])
-            .contains("is assigned in no unit; its effect is not identified")
+    refuse(
+        &two_levels,
+        vec![declared],
+        antecedent_core::reason_details::categorical_panel::LEVEL_UNASSIGNED,
     );
     // The categorical column still cannot be read as a dose without the declaration.
     let error = refusal(Study::prepare_joint_panel(categorical, plain_request(&data), &ctx()));
-    assert!(error.to_string().contains("is not of type float64"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::joint_panel::COLUMN_NOT_NUMERIC),
+        "{error}"
+    );
 }
 
 #[test]
@@ -915,11 +963,9 @@ fn cells_03_joint_panel_refuses_constant_collinear_and_flat_outcome_designs() {
     let zero = edited(&data, |_, columns| columns[0] = vec![0.0; columns[0].len()]);
     for panel in [constant, zero] {
         let error = refusal(Study::prepare_joint_panel(panel, request.clone(), &ctx()));
-        assert!(
-            matches!(&error, JointPanelError::Engine(_))
-                && error
-                    .to_string()
-                    .contains("channel 0 is constant across every group and period"),
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::joint_panel::CHANNEL_CONSTANT),
             "{error}"
         );
     }
@@ -927,19 +973,16 @@ fn cells_03_joint_panel_refuses_constant_collinear_and_flat_outcome_designs() {
         columns[1] = columns[0].iter().map(|value| 2.0 * value).collect();
     });
     let error = refusal(Study::prepare_joint_panel(collinear, request.clone(), &ctx()));
-    assert!(
-        matches!(&error, JointPanelError::Engine(_))
-            && error
-                .to_string()
-                .contains("channel 1 is exactly collinear with the earlier channels"),
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::joint_panel::CHANNEL_COLLINEAR),
         "{error}"
     );
     // A flat outcome has no innovation scale: the fit is refused as numerical, not returned.
     let flat = edited(&data, |_, columns| columns[2] = vec![3.0; columns[2].len()]);
     let prepared = Study::prepare_joint_panel(flat, request, &ctx()).unwrap();
     let error = refusal(prepared.estimate(&ctx()).map(|_| ()));
-    assert!(matches!(&error, JointPanelError::Engine(_)), "{error}");
-    assert!(error.to_string().contains("nonfinite local likelihood score"), "{error}");
+    assert!(matches!(&error, JointPanelError::Engine(PanelError::Numerical(_))), "{error}");
 }
 
 const ORACLE: &str = include_str!(
@@ -1187,22 +1230,36 @@ fn cells_03_joint_panel_imputation_records_its_assumptions_and_refuses_unimputab
     // Refusals, each by name: an assignment or season level is not imputed, a mask is not
     // imputed around, and pooling needs each fit's own uncertainty.
     let refuse = |data: PanelData, request: JointPanelRequest| {
-        refusal(Study::prepare_joint_panel_imputed(data, request, spec, &ctx)).to_string()
+        refusal(Study::prepare_joint_panel_imputed(data, request, spec, &ctx))
     };
     let hole = edited(&data, |unit, columns| {
         if unit == 0 {
             columns[0][12] = f64::NAN;
         }
     });
-    assert!(refuse(hole, request.clone()).contains("intervention itself"));
+    assert_eq!(
+        refuse(hole, request.clone()).detail(),
+        Some(antecedent_core::reason_details::joint_panel_imputation::ASSIGNMENT_MISSING)
+    );
     let hole = edited(&data, |unit, columns| {
         if unit == 0 {
             columns[4][12] = f64::NAN;
         }
     });
-    assert!(refuse(hole, request.clone()).contains("design label"));
-    assert!(refuse(masked(&missing, 0, &[3]), request.clone()).contains("analysis mask"));
+    assert_eq!(
+        refuse(hole, request.clone()).detail(),
+        Some(antecedent_core::reason_details::joint_panel_imputation::SEASON_MISSING)
+    );
+    let masked_refusal = refuse(masked(&missing, 0, &[3]), request.clone());
+    assert!(matches!(&masked_refusal, JointPanelError::Unsupported(_)));
+    assert_eq!(
+        masked_refusal.detail(),
+        Some(antecedent_core::reason_details::joint_panel_imputation::MASK_PRESENT)
+    );
     let mut no_draws = request;
     no_draws.options.inference = PanelInference::Frequentist { draws: 0 };
-    assert!(refuse(missing, no_draws).contains("uncertainty draws"));
+    assert_eq!(
+        refuse(missing, no_draws).detail(),
+        Some(antecedent_core::reason_details::joint_panel_imputation::NO_UNCERTAINTY_DRAWS)
+    );
 }

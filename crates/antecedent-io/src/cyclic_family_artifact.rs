@@ -884,7 +884,10 @@ fn decode_record(bytes: &[u8], ceiling: usize) -> Result<Decoded, CyclicArtifact
     let record: Record = serde_json::from_slice(&record_bytes).map_err(invalid)?;
     let expected = if contract.is_some() { 2 } else { 1 };
     if record.version != expected {
-        return Err(invalid("unsupported cyclic family version"));
+        return Err(invalid(format!(
+            "{}: unsupported cyclic family version",
+            antecedent_core::reason_details::cyclic_family::VERSION_UNSUPPORTED
+        )));
     }
     let request_bytes = serde_json::to_vec(&record.request).map_err(invalid)?;
     Ok(Decoded { record, request_bytes, contract })
@@ -1016,10 +1019,11 @@ pub fn consume_cyclic_family_contract(
 > {
     let (decoded, report) = consume_decoded(bytes, expected_identity, ctx)?;
     let contract = decoded.contract.ok_or_else(|| {
-        invalid(
-            "a version-one cyclic family record carries no contract; next attempt: re-export it \
-             from a prepared family to write a contract section",
-        )
+        invalid(format!(
+            "{}: a version-one cyclic family record carries no contract; next attempt: \
+             re-export it from a prepared family to write a contract section",
+            antecedent_core::reason_details::cyclic_family::CONTRACT_ABSENT
+        ))
     })?;
     Ok((contract, report))
 }

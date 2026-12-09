@@ -19,7 +19,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
@@ -107,7 +106,12 @@ fn multinomial(probabilities: &[f64], n: u64, rng: &mut Rng) -> Vec<u64> {
 
 fn table_of(law: &ExactDiscreteLaw, counts: Vec<u64>, structural: bool) -> SampledRegimeCounts {
     let zeros: Vec<usize> = if structural {
-        law.probabilities().iter().enumerate().filter(|(_, p)| **p == 0.0).map(|(i, _)| i).collect()
+        law.probabilities()
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.abs().to_bits() == 0)
+            .map(|(i, _)| i)
+            .collect()
     } else {
         Vec::new()
     };
@@ -343,8 +347,10 @@ fn compiled_sampled_transport_interval_equals_the_multiprecision_delta_wald_refe
             scalar.upper
         );
         assert!(scalar.lower >= 0.0 && scalar.upper <= 1.0);
-        clamped.0 |= reference["lower_clamped"].as_bool().unwrap() && scalar.lower == 0.0;
-        clamped.1 |= reference["upper_clamped"].as_bool().unwrap() && scalar.upper == 1.0;
+        clamped.0 |=
+            reference["lower_clamped"].as_bool().unwrap() && scalar.lower.abs().to_bits() == 0;
+        clamped.1 |= reference["upper_clamped"].as_bool().unwrap()
+            && scalar.upper.to_bits() == 1.0_f64.to_bits();
     }
     assert_eq!(clamped, (true, true), "both clamps are exercised");
 }

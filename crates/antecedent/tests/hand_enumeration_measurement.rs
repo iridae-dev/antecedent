@@ -95,10 +95,6 @@ fn close(actual: f64, expected: f64, tol: f64) -> bool {
     (actual - expected).abs() < tol
 }
 
-#[allow(
-    clippy::float_cmp,
-    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
-)]
 #[doc = "antecedent-measurement-group 2065 once"]
 #[doc = "antecedent-measurement-assay capability:structural.gcm_contrast_set counterfactual.gcm_contrast_set.point.1 cov.exact_point.not_applicable.frequentist.none.l95.contrast_means_match_the_hand_worlds.v2_validation_not_applicable.hand_value"]
 #[test]
@@ -157,10 +153,18 @@ fn contrast_means_match_the_hand_worlds() {
             .unwrap();
             // y2 active-control is 4 - 3 = 1; y1 is 11 - 2 = 9. The noise cancels.
             let passed = result.contrasts.len() == 2
-                && result.contrasts[0].unit_effects.as_ref() == [1.0, 1.0, 1.0]
-                && result.contrasts[1].unit_effects.as_ref() == [9.0, 9.0, 9.0]
-                && result.contrasts[0].mean_ite == 1.0
-                && result.contrasts[1].mean_ite == 9.0;
+                && result.contrasts[0].unit_effects.len() == 3
+                && result.contrasts[0]
+                    .unit_effects
+                    .iter()
+                    .all(|&effect| antecedent_test_support::bits_eq(effect, 1.0))
+                && result.contrasts[1].unit_effects.len() == 3
+                && result.contrasts[1]
+                    .unit_effects
+                    .iter()
+                    .all(|&effect| antecedent_test_support::bits_eq(effect, 9.0))
+                && antecedent_test_support::bits_eq(result.contrasts[0].mean_ite, 1.0)
+                && antecedent_test_support::bits_eq(result.contrasts[1].mean_ite, 9.0);
             let mut values = result.contrasts[0].unit_effects.to_vec();
             values.extend(result.contrasts[1].unit_effects.iter().copied());
             values.push(result.contrasts[0].mean_ite);

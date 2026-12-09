@@ -875,12 +875,7 @@ impl SummaryOnlyFit {
     /// # Errors
     /// The operation needs rows.
     pub fn require(&self, operation: RetainedOperation) -> Result<(), StateError> {
-        self.retention().require(operation).map_err(|_| {
-            invalid(format!(
-                "{} cannot serve {operation}; reload the rows of this source and rebuild from them",
-                self.retention()
-            ))
-        })
+        self.retention().require(operation).map_err(StateError::RetentionRefused)
     }
 
     /// Fit again from retained rows. Refused: no rows are retained.

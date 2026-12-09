@@ -19,10 +19,9 @@
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
     clippy::needless_range_loop,
     clippy::too_many_lines,
-    reason = "bounded trial sizes and small indices; the oracles compare exact floats on purpose"
+    reason = "bounded trial sizes and small indices"
 )]
 
 use antecedent::analysis::adaptive_participant_procedure::ParticipantProcedure;

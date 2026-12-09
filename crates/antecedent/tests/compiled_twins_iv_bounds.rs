@@ -15,11 +15,10 @@
 #![allow(
     deprecated,
     clippy::cast_precision_loss,
-    clippy::float_cmp,
-    reason = "fixture counts convert exactly and the bits are compared exactly; the direct entry under comparison is deprecated"
+    reason = "fixture counts convert exactly and the direct entry under comparison is deprecated"
 )]
 use antecedent::identify::{BinaryIvLaw, binary_iv_ate_bounds};
-use antecedent::{CausalQuery, IvBoundsQuery, RefuteSuite, Study};
+use antecedent::{CausalError, CausalQuery, IvBoundsQuery, RefuteSuite, Study};
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 
@@ -126,7 +125,14 @@ fn a_law_the_instrument_premises_cannot_produce_is_refused_by_both() {
     let counts: [[usize; 4]; 2] = [[50, 0, 0, 0], [0, 50, 0, 0]];
     let law = law_of(&counts);
     let direct = binary_iv_ate_bounds(law).expect_err("the inequality is violated");
-    assert!(direct.to_string().contains("instrumental inequality"), "{direct}");
+    assert!(
+        matches!(
+            direct,
+            antecedent_identify::IdentificationError::UnsupportedQuery { message }
+                if message.contains("instrumental inequality")
+        ),
+        "{direct}"
+    );
     let ctx = ExecutionContext::for_tests(11);
     let compiled = Study::tabular(unit_rows(&counts))
         .query(CausalQuery::IvBounds(IvBoundsQuery::new(v(0), v(1), v(2))))
@@ -135,5 +141,10 @@ fn a_law_the_instrument_premises_cannot_produce_is_refused_by_both() {
         .unwrap()
         .run(&ctx)
         .expect_err("the compiled study refuses the same law");
-    assert!(compiled.to_string().contains("instrumental inequality"), "{compiled}");
+    assert_eq!(compiled.reason_code(), Some("route_not_supported"), "{compiled}");
+    assert_eq!(
+        compiled.detail(),
+        Some(antecedent_core::reason_details::iv_bounds::INSTRUMENTAL_INEQUALITY_VIOLATED),
+        "{compiled}"
+    );
 }

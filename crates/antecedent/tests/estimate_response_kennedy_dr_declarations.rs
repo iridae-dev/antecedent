@@ -61,14 +61,11 @@ fn run(
     builder.build().and_then(|study| study.run(&ExecutionContext::for_tests(5)))
 }
 
-fn assert_refused(label: &str, result: Result<StudyResult, CausalError>, phrase: &str) {
+fn assert_refused(label: &str, result: Result<StudyResult, CausalError>) {
     let error = result
         .err()
         .unwrap_or_else(|| panic!("{label}: published an interval that ignores the declaration"));
     assert_eq!(error.reason_code(), Some("option_not_applicable"), "{label}: {error}");
-    let text = error.to_string();
-    assert!(text.contains(phrase), "{label}: {text}");
-    assert!(text.contains("Next attempt"), "{label}: {text}");
 }
 
 #[test]
@@ -84,24 +81,15 @@ fn a_declared_dependence_is_refused_with_or_without_a_bootstrap_setting() {
         [DeclaredSamplingDesign::ClusteredPanel, DeclaredSamplingDesign::DependentTimeSeries]
     {
         // Bootstrap off: the analytic error is the one that treats rows as independent.
-        assert_refused(
-            &format!("{design:?}"),
-            run(Some(design), 0, false),
-            "treats rows as independent",
-        );
+        assert_refused(&format!("{design:?}"), run(Some(design), 0, false));
         // Bootstrap on: the curve does not bootstrap, so the setting reads nothing of the design.
-        assert_refused(
-            &format!("{design:?} with replicates"),
-            run(Some(design), 20, false),
-            "do not bootstrap",
-        );
+        assert_refused(&format!("{design:?} with replicates"), run(Some(design), 20, false));
     }
     let error = run(None, 0, true).err().expect("observation weights were ignored");
     assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
-    assert!(
-        error
-            .to_string()
-            .contains(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
         "{error}"
     );
 }

@@ -38,12 +38,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
     clippy::too_many_lines,
-    reason = "test scaffolding compares exact constants, indexes rows with small integers and keeps one design table in one body"
+    reason = "test scaffolding indexes rows with small integers and keeps one design table in one body"
 )]
 
 mod common;

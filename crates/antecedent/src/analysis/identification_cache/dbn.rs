@@ -141,6 +141,25 @@ impl DbnIdentifyDemotion {
         self.invalid_graph + self.identify_failed + self.not_identified + self.no_estimand
     }
 
+    /// The counts [`Self::summary`] words, as diagnostic fields.
+    pub(crate) fn fields(
+        &self,
+        prepare: usize,
+        fit: usize,
+        draws: usize,
+    ) -> [(&'static str, String); 8] {
+        [
+            ("identify_unidentified", self.total().to_string()),
+            ("invalid_graph", self.invalid_graph.to_string()),
+            ("identify_failed", self.identify_failed.to_string()),
+            ("not_identified", self.not_identified.to_string()),
+            ("no_estimand", self.no_estimand.to_string()),
+            ("estimate_demoted", (prepare + fit + draws).to_string()),
+            ("estimate_demoted_prepare", prepare.to_string()),
+            ("estimate_demoted_fit", fit.to_string()),
+        ]
+    }
+
     pub(crate) fn summary(&self, prepare: usize, fit: usize, draws: usize) -> String {
         let estimate = prepare + fit + draws;
         format!(
@@ -291,8 +310,12 @@ pub(crate) fn build_dbn_posterior_identification_cache(
 ) -> Result<CachedDbnPosteriorIdentification, CausalError> {
     use crate::strategy_table::select_estimand;
 
-    let _lag_masks = posterior.lag_masks().ok_or_else(|| CausalError::Compile {
-        message: "DBN posterior missing per-atom lag masks".into(),
+    let _lag_masks = posterior.lag_masks().ok_or_else(|| {
+        crate::compile_reason!(
+            "invalid_argument",
+            "{}: DBN posterior missing per-atom lag masks",
+            antecedent_core::reason_details::dbn_posterior::LAG_MASKS_MISSING
+        )
     })?;
     let _max_lag = posterior
         .max_lag()
@@ -423,8 +446,12 @@ pub(crate) fn build_dbn_posterior_response_identification_cache(
     })?;
     let (treatment, outcome) =
         crate::analysis::proof_support::require_primary_pair(&query.functional)?;
-    let _lag_masks = posterior.lag_masks().ok_or_else(|| CausalError::Compile {
-        message: "DBN posterior missing per-atom lag masks".into(),
+    let _lag_masks = posterior.lag_masks().ok_or_else(|| {
+        crate::compile_reason!(
+            "invalid_argument",
+            "{}: DBN posterior missing per-atom lag masks",
+            antecedent_core::reason_details::dbn_posterior::LAG_MASKS_MISSING
+        )
     })?;
     let _max_lag = posterior
         .max_lag()
@@ -596,8 +623,12 @@ fn build_dbn_mediation_cache_with_identifier_within(
         &MediationQuery,
     ) -> Result<CachedTemporalIdentification, CausalError>,
 ) -> Result<CachedDbnPosteriorIdentification, CausalError> {
-    let _lag_masks = posterior.lag_masks().ok_or_else(|| CausalError::Compile {
-        message: "DBN posterior missing per-atom lag masks".into(),
+    let _lag_masks = posterior.lag_masks().ok_or_else(|| {
+        crate::compile_reason!(
+            "invalid_argument",
+            "{}: DBN posterior missing per-atom lag masks",
+            antecedent_core::reason_details::dbn_posterior::LAG_MASKS_MISSING
+        )
     })?;
     let _max_lag = posterior
         .max_lag()

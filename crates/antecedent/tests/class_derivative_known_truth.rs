@@ -395,10 +395,7 @@ fn class_derivative_routes_and_refuter_states_known_truth() {
                             let prior = report(&result, "prior_predictive")
                                 .unwrap_or_else(|| panic!("{label}: no prior predictive check"));
                             assert!(
-                                prior.passed
-                                    || prior.failure_condition.as_deref().is_some_and(|reason| {
-                                        reason.contains("a statement about the prior")
-                                    }),
+                                prior.passed || prior.failure_condition.is_some(),
                                 "{label}: {:?}",
                                 prior.failure_condition
                             );

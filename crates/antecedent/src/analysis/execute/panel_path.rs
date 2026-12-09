@@ -383,9 +383,12 @@ fn refuse_short_panel_units(panel: &PanelData, span: usize) -> Result<(), Causal
         if rows < PANEL_MIN_UNIT_ROWS {
             return Err(CausalError::Compile {
                 message: format!(
-                    "panel unit {} has {rows} lag-aligned rows, below the {PANEL_MIN_UNIT_ROWS} \
-                     a per-unit panel fit requires: every unit carries weight 1/N in the \
-                     equal-weight average whatever its length",
+                    "{}{}: {}: panel unit {} has {rows} lag-aligned rows, below the \
+                     {PANEL_MIN_UNIT_ROWS} a per-unit panel fit requires: every unit carries \
+                     weight 1/N in the equal-weight average whatever its length",
+                    crate::error::REASON_PREFIX,
+                    antecedent_core::reason_code!("invalid_argument"),
+                    antecedent_core::reason_details::panel_route::UNIT_TOO_SHORT,
                     unit.unit_id
                 ),
             });
@@ -435,6 +438,11 @@ fn pooled_panel_estimand_diagnostic(clusters: PanelClusters, units: usize) -> Di
              routes report; under {label} heterogeneity the two differ"
         ),
     )
+    .with_fields([
+        ("estimand", "pooled_common_coefficient".to_owned()),
+        ("cluster", label.to_owned()),
+        ("units", units.to_string()),
+    ])
 }
 
 /// The estimand an equal-weight average of per-unit fits answers.
@@ -450,6 +458,11 @@ fn unit_average_estimand_diagnostic(code: &'static str, units: usize) -> Diagnos
              heterogeneity the two differ"
         ),
     )
+    .with_fields([
+        ("estimand", "equal_weight_unit_average".to_owned()),
+        ("cluster", "unit".to_owned()),
+        ("units", units.to_string()),
+    ])
 }
 
 /// The estimand record every panel route carries on its estimate.

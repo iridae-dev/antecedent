@@ -800,7 +800,10 @@ impl PreparedStudy<TransportGridState> {
                 if Some(StatisticalOptionsWire::from_options(options))
                     != self.state.template.options
                 {
-                    return Err(err("transport.reprepare_required: inference settings changed"));
+                    return Err(err(format!(
+                        "{}: inference settings changed",
+                        antecedent_core::reason_details::transport::REPREPARE_REQUIRED
+                    )));
                 }
                 super::statistical::declared_statistical_shape(raw, &query.functional, *options)?
             }
@@ -810,11 +813,14 @@ impl PreparedStudy<TransportGridState> {
                 )?
             }
             TransportGridData::Exact(_) => {
-                return Err(err("transport.reprepare_required: provider modality changed"));
+                return Err(err(format!(
+                    "{}: provider modality changed",
+                    antecedent_core::reason_details::transport::REPREPARE_REQUIRED
+                )));
             }
         };
         if shape != super::statistical::statistical_shape_wires(self.state.template.laws.clone())? {
-            return Err(err("transport.reprepare_required"));
+            return Err(err(antecedent_core::reason_details::transport::REPREPARE_REQUIRED));
         }
         let mut frozen = ctx.clone();
         frozen.rng = antecedent_core::RngFactory::from_seed(self.state.seed);
@@ -1138,10 +1144,13 @@ impl PreparedStudy<TransportGridState> {
             Ok(rows)
         };
         if shape(&candidate.state.template.laws)? != shape(&self.state.template.laws)? {
-            return Err(err("transport.reprepare_required"));
+            return Err(err(antecedent_core::reason_details::transport::REPREPARE_REQUIRED));
         }
         if candidate.state.template.options != self.state.template.options {
-            return Err(err("transport.reprepare_required: inference settings changed"));
+            return Err(err(format!(
+                "{}: inference settings changed",
+                antecedent_core::reason_details::transport::REPREPARE_REQUIRED
+            )));
         }
         Ok(candidate)
     }
@@ -1183,7 +1192,10 @@ impl PreparedStudy<TransportGridState> {
         Ok(super::exact::handle_preview(
             intent,
             vec![IdentityRef::new(IdentityDomain::Execution, id)],
-            "transport.reprepare_required: structural or evidence contract changed".to_owned(),
+            format!(
+                "{}: structural or evidence contract changed",
+                antecedent_core::reason_details::transport::REPREPARE_REQUIRED
+            ),
         ))
     }
     /// Independently verify a durable curve using embedded proofs and tables only.

@@ -20,10 +20,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(deprecated, reason = "the twins call the direct entries the compiled programs replace")]
 #![allow(
-    clippy::float_cmp,
     clippy::too_many_lines,
     clippy::unwrap_used,
-    reason = "integration test with deterministic fixtures and bitwise comparisons"
+    reason = "integration test with deterministic fixtures"
 )]
 
 use std::sync::Arc;

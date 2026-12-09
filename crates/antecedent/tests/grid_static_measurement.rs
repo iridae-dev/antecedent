@@ -51,12 +51,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::too_many_lines,
     clippy::too_many_arguments,
-    reason = "test scaffolding compares exact constants and keeps one design table in one body"
+    reason = "test scaffolding keeps one design table in one body"
 )]
 
 mod common;
@@ -1753,7 +1752,7 @@ fn score_distribution_posterior(result: &StudyResult) -> Vec<IntervalPair> {
     let atom = distribution
         .atoms
         .iter()
-        .position(|a| a.outcomes[0].1.as_f64() == Some(1.0))
+        .position(|a| a.outcomes[0].1.as_f64().is_some_and(|v| v.to_bits() == 1.0_f64.to_bits()))
         .expect("Y = 1 atom");
     vec![posterior_pair(result, offset + atom)]
 }
@@ -1782,9 +1781,10 @@ fn score_scenarios(result: &StudyResult) -> Vec<IntervalPair> {
                     let column = posterior.effect_column()?;
                     let mut draws = posterior.draws.column(column).ok()?.to_vec();
                     draws.sort_by(f64::total_cmp);
+                    let bits = |pair: (f64, f64)| (pair.0.to_bits(), pair.1.to_bits());
                     assert_eq!(
-                        Some((nearest_rank(&draws, 0.025), nearest_rank(&draws, 0.975))),
-                        reported,
+                        Some(bits((nearest_rank(&draws, 0.025), nearest_rank(&draws, 0.975)))),
+                        reported.map(bits),
                         "scenario {j}: the published interval is not the nearest-rank \
                          quantiles of the retained draws"
                     );

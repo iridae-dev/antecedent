@@ -12,11 +12,7 @@
 //!   mean cost, against the mean of per-row scores), so they agree to rounding, not always to
 //!   the last bit. The fixtures with dyadic values compare on `to_bits()`; the others use a
 //!   relative tolerance.
-#![allow(
-    clippy::float_cmp,
-    clippy::cast_lossless,
-    reason = "bit-identical equality is the property under test; fixtures widen small integers"
-)]
+#![allow(clippy::cast_lossless, reason = "fixtures widen small integers")]
 #![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 
 use std::sync::Arc;

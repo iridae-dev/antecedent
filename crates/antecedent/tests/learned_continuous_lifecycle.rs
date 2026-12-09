@@ -369,11 +369,11 @@ fn declared_bounds_and_designs_refuse_with_their_details() {
     // Clustered or undeclared sampling and heterogeneous targets are refused by name.
     let error = antecedent_estimate::parse_learned_continuous_sampling("clustered").unwrap_err();
     assert!(
-        matches!(&error, EstimationError::Refused { code: "sampling_dependence_unknown", message } if message.starts_with(antecedent_core::reason_details::learned_transport::NON_IID_DESIGN))
+        matches!(&error, EstimationError::Refused { code: "sampling_dependence_unknown", message } if message.detail() == Some(antecedent_core::reason_details::learned_transport::NON_IID_DESIGN))
     );
     let error = antecedent_estimate::parse_learned_continuous_target("cate").unwrap_err();
     assert!(
-        matches!(&error, EstimationError::Refused { code: "route_not_supported", message } if message.starts_with(antecedent_core::reason_details::learned_transport::CATE_REQUESTED))
+        matches!(&error, EstimationError::Refused { code: "route_not_supported", message } if message.detail() == Some(antecedent_core::reason_details::learned_transport::CATE_REQUESTED))
     );
     // A replicate request below the floor keeps the point and withholds the interval.
     let below = LearnedContinuousOptions { bootstrap: 1, ..options() };
@@ -573,9 +573,15 @@ fn thread_budget_changes_leave_seeded_results_identical() {
         parallel.parallelism = Parallelism::bounded(NonZeroThreadCount::new(4).unwrap());
         let a = learned_continuous_interval_internal(&id, &input, &options, &serial).unwrap();
         let b = learned_continuous_interval_internal(&id, &input, &options, &parallel).unwrap();
-        assert_eq!(a.replicates, b.replicates);
+        let replicate_bits = |replicates: &[(u32, f64)]| {
+            replicates.iter().map(|(index, value)| (*index, value.to_bits())).collect::<Vec<_>>()
+        };
+        assert_eq!(replicate_bits(&a.replicates), replicate_bits(&b.replicates));
         assert_eq!(a.failures, b.failures);
-        assert_eq!(a.interval, b.interval);
+        assert_eq!(
+            a.interval.map(|(low, high)| (low.to_bits(), high.to_bits())),
+            b.interval.map(|(low, high)| (low.to_bits(), high.to_bits()))
+        );
         assert_eq!(a.estimate.to_bits(), b.estimate.to_bits());
         assert!(a.replicates.len() > 150 && a.interval.is_some());
         // The public point route is invariant too.
@@ -782,7 +788,12 @@ fn estimate_reuses_the_prepared_certificate_and_refresh_keeps_it() {
     let mut nested = fresh.clone();
     nested.sampling = antecedent_estimate::TrialSampling::NestedCohort;
     let error = prepared.refresh(nested, &ctx).err().expect("a changed design is refused");
-    assert!(error.to_string().contains("transport.reprepare_required"), "{error}");
+    assert!(matches!(error, IoError::Convert(_)), "{error}");
+    assert_eq!(
+        error.reason_detail(),
+        Some(antecedent_core::reason_details::transport::REPREPARE_REQUIRED),
+        "{error}"
+    );
     let mut bad = fresh;
     bad.randomization.fill(0.0);
     let (code, message) = refused_code(
@@ -1004,13 +1015,20 @@ fn the_analytic_interval_replays_and_the_legacy_bootstrap_refuses() {
             options().coverage_level,
         )
         .unwrap();
-    assert_eq!(replayed_band, (interval.estimate().standard_error.unwrap(), (low, high)));
+    let (band_se, (band_low, band_high)) = replayed_band;
+    assert_eq!(
+        [band_se, band_low, band_high].map(f64::to_bits),
+        [interval.estimate().standard_error.unwrap(), low, high].map(f64::to_bits)
+    );
     let replay = consume_learned_continuous_artifact(
         &interval.export().unwrap(),
         LearnedContinuousConsumeLimits::default(),
     )
     .unwrap();
-    assert_eq!(replay.estimate().interval, interval.estimate().interval);
+    assert_eq!(
+        replay.estimate().interval.map(|(low, high)| (low.to_bits(), high.to_bits())),
+        interval.estimate().interval.map(|(low, high)| (low.to_bits(), high.to_bits()))
+    );
     let forged = mutate(
         interval.wire(),
         |w| {
@@ -1108,7 +1126,7 @@ fn the_estimator_layer_returns_the_point_with_recorded_diagnostics_and_refuses_d
     )
     .unwrap_err();
     assert!(
-        matches!(&error, EstimationError::Refused { code: "transport_support_failure", message } if message.starts_with(antecedent_core::reason_details::learned_transport::MEMBERSHIP_OVERLAP)),
+        matches!(&error, EstimationError::Refused { code: "transport_support_failure", message } if message.detail() == Some(antecedent_core::reason_details::learned_transport::MEMBERSHIP_OVERLAP)),
         "{error:?}"
     );
     let input = draw(Design::NestedCohort, Scenario::Good, 400, 300, 1);

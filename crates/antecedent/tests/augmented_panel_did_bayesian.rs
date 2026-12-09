@@ -165,10 +165,13 @@ fn a_thin_arm_and_declared_weights_are_refused_with_their_next_attempts() {
         .build()
         .unwrap()
         .run(&ctx)
-        .unwrap_err()
-        .to_string();
-    assert!(error.contains("bayesian_did_arm_support"), "{error}");
-    assert!(error.contains("Next attempt"), "{error}");
+        .unwrap_err();
+    assert_eq!(error.reason_code(), Some("arm_not_populated"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::bayesian_panel_did::ARM_SUPPORT),
+        "{error}"
+    );
 
     let p = panel(120, 3);
     let weights: Vec<f64> = (0..p.pre.len()).map(|i| 1.0 + (i % 3) as f64).collect();
@@ -179,11 +182,11 @@ fn a_thin_arm_and_declared_weights_are_refused_with_their_next_attempts() {
         .build()
         .unwrap()
         .run(&ctx)
-        .unwrap_err()
-        .to_string();
-    assert!(
-        error.contains(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
+        .unwrap_err();
+    assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
         "{error}"
     );
-    assert!(error.contains("Next attempt"), "{error}");
 }

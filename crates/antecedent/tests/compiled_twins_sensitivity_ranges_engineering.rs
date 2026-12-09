@@ -4,10 +4,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_precision_loss,
     clippy::many_single_char_names,
-    reason = "bits are compared exactly; the fixtures are small and use model notation"
+    reason = "the fixtures are small and use model notation"
 )]
 
 use antecedent::analysis::sensitivity_range::{SensitivityRangeOutcome, SensitivityRangeRequest};

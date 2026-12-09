@@ -405,7 +405,7 @@ impl PreparedLearnedContinuous {
         antecedent_estimate::refuse_cancelled(ctx, "learned continuous refresh")
             .map_err(estimate_err)?;
         if input.features != self.input.features || input.sampling != self.input.sampling {
-            return Err(err("transport.reprepare_required"));
+            return Err(err(antecedent_core::reason_details::transport::REPREPARE_REQUIRED));
         }
         antecedent_estimate::validate_learned_continuous(
             &self.identification,

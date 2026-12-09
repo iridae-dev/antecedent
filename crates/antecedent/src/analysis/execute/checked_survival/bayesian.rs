@@ -32,7 +32,7 @@ fn refuse(code: &'static str, detail: &str, message: &str) -> CausalError {
 fn competing_causes() -> CausalError {
     refuse(
         antecedent_core::reason_code!("route_not_supported"),
-        "survival_posterior.competing_causes_unsupported",
+        antecedent_core::reason_details::survival_posterior::COMPETING_CAUSES_UNSUPPORTED,
         "a piecewise-exponential survival posterior needs events coded zero or one; competing \
          causes need cause-specific hazards with a competing-risk likelihood. Next attempt: \
          collapse the causes to one all-cause event, or fit a hazard posterior per cause and \
@@ -50,7 +50,7 @@ fn declared_model<'a>(
     else {
         return Err(refuse(
             antecedent_core::reason_code!("option_not_applicable"),
-            "survival_posterior.model_not_declared",
+            antecedent_core::reason_details::survival_posterior::MODEL_NOT_DECLARED,
             "the piecewise-exponential survival posterior needs its hazard partition and gamma \
              prior declared. Next attempt: BayesianConfig::design_model with \
              DesignPosteriorModel::PiecewiseHazard; the partition and the prior are part of the \
@@ -61,7 +61,7 @@ fn declared_model<'a>(
     if horizon.is_nan() || (horizon - query.tau).abs() > 1e-10 {
         return Err(refuse(
             antecedent_core::reason_code!("option_not_applicable"),
-            "survival_posterior.horizon_mismatch",
+            antecedent_core::reason_details::survival_posterior::HORIZON_MISMATCH,
             "the last hazard cut is the restriction horizon and must equal the query's tau. \
              Next attempt: end the declared partition at tau",
         ));
@@ -82,7 +82,7 @@ pub(super) fn require_scope(
     if query.known_censoring.is_some() {
         return Err(refuse(
             antecedent_core::reason_code!("route_not_supported"),
-            "survival_posterior.known_censoring_unsupported",
+            antecedent_core::reason_details::survival_posterior::KNOWN_CENSORING_UNSUPPORTED,
             "the posterior models non-informative censoring given the arm and has no likelihood \
              for caller-supplied censoring weights. Next attempt: drop the known censoring \
              survival and declare marginally independent censoring, or use the frequentist \
@@ -92,7 +92,7 @@ pub(super) fn require_scope(
     if bootstrap_replicates != 0 {
         return Err(refuse(
             antecedent_core::reason_code!("option_not_applicable"),
-            "survival_posterior.bootstrap_not_applicable",
+            antecedent_core::reason_details::survival_posterior::BOOTSTRAP_NOT_APPLICABLE,
             "a posterior has credible intervals from its draws and no bootstrap. Next attempt: \
              omit the bootstrap count, or use frequentist inference for the bootstrap interval",
         ));

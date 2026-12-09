@@ -26,7 +26,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits of both paths are compared exactly")]
 #![allow(
     deprecated,
     reason = "the twins call the direct facade entries the compiled route replaces"
@@ -254,7 +253,7 @@ fn the_compiled_response_grid_equals_the_hand_worked_augmented_means() {
     let ctx = ExecutionContext::for_tests(7);
     let compiled = Study::compile_transport_response_grid(grid_request(), &ctx).unwrap();
     let run = compiled.execute(&ctx).unwrap();
-    assert_eq!(run.estimate.grid.as_ref(), &[0.0, 1.0]);
+    antecedent_test_support::assert_all_bits_eq(run.estimate.grid.as_ref(), &[0.0, 1.0]);
     assert_eq!(run.estimate.mean[0].to_bits(), 2.5_f64.to_bits());
     assert_eq!(run.estimate.mean[1].to_bits(), 7.0625_f64.to_bits());
     assert_eq!(run.claim, "point_only");

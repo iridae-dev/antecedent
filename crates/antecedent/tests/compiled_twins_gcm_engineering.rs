@@ -3,11 +3,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    clippy::cast_precision_loss,
-    reason = "bit-identical equality is the property under test; columns come from small indices"
-)]
+#![allow(clippy::cast_precision_loss, reason = "columns come from small indices")]
 #![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 
 use std::sync::Arc;

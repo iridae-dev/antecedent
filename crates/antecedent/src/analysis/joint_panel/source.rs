@@ -333,9 +333,10 @@ pub(super) fn adapt(
     let weighted_units =
         source.units().iter().filter(|unit| unit.series.storage().weights().is_some()).count();
     if weighted_units != 0 && weighted_units != source.units().len() {
-        return Err(JointPanelError::compile(
-            "sampling weights must be carried by every unit or by none: a unit without one has no declared inclusion probability",
-        ));
+        return Err(JointPanelError::compile(format!(
+            "{}: sampling weights must be carried by every unit or by none: a unit without one has no declared inclusion probability",
+            antecedent_core::reason_details::joint_panel::WEIGHTS_PARTIAL
+        )));
     }
     let mut groups = Vec::with_capacity(source.units().len());
     let mut declared = Vec::with_capacity(source.units().len());
@@ -464,7 +465,8 @@ fn panel_unit_weight(
                 || kept.any(|row| weights[row].to_bits() != first.to_bits())
             {
                 return Err(JointPanelError::compile(format!(
-                    "unit {} sampling weights must be one strictly positive finite value over the unit: the unit's periods are jointly dependent, so a per-period weight has no pseudo-likelihood term",
+                    "{}: unit {} sampling weights must be one strictly positive finite value over the unit: the unit's periods are jointly dependent, so a per-period weight has no pseudo-likelihood term",
+                    antecedent_core::reason_details::joint_panel::WEIGHT_VARIES_IN_UNIT,
                     unit.unit_id
                 )));
             }
@@ -522,7 +524,10 @@ fn panel_followup(
         confounder.push(if availability.own[row] { z[row] } else { 0.0 });
         let value = if availability.own[row] { season[row] } else { 0.0 };
         if !value.is_finite() || value < 0.0 || value.fract() != 0.0 || value >= seasons as f64 {
-            return Err(JointPanelError::compile("season must be a finite declared integer level"));
+            return Err(JointPanelError::compile(format!(
+                "{}: season must be a finite declared integer level",
+                antecedent_core::reason_details::joint_panel::SEASON_LEVEL_INVALID
+            )));
         }
         #[expect(
             clippy::cast_possible_truncation,
@@ -543,7 +548,12 @@ fn panel_values(
     // follow-up adapter handles those sentinels together with the analysis mask.
     match series.float64_slice(id) {
         Ok(values) => Ok(std::borrow::Cow::Borrowed(values)),
-        Err(_) => series.float64_cow(id).map_err(JointPanelError::compile),
+        Err(_) => series.float64_cow(id).map_err(|error| {
+            JointPanelError::compile(format!(
+                "{}: {error}",
+                antecedent_core::reason_details::joint_panel::COLUMN_NOT_NUMERIC
+            ))
+        }),
     }
 }
 
@@ -617,13 +627,15 @@ fn adapt_group(
     match policy {
         PanelMissingPolicy::Refuse if !missing_cells.is_empty() => {
             if missing_cells.iter().any(|(_, role)| *role == PanelCellRole::Season) {
-                return Err(JointPanelError::compile(
-                    "season must be a finite declared integer level",
-                ));
+                return Err(JointPanelError::compile(format!(
+                    "{}: season must be a finite declared integer level",
+                    antecedent_core::reason_details::joint_panel::SEASON_LEVEL_INVALID
+                )));
             }
             let (row, role) = missing_cells[0];
             return Err(engine::PanelError::Invalid(format!(
-                "group IDs, finite values, cadence or vector dimensions: unit {} has a missing cell ({role:?}) at row {row}; declare a missing-data policy to analyse it",
+                "{}: group IDs, finite values, cadence or vector dimensions: unit {} has a missing cell ({role:?}) at row {row}; declare a missing-data policy to analyse it",
+                antecedent_core::reason_details::joint_panel::MISSING_CELL_WITHOUT_POLICY,
                 unit.unit_id
             ))
             .into());
@@ -769,9 +781,10 @@ fn wire_nodes(
             a.checked_add(b).and_then(|n| n.checked_add(c)).ok_or_else(overflow)?
         }
         Expr::Callback { .. } => {
-            return Err(JointPanelError::compile(
-                "panel features require callback-free common expressions",
-            ));
+            return Err(JointPanelError::compile(format!(
+                "{}: panel features require callback-free common expressions",
+                antecedent_core::reason_details::joint_panel::CALLBACK_FEATURE_REFUSED
+            )));
         }
     };
     let nodes = children.checked_add(1).ok_or_else(overflow)?;

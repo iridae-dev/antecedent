@@ -37,12 +37,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(
-    clippy::float_cmp,
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
     clippy::too_many_lines,
-    reason = "test scaffolding compares exact constants, indexes small tables and keeps one design table in one body"
+    reason = "test scaffolding indexes small tables and keeps one design table in one body"
 )]
 
 mod common;
@@ -393,7 +392,11 @@ fn med_fixture() -> &'static Value {
 fn med_pag_posterior(test: &'static str, family: u64, mode: Mode) {
     let case = &med_fixture()["markov_parents"];
     let truth = case["truth"]["natural_direct_effect"].as_f64().unwrap();
-    assert_eq!(truth, MED_NATURAL_DIRECT, "the enumerated natural direct effect");
+    assert_eq!(
+        truth.to_bits(),
+        MED_NATURAL_DIRECT.to_bits(),
+        "the enumerated natural direct effect"
+    );
     let population = Population::from_contingency(case);
     assert_eq!(population.size(), 256, "the enumerated table");
     let nodes = u32::try_from(population.names.len()).unwrap();

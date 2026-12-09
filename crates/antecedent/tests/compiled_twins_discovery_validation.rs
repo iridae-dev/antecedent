@@ -12,11 +12,7 @@
 //! Seeds: the compiled check hands the kernel the context it was run with; the direct call and
 //! the check share one context seed, and no child seed is derived.
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "integration test with deterministic fixtures and bitwise comparisons"
-)]
+#![allow(clippy::too_many_lines, reason = "integration test with deterministic fixtures")]
 
 use std::sync::Arc;
 
@@ -232,16 +228,27 @@ fn the_checks_find_the_known_lag_one_link() {
             DiscoveryCheck::BlockBootstrap { replicates: 20, block_size: 40 },
         ));
         let found = boot.frequencies.iter().find(|l| is_true_link(&l.link)).expect("the link");
-        assert_eq!(found.frequency, 1.0, "the true link is selected on every resample");
+        assert_eq!(
+            found.frequency.to_bits(),
+            1.0_f64.to_bits(),
+            "the true link is selected on every resample"
+        );
 
         let grid = stability(compiled(
             &study,
             DiscoveryCheck::Alpha { alphas: Arc::from([0.001, 0.01, 0.05]) },
         ));
         let found = grid.frequencies.iter().find(|l| is_true_link(&l.link)).expect("the link");
-        assert_eq!(found.frequency, 1.0, "the true link is selected at every level");
+        assert_eq!(
+            found.frequency.to_bits(),
+            1.0_f64.to_bits(),
+            "the true link is selected at every level"
+        );
         assert!(
-            grid.frequencies.iter().filter(|l| l.frequency == 1.0).all(|l| is_true_link(&l.link)),
+            grid.frequencies
+                .iter()
+                .filter(|l| l.frequency.to_bits() == 1.0_f64.to_bits())
+                .all(|l| is_true_link(&l.link)),
             "only the true link is selected at every level: {grid:?}"
         );
 
@@ -250,7 +257,7 @@ fn the_checks_find_the_known_lag_one_link() {
         else {
             panic!("the synthetic-null check reports a rate");
         };
-        assert_eq!(null.alpha, 0.01, "the null runs at the study's level");
+        assert_eq!(null.alpha.to_bits(), 0.01_f64.to_bits(), "the null runs at the study's level");
         assert_eq!(null.n_sim, 10);
     });
 }

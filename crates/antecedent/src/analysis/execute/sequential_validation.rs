@@ -479,9 +479,11 @@ impl SequentialPass<'_> {
         // per-mechanism prior (`prior_scale`) is the prior in force. Refuse rather
         // than validate against a prior the mechanisms were not fitted under.
         if estimator.prior.is_some() {
-            return Err(CausalError::Unsupported {
-                message: "multi-step sustained validation requires isotropic per-mechanism priors",
-            });
+            return Err(crate::unsupported_reason!(
+"prior_transfer_not_hydrated",
+detail = antecedent_core::reason_details::bayesian_prior_transfer::MULTI_STEP_REQUIRES_ISOTROPIC,
+"multi-step sustained validation requires isotropic per-mechanism priors"
+));
         }
         for mechanism in &atom.mechanisms {
             let prior = estimator.prior_in_force(mechanism.prepared.design.ncols);

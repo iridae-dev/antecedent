@@ -2,8 +2,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "lifecycle pins compare bitwise-identical replayed estimates")]
-
 use antecedent::analysis::RetainedOperation;
 use antecedent::{RefuteSuite, Study};
 use antecedent_core::{AverageEffectQuery, ExecutionContext};
@@ -111,10 +109,10 @@ fn unknown_tiered_average_lifecycle_body() {
     assert_eq!(values.len(), 2);
     assert_eq!(bands.len(), 2);
     assert_eq!(structure.atoms.len(), 2);
-    assert_eq!(structure.identified_mass, 1.0);
-    assert_eq!(structure.unidentified_mass, 0.0);
-    assert_eq!(structure.unevaluable_mass, 0.0);
-    assert_eq!(structure.subsampled_out_mass, 0.0);
+    assert_eq!(structure.identified_mass.to_bits(), 1.0_f64.to_bits());
+    assert_eq!(structure.unidentified_mass.abs().to_bits(), 0_u64);
+    assert_eq!(structure.unevaluable_mass.abs().to_bits(), 0_u64);
+    assert_eq!(structure.subsampled_out_mass.abs().to_bits(), 0_u64);
     for i in 0..2 {
         assert!(covariance.se(i).is_finite() && covariance.se(i) > 0.0);
         assert!((values[i] - truths[i]).abs() < 4.0 * covariance.se(i));
@@ -147,10 +145,15 @@ fn unknown_tiered_average_lifecycle_body() {
     let fresh_values = fresh.estimate().as_effect().unwrap().scenarios.effects.as_ref().unwrap();
     for i in 0..2 {
         assert_eq!(
-            refreshed_values[i], fresh_values[i],
+            refreshed_values[i].to_bits(),
+            fresh_values[i].to_bits(),
             "scenario {i}: refresh equals a fresh run"
         );
-        assert_ne!(refreshed_values[i], values[i], "scenario {i}: another draw moves the value");
+        assert_ne!(
+            refreshed_values[i].to_bits(),
+            values[i].to_bits(),
+            "scenario {i}: another draw moves the value"
+        );
         assert!((refreshed_values[i] - truths[i]).abs() < 4.0 * refreshed_covariance.se(i));
     }
 

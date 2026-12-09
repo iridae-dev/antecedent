@@ -17,11 +17,7 @@
 //! structure prior route tests; the one pooled twin here pins the pooling of exact posteriors.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(deprecated, reason = "the direct discovery engines are the paths under comparison")]
-#![allow(
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "integration test with deterministic fixtures and bitwise comparisons"
-)]
+#![allow(clippy::too_many_lines, reason = "integration test with deterministic fixtures")]
 
 use std::sync::Arc;
 
@@ -190,8 +186,16 @@ fn same_refusal(direct: Result<GraphPosterior, antecedent::CausalError>, study: 
     let direct = direct.map(|_| ()).expect_err("the direct engine refuses the posterior");
     let compiled =
         CompiledExecution::run(study, &ctx()).map(|_| ()).expect_err("the compiled route refuses");
-    assert!(direct.to_string().contains("diagnostics gate refused"), "{direct}");
-    assert!(compiled.to_string().contains(&direct.to_string()), "{compiled}");
+    let gate_refusal = |error: &antecedent::CausalError| match error.peeled() {
+        antecedent::CausalError::Discovery(antecedent_discovery::DiscoveryError::Unsupported {
+            message,
+        }) => Some(*message),
+        _ => None,
+    };
+    let direct_gate = gate_refusal(&direct).unwrap_or_else(|| panic!("{direct}"));
+    let compiled_gate = gate_refusal(&compiled).unwrap_or_else(|| panic!("{compiled}"));
+    // The compiled route runs the same engine: it refuses with the engine's own gate refusal.
+    assert_eq!(direct_gate, compiled_gate);
 }
 
 fn static_study(data: &TabularData, spec: DiscoverySpec) -> Study {

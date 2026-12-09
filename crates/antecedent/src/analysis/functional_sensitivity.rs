@@ -966,17 +966,24 @@ fn publish_cross_world_range(
         .map(|p| format!("{:+.2}: {:.5}", p.parameter, p.target * scale))
         .collect::<Vec<_>>()
         .join(", ");
-    notes.push(note(
-        "refute.functional.cross_world_range",
-        format!(
-            "assumption `{}`: {}. Effect by {} (rho: effect): {curve}. Break-even {}",
-            range.assumption.as_str(),
-            range.assumption.statement(),
-            range.parameter,
-            break_even
-                .map_or_else(|| "not reached on the grid".to_owned(), |b| format!("rho = {b:.4}"))
-        ),
-    ));
+    notes.push(
+        note(
+            "refute.functional.cross_world_range",
+            format!(
+                "assumption `{}`: {}. Effect by {} (rho: effect): {curve}. Break-even {}",
+                range.assumption.as_str(),
+                range.assumption.statement(),
+                range.parameter,
+                break_even.map_or_else(
+                    || "not reached on the grid".to_owned(),
+                    |b| format!("rho = {b:.4}")
+                )
+            ),
+        )
+        .with_fields(range.tested.iter().map(|p| {
+            (format!("effect_at_rho{:+.2}", p.parameter), format!("{:.5}", p.target * scale))
+        })),
+    );
     let report = RefutationReport::new(
         "target.cross_world_sensitivity",
         effect,

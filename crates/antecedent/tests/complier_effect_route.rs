@@ -1,7 +1,6 @@
 //! Focused coverage for the graphless complier-effect (CACE/LATE and one-sided
 //! treatment-on-treated) interval support and its retained artifact route.
 #![allow(
-    clippy::float_cmp,
     clippy::too_many_lines,
     reason = "integration test asserts exact deterministic estimates and exercises every forgery gate"
 )]
@@ -63,7 +62,15 @@ fn supported_complier_and_tot_intervals_round_trip_and_refuse_forgery() {
 
         let bytes = prepared.encode_contracted_result(&result, "complier-interval", &ctx).unwrap();
         let (_, header, artifact) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
-        assert_eq!(artifact.randomized_effect.as_ref().unwrap().interval_95, Some([lower, upper]));
+        assert_eq!(
+            artifact
+                .randomized_effect
+                .as_ref()
+                .unwrap()
+                .interval_95
+                .map(|bounds| bounds.map(f64::to_bits)),
+            Some([lower.to_bits(), upper.to_bits()])
+        );
         assert_eq!(
             artifact.randomized_effect.as_ref().unwrap().graphless_support_status.as_deref(),
             Some("supported")

@@ -1015,8 +1015,8 @@ impl TryFrom<DesignRankingRequestWire> for Prepared {
                 if aligned_prior.as_ref().is_some_and(|prior| {
                     prior.retained_identity != candidate.signal_request.prior_id
                 }) {
-                    return Err(invalid(
-                        "candidate signal does not identify the retained aligned prior",
+                    return Err(DesignRankingError::SignalBeliefMismatch(
+                        "candidate signal does not identify the retained aligned prior".into(),
                     ));
                 }
             }

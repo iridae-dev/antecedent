@@ -9,9 +9,8 @@
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss,
-    clippy::float_cmp,
     reason = "the deprecated direct intervals are the twins under test; fixture counts and indices \
-              are small and bits are compared exactly"
+              are small"
 )]
 
 use antecedent::Study;

@@ -465,6 +465,7 @@ pub(crate) fn ensure_dependence_honoured(
         }
         (DependenceRead::MatchingOrInstrument, _) => Err(crate::unsupported_reason!(
             "option_not_applicable",
+            detail = antecedent_core::reason_details::dependence_design::MATCHING_OR_INSTRUMENT,
             "this estimator reads no cluster or serial dependence: matching has no valid \
              cluster or HAC error (donors belong to other clusters and times than the \
              matched unit) and instrumental fits publish heteroskedasticity-robust errors \
@@ -475,6 +476,7 @@ pub(crate) fn ensure_dependence_honoured(
         )),
         (DependenceRead::FrontDoorFunctional, _) => Err(crate::unsupported_reason!(
             "option_not_applicable",
+            detail = antecedent_core::reason_details::dependence_design::FRONT_DOOR_FUNCTIONAL,
             "this estimator reads no cluster or serial dependence: the front-door functional \
              publishes an influence-function error and resamples single rows, and carries no \
              cluster label or lag, so a clustered-panel or dependent-time-series design would \
@@ -484,6 +486,7 @@ pub(crate) fn ensure_dependence_honoured(
         )),
         (DependenceRead::Units { .. }, true) => Err(crate::unsupported_reason!(
             "option_not_applicable",
+            detail = antecedent_core::reason_details::dependence_design::SERIAL_CROSS_FIT,
             "this estimator reads no serial dependence: a cross-fitted estimator folds rows \
              (or whole clusters) at random and sums its scores as independent terms, so a \
              declared dependent-time-series design would be silently ignored and its error too \
@@ -493,6 +496,7 @@ pub(crate) fn ensure_dependence_honoured(
         )),
         (DependenceRead::Units { declared: false }, false) => Err(crate::unsupported_reason!(
             "option_not_applicable",
+            detail = antecedent_core::reason_details::dependence_design::UNDECLARED_CROSS_FIT_UNITS,
             "this estimator reads no cluster dependence without a declared independence unit: \
              a cross-fitted estimator folds and sandwiches single rows as independent, so a \
              clustered-panel design would be silently ignored and its error too small. Next \

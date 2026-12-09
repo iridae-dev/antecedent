@@ -39,7 +39,6 @@
     clippy::cast_possible_truncation,
     clippy::too_many_lines,
     clippy::needless_range_loop,
-    clippy::float_cmp,
     reason = "small deterministic fixtures keep their exact calculations in one place"
 )]
 

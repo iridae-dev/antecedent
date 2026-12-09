@@ -3,11 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 mod common;
 
 use std::sync::Arc;
@@ -381,7 +376,7 @@ fn frequentist_point_derivative_transforms_publish_a_delta_method_interval() {
             panic!("{label}: unexpected estimate {:?}", response.estimate);
         };
         let (internal, bands) = gam_internal_band(&gam, &functional);
-        assert_eq!(internal, values.to_vec(), "{label}: the gate measures the published point");
+        antecedent_test_support::assert_all_bits_eq(&internal, &values.to_vec());
         assert_eq!(lower.len(), values.len(), "{label}: one lower bound per coordinate");
         assert_eq!(upper.len(), values.len(), "{label}: one upper bound per coordinate");
         for ((lo, hi), value) in lower.iter().zip(upper.iter()).zip(values.iter()) {

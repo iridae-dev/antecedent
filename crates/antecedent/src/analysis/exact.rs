@@ -658,7 +658,7 @@ impl PreparedStudy<ExactPreparedState> {
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
         if !self.preview_snapshot(&data)? {
-            return Err(err("transport.reprepare_required"));
+            return Err(err(antecedent_core::reason_details::transport::REPREPARE_REQUIRED));
         }
         let catalog = rebind_snapshots(self.state.functional.catalog(), |regime| {
             data.laws()
@@ -782,7 +782,10 @@ pub(crate) fn preview_transform_report(
     Ok(handle_preview(
         intent,
         inputs,
-        format!("transport.reprepare_required: {handle} structural or execution contract changed"),
+        format!(
+            "{}: {handle} structural or execution contract changed",
+            antecedent_core::reason_details::transport::REPREPARE_REQUIRED
+        ),
     ))
 }
 

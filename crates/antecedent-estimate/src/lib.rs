@@ -374,7 +374,8 @@ pub use interference::{
     observed_exposure_support, own_treatment_level,
 };
 pub use interference_observational::{
-    ObservationalExposureEstimate, ObservationalExposureSpec, estimate_observational_exposure,
+    ObservationalExposureEstimate, ObservationalExposureSpec, PROPENSITY_NOT_KNOWN_REASON,
+    estimate_observational_exposure,
 };
 pub use interference_saturation::{
     SaturationInterferenceEstimate, estimate_saturation_interference,

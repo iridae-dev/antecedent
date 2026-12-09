@@ -15,7 +15,6 @@
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::cast_precision_loss,
-    clippy::float_cmp,
     clippy::too_many_lines,
     clippy::needless_range_loop,
     reason = "test fixtures: small exact indices, enumerated probabilities and counts"
@@ -178,7 +177,11 @@ fn the_frequentist_bootstrap_resamples_the_identified_functional() {
         .run(&ctx())
         .unwrap();
     assert!((result.effect() - truth).abs() < 5e-4);
-    assert_eq!(result.effect(), point.effect(), "the bootstrap does not move the point");
+    assert_eq!(
+        result.effect().to_bits(),
+        point.effect().to_bits(),
+        "the bootstrap does not move the point"
+    );
     let effect = result.estimate().as_effect().unwrap();
     let se = effect.se_bootstrap().expect("a bootstrap standard error");
     // The sampling standard deviation of an effect from ~60k rows is of order 1/sqrt(n).
@@ -226,14 +229,13 @@ fn an_unidentified_admg_returns_the_typed_id_star_refusal_with_its_witness() {
     let error =
         study(data, admg(2, &[(0, 1)], &[(0, 1)]), query(1, 0), InferenceMode::Frequentist, 0)
             .run(&ctx())
-            .unwrap_err()
-            .to_string();
-    assert!(
-        error.contains("reason=route_not_supported: counterfactual_id.conflicting_subscripts"),
+            .unwrap_err();
+    assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::counterfactual_id::CONFLICTING_SUBSCRIPTS),
         "{error}"
     );
-    assert!(error.contains("not a proof of non-identifiability"), "{error}");
-    assert!(!error.contains("cross_world_not_identified"), "{error}");
 }
 
 #[test]
@@ -265,11 +267,13 @@ fn a_pag_whose_mag_admits_a_bow_arc_candidate_is_refused_not_read_as_a_point() {
     let data = table_of(&scm, &["x", "y"]);
     let mut pag = Pag::with_variables(2);
     pag.insert_directed(d(0), d(1)).unwrap();
-    let error = study(data, pag, query(1, 0), InferenceMode::Frequentist, 0)
-        .run(&ctx())
-        .unwrap_err()
-        .to_string();
-    assert!(error.contains("reason=route_not_supported: counterfactual_id."), "{error}");
+    let error =
+        study(data, pag, query(1, 0), InferenceMode::Frequentist, 0).run(&ctx()).unwrap_err();
+    assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+    assert!(
+        error.detail().is_some_and(|detail| detail.starts_with("counterfactual_id.")),
+        "{error}"
+    );
 }
 
 #[test]
@@ -281,10 +285,11 @@ fn a_query_the_population_level_route_cannot_state_is_refused_with_the_contract_
     ));
     let error = study(data, front_door_admg(), shifted, InferenceMode::Frequentist, 0)
         .run(&ctx())
-        .unwrap_err()
-        .to_string();
-    assert!(
-        error.contains("reason=route_not_supported: counterfactual_id.query_outside_contract"),
+        .unwrap_err();
+    assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::counterfactual_id::QUERY_OUTSIDE_CONTRACT),
         "{error}"
     );
 }
@@ -391,7 +396,11 @@ fn every_class_counterfactual_publishes_an_artifact_a_consumer_reads() {
                 .unwrap_or_else(|e| panic!("{label}: {e}"));
             let consumed = antecedent_io::replay_analysis_result(&artifact)
                 .unwrap_or_else(|e| panic!("{label}: {e}"));
-            assert_eq!(consumed.body.estimate, Some(result.effect()), "{label}");
+            assert_eq!(
+                consumed.body.estimate.map(f64::to_bits),
+                Some(result.effect().to_bits()),
+                "{label}"
+            );
         }
     }
 }
@@ -587,15 +596,13 @@ fn a_joint_baseline_on_an_admg_is_refused_with_the_reason_it_cannot_be_stated() 
     );
     let error = study(data, front_door_admg(), joint, InferenceMode::Frequentist, 0)
         .run(&ctx())
-        .unwrap_err()
-        .to_string();
-    assert!(
-        error.contains("reason=route_not_supported: counterfactual_id.query_outside_contract"),
+        .unwrap_err();
+    assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::counterfactual_id::QUERY_OUTSIDE_CONTRACT),
         "{error}"
     );
-    assert!(error.contains("intervenes on 2 variables at once"), "{error}");
-    assert!(error.contains("one treatment per outcome event"), "{error}");
-    assert!(!error.contains("one outcome"), "not the blanket one-outcome refusal: {error}");
 }
 
 /// `x -> m <- w`: the collider is compelled, so the CPDAG is one DAG and `m = x + 0.5 w + noise`.

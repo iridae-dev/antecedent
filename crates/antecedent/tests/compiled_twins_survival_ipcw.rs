@@ -9,10 +9,9 @@
 //! the comparison; with replicates the compiled route adds pointwise intervals whose draws are
 //! seeded from the execution context's master seed.
 #![allow(
-    clippy::float_cmp,
     clippy::cast_lossless,
     clippy::cast_possible_truncation,
-    reason = "bit-identical equality is the property under test; fixtures widen small integers"
+    reason = "fixtures widen small integers"
 )]
 #![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 
@@ -60,7 +59,7 @@ fn fixture() -> Fixture {
         // Cause 0 censors; the failures split between two causes.
         let cause = if duration >= TAU {
             0.0
-        } else if (i / 2) % 3 == 0 && duration == 2.0 {
+        } else if (i / 2) % 3 == 0 && antecedent_test_support::bits_eq(duration, 2.0) {
             0.0
         } else if (i / 2) % 4 == 0 {
             2.0
@@ -126,7 +125,8 @@ fn compiled_known_censoring_survival_reproduces_the_direct_summary() {
     let fixture = fixture();
     let data = table(&fixture);
     let event_codes: Vec<i64> = fixture.cause.iter().map(|cause| i64::from(*cause > 0.0)).collect();
-    let treated: Vec<bool> = fixture.treatment.iter().map(|arm| *arm == 1.0).collect();
+    let treated: Vec<bool> =
+        fixture.treatment.iter().map(|arm| antecedent_test_support::bits_eq(*arm, 1.0)).collect();
     let (direct, direct_minimum) = randomized_survival_ipcw_summary(
         &SurvivalRows {
             duration: &fixture.duration,
@@ -170,7 +170,8 @@ fn compiled_known_censoring_cumulative_incidence_reproduces_the_direct_summary()
     let fixture = fixture();
     let data = table(&fixture);
     let event_codes: Vec<i64> = fixture.cause.iter().map(|cause| *cause as i64).collect();
-    let treated: Vec<bool> = fixture.treatment.iter().map(|arm| *arm == 1.0).collect();
+    let treated: Vec<bool> =
+        fixture.treatment.iter().map(|arm| antecedent_test_support::bits_eq(*arm, 1.0)).collect();
     let target_cause = 1;
     let (direct, _) = randomized_survival_ipcw_summary(
         &SurvivalRows {

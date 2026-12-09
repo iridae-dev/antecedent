@@ -88,13 +88,7 @@ fn replicate(seed: u64, n: usize) -> Option<((f64, f64), f64, CalibrationBasisWi
         let i = usize::try_from(row).expect("row index fits usize");
         let slot = if x[i] < 0.0 { &mut action_negative } else { &mut action_positive };
         if let Some(previous) = slot {
-            #[allow(
-                clippy::float_cmp,
-                reason = "a deterministic rule must return the identical action for every row in a stratum"
-            )]
-            {
-                assert_eq!(*previous, action);
-            }
+            assert_eq!((*previous).to_bits(), action.to_bits());
         } else {
             *slot = Some(action);
         }

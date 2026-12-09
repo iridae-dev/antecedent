@@ -299,7 +299,11 @@ pub fn refusal_head(mode: RetentionMode) -> String {
         RetentionMode::DiskBacked => detail::DISK_BACKED,
         _ => detail::NOT_ON_DISK,
     };
-    format!("reason=invalid_argument: {id}: ")
+    format!(
+        "{}{}: {id}: ",
+        antecedent_core::reason_code::PREFIX,
+        antecedent_core::reason_code!("invalid_argument")
+    )
 }
 
 /// Refusal of one later operation.

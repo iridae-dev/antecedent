@@ -13,10 +13,6 @@ use antecedent_data::{
 use antecedent_discovery::{GraphPosterior, SamplingSummary};
 use antecedent_prob::InferenceDiagnostics;
 
-#[allow(
-    clippy::float_cmp,
-    reason = "the test keeps its existing bounded fixture and exact scientific assertions together"
-)]
 fn fixture() -> (TimeSeriesData, GraphPosterior, TemporalEffectQuery) {
     let n = 402_usize;
     // Shuffle balanced actions, interleaved with zero, so the two lag columns
@@ -33,9 +29,9 @@ fn fixture() -> (TimeSeriesData, GraphPosterior, TemporalEffectQuery) {
     let treatment: Vec<f64> =
         (0..n).map(|i| if i % 2 == 0 { 0.0 } else { actions[(i / 2) % actions.len()] }).collect();
     for lag in [1, 2] {
-        assert_eq!((2..n).map(|i| treatment[i - lag]).sum::<f64>(), 0.0);
+        assert_eq!((2..n).map(|i| treatment[i - lag]).sum::<f64>().abs().to_bits(), 0);
     }
-    assert_eq!((2..n).map(|i| treatment[i - 1] * treatment[i - 2]).sum::<f64>(), 0.0);
+    assert_eq!((2..n).map(|i| treatment[i - 1] * treatment[i - 2]).sum::<f64>().abs().to_bits(), 0);
     // Independent innovations also keep the complete atom's residual aperiodic.
     let mut noise = CausalRng::from_seed(73);
     let outcome: Vec<f64> = (0..n)

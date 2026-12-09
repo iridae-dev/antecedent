@@ -14,11 +14,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    clippy::cast_possible_truncation,
-    reason = "the fixture checks exact values; design dimensions are small"
-)]
+#![allow(clippy::cast_possible_truncation, reason = "design dimensions are small")]
 
 use std::sync::Arc;
 
@@ -154,7 +150,11 @@ fn published_falsification_matches_the_exact_reference() {
             .map(|c| c.as_u64().unwrap() as u32)
             .collect();
         assert_eq!(got, want_counts, "{name}");
-        assert_eq!(report.p_value.unwrap(), d["p_value"].as_f64().unwrap(), "{name}");
+        assert_eq!(
+            report.p_value.unwrap().to_bits(),
+            d["p_value"].as_f64().unwrap().to_bits(),
+            "{name}"
+        );
         let wanted = d["evidence"].as_array().unwrap();
         assert_eq!(report.evidence.len(), wanted.len(), "{name}");
         for (ev, want) in report.evidence.iter().zip(wanted) {

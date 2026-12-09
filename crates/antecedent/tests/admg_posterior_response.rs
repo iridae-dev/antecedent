@@ -2,11 +2,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "test scaffolding compares exact constants and indexes with small literals"
-)]
-
 use std::sync::Arc;
 
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, StructuralAggregationPolicy, Study};
@@ -136,7 +131,7 @@ fn run_explicit_admg_response(
 fn has_policy(result: &antecedent::StudyResult, policy: StructuralAggregationPolicy) -> bool {
     result.diagnostics.iter().any(|d| {
         d.code.as_ref() == "estimate.graph_posterior.structural_aggregation"
-            && d.message.contains(policy.as_str())
+            && d.fields.iter().any(|(k, v)| k.as_ref() == "policy" && v.as_ref() == policy.as_str())
     })
 }
 

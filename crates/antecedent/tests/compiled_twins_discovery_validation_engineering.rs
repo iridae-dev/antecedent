@@ -2,11 +2,7 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "integration test with deterministic fixtures and bitwise comparisons"
-)]
+#![allow(clippy::too_many_lines, reason = "integration test with deterministic fixtures")]
 
 use std::sync::Arc;
 
@@ -246,16 +242,27 @@ fn the_checks_find_the_known_lag_one_link() {
             DiscoveryCheck::BlockBootstrap { replicates: 20, block_size: 40 },
         ));
         let found = boot.frequencies.iter().find(|l| is_true_link(&l.link)).expect("the link");
-        assert_eq!(found.frequency, 1.0, "the true link is selected on every resample");
+        assert_eq!(
+            found.frequency.to_bits(),
+            1.0_f64.to_bits(),
+            "the true link is selected on every resample"
+        );
 
         let grid = stability(compiled(
             &study,
             DiscoveryCheck::Alpha { alphas: Arc::from([0.001, 0.01, 0.05]) },
         ));
         let found = grid.frequencies.iter().find(|l| is_true_link(&l.link)).expect("the link");
-        assert_eq!(found.frequency, 1.0, "the true link is selected at every level");
+        assert_eq!(
+            found.frequency.to_bits(),
+            1.0_f64.to_bits(),
+            "the true link is selected at every level"
+        );
         assert!(
-            grid.frequencies.iter().filter(|l| l.frequency == 1.0).all(|l| is_true_link(&l.link)),
+            grid.frequencies
+                .iter()
+                .filter(|l| l.frequency.to_bits() == 1.0_f64.to_bits())
+                .all(|l| is_true_link(&l.link)),
             "only the true link is selected at every level: {grid:?}"
         );
 
@@ -264,7 +271,7 @@ fn the_checks_find_the_known_lag_one_link() {
         else {
             panic!("the synthetic-null check reports a rate");
         };
-        assert_eq!(null.alpha, 0.01, "the null runs at the study's level");
+        assert_eq!(null.alpha.to_bits(), 0.01_f64.to_bits(), "the null runs at the study's level");
         assert_eq!(null.n_sim, 10);
     });
 }
@@ -283,7 +290,12 @@ fn a_check_refuses_a_search_it_does_not_validate() {
                 &ctx(),
             )
             .unwrap_err();
-        assert!(error.to_string().contains("route_not_supported"), "{error}");
+        assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::discovery_validation::WRONG_SEARCH),
+            "{error}"
+        );
 
         let pcmci = series_study(
             &series,
@@ -295,11 +307,10 @@ fn a_check_refuses_a_search_it_does_not_validate() {
                 &ctx(),
             )
             .unwrap_err();
-        assert!(error.to_string().contains("route_not_supported"), "{error}");
-        assert!(
-            error
-                .to_string()
-                .contains(antecedent_core::reason_details::discovery_validation::WRONG_SEARCH),
+        assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::discovery_validation::WRONG_SEARCH),
             "{error}"
         );
 
@@ -309,10 +320,9 @@ fn a_check_refuses_a_search_it_does_not_validate() {
             .unwrap()
             .validate_discovery(DiscoveryCheck::EnvironmentHoldout { n_discovery: 1 }, &ctx())
             .unwrap_err();
-        assert!(
-            error
-                .to_string()
-                .contains(antecedent_core::reason_details::discovery_validation::WRONG_SEARCH),
+        assert_eq!(
+            error.detail(),
+            Some(antecedent_core::reason_details::discovery_validation::WRONG_SEARCH),
             "{error}"
         );
     });

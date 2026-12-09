@@ -7,11 +7,7 @@
     deprecated,
     reason = "These fixtures retain behavioral coverage of the public compatibility entry points."
 )]
-#![allow(
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "closed-form oracles; one scenario per test"
-)]
+#![allow(clippy::too_many_lines, reason = "closed-form oracles; one scenario per test")]
 
 use std::sync::Arc;
 

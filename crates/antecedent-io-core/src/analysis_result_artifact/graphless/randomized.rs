@@ -863,7 +863,10 @@ pub(in crate::analysis_result_artifact) fn validate_ratio_graphless(
             StatusAdmission::LegacyMissingStatus,
         )
     {
-        return Err(IoError::Convert("invalid local ratio support or fabricated interval".into()));
+        return Err(IoError::Convert(format!(
+            "{}: invalid local ratio support or fabricated interval",
+            antecedent_core::reason_details::analysis_result::LOCAL_RATIO_SUPPORT_INVALID
+        )));
     }
     Ok(())
 }

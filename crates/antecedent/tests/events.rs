@@ -129,7 +129,6 @@ fn worlds() -> EventWorldRequest {
 
 /// Keep the independent joint path reference and replay check in the scientific lane.
 #[test]
-#[expect(clippy::float_cmp, reason = "the zero-baseline declared law draws exactly zero")]
 fn fixture_worlds_match_off_grid_path_oracle_and_hawkes_composes() {
     let ctx = ExecutionContext::for_tests(0);
     let request = fixture_request(vec![vec![Arrival { time: 1.25, kind: 0 }], vec![]]);
@@ -157,7 +156,7 @@ fn fixture_worlds_match_off_grid_path_oracle_and_hawkes_composes() {
         new_result.distribution.alignment_identity().unwrap(),
         result.distribution.alignment_identity().unwrap()
     );
-    assert_eq!(new_result.distribution.draws()[0], 0.0);
+    antecedent_test_support::assert_bits_eq(new_result.distribution.draws()[0].abs(), 0.0);
 }
 
 #[test]
@@ -389,7 +388,6 @@ fn same_stream_signal_changes_compiled_terminal_choice() {
 /// An added post-cutoff arrival changes held-out outcomes while preserving the issued forecast and
 /// fit inputs.
 #[test]
-#[expect(clippy::float_cmp, reason = "the forecast at the cutoff is replayed bit for bit")]
 fn holdout_changes_scores_without_changing_the_forecast_at_cutoff() {
     use antecedent::analysis::events::{ForecastAssessmentRequest, ForecastOrigin};
     let ctx = ExecutionContext::for_tests(0);
@@ -414,9 +412,12 @@ fn holdout_changes_scores_without_changing_the_forecast_at_cutoff() {
     let changed = Study::prepare_event_assessment(request, &ctx).unwrap().execute(&ctx).unwrap();
     let (before, after) = (&original.scores[1], &changed.scores[1]);
     assert_eq!(before.training_events, after.training_events);
-    assert_eq!(before.threshold_probability, after.threshold_probability);
+    antecedent_test_support::assert_bits_eq(
+        before.threshold_probability,
+        after.threshold_probability,
+    );
     assert_eq!(before.observed_count + 1, after.observed_count);
-    assert_ne!(before.log_likelihood, after.log_likelihood);
+    assert_ne!(before.log_likelihood.to_bits(), after.log_likelihood.to_bits());
 }
 
 /// An exact receipt admits the event paths and a changed provider version refuses before world

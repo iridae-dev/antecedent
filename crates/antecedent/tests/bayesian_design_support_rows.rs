@@ -140,7 +140,6 @@ fn assert_supported_row(
             "forged-support",
         )
         .unwrap_err()
-        .to_string()
     };
     for (name, value) in forged.iter().chain(&[("method", "another_method")]) {
         let mut wire = body.clone();
@@ -150,7 +149,12 @@ fn assert_supported_row(
             .find(|slot| slot.0 == *name)
             .unwrap_or_else(|| panic!("{label}: field {name}"));
         (*value).clone_into(&mut slot.1);
-        assert!(refused(&wire).contains("does not admit"), "{label}: forged {name}={value}");
+        let error = refused(&wire);
+        assert_eq!(
+            error.reason_detail(),
+            Some(antecedent_core::reason_details::analysis_result::POSTERIOR_ROW_UNADMITTED),
+            "{label}: forged {name}={value}: {error:?}"
+        );
     }
     let mut unclaimed = body;
     unclaimed.diagnostics.remove(index);

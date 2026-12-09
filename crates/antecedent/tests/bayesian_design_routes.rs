@@ -153,14 +153,17 @@ fn panel_did_refuses_shared_clusters_and_foreign_backends_with_next_attempts() {
     let clusters: Vec<Arc<str>> =
         (0..shared.clusters.len()).map(|i| Arc::<str>::from(format!("c{}", (i / 2) % 4))).collect();
     shared.clusters = clusters.into();
-    let error = run(&data, shared, bayes(2_000), 3).unwrap_err().to_string();
-    assert!(error.contains("reason=sampling_dependence_unknown"), "{error}");
-    assert!(error.contains("bayesian_did_dependent_units"), "{error}");
-    assert!(error.contains("Next attempt"), "{error}");
+    let error = run(&data, shared, bayes(2_000), 3).unwrap_err();
+    assert_eq!(error.reason_code(), Some("sampling_dependence_unknown"), "{error}");
+    assert_eq!(
+        error.detail(),
+        Some(antecedent_core::reason_details::bayesian_panel_did::DEPENDENT_UNITS),
+        "{error}"
+    );
 
     let laplace = InferenceMode::Bayesian(BayesianConfig::laplace());
-    let error = run(&data, query.clone(), laplace, 3).unwrap_err().to_string();
-    assert!(error.contains("conjugate"), "{error}");
+    let error = run(&data, query.clone(), laplace, 3).unwrap_err();
+    assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
 }
 
 fn ratio_fixture(strong: bool) -> TabularData {
@@ -216,8 +219,7 @@ fn local_ratio_recovers_the_known_ratio_and_withholds_the_interval_when_weak() {
         result
             .diagnostics
             .iter()
-            .any(|d| d.code.as_ref() == "estimate.quasi.bayesian_local_ratio.weak_first_stage"
-                && d.message.contains("Next attempt"))
+            .any(|d| d.code.as_ref() == "estimate.quasi.bayesian_local_ratio.weak_first_stage")
     );
     assert!(result.interval().is_none(), "a weak first stage publishes no interval");
     let posterior = result.posterior.as_ref().unwrap();
@@ -308,13 +310,8 @@ fn synthetic_control_posterior_recovers_the_effect_and_records_convergence() {
     let (_, _, body) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
     assert!(body.synthetic_control.is_none() && body.posterior_artifact.is_some());
 
-    let error = run(&data, query.clone().difference_in_differences(), bayes(4_000), 9)
-        .unwrap_err()
-        .to_string();
-    assert!(
-        error.contains("reason=route_not_supported") && error.contains("Next attempt"),
-        "{error}"
-    );
-    let error = run(&data, query.with_augmentation(1.0), bayes(4_000), 9).unwrap_err().to_string();
-    assert!(error.contains("Next attempt"), "{error}");
+    let error = run(&data, query.clone().difference_in_differences(), bayes(4_000), 9).unwrap_err();
+    assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+    let error = run(&data, query.with_augmentation(1.0), bayes(4_000), 9).unwrap_err();
+    assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
 }

@@ -206,6 +206,10 @@ class adaptive_transport:  # noqa: N801
     VALUE_MISMATCH: Final = "adaptive_transport.value_mismatch"
 
 
+class admg_conditional:  # noqa: N801
+    POST_TREATMENT_MODIFIER: Final = "admg_conditional.post_treatment_modifier"
+
+
 class admg_conditional_posterior:  # noqa: N801
     BAND_NOT_CONSTRUCTED: Final = "admg_conditional_posterior.band_not_constructed"
     EMPTY_LAW: Final = "admg_conditional_posterior.empty_law"
@@ -253,16 +257,31 @@ class analysis_mask:  # noqa: N801
 
 
 class analysis_result:  # noqa: N801
+    DOSE_SECTION_MISMATCH: Final = "analysis_result.dose_section_mismatch"
+    INTERFERENCE_SUPPORT_MISMATCH: Final = "analysis_result.interference_support_mismatch"
+    LOCAL_RATIO_SUPPORT_INVALID: Final = "analysis_result.local_ratio_support_invalid"
     PANEL_PAYLOAD_INVALID: Final = "analysis_result.panel_payload_invalid"
+    POSTERIOR_ROW_INVALID: Final = "analysis_result.posterior_row_invalid"
     POSTERIOR_ROW_UNADMITTED: Final = "analysis_result.posterior_row_unadmitted"
+    POSTERIOR_ROW_UNATTACHED: Final = "analysis_result.posterior_row_unattached"
     RANDOMIZED_PAYLOAD_INVALID: Final = "analysis_result.randomized_payload_invalid"
+    STANDARD_ERROR_REQUIRES_ESTIMATE: Final = "analysis_result.standard_error_requires_estimate"
     SUPPORT_COUNT_UNRECOMPUTED: Final = "analysis_result.support_count_unrecomputed"
     SUPPORT_ROW_UNMET: Final = "analysis_result.support_row_unmet"
     SUPPORT_UNADMITTED: Final = "analysis_result.support_unadmitted"
 
 
+class association_artifact:  # noqa: N801
+    SECTION_CLAIMS_SUPPORT: Final = "association_artifact.section_claims_support"
+    SECTION_INCONSISTENT: Final = "association_artifact.section_inconsistent"
+
+
 class attribute_refit:  # noqa: N801
     NOISE_BLOCKS_UNSUPPORTED: Final = "attribute_refit.noise_blocks_unsupported"
+
+
+class batch_cells:  # noqa: N801
+    QUERY_OUTSIDE_JOINT_CELLS: Final = "batch_cells.query_outside_joint_cells"
 
 
 class batch_joint_family:  # noqa: N801
@@ -298,8 +317,48 @@ class batch_retarget_posterior:  # noqa: N801
     NON_POSITIVE_SCALE: Final = "batch_retarget_posterior.non_positive_scale"
 
 
+class batch_stage_sinks:  # noqa: N801
+    COUNT_MISMATCH: Final = "batch_stage_sinks.count_mismatch"
+
+
+class bayesian_derivative:  # noqa: N801
+    BACKEND_NOT_READ: Final = "bayesian_derivative.backend_not_read"
+    PRIOR_NOT_READ: Final = "bayesian_derivative.prior_not_read"
+
+
+class bayesian_draws:  # noqa: N801
+    BELOW_TWO: Final = "bayesian_draws.below_two"
+
+
 class bayesian_event_study:  # noqa: N801
     PERIODS: Final = "bayesian_event_study.periods"
+
+
+class bayesian_panel_did:  # noqa: N801
+    ARM_SUPPORT: Final = "bayesian_panel_did.arm_support"
+    CELL_SUPPORT: Final = "bayesian_panel_did.cell_support"
+    COLUMNS: Final = "bayesian_panel_did.columns"
+    DEPENDENT_UNITS: Final = "bayesian_panel_did.dependent_units"
+    PRIOR: Final = "bayesian_panel_did.prior"
+    SAMPLE_SIZE: Final = "bayesian_panel_did.sample_size"
+    SHAPE: Final = "bayesian_panel_did.shape"
+
+
+class bayesian_prior_transfer:  # noqa: N801
+    COUNTERFACTUAL_MAPPING_REQUIRED: Final = (
+        "bayesian_prior_transfer.counterfactual_mapping_required"
+    )
+    MEDIATION_MAPPING_REQUIRED: Final = "bayesian_prior_transfer.mediation_mapping_required"
+    MULTI_STEP_REQUIRES_ISOTROPIC: Final = "bayesian_prior_transfer.multi_step_requires_isotropic"
+    RESPONSE_MAPPING_REQUIRED: Final = "bayesian_prior_transfer.response_mapping_required"
+
+
+class bayesian_randomized_arms:  # noqa: N801
+    DESIGN_MODEL_MISSING: Final = "bayesian_randomized_arms.design_model_missing"
+    DESIGN_NOT_READ: Final = "bayesian_randomized_arms.design_not_read"
+    RECEIPT_ADJUSTMENT_NOT_READ: Final = "bayesian_randomized_arms.receipt_adjustment_not_read"
+    WEIGHTED_BETA_ARMS: Final = "bayesian_randomized_arms.weighted_beta_arms"
+    WEIGHTED_FINITE_POPULATION: Final = "bayesian_randomized_arms.weighted_finite_population"
 
 
 class bayesian_synthetic_control:  # noqa: N801
@@ -382,6 +441,15 @@ class callback_protocol:  # noqa: N801
     WALL_LIMIT_EXCEEDED: Final = "callback_protocol.wall_limit_exceeded"
 
 
+class categorical_panel:  # noqa: N801
+    COLUMN_NOT_CATEGORICAL: Final = "categorical_panel.column_not_categorical"
+    DECLARED_TWICE: Final = "categorical_panel.declared_twice"
+    LEVEL_SET_DIFFERS: Final = "categorical_panel.level_set_differs"
+    LEVEL_UNASSIGNED: Final = "categorical_panel.level_unassigned"
+    LEVELS_INVALID: Final = "categorical_panel.levels_invalid"
+    NOT_A_DECLARED_CHANNEL: Final = "categorical_panel.not_a_declared_channel"
+
+
 class categorical_posterior:  # noqa: N801
     BAND_NOT_CONSTRUCTED: Final = "categorical_posterior.band_not_constructed"
     EXTERNAL_POWER_PRIOR: Final = "categorical_posterior.external_power_prior"
@@ -411,6 +479,15 @@ class categorical_treatment:  # noqa: N801
     UNKNOWN_LEVEL: Final = "categorical_treatment.unknown_level"
     UNKNOWN_REFERENCE: Final = "categorical_treatment.unknown_reference"
     WRONG_CONTRACT: Final = "categorical_treatment.wrong_contract"
+
+
+class causal_artifact:  # noqa: N801
+    VARIABLE_ID_OUT_OF_BOUNDS: Final = "causal_artifact.variable_id_out_of_bounds"
+
+
+class cell_aipw:  # noqa: N801
+    EMPTY_CELL: Final = "cell_aipw.empty_cell"
+    NON_BINARY_LEVEL: Final = "cell_aipw.non_binary_level"
 
 
 class chain_recovery_posterior:  # noqa: N801
@@ -475,6 +552,8 @@ class class_conditional_grid:  # noqa: N801
 
 class class_prior:  # noqa: N801
     COMPLETION_KEYS_MISMATCH: Final = "class_prior.completion_keys_mismatch"
+    REQUIRES_BAYESIAN: Final = "class_prior.requires_bayesian"
+    REQUIRES_INCOMPLETE_CLASS: Final = "class_prior.requires_incomplete_class"
 
 
 class cluster_dml:  # noqa: N801
@@ -607,6 +686,10 @@ class compiled_categorical_posterior:  # noqa: N801
     SOURCE_INVALID: Final = "compiled_categorical_posterior.source_invalid"
 
 
+class complier_posterior:  # noqa: N801
+    WEAK_FIRST_STAGE: Final = "complier_posterior.weak_first_stage"
+
+
 class composite_recalc:  # noqa: N801
     INVALID_REQUEST: Final = "composite_recalc.invalid_request"
     NATIVE_STATE_MISMATCH: Final = "composite_recalc.native_state_mismatch"
@@ -710,6 +793,17 @@ class constancy_posterior:  # noqa: N801
     NON_POSITIVE_SCALE: Final = "constancy_posterior.non_positive_scale"
 
 
+class continuous_dose_policy:  # noqa: N801
+    GRID_NOT_READ: Final = "continuous_dose_policy.grid_not_read"
+    MODEL_NOT_DECLARED: Final = "continuous_dose_policy.model_not_declared"
+    POLICY_REQUIRED: Final = "continuous_dose_policy.policy_required"
+
+
+class contract_section:  # noqa: N801
+    BODY_DOES_NOT_VERIFY: Final = "contract_section.body_does_not_verify"
+    PAYLOADS_DO_NOT_REHASH: Final = "contract_section.payloads_do_not_rehash"
+
+
 class coordinate_support:  # noqa: N801
     FUNCTIONAL_NOT_DESCRIBED: Final = "coordinate_support.functional_not_described"
     INVALID_GRID: Final = "coordinate_support.invalid_grid"
@@ -796,6 +890,10 @@ class cpdag_scenarios:  # noqa: N801
     UNSUPPORTED_SEMANTICS: Final = "cpdag_scenarios.unsupported_semantics"
 
 
+class cross_fit:  # noqa: N801
+    ARM_MISSING_IN_FOLD: Final = "cross_fit.arm_missing_in_fold"
+
+
 class cross_world:  # noqa: N801
     GRAPH_OUTSIDE_CONTRACT: Final = "cross_world.graph_outside_contract"
     INTERVAL_REQUESTED: Final = "cross_world.interval_requested"
@@ -859,6 +957,18 @@ class cyclic_component:  # noqa: N801
 class cyclic_decision:  # noqa: N801
     INVALID_REQUEST: Final = "cyclic_decision.invalid_request"
     NOT_SUPPORTED: Final = "cyclic_decision.not_supported"
+
+
+class cyclic_family:  # noqa: N801
+    CONTRACT_ABSENT: Final = "cyclic_family.contract_absent"
+    EXPERIMENTAL_RECOVERY_ONLY: Final = "cyclic_family.experimental_recovery_only"
+    NO_INTERVENTION_WORLDS: Final = "cyclic_family.no_intervention_worlds"
+    RECOVERED_LINEAR_ONLY: Final = "cyclic_family.recovered_linear_only"
+    VERSION_UNSUPPORTED: Final = "cyclic_family.version_unsupported"
+
+
+class dbn_posterior:  # noqa: N801
+    LAG_MASKS_MISSING: Final = "dbn_posterior.lag_masks_missing"
 
 
 class decision_adapters:  # noqa: N801
@@ -992,6 +1102,13 @@ class decision_structural:  # noqa: N801
     PROBABILITIES_REQUIRED: Final = "decision_structural.probabilities_required"
 
 
+class dependence_design:  # noqa: N801
+    FRONT_DOOR_FUNCTIONAL: Final = "dependence_design.front_door_functional"
+    MATCHING_OR_INSTRUMENT: Final = "dependence_design.matching_or_instrument"
+    SERIAL_CROSS_FIT: Final = "dependence_design.serial_cross_fit"
+    UNDECLARED_CROSS_FIT_UNITS: Final = "dependence_design.undeclared_cross_fit_units"
+
+
 class dependent_policy:  # noqa: N801
     EDGE_CROSSES_CLUSTERS: Final = "dependent_policy.edge_crosses_clusters"
     EXPOSURE_OUTSIDE_SUPPORT: Final = "dependent_policy.exposure_outside_support"
@@ -1028,6 +1145,10 @@ class descriptive_programs:  # noqa: N801
     REENTRY: Final = "descriptive_programs.reentry"
 
 
+class design_based_query:  # noqa: N801
+    GRAPH_DECLARED: Final = "design_based_query.graph_declared"
+
+
 class design_ranking:  # noqa: N801
     BOUNDS_EXCEEDED: Final = "design_ranking.bounds_exceeded"
     CONTRACT_MISMATCH: Final = "design_ranking.contract_mismatch"
@@ -1037,9 +1158,11 @@ class design_ranking:  # noqa: N801
     DUPLICATE_CANDIDATE: Final = "design_ranking.duplicate_candidate"
     EMPTY: Final = "design_ranking.empty"
     IDENTITY_MISMATCH: Final = "design_ranking.identity_mismatch"
+    INCOMPARABLE_TARGETS: Final = "design_ranking.incomparable_targets"
     INVALID_ARTIFACT: Final = "design_ranking.invalid_artifact"
     INVALID_REQUEST: Final = "design_ranking.invalid_request"
     RANK_MISMATCH: Final = "design_ranking.rank_mismatch"
+    RENORMALIZED_MASS: Final = "design_ranking.renormalized_mass"
     REPLAY_MISMATCH: Final = "design_ranking.replay_mismatch"
     SIGNAL_BELIEF_MISMATCH: Final = "design_ranking.signal_belief_mismatch"
     SIGNAL_INCONSISTENT: Final = "design_ranking.signal_inconsistent"
@@ -1157,6 +1280,7 @@ class dose_response:  # noqa: N801
     DOSE_DENSITY_INVALID: Final = "dose_response.dose_density_invalid"
     DOSE_TOO_DISCRETE: Final = "dose_response.dose_too_discrete"
     ESTIMATED_DOSE_DENSITY: Final = "dose_response.estimated_dose_density"
+    FACTORIES_STATIC_FOLDS: Final = "dose_response.factories_static_folds"
     GRID_OUTSIDE_DOSE_SUPPORT: Final = "dose_response.grid_outside_dose_support"
     INVALID_DECLARED_ROWS: Final = "dose_response.invalid_declared_rows"
     KERNEL_NOT_SUPPORTED: Final = "dose_response.kernel_not_supported"
@@ -1167,6 +1291,11 @@ class dose_response:  # noqa: N801
     POSTERIOR_DECLARED_ROWS: Final = "dose_response.posterior_declared_rows"
     QUADRATURE_TOLERANCE: Final = "dose_response.quadrature_tolerance"
     TARGET_NOT_SMOOTHED: Final = "dose_response.target_not_smoothed"
+
+
+class draw_controls:  # noqa: N801
+    BELOW_HMC_MINIMUM: Final = "draw_controls.below_hmc_minimum"
+    BELOW_MINIMUM: Final = "draw_controls.below_minimum"
 
 
 class effect_constancy:  # noqa: N801
@@ -1196,6 +1325,10 @@ class effect_constancy_consumer:  # noqa: N801
     PARTITION_MISSING: Final = "effect_constancy_consumer.partition_missing"
     QUANTITY_MISMATCH: Final = "effect_constancy_consumer.quantity_mismatch"
     SUPPORT_UNSUPPORTED: Final = "effect_constancy_consumer.support_unsupported"
+
+
+class estimand_selection:  # noqa: N801
+    AMBIGUOUS: Final = "estimand_selection.ambiguous"
 
 
 class events:  # noqa: N801
@@ -1298,6 +1431,8 @@ class evsi:  # noqa: N801
     SAMPLE_SIZE_MISMATCH: Final = "evsi.sample_size_mismatch"
     SOURCE_OVERLAP: Final = "evsi.source_overlap"
     SOURCE_OVERLAP_UNKNOWN: Final = "evsi.source_overlap_unknown"
+    STORE_EXCEEDS_POOL: Final = "evsi.store_exceeds_pool"
+    STORE_OVERFLOW: Final = "evsi.store_overflow"
     UNSCORED_CANDIDATE: Final = "evsi.unscored_candidate"
 
 
@@ -1481,6 +1616,10 @@ class graph_imputation:  # noqa: N801
     WRONG_DISPATCH: Final = "graph_imputation.wrong_dispatch"
 
 
+class graph_posterior_derivative:  # noqa: N801
+    ONE_HORIZON_REQUIRED: Final = "graph_posterior_derivative.one_horizon_required"
+
+
 class graph_selection_imputation:  # noqa: N801
     COLUMNS: Final = "graph_selection_imputation.columns"
     DATA: Final = "graph_selection_imputation.data"
@@ -1489,6 +1628,10 @@ class graph_selection_imputation:  # noqa: N801
     MODEL: Final = "graph_selection_imputation.model"
     RESULT: Final = "graph_selection_imputation.result"
     VARIABLES: Final = "graph_selection_imputation.variables"
+
+
+class history_outcome_model:  # noqa: N801
+    UNEQUAL_SAMPLING_WEIGHTS: Final = "history_outcome_model.unequal_sampling_weights"
 
 
 class identification_repair:  # noqa: N801
@@ -1575,6 +1718,21 @@ class interface_contract:  # noqa: N801
     VARIABLE_MISMATCH: Final = "interface_contract.variable_mismatch"
 
 
+class interference:  # noqa: N801
+    CLUSTER_ARM_TOO_THIN: Final = "interference.cluster_arm_too_thin"
+
+
+class interference_design:  # noqa: N801
+    ROW_COUNTS_MISMATCH: Final = "interference_design.row_counts_mismatch"
+    UNITS_CHANGED: Final = "interference_design.units_changed"
+
+
+class interference_exposure:  # noqa: N801
+    EXPOSURE_ABSENT: Final = "interference_exposure.exposure_absent"
+    NON_FINITE_INPUT: Final = "interference_exposure.non_finite_input"
+    ZERO_EXPOSURE_PROBABILITY: Final = "interference_exposure.zero_exposure_probability"
+
+
 class interference_observational:  # noqa: N801
     CLUSTER_BOUNDARY: Final = "interference_observational.cluster_boundary"
 
@@ -1635,6 +1793,19 @@ class inverse_observational_scenarios:  # noqa: N801
     NON_FINITE_DRAW: Final = "inverse_observational_scenarios.non_finite_draw"
     RESULT_MISMATCH: Final = "inverse_observational_scenarios.result_mismatch"
     UNKNOWN_SCENARIO: Final = "inverse_observational_scenarios.unknown_scenario"
+
+
+class iv_bounds:  # noqa: N801
+    INSTRUMENTAL_INEQUALITY_VIOLATED: Final = "iv_bounds.instrumental_inequality_violated"
+
+
+class iv_bounds_artifact:  # noqa: N801
+    SECTION_CLAIMS_SUPPORT: Final = "iv_bounds_artifact.section_claims_support"
+    SECTION_INCONSISTENT: Final = "iv_bounds_artifact.section_inconsistent"
+
+
+class iv_wald:  # noqa: N801
+    INSTRUMENT_ARM_ABSENT: Final = "iv_wald.instrument_arm_absent"
 
 
 class joint_cells:  # noqa: N801
@@ -1729,6 +1900,42 @@ class joint_law_propagation:  # noqa: N801
     TRANSPORTED_DEPENDENCE_REQUIRED: Final = "joint_law_propagation.transported_dependence_required"
 
 
+class joint_panel:  # noqa: N801
+    CALLBACK_FEATURE_REFUSED: Final = "joint_panel.callback_feature_refused"
+    CELL_VALUES_INVALID: Final = "joint_panel.cell_values_invalid"
+    CHANNEL_COLLINEAR: Final = "joint_panel.channel_collinear"
+    CHANNEL_CONSTANT: Final = "joint_panel.channel_constant"
+    COLUMN_NOT_NUMERIC: Final = "joint_panel.column_not_numeric"
+    EXPERIMENT_PRIOR_NOT_BAYESIAN: Final = "joint_panel.experiment_prior_not_bayesian"
+    FEATURE_INVALID: Final = "joint_panel.feature_invalid"
+    FEATURE_VARIABLE_NOT_IN_MODEL: Final = "joint_panel.feature_variable_not_in_model"
+    MISSING_CELL_WITHOUT_POLICY: Final = "joint_panel.missing_cell_without_policy"
+    OBLIGATIONS_NOT_DISCHARGED: Final = "joint_panel.obligations_not_discharged"
+    OBSERVATIONAL_HEDGE: Final = "joint_panel.observational_hedge"
+    OBSERVATIONAL_NOT_IDENTIFIED: Final = "joint_panel.observational_not_identified"
+    POINT_FIT_NOT_CONVERGED: Final = "joint_panel.point_fit_not_converged"
+    RANDOMIZATION_UNITS_NOT_COVERING: Final = "joint_panel.randomization_units_not_covering"
+    RESTRICTION_CARRYOVER_MISMATCH: Final = "joint_panel.restriction_carryover_mismatch"
+    RESTRICTION_HISTORY_FEEDBACK: Final = "joint_panel.restriction_history_feedback"
+    RESTRICTION_IDENTIFIED_WITHIN_MODEL: Final = "joint_panel.restriction_identified_within_model"
+    RESTRICTION_INNOVATIONS_NOT_GAUSSIAN: Final = "joint_panel.restriction_innovations_not_gaussian"
+    RESTRICTION_MEAN_NOT_REPRESENTED: Final = "joint_panel.restriction_mean_not_represented"
+    RESTRICTION_MECHANISM_TIME_VARYING: Final = "joint_panel.restriction_mechanism_time_varying"
+    RESTRICTION_SERIAL_MISMATCH: Final = "joint_panel.restriction_serial_mismatch"
+    SEASON_LEVEL_INVALID: Final = "joint_panel.season_level_invalid"
+    WEIGHT_VARIES_IN_UNIT: Final = "joint_panel.weight_varies_in_unit"
+    WEIGHTED_INFERENCE_UNSUPPORTED: Final = "joint_panel.weighted_inference_unsupported"
+    WEIGHTED_TEMPORAL_UNSUPPORTED: Final = "joint_panel.weighted_temporal_unsupported"
+    WEIGHTS_PARTIAL: Final = "joint_panel.weights_partial"
+
+
+class joint_panel_imputation:  # noqa: N801
+    ASSIGNMENT_MISSING: Final = "joint_panel_imputation.assignment_missing"
+    MASK_PRESENT: Final = "joint_panel_imputation.mask_present"
+    NO_UNCERTAINTY_DRAWS: Final = "joint_panel_imputation.no_uncertainty_draws"
+    SEASON_MISSING: Final = "joint_panel_imputation.season_missing"
+
+
 class joint_participant:  # noqa: N801
     BOUNDS_EXCEEDED: Final = "joint_participant.bounds_exceeded"
     CANCELLED: Final = "joint_participant.cancelled"
@@ -1810,6 +2017,7 @@ class latent_class_posterior:  # noqa: N801
 
 
 class latent_soft_intervention:  # noqa: N801
+    ARTIFACT_CONTEXT_DIFFERS: Final = "latent_soft_intervention.artifact_context_differs"
     FORECAST_INADEQUATE: Final = "latent_soft_intervention.forecast_inadequate"
     INVALID_REQUEST: Final = "latent_soft_intervention.invalid_request"
 
@@ -1854,7 +2062,17 @@ class learned_transport:  # noqa: N801
     TREATMENT_OVERLAP: Final = "learned_transport.treatment_overlap"
 
 
+class local_polynomial_ratio:  # noqa: N801
+    TREATMENT_DISCONTINUITY_TOO_SMALL: Final = (
+        "local_polynomial_ratio.treatment_discontinuity_too_small"
+    )
+    WEAK_FIRST_STAGE: Final = "local_polynomial_ratio.weak_first_stage"
+
+
 class longitudinal_joint_sensitivity:  # noqa: N801
+    ARTIFACT_EXCEEDS_BYTE_BOUND: Final = (
+        "longitudinal_joint_sensitivity.artifact_exceeds_byte_bound"
+    )
     CANCELLED: Final = "longitudinal_joint_sensitivity.cancelled"
     IDENTITY: Final = "longitudinal_joint_sensitivity.identity"
     INCOHERENT_BOX: Final = "longitudinal_joint_sensitivity.incoherent_box"
@@ -1989,6 +2207,7 @@ class measurement_model:  # noqa: N801
 class mechanism_change:  # noqa: N801
     PARENT_COVARIATE_SHIFT: Final = "mechanism_change.parent_covariate_shift"
     POPULATION_TOO_SMALL: Final = "mechanism_change.population_too_small"
+    TEST_HAS_NO_POSTERIOR: Final = "mechanism_change.test_has_no_posterior"
 
 
 class mechanism_composition:  # noqa: N801
@@ -2598,6 +2817,13 @@ class pag_identification:  # noqa: N801
     RESOURCE_EXHAUSTED: Final = "pag_identification.resource_exhausted"
 
 
+class panel_route:  # noqa: N801
+    CLASS_SEQUENTIAL_PRIOR: Final = "panel_route.class_sequential_prior"
+    CLASS_SEQUENTIAL_SPLIT: Final = "panel_route.class_sequential_split"
+    REGULARITY_MIXED: Final = "panel_route.regularity_mixed"
+    UNIT_TOO_SHORT: Final = "panel_route.unit_too_short"
+
+
 class paradigm_parity:  # noqa: N801
     PARADIGM_NOT_SUPPORTED: Final = "paradigm_parity.paradigm_not_supported"
 
@@ -2963,8 +3189,17 @@ class preference_set_learning:  # noqa: N801
     TOLERANCE_NON_FINITE: Final = "preference_set_learning.tolerance_non_finite"
 
 
+class prepared_refresh:  # noqa: N801
+    MODALITY_MISMATCH: Final = "prepared_refresh.modality_mismatch"
+    PREVIEW_NOT_BOUND: Final = "prepared_refresh.preview_not_bound"
+    REGULARITY_MISMATCH: Final = "prepared_refresh.regularity_mismatch"
+    SCHEMA_CHANGED: Final = "prepared_refresh.schema_changed"
+    SPLIT_LENGTH_MISMATCH: Final = "prepared_refresh.split_length_mismatch"
+
+
 class prepared_score_retarget:  # noqa: N801
     EVIDENCE_OWED: Final = "prepared_score_retarget.evidence_owed"
+    SCORE_TABLE_REQUIRED: Final = "prepared_score_retarget.score_table_required"
 
 
 class prior_composition:  # noqa: N801
@@ -3184,6 +3419,14 @@ class quadratic_posterior:  # noqa: N801
     INSUFFICIENT_WEIGHT: Final = "quadratic_posterior.insufficient_weight"
     MAPPED_PRIOR: Final = "quadratic_posterior.mapped_prior"
     NON_POSITIVE_SCALE: Final = "quadratic_posterior.non_positive_scale"
+
+
+class quantile_posterior:  # noqa: N801
+    ADJUSTMENT_NOT_SUPPORTED: Final = "quantile_posterior.adjustment_not_supported"
+    BACKEND_NOT_APPLICABLE: Final = "quantile_posterior.backend_not_applicable"
+    MODEL_NOT_DECLARED: Final = "quantile_posterior.model_not_declared"
+    SCOPE: Final = "quantile_posterior.scope"
+    UNRESOLVED_DRAWS: Final = "quantile_posterior.unresolved_draws"
 
 
 class randomized_quantile_effect:  # noqa: N801
@@ -3410,12 +3653,20 @@ class refresh_posterior:  # noqa: N801
     NON_POSITIVE_SCALE: Final = "refresh_posterior.non_positive_scale"
 
 
+class refutation:  # noqa: N801
+    NO_REFUTER_RAN: Final = "refutation.no_refuter_ran"
+
+
 class repair_artifact:  # noqa: N801
     BOUNDS_EXCEEDED: Final = "repair_artifact.bounds_exceeded"
     BUDGET: Final = "repair_artifact.budget"
     INVALID_ARTIFACT: Final = "repair_artifact.invalid_artifact"
     REPLAY_MISMATCH: Final = "repair_artifact.replay_mismatch"
     UNSUPPORTED_VERSION: Final = "repair_artifact.unsupported_version"
+
+
+class rerandomization:  # noqa: N801
+    REPLICATES_BELOW_TWO: Final = "rerandomization.replicates_below_two"
 
 
 class response_gam_derivative:  # noqa: N801
@@ -3623,6 +3874,14 @@ class scientific_bridge:  # noqa: N801
     VALUE_KIND_NOT_CARRIED: Final = "scientific_bridge.value_kind_not_carried"
     VALUE_KIND_SUBSTITUTION: Final = "scientific_bridge.value_kind_substitution"
     YOUDEN_TOO_SMALL: Final = "scientific_bridge.youden_too_small"
+
+
+class scientific_source:  # noqa: N801
+    DESIGN_NOT_IDENTIFIED: Final = "scientific_source.design_not_identified"
+
+
+class score_dependence:  # noqa: N801
+    LABELS_SHORT: Final = "score_dependence.labels_short"
 
 
 class sde:  # noqa: N801
@@ -3911,6 +4170,12 @@ class staleness:  # noqa: N801
     POLICY_UNKNOWN_FIELD: Final = "staleness.policy_unknown_field"
 
 
+class static_mediation_prior:  # noqa: N801
+    IDENTICAL_SUBSPACE: Final = "static_mediation_prior.identical_subspace"
+    MAPPING_AMBIGUOUS: Final = "static_mediation_prior.mapping_ambiguous"
+    TARGET_UNBOUND: Final = "static_mediation_prior.target_unbound"
+
+
 class structure_posterior:  # noqa: N801
     CLASS_PRIOR_NOT_READ: Final = "structure_posterior.class_prior_not_read"
     EDGE_PRIOR_PROBABILITY: Final = "structure_posterior.edge_prior_probability"
@@ -3945,6 +4210,10 @@ class study_plan:  # noqa: N801
     NO_FAILURE_TO_REPAIR: Final = "study_plan.no_failure_to_repair"
     NONE_CERTIFIED: Final = "study_plan.none_certified"
     THEOREM_LIMITED: Final = "study_plan.theorem_limited"
+
+
+class study_settings:  # noqa: N801
+    STABILITY_REPLICATES_TOO_FEW: Final = "study_settings.stability_replicates_too_few"
 
 
 class supplied_estimate_evalue:  # noqa: N801
@@ -3996,6 +4265,19 @@ class survival_effect:  # noqa: N801
     TREATMENT_NOT_BINARY: Final = "survival_effect.treatment_not_binary"
     TREATMENT_POSITIVITY: Final = "survival_effect.treatment_positivity"
     UNDECLARED_LEVEL: Final = "survival_effect.undeclared_level"
+
+
+class survival_posterior:  # noqa: N801
+    BOOTSTRAP_NOT_APPLICABLE: Final = "survival_posterior.bootstrap_not_applicable"
+    COMPETING_CAUSES_UNSUPPORTED: Final = "survival_posterior.competing_causes_unsupported"
+    HORIZON_MISMATCH: Final = "survival_posterior.horizon_mismatch"
+    KNOWN_CENSORING_UNSUPPORTED: Final = "survival_posterior.known_censoring_unsupported"
+    MODEL_NOT_DECLARED: Final = "survival_posterior.model_not_declared"
+
+
+class switchback_posterior:  # noqa: N801
+    CARRYOVER_UNRESTRICTED: Final = "switchback_posterior.carryover_unrestricted"
+    DEPENDENCE_UNDECLARED: Final = "switchback_posterior.dependence_undeclared"
 
 
 class synthetic_control_panel:  # noqa: N801
@@ -4143,6 +4425,17 @@ class tier_diagnostics:  # noqa: N801
     UNKNOWN_SCENARIOS_NO_OVERLAP: Final = "tier_diagnostics.unknown_scenarios_no_overlap"
 
 
+class transport:  # noqa: N801
+    REPREPARE_REQUIRED: Final = "transport.reprepare_required"
+
+
+class transport_design:  # noqa: N801
+    NO_SOURCE_OR_TARGET_ROWS: Final = "transport_design.no_source_or_target_rows"
+    OUTCOME_NOT_FINITE: Final = "transport_design.outcome_not_finite"
+    PROBABILITY_OUTSIDE_UNIT: Final = "transport_design.probability_outside_unit"
+    TOO_FEW_CLUSTERS: Final = "transport_design.too_few_clusters"
+
+
 class transport_exact:  # noqa: N801
     CATALOG_BINDING_MISMATCH: Final = "transport_exact.catalog_binding_mismatch"
     UNKNOWN_EVIDENCE_REGIME: Final = "transport_exact.unknown_evidence_regime"
@@ -4150,6 +4443,12 @@ class transport_exact:  # noqa: N801
 
 class transport_identification:  # noqa: N801
     REENTRY: Final = "transport_identification.reentry"
+
+
+class transport_outcome_regressions:  # noqa: N801
+    BAYESIAN_ROUTE: Final = "transport_outcome_regressions.bayesian_route"
+    NO_SINGLE_DIAGRAM: Final = "transport_outcome_regressions.no_single_diagram"
+    WEIGHTED_ROWS: Final = "transport_outcome_regressions.weighted_rows"
 
 
 class transport_response_grid:  # noqa: N801
@@ -4182,6 +4481,20 @@ class transport_sensitivity:  # noqa: N801
     QUANTITY_NOT_IN_TARGET: Final = "transport_sensitivity.quantity_not_in_target"
     ROUTE_UNDECLARED: Final = "transport_sensitivity.route_undeclared"
     SURFACE_REFUSED: Final = "transport_sensitivity.surface_refused"
+
+
+class transport_trial_declaration:  # noqa: N801
+    CLUSTER_LABELS_LENGTH: Final = "transport_trial_declaration.cluster_labels_length"
+    CLUSTERED_PANEL_WITHOUT_LABELS: Final = (
+        "transport_trial_declaration.clustered_panel_without_labels"
+    )
+    DEPENDENCE_DESIGN_MISMATCH: Final = "transport_trial_declaration.dependence_design_mismatch"
+    ESTIMATOR_NOT_RUN: Final = "transport_trial_declaration.estimator_not_run"
+    OVERLAP_POLICY_IGNORED: Final = "transport_trial_declaration.overlap_policy_ignored"
+    POPULATION_REGISTRY_IGNORED: Final = "transport_trial_declaration.population_registry_ignored"
+    WEIGHTS_WITH_VALIDATION_SUITE: Final = (
+        "transport_trial_declaration.weights_with_validation_suite"
+    )
 
 
 class transported_counterfactual:  # noqa: N801
@@ -4360,6 +4673,7 @@ class typed_mechanism_transport:  # noqa: N801
 
 class unit_change:  # noqa: N801
     OUTCOME_WITHOUT_PARENTS: Final = "unit_change.outcome_without_parents"
+    ROW_WITHOUT_HISTORY: Final = "unit_change.row_without_history"
 
 
 class unit_checkpoint:  # noqa: N801
@@ -4598,6 +4912,7 @@ ALL: Final[tuple[str, ...]] = (
     "adaptive_transport.target_stratum_law_missing",
     "adaptive_transport.unit_strata",
     "adaptive_transport.value_mismatch",
+    "admg_conditional.post_treatment_modifier",
     "admg_conditional_posterior.band_not_constructed",
     "admg_conditional_posterior.empty_law",
     "admg_conditional_posterior.external_power_prior",
@@ -4629,13 +4944,22 @@ ALL: Final[tuple[str, ...]] = (
     "aligned_joint_draws.marginals_not_joint",
     "aligned_joint_draws.outcome_coordinate",
     "analysis_mask.not_applied",
+    "analysis_result.dose_section_mismatch",
+    "analysis_result.interference_support_mismatch",
+    "analysis_result.local_ratio_support_invalid",
     "analysis_result.panel_payload_invalid",
+    "analysis_result.posterior_row_invalid",
     "analysis_result.posterior_row_unadmitted",
+    "analysis_result.posterior_row_unattached",
     "analysis_result.randomized_payload_invalid",
+    "analysis_result.standard_error_requires_estimate",
     "analysis_result.support_count_unrecomputed",
     "analysis_result.support_row_unmet",
     "analysis_result.support_unadmitted",
+    "association_artifact.section_claims_support",
+    "association_artifact.section_inconsistent",
     "attribute_refit.noise_blocks_unsupported",
+    "batch_cells.query_outside_joint_cells",
     "batch_joint_family.evidence_owed",
     "batch_retarget.cancelled",
     "batch_retarget.contrast_member_failed",
@@ -4660,7 +4984,27 @@ ALL: Final[tuple[str, ...]] = (
     "batch_retarget_posterior.external_power_prior",
     "batch_retarget_posterior.mapped_prior",
     "batch_retarget_posterior.non_positive_scale",
+    "batch_stage_sinks.count_mismatch",
+    "bayesian_derivative.backend_not_read",
+    "bayesian_derivative.prior_not_read",
+    "bayesian_draws.below_two",
     "bayesian_event_study.periods",
+    "bayesian_panel_did.arm_support",
+    "bayesian_panel_did.cell_support",
+    "bayesian_panel_did.columns",
+    "bayesian_panel_did.dependent_units",
+    "bayesian_panel_did.prior",
+    "bayesian_panel_did.sample_size",
+    "bayesian_panel_did.shape",
+    "bayesian_prior_transfer.counterfactual_mapping_required",
+    "bayesian_prior_transfer.mediation_mapping_required",
+    "bayesian_prior_transfer.multi_step_requires_isotropic",
+    "bayesian_prior_transfer.response_mapping_required",
+    "bayesian_randomized_arms.design_model_missing",
+    "bayesian_randomized_arms.design_not_read",
+    "bayesian_randomized_arms.receipt_adjustment_not_read",
+    "bayesian_randomized_arms.weighted_beta_arms",
+    "bayesian_randomized_arms.weighted_finite_population",
     "bayesian_synthetic_control.periods",
     "bayesian_transport.admission_refused",
     "bayesian_transport.cancelled",
@@ -4729,6 +5073,12 @@ ALL: Final[tuple[str, ...]] = (
     "callback_protocol.trust_incomplete",
     "callback_protocol.update_declaration_mismatch",
     "callback_protocol.wall_limit_exceeded",
+    "categorical_panel.column_not_categorical",
+    "categorical_panel.declared_twice",
+    "categorical_panel.level_set_differs",
+    "categorical_panel.level_unassigned",
+    "categorical_panel.levels_invalid",
+    "categorical_panel.not_a_declared_channel",
     "categorical_posterior.band_not_constructed",
     "categorical_posterior.external_power_prior",
     "categorical_posterior.mapped_prior",
@@ -4754,6 +5104,9 @@ ALL: Final[tuple[str, ...]] = (
     "categorical_treatment.unknown_level",
     "categorical_treatment.unknown_reference",
     "categorical_treatment.wrong_contract",
+    "causal_artifact.variable_id_out_of_bounds",
+    "cell_aipw.empty_cell",
+    "cell_aipw.non_binary_level",
     "chain_recovery_posterior.band_not_constructed",
     "chain_recovery_posterior.empty_law",
     "chain_recovery_posterior.external_power_prior",
@@ -4803,6 +5156,8 @@ ALL: Final[tuple[str, ...]] = (
     "choice_record.weights_sum_invalid",
     "class_conditional_grid.unidentified_mass",
     "class_prior.completion_keys_mismatch",
+    "class_prior.requires_bayesian",
+    "class_prior.requires_incomplete_class",
     "cluster_dml.cancelled",
     "cluster_dml.cluster_ids_missing",
     "cluster_dml.dyadic_giant_component",
@@ -4918,6 +5273,7 @@ ALL: Final[tuple[str, ...]] = (
     "compiled_categorical_posterior.execution_refused",
     "compiled_categorical_posterior.resource_limit",
     "compiled_categorical_posterior.source_invalid",
+    "complier_posterior.weak_first_stage",
     "composite_recalc.invalid_request",
     "composite_recalc.native_state_mismatch",
     "composite_recalc.receipt_invalid",
@@ -4996,6 +5352,11 @@ ALL: Final[tuple[str, ...]] = (
     "constancy_posterior.external_power_prior",
     "constancy_posterior.mapped_prior",
     "constancy_posterior.non_positive_scale",
+    "continuous_dose_policy.grid_not_read",
+    "continuous_dose_policy.model_not_declared",
+    "continuous_dose_policy.policy_required",
+    "contract_section.body_does_not_verify",
+    "contract_section.payloads_do_not_rehash",
     "coordinate_support.functional_not_described",
     "coordinate_support.invalid_grid",
     "coordinate_support.missing_evidence_relabeled",
@@ -5065,6 +5426,7 @@ ALL: Final[tuple[str, ...]] = (
     "cpdag_scenarios.report_replay_mismatch",
     "cpdag_scenarios.selection_or_latent",
     "cpdag_scenarios.unsupported_semantics",
+    "cross_fit.arm_missing_in_fold",
     "cross_world.graph_outside_contract",
     "cross_world.interval_requested",
     "cross_world.invalid_query",
@@ -5111,6 +5473,12 @@ ALL: Final[tuple[str, ...]] = (
     "cyclic_component.not_supported",
     "cyclic_decision.invalid_request",
     "cyclic_decision.not_supported",
+    "cyclic_family.contract_absent",
+    "cyclic_family.experimental_recovery_only",
+    "cyclic_family.no_intervention_worlds",
+    "cyclic_family.recovered_linear_only",
+    "cyclic_family.version_unsupported",
+    "dbn_posterior.lag_masks_missing",
     "decision_adapters.bayes_over_identified_set",
     "decision_adapters.claim_draws_too_large",
     "decision_adapters.claims_sources_mismatch",
@@ -5209,6 +5577,10 @@ ALL: Final[tuple[str, ...]] = (
     "decision_structural.invalid_atoms",
     "decision_structural.invalid_probabilities",
     "decision_structural.probabilities_required",
+    "dependence_design.front_door_functional",
+    "dependence_design.matching_or_instrument",
+    "dependence_design.serial_cross_fit",
+    "dependence_design.undeclared_cross_fit_units",
     "dependent_policy.edge_crosses_clusters",
     "dependent_policy.exposure_outside_support",
     "dependent_policy.invalid_declaration",
@@ -5232,6 +5604,7 @@ ALL: Final[tuple[str, ...]] = (
     "descriptive_comparison.scale_not_supported",
     "descriptive_comparison.transform_domain",
     "descriptive_programs.reentry",
+    "design_based_query.graph_declared",
     "design_ranking.bounds_exceeded",
     "design_ranking.contract_mismatch",
     "design_ranking.cost_units_mismatch",
@@ -5240,9 +5613,11 @@ ALL: Final[tuple[str, ...]] = (
     "design_ranking.duplicate_candidate",
     "design_ranking.empty",
     "design_ranking.identity_mismatch",
+    "design_ranking.incomparable_targets",
     "design_ranking.invalid_artifact",
     "design_ranking.invalid_request",
     "design_ranking.rank_mismatch",
+    "design_ranking.renormalized_mass",
     "design_ranking.replay_mismatch",
     "design_ranking.signal_belief_mismatch",
     "design_ranking.signal_inconsistent",
@@ -5331,6 +5706,7 @@ ALL: Final[tuple[str, ...]] = (
     "dose_response.dose_density_invalid",
     "dose_response.dose_too_discrete",
     "dose_response.estimated_dose_density",
+    "dose_response.factories_static_folds",
     "dose_response.grid_outside_dose_support",
     "dose_response.invalid_declared_rows",
     "dose_response.kernel_not_supported",
@@ -5341,6 +5717,8 @@ ALL: Final[tuple[str, ...]] = (
     "dose_response.posterior_declared_rows",
     "dose_response.quadrature_tolerance",
     "dose_response.target_not_smoothed",
+    "draw_controls.below_hmc_minimum",
+    "draw_controls.below_minimum",
     "effect_constancy.estimand_missing",
     "effect_constancy.incompatible_partitions",
     "effect_constancy.invalid_alpha",
@@ -5364,6 +5742,7 @@ ALL: Final[tuple[str, ...]] = (
     "effect_constancy_consumer.partition_missing",
     "effect_constancy_consumer.quantity_mismatch",
     "effect_constancy_consumer.support_unsupported",
+    "estimand_selection.ambiguous",
     "events.bridge_contract_refused",
     "events.budget",
     "events.descendant_not_carried",
@@ -5451,6 +5830,8 @@ ALL: Final[tuple[str, ...]] = (
     "evsi.sample_size_mismatch",
     "evsi.source_overlap",
     "evsi.source_overlap_unknown",
+    "evsi.store_exceeds_pool",
+    "evsi.store_overflow",
     "evsi.unscored_candidate",
     "external_mechanism.declaration_invalid",
     "external_mechanism.implementation_changed",
@@ -5584,6 +5965,7 @@ ALL: Final[tuple[str, ...]] = (
     "graph_imputation.unscorable",
     "graph_imputation.unsupported",
     "graph_imputation.wrong_dispatch",
+    "graph_posterior_derivative.one_horizon_required",
     "graph_selection_imputation.columns",
     "graph_selection_imputation.data",
     "graph_selection_imputation.domain",
@@ -5591,6 +5973,7 @@ ALL: Final[tuple[str, ...]] = (
     "graph_selection_imputation.model",
     "graph_selection_imputation.result",
     "graph_selection_imputation.variables",
+    "history_outcome_model.unequal_sampling_weights",
     "identification_repair.bounds_exceeded",
     "identification_repair.budget",
     "identification_repair.cost_units_mismatch",
@@ -5655,6 +6038,12 @@ ALL: Final[tuple[str, ...]] = (
     "interface_contract.unknown_port",
     "interface_contract.unknown_provenance_stage",
     "interface_contract.variable_mismatch",
+    "interference.cluster_arm_too_thin",
+    "interference_design.row_counts_mismatch",
+    "interference_design.units_changed",
+    "interference_exposure.exposure_absent",
+    "interference_exposure.non_finite_input",
+    "interference_exposure.zero_exposure_probability",
     "interference_observational.cluster_boundary",
     "interference_posterior.unit_schema_mismatch",
     "intrinsic_influence.correlated_noise",
@@ -5697,6 +6086,10 @@ ALL: Final[tuple[str, ...]] = (
     "inverse_observational_scenarios.non_finite_draw",
     "inverse_observational_scenarios.result_mismatch",
     "inverse_observational_scenarios.unknown_scenario",
+    "iv_bounds.instrumental_inequality_violated",
+    "iv_bounds_artifact.section_claims_support",
+    "iv_bounds_artifact.section_inconsistent",
+    "iv_wald.instrument_arm_absent",
     "joint_cells.cancelled",
     "joint_cells.cell_empty",
     "joint_cells.cell_ess_below_minimum",
@@ -5762,6 +6155,36 @@ ALL: Final[tuple[str, ...]] = (
     "joint_law_propagation.structure_not_verified",
     "joint_law_propagation.transport_pieces_incomplete",
     "joint_law_propagation.transported_dependence_required",
+    "joint_panel.callback_feature_refused",
+    "joint_panel.cell_values_invalid",
+    "joint_panel.channel_collinear",
+    "joint_panel.channel_constant",
+    "joint_panel.column_not_numeric",
+    "joint_panel.experiment_prior_not_bayesian",
+    "joint_panel.feature_invalid",
+    "joint_panel.feature_variable_not_in_model",
+    "joint_panel.missing_cell_without_policy",
+    "joint_panel.obligations_not_discharged",
+    "joint_panel.observational_hedge",
+    "joint_panel.observational_not_identified",
+    "joint_panel.point_fit_not_converged",
+    "joint_panel.randomization_units_not_covering",
+    "joint_panel.restriction_carryover_mismatch",
+    "joint_panel.restriction_history_feedback",
+    "joint_panel.restriction_identified_within_model",
+    "joint_panel.restriction_innovations_not_gaussian",
+    "joint_panel.restriction_mean_not_represented",
+    "joint_panel.restriction_mechanism_time_varying",
+    "joint_panel.restriction_serial_mismatch",
+    "joint_panel.season_level_invalid",
+    "joint_panel.weight_varies_in_unit",
+    "joint_panel.weighted_inference_unsupported",
+    "joint_panel.weighted_temporal_unsupported",
+    "joint_panel.weights_partial",
+    "joint_panel_imputation.assignment_missing",
+    "joint_panel_imputation.mask_present",
+    "joint_panel_imputation.no_uncertainty_draws",
+    "joint_panel_imputation.season_missing",
     "joint_participant.bounds_exceeded",
     "joint_participant.cancelled",
     "joint_participant.duplicate_participant",
@@ -5827,6 +6250,7 @@ ALL: Final[tuple[str, ...]] = (
     "latent_class_posterior.external_power_prior",
     "latent_class_posterior.mapped_prior",
     "latent_class_posterior.non_positive_scale",
+    "latent_soft_intervention.artifact_context_differs",
     "latent_soft_intervention.forecast_inadequate",
     "latent_soft_intervention.invalid_request",
     "learned_continuous_posterior.band_not_constructed",
@@ -5860,6 +6284,9 @@ ALL: Final[tuple[str, ...]] = (
     "learned_transport.membership_overlap",
     "learned_transport.non_iid_design",
     "learned_transport.treatment_overlap",
+    "local_polynomial_ratio.treatment_discontinuity_too_small",
+    "local_polynomial_ratio.weak_first_stage",
+    "longitudinal_joint_sensitivity.artifact_exceeds_byte_bound",
     "longitudinal_joint_sensitivity.cancelled",
     "longitudinal_joint_sensitivity.identity",
     "longitudinal_joint_sensitivity.incoherent_box",
@@ -5963,6 +6390,7 @@ ALL: Final[tuple[str, ...]] = (
     "measurement_model.youden_too_small",
     "mechanism_change.parent_covariate_shift",
     "mechanism_change.population_too_small",
+    "mechanism_change.test_has_no_posterior",
     "mechanism_composition.artifact_invalid",
     "mechanism_composition.artifact_kind_mismatch",
     "mechanism_composition.cancelled",
@@ -6415,6 +6843,10 @@ ALL: Final[tuple[str, ...]] = (
     "pag_identification.invalid_declaration",
     "pag_identification.not_supported",
     "pag_identification.resource_exhausted",
+    "panel_route.class_sequential_prior",
+    "panel_route.class_sequential_split",
+    "panel_route.regularity_mixed",
+    "panel_route.unit_too_short",
     "paradigm_parity.paradigm_not_supported",
     "parent_set_effect.conflict_resolution_budget",
     "parent_set_effect.discovery_failed",
@@ -6713,7 +7145,13 @@ ALL: Final[tuple[str, ...]] = (
     "preference_set_learning.relation_id_collision",
     "preference_set_learning.tolerance_negative",
     "preference_set_learning.tolerance_non_finite",
+    "prepared_refresh.modality_mismatch",
+    "prepared_refresh.preview_not_bound",
+    "prepared_refresh.regularity_mismatch",
+    "prepared_refresh.schema_changed",
+    "prepared_refresh.split_length_mismatch",
     "prepared_score_retarget.evidence_owed",
+    "prepared_score_retarget.score_table_required",
     "prior_composition.unit_not_supported",
     "prior_signal.adapted_prior_not_draws",
     "prior_signal.artifact_not_in_catalog",
@@ -6898,6 +7336,11 @@ ALL: Final[tuple[str, ...]] = (
     "quadratic_posterior.insufficient_weight",
     "quadratic_posterior.mapped_prior",
     "quadratic_posterior.non_positive_scale",
+    "quantile_posterior.adjustment_not_supported",
+    "quantile_posterior.backend_not_applicable",
+    "quantile_posterior.model_not_declared",
+    "quantile_posterior.scope",
+    "quantile_posterior.unresolved_draws",
     "randomized_quantile_effect.adjustment_not_supported",
     "randomized_quantile_effect.arm_too_small",
     "randomized_quantile_effect.scope",
@@ -7101,11 +7544,13 @@ ALL: Final[tuple[str, ...]] = (
     "refresh_posterior.external_power_prior",
     "refresh_posterior.mapped_prior",
     "refresh_posterior.non_positive_scale",
+    "refutation.no_refuter_ran",
     "repair_artifact.bounds_exceeded",
     "repair_artifact.budget",
     "repair_artifact.invalid_artifact",
     "repair_artifact.replay_mismatch",
     "repair_artifact.unsupported_version",
+    "rerandomization.replicates_below_two",
     "response_gam_derivative.shared_complete_case_rows",
     "retained_refresh.admission_budget",
     "retained_refresh.another_prepared_study",
@@ -7267,6 +7712,8 @@ ALL: Final[tuple[str, ...]] = (
     "scientific_bridge.value_kind_not_carried",
     "scientific_bridge.value_kind_substitution",
     "scientific_bridge.youden_too_small",
+    "scientific_source.design_not_identified",
+    "score_dependence.labels_short",
     "sde.action_time_off_grid",
     "sde.input_outside_certified_envelope",
     "sde.milstein_noncommutative",
@@ -7503,6 +7950,9 @@ ALL: Final[tuple[str, ...]] = (
     "split_effect.structure_unresolved",
     "split_effect.too_few_rows",
     "staleness.policy_unknown_field",
+    "static_mediation_prior.identical_subspace",
+    "static_mediation_prior.mapping_ambiguous",
+    "static_mediation_prior.target_unbound",
     "structure_posterior.class_prior_not_read",
     "structure_posterior.edge_prior_probability",
     "structured_refusals.malformed_detail",
@@ -7524,6 +7974,7 @@ ALL: Final[tuple[str, ...]] = (
     "study_plan.no_failure_to_repair",
     "study_plan.none_certified",
     "study_plan.theorem_limited",
+    "study_settings.stability_replicates_too_few",
     "supplied_estimate_evalue.reentry",
     "support_recipe.change_attribution_refuters",
     "support_recipe.codetermined_tier_query",
@@ -7561,6 +8012,13 @@ ALL: Final[tuple[str, ...]] = (
     "survival_effect.treatment_not_binary",
     "survival_effect.treatment_positivity",
     "survival_effect.undeclared_level",
+    "survival_posterior.bootstrap_not_applicable",
+    "survival_posterior.competing_causes_unsupported",
+    "survival_posterior.horizon_mismatch",
+    "survival_posterior.known_censoring_unsupported",
+    "survival_posterior.model_not_declared",
+    "switchback_posterior.carryover_unrestricted",
+    "switchback_posterior.dependence_undeclared",
     "synthetic_control_panel.observed_window_option",
     "temporal_class.no_evaluable_completion",
     "temporal_class.sequence_transfer_refused",
@@ -7655,9 +8113,17 @@ ALL: Final[tuple[str, ...]] = (
     "tier_diagnostics.overlap_not_carried",
     "tier_diagnostics.unknown_scenarios_no_evalue",
     "tier_diagnostics.unknown_scenarios_no_overlap",
+    "transport.reprepare_required",
+    "transport_design.no_source_or_target_rows",
+    "transport_design.outcome_not_finite",
+    "transport_design.probability_outside_unit",
+    "transport_design.too_few_clusters",
     "transport_exact.catalog_binding_mismatch",
     "transport_exact.unknown_evidence_regime",
     "transport_identification.reentry",
+    "transport_outcome_regressions.bayesian_route",
+    "transport_outcome_regressions.no_single_diagram",
+    "transport_outcome_regressions.weighted_rows",
     "transport_response_grid.grid_columns_mismatch",
     "transport_revalidation.claim_target_mismatch",
     "transport_revalidation.duplicate_claim",
@@ -7681,6 +8147,13 @@ ALL: Final[tuple[str, ...]] = (
     "transport_sensitivity.quantity_not_in_target",
     "transport_sensitivity.route_undeclared",
     "transport_sensitivity.surface_refused",
+    "transport_trial_declaration.cluster_labels_length",
+    "transport_trial_declaration.clustered_panel_without_labels",
+    "transport_trial_declaration.dependence_design_mismatch",
+    "transport_trial_declaration.estimator_not_run",
+    "transport_trial_declaration.overlap_policy_ignored",
+    "transport_trial_declaration.population_registry_ignored",
+    "transport_trial_declaration.weights_with_validation_suite",
     "transported_counterfactual.artifact_changed",
     "transported_counterfactual.cross_world_independence_missing",
     "transported_counterfactual.factor_missing",
@@ -7810,6 +8283,7 @@ ALL: Final[tuple[str, ...]] = (
     "typed_mechanism_transport.transport_identity_mismatch",
     "typed_mechanism_transport.unknown_variable",
     "unit_change.outcome_without_parents",
+    "unit_change.row_without_history",
     "unit_checkpoint.binding_mismatch",
     "unit_checkpoint.cancelled",
     "unit_checkpoint.conflicting_delivery",
@@ -8030,6 +8504,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "adaptive_transport.target_stratum_law_missing": ("transport_missing_evidence",),
     "adaptive_transport.unit_strata": ("invalid_argument",),
     "adaptive_transport.value_mismatch": ("invalid_argument",),
+    "admg_conditional.post_treatment_modifier": ("invalid_argument",),
     "admg_conditional_posterior.band_not_constructed": ("route_not_supported",),
     "admg_conditional_posterior.empty_law": ("invalid_argument",),
     "admg_conditional_posterior.external_power_prior": ("route_not_supported",),
@@ -8061,13 +8536,22 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "aligned_joint_draws.marginals_not_joint": ("joint_law_required",),
     "aligned_joint_draws.outcome_coordinate": ("quantity_semantics_mismatch",),
     "analysis_mask.not_applied": ("option_not_applicable",),
+    "analysis_result.dose_section_mismatch": ("schema_mismatch",),
+    "analysis_result.interference_support_mismatch": ("schema_mismatch",),
+    "analysis_result.local_ratio_support_invalid": ("schema_mismatch",),
     "analysis_result.panel_payload_invalid": ("invalid_argument",),
+    "analysis_result.posterior_row_invalid": ("schema_mismatch",),
     "analysis_result.posterior_row_unadmitted": ("invalid_argument",),
+    "analysis_result.posterior_row_unattached": ("schema_mismatch",),
     "analysis_result.randomized_payload_invalid": ("invalid_argument",),
+    "analysis_result.standard_error_requires_estimate": ("schema_mismatch",),
     "analysis_result.support_count_unrecomputed": ("invalid_argument",),
     "analysis_result.support_row_unmet": ("invalid_argument",),
     "analysis_result.support_unadmitted": ("invalid_argument",),
+    "association_artifact.section_claims_support": ("invalid_argument",),
+    "association_artifact.section_inconsistent": ("invalid_argument",),
     "attribute_refit.noise_blocks_unsupported": ("route_not_supported",),
+    "batch_cells.query_outside_joint_cells": ("route_not_supported",),
     "batch_joint_family.evidence_owed": ("not_supported",),
     "batch_retarget.cancelled": ("cancelled_no_claim",),
     "batch_retarget.contrast_member_failed": ("route_not_supported",),
@@ -8092,7 +8576,27 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "batch_retarget_posterior.external_power_prior": ("route_not_supported",),
     "batch_retarget_posterior.mapped_prior": ("route_not_supported",),
     "batch_retarget_posterior.non_positive_scale": ("invalid_argument",),
+    "batch_stage_sinks.count_mismatch": ("invalid_argument",),
+    "bayesian_derivative.backend_not_read": ("option_not_applicable",),
+    "bayesian_derivative.prior_not_read": ("option_not_applicable",),
+    "bayesian_draws.below_two": ("invalid_argument",),
     "bayesian_event_study.periods": ("invalid_argument",),
+    "bayesian_panel_did.arm_support": ("arm_not_populated",),
+    "bayesian_panel_did.cell_support": ("arm_not_populated",),
+    "bayesian_panel_did.columns": ("invalid_argument",),
+    "bayesian_panel_did.dependent_units": ("sampling_dependence_unknown",),
+    "bayesian_panel_did.prior": ("invalid_argument",),
+    "bayesian_panel_did.sample_size": ("invalid_argument",),
+    "bayesian_panel_did.shape": ("invalid_argument",),
+    "bayesian_prior_transfer.counterfactual_mapping_required": ("prior_transfer_not_hydrated",),
+    "bayesian_prior_transfer.mediation_mapping_required": ("prior_transfer_not_hydrated",),
+    "bayesian_prior_transfer.multi_step_requires_isotropic": ("prior_transfer_not_hydrated",),
+    "bayesian_prior_transfer.response_mapping_required": ("prior_transfer_not_hydrated",),
+    "bayesian_randomized_arms.design_model_missing": ("required_option_missing",),
+    "bayesian_randomized_arms.design_not_read": ("route_not_supported",),
+    "bayesian_randomized_arms.receipt_adjustment_not_read": ("route_not_supported",),
+    "bayesian_randomized_arms.weighted_beta_arms": ("route_not_supported",),
+    "bayesian_randomized_arms.weighted_finite_population": ("route_not_supported",),
     "bayesian_synthetic_control.periods": ("invalid_argument",),
     "bayesian_transport.admission_refused": ("transport_budget_cancel",),
     "bayesian_transport.cancelled": ("transport_budget_cancel",),
@@ -8163,6 +8667,12 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "callback_protocol.trust_incomplete": ("callback_protocol_invalid",),
     "callback_protocol.update_declaration_mismatch": ("callback_protocol_invalid",),
     "callback_protocol.wall_limit_exceeded": ("callback_limit_exceeded",),
+    "categorical_panel.column_not_categorical": ("invalid_argument",),
+    "categorical_panel.declared_twice": ("invalid_argument",),
+    "categorical_panel.level_set_differs": ("invalid_argument",),
+    "categorical_panel.level_unassigned": ("invalid_argument",),
+    "categorical_panel.levels_invalid": ("invalid_argument",),
+    "categorical_panel.not_a_declared_channel": ("invalid_argument",),
     "categorical_posterior.band_not_constructed": ("route_not_supported",),
     "categorical_posterior.external_power_prior": ("route_not_supported",),
     "categorical_posterior.mapped_prior": ("route_not_supported",),
@@ -8188,6 +8698,9 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "categorical_treatment.unknown_level": ("invalid_argument",),
     "categorical_treatment.unknown_reference": ("invalid_argument",),
     "categorical_treatment.wrong_contract": ("route_not_supported",),
+    "causal_artifact.variable_id_out_of_bounds": ("schema_mismatch",),
+    "cell_aipw.empty_cell": ("joint_cell_unsupported",),
+    "cell_aipw.non_binary_level": ("joint_cell_unsupported",),
     "chain_recovery_posterior.band_not_constructed": ("route_not_supported",),
     "chain_recovery_posterior.empty_law": ("invalid_argument",),
     "chain_recovery_posterior.external_power_prior": ("route_not_supported",),
@@ -8237,6 +8750,8 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "choice_record.weights_sum_invalid": ("invalid_argument",),
     "class_conditional_grid.unidentified_mass": ("route_not_supported",),
     "class_prior.completion_keys_mismatch": ("invalid_argument",),
+    "class_prior.requires_bayesian": ("invalid_argument",),
+    "class_prior.requires_incomplete_class": ("invalid_argument",),
     "cluster_dml.cancelled": ("cancelled_no_claim",),
     "cluster_dml.cluster_ids_missing": ("required_option_missing",),
     "cluster_dml.dyadic_giant_component": ("dyadic_dependence_not_supported",),
@@ -8352,6 +8867,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "compiled_categorical_posterior.execution_refused": ("invalid_argument",),
     "compiled_categorical_posterior.resource_limit": ("execution_resource_limit",),
     "compiled_categorical_posterior.source_invalid": ("invalid_argument",),
+    "complier_posterior.weak_first_stage": ("invalid_argument",),
     "composite_recalc.invalid_request": ("invalid_argument",),
     "composite_recalc.native_state_mismatch": ("invalid_argument",),
     "composite_recalc.receipt_invalid": ("invalid_argument",),
@@ -8430,6 +8946,11 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "constancy_posterior.external_power_prior": ("route_not_supported",),
     "constancy_posterior.mapped_prior": ("route_not_supported",),
     "constancy_posterior.non_positive_scale": ("invalid_argument",),
+    "continuous_dose_policy.grid_not_read": ("route_not_supported",),
+    "continuous_dose_policy.model_not_declared": ("option_not_applicable",),
+    "continuous_dose_policy.policy_required": ("route_not_supported",),
+    "contract_section.body_does_not_verify": ("schema_mismatch",),
+    "contract_section.payloads_do_not_rehash": ("schema_mismatch",),
     "coordinate_support.functional_not_described": ("route_not_supported",),
     "coordinate_support.invalid_grid": ("invalid_argument",),
     "coordinate_support.missing_evidence_relabeled": ("quantity_semantics_mismatch",),
@@ -8499,6 +9020,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "cpdag_scenarios.report_replay_mismatch": ("invalid_argument",),
     "cpdag_scenarios.selection_or_latent": ("route_not_supported",),
     "cpdag_scenarios.unsupported_semantics": ("route_not_supported",),
+    "cross_fit.arm_missing_in_fold": ("invalid_argument",),
     "cross_world.graph_outside_contract": ("route_not_supported",),
     "cross_world.interval_requested": ("estimator_inference_mismatch",),
     "cross_world.invalid_query": ("invalid_argument",),
@@ -8545,6 +9067,12 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "cyclic_component.not_supported": ("not_supported",),
     "cyclic_decision.invalid_request": ("invalid_argument",),
     "cyclic_decision.not_supported": ("not_supported",),
+    "cyclic_family.contract_absent": ("invalid_argument",),
+    "cyclic_family.experimental_recovery_only": ("invalid_argument",),
+    "cyclic_family.no_intervention_worlds": ("invalid_argument",),
+    "cyclic_family.recovered_linear_only": ("invalid_argument",),
+    "cyclic_family.version_unsupported": ("invalid_argument",),
+    "dbn_posterior.lag_masks_missing": ("invalid_argument",),
     "decision_adapters.bayes_over_identified_set": ("decision_contract_unsatisfied",),
     "decision_adapters.claim_draws_too_large": ("invalid_argument",),
     "decision_adapters.claims_sources_mismatch": ("invalid_argument",),
@@ -8643,6 +9171,10 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "decision_structural.invalid_atoms": ("invalid_argument",),
     "decision_structural.invalid_probabilities": ("decision_contract_unsatisfied",),
     "decision_structural.probabilities_required": ("decision_contract_unsatisfied",),
+    "dependence_design.front_door_functional": ("option_not_applicable",),
+    "dependence_design.matching_or_instrument": ("option_not_applicable",),
+    "dependence_design.serial_cross_fit": ("option_not_applicable",),
+    "dependence_design.undeclared_cross_fit_units": ("option_not_applicable",),
     "dependent_policy.edge_crosses_clusters": ("route_not_supported",),
     "dependent_policy.exposure_outside_support": ("route_not_supported",),
     "dependent_policy.invalid_declaration": ("route_not_supported",),
@@ -8666,6 +9198,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "descriptive_comparison.scale_not_supported": ("route_not_supported",),
     "descriptive_comparison.transform_domain": ("invalid_argument",),
     "descriptive_programs.reentry": ("public_builder_reentry",),
+    "design_based_query.graph_declared": ("option_not_applicable",),
     "design_ranking.bounds_exceeded": ("route_not_supported",),
     "design_ranking.contract_mismatch": ("design_signal_invalid",),
     "design_ranking.cost_units_mismatch": ("design_cost_units_mismatch",),
@@ -8674,9 +9207,11 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "design_ranking.duplicate_candidate": ("design_signal_invalid",),
     "design_ranking.empty": ("invalid_argument",),
     "design_ranking.identity_mismatch": ("design_signal_invalid",),
+    "design_ranking.incomparable_targets": ("route_not_supported",),
     "design_ranking.invalid_artifact": ("invalid_argument",),
     "design_ranking.invalid_request": ("invalid_argument",),
     "design_ranking.rank_mismatch": ("design_signal_invalid",),
+    "design_ranking.renormalized_mass": ("route_not_supported",),
     "design_ranking.replay_mismatch": ("design_signal_invalid",),
     "design_ranking.signal_belief_mismatch": ("invalid_argument",),
     "design_ranking.signal_inconsistent": ("design_signal_invalid",),
@@ -8765,6 +9300,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "dose_response.dose_density_invalid": ("transport_support_failure",),
     "dose_response.dose_too_discrete": ("treatment_support_too_discrete",),
     "dose_response.estimated_dose_density": ("route_not_supported",),
+    "dose_response.factories_static_folds": ("route_not_supported",),
     "dose_response.grid_outside_dose_support": ("transport_support_failure",),
     "dose_response.invalid_declared_rows": ("invalid_argument",),
     "dose_response.kernel_not_supported": ("route_not_supported",),
@@ -8775,6 +9311,8 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "dose_response.posterior_declared_rows": ("route_not_supported",),
     "dose_response.quadrature_tolerance": ("transport_numerical_failure",),
     "dose_response.target_not_smoothed": ("route_not_supported",),
+    "draw_controls.below_hmc_minimum": ("posterior_draws_below_supported",),
+    "draw_controls.below_minimum": ("posterior_draws_below_supported",),
     "effect_constancy.estimand_missing": ("invalid_argument",),
     "effect_constancy.incompatible_partitions": ("route_not_supported",),
     "effect_constancy.invalid_alpha": ("invalid_argument",),
@@ -8798,6 +9336,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "effect_constancy_consumer.partition_missing": ("invalid_argument",),
     "effect_constancy_consumer.quantity_mismatch": ("invalid_argument",),
     "effect_constancy_consumer.support_unsupported": ("route_not_supported",),
+    "estimand_selection.ambiguous": ("invalid_argument",),
     "events.bridge_contract_refused": ("scientific_bridge_invalid",),
     "events.budget": ("execution_resource_limit",),
     "events.descendant_not_carried": ("bridge_mapping_not_supported",),
@@ -8885,6 +9424,8 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "evsi.sample_size_mismatch": ("design_signal_invalid",),
     "evsi.source_overlap": ("design_signal_invalid",),
     "evsi.source_overlap_unknown": ("evidence_overlap_unknown",),
+    "evsi.store_exceeds_pool": ("execution_resource_limit",),
+    "evsi.store_overflow": ("execution_resource_limit",),
     "evsi.unscored_candidate": ("design_signal_invalid",),
     "external_mechanism.declaration_invalid": ("mechanism_declaration_invalid",),
     "external_mechanism.implementation_changed": ("mechanism_implementation_changed",),
@@ -9018,6 +9559,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "graph_imputation.unscorable": ("invalid_argument",),
     "graph_imputation.unsupported": ("route_not_supported",),
     "graph_imputation.wrong_dispatch": (),
+    "graph_posterior_derivative.one_horizon_required": ("route_not_supported",),
     "graph_selection_imputation.columns": ("invalid_argument",),
     "graph_selection_imputation.data": ("invalid_argument",),
     "graph_selection_imputation.domain": ("invalid_argument",),
@@ -9025,6 +9567,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "graph_selection_imputation.model": ("invalid_argument",),
     "graph_selection_imputation.result": ("invalid_argument",),
     "graph_selection_imputation.variables": ("invalid_argument",),
+    "history_outcome_model.unequal_sampling_weights": ("route_not_supported",),
     "identification_repair.bounds_exceeded": ("invalid_argument",),
     "identification_repair.budget": ("transport_budget_cancel",),
     "identification_repair.cost_units_mismatch": ("design_cost_units_mismatch",),
@@ -9093,6 +9636,12 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "interface_contract.unknown_port": ("interface_contract_invalid",),
     "interface_contract.unknown_provenance_stage": ("interface_contract_invalid",),
     "interface_contract.variable_mismatch": ("interface_contract_quantity_mismatch",),
+    "interference.cluster_arm_too_thin": ("route_not_supported",),
+    "interference_design.row_counts_mismatch": ("invalid_argument",),
+    "interference_design.units_changed": ("invalid_argument",),
+    "interference_exposure.exposure_absent": ("invalid_argument",),
+    "interference_exposure.non_finite_input": ("invalid_argument",),
+    "interference_exposure.zero_exposure_probability": ("positivity_violated",),
     "interference_observational.cluster_boundary": ("invalid_argument",),
     "interference_posterior.unit_schema_mismatch": ("route_not_supported",),
     "intrinsic_influence.correlated_noise": ("route_not_supported",),
@@ -9135,6 +9684,10 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "inverse_observational_scenarios.non_finite_draw": ("invalid_argument",),
     "inverse_observational_scenarios.result_mismatch": ("invalid_argument",),
     "inverse_observational_scenarios.unknown_scenario": ("invalid_argument",),
+    "iv_bounds.instrumental_inequality_violated": ("route_not_supported",),
+    "iv_bounds_artifact.section_claims_support": ("invalid_argument",),
+    "iv_bounds_artifact.section_inconsistent": ("invalid_argument",),
+    "iv_wald.instrument_arm_absent": ("invalid_argument",),
     "joint_cells.cancelled": ("cancelled_no_claim",),
     "joint_cells.cell_empty": ("arm_not_populated",),
     "joint_cells.cell_ess_below_minimum": ("joint_cell_unsupported",),
@@ -9204,6 +9757,36 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "joint_law_propagation.structure_not_verified": ("route_not_supported",),
     "joint_law_propagation.transport_pieces_incomplete": ("joint_law_required",),
     "joint_law_propagation.transported_dependence_required": ("joint_law_required",),
+    "joint_panel.callback_feature_refused": ("invalid_argument",),
+    "joint_panel.cell_values_invalid": ("invalid_argument",),
+    "joint_panel.channel_collinear": ("invalid_argument",),
+    "joint_panel.channel_constant": ("invalid_argument",),
+    "joint_panel.column_not_numeric": ("invalid_argument",),
+    "joint_panel.experiment_prior_not_bayesian": ("not_supported",),
+    "joint_panel.feature_invalid": ("invalid_argument",),
+    "joint_panel.feature_variable_not_in_model": ("invalid_argument",),
+    "joint_panel.missing_cell_without_policy": ("invalid_argument",),
+    "joint_panel.obligations_not_discharged": ("invalid_argument",),
+    "joint_panel.observational_hedge": ("effect_not_identified",),
+    "joint_panel.observational_not_identified": ("effect_not_identified",),
+    "joint_panel.point_fit_not_converged": ("mechanism_fit_not_converged",),
+    "joint_panel.randomization_units_not_covering": ("invalid_argument",),
+    "joint_panel.restriction_carryover_mismatch": ("not_supported",),
+    "joint_panel.restriction_history_feedback": ("not_supported",),
+    "joint_panel.restriction_identified_within_model": ("not_supported",),
+    "joint_panel.restriction_innovations_not_gaussian": ("not_supported",),
+    "joint_panel.restriction_mean_not_represented": ("not_supported",),
+    "joint_panel.restriction_mechanism_time_varying": ("not_supported",),
+    "joint_panel.restriction_serial_mismatch": ("not_supported",),
+    "joint_panel.season_level_invalid": ("invalid_argument",),
+    "joint_panel.weight_varies_in_unit": ("invalid_argument",),
+    "joint_panel.weighted_inference_unsupported": ("invalid_argument",),
+    "joint_panel.weighted_temporal_unsupported": ("invalid_argument",),
+    "joint_panel.weights_partial": ("invalid_argument",),
+    "joint_panel_imputation.assignment_missing": ("invalid_argument",),
+    "joint_panel_imputation.mask_present": ("invalid_argument",),
+    "joint_panel_imputation.no_uncertainty_draws": ("invalid_argument",),
+    "joint_panel_imputation.season_missing": ("invalid_argument",),
     "joint_participant.bounds_exceeded": ("route_not_supported",),
     "joint_participant.cancelled": ("cancelled_no_claim",),
     "joint_participant.duplicate_participant": ("invalid_argument",),
@@ -9269,6 +9852,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "latent_class_posterior.external_power_prior": ("route_not_supported",),
     "latent_class_posterior.mapped_prior": ("route_not_supported",),
     "latent_class_posterior.non_positive_scale": ("invalid_argument",),
+    "latent_soft_intervention.artifact_context_differs": ("invalid_argument",),
     "latent_soft_intervention.forecast_inadequate": ("not_supported",),
     "latent_soft_intervention.invalid_request": ("invalid_argument",),
     "learned_continuous_posterior.band_not_constructed": ("route_not_supported",),
@@ -9302,6 +9886,9 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "learned_transport.membership_overlap": ("transport_support_failure",),
     "learned_transport.non_iid_design": ("sampling_dependence_unknown",),
     "learned_transport.treatment_overlap": ("transport_support_failure",),
+    "local_polynomial_ratio.treatment_discontinuity_too_small": ("invalid_argument",),
+    "local_polynomial_ratio.weak_first_stage": ("invalid_argument",),
+    "longitudinal_joint_sensitivity.artifact_exceeds_byte_bound": ("execution_resource_limit",),
     "longitudinal_joint_sensitivity.cancelled": ("cancelled_no_claim",),
     "longitudinal_joint_sensitivity.identity": ("invalid_argument",),
     "longitudinal_joint_sensitivity.incoherent_box": ("invalid_argument",),
@@ -9405,6 +9992,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "measurement_model.youden_too_small": ("measurement_not_identified",),
     "mechanism_change.parent_covariate_shift": ("invalid_argument",),
     "mechanism_change.population_too_small": ("invalid_argument",),
+    "mechanism_change.test_has_no_posterior": ("option_not_applicable",),
     "mechanism_composition.artifact_invalid": ("invalid_argument",),
     "mechanism_composition.artifact_kind_mismatch": ("invalid_argument",),
     "mechanism_composition.cancelled": ("cancelled_no_claim",),
@@ -9892,6 +10480,10 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "pag_identification.invalid_declaration": ("invalid_argument",),
     "pag_identification.not_supported": ("not_supported",),
     "pag_identification.resource_exhausted": ("route_not_supported",),
+    "panel_route.class_sequential_prior": ("route_not_supported",),
+    "panel_route.class_sequential_split": ("route_not_supported",),
+    "panel_route.regularity_mixed": ("invalid_argument",),
+    "panel_route.unit_too_short": ("invalid_argument",),
     "paradigm_parity.paradigm_not_supported": ("route_not_supported",),
     "parent_set_effect.conflict_resolution_budget": ("discovered_structure_unresolved",),
     "parent_set_effect.discovery_failed": ("invalid_argument",),
@@ -10231,7 +10823,13 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "preference_set_learning.relation_id_collision": ("invalid_argument",),
     "preference_set_learning.tolerance_negative": ("invalid_argument",),
     "preference_set_learning.tolerance_non_finite": ("invalid_argument",),
+    "prepared_refresh.modality_mismatch": ("invalid_argument",),
+    "prepared_refresh.preview_not_bound": ("invalid_argument",),
+    "prepared_refresh.regularity_mismatch": ("invalid_argument",),
+    "prepared_refresh.schema_changed": ("schema_mismatch",),
+    "prepared_refresh.split_length_mismatch": ("invalid_argument",),
     "prepared_score_retarget.evidence_owed": ("not_supported",),
+    "prepared_score_retarget.score_table_required": ("route_not_supported",),
     "prior_composition.unit_not_supported": ("not_supported",),
     "prior_signal.adapted_prior_not_draws": ("invalid_argument",),
     "prior_signal.artifact_not_in_catalog": ("design_signal_invalid",),
@@ -10426,6 +11024,11 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "quadratic_posterior.insufficient_weight": ("positivity_violated",),
     "quadratic_posterior.mapped_prior": ("route_not_supported",),
     "quadratic_posterior.non_positive_scale": ("invalid_argument",),
+    "quantile_posterior.adjustment_not_supported": ("route_not_supported",),
+    "quantile_posterior.backend_not_applicable": ("option_not_applicable",),
+    "quantile_posterior.model_not_declared": ("option_not_applicable",),
+    "quantile_posterior.scope": ("route_not_supported",),
+    "quantile_posterior.unresolved_draws": ("route_not_supported",),
     "randomized_quantile_effect.adjustment_not_supported": ("route_not_supported",),
     "randomized_quantile_effect.arm_too_small": ("positivity_violated",),
     "randomized_quantile_effect.scope": ("route_not_supported",),
@@ -10629,11 +11232,13 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "refresh_posterior.external_power_prior": ("route_not_supported",),
     "refresh_posterior.mapped_prior": ("route_not_supported",),
     "refresh_posterior.non_positive_scale": ("invalid_argument",),
+    "refutation.no_refuter_ran": ("refutation_not_applicable",),
     "repair_artifact.bounds_exceeded": ("route_not_supported",),
     "repair_artifact.budget": ("transport_budget_cancel",),
     "repair_artifact.invalid_artifact": ("transport_not_certified",),
     "repair_artifact.replay_mismatch": ("transport_not_certified",),
     "repair_artifact.unsupported_version": ("transport_not_certified",),
+    "rerandomization.replicates_below_two": ("invalid_argument",),
     "response_gam_derivative.shared_complete_case_rows": ("route_not_supported",),
     "retained_refresh.admission_budget": ("execution_resource_limit",),
     "retained_refresh.another_prepared_study": ("invalid_argument",),
@@ -10801,6 +11406,8 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "scientific_bridge.value_kind_not_carried": ("bridge_mapping_not_supported",),
     "scientific_bridge.value_kind_substitution": ("bridge_substitution_refused",),
     "scientific_bridge.youden_too_small": ("measurement_not_identified",),
+    "scientific_source.design_not_identified": ("effect_not_identified",),
+    "score_dependence.labels_short": ("invalid_argument",),
     "sde.action_time_off_grid": ("route_not_supported",),
     "sde.input_outside_certified_envelope": ("route_not_supported",),
     "sde.milstein_noncommutative": ("route_not_supported",),
@@ -11039,6 +11646,9 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "split_effect.structure_unresolved": ("discovered_structure_unresolved",),
     "split_effect.too_few_rows": ("invalid_argument",),
     "staleness.policy_unknown_field": ("invalid_argument",),
+    "static_mediation_prior.identical_subspace": ("invalid_argument",),
+    "static_mediation_prior.mapping_ambiguous": ("invalid_argument",),
+    "static_mediation_prior.target_unbound": ("invalid_argument",),
     "structure_posterior.class_prior_not_read": ("option_not_applicable",),
     "structure_posterior.edge_prior_probability": ("invalid_argument",),
     "structured_refusals.malformed_detail": ("invalid_argument",),
@@ -11060,6 +11670,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "study_plan.no_failure_to_repair": ("invalid_argument",),
     "study_plan.none_certified": ("transport_not_certified",),
     "study_plan.theorem_limited": ("transport_proven_non_transportable",),
+    "study_settings.stability_replicates_too_few": ("invalid_argument",),
     "supplied_estimate_evalue.reentry": ("public_builder_reentry",),
     "support_recipe.change_attribution_refuters": ("not_supported",),
     "support_recipe.codetermined_tier_query": ("cell_not_applicable",),
@@ -11097,6 +11708,13 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "survival_effect.treatment_not_binary": ("invalid_argument",),
     "survival_effect.treatment_positivity": ("positivity_violated",),
     "survival_effect.undeclared_level": ("treatment_level_undeclared",),
+    "survival_posterior.bootstrap_not_applicable": ("option_not_applicable",),
+    "survival_posterior.competing_causes_unsupported": ("route_not_supported",),
+    "survival_posterior.horizon_mismatch": ("option_not_applicable",),
+    "survival_posterior.known_censoring_unsupported": ("route_not_supported",),
+    "survival_posterior.model_not_declared": ("option_not_applicable",),
+    "switchback_posterior.carryover_unrestricted": ("not_supported", "effect_not_identified"),
+    "switchback_posterior.dependence_undeclared": ("not_supported", "sampling_dependence_unknown"),
     "synthetic_control_panel.observed_window_option": ("option_not_applicable",),
     "temporal_class.no_evaluable_completion": ("route_not_supported",),
     "temporal_class.sequence_transfer_refused": ("route_not_supported",),
@@ -11191,9 +11809,17 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "tier_diagnostics.overlap_not_carried": ("diagnostic_not_available",),
     "tier_diagnostics.unknown_scenarios_no_evalue": ("diagnostic_not_available",),
     "tier_diagnostics.unknown_scenarios_no_overlap": ("diagnostic_not_available",),
+    "transport.reprepare_required": ("invalid_argument",),
+    "transport_design.no_source_or_target_rows": ("invalid_argument",),
+    "transport_design.outcome_not_finite": ("invalid_argument",),
+    "transport_design.probability_outside_unit": ("invalid_argument",),
+    "transport_design.too_few_clusters": ("invalid_argument",),
     "transport_exact.catalog_binding_mismatch": ("transport_missing_provider",),
     "transport_exact.unknown_evidence_regime": ("transport_missing_provider",),
     "transport_identification.reentry": ("public_builder_reentry",),
+    "transport_outcome_regressions.bayesian_route": ("option_not_applicable",),
+    "transport_outcome_regressions.no_single_diagram": ("option_not_applicable",),
+    "transport_outcome_regressions.weighted_rows": ("option_not_applicable",),
     "transport_response_grid.grid_columns_mismatch": ("invalid_argument",),
     "transport_revalidation.claim_target_mismatch": ("quantity_semantics_mismatch",),
     "transport_revalidation.duplicate_claim": ("invalid_argument",),
@@ -11217,6 +11843,13 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "transport_sensitivity.quantity_not_in_target": ("quantity_semantics_mismatch",),
     "transport_sensitivity.route_undeclared": ("route_not_supported",),
     "transport_sensitivity.surface_refused": ("invalid_argument",),
+    "transport_trial_declaration.cluster_labels_length": ("option_not_applicable",),
+    "transport_trial_declaration.clustered_panel_without_labels": ("option_not_applicable",),
+    "transport_trial_declaration.dependence_design_mismatch": ("option_not_applicable",),
+    "transport_trial_declaration.estimator_not_run": ("option_not_applicable",),
+    "transport_trial_declaration.overlap_policy_ignored": ("option_not_applicable",),
+    "transport_trial_declaration.population_registry_ignored": ("option_not_applicable",),
+    "transport_trial_declaration.weights_with_validation_suite": ("option_not_applicable",),
     "transported_counterfactual.artifact_changed": ("route_not_supported",),
     "transported_counterfactual.cross_world_independence_missing": ("route_not_supported",),
     "transported_counterfactual.factor_missing": ("transport_missing_evidence",),
@@ -11350,6 +11983,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "typed_mechanism_transport.transport_identity_mismatch": ("quantity_semantics_mismatch",),
     "typed_mechanism_transport.unknown_variable": ("mechanism_composition_incoherent",),
     "unit_change.outcome_without_parents": ("route_not_supported",),
+    "unit_change.row_without_history": ("invalid_argument",),
     "unit_checkpoint.binding_mismatch": ("invalid_argument",),
     "unit_checkpoint.cancelled": ("cancelled_no_claim",),
     "unit_checkpoint.conflicting_delivery": ("invalid_argument",),

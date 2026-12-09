@@ -48,9 +48,11 @@ impl CounterfactualProcedure {
             InferenceMode::Frequentist => Ok(Self::Point),
             InferenceMode::Bayesian(config) => {
                 if config.has_transfer() {
-                    return Err(CausalError::Unsupported {
-                        message: "Bayesian counterfactuals require a declared mechanism mapping; a coefficient artifact cannot be applied as an isotropic GCM prior or hydrated onto fitted GCM mechanisms",
-                    });
+                    return Err(crate::unsupported_reason!(
+"prior_transfer_not_hydrated",
+detail = antecedent_core::reason_details::bayesian_prior_transfer::COUNTERFACTUAL_MAPPING_REQUIRED,
+"Bayesian counterfactuals require a declared mechanism mapping; a coefficient artifact cannot be applied as an isotropic GCM prior or hydrated onto fitted GCM mechanisms"
+));
                 }
                 let draws = bayesian_draw_count(inference)?;
                 if draws < 2 {

@@ -24,8 +24,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "fixture values and categorical codes are compared exactly")]
-
 use std::sync::Arc;
 
 use antecedent::support::{
@@ -272,7 +270,8 @@ fn assert_weighted_refutations(result: &StudyResult, validation: &str, what: &st
                 .find(|report| &*report.refuter == refit)
                 .unwrap_or_else(|| panic!("{what}: {refit} ran, got {ids:?}"));
             assert_eq!(
-                report.original_ate, refuted,
+                report.original_ate.to_bits(),
+                refuted.to_bits(),
                 "{what}: {refit} refutes the weighted contrast"
             );
             assert!(report.refuted_ate.is_finite(), "{what}: {refit} re-estimated");

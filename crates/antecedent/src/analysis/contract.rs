@@ -1181,7 +1181,12 @@ impl PreparedStudy {
         let contract = self.contract()?;
         if preview.intent != intent || !preview.binds_contract(&contract.identities) {
             return Err(CausalError::Compile {
-                message: format!("{action} preview does not bind the current prepared contract"),
+                message: format!(
+                    "{}{}: {}: {action} preview does not bind the current prepared contract",
+                    crate::error::REASON_PREFIX,
+                    antecedent_core::reason_code!("invalid_argument"),
+                    antecedent_core::reason_details::prepared_refresh::PREVIEW_NOT_BOUND,
+                ),
             });
         }
         Ok(())

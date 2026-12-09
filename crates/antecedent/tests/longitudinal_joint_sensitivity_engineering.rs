@@ -1,7 +1,6 @@
 //! Engineering tests of the surface `longitudinal_joint_sensitivity.rs` covers. `longitudinal_joint_sensitivity.rs` keeps the
 //! registered verification assertions and measurement tests of that surface.
 //!
-#![allow(clippy::float_cmp, reason = "fixtures intentionally pin exact replay and declared values")]
 
 use antecedent::analysis::longitudinal_joint_sensitivity::{
     JointSensitivityError, LongitudinalSensitivityPoint, LongitudinalSensitivitySpec,
@@ -179,7 +178,9 @@ fn longitudinal_reader_checks_artifact_size_before_decoding() {
     // A malformed body within the limit reaches the codec. One past the limit stops before decode.
     assert!(matches!(read(&bytes[..limit / 2]), Err(JointSensitivityError::Wire(_))));
     assert!(matches!(
-        read(&bytes), Err(JointSensitivityError::Resource(reason))
-            if reason == "portable artifact exceeds byte bound"
+        read(&bytes),
+        Err(JointSensitivityError::Resource(reason)) if reason.starts_with(
+            antecedent_core::reason_details::longitudinal_joint_sensitivity::ARTIFACT_EXCEEDS_BYTE_BOUND
+        )
     ));
 }

@@ -232,27 +232,35 @@ fn ensure_mediation_prior_admitted(
         });
     }
     if config.prior_artifact.is_some() && config.prior_mapping.is_none() {
-        return Err(CausalError::Unsupported {
-            message: "Bayesian mediation prior artifacts require an explicit coefficient mapping",
-        });
+        return Err(crate::unsupported_reason!(
+"prior_transfer_not_hydrated",
+detail = antecedent_core::reason_details::bayesian_prior_transfer::MEDIATION_MAPPING_REQUIRED,
+"Bayesian mediation prior artifacts require an explicit coefficient mapping"
+));
     }
     if config.prior_artifact.is_some() {
         let treatment_name = data.schema().get(query.treatment).map_err(CausalError::rejected)?;
         let outcome_treatment_slope = format!("coef_{}", treatment_name.name);
         match config.prior_mapping.as_ref() {
             Some(antecedent_io::PriorMapping::IdenticalCoefficientSubspace) => {
-                return Err(CausalError::Unsupported {
-                    message: "Bayesian mediation prior transfer requires an outcome-mechanism functional or named treatment-slope mapping; identical coefficient-subspace mapping can bind both mechanisms",
-                });
+                return Err(crate::unsupported_reason!(
+                    "invalid_argument",
+                    detail =
+                        antecedent_core::reason_details::static_mediation_prior::IDENTICAL_SUBSPACE,
+                    "Bayesian mediation prior transfer requires an outcome-mechanism functional or named treatment-slope mapping; identical coefficient-subspace mapping can bind both mechanisms"
+                ));
             }
             Some(antecedent_io::PriorMapping::NamedParameters { pairs })
                 if pairs.len() != 1
                     || pairs[0].0.is_empty()
                     || pairs[0].1 != outcome_treatment_slope =>
             {
-                return Err(CausalError::Unsupported {
-                    message: "Bayesian mediation prior mapping is ambiguous; declare exactly one source quantity for the outcome-mechanism treatment slope",
-                });
+                return Err(crate::unsupported_reason!(
+                    "invalid_argument",
+                    detail =
+                        antecedent_core::reason_details::static_mediation_prior::MAPPING_AMBIGUOUS,
+                    "Bayesian mediation prior mapping is ambiguous; declare exactly one source quantity for the outcome-mechanism treatment slope"
+                ));
             }
             _ => {}
         }

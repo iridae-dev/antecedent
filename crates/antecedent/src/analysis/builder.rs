@@ -168,21 +168,23 @@ impl InterferenceSpec {
         if let (Some(declared), Some(supplied)) = (declared, units.unit_key())
             && declared != supplied
         {
-            return Err(CausalError::Compile {
-                message: "the replacement unit table belongs to other units than the \
-                              declared network (other labels, or the same labels on other \
-                              rows); the edges and the assignment describe the declared units"
-                    .into(),
-            });
+            return Err(crate::compile_reason!(
+                "invalid_argument",
+                "{}: the replacement unit table belongs to other units than the declared \
+                 network (other labels, or the same labels on other rows); the edges and the \
+                 assignment describe the declared units",
+                antecedent_core::reason_details::interference_design::UNITS_CHANGED
+            ));
         }
         if self.network.units().storage().content_digest() == units.storage().content_digest() {
             return Ok(self.clone());
         }
         if self.assignment.len() != units.row_count() {
-            return Err(CausalError::Compile {
-                message: "interference network, assignment, and unit table row counts must match"
-                    .into(),
-            });
+            return Err(crate::compile_reason!(
+                "invalid_argument",
+                "{}: interference network, assignment, and unit table row counts must match",
+                antecedent_core::reason_details::interference_design::ROW_COUNTS_MISMATCH
+            ));
         }
         let units = match (declared, units.unit_key()) {
             (Some(declared), None) => units.clone().with_unit_key(declared.clone())?,

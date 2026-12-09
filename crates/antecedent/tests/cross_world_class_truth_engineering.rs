@@ -273,10 +273,12 @@ fn class_cross_world_effects_that_are_not_identified_are_refused_with_the_typed_
     )
     .build()
     .and_then(|study| study.run(&ctx))
-    .unwrap_err()
-    .to_string();
-    assert!(error.contains("route_not_supported: counterfactual_id."), "{error}");
-    assert!(error.contains("not a proof of non-identifiability"), "{error}");
+    .unwrap_err();
+    assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
+    assert!(
+        error.detail().is_some_and(|detail| detail.starts_with("counterfactual_id.")),
+        "{error}"
+    );
     // A mediator-outcome latent confounder leaves the natural direct effect unidentified.
     let confounded = admg(3, &[(0, 1), (0, 2), (1, 2)], &[(1, 2)]);
     let error = builder(
@@ -289,9 +291,8 @@ fn class_cross_world_effects_that_are_not_identified_are_refused_with_the_typed_
     )
     .build()
     .and_then(|study| study.run(&ctx))
-    .unwrap_err()
-    .to_string();
-    assert!(error.contains("not identified"), "{error}");
+    .unwrap_err();
+    assert!(error.is_identification_refusal(), "{error}");
 }
 
 #[test]

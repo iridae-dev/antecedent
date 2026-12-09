@@ -76,12 +76,10 @@ fn bayesian_unit_effects_integrate_the_categorical_noise_posterior() {
     let result = run(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(1_500)));
     let effects = &result.counterfactual().unwrap().unit_effects;
     assert_eq!(effects.len(), x.len());
-    let engine = result
-        .diagnostics
-        .iter()
-        .find(|d| d.code.as_ref() == "gcm.counterfactual")
-        .expect("the abduction disclosure");
-    assert!(engine.message.contains("noise_inference=PosteriorNoise"), "{}", engine.message);
+    assert_eq!(
+        result.counterfactual().unwrap().noise_inference,
+        antecedent_counterfactual::NoiseInferenceKind::PosteriorNoise
+    );
 
     let cases = [
         (0.0, 0.0, (p1 - p0) / (1.0 - p0)),

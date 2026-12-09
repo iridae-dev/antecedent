@@ -144,13 +144,18 @@ impl DeferredTransportGrid {
             }
         };
         if shape(&input)? != shape(&self.input)? {
-            return Err(err("transport.reprepare_required"));
+            return Err(err(antecedent_core::reason_details::transport::REPREPARE_REQUIRED));
         }
         match (self.input.as_ref(), input.as_ref()) {
             (RetainedGridData::Exact(_), RetainedGridData::Exact(_)) => {}
             (RetainedGridData::Statistical(_, old), RetainedGridData::Statistical(_, new))
                 if old == new => {}
-            _ => return Err(err("transport.reprepare_required: inference settings changed")),
+            _ => {
+                return Err(err(format!(
+                    "{}: inference settings changed",
+                    antecedent_core::reason_details::transport::REPREPARE_REQUIRED
+                )));
+            }
         }
         let mut query = self.query.clone();
         let catalog =

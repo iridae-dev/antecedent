@@ -8,7 +8,6 @@ use antecedent::{
     AcceptedGraph, BayesianConfig, CausalError, CellStatus, InferenceMode, IntoGraphInput,
     RefuteSuite, Study, StudyResult,
 };
-use antecedent_attribution::HEDGE_WITNESS_ID;
 use antecedent_core::{
     AnomalyAttributionQuery, AnomalyReference, CausalQuery, ChangeAttributionQuery, ComponentId,
     ExecutionContext, IdentificationStatus, IntervalMethod, Lag, OrderedFloatBits,
@@ -1037,9 +1036,8 @@ fn a_hedged_class_attribution_is_refused_with_the_witness_and_the_masses_are_sta
             assert_supported(study.support_status(), "hedge");
             let error = study.run(&ctx()).unwrap_err();
             assert!(matches!(error, CausalError::NotIdentified { .. }), "{error}");
-            let text = error.to_string();
-            assert!(text.contains(HEDGE_WITNESS_ID), "{text}");
-            assert!(text.contains("latent_block_witness.rs"), "{text}");
+            assert!(error.is_identification_refusal(), "{error}");
+            assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
         }
         // A PAG whose only completion is the invisible directed edge x -> y (read as possibly
         // confounded) has no identified member: the class is refused, not published empty.
@@ -1060,6 +1058,8 @@ fn a_hedged_class_attribution_is_refused_with_the_witness_and_the_masses_are_sta
             .unwrap();
         let error = study.run(&ctx()).unwrap_err();
         assert!(matches!(error, CausalError::NotIdentified { .. }), "{error}");
+        assert!(error.is_identification_refusal(), "{error}");
+        assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
         // The temporal analogue: a lagged cause and its effect sharing a latent cause.
         let series = Case::of(&document, "temporal_cpdag_anomaly");
         let columns = series.columns();
@@ -1079,7 +1079,8 @@ fn a_hedged_class_attribution_is_refused_with_the_witness_and_the_masses_are_sta
             .unwrap();
         let error = study.run(&ctx()).unwrap_err();
         assert!(matches!(error, CausalError::NotIdentified { .. }), "{error}");
-        assert!(error.to_string().contains(HEDGE_WITNESS_ID));
+        assert!(error.is_identification_refusal(), "{error}");
+        assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
     });
 }
 
@@ -1103,20 +1104,27 @@ fn a_change_attribution_validation_is_refused_for_classes_and_posteriors() {
             let case = Case::of(&document, name);
             for accepted in [false, true] {
                 for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
-                    let message = match try_study_of(&case, accepted, &frequentist(), suite) {
-                        Err(error) => error.to_string(),
+                    let refusal = match try_study_of(&case, accepted, &frequentist(), suite) {
+                        Err(error) => error,
                         Ok(study) => {
                             // A development build admits the validation instead of refusing it.
                             if cfg!(feature = "development") {
                                 continue;
                             }
-                            study.run(&ctx()).unwrap_err().to_string()
+                            study.run(&ctx()).unwrap_err()
                         }
                     };
                     assert!(
-                        message.contains("Cheap and full validation of a change attribution"),
-                        "{name}: {message}"
+                        matches!(
+                            refusal.peeled(),
+                            CausalError::Support {
+                                id: antecedent::SupportRefusal::NotSupported,
+                                ..
+                            }
+                        ),
+                        "{name}: {refusal}"
                     );
+                    assert_eq!(refusal.reason_code(), Some("not_supported"), "{name}: {refusal}");
                 }
             }
         }

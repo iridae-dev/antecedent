@@ -40,7 +40,7 @@ pub(super) fn require_scope(
     if query.fixed_policy.is_none() {
         return Err(refuse(
             antecedent_core::reason_code!("route_not_supported"),
-            "continuous_dose_policy.policy_required",
+            antecedent_core::reason_details::continuous_dose_policy::POLICY_REQUIRED,
             "the posterior answers the fixed group-dose policy value, not the pointwise response \
              grid. Next attempt: declare a fixed policy and reference on the query, or use \
              frequentist inference for the response grid",
@@ -49,7 +49,7 @@ pub(super) fn require_scope(
     if !query.target_doses.is_empty() {
         return Err(refuse(
             antecedent_core::reason_code!("route_not_supported"),
-            "continuous_dose_policy.grid_not_read",
+            antecedent_core::reason_details::continuous_dose_policy::GRID_NOT_READ,
             "the posterior reads the fixed policy and no pointwise response grid. Next attempt: \
              omit the target doses, or use frequentist inference for the grid",
         ));
@@ -57,7 +57,7 @@ pub(super) fn require_scope(
     if !matches!(config.design_model, Some(DesignPosteriorModel::DosePolynomial { .. })) {
         return Err(refuse(
             antecedent_core::reason_code!("option_not_applicable"),
-            "continuous_dose_policy.model_not_declared",
+            antecedent_core::reason_details::continuous_dose_policy::MODEL_NOT_DECLARED,
             "the dose-policy posterior needs its dose support, coefficient prior scales and \
              residual prior declared. Next attempt: BayesianConfig::design_model with \
              DesignPosteriorModel::DosePolynomial; the prior is part of the answer and is never \

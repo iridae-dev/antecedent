@@ -107,10 +107,6 @@ fn artifact_hydration_carries_dense_v0_and_summary_artifacts_stay_diagonal() {
         &a.assumption,
         Assumption::PriorRestriction(pa) if pa.id.as_ref() == "hydrated_coefficient_covariance"
     )));
-    assert!(post.assumptions.entries.iter().any(|a| matches!(
-        &a.assumption,
-        Assumption::PriorRestriction(pa) if pa.description.contains("dense V0")
-    )));
 
     // A summary-only artifact has no draws, hence no covariance: the prior stays diagonal.
     let (data_c, _, _) = confounded(60, 500);

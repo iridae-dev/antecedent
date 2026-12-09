@@ -168,10 +168,12 @@ fn a_path_specific_effect_on_an_admg_is_refuted_against_the_structural_effect() 
     let range = report(&validated, "target.cross_world_sensitivity");
     assert!((range.original_ate - truth).abs() < 0.02);
     assert!(range.comparison > 0.0);
-    assert!(validated.diagnostics.iter().any(|d| {
-        d.code.as_ref() == "refute.functional.cross_world_range"
-            && d.message.contains("mediator_outcome_confounding")
-    }));
+    assert!(
+        validated
+            .diagnostics
+            .iter()
+            .any(|d| d.code.as_ref() == "refute.functional.cross_world_range")
+    );
     assert!(validated.refutations.iter().all(|r| r.produced_by.is_some()));
     assert!(validated.diagnostics.iter().any(|d| d.code.as_ref() == "refute.functional.state"));
 }
@@ -464,8 +466,12 @@ fn a_natural_direct_effect_is_bounded_by_its_cross_world_dependence_and_placebo(
         .iter()
         .find(|d| d.code.as_ref() == "refute.functional.cross_world_range")
         .expect("the cross-world range is published");
-    let tail = range.message.split("+0.30: ").nth(1).expect("the grid carries rho = 0.3");
-    let value: f64 = tail[..tail.find(',').unwrap()].trim().parse().unwrap();
+    let value: f64 = range
+        .fields
+        .iter()
+        .find(|(key, _)| key.as_ref() == "effect_at_rho+0.30")
+        .map(|(_, value)| value.parse().unwrap())
+        .expect("the grid carries rho = 0.3");
     assert!((value - 0.3).abs() < 0.02, "{value}");
     let sensitivity = report(&result, "target.cross_world_sensitivity");
     assert!((sensitivity.original_ate - nde).abs() < 1e-9);

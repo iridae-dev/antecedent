@@ -730,14 +730,16 @@ impl ContinuousResponseEstimator {
         if estimator.backend != crate::BayesianBackendKind::Laplace
             || estimator.likelihood != antecedent_prob::BayesLikelihood::GaussianIdentity
         {
-            return Err(EstimationError::unsupported_coded(
+            return Err(EstimationError::refused_detail(
                 antecedent_core::reason_code!("option_not_applicable"),
+                antecedent_core::reason_details::bayesian_derivative::BACKEND_NOT_READ,
                 "Bayesian derivatives use a Rubin Bayesian bootstrap, not the selected backend or likelihood; only the default Laplace/Gaussian settings are accepted for compatibility",
             ));
         }
         if estimator.prior.is_some() {
-            return Err(EstimationError::unsupported_coded(
+            return Err(EstimationError::refused_detail(
                 antecedent_core::reason_code!("option_not_applicable"),
+                antecedent_core::reason_details::bayesian_derivative::PRIOR_NOT_READ,
                 "coefficient priors require a mapping to the Riesz/local-polynomial/GAM parameterization; a linear response prior cannot be silently ignored",
             ));
         }
@@ -1297,7 +1299,7 @@ fn summarize_point_derivative_draws(
         #[allow(clippy::cast_precision_loss, reason = "draw counts are far below 2^52")]
         let share = outside as f64 / draws.len() as f64;
         if share > (1.0 - level) / 2.0 {
-            return Err(EstimationError::unsupported(
+            return Err(super::transform::non_positive_response(
                 "log-outcome derivative scale requires a positive fitted response: more of the \
                  posterior lies at a non-positive response than either tail of the interval",
             ));

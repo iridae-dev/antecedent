@@ -10,16 +10,12 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::float_cmp,
-    reason = "sharing a nuisance fit must not move a single bit of the estimate"
-)]
-
 use antecedent::{BatchStudy, EstimatorId, RefuteSuite};
 use antecedent_core::{AverageEffectQuery, ExecutionContext, StreamDomain, VariableId};
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_kernels::standard_normal;
+use antecedent_test_support::assert_bits_eq;
 
 const T1: u32 = 0;
 const T2: u32 = 1;
@@ -115,7 +111,7 @@ fn batch_joint_publication_matches_covariance_gaussian_band_and_adjustment_refer
             assert!((reported.get(i, j) - covariance(i, j)).abs() < 1e-12);
         }
         let (lower, upper, level) = effect.family.simultaneous_interval.unwrap();
-        assert_eq!(level, 0.95);
+        assert_bits_eq(level, 0.95);
         assert!((effect.ate - lower - (upper - effect.ate)).abs() < 1e-12);
         let critical = (upper - lower) / (2.0 * standard_errors[i]);
         // Integrate P(-c < Y < c | X=x) over -c < X < c. The product uses a

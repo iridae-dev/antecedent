@@ -113,10 +113,6 @@ fn quantity() -> ScientificQuantity {
     clippy::too_many_lines,
     reason = "This fixture checks one complete procedure against its independent reference."
 )]
-#[allow(
-    clippy::float_cmp,
-    reason = "This fixture compares exact levels, retained fields, or arithmetic identities."
-)]
 #[doc = "antecedent-measurement-group 1999 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.missing_outcome_departure_sensitivity mnar_sensitivity.1 cov.mnar_tipping.not_applicable.frequentist.none.l95.closed_form_matches_the_fixture.v2_validation_not_applicable.mnar"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.transport_assumption_range transport.assumption_range.values.1 cov.transport_range.not_applicable.frequentist.none.l95.closed_form_matches_the_fixture.v2_validation_not_applicable.range"]
@@ -181,7 +177,11 @@ fn closed_form_matches_the_fixture() {
                 &antecedent_core::ExecutionContext::for_tests(0),
             )
             .unwrap();
-            let at_two = interval_result.grid.iter().find(|p| p.parameter == 2.0).unwrap();
+            let at_two = interval_result
+                .grid
+                .iter()
+                .find(|p| p.parameter.to_bits() == 2.0_f64.to_bits())
+                .unwrap();
             vec![
                 treated_result.mar.effect,
                 treated_result.mar.treated_mean,

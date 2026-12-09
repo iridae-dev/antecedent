@@ -16,7 +16,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(clippy::float_cmp, reason = "the bits are compared exactly")]
 #![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 
 use antecedent::validate::{mediation_range, mediation_sensitivity_fit};
@@ -82,7 +81,12 @@ fn assert_twin(label: &str, cells: &[(f64, f64, f64, usize)]) {
         RefutationTarget::scalar_average_effect(TargetQuadrant::STATIC_FREQUENTIST, [0; 32]);
     let range = mediation_range(target, &summary).unwrap();
     let at = |rho: f64| {
-        range.tested.iter().find(|point| point.parameter == rho).expect("a probed rho").target
+        range
+            .tested
+            .iter()
+            .find(|point| antecedent_test_support::within(point.parameter, rho, 0.0))
+            .expect("a probed rho")
+            .target
     };
     let (centre, low, high) = (at(0.0), at(-0.2), at(0.2));
     let sign = centre.signum();

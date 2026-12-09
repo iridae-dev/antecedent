@@ -92,8 +92,8 @@ fn a_pair_that_matches_syntactically_fails_scientifically() {
     assert!(refusals.iter().all(|r| r.remedy.is_some()));
     assert_eq!(refusals[0].expected.as_deref(), Some("adults"));
     assert_eq!(refusals[0].supplied.as_deref(), Some("trial_cohort"));
-    // The refusal carries a registered code and renders with the reason prefix.
-    assert!(refusals[0].to_string().starts_with("reason=interface_contract_quantity_mismatch"));
+    // The refusal carries its registered code.
+    assert_eq!(refusals[0].code, "interface_contract_quantity_mismatch");
 }
 
 #[test]

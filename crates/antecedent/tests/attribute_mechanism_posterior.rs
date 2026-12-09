@@ -404,9 +404,12 @@ fn mechanism_change_detection_has_no_posterior_and_says_why() {
             .refute(RefuteSuite::None)
             .build()
             .expect_err("a test has no posterior over the mechanisms");
-        let message = refused.to_string();
-        assert!(message.contains("not a smooth functional"), "{message}");
-        assert!(message.contains("Next attempt"), "{message}");
+        assert_eq!(refused.reason_code(), Some("option_not_applicable"), "{refused}");
+        assert_eq!(
+            refused.detail(),
+            Some(antecedent_core::reason_details::mechanism_change::TEST_HAS_NO_POSTERIOR),
+            "{refused}"
+        );
         // The Frequentist test runs as it always did.
         let run =
             CompiledExecution::run(&target_study(target, InferenceMode::Frequentist, 0), &ctx())
@@ -478,11 +481,7 @@ fn a_temporal_dag_attribution_resamples_blocks_in_both_inference_modes() {
         assert!((posterior.summaries.mean[0] - 5.0).abs() < 1.5, "{}", posterior.summaries.mean[0]);
         assert!(posterior.summaries.sd[0] > 0.0);
         assert!(
-            result
-                .diagnostics
-                .iter()
-                .any(|d| d.code.as_ref() == "gcm.attribution.bayesian"
-                    && d.message.contains("block")),
+            result.diagnostics.iter().any(|d| d.code.as_ref() == "gcm.attribution.bayesian"),
             "the block weights are disclosed"
         );
         // Frequentist: circular-block counts, a row-block interval.
@@ -492,8 +491,7 @@ fn a_temporal_dag_attribution_resamples_blocks_in_both_inference_modes() {
         let se = estimate.se_bootstrap().expect("a block-bootstrap standard error");
         assert!(se > 0.0 && se < 2.0, "se {se}");
         assert!((estimate.ate - 5.0).abs() < 5.0 * se + 0.5, "total {}", estimate.ate);
-        assert!(result.diagnostics.iter().any(|d| d.code.as_ref() == "gcm.frequentist_bootstrap"
-            && d.message.contains("circular-block")));
+        assert!(result.diagnostics.iter().any(|d| d.code.as_ref() == "gcm.frequentist_bootstrap"));
         // Intrinsic influence: block weights inside the engine.
         let influence = AttributeTarget::IntrinsicInfluence(IntrinsicInfluenceTarget {
             target: VariableId::from_raw(1),
@@ -550,7 +548,12 @@ fn standalone_temporal_queries_say_what_runs_and_what_does_not() {
             .unwrap()
             .estimate_series(&shifted_series(), &ctx)
             .unwrap_err();
-        assert!(no_history.to_string().contains("without complete observed history"));
+        assert_eq!(no_history.reason_code(), Some("invalid_argument"), "{no_history}");
+        assert_eq!(
+            no_history.detail(),
+            Some(antecedent_core::reason_details::unit_change::ROW_WITHOUT_HISTORY),
+            "{no_history}"
+        );
         // A mechanism-change test on one dependent series draws its null law by block
         // permutation of the residuals, and reads as a posterior probability of a change under
         // Bayesian inference and a declared prior.
@@ -677,8 +680,7 @@ fn a_temporal_rollout_steps_the_fitted_dynamics_and_carries_block_refit_uncertai
         );
         let boot = rollout_study(InferenceMode::Frequentist, 12, do_x(1.0));
         let result = boot.prepare(&ctx).unwrap().estimate_series(&series, &ctx).unwrap();
-        assert!(result.diagnostics.iter().any(|d| d.code.as_ref() == "gcm.frequentist_bootstrap"
-            && d.message.contains("circular-block")));
+        assert!(result.diagnostics.iter().any(|d| d.code.as_ref() == "gcm.frequentist_bootstrap"));
     });
 }
 

@@ -10,11 +10,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(
-    clippy::cast_precision_loss,
-    clippy::float_cmp,
-    reason = "fixture counts convert exactly and exact constants are compared"
-)]
+#![allow(clippy::cast_precision_loss, reason = "fixture counts convert exactly")]
 
 use antecedent::inference::{BetaHyperparameters, GammaHyperparameters, PriorSet, PriorSpec};
 use antecedent::planner::statistical::PosteriorAlgorithm;
@@ -25,6 +21,7 @@ use antecedent::{
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_prob::{BetaBinomialPosterior, GammaPoissonPosterior};
+use antecedent_test_support::assert_bits_eq;
 
 const LEVEL: f64 = 0.95;
 
@@ -102,14 +99,17 @@ fn the_exceedance_of_each_cell_is_the_beta_binomial_posterior_in_closed_form() {
         // The posterior is Beta(a + k, b + n - k); the observed proportion is the point.
         let cell = term.conjugate.unwrap();
         assert_eq!(cell.family, "beta_binomial");
-        assert_eq!(cell.prior, (2.0, 3.0));
-        assert_eq!(cell.posterior, (2.0 + successes as f64, 3.0 + (trials - successes) as f64));
+        assert_bits_eq(cell.prior.0, 2.0);
+        assert_bits_eq(cell.prior.1, 3.0);
+        assert_bits_eq(cell.posterior.0, 2.0 + successes as f64);
+        assert_bits_eq(cell.posterior.1, 3.0 + (trials - successes) as f64);
         // Hand moments of Beta(a, b), independent of the kernel the route calls.
         let (a, b) = cell.posterior;
         assert!((summary.mean - a / (a + b)).abs() <= 1e-12, "{summary:?}");
         let variance = a * b / ((a + b).powi(2) * (a + b + 1.0));
         assert!((summary.sd - variance.sqrt()).abs() <= 1e-12, "{summary:?}");
-        assert_eq!((cell.count, cell.exposure), (successes, trials as f64));
+        assert_eq!(cell.count, successes);
+        assert_bits_eq(cell.exposure, trials as f64);
         assert!((cell.log_marginal_likelihood - closed.log_marginal_likelihood()).abs() <= 1e-12);
         assert!((cell.predictive_mean - closed.predictive_mean(1)).abs() <= 1e-12);
         assert!((cell.predictive_variance - closed.predictive_variance(1)).abs() <= 1e-12);
@@ -184,10 +184,8 @@ fn the_rate_of_a_count_outcome_in_each_cell_is_the_gamma_poisson_posterior_in_cl
         assert!((summary.lower - lower).abs() <= 1e-12 && (summary.upper - upper).abs() <= 1e-12);
         let cell = term.conjugate.unwrap();
         assert_eq!(cell.family, "gamma_poisson");
-        assert_eq!(
-            cell.posterior,
-            (2.0 + counts.iter().sum::<u64>() as f64, 0.5 + counts.len() as f64)
-        );
+        assert_bits_eq(cell.posterior.0, 2.0 + counts.iter().sum::<u64>() as f64);
+        assert_bits_eq(cell.posterior.1, 0.5 + counts.len() as f64);
         // Hand moments of Gamma(shape, rate), independent of the kernel the route calls.
         let (shape, rate) = cell.posterior;
         assert!((summary.mean - shape / rate).abs() <= 1e-12, "{summary:?}");
