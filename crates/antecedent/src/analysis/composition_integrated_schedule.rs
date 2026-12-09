@@ -177,6 +177,7 @@ pub fn compile_integrated_schedule_decision(
     if ctx.cancellation.is_cancelled() {
         return Err(ScheduleDecisionError::Cancelled.into());
     }
+    declaration.admit(ctx)?;
     let bytes = schedule_working_bytes(source.len(), target.len())?;
     let _lease = ctx.acquire_admission(0, bytes).map_err(|error| {
         if ctx.cancellation.is_cancelled() {

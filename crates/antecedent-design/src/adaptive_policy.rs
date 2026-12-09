@@ -12,13 +12,33 @@
 
 use antecedent_core::{CanonicalWriter, ValueExpr, VariableId};
 
-/// Largest decision-tree depth a family may declare; deeper rules are not a small tree.
+/// Former fixed ceiling on the depth of a decision-tree family.
+#[deprecated(
+    since = "3.1.0",
+    note = "the family size is governed by the execution context's work and memory limits; \
+            removed in 4.0"
+)]
 pub const MAX_TREE_DEPTH: u32 = 3;
-/// Largest number of cut points of a piecewise-constant rule.
+/// Former fixed ceiling on the cut points of a piecewise-constant rule.
+#[deprecated(
+    since = "3.1.0",
+    note = "the family size is governed by the execution context's work and memory limits; \
+            removed in 4.0"
+)]
 pub const MAX_PIECEWISE_CUTS: usize = 8;
-/// Largest number of features a rule may read.
+/// Former fixed ceiling on the features a rule may read.
+#[deprecated(
+    since = "3.1.0",
+    note = "the family size is governed by the execution context's work and memory limits; \
+            removed in 4.0"
+)]
 pub const MAX_POLICY_FEATURES: usize = 16;
-/// Largest number of steps of a fixed schedule family.
+/// Former fixed ceiling on the steps of a fixed schedule family.
+#[deprecated(
+    since = "3.1.0",
+    note = "the family size is governed by the execution context's work and memory limits; \
+            removed in 4.0"
+)]
 pub const MAX_SCHEDULE_STEPS: usize = 256;
 
 /// One observed quantity a rule may read.
@@ -116,6 +136,17 @@ fn bad(message: impl Into<String>) -> AdaptivePolicyError {
     AdaptivePolicyError(message.into())
 }
 
+/// Charge a family's parameter count against the active workflow's work limit and memory
+/// authority (the finite default outside one).
+fn admit_size(parameters: usize) -> Result<(), AdaptivePolicyError> {
+    crate::error::admit_ambient(
+        parameters as u128,
+        (parameters as u64).saturating_mul(96),
+        "the policy family",
+    )
+    .map_err(|e| bad(e.to_string()))
+}
+
 /// A bounded family of policies with declared features, rule shape and parameter box.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AdaptivePolicyFamily {
@@ -155,8 +186,8 @@ impl AdaptivePolicyFamily {
         if !finite_interval(lo, hi) {
             return Err(bad("action bounds must be finite with lower <= upper"));
         }
-        if features.len() > MAX_POLICY_FEATURES || feature_ranges.len() != features.len() {
-            return Err(bad("one finite range per declared feature, at most the feature limit"));
+        if feature_ranges.len() != features.len() {
+            return Err(bad("one finite range per declared feature"));
         }
         if feature_ranges.iter().any(|(a, b)| !finite_interval(*a, *b)) {
             return Err(bad("feature ranges must be finite with lower <= upper"));
@@ -167,9 +198,10 @@ impl AdaptivePolicyFamily {
         let mut bounds = Vec::new();
         match &rule {
             PolicyRule::Schedule { steps } => {
-                if *steps == 0 || *steps > MAX_SCHEDULE_STEPS {
-                    return Err(bad("a schedule needs 1..=256 steps"));
+                if *steps == 0 {
+                    return Err(bad("a schedule needs at least one step"));
                 }
+                admit_size(*steps)?;
                 for t in 0..*steps {
                     bounds.push(bound(format!("action_{t}"), lo, hi));
                 }
@@ -181,9 +213,10 @@ impl AdaptivePolicyFamily {
                 bounds.push(bound("at_or_above".into(), lo, hi));
             }
             PolicyRule::Piecewise { feature, cuts } => {
-                if *cuts == 0 || *cuts > MAX_PIECEWISE_CUTS {
-                    return Err(bad("a piecewise rule needs 1..=8 cut points"));
+                if *cuts == 0 {
+                    return Err(bad("a piecewise rule needs at least one cut point"));
                 }
+                admit_size(*cuts)?;
                 let (a, b) = range(*feature)?;
                 for j in 0..*cuts {
                     bounds.push(bound(format!("cut_{j}"), a, b));
@@ -213,10 +246,12 @@ impl AdaptivePolicyFamily {
             }
             PolicyRule::Tree { splits } => {
                 let nodes = splits.len();
-                let depth = (nodes + 1).trailing_zeros();
-                if nodes == 0 || (nodes + 1).count_ones() != 1 || depth > MAX_TREE_DEPTH {
-                    return Err(bad("a tree needs 1, 3 or 7 internal nodes (depth 1 to 3)"));
+                if nodes == 0 || (nodes + 1).count_ones() != 1 {
+                    return Err(bad(
+                        "a tree needs a complete set of internal nodes (1, 3, 7, ...)",
+                    ));
                 }
+                admit_size(nodes + 1)?;
                 for (i, feature) in splits.iter().enumerate() {
                     let (a, b) = range(*feature)?;
                     bounds.push(bound(format!("threshold_{i}"), a, b));
@@ -521,7 +556,16 @@ mod tests {
         };
         assert!(ok(PolicyRule::Threshold { feature: 3 }).is_err());
         assert!(ok(PolicyRule::Tree { splits: vec![0, 0] }).is_err());
-        assert!(ok(PolicyRule::Tree { splits: vec![0; 15] }).is_err());
+        assert!(ok(PolicyRule::Tree { splits: vec![0; 4] }).is_err());
+        // Past the former fixed ceilings, the default limits admit the family.
+        assert!(ok(PolicyRule::Tree { splits: vec![0; 15] }).is_ok());
+        assert!(ok(PolicyRule::Schedule { steps: 1_000 }).is_ok());
+        assert!(ok(PolicyRule::Piecewise { feature: 0, cuts: 20 }).is_ok());
+        let small = antecedent_core::ExecutionContext::for_tests(1).with_composition_work_limit(5);
+        let refused = antecedent_core::numerical_admission::with_context(&small, || {
+            ok(PolicyRule::Schedule { steps: 1_000 })
+        });
+        assert!(refused.is_err(), "a schedule beyond the context's work limit is refused");
         assert!(ok(PolicyRule::Piecewise { feature: 0, cuts: 0 }).is_err());
         let fam = ok(PolicyRule::Threshold { feature: 0 }).unwrap();
         assert!(fam.check_parameters(&[0.5, 0.0]).is_err());

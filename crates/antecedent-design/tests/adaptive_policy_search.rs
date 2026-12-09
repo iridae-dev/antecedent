@@ -456,6 +456,23 @@ fn refusals_are_typed_for_unobserved_features_invalid_problems_budget_and_cancel
 }
 
 #[test]
+fn search_size_is_governed_by_the_context_work_limit() {
+    let ok = Sim::treatment();
+    // More families than the former fixed ceiling of 32 compile and a large budget compiles.
+    let families: Vec<_> = (0..40).map(|i| threshold_family(&format!("f{i}"))).collect();
+    let prepared = PreparedAdaptivePolicySearch::compile(
+        families,
+        None,
+        PolicyConstraints::default(),
+        PolicyObjective::ExpectedUtility,
+        PolicySearchOptions { max_evaluations: 5_000_000, ..options(1) },
+    )
+    .expect("sizes are governed at execution");
+    let small = ExecutionContext::for_tests(1).with_fit_work_limit(1_000);
+    assert!(matches!(prepared.execute(&ok, &small), Err(AdaptivePolicySearchError::Resource(_))));
+}
+
+#[test]
 #[allow(clippy::float_cmp, reason = "the fixture checks the exact boundary")]
 fn the_in_test_closed_forms_match_the_conformance_document() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
