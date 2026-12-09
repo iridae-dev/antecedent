@@ -287,7 +287,7 @@ fn cyclic_joint_columns(
     exact_recovery_weights: bool,
 ) -> Result<DistributionArtifact, CyclicArtifactError> {
     use antecedent_io::distribution_artifact::{
-        MAX_DISTRIBUTION_ARTIFACT_BYTES, MAX_DISTRIBUTION_COORDINATES, MAX_DISTRIBUTION_DRAWS,
+        MAX_DISTRIBUTION_COORDINATES, MAX_DISTRIBUTION_DRAWS,
     };
     let first = columns.first().ok_or_else(|| invalid("empty evidence"))?;
     if !matches!(first.port.as_str(), "parameter_posterior" | "interventional_law") {
@@ -305,7 +305,9 @@ fn cyclic_joint_columns(
         || count
             .checked_mul(columns.len())
             .and_then(|cells| cells.checked_mul(std::mem::size_of::<f64>()))
-            .is_none_or(|bytes| bytes > MAX_DISTRIBUTION_ARTIFACT_BYTES)
+            .is_none_or(|bytes| {
+                bytes > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient()
+            })
     {
         return Err(invalid("joint law output exceeds native distribution limits"));
     }

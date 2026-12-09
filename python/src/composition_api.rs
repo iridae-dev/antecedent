@@ -48,9 +48,7 @@ use antecedent::design::composition_boundary::{
     check_atom_combination, check_composition, check_paired_draws,
 };
 use antecedent::design::decision_adapters::IdentifiedUtility;
-use antecedent::design::decision_artifact::{
-    MAX_DECISION_ARTIFACT_BYTES, contract_from_json_refusal,
-};
+use antecedent::design::decision_artifact::contract_from_json_refusal;
 use antecedent::design::decision_eval::{ActionOutcome, MeanEstimate, Verdict};
 use antecedent::design::decision_robust_artifact::admissible_contract_from_json_refusal;
 use antecedent::design::decision_robustness::{AtomSupport, InputSupport, RobustVerdict};
@@ -390,7 +388,7 @@ fn composition_input_from_native_claim(
 ) -> PyResult<(Option<PyDecisionInput>, Option<String>)> {
     use antecedent::analysis::native_claims::NativeDecisionSource;
     use antecedent::io::external_binding_wire::RefusalWire;
-    if contract_json.len() > MAX_DECISION_ARTIFACT_BYTES {
+    if contract_json.len() > crate::bridge::artifact_ceiling() {
         return Err(crate::value_err("native composition contract exceeds bounds"));
     }
     let refused = |refusal| -> PyResult<(Option<PyDecisionInput>, Option<String>)> {

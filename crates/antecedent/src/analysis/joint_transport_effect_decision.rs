@@ -54,7 +54,6 @@ use crate::planner::statistical::{
 };
 
 const FEATURE: &str = "joint_transport_effect_decision_v1";
-const MAX_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
 
 /// The complete structural and numerical declaration. The quantity must name
 /// the target average effect `E[Y|do(A=1)] - E[Y|do(A=0)]` on the raw outcome id.
@@ -540,7 +539,7 @@ impl CompiledJointTransportEffectDecision {
             calibration: antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS.into(),
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(JointTransportEffectDecisionError::Invalid(
                 "combined artifact exceeds its byte bound",
             ));
@@ -561,7 +560,7 @@ pub fn consume_joint_transport_effect_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<JointTransportEffectDecisionResult, JointTransportEffectDecisionError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(JointTransportEffectDecisionError::Invalid(
             "combined artifact exceeds its byte bound",
         ));

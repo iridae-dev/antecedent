@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{
-    Bound, MAX_CYCLIC_ARTIFACT_BYTES, Py, PyBytes, PyModule, PyModuleMethods, PyRef, PyResult,
-    Python, execution_context, input_admission, operation_error, pyclass, pyfunction, pymethods,
-    replay_error, wrap_pyfunction,
+    Bound, Py, PyBytes, PyModule, PyModuleMethods, PyRef, PyResult, Python, execution_context,
+    input_admission, operation_error, pyclass, pyfunction, pymethods, replay_error,
+    wrap_pyfunction,
 };
 
 #[pyclass(name = "_CyclicEvidence")]
@@ -120,7 +120,7 @@ impl PyCyclicEvidence {
                 .saturating_add((contract_json.len() as u64).saturating_mul(8)),
         )
         .map_err(|e| operation_error(e, &ctx))?;
-        if contract_json.len() > MAX_CYCLIC_ARTIFACT_BYTES {
+        if contract_json.len() > crate::bridge::artifact_ceiling() {
             return Err(crate::value_err("decision contract byte limit"));
         }
         let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)
@@ -152,7 +152,7 @@ impl PyCyclicEvidence {
                 .saturating_add((contract_json.len() as u64).saturating_mul(8)),
         )
         .map_err(|e| operation_error(e, &ctx))?;
-        if contract_json.len() > MAX_CYCLIC_ARTIFACT_BYTES {
+        if contract_json.len() > crate::bridge::artifact_ceiling() {
             return Err(crate::value_err("decision contract byte limit"));
         }
         let contract = antecedent::design::decision_artifact::contract_from_json(contract_json)

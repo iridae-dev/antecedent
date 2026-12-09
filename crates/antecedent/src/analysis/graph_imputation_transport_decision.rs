@@ -63,7 +63,6 @@ const BOOTSTRAP_FEATURE: &str = "graph_imputation_transport_target_bootstrap_dec
 const CLUSTER_FEATURE: &str = "graph_imputation_transport_target_cluster_bootstrap_decision_v1";
 const CONFOUNDED_CLUSTER_FEATURE: &str =
     "graph_imputation_confounded_transport_target_cluster_bootstrap_decision_v1";
-const MAX_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
 /// Interval method of a draw table with one draw per resampling replicate
 /// ([`order_statistic_interval_95`]).
 pub(crate) const REPLICATE_INTERVAL: &str = "replicate_order_statistic_95";
@@ -1274,7 +1273,7 @@ impl CompiledGraphImputationTransportDecision {
             cluster_bootstrap: self.cluster_bootstrap.clone(),
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(GraphImputationTransportDecisionError::Invalid(
                 "combined artifact exceeds its byte bound",
             ));
@@ -1299,7 +1298,7 @@ pub fn consume_graph_imputation_transport_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<GraphImputationTransportDecisionResult, GraphImputationTransportDecisionError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(GraphImputationTransportDecisionError::Invalid(
             "combined artifact exceeds its byte bound",
         ));

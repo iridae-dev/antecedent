@@ -391,6 +391,12 @@ pub mod bayesian_prior_recalc_artifact {
 pub mod calibration {
     pub use antecedent_io_core::calibration::CONSTRUCTION_NOT_MEASURED;
 }
+/// The byte ceiling an artifact reader admits against.
+pub mod artifact_admission {
+    pub use antecedent_io_core::artifact_admission::{
+        artifact_byte_ceiling, artifact_byte_ceiling_ambient,
+    };
+}
 /// Items of `antecedent-io::canonical_json`.
 pub mod canonical_json {
     pub use antecedent_io::canonical_json::{canonical_json_digest, canonical_json_digest_in};

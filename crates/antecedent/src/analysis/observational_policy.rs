@@ -568,7 +568,6 @@ fn policy_feature_indices(request: &ObservationalPolicyRequest) -> Option<Vec<us
             .collect(),
     )
 }
-const MAX_POLICY_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
 
 fn policy_compiler_refusal(message: &str) -> CausalError {
     CausalError::Estimate(EstimationError::refused_detail(
@@ -1268,7 +1267,7 @@ impl CompiledObservationalPolicy {
             report_fingerprint: policy_report_fingerprint(&replay)?,
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
-        if bytes.len() > MAX_POLICY_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(policy_compiler_refusal("compiled policy artifact exceeds its byte limit"));
         }
         Ok(bytes)
@@ -1587,7 +1586,8 @@ fn compile_policy_subsampling_as(
     {
         return Err(policy_compiler_refusal("invalid complete-row policy subsampling declaration"));
     }
-    if antecedent_io::to_cbor(&PolicyRequestWire::from_request(&request))?.len() > 80 * 1024 * 1024
+    if antecedent_io::to_cbor(&PolicyRequestWire::from_request(&request))?.len()
+        > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx)
     {
         return Err(policy_compiler_refusal("policy subsampling source exceeds its byte bound"));
     }
@@ -1839,7 +1839,7 @@ impl CompiledPolicySubsampling {
             program_identity: *self.lowered.identity().as_bytes(),
             result_fingerprint: policy_subsampling_fingerprint(&replay)?,
         })?;
-        if bytes.len() > 80 * 1024 * 1024 {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(policy_compiler_refusal(
                 "policy subsampling artifact exceeds its byte bound",
             ));
@@ -1857,7 +1857,7 @@ pub fn consume_policy_subsampling(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<CrossFittedPolicyValueCandidate, CausalError> {
-    if bytes.len() > 80 * 1024 * 1024 {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(policy_compiler_refusal("policy subsampling artifact exceeds its byte bound"));
     }
     let wire: PolicySubsamplingArtifactWire = antecedent_io::from_cbor(bytes)?;
@@ -1916,7 +1916,7 @@ pub fn consume_compiled_observational_policy(
     expected_program: Option<SemanticDigest>,
     ctx: &ExecutionContext,
 ) -> Result<ObservationalPolicyReportWire, CausalError> {
-    if bytes.len() > MAX_POLICY_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(policy_compiler_refusal("compiled policy artifact exceeds its byte limit"));
     }
     let wire: CompiledPolicyArtifactWire = antecedent_io::from_cbor(bytes)?;

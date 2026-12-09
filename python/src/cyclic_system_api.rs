@@ -7,7 +7,6 @@ mod local;
 mod metadata;
 
 use antecedent::analysis::CyclicExecutionRequest;
-use antecedent::io::cyclic_system_artifact::MAX_CYCLIC_ARTIFACT_BYTES;
 use antecedent::prelude::ExecutionContext;
 use errors::{operation_error, replay_error, scientific_error};
 use evidence::PyCyclicEvidence;
@@ -45,7 +44,7 @@ fn input_admission(
 }
 
 fn parse_request(json: &str) -> PyResult<CyclicExecutionRequest> {
-    if json.len() > MAX_CYCLIC_ARTIFACT_BYTES {
+    if json.len() > crate::bridge::artifact_ceiling() {
         return Err(crate::value_err("cyclic request exceeds byte limit"));
     }
     serde_json::from_str(json).map_err(|e| crate::value_err(e.to_string()))
@@ -1254,7 +1253,7 @@ impl PyPreparedCyclicSystem {
             return Err(crate::value_err("cyclic observations shape or values"));
         }
         let bytes = (values.len() as u64).saturating_mul(32);
-        if bytes > MAX_CYCLIC_ARTIFACT_BYTES as u64 {
+        if bytes > crate::bridge::artifact_ceiling() as u64 {
             return Err(crate::value_err("cyclic input byte limit"));
         }
         let _input =
@@ -1332,14 +1331,14 @@ impl PyPreparedCyclicSystem {
         noise: PyReadonlyArray2<'_, f64>,
         initial: Vec<f64>,
     ) -> PyResult<Self> {
-        if worlds_json.len() > MAX_CYCLIC_ARTIFACT_BYTES {
+        if worlds_json.len() > crate::bridge::artifact_ceiling() {
             return Err(crate::value_err("cyclic retarget input limit"));
         }
         let worlds =
             serde_json::from_str(worlds_json).map_err(|e| crate::value_err(e.to_string()))?;
         let noise = noise.as_array();
         if noise.ncols() != self.inner.request().model.order()
-            || noise.len().saturating_mul(32) > MAX_CYCLIC_ARTIFACT_BYTES
+            || noise.len().saturating_mul(32) > crate::bridge::artifact_ceiling()
             || noise.iter().any(|x| !x.is_finite())
         {
             return Err(crate::value_err("cyclic noise shape or values"));
@@ -1353,7 +1352,7 @@ impl PyPreparedCyclicSystem {
 
     fn retarget(&self, worlds_json: &str, noise_json: &str, initial_json: &str) -> PyResult<Self> {
         for json in [worlds_json, noise_json, initial_json] {
-            if json.len() > MAX_CYCLIC_ARTIFACT_BYTES {
+            if json.len() > crate::bridge::artifact_ceiling() {
                 return Err(crate::value_err("cyclic retarget input limit"));
             }
         }
@@ -1418,7 +1417,7 @@ fn prepare_cyclic_system_buffers(
             .checked_add(observations.len())
             .ok_or_else(|| crate::value_err("cyclic buffer overflow"))?;
         let bytes = (count as u64).saturating_mul(32);
-        if bytes > MAX_CYCLIC_ARTIFACT_BYTES as u64 {
+        if bytes > crate::bridge::artifact_ceiling() as u64 {
             return Err(crate::value_err("cyclic input byte limit"));
         }
         let _input =
@@ -1508,8 +1507,8 @@ impl PyPreparedCyclicFamily {
         let ctx = execution_context(max_bytes, cancel);
         let _schema_input = input_admission(schema_json, &ctx)?;
         let _selectors_input = input_admission(selectors_json, &ctx)?;
-        if schema_json.len() > MAX_CYCLIC_ARTIFACT_BYTES
-            || selectors_json.len() > MAX_CYCLIC_ARTIFACT_BYTES
+        if schema_json.len() > crate::bridge::artifact_ceiling()
+            || selectors_json.len() > crate::bridge::artifact_ceiling()
         {
             return Err(crate::value_err("cyclic evidence input byte limit"));
         }
@@ -1594,7 +1593,7 @@ fn prepare_cyclic_family(
     let ctx = execution_context(max_bytes, cancel);
     let attempt = antecedent::execution::observe(&ctx, || {
         let _input = input_admission(request_json, &ctx)?;
-        if request_json.len() > MAX_CYCLIC_ARTIFACT_BYTES {
+        if request_json.len() > crate::bridge::artifact_ceiling() {
             return Err(crate::value_err("cyclic family request limit"));
         }
         let request = serde_json::from_str(request_json).map_err(|e| operation_error(e, &ctx))?;

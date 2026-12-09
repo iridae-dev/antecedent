@@ -58,7 +58,6 @@ use crate::planner::statistical::{
 };
 
 const FEATURE: &str = "cyclic_posterior_action_decision_v1";
-const MAX_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
 
 /// The complete source-fixed fit, prior, posterior simulation and action
 /// schedule. A decision is compared at one draw per fitted parameter vector.
@@ -765,7 +764,7 @@ impl CompiledCyclicPosteriorDecision {
             chain_artifact: inner.export(&live.decision, artifact_id)?,
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(CyclicPosteriorDecisionError::Invalid(
                 "posterior action artifact exceeds its bound",
             ));
@@ -802,7 +801,7 @@ fn consume_cyclic_posterior_action_decision_checked(
     ctx: &ExecutionContext,
     checked_component_outputs: bool,
 ) -> Result<CyclicPosteriorDecisionResult, CyclicPosteriorDecisionError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(CyclicPosteriorDecisionError::Invalid(
             "posterior action artifact exceeds its bound",
         ));

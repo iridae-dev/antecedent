@@ -11,12 +11,11 @@ use crate::bridge::{RefusalJson, check_declared_size, serialization};
 use antecedent::analysis::input_decision_programs::{TerminalError, compile_sensitivity_decision};
 use antecedent::analysis::inverse_query::StructuralPolicy;
 use antecedent::analysis::sensitivity_decision::{
-    ActionUtility, AssumptionCoordinate, AssumptionRangeStatement, IdentifiedBound,
-    MAX_SENSITIVITY_ARTIFACT_BYTES, PointSupport, SENSITIVITY_INFERENCE_CLAIM, SamplingInterval,
-    SamplingReport, SamplingStatus, ScenarioCoverage, SensitivityArtifact,
-    SensitivityDecisionError, SensitivityDecisionResult, SensitivityDecisionSpec,
-    SensitivityIdentity, SensitivityParts, SensitivityProvenance, SurfaceQuantity,
-    UncertaintyRelationship, contract_from_artifact,
+    ActionUtility, AssumptionCoordinate, AssumptionRangeStatement, IdentifiedBound, PointSupport,
+    SENSITIVITY_INFERENCE_CLAIM, SamplingInterval, SamplingReport, SamplingStatus,
+    ScenarioCoverage, SensitivityArtifact, SensitivityDecisionError, SensitivityDecisionResult,
+    SensitivityDecisionSpec, SensitivityIdentity, SensitivityParts, SensitivityProvenance,
+    SurfaceQuantity, UncertaintyRelationship, contract_from_artifact,
 };
 use antecedent::design::decision_artifact::{contract_from_json_refusal, contract_to_json};
 use antecedent::design::decision_eval::Verdict;

@@ -11,6 +11,12 @@ use pyo3::prelude::*;
 /// tree and the owned copy the binding keeps.
 const DECLARED_COPY_FACTOR: u64 = 8;
 
+/// The most artifact bytes the caller's execution context admits: its memory limit, or no
+/// ceiling when it sets none.
+pub(crate) fn artifact_ceiling() -> usize {
+    antecedent::io::artifact_admission::artifact_byte_ceiling(&crate::execution_api::context(0))
+}
+
 /// Admit `len` declared bytes against the memory limit of the caller's execution context.
 ///
 /// No fixed byte ceiling applies: a declaration is refused only when the memory limit of the

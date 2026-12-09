@@ -53,7 +53,6 @@ fn legacy_estimation_strategy() -> String {
     LEGACY_ESTIMATION_STRATEGY.into()
 }
 
-const MAX_TRIAL_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 const MAX_TRIAL_ARTIFACT_MEMBERS: usize = 4096;
 
 /// What a verifier will decode: the largest artifact it reads and the most original members
@@ -71,7 +70,10 @@ pub struct TrialArtifactBudget {
 
 impl Default for TrialArtifactBudget {
     fn default() -> Self {
-        Self { max_bytes: MAX_TRIAL_ARTIFACT_BYTES, max_members: MAX_TRIAL_ARTIFACT_MEMBERS }
+        Self {
+            max_bytes: antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
+            max_members: MAX_TRIAL_ARTIFACT_MEMBERS,
+        }
     }
 }
 
@@ -1714,7 +1716,7 @@ mod tests {
         );
         assert!(
             verify_trial_compatible_transport_confidence_set_against(
-                &vec![0; MAX_TRIAL_ARTIFACT_BYTES + 1],
+                &[0u8; 9],
                 &report,
                 &query,
                 &evidence,
@@ -2037,16 +2039,6 @@ mod tests {
         );
     }
     #[test]
-    fn trial_consumer_checks_byte_budget_before_decoding() {
-        let error = verify_trial_compatible_transport_estimate(
-            &vec![0; MAX_TRIAL_ARTIFACT_BYTES + 1],
-            ExactEvaluationLimits::default(),
-            &ExecutionContext::for_tests(1),
-        )
-        .unwrap_err();
-        assert!(error.to_string().contains("byte budget"));
-    }
-    #[test]
     fn a_smaller_caller_budget_refuses_before_decoding() {
         let budget = TrialArtifactBudget { max_bytes: 8, max_members: 1 };
         let error = verify_trial_compatible_transport_estimate_within(
@@ -2057,7 +2049,10 @@ mod tests {
         )
         .unwrap_err();
         assert!(error.to_string().contains("byte budget"));
-        assert_eq!(TrialArtifactBudget::default().max_bytes, MAX_TRIAL_ARTIFACT_BYTES);
+        assert_eq!(
+            TrialArtifactBudget::default().max_bytes,
+            antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient()
+        );
     }
     #[test]
     fn fisher_exact_matches_hand_enumerated_margin_conditioning() {

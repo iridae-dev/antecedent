@@ -16,9 +16,9 @@ use antecedent::design::decision_adapters::{
     AdaptedClaims, AdaptedDecision, IdentifiedSetDecision, IdentifiedUtility, IdentifiedVerdict,
 };
 use antecedent::design::decision_artifact::{
-    DecisionContractArtifact, DecisionResultArtifact, MAX_DECISION_ARTIFACT_BYTES,
-    contract_from_json, contract_from_json_refusal, contract_to_json, mean_result_to_json,
-    result_to_json, source_digest,
+    DecisionContractArtifact, DecisionResultArtifact, contract_from_json,
+    contract_from_json_refusal, contract_to_json, mean_result_to_json, result_to_json,
+    source_digest,
 };
 use antecedent::design::decision_contract::AdmissibleDecisionContract;
 use antecedent::design::decision_eval::{DecisionEvalError, DecisionResult, MeanEstimate};

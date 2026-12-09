@@ -42,7 +42,6 @@ use crate::planner::lowered::{
 use crate::planner::statistical::{NestedFitLaw, Realization};
 
 const FEATURE: &str = "cyclic_target_feedback_decision_v1";
-const MAX_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
 
 /// Independent target units with complete values of the selected exogenous
 /// baseline coordinates. The ordered frame is empirical and unweighted.
@@ -562,7 +561,7 @@ impl CompiledCyclicTargetFeedbackDecision {
                 .map_err(CyclicPosteriorDecisionError::Chain)?,
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(CyclicTargetFeedbackError::Invalid("artifact exceeds bound"));
         }
         Ok(bytes)
@@ -580,7 +579,7 @@ pub fn consume_cyclic_target_feedback_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<CyclicTargetFeedbackResult, CyclicTargetFeedbackError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(CyclicTargetFeedbackError::Invalid("artifact exceeds bound"));
     }
     let wire: Wire = antecedent_io::from_cbor(bytes)?;

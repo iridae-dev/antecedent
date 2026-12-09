@@ -6,8 +6,8 @@ use antecedent::analysis::legacy_posterior::{self, LegacyPosteriorBinding};
 use antecedent::contract::ProviderTrust;
 use antecedent::io::EncodedArtifact;
 use antecedent::io::distribution_artifact::{
-    DistributionIdentity, DistributionMetadata, MAX_DISTRIBUTION_ARTIFACT_BYTES,
-    MAX_DISTRIBUTION_COORDINATES, MAX_DISTRIBUTION_DRAWS,
+    DistributionIdentity, DistributionMetadata, MAX_DISTRIBUTION_COORDINATES,
+    MAX_DISTRIBUTION_DRAWS,
 };
 use numpy::ndarray::Array2;
 use numpy::{PyArray2, PyReadonlyArray2, PyUntypedArrayMethods};
@@ -79,7 +79,7 @@ impl PyJointDistributionArtifact {
                 || shape[0]
                     .checked_mul(shape[1])
                     .and_then(|n| n.checked_mul(8))
-                    .is_none_or(|bytes| bytes > MAX_DISTRIBUTION_ARTIFACT_BYTES)
+                    .is_none_or(|bytes| bytes > crate::bridge::artifact_ceiling())
             {
                 return Err(crate::value_err("distribution draw array exceeds its bounds"));
             }

@@ -46,7 +46,6 @@ use crate::planner::statistical::{
     Realization, ResampleUnit, ResamplingMethod, ResamplingPlan, StatisticalProgram,
 };
 
-const MAX_WIRE_BYTES: usize = 16 * 1024 * 1024;
 const VERSION: u16 = 1;
 const ARTIFACT_KIND: &str = "longitudinal_joint_sensitivity";
 const SECTION: &str = "longitudinal_joint_sensitivity.result";
@@ -403,7 +402,7 @@ impl CompiledLongitudinalJointSensitivity {
 
 fn assemble(wire: Portable) -> Result<LongitudinalSensitivityArtifact, JointSensitivityError> {
     let body = antecedent_io::to_cbor(&wire)?;
-    if body.len() > MAX_WIRE_BYTES {
+    if body.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient() {
         return Err(JointSensitivityError::Resource("portable artifact exceeds byte bound".into()));
     }
     let mut hash = CanonicalWriter::new("antecedent.longitudinal.joint_sensitivity.artifact.v1");
@@ -521,7 +520,7 @@ impl LongitudinalSensitivityArtifact {
             &antecedent_io::ArtifactContainer {
                 kind: ARTIFACT_KIND,
                 note: MODEL,
-                max_bytes: MAX_WIRE_BYTES,
+                max_bytes: antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient(),
                 artifact_id: "longitudinal-joint-sensitivity",
                 library_version: env!("CARGO_PKG_VERSION"),
             },
@@ -547,7 +546,7 @@ pub fn consume_longitudinal_joint_sensitivity(
 }
 
 pub(crate) fn recognizes(bytes: &[u8]) -> bool {
-    bytes.len() <= MAX_WIRE_BYTES
+    bytes.len() <= antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient()
         && antecedent_io::artifact_codec::container_kind(bytes).as_deref() == Some(ARTIFACT_KIND)
 }
 
@@ -556,7 +555,7 @@ pub(crate) fn consume_artifact(
     expected: Option<(SemanticDigest, SemanticDigest)>,
     ctx: &ExecutionContext,
 ) -> Result<LongitudinalSensitivityArtifact, JointSensitivityError> {
-    if bytes.len() > MAX_WIRE_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(JointSensitivityError::Resource("portable artifact exceeds byte bound".into()));
     }
     // A different context may choose other numerical controls, but never a new bootstrap seed.
@@ -570,7 +569,7 @@ pub(crate) fn consume_artifact(
     let (wire, []): (Portable, [Vec<u8>; 0]) =
         antecedent_io::artifact_codec::decode_sectioned_io_versioned(
             ARTIFACT_KIND,
-            MAX_WIRE_BYTES,
+            antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx),
             SECTION,
             &[],
             LAYOUT,

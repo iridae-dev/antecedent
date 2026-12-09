@@ -35,7 +35,6 @@ use crate::planner::lowered::{
 use crate::planner::statistical::{Realization, StatisticalProgram};
 
 const FEATURE: &str = "bridge_transport_premise_assessment_v1";
-const MAX_ARTIFACT_BYTES: usize = 8 * 1024 * 1024;
 
 /// Independent source and target validation trials of a proposed bridge
 /// invariance premise. Grid points must lie in both observed surrogate ranges.
@@ -317,7 +316,7 @@ pub fn compile_bridge_transport_premise_assessment(
     validate(&request)?;
     let input = AssessmentInputWire::from_domain(&request);
     let input_bytes = antecedent_io::to_cbor(&input)?;
-    if input_bytes.len() > MAX_ARTIFACT_BYTES {
+    if input_bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient() {
         return Err(invalid("bridge premise input exceeds its byte bound"));
     }
     let source_digest = CanonicalWriter::digest_bytes(
@@ -670,7 +669,7 @@ impl CompiledBridgeTransportPremiseAssessment {
             program_identity: *self.lowered.identity().as_bytes(),
             result_fingerprint,
         })?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(invalid("bridge premise artifact exceeds its byte bound"));
         }
         Ok(bytes)
@@ -698,7 +697,7 @@ pub(crate) fn recompile_bridge_transport_premise_assessment(
     (CompiledBridgeTransportPremiseAssessment, BridgeTransportPremiseAssessmentResult),
     BridgeTransportPremiseAssessmentError,
 > {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(invalid("bridge premise artifact exceeds its byte bound"));
     }
     let wire: AssessmentArtifactWire = antecedent_io::from_cbor(bytes)?;

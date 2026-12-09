@@ -37,7 +37,7 @@ pub fn derive_measurement_bridge_expecting(
     expected_transport: &str,
 ) -> Result<ScientificBridgeResult, String> {
     if measurement_bytes.len()
-        > antecedent_io::measurement_model_wire::MAX_MEASUREMENT_MODEL_ARTIFACT_BYTES
+        > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient()
     {
         return Err("measurement bridge artifact exceeds bounds".into());
     }

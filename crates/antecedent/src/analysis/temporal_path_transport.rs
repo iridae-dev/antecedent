@@ -60,7 +60,6 @@ use crate::planner::statistical::{Realization, StatisticalProgram};
 
 const FEATURE: &str = "temporal_path_transport_v1";
 const SAMPLED_FEATURE: &str = "sampled_temporal_path_transport_v1";
-const MAX_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
 
 /// The time-indexed edge intervention whose target outcome probability is
 /// compared with the baseline world. Variable ids are raw, and their time
@@ -597,7 +596,7 @@ impl CompiledTemporalPathTransport {
             contrast_bits: live.contrast.to_bits(),
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(TemporalPathTransportError::Invalid("path artifact exceeds its bound"));
         }
         Ok(bytes)
@@ -615,7 +614,7 @@ pub fn consume_temporal_path_transport(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<TemporalPathTransportResult, TemporalPathTransportError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(TemporalPathTransportError::Invalid("path artifact exceeds its bound"));
     }
     let wire: TemporalPathTransportWire = antecedent_io::from_cbor(bytes)?;
@@ -1159,7 +1158,7 @@ impl CompiledSampledTemporalPathTransport {
             result: SampledPathResultWire::from_result(&live),
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(TemporalPathTransportError::Invalid(
                 "sampled path artifact exceeds its bound",
             ));
@@ -1178,7 +1177,7 @@ pub fn consume_sampled_temporal_path_transport(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SampledTemporalPathTransportResult, TemporalPathTransportError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(TemporalPathTransportError::Invalid("sampled path artifact exceeds its bound"));
     }
     let wire: SampledPathArtifactWire = antecedent_io::from_cbor(bytes)?;
@@ -1520,7 +1519,7 @@ pub fn compile_continuous_chain_transport(
     let all_rows: Vec<_> = request.source.iter().collect();
     continuous_chain_worlds(&all_rows, target_mean, &request)?;
     let bytes = antecedent_io::to_cbor(&request)?;
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(TemporalPathTransportError::Invalid(
             "continuous chain source exceeds its byte bound",
         ));
@@ -1741,7 +1740,7 @@ impl CompiledContinuousChainTransport {
             program_identity: *self.lowered.identity().as_bytes(),
             result_fingerprint: fingerprint,
         })?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(TemporalPathTransportError::Invalid(
                 "continuous chain artifact exceeds its byte bound",
             ));
@@ -1759,7 +1758,7 @@ pub fn consume_continuous_chain_transport(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<ContinuousChainTransportResult, TemporalPathTransportError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(TemporalPathTransportError::Invalid(
             "continuous chain artifact exceeds its byte bound",
         ));

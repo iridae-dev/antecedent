@@ -63,7 +63,6 @@ use crate::planner::statistical::{
 };
 
 const FEATURE: &str = "bridge_transport_decision_v1";
-const MAX_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
 const ASSESSED_FEATURE: &str = "assessed_bridge_transport_decision_v1";
 
 #[derive(Clone, Copy)]
@@ -403,7 +402,7 @@ impl CompiledBridgeTransportDecision {
             chain_artifact: chain.export(&replay.decision, artifact_id)?,
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(BridgeTransportDecisionError::Invalid(
                 "combined artifact exceeds its bound",
             ));
@@ -444,7 +443,7 @@ fn recompile_bridge_transport_decision(
     (CompiledBridgeTransportDecision, BridgeTransportDecisionResult),
     BridgeTransportDecisionError,
 > {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(BridgeTransportDecisionError::Invalid("combined artifact exceeds its bound"));
     }
     let wire: BridgeTransportDecisionWire = antecedent_io::from_cbor(bytes)?;
@@ -779,7 +778,7 @@ impl CompiledAssessedBridgeTransportDecision {
             bridge_artifact: self.bridge.export_inside_program(&result.bridge, artifact_id, ctx)?,
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(AssessedBridgeTransportDecisionError::Invalid(
                 "combined artifact exceeds its byte bound",
             ));
@@ -809,7 +808,7 @@ fn recompile_assessed_bridge_transport_decision(
     (CompiledAssessedBridgeTransportDecision, AssessedBridgeTransportDecisionResult),
     AssessedBridgeTransportDecisionError,
 > {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(AssessedBridgeTransportDecisionError::Invalid(
             "combined artifact exceeds its byte bound",
         ));
@@ -1230,7 +1229,7 @@ impl CompiledAssessedBridgeRobustDecision {
             robust_artifact: robust_plan.export(&live.robust, artifact_id)?,
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(AssessedBridgeRobustDecisionError::Invalid(
                 "assessed robust artifact exceeds its bound",
             ));
@@ -1249,7 +1248,7 @@ pub fn consume_assessed_bridge_robust_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<AssessedBridgeRobustDecisionResult, AssessedBridgeRobustDecisionError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(AssessedBridgeRobustDecisionError::Invalid(
             "assessed robust artifact exceeds its bound",
         ));
@@ -1719,7 +1718,7 @@ impl CompiledAssessedBridgePosteriorDecision {
             chain_identity: *chain.lowered().identity().as_bytes(),
             chain_artifact: chain.export(&live.decision, artifact_id)?,
         })?;
-        if bytes.len() > MAX_ARTIFACT_BYTES {
+        if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
             return Err(AssessedBridgeRobustDecisionError::Invalid(
                 "target posterior artifact exceeds its bound",
             ));
@@ -1738,7 +1737,7 @@ pub fn consume_assessed_bridge_posterior_decision(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<AssessedBridgePosteriorDecisionResult, AssessedBridgeRobustDecisionError> {
-    if bytes.len() > MAX_ARTIFACT_BYTES {
+    if bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx) {
         return Err(AssessedBridgeRobustDecisionError::Invalid(
             "target posterior artifact exceeds its bound",
         ));
